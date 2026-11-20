@@ -185,13 +185,8 @@ RENAMES = [
     # 2026-04-30: 决斗场 hover-zone info 渲染 (HUD)
     ('FUN_080cb998', 'render_duel_field_zone_info',
         'Render duel-field hover information. r0=player,r1=zone type,r2=subindex. Types0..4 use the chain-aware slot helpers;5..10 read20-byte field slots;11 uses the hand reference and visibility lookup. Types12..15 draw localized Fusion Deck,Deck,Graveyard or Removed Cards labels and counts. Pack player,zone,subindex and flags for render_selected_card_bg_panel; type12 clears the detail cache instead. Render labels/counts into card_detail_name_bg_tiles. The card path refreshes equip-target eligibility.'),
-    ("FUN_080cbf0c", "refresh_duel_field_zone_info",
-        "render_duel_field_zone_info 的 state-driven wrapper. 读 gPageState "
-        "[+0x210] u16 packed (bit7=player_flag, low7=mode, high7=sub_idx), "
-        "若 mode==0xb 则 sub_idx 经 gPageState[+0x4c+player*2] 的 lookup 表"
-        "重映射. 调 render_duel_field_zone_info(player, mode, sub_idx). "
-        "无入参/无返回值. 用途: 光标 hover 决斗场 zone 改变后, 此函数按当前 "
-        "state 重渲染. 14 个 caller 跨 PageManager / scene loader / banner 等."),
+    ('FUN_080cbf0c', 'refresh_duel_field_zone_info',
+        'Refresh hover information from gDuelFieldState+0x210: player=bit7, zone=low7, subindex=bits14:8. Zone11 adds the player-specific first-visible index at field+0x4c+2*player, with u16 truncation. Call render_duel_field_zone_info(player,zone,subindex).'),
 
     # 2026-04-30: shuen demo 播放协调器 (play_ui_effect FUN_0801ef94 case 0x3c)
     # 2026-04-30 (后续): 修正 plate, FUN_0801ef94 实为 play_ui_effect (UI 特效派发器),
@@ -216,8 +211,8 @@ RENAMES = [
         'Play the field-card zoom transition using gUIEffectState. Decode arg0 as player bit0,type bits5:1,subindex bits13:6 and flags14/15. Cache the card and load paired OBJ images. Step1 draws the source and refreshes its BG slot. Step2 performs five slide or affine calls using curve0,1,8,15,16; advance after the old tick exceeds3. Step3 restores BG card tiles, step4 conditionally calls render_selected_card_bg_panel. Steps0..4 return1; other steps return0.'),
 
     # 2026-04-30: play_ui_effect 子 handler 占位名 (按 case_id hex 编号, 待详细分析)
-    ("FUN_080cca80", "play_ui_effect_03",
-        "占位名 - play_ui_effect (FUN_0801ef94) case 0x03 子状态机, 待详细分析."),
+    ('FUN_080cca80', 'tick_duel_field_input_state',
+        'Tick duel-field input state0..4 when the activation display gate is nonzero. State0 handles pad input, cursor/OAM updates and transitions to the action menu, description, card-info or card-name view. States1..3 wait for the chosen view and clear its UI flags. State4 runs a four-step card-name/fade/field-restore sequence. Return1 while a transition is active and0 when idle, gated off or completed.'),
     ('FUN_080bdcfc', 'play_ui_effect_04',
         'UI effect0x04 banner state machine. Phases0..5 configure resources, OAM, windows, and blend state; palette phases call blend_palette_block_toward_white. Each phase0..5 returns1. For phase>5, bit3 of byte[0x0201ff30] is set only when halfword[gBannerState+8]==0, dword[gP1LifePoints+0x1ce8]==dword[0x0201e2a4], and dword[gP1LifePoints+0x1d00]==0; otherwise it is cleared with AND0xf7. Then banner bit0 and field+0x215 bit2 are cleared and 0 is returned.'),
     ('FUN_080bfe0c', 'play_lp_timer_aob_effect',
@@ -4151,16 +4146,8 @@ RENAMES = [
         "Sibling get_zone_slot_card_ref_by_type reads [slot+0] and extracts packed bits. "
         "Constants: zone_0b=0x0201c600 (shared with get_zone_slot_card_ref_by_type), "
         "sentinel_zone_range=[0xb..0xf], field_offset=6."),
-    ("FUN_080cc8c8", "ensure_card_id_cache_entry",
-        "Ensure cache entry at 0x0201ff60+r0*2 is filled; if zero, load from hand table and write. "
-        "Flow: r4=0x0201ff60+r0*2 (cache slot ptr); ldrh [r4]; nonzero (cached) -> return. "
-        "Otherwise: base=gP1LifePoints+r0*4+0x87*32 (=gP1LifePoints+r0*4+0x10e0); "
-        "ldrh card_word=[base]; card_id=bits[12:0]; bl internal_card_id_to_card_id(card_id); "
-        "lsls/lsrs truncate to 16 bits; strh card_id,[r4] (write cache slot). "
-        "No explicit r0 return. "
-        "Used to cache current hand/slot card_id for UI display layer, avoiding repeat decode. "
-        "Constants: cache_base=0x0201ff60, cache_stride=2 (u16/entry), "
-        "gP1LifePoints=0x0201c4e0, hand_base_offset=0x87*32=0x10e0, card_id_mask=0x1fff."),
+    ('FUN_080cc8c8', 'ensure_card_id_cache_entry',
+        'Return the cached card-stats index at gCardIdCache[reference_index]. On a zero entry, read the low13-bit internal card ID from gP1LifePoints+0x10e0+4*reference_index, convert it with internal_card_id_to_card_id, cache the u16 result, and return it. The argument is a reference index, not an internal card ID.'),
     ("FUN_080eef0c", "lookup_rom_card_attribute_table_a",
         "Look up card attribute table in ROM (0x09821e04, stride=0x16=11*2 bytes/row) "
         "by card index and return specific field u16 value. "
@@ -5665,15 +5652,11 @@ RENAMES = [
     ('FUN_080c879c', 'init_duel_field_lp_aob_ctx',
         'Initialize duel-field auxiliary OBJ tiles with six tile_2d_row_copy calls:14x2,6x4,14x2,4x1,10x1 and16x4 tiles. Each row copies width*32 bytes and uses destination stride0x400. Initialize gDuelFieldAuxAobCtx from zone_display_pair_marker_ptnsect with palette2/tile base128; set ctx+0x13 bit0. Select animation1 when gP1LifePoints+0x1ce8 equals gDuelCardCtxBase+4 XOR1, otherwise0, then set ctx+0xe to2.'),
     ('FUN_080cc904', 'init_duel_field_vram_layout',
-        'Initializes the complete duel-field VRAM/display layout. It is the restore phase used by play_vija_scene_with_sprite_intro, play_exodia_demo_scene_with_field_restore, play_demo_shuen, and other duel-field transitions. Clears and reloads VRAM/palettes, initializes LP AOB state, rebuilds field tiles, and writes display control. Returns void.'),
+        'Initialize the duel field: clear0x18000 VRAM bytes, select gVijaState/gDuelDispCtx work areas, reset blend/scroll, and configure BG0..3 as0x1f08,0x1e09,0x1d82,0x1c0b. Copy shared OBJ glyphs and OBJ7 palette; UI bit4 adds card-count/overlay tiles and OBJ3 palette. Initialize the LP animation, field map and HUD, redraw slots, and enable BG0..3 plus OBJ in DISPCNT.'),
     ('FUN_080cca38', 'tick_duel_field_fadeout_step',
-        'Duel-field fade-out tick used by play_vija_scene_with_sprite_intro, play_exodia_demo_scene_with_field_restore, play_demo_shuen, and other field transitions. Sets the fade-out flag byte at gDuelFieldState+0x215 bit1, then advances tick_blend_step_by_delta with step 2 and returns that result.'),
-    ("FUN_080cca5c", "tick_duel_field_fadein_step",
-        "与 tick_duel_field_fadeout_step (0x080cca38) 构成对称函数对, 被 10 个 caller 共享. "
-        "先将 EWRAM 标志字节 [0x02023345] bits[1:0] 同时清零 (ands ~0x3=0xFC), "
-        "然后以步进量 2 调用 start_blend_fadein_with_target 开始混合淡入过渡. "
-        "无参数; 返回 start_blend_fadein_with_target 的返回值. "
-        "Constants: EWRAM_FLAG_ADDR=0x02023345, BLEND_STEP_DELTA=2, FLAG_CLEAR_MASK=0xFC."),
+        'Set gDuelFieldState UI-flags bit1 and return tick_blend_step_by_delta(2). No inputs.'),
+    ('FUN_080cca5c', 'tick_duel_field_fadein_step',
+        'Clear gDuelFieldState UI-flags bit1 and return start_blend_fadein_with_target(2). No inputs.'),
     ('FUN_080bc7e0', 'blend_palette_block_toward_white',
         'Input r0 points to 16 BGR555 colors; r1 is the OBJ palette block index and r2 is a step clamped to 16. Writes to OBJ_PALRAM_BASE+(u16(r1)<<5). Each 5-bit component moves toward 31 by (31-component)*step/16. Processes exactly 16 halfwords and returns void. Evidence: loop 080bc7fc-080bc872.'),
     ('FUN_080be600', 'tick_banner_pack_state_machine',
@@ -5762,13 +5745,8 @@ RENAMES = [
         'Run the card-info transition for the selected zone record. Extract the card-info key, apply the zone 11 visible-index adjustment, and use ctx+0x29 substates to fade in, open/tick the card-info page, rebuild field VRAM and render the zone, then fade out. Return 0 while waiting and 1 when done. This is primary menu phase 6.'),
     ('FUN_080c5444', 'setup_zone_oam_entry_by_field_slot',
         'Set up zone OAM from u16[gDuelFieldState+0x210]. Decode player bit7, zone bits6:0 and index bits14:8, transform coordinates, then dispatch over16 zone cases. Emit up to three entries with write_oam_entry_from_packed_args. Values0x70fb/0x70fc/0x70fd are attr2: tile0xfb/0xfc/0xfd and palette bank7, with priority0. They are written at OAM entry+4, not used as entry indices.'),
-    ("FUN_08096ecc", "zero_duel_lp_display_counters",
-        "Clear two duel LP display animation counters. "
-        "Writes 0 to gP1LifePoints+0x1d4c and gP1LifePoints+0x1d5c (str r2=0 twice). "
-        "No APCS input; leaf function (bx lr). Returns void. "
-        "Callers: FUN_080b70ac (duel_field init chain), play_ui_effect_03 (0x080cca80). "
-        "Side-effects: [gP1LifePoints+0x1d4c]:=0; [gP1LifePoints+0x1d5c]:=0. "
-        "Constants: gP1LifePoints=0x0201c4e0, field_A_offset=0x1d4c, field_B_offset=0x1d5c."),
+    ('FUN_08096ecc', 'zero_duel_lp_display_counters',
+        'Clear the two duel-activation display counter words at gP1LifePoints+0x1d4c and+0x1d5c. No inputs and no return value. Used by equip-target selection and tick_duel_field_input_state.'),
     ("FUN_0802cf98", "tick_scene_blend_fadeout_step",
         "Execute one blend fadeout step. "
         "Reads BLDCNT (0x04000050), ORs BLD_SRC_ALL mask 0x1f00, writes back to enable full-screen blend source. "
@@ -5911,17 +5889,8 @@ RENAMES = [
         'Move a packed zone cursor vertically. The low16 input contains player bit7, zone bits6:0 and sub-index bits14:8. r1 selects up(0) or down(1), relative to gDuelCardCtxBase+4. Dispatch 16 zone cases; hand transitions use classify_player_hand_count_threshold and player hand counts. Return the repacked cursor in r0.'),
     ('FUN_080c707c', 'check_zone_card_id_cache_valid',
         'Test whether the packed zone can supply a visible nonzero card ID. Decode player bit7, zone bits6:0 and sub-index bits14:8. Resolve the slot, adjust indices for hand and count-based zones, enforce the active-player or card-attribute guard, then call ensure_card_id_cache_entry with the slot record cache key. Return 1 for an eligible nonzero ID, else 0.'),
-    ("FUN_080cc618", "sort_zone_oam_entries_to_vram",
-        "Collect active zone OAM sprite entries from gPrng sprite table into a stack buffer, "
-        "sort them with qsort, then write back to OAM mirror at 0x030001fc. "
-        "No parameters. Steps: alloc sp-=0x600; read count from gPrng+0x1bc+0x400; "
-        "collect 9-byte entries (ldmia+str/strb) to sp buffer; "
-        "qsort(sp_buf, count, 0xc, compare_fn=0x080cc5f5); "
-        "write back 6 bytes/entry via copy_bytes_by_halfword to OAM[entry*8]. "
-        "Side effects: writes [0x030001fc+entry*8] for each active OAM entry. "
-        "Constants: gPrng_sprite_table=gPrng+0x1bc, count_offset=0x400, "
-        "entry_copy_size=9, qsort_stride=0xc, oam_target=0x030001fc, write_bytes=6, "
-        "sp_frame=0x600."),
+    ('FUN_080cc618', 'sort_oam_entries_by_priority',
+        'Sort the current OAM build list by priority and original index. Read the list pointer at gPrng+0x1bc and its count byte at list+0x400. Copy each8-byte OAM entry into a12-byte stack record with its original index, qsort via compare_zone_oam_entry_by_priority, then copy the first6 bytes of each result to *gOamWriteBufferPtr+8*i. The write destination is an active RAM OAM buffer.'),
     ('FUN_080c699c', 'render_zone_cursor_oam',
         'Draw the zone cursor at transform_zone_oam_coords_by_player(player, zone_type, sub_index). Select attr2 base 0x806 for zone 0, otherwise 0x802, and OR palette_bank<<12. Use OAM shape control 0x80. Refresh sorting only for the active player when both display gates are clear and zone is hand-end or zone 0xd.'),
     ("FUN_08096974", "get_lp_display_anim_counter",
@@ -6042,22 +6011,8 @@ RENAMES = [
         'Emit one affine OBJ entry from packed X/Y in r0, shape/size attributes in u16(r1), and tile attributes in u16(r2). r1 selects coordinate adjustments; r2 is not a direction code. Split r3 into two halfword affine parameters. Return without writing when the OBJ index is0x80 or affine index0x20; otherwise write the OBJ and affine state and advance both allocation counters.'),
     ('FUN_080bcc6c', 'dispatch_banner_anim_tick_by_state',
         'Shared inner banner renderer using gBannerState+0x11. Case0 selects resource pair1/2 from +8; cases1/3 run 9 alpha steps; case2 advances directly; cases4/6 wait 33 halfword ticks; case5 runs 17 window steps; case7 runs 9 action steps; case8 advances only when start_blend_fadein_with_target(1) is nonzero. Cases0..8 return1, including case8 after setting inner=9. Inner>8 returns0 without cleanup or outer-state write.'),
-    ("FUN_080cc694", "compute_duel_zone_dir_for_player",
-        "计算决斗场地指定玩家的区域方向状态码. r0 = player_side [1..2] (1=玩家1, 2=玩家2). "
-        "通过 gP1LifePoints 表 (stride=0x868) 索引当前玩家的 zone 子结构, 读取 zone_type 字段 "
-        "(位于 player_struct + 0x2c + team_flag*0x868). 若 zone_type == 8 (特殊类型): "
-        "直接按 player_side 返回 1 (r6==1) 或 2 (r6==2). "
-        "否则扫描 gPrng+0x23f (gPrng+0x23f..0x23f+count, byte 数组), 统计值为 1 的项数 (dir 加减). "
-        "再扫描 gPrng+0x241 (gPrng+0x241..+count), 同样统计. "
-        "将 count 值与 gPrng+0x240 bit0<<7 组合形成方向因子, "
-        "若结果 > 1 -> 返回 1 (正向); < -1 -> 返回 2 (反向); == 0 则检查 gPrng+0x240 bit6 "
-        "决定返回 0 (停止) 或 3 (中性). "
-        "3 个 caller (FUN_080bd0a8, FUN_080bd3f4, FUN_080bd660) 均为 banner/display 场景帧 tick 函数. "
-        "Constants: gP1LifePoints (0x0201c4e0): 玩家结构数组基址 (stride=0x868); "
-        "0x868: 玩家结构步长; 0x2c: zone_info 偏移; "
-        "gPrng+0x23f (DAT=0x23f): zone byte 数组起点; gPrng+0x241 (DAT=0x241): 第二数组起点; "
-        "gPrng+0x240: 方向标志字节; "
-        "返回值: 0=停止/中性待定, 1=正向, 2=反向, 3=中性激活."),
+    ('FUN_080cc694', 'resolve_duel_result_from_history',
+        'Resolve a duel result from prior result bytes at gPrng+0x241 and candidate r0. The8-bit history count spans+0x23f bits7:1 and+0x240 bit0. Treat1 as+1 and2 as-1, add the candidate, then apply count, player mode and time-limit gates. Return0,1,2 or3. Selected player mode8 accepts candidates1/2 directly. Time-limit settings use gDuelSceneBase+0x36/+0x37 and300-second units.'),
     ('FUN_080bd0a8', 'dispatch_banner_scene_tick_by_state',
         'Outer banner scene dispatcher. Phase1 runs 8 motion ticks; phases2/3 run 17 white-ramp ticks each; phase4 waits 65 ticks, then gPrng+0x23f bit0 and duel-zone direction(1) in {1,2} route to phase8 and store +8, else phase5. Phases5/6 advance on nonzero blend results; phase7 or invalid cleans up and returns0. Phase8 calls the inner renderer; inner0 advances outer but this call returns1. It does not advance PRNG.'),
     ('FUN_080c678c', 'repair_hand_zone_cursor_after_card_update',
@@ -6803,67 +6758,16 @@ RENAMES = [
         "tick_zone_card_list_state_machine (0x080d4478). "
         "Side effects: strh gDuelCtx+0x2f54 &= 0xffffe01f (multiple); "
         "signal_zone_tick_done/exit_zone_tick_frame indirect effects."),
-    ("FUN_080cc340", "invert_zone_tick_result",
-        "Bool-invert wrapper around tick_zone_card_list_view; propagates result upward. "
-        "Called by tick_zone_display_frame (0x080cc528) in zone frame tick dispatcher. "
-        "Body: push {lr}; bl tick_zone_card_list_view (FUN_080d2ef4); "
-        "cmp r0,#0 beq LAB_080cc34e -> r0==0 returns 1 (pending); "
-        "r0!=0 returns 0 (done). Converts tick_zone_card_list_view result "
-        "(nonzero=done/exit) to 'is_pending' semantics (0=done, 1=continue). "
-        "Side effects: none (only propagates return value). "
-        "Constants: none."),
-    ("FUN_080cc208", "tick_zone_detail_render_step",
-        "Renders zone card detail panel and advances state counter. "
-        "Called by tick_zone_display_frame (0x080cc528) in zone frame tick. "
-        "Body: push {lr}; bl render_zone_card_detail_panel (no params); "
-        "ldr gDuelCtx+0x2f4d; ldrb state; adds #1; strb state+1; movs r0,#1; pop bx. "
-        "Fixed return 1. Side effects: strb gDuelCtx+0x2f4d (state counter +1). "
-        "Constants: gDuelCtx=0x02020160, state_offset=0x2f4d."),
-    ("FUN_080cc228", "tick_zone_detail_panel_by_anim_state",
-        "Dispatches zone detail panel single-frame tick by animation type state. "
-        "Called by tick_zone_display_frame (0x080cc528) in zone frame total dispatcher. "
-        "Reads gDuelCtx+0x2f53/0x2f54 type_combined (bits[7:5]<<3 | bits[4:0]); "
-        "type>0 and <=5 selects ROM ptr table 0x0988b434; type==0 selects 0x0988b178. "
-        "Reads gDuelCtx+0x2f4d as sub_state; if sub_state in [0..6]: "
-        "computes VRAM row 0x0600f00a+((8-sub_state)<<6), calls apply_palette_offset_to_tile_row "
-        "twice (palette row writes); sub_state++ strb; returns 0. "
-        "If sub_state>6: reads gDuelCtx+0x2f55/0x2f56 type_combined2 for second dispatch: "
-        "0->dispatch_zone_card_display_by_mode; nonzero->same with check_zone_slot_attr_visible. "
-        "Side effects: strb gDuelCtx+0x2f4d (+1); VRAM 0x0600f00a palette row writes. "
-        "Constants: gDuelCtx=0x02020160, VRAM_base=0x0600f00a, table_hi=0x0988b434, "
-        "table_lo=0x0988b178, sub_state_offset=0x2f4d."),
-    ("FUN_080cc354", "tick_zone_field_info_panel",
-        "Single-frame update of zone field info panel: animation tile writes and field info render. "
-        "Called by tick_zone_display_frame (0x080cc528). "
-        "Reads gPrng+0x1886*2 tile control bits: bit7=flip flag (r9), bits[6:0]=r7, bits[14:8]=r6. "
-        "Reads gDuelCtx+0x2f53/0x2f54 type_combined; selects ROM table 0x0988b434 or 0x0988b178. "
-        "Reads gDuelCtx+0x2f4d sub_state: "
-        "0->double loop strh #0 clearing VRAM 0x0600f00a block; "
-        "1..6->calls apply_palette_offset_to_tile_row twice per step; "
-        "7->calls render_duel_field_zone_info + copy_bytes_by_halfword "
-        "(0x050002e0 <- 0x0985329c, 0x20 bytes). Each case sub_state++ strb. Returns 0 or 1. "
-        "Side effects: strb gDuelCtx+0x2f4d; strh VRAM 0x0600f00a area (zero or palette); "
-        "OBJ PAL 0x050002e0 += 0x20 bytes (state 7 path). "
-        "Constants: gDuelCtx=0x02020160, state_offset=0x2f4d, VRAM_base=0x0600f00a, "
-        "OBJ_PAL_dst=0x050002e0, pal_src=0x0985329c."),
-    ("FUN_080cc528", "tick_zone_display_frame",
-        "Top-level zone display frame tick dispatcher; selects one sub-system per frame "
-        "based on gDuelCtx animation state. Called by FUN_0801e984 (scene main dispatcher). "
-        "Flow: (1) checks gP1LifePoints+0x1d08 (LP alive); if nonzero reads gPrng+0x85*4 "
-        "random value, divides by 0x3c=60; if quotient>0xb3=179 sets gPrng+0x23130+0x222 bits |= 0x4. "
-        "(2) reads gDuelCtx+0x2f4c (animation selector) and dispatches: "
-        "0->sort_zone_oam_entries_to_vram + advance state; "
-        "1->tick_zone_detail_render_step (0x080cc208); "
-        "2->tick_zone_detail_panel_by_anim_state (0x080cc228); "
-        "3..6->tick_zone_field_info_panel (0x080cc354); "
-        "7->invert_zone_tick_result (0x080cc340). "
-        "(3) calls sort_zone_oam_entries_to_vram at end. Returns 0 or 1. "
-        "Side effects: strb gDuelCtx+0x2f4c (selector advance); "
-        "strb gDuelCtx+0x2f4d; strb gPrng bits (random LP effect); "
-        "gDuelCtx+0x2f51 &= ~2; gDuelCtx+0x2f52 &= ~5. "
-        "Constants: gDuelCtx=0x02020160, selector_offset=0x2f4c, "
-        "gP1LifePoints_LP_offset=0x1d08, gPrng_rand_offset=0x85*4=0x214, "
-        "rand_threshold=0xb3=179, rand_div=0x3c=60, LP_flag_offset=0x23130+0x222."),
+    ('FUN_080cc340', 'invert_zone_tick_result',
+        'Call tick_zone_card_list_view and return whether its result is zero. No inputs; no local state writes.'),
+    ('FUN_080cc208', 'tick_zone_detail_render_step',
+        'Render the zone-card list detail panel, increment byte gDuelCtx+0x2f4d, and return1.'),
+    ('FUN_080cc228', 'tick_zone_detail_panel_by_anim_state',
+        'Open the zone-card list frame. Select the25x14 map using the packed list count. For steps0..6 draw growing top/bottom strips into BG screenblock30, with palette11 and tile offset0x186; increment the step and return0. Later combine the packed selection fields, test visibility, call dispatch_zone_card_display_by_mode, and return1.'),
+    ('FUN_080cc354', 'tick_zone_field_info_panel',
+        'Close the zone-card list frame. Read the saved hover descriptor from gDuelFieldState+0x210 and choose the count-dependent map. Steps0..6 draw shrinking frame strips, clear exposed map rows, advance gDuelCtx+0x2f4d, and return0. Step7 restores hover information and the OBJ7 palette, advances the step, and returns0. Other steps return1.'),
+    ('FUN_080cc528', 'tick_zone_display_frame',
+        'Tick the zone-card list display sequence through four Thumb callbacks and a null terminator at zone_card_list_display_step_table. A nonzero callback result advances selector gDuelCtx+0x2f4c and clears the next two step bytes. Sort OAM on active frames. On the null entry clear list-active and field UI bit2, then return1; otherwise return0. The180-second gate uses the masked elapsed-frame counter at gPrng+0x214, not random data.'),
     ("FUN_08093598", "play_card_ok_ui_effect",
         "Plays UI sound effect for card confirm/OK action. "
         "Called by FUN_08094a28 (card/duel_field/prng scene dispatcher) and FUN_08094cd4 "
@@ -6977,16 +6881,8 @@ RENAMES = [
         "Callers: build_field_zone_display_state (0x080cbf58), "
         "FUN_080bb414 (duel_field zone activation), FUN_08057c28. "
         "Constants: ptr=DAT_0809431c, zone_id_offset=0xc."),
-    ("FUN_080cbf58", "build_field_zone_display_state",
-        "Builds complete duel field zone display state for dispatch_card_display_op case 0x32. "
-        "Zero-fills gDuelZoneState (0x02020160, 0x2f5c halfwords=0x5eb8 bytes). "
-        "Extracts zone_id from r0[7:0], writes <<13 into [base+0x2f50][20:13], sets [base+0x2f51] bit0, "
-        "sets ctrl [0x02023345] bit2. Calls get_duel_activation_zone_id, decodes zone class bits, "
-        "writes [base+0x2f57]/[base+0x2f58] zone category fields. "
-        "Inner loop: for each slot calls ensure_card_id_cache_entry + find_zone_descriptor_by_slot_id "
-        "+ eval_slot_score_entry_full; reads ATK/DEF/level from card_stats_table via ldmia/stmia. "
-        "r0=u8 zone_descriptor [0..0xff]. Returns void. "
-        "Constants: gDuelZoneState=0x02020160, gDuelActivation=0x0201e2a0, zero_len=0x2f5c halfwords."),
+    ('FUN_080cbf58', 'build_field_zone_display_state',
+        'Build the zone-card list display state. Clear0x2f5c bytes at gDuelCtx; insert r0 low8 at control+0x2f50 bits20:13 and set list/UI flags. Decode the entry count from get_duel_activation_zone_id. For each entry cache its card ID, resolve its descriptor, evaluate field stats or read card_stats_table, and store a40-byte record plus identity order. Build the localized selection prompt from gEquipEffectZoneBase.'),
     ('FUN_080c40e0', 'init_field_slot_render_request',
         'Initialize a three-argument field-slot render request in gUIEffectState. Clear28 bytes, store r0/r1/r2 at+4/+8/+c, set byte+0x19 bit0 and gDuelFieldState+0x215 bit2. Called by dispatch_card_display_op opcode0x18. No AOB initializer is called. The zero-fill argument0x1c is a byte count.'),
     ('FUN_080c89e8', 'update_zone_activation_display_state',
@@ -11803,6 +11699,12 @@ RENAMES = [
         'Render result-history bytes at gPrng+0x241, including index0 when nonzero. The eight-bit count is(gPrng[0x23f]>>1)|((gPrng[0x240]&1)<<7). Skip state0. For each other state append tiles0xf7+state and0xf7+mapped_state at x8*index,y128 and24. Map1->2,2->1,3->3; other nonzero states map to0. No inputs.'),
     ('FUN_080ca42c', 'render_duel_hud_oam',
         'Render the duel HUD OAM unless field+0x21e bit0 masks it. With gP1LifePoints+0x1d14 nonzero, draw the phase and turn count, plus result history when enabled and scene+0x36 bit6 is clear. Three further context flags gate the player-counter rows. Render countdown timers only when scene+0x37 bits4:2 is nonzero. No inputs.'),
+    ('FUN_080cc5f4', 'compare_zone_oam_entry_by_priority',
+        'Compare12-byte temporary OAM records. First subtract priority bits3:2 of byte5; if equal subtract the original-index byte at offset8. Return the signed difference for ascending qsort order. The records contain the original8 OAM bytes plus index and padding.'),
+    ('FUN_080cc83c', 'zero_duel_scene_display_buffers',
+        'Clear eight duel-display regions by byte count: card-ID cache0x200, field state0x228, UI effect0x1c, font state0xa20, card-slot context0x2c, duel context0x2f5c, banner0x6c and zone display0x5c. Request sound code10, then retain only bit31 of the frame counter at gPrng+0x214. The lengths passed to zero_fill_by_halfword are bytes.'),
+    ('FUN_080ccdf4', 'render_duel_field_oam_all',
+        'Append duel-field OAM only when field UI-flags bit1 is set. Conditionally draw the field animation, zone-list order and scroll arrows using font/card-context/list-active guards. Call render_aob_zone_slot_oam when the LP-relative phase field is3. Always call the zone-grid and HUD passes on this path. UI bits2/3 gate list order and the active-zone marker. No inputs.'),
 ]
 
 

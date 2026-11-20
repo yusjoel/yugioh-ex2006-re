@@ -8,10 +8,11 @@
 > `doc/dev/methodology/refine-loop.md`。这是 refine-loop 的**跨文件状态镜像** (类比 analysis-loop 的
 > `eval/PROGRESS.md`)。
 >
-> **当前文件** `17_duelfield_pack_frame.s`（`0x080cbf0c..0x080d5e84`），待建档分段。
-> **当前任务** F16-Seg-10验收并提交后按用户要求停止；下次从F17建档分段开始，尚未启动。
+> **当前文件** `17_duelfield_pack_frame.s`（`0x080cbf0c..0x080d5e84`），10段建档和完整边界核验通过。
+> **当前任务** F17-Seg-2 `[0x080cceb8,0x080cdf6c)`，前段已验收1/10；按refine-loop完成独立复核、实际落地、整ROM验证与单段提交后继续Seg-3。
 > **模块16建档** 10段连续覆盖43716B；独立只读核112个Function完整body，无跨段函数；1580word、1136自动数据名、8个未分类原始块3410B。原始块分布Seg4/5/7，分类由所属段全ROM扫描与消费者证据确定。
-> **本次续接** 2026-11-14完成F16-Seg-10，模块16全10段收束；主序完成17/25模块，历史正引用补漏1项。按用户要求，本段提交后停止，模块17尚未启动。
+> **本次续接** 2026-11-20从F16最终提交8720d1e0恢复持续推进；F17建档10段/40824B/133Fn/1398word/1364自动数据名，9raw共3044B仍待所属段分类。主序完成17/25模块，历史正引用补漏1项。每段验收后单独提交并继续，不push。
+> **file 17 Seg-1结果** `[0x080cbf0c,0x080cceb8)`4012B、164word：61EQ/77REF_ADD/26REF_PRESERVE，179USER（159源槽+20目标）、3函数改名、18PLATE/185EOL和20B步进表carve完成。实际完整POST/同Program回滚、唯一保存、新进程和独立Java三树后验通过；218完整Fn/1403word/3733state/27040指令/17900闭包/2059typed边保持。31GNU/267pins/registry15替换+3追加/两份清单各3个name cell及精确17source路径通过。49/49资产、构建和33554432B整ROM逐字节一致，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`；源码门禁`805e69aac67331a363783224e1d293936f914dffb3d9e6fd6f3e2690172fa4c3`。剩余自动名1205、raw9/3044B；本段单独提交后直接继续Seg-2，不push。
 > **file 16 Seg-10结果** `[0x080cad78,0x080cbf0c)`共4500B、173槽：35EQ/83REF_ADD/26REF_PRESERVE/29CASE；155USER、4函数改名、9PLATE及204EOL完成。语义R2、实际完整回滚、唯一保存、新进程及Java3后验通过；281完整Fn/1962word/4650state/39103指令/19409闭包/2236边保持。无R4/R7/DEFAULT派生/body/ABI/override；13GNU/254pins、registry9替换0追加、4CSV和11source路径通过。49/49资产和33554432B整ROM逐字节一致，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`；源码门禁`13f90c5615c30785a5264c3117a8352e537210bae46334bf71d3fc6b0871a98d`。模块16全10段完成、自动名/raw/§5.1均0；主序17/25；按用户要求，本段提交后停止，模块17待下次启动。
 > **file 16 Seg-9结果** `[0x080c9c94,0x080cad78)`共4324B、167槽：39EQ/89REF_ADD/30REF_PRESERVE/9CASE；203USER、9函数改名、16PLATE及210EOL完成。独立语义R2、实际完整回滚、唯一保存、新进程及三份独立Java完整后验通过；254完整Fn/1962word/4332state/34748指令/17649闭包/1957边保持。两个DEFAULT派生ID保持，无R4/R7/type/body/ABI/override。54GNU/222pins、registry12替换+4追加、9CSV与精确13source路径通过；49/49资产和33554432B整ROM逐字节相等，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。剩余自动名144（DAT118/PTR26），raw0；源码门禁`7b7b03d79241243d8192f465201390d80229400fb0c3152db0dc14e400783485`。单段提交后继续Seg-10。
 > **file 16 Seg-8结果** `[0x080c8bf0,0x080c9c94)`共4260B，110槽为33EQ/48REF_ADD/14REF_PRESERVE/15CASE保持；105USER、12函数改名、18PLATE及179EOL完成。16B回调表按3fn+1和NULL carve，保留首dword、3新dword、3odd DATA及后52B独立表；无R4/body/ABI/override。语义R2、真实完整POST/同Program回滚、唯一保存、新进程和独立226主Fn/18完整evenFn/1961word/3643state/31805指令/16998闭包后验均通过。18GNU/180pins/110表达式、registry14替换+4追加、12CSV及精确17source路径通过；49/49资产、构建和33554432B整ROM逐字节相等，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。剩余自动名302（DAT246/DWORD0/PTR56），raw0；流水线门禁`40d0f8a23703f8f47ea088137224cbd25fef1059a24254e36c6369c3d11573c9`。单段提交后继续Seg-9。
@@ -159,7 +160,7 @@
 | 14 | equip_ai_scoring | 0x080a78dc..0x080b5348 | Seg-1..10，10/10 完成 | ✅ 全部通过，§5.1 一项 140B | `doc/dev/refine/14_equip_ai_scoring.md` |
 | 15 | equip_target_summon_zoom | 0x080b5348..0x080c1448 | Seg-1..10 全完成 | ✅ 全模块验收通过；自动名/raw 均 0 | `doc/dev/refine/15_equip_target_summon_zoom.md` |
 | 16 | duelfield_zone | 0x080c1448..0x080cbf0c | Seg-1..10 ✅ 全10段完成 | ✅ 自动名/raw均0，整ROM逐字节一致 | `doc/dev/refine/16_duelfield_zone.md` |
-| 17 | duelfield_pack_frame | 0x080cbf0c..0x080d5e84 | 未拆 | 🟡 下一任务：建档分段 | |
+| 17 | duelfield_pack_frame | 0x080cbf0c..0x080d5e84 | 10 | 🟡 Seg-1复核与落地 | [活动文档](refine/17_duelfield_pack_frame.md) |
 | 18 | pack_card_info | 0x080d5e84..0x080df368 | 未拆 | ⬜ | |
 | 19 | pack_eligibility_anim | 0x080df368..0x080e90a0 | 未拆 | ⬜ | |
 | 20 | anim_jp_tileblit | 0x080e90a0..0x080f413c | 未拆 | ⬜ | |

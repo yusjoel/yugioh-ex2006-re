@@ -2101,7 +2101,14 @@ field_background_transition_handlers:
     .word tick_field_background_window_transition+1
     .word reset_field_background_window_regs+1
     .word 0
-.incbin "roms/2343.gba", 0x1E5ABC8, 0x34
+.global zone_card_list_display_step_table
+zone_card_list_display_step_table:
+    .word tick_zone_detail_render_step+1
+    .word tick_zone_detail_panel_by_anim_state+1
+    .word invert_zone_tick_result+1
+    .word tick_zone_field_info_panel+1
+    .word 0
+.incbin "roms/2343.gba", 0x1E5ABDC, 0x20
 
 @ 卡包卡牌列表 + 信息表（ROM偏移 0x1E5ABFC - 0x1E5E617）
 @ 45 个 pack 共 3515 条卡牌条目 + 51 条 pack 信息记录，共 0x3A1C 字节

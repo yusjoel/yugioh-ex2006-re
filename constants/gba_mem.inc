@@ -139,3 +139,7 @@
 .equ BG_PALRAM_SLOT14_BASE, 0x050001c0
 .equ card_detail_type_bg_tiles, 0x060080a0
 .equ card_effect_counter_bg_map_last_entry, 0x0600fa46
+.equ duel_field_panel_obj_palette_ram, 0x050002e0
+.equ zone_card_list_lower_bg_map, 0x0600f24a
+.equ duel_field_aux_obj_tiles_2x1, 0x06010400
+.equ duel_field_aux_obj_tiles_3x1, 0x06011f60

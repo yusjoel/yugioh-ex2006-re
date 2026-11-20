@@ -1,48 +1,48 @@
 @ ==== 17_duelfield_pack_frame.s ====
 @ duel 场地刷新 + zone 卡动画 OAM + pack 卡静态帧
 .thumb
-@ render_duel_field_zone_info 的 state-driven wrapper. 读 gPageState [+0x210] u16 packed (bit7=player_flag, low7=mode, high7=sub_idx), 若 mode==0xb 则 sub_idx 经 gPageState[+0x4c+player*2] 的 lookup 表重映射. 调 render_duel_field_zone_info(player, mode, sub_idx). 无入参/无返回值. 用途: 光标 hover 决斗场 zone 改变后, 此函数按当前 state 重渲染. 14 个 caller 跨 PageManager / scene loader / banner 等.
+@ Refresh hover information from gDuelFieldState+0x210: player=bit7, zone=low7, subindex=bits14:8. Zone11 adds the player-specific first-visible index at field+0x4c+2*player, with u16 truncation. Call render_duel_field_zone_info(player,zone,subindex).
 refresh_duel_field_zone_info:
     push {r4,r5,r6,r7,lr}                    @ 080cbf0c f0b5
-    ldr r7, DAT_080cbf54                     @ 080cbf0e 114f  -- r7 = &gPageState (0x02023130)
+    ldr r7, refresh_duel_field_zone_info_ptr_g_duel_field_state_080cbf54 @ 080cbf0e 114f  -- Load gDuelFieldState, not gPageState.
     movs r1,#0x84    @ 080cbf10 8421
     lsls r1,r1,#0x2    @ 080cbf12 8900
-    adds r0,r7,r1    @ 080cbf14 7818  -- r0 = &gPageState[+0x210] (0x02023340) - packed render-target
-    ldrh r3,[r0,#0x0]                        @ 080cbf16 0388  -- r3 = packed u16 (bit7=player_flag, low7=mode, high7=sub_idx)
+    adds r0,r7,r1    @ 080cbf14 7818  -- r0=gDuelFieldState+0x210: packed hover descriptor.
+    ldrh r3,[r0,#0x0]                        @ 080cbf16 0388  -- r3=u16 packed hover: player bit7,zone low7,subindex bits14:8.
     adds r2,r3,#0x0    @ 080cbf18 1a1c
     movs r0,#0x80    @ 080cbf1a 8020
     ands r0,r2    @ 080cbf1c 1040
     lsls r0,r0,#0x18    @ 080cbf1e 0006
-    lsrs r4,r0,#0x1f    @ 080cbf20 c40f  -- r4 = r6 = (r3 >> 7) & 1 = player_flag
+    lsrs r4,r0,#0x1f    @ 080cbf20 c40f  -- r4=(packed_hover>>7)&1; r6 receives this player value next.
     adds r6,r4,#0x0    @ 080cbf22 261c
     movs r1,#0x7f    @ 080cbf24 7f21
     adds r0,r1,#0x0    @ 080cbf26 081c
-    ands r0,r2    @ 080cbf28 1040  -- r5 = r3 & 0x7f = mode
+    ands r0,r2    @ 080cbf28 1040  -- r0=packed_hover&0x7f; r5 receives the zone code next.
     adds r5,r0,#0x0    @ 080cbf2a 051c
     lsrs r2,r3,#0x8    @ 080cbf2c 1a0a
-    ands r2,r1    @ 080cbf2e 0a40  -- r2 = (r3 >> 8) & 0x7f = sub_idx
-    cmp r5,#0xb                              @ 080cbf30 0b2d  -- 若 mode == 0xb (special): sub_idx 经 player-specific lookup 表重映射
+    ands r2,r1    @ 080cbf2e 0a40  -- r2=(packed_hover>>8)&0x7f.
+    cmp r5,#0xb                              @ 080cbf30 0b2d  -- Zone11 remaps the subindex by the player-specific first-visible index.
     bne LAB_080cbf44                         @ 080cbf32 07d1
     lsls r0,r4,#0x1    @ 080cbf34 6000
     adds r1,r7,#0x0    @ 080cbf36 391c
     adds r1,#0x4c    @ 080cbf38 4c31
-    adds r0,r0,r1    @ 080cbf3a 4018  -- lookup: gPageState[+0x4c + player_flag*2] (u16)
+    adds r0,r0,r1    @ 080cbf3a 4018  -- r0=gDuelFieldState+0x4c+2*player.
     ldrh r0,[r0,#0x0]                        @ 080cbf3c 0088
-    adds r0,r0,r2    @ 080cbf3e 8018  -- sub_idx = lookup_value + (r3>>8)&0x7f, 截断到 u16
+    adds r0,r0,r2    @ 080cbf3e 8018  -- Add the first-visible index to the subindex, then truncate to u16.
     lsls r0,r0,#0x10    @ 080cbf40 0004
     lsrs r2,r0,#0x10    @ 080cbf42 020c
 LAB_080cbf44:
     adds r0,r6,#0x0    @ 080cbf44 301c
     adds r1,r5,#0x0    @ 080cbf46 291c
-    bl render_duel_field_zone_info           @ 080cbf48 fff726fd  -- render_duel_field_zone_info(player_flag, mode, sub_idx)
+    bl render_duel_field_zone_info           @ 080cbf48 fff726fd  -- render_duel_field_zone_info(player,zone,remapped_subindex).
     pop {r4,r5,r6,r7}                        @ 080cbf4c f0bc
     pop {r0}                                 @ 080cbf4e 01bc
-    bx r0                                    @ 080cbf50 0047  -- epilogue (无返回值)
+    bx r0                                    @ 080cbf50 0047  -- Return; this function has no return value.
     .zero  0x2
-DAT_080cbf54:
-    .word  0x02023130                     @ 080cbf54 30310202
+refresh_duel_field_zone_info_ptr_g_duel_field_state_080cbf54:
+    .word  gDuelFieldState                @ 080cbf54 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
 
-@ Builds complete duel field zone display state for dispatch_card_display_op case 0x32. Zero-fills gDuelZoneState (0x02020160, 0x2f5c halfwords=0x5eb8 bytes). Extracts zone_id from r0[7:0], writes <<13 into [base+0x2f50][20:13], sets [base+0x2f51] bit0, sets ctrl [0x02023345] bit2. Calls get_duel_activation_zone_id, decodes zone class bits, writes [base+0x2f57]/[base+0x2f58] zone category fields. Inner loop: for each slot calls ensure_card_id_cache_entry + find_zone_descriptor_by_slot_id + eval_slot_score_entry_full; reads ATK/DEF/level from card_stats_table via ldmia/stmia. r0=u8 zone_descriptor [0..0xff]. Returns void. Constants: gDuelZoneState=0x02020160, gDuelActivation=0x0201e2a0, zero_len=0x2f5c halfwords.
+@ Build the zone-card list display state. Clear0x2f5c bytes at gDuelCtx; insert r0 low8 at control+0x2f50 bits20:13 and set list/UI flags. Decode the entry count from get_duel_activation_zone_id. For each entry cache its card ID, resolve its descriptor, evaluate field stats or read card_stats_table, and store a40-byte record plus identity order. Build the localized selection prompt from gEquipEffectZoneBase.
 build_field_zone_display_state:
     push {r4,r5,r6,r7,lr}                    @ 080cbf58 f0b5
     .hword 0x4657    @ 080cbf5a 5746
@@ -51,11 +51,11 @@ build_field_zone_display_state:
     push {r5,r6,r7}                          @ 080cbf60 e0b4
     sub sp,#0x130                            @ 080cbf62 ccb0
     adds r4,r0,#0x0    @ 080cbf64 041c
-    ldr r5, DAT_080cc088                     @ 080cbf66 484d
-    ldr r1, DAT_080cc08c                     @ 080cbf68 4849
+    ldr r5, build_field_zone_display_state_ptr_g_duel_ctx_080cc088 @ 080cbf66 484d
+    ldr r1, build_field_zone_display_state_duel_ctx_list_work_bytes_080cc08c @ 080cbf68 4849
     adds r0,r5,#0x0    @ 080cbf6a 281c
-    bl zero_fill_by_halfword                 @ 080cbf6c 28f082ff
-    ldr r0, DAT_080cc090                     @ 080cbf70 4748
+    bl zero_fill_by_halfword                 @ 080cbf6c 28f082ff  -- zero_fill_by_halfword takes a byte count: clear0x2f5c bytes.
+    ldr r0, build_field_zone_display_state_duel_ctx_list_target_control_off_080cc090 @ 080cbf70 4748
     adds r2,r5,r0    @ 080cbf72 2a18
     lsls r4,r4,#0x10    @ 080cbf74 2404
     lsrs r4,r4,#0x10    @ 080cbf76 240c
@@ -63,18 +63,18 @@ build_field_zone_display_state:
     ands r4,r0    @ 080cbf7a 0440
     lsls r4,r4,#0xd    @ 080cbf7c 6403
     ldr r0,[r2,#0x0]                         @ 080cbf7e 1068
-    ldr r1, DAT_080cc094                     @ 080cbf80 4449
+    ldr r1, build_field_zone_display_state_duel_ctx_list_target_code_clear_mask_080cc094 @ 080cbf80 4449
     ands r0,r1    @ 080cbf82 0840
     orrs r0,r4    @ 080cbf84 2043
     str r0,[r2,#0x0]                         @ 080cbf86 1060
-    ldr r2, DAT_080cc098                     @ 080cbf88 434a
+    ldr r2, build_field_zone_display_state_duel_ctx_zone_state_off_080cc098 @ 080cbf88 434a
     adds r1,r5,r2    @ 080cbf8a a918
     movs r0,#0x1    @ 080cbf8c 0120
     ldrb r3,[r1,#0x0]                        @ 080cbf8e 0b78
     orrs r0,r3    @ 080cbf90 1843
     strb r0,[r1,#0x0]                        @ 080cbf92 0870
-    ldr r1, DAT_080cc09c                     @ 080cbf94 4149
-    ldr r6, DAT_080cc0a0                     @ 080cbf96 424e
+    ldr r1, build_field_zone_display_state_ptr_g_duel_field_state_080cc09c @ 080cbf94 4149
+    ldr r6, build_field_zone_display_state_duel_field_ui_effect_flags_off_080cc0a0 @ 080cbf96 424e
     adds r1,r1,r6    @ 080cbf98 8919
     movs r0,#0x4    @ 080cbf9a 0420
     ldrb r2,[r1,#0x0]                        @ 080cbf9c 0a78
@@ -85,7 +85,7 @@ build_field_zone_display_state:
     lsrs r2,r0,#0x10    @ 080cbfa8 020c
     movs r1,#0x7    @ 080cbfaa 0721
     ands r2,r1    @ 080cbfac 0a40
-    ldr r3, DAT_080cc0a4                     @ 080cbfae 3d4b
+    ldr r3, build_field_zone_display_state_duel_ctx_list_entry_count_lo_off_080cc0a4 @ 080cbfae 3d4b
     adds r1,r5,r3    @ 080cbfb0 e918
     lsls r2,r2,#0x5    @ 080cbfb2 5201
     movs r3,#0x1f    @ 080cbfb4 1f23
@@ -95,7 +95,7 @@ build_field_zone_display_state:
     orrs r4,r2    @ 080cbfbc 1443
     strb r4,[r1,#0x0]                        @ 080cbfbe 0c70
     lsrs r0,r0,#0x13    @ 080cbfc0 c00c
-    ldr r1, DAT_080cc0a8                     @ 080cbfc2 3949
+    ldr r1, build_field_zone_display_state_duel_ctx_list_entry_count_hi_off_080cc0a8 @ 080cbfc2 3949
     adds r2,r5,r1    @ 080cbfc4 6a18
     ands r0,r3    @ 080cbfc6 1840
     movs r1,#0x20    @ 080cbfc8 2021
@@ -110,7 +110,7 @@ build_field_zone_display_state:
     lsls r0,r0,#0x3    @ 080cbfda c000
     orrs r0,r4    @ 080cbfdc 2043
     lsls r0,r0,#0x5    @ 080cbfde 4001
-    ldr r1, DAT_080cc0ac                     @ 080cbfe0 3249
+    ldr r1, build_field_zone_display_state_duel_ctx_list_count_field_clear_mask_080cc0ac @ 080cbfe0 3249
     ldrh r6,[r2,#0x0]                        @ 080cbfe2 1688
     ands r1,r6    @ 080cbfe4 3140
     orrs r1,r0    @ 080cbfe6 0143
@@ -125,23 +125,23 @@ build_field_zone_display_state:
     bne LAB_080cbffc                         @ 080cbff8 00d1
     b LAB_080cc14e                           @ 080cbffa a8e0
 LAB_080cbffc:
-    ldr r2, DAT_080cc088                     @ 080cbffc 224a
+    ldr r2, build_field_zone_display_state_ptr_g_duel_ctx_080cc088 @ 080cbffc 224a
     str r2,[sp,#0x124]                       @ 080cbffe 4992
     movs r3,#0x0    @ 080cc000 0023
     str r3,[sp,#0x128]                       @ 080cc002 4a93
-    ldr r5, DAT_080cc0b0                     @ 080cc004 2a4d
+    ldr r5, build_field_zone_display_state_ptr_g_equip_lp_zone_entry_base_080cc0b0 @ 080cc004 2a4d
     str r5,[sp,#0x12c]                       @ 080cc006 4b95
     add r7,sp,#0x100                         @ 080cc008 40af
 LAB_080cc00a:
     .hword 0x4656    @ 080cc00a 5646
     lsls r1,r6,#0x1    @ 080cc00c 7100
-    ldr r2, DAT_080cc088                     @ 080cc00e 1e4a
+    ldr r2, build_field_zone_display_state_ptr_g_duel_ctx_080cc088 @ 080cc00e 1e4a
     movs r3,#0xa0    @ 080cc010 a023
     lsls r3,r3,#0x6    @ 080cc012 9b01
     adds r0,r2,r3    @ 080cc014 d018
     adds r0,r1,r0    @ 080cc016 0818
     strh r6,[r0,#0x0]                        @ 080cc018 0680
-    ldr r5, DAT_080cc0b4                     @ 080cc01a 264d
+    ldr r5, build_field_zone_display_state_ptr_g_zone_card_list_order_080cc0b4 @ 080cc01a 264d
     adds r1,r1,r5    @ 080cc01c 4919
     .hword 0x4656    @ 080cc01e 5646
     strh r6,[r1,#0x0]                        @ 080cc020 0e80
@@ -193,30 +193,30 @@ LAB_080cc070:
     bl eval_slot_score_entry_full            @ 080cc080 6bf71eff
     str r5,[r7,#0x0]                         @ 080cc084 3d60
     b LAB_080cc104                           @ 080cc086 3de0
-DAT_080cc088:
-    .word  0x02020160                     @ 080cc088 60010202
-DAT_080cc08c:
-    .word  0x00002f5c                     @ 080cc08c 5c2f0000
-DAT_080cc090:
-    .word  0x00002f50                     @ 080cc090 502f0000
-DAT_080cc094:
-    .word  0xffe01fff                     @ 080cc094 ff1fe0ff
-DAT_080cc098:
-    .word  0x00002f51                     @ 080cc098 512f0000
-DAT_080cc09c:
-    .word  0x02023130                     @ 080cc09c 30310202
-DAT_080cc0a0:
-    .word  0x00000215                     @ 080cc0a0 15020000
-DAT_080cc0a4:
-    .word  0x00002f57                     @ 080cc0a4 572f0000
-DAT_080cc0a8:
-    .word  0x00002f58                     @ 080cc0a8 582f0000
-DAT_080cc0ac:
-    .word  0xffffe01f                     @ 080cc0ac 1fe0ffff
-DAT_080cc0b0:
-    .word  0x0201e500                     @ 080cc0b0 00e50102
-DAT_080cc0b4:
-    .word  0x02022d60                     @ 080cc0b4 602d0202
+build_field_zone_display_state_ptr_g_duel_ctx_080cc088:
+    .word  gDuelCtx                       @ 080cc088 60010202  Pointer to gDuelCtx. Duel context/list working records.
+build_field_zone_display_state_duel_ctx_list_work_bytes_080cc08c:
+    .word  DUEL_CTX_LIST_WORK_BYTES       @ 080cc08c 5c2f0000  DUEL_CTX_LIST_WORK_BYTES=0x00002f5c. Byte size cleared by the zone-list builder and scene reset.
+build_field_zone_display_state_duel_ctx_list_target_control_off_080cc090:
+    .word  DUEL_CTX_LIST_TARGET_CONTROL_OFF @ 080cc090 502f0000  DUEL_CTX_LIST_TARGET_CONTROL_OFF=0x00002f50. gDuelCtx packed target/list control word offset; r0 low8 at bits20:13.
+build_field_zone_display_state_duel_ctx_list_target_code_clear_mask_080cc094:
+    .word  DUEL_CTX_LIST_TARGET_CODE_CLEAR_MASK @ 080cc094 ff1fe0ff  DUEL_CTX_LIST_TARGET_CODE_CLEAR_MASK=0xffe01fff. Clear packed target-code bits20:13, retain all other word bits.
+build_field_zone_display_state_duel_ctx_zone_state_off_080cc098:
+    .word  DUEL_CTX_ZONE_STATE_OFF        @ 080cc098 512f0000  DUEL_CTX_ZONE_STATE_OFF=0x00002f51. gDuelCtx zone-list-active flags byte offset.
+build_field_zone_display_state_ptr_g_duel_field_state_080cc09c:
+    .word  gDuelFieldState                @ 080cc09c 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
+build_field_zone_display_state_duel_field_ui_effect_flags_off_080cc0a0:
+    .word  DUEL_FIELD_UI_EFFECT_FLAGS_OFF @ 080cc0a0 15020000  DUEL_FIELD_UI_EFFECT_FLAGS_OFF=0x00000215. gDuelFieldState UI flags byte offset.
+build_field_zone_display_state_duel_ctx_list_entry_count_lo_off_080cc0a4:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_LO_OFF @ 080cc0a4 572f0000  DUEL_CTX_LIST_ENTRY_COUNT_LO_OFF=0x00002f57. Entry count low3 bits occupy byte bits7:5.
+build_field_zone_display_state_duel_ctx_list_entry_count_hi_off_080cc0a8:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF @ 080cc0a8 582f0000  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF=0x00002f58. Entry count high5 bits occupy byte bits4:0; upper bits hold other list control.
+build_field_zone_display_state_duel_ctx_list_count_field_clear_mask_080cc0ac:
+    .word  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK @ 080cc0ac 1fe0ffff  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK=0xffffe01f. Clear packed entry-count bits12:5, retain all other halfword bits.
+build_field_zone_display_state_ptr_g_equip_lp_zone_entry_base_080cc0b0:
+    .word  gEquipLpZoneEntryBase          @ 080cc0b0 00e50102  Pointer to gEquipLpZoneEntryBase. Packed source references for zone-list records.
+build_field_zone_display_state_ptr_g_zone_card_list_order_080cc0b4:
+    .word  gZoneCardListOrder             @ 080cc0b4 602d0202  Pointer to gZoneCardListOrder. u16 zone-card list order initialized to identity indices.
 LAB_080cc0b8:
     str r5,[r7,#0x0]                         @ 080cc0b8 3d60
     movs r0,#0xb    @ 080cc0ba 0b20
@@ -224,7 +224,7 @@ LAB_080cc0b8:
     muls r2,r0    @ 080cc0be 4243
     adds r0,r2,#0x6    @ 080cc0c0 901d
     lsls r0,r0,#0x1    @ 080cc0c2 4000
-    ldr r1, PTR_card_stats_table_080cc174    @ 080cc0c4 2b49
+    ldr r1, build_field_zone_display_state_ptr_card_stats_table_080cc174 @ 080cc0c4 2b49
     adds r0,r0,r1    @ 080cc0c6 4018
     ldrh r0,[r0,#0x0]                        @ 080cc0c8 0088
     str r0,[r7,#0x4]                         @ 080cc0ca 7860
@@ -238,7 +238,7 @@ LAB_080cc0b8:
     str r0,[r7,#0xc]                         @ 080cc0da f860
     adds r0,r2,#0x5    @ 080cc0dc 501d
     lsls r0,r0,#0x1    @ 080cc0de 4000
-    ldr r3, PTR_card_stats_table_080cc174    @ 080cc0e0 244b
+    ldr r3, build_field_zone_display_state_ptr_card_stats_table_080cc174 @ 080cc0e0 244b
     adds r0,r0,r3    @ 080cc0e2 c018
     ldrh r0,[r0,#0x0]                        @ 080cc0e4 0088
     str r0,[r7,#0x10]                        @ 080cc0e6 3861
@@ -265,7 +265,7 @@ LAB_080cc104:
     stmia r1!,{r2,r3,r6}                     @ 080cc10e 4cc1
     ldmia r0!,{r2,r5,r6}                     @ 080cc110 64c8
     stmia r1!,{r2,r5,r6}                     @ 080cc112 64c1
-    ldr r0, DAT_080cc178                     @ 080cc114 1848
+    ldr r0, build_field_zone_display_state_ptr_g_duel_ctx_080cc178 @ 080cc114 1848
     adds r0,#0x24    @ 080cc116 2430
     ldr r3,[sp,#0x128]                       @ 080cc118 4a9b
     adds r0,r3,r0    @ 080cc11a 1818
@@ -280,13 +280,13 @@ LAB_080cc104:
     str r6,[sp,#0x12c]                       @ 080cc12c 4b96
     movs r0,#0x1    @ 080cc12e 0120
     add r10,r0                               @ 080cc130 8244
-    ldr r1, DAT_080cc178                     @ 080cc132 1149
-    ldr r2, DAT_080cc17c                     @ 080cc134 114a
+    ldr r1, build_field_zone_display_state_ptr_g_duel_ctx_080cc178 @ 080cc132 1149
+    ldr r2, build_field_zone_display_state_duel_ctx_list_entry_count_lo_off_080cc17c @ 080cc134 114a
     adds r0,r1,r2    @ 080cc136 8818
     ldrb r0,[r0,#0x0]                        @ 080cc138 0078
     lsrs r1,r0,#0x5    @ 080cc13a 4109
     movs r0,#0x1f    @ 080cc13c 1f20
-    ldr r3, DAT_080cc180                     @ 080cc13e 104b
+    ldr r3, build_field_zone_display_state_ptr_g_zone_card_list_count_packed_hi_080cc180 @ 080cc13e 104b
     ldrb r3,[r3,#0x0]                        @ 080cc140 1b78
     ands r0,r3    @ 080cc142 1840
     lsls r0,r0,#0x3    @ 080cc144 c000
@@ -295,49 +295,49 @@ LAB_080cc104:
     bge LAB_080cc14e                         @ 080cc14a 00da
     b LAB_080cc00a                           @ 080cc14c 5de7
 LAB_080cc14e:
-    ldr r4, DAT_080cc184                     @ 080cc14e 0d4c
+    ldr r4, build_field_zone_display_state_ptr_g_equip_effect_zone_base_080cc184 @ 080cc14e 0d4c
     ldr r1,[r4,#0x4]                         @ 080cc150 6168
     cmp r1,#0x4                              @ 080cc152 0429
     bhi LAB_080cc194                         @ 080cc154 1ed8
     subs r0,r1,#0x1    @ 080cc156 481e
     lsls r3,r0,#0x1    @ 080cc158 4300
-    ldr r5, DAT_080cc188                     @ 080cc15a 0b4d
+    ldr r5, build_field_zone_display_state_game_str_your_fusion_deck_id_080cc188 @ 080cc15a 0b4d
     adds r2,r3,r5    @ 080cc15c 5a19
-    ldr r0, DAT_080cc18c                     @ 080cc15e 0b48
+    ldr r0, build_field_zone_display_state_ptr_g_duel_card_ctx_base_080cc18c @ 080cc15e 0b48
     ldr r0,[r0,#0x4]                         @ 080cc160 4068
     movs r1,#0x1    @ 080cc162 0121
     eors r0,r1    @ 080cc164 4840
     ldr r1,[r4,#0x0]                         @ 080cc166 2168
     cmp r1,r0                                @ 080cc168 8142
     bne LAB_080cc170                         @ 080cc16a 01d1
-    ldr r6, DAT_080cc190                     @ 080cc16c 084e
+    ldr r6, build_field_zone_display_state_game_str_opponent_fusion_deck_id_080cc190 @ 080cc16c 084e
     adds r2,r3,r6    @ 080cc16e 9a19
 LAB_080cc170:
     adds r0,r2,#0x0    @ 080cc170 101c
     b LAB_080cc1de                           @ 080cc172 34e0
-PTR_card_stats_table_080cc174:
-    .word  card_stats_table               @ 080cc174 b8698109
-DAT_080cc178:
-    .word  0x02020160                     @ 080cc178 60010202
-DAT_080cc17c:
-    .word  0x00002f57                     @ 080cc17c 572f0000
-DAT_080cc180:
-    .word  0x020230b8                     @ 080cc180 b8300202
-DAT_080cc184:
-    .word  0x0201e4f0                     @ 080cc184 f0e40102
-DAT_080cc188:
-    .word  0x00000246                     @ 080cc188 46020000
-DAT_080cc18c:
-    .word  0x0201e2a0                     @ 080cc18c a0e20102
-DAT_080cc190:
-    .word  0x00000247                     @ 080cc190 47020000
+build_field_zone_display_state_ptr_card_stats_table_080cc174:
+    .word  card_stats_table               @ 080cc174 b8698109  Pointer to card_stats_table. Structured card statistics table.
+build_field_zone_display_state_ptr_g_duel_ctx_080cc178:
+    .word  gDuelCtx                       @ 080cc178 60010202  Pointer to gDuelCtx. Duel context/list working records.
+build_field_zone_display_state_duel_ctx_list_entry_count_lo_off_080cc17c:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_LO_OFF @ 080cc17c 572f0000  DUEL_CTX_LIST_ENTRY_COUNT_LO_OFF=0x00002f57. Entry count low3 bits occupy byte bits7:5.
+build_field_zone_display_state_ptr_g_zone_card_list_count_packed_hi_080cc180:
+    .word  gZoneCardListCountPackedHi     @ 080cc180 b8300202  Pointer to gZoneCardListCountPackedHi. Absolute alias of gDuelCtx+0x2f58, low5 count-high bits.
+build_field_zone_display_state_ptr_g_equip_effect_zone_base_080cc184:
+    .word  gEquipEffectZoneBase           @ 080cc184 f0e40102  Pointer to gEquipEffectZoneBase. Selection effect descriptor used for prompt type/player.
+build_field_zone_display_state_game_str_your_fusion_deck_id_080cc188:
+    .word  GAME_STR_YOUR_FUSION_DECK_ID   @ 080cc188 46020000  GAME_STR_YOUR_FUSION_DECK_ID=0x00000246. Logical string0x246, master row447, Your Fusion Deck.
+build_field_zone_display_state_ptr_g_duel_card_ctx_base_080cc18c:
+    .word  gDuelCardCtxBase               @ 080cc18c a0e20102  Pointer to gDuelCardCtxBase. Duel activation context, including local player at+4.
+build_field_zone_display_state_game_str_opponent_fusion_deck_id_080cc190:
+    .word  GAME_STR_OPPONENT_FUSION_DECK_ID @ 080cc190 47020000  GAME_STR_OPPONENT_FUSION_DECK_ID=0x00000247. Logical string0x247, master row448, Opponent's Fusion Deck.
 LAB_080cc194:
     cmp r1,#0x5                              @ 080cc194 0529
     bne LAB_080cc1a0                         @ 080cc196 03d1
-    ldr r0, DAT_080cc19c                     @ 080cc198 0048
+    ldr r0, build_field_zone_display_state_game_str_confirm_id_080cc19c @ 080cc198 0048
     b LAB_080cc1de                           @ 080cc19a 20e0
-DAT_080cc19c:
-    .word  0x0000024e                     @ 080cc19c 4e020000
+build_field_zone_display_state_game_str_confirm_id_080cc19c:
+    .word  GAME_STR_CONFIRM_ID            @ 080cc19c 4e020000  GAME_STR_CONFIRM_ID=0x0000024e. Logical string0x24e, master row455, Confirm.
 LAB_080cc1a0:
     adds r0,r1,#0x0    @ 080cc1a0 081c
     subs r0,#0x8    @ 080cc1a2 0838
@@ -355,7 +355,7 @@ LAB_080cc1b8:
     subs r0,#0x29    @ 080cc1ba 2938
     cmp r0,#0x1e                             @ 080cc1bc 1e28
     bhi LAB_080cc1dc                         @ 080cc1be 0dd8
-    ldr r0, DAT_080cc1d8                     @ 080cc1c0 0548
+    ldr r0, build_field_zone_display_state_game_str_select_up_to_n_cards_id_080cc1d8 @ 080cc1c0 0548
     bl resolve_game_str_ptr                  @ 080cc1c2 22f047fd
     adds r1,r0,#0x0    @ 080cc1c6 011c
     ldr r2,[r4,#0x4]                         @ 080cc1c8 6268
@@ -366,17 +366,17 @@ LAB_080cc1cc:
     .hword 0x466c    @ 080cc1d2 6c46
     b LAB_080cc1e4                           @ 080cc1d4 06e0
     .zero  0x2
-DAT_080cc1d8:
-    .word  0x00000251                     @ 080cc1d8 51020000
+build_field_zone_display_state_game_str_select_up_to_n_cards_id_080cc1d8:
+    .word  GAME_STR_SELECT_UP_TO_N_CARDS_ID @ 080cc1d8 51020000  GAME_STR_SELECT_UP_TO_N_CARDS_ID=0x00000251. Logical string0x251, master row458, You may select up to %d cards.
 LAB_080cc1dc:
-    ldr r0, DAT_080cc200                     @ 080cc1dc 0848
+    ldr r0, build_field_zone_display_state_game_str_select_card_id_080cc200 @ 080cc1dc 0848
 LAB_080cc1de:
     bl resolve_game_str_ptr                  @ 080cc1de 22f039fd
     adds r4,r0,#0x0    @ 080cc1e2 041c
 LAB_080cc1e4:
     cmp r4,#0x0                              @ 080cc1e4 002c
     beq LAB_080cc1f0                         @ 080cc1e6 03d0
-    ldr r0, DAT_080cc204                     @ 080cc1e8 0648
+    ldr r0, build_field_zone_display_state_ptr_g_zone_card_list_prompt_buffer_080cc204 @ 080cc1e8 0648
     adds r1,r4,#0x0    @ 080cc1ea 211c
     bl copy_cstr_to_buf                      @ 080cc1ec 28f032ff
 LAB_080cc1f0:
@@ -388,17 +388,17 @@ LAB_080cc1f0:
     pop {r4,r5,r6,r7}                        @ 080cc1fa f0bc
     pop {r0}                                 @ 080cc1fc 01bc
     bx r0                                    @ 080cc1fe 0047
-DAT_080cc200:
-    .word  0x0000024f                     @ 080cc200 4f020000
-DAT_080cc204:
-    .word  0x02022fac                     @ 080cc204 ac2f0202
+build_field_zone_display_state_game_str_select_card_id_080cc200:
+    .word  GAME_STR_SELECT_CARD_ID        @ 080cc200 4f020000  GAME_STR_SELECT_CARD_ID=0x0000024f. Logical string0x24f, master row456, Select a card.
+build_field_zone_display_state_ptr_g_zone_card_list_prompt_buffer_080cc204:
+    .word  gZoneCardListPromptBuffer      @ 080cc204 ac2f0202  Pointer to gZoneCardListPromptBuffer. Localized selection prompt destination copied by copy_cstr_to_buf.
 
-@ Renders zone card detail panel and advances state counter. Called by tick_zone_display_frame (0x080cc528) in zone frame tick. Body: push {lr}; bl render_zone_card_detail_panel (no params); ldr gDuelCtx+0x2f4d; ldrb state; adds #1; strb state+1; movs r0,#1; pop bx. Fixed return 1. Side effects: strb gDuelCtx+0x2f4d (state counter +1). Constants: gDuelCtx=0x02020160, state_offset=0x2f4d.
+@ Render the zone-card list detail panel, increment byte gDuelCtx+0x2f4d, and return1.
 tick_zone_detail_render_step:
     push {lr}                                @ 080cc208 00b5
     bl render_zone_card_detail_panel         @ 080cc20a 04f04bfb
-    ldr r0, DWORD_080cc220                   @ 080cc20e 0448
-    ldr r1, DWORD_080cc224                   @ 080cc210 0449
+    ldr r0, tick_zone_detail_render_step_ptr_g_duel_ctx_080cc220 @ 080cc20e 0448
+    ldr r1, tick_zone_detail_render_step_duel_ctx_list_step_off_080cc224 @ 080cc210 0449
     adds r0,r0,r1    @ 080cc212 4018
     ldrb r1,[r0,#0x0]                        @ 080cc214 0178
     adds r1,#0x1    @ 080cc216 0131
@@ -406,21 +406,21 @@ tick_zone_detail_render_step:
     movs r0,#0x1    @ 080cc21a 0120
     pop {r1}                                 @ 080cc21c 02bc
     bx r1                                    @ 080cc21e 0847
-DWORD_080cc220:
-    .word  0x02020160                     @ 080cc220 60010202
-DWORD_080cc224:
-    .word  0x00002f4d                     @ 080cc224 4d2f0000
+tick_zone_detail_render_step_ptr_g_duel_ctx_080cc220:
+    .word  gDuelCtx                       @ 080cc220 60010202  Pointer to gDuelCtx. Duel context/list working records.
+tick_zone_detail_render_step_duel_ctx_list_step_off_080cc224:
+    .word  DUEL_CTX_LIST_STEP_OFF         @ 080cc224 4d2f0000  DUEL_CTX_LIST_STEP_OFF=0x00002f4d. gDuelCtx zone-list shared animation step byte offset.
 
-@ Dispatches zone detail panel single-frame tick by animation type state. Called by tick_zone_display_frame (0x080cc528) in zone frame total dispatcher. Reads gDuelCtx+0x2f53/0x2f54 type_combined (bits[7:5]<<3 | bits[4:0]); type>0 and <=5 selects ROM ptr table 0x0988b434; type==0 selects 0x0988b178. Reads gDuelCtx+0x2f4d as sub_state; if sub_state in [0..6]: computes VRAM row 0x0600f00a+((8-sub_state)<<6), calls apply_palette_offset_to_tile_row twice (palette row writes); sub_state++ strb; returns 0. If sub_state>6: reads gDuelCtx+0x2f55/0x2f56 type_combined2 for second dispatch: 0->dispatch_zone_card_display_by_mode; nonzero->same with check_zone_slot_attr_visible. Side effects: strb gDuelCtx+0x2f4d (+1); VRAM 0x0600f00a palette row writes. Constants: gDuelCtx=0x02020160, VRAM_base=0x0600f00a, table_hi=0x0988b434, table_lo=0x0988b178, sub_state_offset=0x2f4d.
+@ Open the zone-card list frame. Select the25x14 map using the packed list count. For steps0..6 draw growing top/bottom strips into BG screenblock30, with palette11 and tile offset0x186; increment the step and return0. Later combine the packed selection fields, test visibility, call dispatch_zone_card_display_by_mode, and return1.
 tick_zone_detail_panel_by_anim_state:
     push {r4,r5,r6,r7,lr}                    @ 080cc228 f0b5
     sub sp,#0x4                              @ 080cc22a 81b0
-    ldr r1, DWORD_080cc25c                   @ 080cc22c 0b49
-    ldr r2, DWORD_080cc260                   @ 080cc22e 0c4a
+    ldr r1, tick_zone_detail_panel_by_anim_state_ptr_g_duel_ctx_080cc25c @ 080cc22c 0b49
+    ldr r2, tick_zone_detail_panel_by_anim_state_duel_ctx_list_control_2_f53_off_080cc260 @ 080cc22e 0c4a
     adds r0,r1,r2    @ 080cc230 8818
     ldrb r0,[r0,#0x0]                        @ 080cc232 0078
     lsrs r3,r0,#0x5    @ 080cc234 4309
-    ldr r0, DWORD_080cc264                   @ 080cc236 0b48
+    ldr r0, tick_zone_detail_panel_by_anim_state_duel_ctx_list_control_2_f54_off_080cc264 @ 080cc236 0b48
     adds r2,r1,r0    @ 080cc238 0a18
     movs r4,#0x1f    @ 080cc23a 1f24
     adds r0,r4,#0x0    @ 080cc23c 201c
@@ -431,7 +431,7 @@ tick_zone_detail_panel_by_anim_state:
     adds r3,r1,#0x0    @ 080cc246 0b1c
     cmp r0,#0x0                              @ 080cc248 0028
     beq LAB_080cc26c                         @ 080cc24a 0fd0
-    ldr r1, DWORD_080cc268                   @ 080cc24c 0649
+    ldr r1, tick_zone_detail_panel_by_anim_state_duel_ctx_list_entry_count_hi_off_080cc268 @ 080cc24c 0649
     adds r0,r3,r1    @ 080cc24e 5818
     ldrh r0,[r0,#0x0]                        @ 080cc250 0088
     lsls r0,r0,#0x13    @ 080cc252 c004
@@ -439,20 +439,20 @@ tick_zone_detail_panel_by_anim_state:
     cmp r0,#0x5                              @ 080cc256 0528
     bgt LAB_080cc286                         @ 080cc258 15dc
     b LAB_080cc298                           @ 080cc25a 1de0
-DWORD_080cc25c:
-    .word  0x02020160                     @ 080cc25c 60010202
-DWORD_080cc260:
-    .word  0x00002f53                     @ 080cc260 532f0000
-DWORD_080cc264:
-    .word  0x00002f54                     @ 080cc264 542f0000
-DWORD_080cc268:
-    .word  0x00002f58                     @ 080cc268 582f0000
+tick_zone_detail_panel_by_anim_state_ptr_g_duel_ctx_080cc25c:
+    .word  gDuelCtx                       @ 080cc25c 60010202  Pointer to gDuelCtx. Duel context/list working records.
+tick_zone_detail_panel_by_anim_state_duel_ctx_list_control_2_f53_off_080cc260:
+    .word  DUEL_CTX_LIST_CONTROL_2F53_OFF @ 080cc260 532f0000  DUEL_CTX_LIST_CONTROL_2F53_OFF=0x00002f53. Packed list-control byte; bits7:5 combine with+0x2f54 low5.
+tick_zone_detail_panel_by_anim_state_duel_ctx_list_control_2_f54_off_080cc264:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080cc264 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. Packed list-control word; consumed for count and selection fields.
+tick_zone_detail_panel_by_anim_state_duel_ctx_list_entry_count_hi_off_080cc268:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF @ 080cc268 582f0000  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF=0x00002f58. Entry count high5 bits occupy byte bits4:0; upper bits hold other list control.
 LAB_080cc26c:
-    ldr r2, DWORD_080cc28c                   @ 080cc26c 074a
+    ldr r2, tick_zone_detail_panel_by_anim_state_duel_ctx_list_entry_count_lo_off_080cc28c @ 080cc26c 074a
     adds r0,r3,r2    @ 080cc26e 9818
     ldrb r0,[r0,#0x0]                        @ 080cc270 0078
     lsrs r2,r0,#0x5    @ 080cc272 4209
-    ldr r0, DWORD_080cc290                   @ 080cc274 0648
+    ldr r0, tick_zone_detail_panel_by_anim_state_duel_ctx_list_entry_count_hi_off_080cc290 @ 080cc274 0648
     adds r1,r3,r0    @ 080cc276 1918
     adds r0,r4,#0x0    @ 080cc278 201c
     ldrb r1,[r1,#0x0]                        @ 080cc27a 0978
@@ -462,19 +462,19 @@ LAB_080cc26c:
     cmp r0,#0x5                              @ 080cc282 0528
     ble LAB_080cc298                         @ 080cc284 08dd
 LAB_080cc286:
-    ldr r6, DWORD_080cc294                   @ 080cc286 034e
+    ldr r6, tick_zone_detail_panel_by_anim_state_ptr_zone_card_list_frame_map_large_080cc294 @ 080cc286 034e
     b LAB_080cc29a                           @ 080cc288 07e0
     .zero  0x2
-DWORD_080cc28c:
-    .word  0x00002f57                     @ 080cc28c 572f0000
-DWORD_080cc290:
-    .word  0x00002f58                     @ 080cc290 582f0000
-DWORD_080cc294:
-    .word  0x0988b434                     @ 080cc294 34b48809
+tick_zone_detail_panel_by_anim_state_duel_ctx_list_entry_count_lo_off_080cc28c:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_LO_OFF @ 080cc28c 572f0000  DUEL_CTX_LIST_ENTRY_COUNT_LO_OFF=0x00002f57. Entry count low3 bits occupy byte bits7:5.
+tick_zone_detail_panel_by_anim_state_duel_ctx_list_entry_count_hi_off_080cc290:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF @ 080cc290 582f0000  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF=0x00002f58. Entry count high5 bits occupy byte bits4:0; upper bits hold other list control.
+tick_zone_detail_panel_by_anim_state_ptr_zone_card_list_frame_map_large_080cc294:
+    .word  zone_card_list_frame_map_large @ 080cc294 34b48809  Pointer to zone_card_list_frame_map_large. 25x14 list-frame map selected for count>5.
 LAB_080cc298:
-    ldr r6, DWORD_080cc2f8                   @ 080cc298 174e
+    ldr r6, tick_zone_detail_panel_by_anim_state_ptr_zone_card_list_frame_map_small_080cc2f8 @ 080cc298 174e
 LAB_080cc29a:
-    ldr r1, DWORD_080cc2fc                   @ 080cc29a 1849
+    ldr r1, tick_zone_detail_panel_by_anim_state_duel_ctx_list_step_off_080cc2fc @ 080cc29a 1849
     adds r7,r3,r1    @ 080cc29c 5f18
     ldrb r2,[r7,#0x0]                        @ 080cc29e 3a78
     adds r0,r2,#0x0    @ 080cc2a0 101c
@@ -486,7 +486,7 @@ LAB_080cc29a:
     subs r0,r0,r2    @ 080cc2ac 801a
     lsls r0,r0,#0x10    @ 080cc2ae 0004
     lsrs r0,r0,#0xa    @ 080cc2b0 800a
-    ldr r1, DWORD_080cc300                   @ 080cc2b2 1349
+    ldr r1, tick_zone_detail_panel_by_anim_state_ptr_card_display_frame_bg_map_left_080cc300 @ 080cc2b2 1349
     adds r0,r0,r1    @ 080cc2b4 4018
     adds r2,#0x1    @ 080cc2b6 0132
     lsls r2,r2,#0x18    @ 080cc2b8 1206
@@ -499,7 +499,7 @@ LAB_080cc29a:
     adds r1,r6,#0x0    @ 080cc2c6 311c
     movs r3,#0xb    @ 080cc2c8 0b23
     bl apply_palette_offset_to_tile_row      @ 080cc2ca 22f06df8
-    ldr r0, DWORD_080cc304                   @ 080cc2ce 0d48
+    ldr r0, tick_zone_detail_panel_by_anim_state_ptr_zone_card_list_lower_bg_map_080cc304 @ 080cc2ce 0d48
     ldrb r2,[r7,#0x0]                        @ 080cc2d0 3a78
     movs r1,#0xd    @ 080cc2d2 0d21
     subs r1,r1,r2    @ 080cc2d4 891a
@@ -519,16 +519,16 @@ LAB_080cc29a:
     movs r0,#0x0    @ 080cc2f2 0020
     b LAB_080cc332                           @ 080cc2f4 1de0
     .zero  0x2
-DWORD_080cc2f8:
-    .word  0x0988b178                     @ 080cc2f8 78b18809
-DWORD_080cc2fc:
-    .word  0x00002f4d                     @ 080cc2fc 4d2f0000
-DWORD_080cc300:
-    .word  0x0600f00a                     @ 080cc300 0af00006
-DWORD_080cc304:
-    .word  0x0600f24a                     @ 080cc304 4af20006
+tick_zone_detail_panel_by_anim_state_ptr_zone_card_list_frame_map_small_080cc2f8:
+    .word  zone_card_list_frame_map_small @ 080cc2f8 78b18809  Pointer to zone_card_list_frame_map_small. 25x14 list-frame map selected for the small count branch.
+tick_zone_detail_panel_by_anim_state_duel_ctx_list_step_off_080cc2fc:
+    .word  DUEL_CTX_LIST_STEP_OFF         @ 080cc2fc 4d2f0000  DUEL_CTX_LIST_STEP_OFF=0x00002f4d. gDuelCtx zone-list shared animation step byte offset.
+tick_zone_detail_panel_by_anim_state_ptr_card_display_frame_bg_map_left_080cc300:
+    .word  card_display_frame_bg_map_left                     @ 080cc300 0af00006  Pointer to card_display_frame_bg_map_left. BG screenblock30 at row0,column5.
+tick_zone_detail_panel_by_anim_state_ptr_zone_card_list_lower_bg_map_080cc304:
+    .word  zone_card_list_lower_bg_map                     @ 080cc304 4af20006  Pointer to zone_card_list_lower_bg_map. BG screenblock30 at row9,column5; lower animation strip anchor.
 LAB_080cc308:
-    ldr r2, DWORD_080cc33c                   @ 080cc308 0c4a
+    ldr r2, tick_zone_detail_panel_by_anim_state_duel_ctx_list_control_2_f54_off_080cc33c @ 080cc308 0c4a
     adds r0,r3,r2    @ 080cc30a 9818
     ldr r0,[r0,#0x0]                         @ 080cc30c 0068
     lsls r0,r0,#0xb    @ 080cc30e c002
@@ -553,10 +553,10 @@ LAB_080cc332:
     pop {r1}                                 @ 080cc336 02bc
     bx r1                                    @ 080cc338 0847
     .zero  0x2
-DWORD_080cc33c:
-    .word  0x00002f54                     @ 080cc33c 542f0000
+tick_zone_detail_panel_by_anim_state_duel_ctx_list_control_2_f54_off_080cc33c:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080cc33c 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. Packed list-control word; consumed for count and selection fields.
 
-@ Bool-invert wrapper around tick_zone_card_list_view; propagates result upward. Called by tick_zone_display_frame (0x080cc528) in zone frame tick dispatcher. Body: push {lr}; bl tick_zone_card_list_view (FUN_080d2ef4); cmp r0,#0 beq LAB_080cc34e -> r0==0 returns 1 (pending); r0!=0 returns 0 (done). Converts tick_zone_card_list_view result (nonzero=done/exit) to 'is_pending' semantics (0=done, 1=continue). Side effects: none (only propagates return value). Constants: none.
+@ Call tick_zone_card_list_view and return whether its result is zero. No inputs; no local state writes.
 invert_zone_tick_result:
     push {lr}                                @ 080cc340 00b5
     bl tick_zone_card_list_view              @ 080cc342 06f0d7fd
@@ -570,7 +570,7 @@ LAB_080cc350:
     pop {r1}                                 @ 080cc350 02bc
     bx r1                                    @ 080cc352 0847
 
-@ Single-frame update of zone field info panel: animation tile writes and field info render. Called by tick_zone_display_frame (0x080cc528). Reads gPrng+0x1886*2 tile control bits: bit7=flip flag (r9), bits[6:0]=r7, bits[14:8]=r6. Reads gDuelCtx+0x2f53/0x2f54 type_combined; selects ROM table 0x0988b434 or 0x0988b178. Reads gDuelCtx+0x2f4d sub_state: 0->double loop strh #0 clearing VRAM 0x0600f00a block; 1..6->calls apply_palette_offset_to_tile_row twice per step; 7->calls render_duel_field_zone_info + copy_bytes_by_halfword (0x050002e0 <- 0x0985329c, 0x20 bytes). Each case sub_state++ strb. Returns 0 or 1. Side effects: strb gDuelCtx+0x2f4d; strh VRAM 0x0600f00a area (zero or palette); OBJ PAL 0x050002e0 += 0x20 bytes (state 7 path). Constants: gDuelCtx=0x02020160, state_offset=0x2f4d, VRAM_base=0x0600f00a, OBJ_PAL_dst=0x050002e0, pal_src=0x0985329c.
+@ Close the zone-card list frame. Read the saved hover descriptor from gDuelFieldState+0x210 and choose the count-dependent map. Steps0..6 draw shrinking frame strips, clear exposed map rows, advance gDuelCtx+0x2f4d, and return0. Step7 restores hover information and the OBJ7 palette, advances the step, and returns0. Other steps return1.
 tick_zone_field_info_panel:
     push {r4,r5,r6,r7,lr}                    @ 080cc354 f0b5
     .hword 0x4657    @ 080cc356 5746
@@ -578,8 +578,8 @@ tick_zone_field_info_panel:
     .hword 0x4645    @ 080cc35a 4546
     push {r5,r6,r7}                          @ 080cc35c e0b4
     sub sp,#0x4                              @ 080cc35e 81b0
-    ldr r5, DWORD_080cc3b4                   @ 080cc360 144d
-    ldr r0, DWORD_080cc3b8                   @ 080cc362 1548
+    ldr r5, tick_zone_field_info_panel_ptr_card_display_frame_bg_map_left_080cc3b4 @ 080cc360 144d
+    ldr r0, tick_zone_field_info_panel_ptr_g_duel_field_state_080cc3b8 @ 080cc362 1548
     movs r1,#0x84    @ 080cc364 8421
     lsls r1,r1,#0x2    @ 080cc366 8900
     adds r0,r0,r1    @ 080cc368 4018
@@ -595,12 +595,12 @@ tick_zone_field_info_panel:
     ands r7,r1    @ 080cc37c 0f40
     lsrs r6,r2,#0x8    @ 080cc37e 160a
     ands r6,r0    @ 080cc380 0640
-    ldr r1, DWORD_080cc3bc                   @ 080cc382 0e49
-    ldr r2, DWORD_080cc3c0                   @ 080cc384 0e4a
+    ldr r1, tick_zone_field_info_panel_ptr_g_duel_ctx_080cc3bc @ 080cc382 0e49
+    ldr r2, tick_zone_field_info_panel_duel_ctx_list_control_2_f53_off_080cc3c0 @ 080cc384 0e4a
     adds r0,r1,r2    @ 080cc386 8818
     ldrb r0,[r0,#0x0]                        @ 080cc388 0078
     lsrs r3,r0,#0x5    @ 080cc38a 4309
-    ldr r0, DWORD_080cc3c4                   @ 080cc38c 0d48
+    ldr r0, tick_zone_field_info_panel_duel_ctx_list_control_2_f54_off_080cc3c4 @ 080cc38c 0d48
     adds r2,r1,r0    @ 080cc38e 0a18
     movs r4,#0x1f    @ 080cc390 1f24
     adds r0,r4,#0x0    @ 080cc392 201c
@@ -611,7 +611,7 @@ tick_zone_field_info_panel:
     .hword 0x4688    @ 080cc39c 8846
     cmp r0,#0x0                              @ 080cc39e 0028
     beq LAB_080cc3cc                         @ 080cc3a0 14d0
-    ldr r0, DWORD_080cc3c8                   @ 080cc3a2 0948
+    ldr r0, tick_zone_field_info_panel_duel_ctx_list_entry_count_hi_off_080cc3c8 @ 080cc3a2 0948
     add r0,r8                                @ 080cc3a4 4044
     ldrh r0,[r0,#0x0]                        @ 080cc3a6 0088
     lsls r0,r0,#0x13    @ 080cc3a8 c004
@@ -620,24 +620,24 @@ tick_zone_field_info_panel:
     bgt LAB_080cc3e6                         @ 080cc3ae 1adc
     b LAB_080cc3f8                           @ 080cc3b0 22e0
     .zero  0x2
-DWORD_080cc3b4:
-    .word  0x0600f00a                     @ 080cc3b4 0af00006
-DWORD_080cc3b8:
-    .word  0x02023130                     @ 080cc3b8 30310202
-DWORD_080cc3bc:
-    .word  0x02020160                     @ 080cc3bc 60010202
-DWORD_080cc3c0:
-    .word  0x00002f53                     @ 080cc3c0 532f0000
-DWORD_080cc3c4:
-    .word  0x00002f54                     @ 080cc3c4 542f0000
-DWORD_080cc3c8:
-    .word  0x00002f58                     @ 080cc3c8 582f0000
+tick_zone_field_info_panel_ptr_card_display_frame_bg_map_left_080cc3b4:
+    .word  card_display_frame_bg_map_left                     @ 080cc3b4 0af00006  Pointer to card_display_frame_bg_map_left. BG screenblock30 at row0,column5.
+tick_zone_field_info_panel_ptr_g_duel_field_state_080cc3b8:
+    .word  gDuelFieldState                @ 080cc3b8 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
+tick_zone_field_info_panel_ptr_g_duel_ctx_080cc3bc:
+    .word  gDuelCtx                       @ 080cc3bc 60010202  Pointer to gDuelCtx. Duel context/list working records.
+tick_zone_field_info_panel_duel_ctx_list_control_2_f53_off_080cc3c0:
+    .word  DUEL_CTX_LIST_CONTROL_2F53_OFF @ 080cc3c0 532f0000  DUEL_CTX_LIST_CONTROL_2F53_OFF=0x00002f53. Packed list-control byte; bits7:5 combine with+0x2f54 low5.
+tick_zone_field_info_panel_duel_ctx_list_control_2_f54_off_080cc3c4:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080cc3c4 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. Packed list-control word; consumed for count and selection fields.
+tick_zone_field_info_panel_duel_ctx_list_entry_count_hi_off_080cc3c8:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF @ 080cc3c8 582f0000  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF=0x00002f58. Entry count high5 bits occupy byte bits4:0; upper bits hold other list control.
 LAB_080cc3cc:
-    ldr r0, DWORD_080cc3ec                   @ 080cc3cc 0748
+    ldr r0, tick_zone_field_info_panel_duel_ctx_list_entry_count_lo_off_080cc3ec @ 080cc3cc 0748
     add r0,r8                                @ 080cc3ce 4044
     ldrb r0,[r0,#0x0]                        @ 080cc3d0 0078
     lsrs r2,r0,#0x5    @ 080cc3d2 4209
-    ldr r1, DWORD_080cc3f0                   @ 080cc3d4 0649
+    ldr r1, tick_zone_field_info_panel_duel_ctx_list_entry_count_hi_off_080cc3f0 @ 080cc3d4 0649
     add r1,r8                                @ 080cc3d6 4144
     adds r0,r4,#0x0    @ 080cc3d8 201c
     ldrb r1,[r1,#0x0]                        @ 080cc3da 0978
@@ -647,20 +647,20 @@ LAB_080cc3cc:
     cmp r0,#0x5                              @ 080cc3e2 0528
     ble LAB_080cc3f8                         @ 080cc3e4 08dd
 LAB_080cc3e6:
-    ldr r1, DWORD_080cc3f4                   @ 080cc3e6 0349
+    ldr r1, tick_zone_field_info_panel_ptr_zone_card_list_frame_map_large_080cc3f4 @ 080cc3e6 0349
     .hword 0x468a    @ 080cc3e8 8a46
     b LAB_080cc3fc                           @ 080cc3ea 07e0
-DWORD_080cc3ec:
-    .word  0x00002f57                     @ 080cc3ec 572f0000
-DWORD_080cc3f0:
-    .word  0x00002f58                     @ 080cc3f0 582f0000
-DWORD_080cc3f4:
-    .word  0x0988b434                     @ 080cc3f4 34b48809
+tick_zone_field_info_panel_duel_ctx_list_entry_count_lo_off_080cc3ec:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_LO_OFF @ 080cc3ec 572f0000  DUEL_CTX_LIST_ENTRY_COUNT_LO_OFF=0x00002f57. Entry count low3 bits occupy byte bits7:5.
+tick_zone_field_info_panel_duel_ctx_list_entry_count_hi_off_080cc3f0:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF @ 080cc3f0 582f0000  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF=0x00002f58. Entry count high5 bits occupy byte bits4:0; upper bits hold other list control.
+tick_zone_field_info_panel_ptr_zone_card_list_frame_map_large_080cc3f4:
+    .word  zone_card_list_frame_map_large @ 080cc3f4 34b48809  Pointer to zone_card_list_frame_map_large. 25x14 list-frame map selected for count>5.
 LAB_080cc3f8:
-    ldr r2, DWORD_080cc410                   @ 080cc3f8 054a
+    ldr r2, tick_zone_field_info_panel_ptr_zone_card_list_frame_map_small_080cc410 @ 080cc3f8 054a
     .hword 0x4692    @ 080cc3fa 9246
 LAB_080cc3fc:
-    ldr r4, DWORD_080cc414                   @ 080cc3fc 054c
+    ldr r4, tick_zone_field_info_panel_duel_ctx_list_step_off_080cc414 @ 080cc3fc 054c
     add r4,r8                                @ 080cc3fe 4444
     ldrb r0,[r4,#0x0]                        @ 080cc400 2078
     cmp r0,#0x6                              @ 080cc402 0628
@@ -670,10 +670,10 @@ LAB_080cc3fc:
     cmp r0,#0x0                              @ 080cc40a 0028
     beq LAB_080cc41e                         @ 080cc40c 07d0
     b LAB_080cc514                           @ 080cc40e 81e0
-DWORD_080cc410:
-    .word  0x0988b178                     @ 080cc410 78b18809
-DWORD_080cc414:
-    .word  0x00002f4d                     @ 080cc414 4d2f0000
+tick_zone_field_info_panel_ptr_zone_card_list_frame_map_small_080cc410:
+    .word  zone_card_list_frame_map_small @ 080cc410 78b18809  Pointer to zone_card_list_frame_map_small. 25x14 list-frame map selected for the small count branch.
+tick_zone_field_info_panel_duel_ctx_list_step_off_080cc414:
+    .word  DUEL_CTX_LIST_STEP_OFF         @ 080cc414 4d2f0000  DUEL_CTX_LIST_STEP_OFF=0x00002f4d. gDuelCtx zone-list shared animation step byte offset.
 LAB_080cc418:
     cmp r0,#0x7                              @ 080cc418 0728
     beq LAB_080cc4ec                         @ 080cc41a 67d0
@@ -696,13 +696,13 @@ LAB_080cc42a:
     cmp r2,#0x0                              @ 080cc436 002a
     bge LAB_080cc422                         @ 080cc438 f3da
 LAB_080cc43a:
-    ldr r7, DWORD_080cc4dc                   @ 080cc43a 284f
-    ldr r0, DWORD_080cc4e0                   @ 080cc43c 2848
+    ldr r7, tick_zone_field_info_panel_ptr_g_duel_ctx_080cc4dc @ 080cc43a 284f
+    ldr r0, tick_zone_field_info_panel_duel_ctx_list_step_off_080cc4e0 @ 080cc43c 2848
     adds r5,r7,r0    @ 080cc43e 3d18
     ldrb r2,[r5,#0x0]                        @ 080cc440 2a78
     adds r0,r2,#0x3    @ 080cc442 d01c
     lsls r0,r0,#0x6    @ 080cc444 8001
-    ldr r6, DWORD_080cc4e4                   @ 080cc446 274e
+    ldr r6, tick_zone_field_info_panel_ptr_card_display_frame_bg_map_left_080cc4e4 @ 080cc446 274e
     adds r0,r0,r6    @ 080cc448 8019
     movs r4,#0x6    @ 080cc44a 0624
     subs r2,r4,r2    @ 080cc44c a21a
@@ -719,7 +719,7 @@ LAB_080cc43a:
     .hword 0x4651    @ 080cc462 5146
     movs r3,#0xb    @ 080cc464 0b23
     bl apply_palette_offset_to_tile_row      @ 080cc466 21f09fff
-    ldr r0, DWORD_080cc4e8                   @ 080cc46a 1f48
+    ldr r0, tick_zone_field_info_panel_ptr_zone_card_list_lower_bg_map_080cc4e8 @ 080cc46a 1f48
     ldrb r3,[r5,#0x0]                        @ 080cc46c 2b78
     adds r2,r3,#0x7    @ 080cc46e da1d
     movs r1,#0x32    @ 080cc470 3221
@@ -769,7 +769,7 @@ LAB_080cc4b4:
     adds r2,r6,#0x0    @ 080cc4c6 321c
     cmp r2,#0x0                              @ 080cc4c8 002a
     ble LAB_080cc4a4                         @ 080cc4ca ebdd
-    ldr r1, DWORD_080cc4e0                   @ 080cc4cc 0449
+    ldr r1, tick_zone_field_info_panel_duel_ctx_list_step_off_080cc4e0 @ 080cc4cc 0449
     add r1,r8                                @ 080cc4ce 4144
     ldrb r0,[r1,#0x0]                        @ 080cc4d0 0878
     adds r0,#0x1    @ 080cc4d2 0130
@@ -777,21 +777,21 @@ LAB_080cc4b4:
     movs r0,#0x0    @ 080cc4d6 0020
     b LAB_080cc516                           @ 080cc4d8 1de0
     .zero  0x2
-DWORD_080cc4dc:
-    .word  0x02020160                     @ 080cc4dc 60010202
-DWORD_080cc4e0:
-    .word  0x00002f4d                     @ 080cc4e0 4d2f0000
-DWORD_080cc4e4:
-    .word  0x0600f00a                     @ 080cc4e4 0af00006
-DWORD_080cc4e8:
-    .word  0x0600f24a                     @ 080cc4e8 4af20006
+tick_zone_field_info_panel_ptr_g_duel_ctx_080cc4dc:
+    .word  gDuelCtx                       @ 080cc4dc 60010202  Pointer to gDuelCtx. Duel context/list working records.
+tick_zone_field_info_panel_duel_ctx_list_step_off_080cc4e0:
+    .word  DUEL_CTX_LIST_STEP_OFF         @ 080cc4e0 4d2f0000  DUEL_CTX_LIST_STEP_OFF=0x00002f4d. gDuelCtx zone-list shared animation step byte offset.
+tick_zone_field_info_panel_ptr_card_display_frame_bg_map_left_080cc4e4:
+    .word  card_display_frame_bg_map_left                     @ 080cc4e4 0af00006  Pointer to card_display_frame_bg_map_left. BG screenblock30 at row0,column5.
+tick_zone_field_info_panel_ptr_zone_card_list_lower_bg_map_080cc4e8:
+    .word  zone_card_list_lower_bg_map                     @ 080cc4e8 4af20006  Pointer to zone_card_list_lower_bg_map. BG screenblock30 at row9,column5; lower animation strip anchor.
 LAB_080cc4ec:
     .hword 0x4648    @ 080cc4ec 4846
     adds r1,r7,#0x0    @ 080cc4ee 391c
     adds r2,r6,#0x0    @ 080cc4f0 321c
     bl render_duel_field_zone_info           @ 080cc4f2 fff751fa
-    ldr r0, DWORD_080cc50c                   @ 080cc4f6 0548
-    ldr r1, DWORD_080cc510                   @ 080cc4f8 0549
+    ldr r0, tick_zone_field_info_panel_ptr_duel_field_panel_obj_palette_ram_080cc50c @ 080cc4f6 0548
+    ldr r1, tick_zone_field_info_panel_ptr_duel_field_panel_obj_palette_080cc510 @ 080cc4f8 0549
     movs r2,#0x20    @ 080cc4fa 2022
     bl copy_bytes_by_halfword                @ 080cc4fc 28f0d2fc
     ldrb r0,[r4,#0x0]                        @ 080cc500 2078
@@ -800,10 +800,10 @@ LAB_080cc4ec:
     movs r0,#0x0    @ 080cc506 0020
     b LAB_080cc516                           @ 080cc508 05e0
     .zero  0x2
-DWORD_080cc50c:
-    .word  0x050002e0                     @ 080cc50c e0020005
-DWORD_080cc510:
-    .word  0x0985329c                     @ 080cc510 9c328509
+tick_zone_field_info_panel_ptr_duel_field_panel_obj_palette_ram_080cc50c:
+    .word  duel_field_panel_obj_palette_ram                     @ 080cc50c e0020005  Pointer to duel_field_panel_obj_palette_ram. OBJ palette bank7 destination for the duel panel glyphs.
+tick_zone_field_info_panel_ptr_duel_field_panel_obj_palette_080cc510:
+    .word  duel_field_panel_obj_palette   @ 080cc510 9c328509  Pointer to duel_field_panel_obj_palette. 16-color OBJ7 palette source.
 LAB_080cc514:
     movs r0,#0x1    @ 080cc514 0120
 LAB_080cc516:
@@ -817,16 +817,16 @@ LAB_080cc516:
     bx r1                                    @ 080cc524 0847
     .zero  0x2
 
-@ Top-level zone display frame tick dispatcher; selects one sub-system per frame based on gDuelCtx animation state. Called by FUN_0801e984 (scene main dispatcher). Flow: (1) checks gP1LifePoints+0x1d08 (LP alive); if nonzero reads gPrng+0x85*4 random value, divides by 0x3c=60; if quotient>0xb3=179 sets gPrng+0x23130+0x222 bits |= 0x4. (2) reads gDuelCtx+0x2f4c (animation selector) and dispatches: 0->sort_zone_oam_entries_to_vram + advance state; 1->tick_zone_detail_render_step (0x080cc208); 2->tick_zone_detail_panel_by_anim_state (0x080cc228); 3..6->tick_zone_field_info_panel (0x080cc354); 7->invert_zone_tick_result (0x080cc340). (3) calls sort_zone_oam_entries_to_vram at end. Returns 0 or 1. Side effects: strb gDuelCtx+0x2f4c (selector advance); strb gDuelCtx+0x2f4d; strb gPrng bits (random LP effect); gDuelCtx+0x2f51 &= ~2; gDuelCtx+0x2f52 &= ~5. Constants: gDuelCtx=0x02020160, selector_offset=0x2f4c, gP1LifePoints_LP_offset=0x1d08, gPrng_rand_offset=0x85*4=0x214, rand_threshold=0xb3=179, rand_div=0x3c=60, LP_flag_offset=0x23130+0x222.
+@ Tick the zone-card list display sequence through four Thumb callbacks and a null terminator at zone_card_list_display_step_table. A nonzero callback result advances selector gDuelCtx+0x2f4c and clears the next two step bytes. Sort OAM on active frames. On the null entry clear list-active and field UI bit2, then return1; otherwise return0. The180-second gate uses the masked elapsed-frame counter at gPrng+0x214, not random data.
 tick_zone_display_frame:
     push {r4,r5,lr}                          @ 080cc528 30b5
-    ldr r0, PTR_gP1LifePoints_080cc59c       @ 080cc52a 1c48
-    ldr r1, DAT_080cc5a0                     @ 080cc52c 1c49
+    ldr r0, tick_zone_display_frame_ptr_g_p1_life_points_080cc59c @ 080cc52a 1c48
+    ldr r1, tick_zone_display_frame_p1_lp_block2_off_080cc5a0 @ 080cc52c 1c49
     adds r0,r0,r1    @ 080cc52e 4018
     ldr r0,[r0,#0x0]                         @ 080cc530 0068
     cmp r0,#0x0                              @ 080cc532 0028
     beq LAB_080cc562                         @ 080cc534 15d0
-    ldr r0, PTR_gPrng_080cc5a4               @ 080cc536 1b48
+    ldr r0, tick_zone_display_frame_ptr_g_prng_080cc5a4 @ 080cc536 1b48
     movs r2,#0x85    @ 080cc538 8522
     lsls r2,r2,#0x2    @ 080cc53a 9200
     adds r0,r0,r2    @ 080cc53c 8018
@@ -837,8 +837,8 @@ tick_zone_display_frame:
     bl __divsi3                              @ 080cc546 42f05df8
     cmp r0,#0xb3                             @ 080cc54a b328
     ble LAB_080cc562                         @ 080cc54c 09dd
-    ldr r0, DAT_080cc5a8                     @ 080cc54e 1648
-    ldr r1, DAT_080cc5ac                     @ 080cc550 1649
+    ldr r0, tick_zone_display_frame_ptr_g_duel_field_state_080cc5a8 @ 080cc54e 1648
+    ldr r1, tick_zone_display_frame_duel_field_prng_anim_flag_off_080cc5ac @ 080cc550 1649
     adds r0,r0,r1    @ 080cc552 4018
     movs r1,#0xd    @ 080cc554 0d21
     rsbs r1,r1,#0    @ 080cc556 4942
@@ -848,9 +848,9 @@ tick_zone_display_frame:
     orrs r1,r2    @ 080cc55e 1143
     strb r1,[r0,#0x0]                        @ 080cc560 0170
 LAB_080cc562:
-    ldr r1, DAT_080cc5b0                     @ 080cc562 1349
-    ldr r5, DAT_080cc5b4                     @ 080cc564 134d
-    ldr r0, DAT_080cc5b8                     @ 080cc566 1448
+    ldr r1, tick_zone_display_frame_ptr_zone_card_list_display_step_table_080cc5b0 @ 080cc562 1349
+    ldr r5, tick_zone_display_frame_ptr_g_duel_ctx_080cc5b4 @ 080cc564 134d
+    ldr r0, tick_zone_display_frame_duel_ctx_list_callback_index_off_080cc5b8 @ 080cc566 1448
     adds r4,r5,r0    @ 080cc568 2c18
     ldrb r2,[r4,#0x0]                        @ 080cc56a 2278
     lsls r0,r2,#0x2    @ 080cc56c 9000
@@ -865,45 +865,45 @@ LAB_080cc562:
     adds r0,#0x1    @ 080cc580 0130
     movs r1,#0x0    @ 080cc582 0021
     strb r0,[r4,#0x0]                        @ 080cc584 2070
-    ldr r2, DAT_080cc5bc                     @ 080cc586 0d4a
+    ldr r2, tick_zone_display_frame_duel_ctx_list_step_off_080cc5bc @ 080cc586 0d4a
     adds r0,r5,r2    @ 080cc588 a818
     strb r1,[r0,#0x0]                        @ 080cc58a 0170
     adds r2,#0x1    @ 080cc58c 0132
     adds r0,r5,r2    @ 080cc58e a818
     strb r1,[r0,#0x0]                        @ 080cc590 0170
 LAB_080cc592:
-    bl sort_zone_oam_entries_to_vram         @ 080cc592 00f041f8
+    bl sort_oam_entries_by_priority          @ 080cc592 00f041f8
     movs r0,#0x0    @ 080cc596 0020
     b LAB_080cc5e0                           @ 080cc598 22e0
     .zero  0x2
-PTR_gP1LifePoints_080cc59c:
-    .word  gP1LifePoints                  @ 080cc59c e0c40102
-DAT_080cc5a0:
-    .word  0x00001d08                     @ 080cc5a0 081d0000
-PTR_gPrng_080cc5a4:
-    .word  gPrng                          @ 080cc5a4 40000003
-DAT_080cc5a8:
-    .word  0x02023130                     @ 080cc5a8 30310202
-DAT_080cc5ac:
-    .word  0x00000222                     @ 080cc5ac 22020000
-DAT_080cc5b0:
-    .word  0x09e5abc8                     @ 080cc5b0 c8abe509
-DAT_080cc5b4:
-    .word  0x02020160                     @ 080cc5b4 60010202
-DAT_080cc5b8:
-    .word  0x00002f4c                     @ 080cc5b8 4c2f0000
-DAT_080cc5bc:
-    .word  0x00002f4d                     @ 080cc5bc 4d2f0000
+tick_zone_display_frame_ptr_g_p1_life_points_080cc59c:
+    .word  gP1LifePoints                  @ 080cc59c e0c40102  Pointer to gP1LifePoints. Player data base.
+tick_zone_display_frame_p1_lp_block2_off_080cc5a0:
+    .word  P1LP_BLOCK2_OFF                @ 080cc5a0 081d0000  P1LP_BLOCK2_OFF=0x00001d08. gP1LifePoints-relative word controlling the elapsed-time gate.
+tick_zone_display_frame_ptr_g_prng_080cc5a4:
+    .word  gPrng                          @ 080cc5a4 40000003  Pointer to gPrng. Existing IWRAM system/global base; callers also access timing and OAM fields.
+tick_zone_display_frame_ptr_g_duel_field_state_080cc5a8:
+    .word  gDuelFieldState                @ 080cc5a8 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
+tick_zone_display_frame_duel_field_prng_anim_flag_off_080cc5ac:
+    .word  DUEL_FIELD_PRNG_ANIM_FLAG_OFF  @ 080cc5ac 22020000  DUEL_FIELD_PRNG_ANIM_FLAG_OFF=0x00000222. gDuelFieldState animation/control flags byte offset.
+tick_zone_display_frame_ptr_zone_card_list_display_step_table_080cc5b0:
+    .word  zone_card_list_display_step_table @ 080cc5b0 c8abe509  Pointer to zone_card_list_display_step_table. Four odd Thumb callbacks at CC208,CC228,CC340,CC354 and a zero terminator.
+tick_zone_display_frame_ptr_g_duel_ctx_080cc5b4:
+    .word  gDuelCtx                       @ 080cc5b4 60010202  Pointer to gDuelCtx. Duel context/list working records.
+tick_zone_display_frame_duel_ctx_list_callback_index_off_080cc5b8:
+    .word  DUEL_CTX_LIST_CALLBACK_INDEX_OFF @ 080cc5b8 4c2f0000  DUEL_CTX_LIST_CALLBACK_INDEX_OFF=0x00002f4c. gDuelCtx zone-list callback selector byte offset.
+tick_zone_display_frame_duel_ctx_list_step_off_080cc5bc:
+    .word  DUEL_CTX_LIST_STEP_OFF         @ 080cc5bc 4d2f0000  DUEL_CTX_LIST_STEP_OFF=0x00002f4d. gDuelCtx zone-list shared animation step byte offset.
 LAB_080cc5c0:
-    ldr r0, DAT_080cc5e8                     @ 080cc5c0 0948
+    ldr r0, tick_zone_display_frame_duel_ctx_zone_state_off_080cc5e8 @ 080cc5c0 0948
     adds r1,r5,r0    @ 080cc5c2 2918
     movs r0,#0x2    @ 080cc5c4 0220
     rsbs r0,r0,#0    @ 080cc5c6 4042
     ldrb r2,[r1,#0x0]                        @ 080cc5c8 0a78
     ands r0,r2    @ 080cc5ca 1040
     strb r0,[r1,#0x0]                        @ 080cc5cc 0870
-    ldr r1, DAT_080cc5ec                     @ 080cc5ce 0749
-    ldr r0, DAT_080cc5f0                     @ 080cc5d0 0748
+    ldr r1, tick_zone_display_frame_ptr_g_duel_field_state_080cc5ec @ 080cc5ce 0749
+    ldr r0, tick_zone_display_frame_duel_field_ui_effect_flags_off_080cc5f0 @ 080cc5d0 0748
     adds r1,r1,r0    @ 080cc5d2 0918
     movs r0,#0x5    @ 080cc5d4 0520
     rsbs r0,r0,#0    @ 080cc5d6 4042
@@ -916,20 +916,14 @@ LAB_080cc5e0:
     pop {r1}                                 @ 080cc5e2 02bc
     bx r1                                    @ 080cc5e4 0847
     .zero  0x2
-DAT_080cc5e8:
-    .word  0x00002f51                     @ 080cc5e8 512f0000
-DAT_080cc5ec:
-    .word  0x02023130                     @ 080cc5ec 30310202
-DAT_080cc5f0:
-    .word  0x00000215                     @ 080cc5f0 15020000
+tick_zone_display_frame_duel_ctx_zone_state_off_080cc5e8:
+    .word  DUEL_CTX_ZONE_STATE_OFF        @ 080cc5e8 512f0000  DUEL_CTX_ZONE_STATE_OFF=0x00002f51. gDuelCtx zone-list-active flags byte offset.
+tick_zone_display_frame_ptr_g_duel_field_state_080cc5ec:
+    .word  gDuelFieldState                @ 080cc5ec 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
+tick_zone_display_frame_duel_field_ui_effect_flags_off_080cc5f0:
+    .word  DUEL_FIELD_UI_EFFECT_FLAGS_OFF @ 080cc5f0 15020000  DUEL_FIELD_UI_EFFECT_FLAGS_OFF=0x00000215. gDuelFieldState UI flags byte offset.
 
-@ qsort comparator for sort_zone_oam_entries_to_vram. Compares two 9-byte zone OAM entry structs by draw priority: extracts bits[3:2] of byte[+5] from each entry (lsls #0x1c; lsrs #0x1e) as the priority field; if unequal returns the difference; if equal uses byte[+8] as tiebreak key. qsort sorts ascending so lower priority values render first.
-@ 
-@ Constants:
-@ - PRIORITY_SHIFT = 0x1c (left shift to extract bits[3:2])
-@ - PRIORITY_MASK_SHIFT = 0x1e (right shift to [1:0])
-@ - TIEBREAK_OFFSET = 0x8 (secondary sort field byte offset)
-@ - PRIORITY_OFFSET = 0x5 (primary sort field byte offset)
+@ Compare12-byte temporary OAM records. First subtract priority bits3:2 of byte5; if equal subtract the original-index byte at offset8. Return the signed difference for ascending qsort order. The records contain the original8 OAM bytes plus index and padding.
 compare_zone_oam_entry_by_priority:
     push {r4,lr}                             @ 080cc5f4 10b5
     adds r2,r0,#0x0    @ 080cc5f6 021c
@@ -951,12 +945,12 @@ LAB_080cc612:
     pop {r1}                                 @ 080cc614 02bc
     bx r1                                    @ 080cc616 0847
 
-@ Collect active zone OAM sprite entries from gPrng sprite table into a stack buffer, sort them with qsort, then write back to OAM mirror at 0x030001fc. No parameters. Steps: alloc sp-=0x600; read count from gPrng+0x1bc+0x400; collect 9-byte entries (ldmia+str/strb) to sp buffer; qsort(sp_buf, count, 0xc, compare_fn=0x080cc5f5); write back 6 bytes/entry via copy_bytes_by_halfword to OAM[entry*8]. Side effects: writes [0x030001fc+entry*8] for each active OAM entry. Constants: gPrng_sprite_table=gPrng+0x1bc, count_offset=0x400, entry_copy_size=9, qsort_stride=0xc, oam_target=0x030001fc, write_bytes=6, sp_frame=0x600.
-sort_zone_oam_entries_to_vram:
+@ Sort the current OAM build list by priority and original index. Read the list pointer at gPrng+0x1bc and its count byte at list+0x400. Copy each8-byte OAM entry into a12-byte stack record with its original index, qsort via compare_zone_oam_entry_by_priority, then copy the first6 bytes of each result to *gOamWriteBufferPtr+8*i. The write destination is an active RAM OAM buffer.
+sort_oam_entries_by_priority:
     push {r4,r5,r6,r7,lr}                    @ 080cc618 f0b5
-    ldr r4, DAT_080cc684                     @ 080cc61a 1a4c
-    add sp,r4                                @ 080cc61c a544
-    ldr r0, PTR_gPrng_080cc688               @ 080cc61e 1a48
+    ldr r4, sort_oam_entries_by_priority_oam_sort_stack_frame_neg_080cc684 @ 080cc61a 1a4c
+    add sp,r4                                @ 080cc61c a544  -- ROM0x44a5: add sp,r4; r4=-0x600, allocate128 temporary12-byte records.
+    ldr r0, sort_oam_entries_by_priority_ptr_g_prng_080cc688 @ 080cc61e 1a48
     movs r1,#0xde    @ 080cc620 de21
     lsls r1,r1,#0x1    @ 080cc622 4900
     adds r0,r0,r1    @ 080cc624 4018
@@ -966,7 +960,7 @@ sort_zone_oam_entries_to_vram:
     adds r0,r1,r2    @ 080cc62c 8818
     ldrb r6,[r0,#0x0]                        @ 080cc62e 0678
     movs r4,#0x0    @ 080cc630 0024
-    ldr r3, DAT_080cc68c                     @ 080cc632 164b
+    ldr r3, sort_oam_entries_by_priority_compare_zone_oam_entry_by_priority_thumb_ptr_080cc68c @ 080cc632 164b
     cmp r4,r6                                @ 080cc634 b442
     bge LAB_080cc64c                         @ 080cc636 09da
     .hword 0x466a    @ 080cc638 6a46
@@ -988,7 +982,7 @@ LAB_080cc64c:
     movs r4,#0x0    @ 080cc656 0024
     cmp r4,r6                                @ 080cc658 b442
     bge LAB_080cc676                         @ 080cc65a 0cda
-    ldr r7, DAT_080cc690                     @ 080cc65c 0c4f
+    ldr r7, sort_oam_entries_by_priority_ptr_g_oam_write_buffer_ptr_080cc690 @ 080cc65c 0c4f
     .hword 0x466d    @ 080cc65e 6d46
 LAB_080cc660:
     lsls r1,r4,#0x3    @ 080cc660 e100
@@ -996,7 +990,7 @@ LAB_080cc660:
     adds r0,r0,r1    @ 080cc664 4018
     adds r1,r5,#0x0    @ 080cc666 291c
     movs r2,#0x6    @ 080cc668 0622
-    bl copy_bytes_by_halfword                @ 080cc66a 28f01bfc
+    bl copy_bytes_by_halfword                @ 080cc66a 28f01bfc  -- Copy6 OAM attribute bytes to *gOamWriteBufferPtr+8*sorted_index.
     adds r5,#0xc    @ 080cc66e 0c35
     adds r4,#0x1    @ 080cc670 0134
     cmp r4,r6                                @ 080cc672 b442
@@ -1009,41 +1003,41 @@ LAB_080cc676:
     pop {r0}                                 @ 080cc67e 01bc
     bx r0                                    @ 080cc680 0047
     .zero  0x2
-DAT_080cc684:
-    .word  0xfffffa00                     @ 080cc684 00faffff
-PTR_gPrng_080cc688:
-    .word  gPrng                          @ 080cc688 40000003
-DAT_080cc68c:
-    .word  0x080cc5f5                     @ 080cc68c f5c50c08
-DAT_080cc690:
-    .word  0x030001fc                     @ 080cc690 fc010003
+sort_oam_entries_by_priority_oam_sort_stack_frame_neg_080cc684:
+    .word  OAM_SORT_STACK_FRAME_NEG       @ 080cc684 00faffff  OAM_SORT_STACK_FRAME_NEG=0xfffffa00. Signed -0x600 stack allocation for128 temporary12-byte OAM records.
+sort_oam_entries_by_priority_ptr_g_prng_080cc688:
+    .word  gPrng                          @ 080cc688 40000003  Pointer to gPrng. Existing IWRAM system/global base; callers also access timing and OAM fields.
+sort_oam_entries_by_priority_compare_zone_oam_entry_by_priority_thumb_ptr_080cc68c:
+    .word  COMPARE_ZONE_OAM_ENTRY_BY_PRIORITY_THUMB_PTR @ 080cc68c f5c50c08  COMPARE_ZONE_OAM_ENTRY_BY_PRIORITY_THUMB_PTR=0x080cc5f5. Thumb callback compare_zone_oam_entry_by_priority+1; raw value must remain odd.
+sort_oam_entries_by_priority_ptr_g_oam_write_buffer_ptr_080cc690:
+    .word  gOamWriteBufferPtr             @ 080cc690 fc010003  Pointer to gOamWriteBufferPtr. Pointer cell holding the active OAM write buffer.
 
-@ 计算决斗场地指定玩家的区域方向状态码. r0 = player_side [1..2] (1=玩家1, 2=玩家2). 通过 gP1LifePoints 表 (stride=0x868) 索引当前玩家的 zone 子结构, 读取 zone_type 字段 (位于 player_struct + 0x2c + team_flag*0x868). 若 zone_type == 8 (特殊类型): 直接按 player_side 返回 1 (r6==1) 或 2 (r6==2). 否则扫描 gPrng+0x23f (gPrng+0x23f..0x23f+count, byte 数组), 统计值为 1 的项数 (dir 加减). 再扫描 gPrng+0x241 (gPrng+0x241..+count), 同样统计. 将 count 值与 gPrng+0x240 bit0<<7 组合形成方向因子, 若结果 > 1 -> 返回 1 (正向); < -1 -> 返回 2 (反向); == 0 则检查 gPrng+0x240 bit6 决定返回 0 (停止) 或 3 (中性). 3 个 caller (FUN_080bd0a8, FUN_080bd3f4, FUN_080bd660) 均为 banner/display 场景帧 tick 函数. Constants: gP1LifePoints (0x0201c4e0): 玩家结构数组基址 (stride=0x868); 0x868: 玩家结构步长; 0x2c: zone_info 偏移; gPrng+0x23f (DAT=0x23f): zone byte 数组起点; gPrng+0x241 (DAT=0x241): 第二数组起点; gPrng+0x240: 方向标志字节; 返回值: 0=停止/中性待定, 1=正向, 2=反向, 3=中性激活.
-compute_duel_zone_dir_for_player:
+@ Resolve a duel result from prior result bytes at gPrng+0x241 and candidate r0. The8-bit history count spans+0x23f bits7:1 and+0x240 bit0. Treat1 as+1 and2 as-1, add the candidate, then apply count, player mode and time-limit gates. Return0,1,2 or3. Selected player mode8 accepts candidates1/2 directly. Time-limit settings use gDuelSceneBase+0x36/+0x37 and300-second units.
+resolve_duel_result_from_history:
     push {r4,r5,r6,r7,lr}                    @ 080cc694 f0b5
     adds r6,r0,#0x0    @ 080cc696 061c
     movs r4,#0x0    @ 080cc698 0024
     cmp r6,#0x2                              @ 080cc69a 022e
     bne LAB_080cc6b4                         @ 080cc69c 0ad1
-    ldr r2, PTR_gP1LifePoints_080cc6ac       @ 080cc69e 034a
-    ldr r3, DAT_080cc6b0                     @ 080cc6a0 034b
+    ldr r2, resolve_duel_result_from_history_ptr_g_p1_life_points_080cc6ac @ 080cc69e 034a
+    ldr r3, resolve_duel_result_from_history_ptr_g_duel_card_ctx_base_080cc6b0 @ 080cc6a0 034b
     ldr r1,[r3,#0x4]                         @ 080cc6a2 5968
     movs r0,#0x1    @ 080cc6a4 0120
     bics r0,r1    @ 080cc6a6 8843
     b LAB_080cc6be                           @ 080cc6a8 09e0
     .zero  0x2
-PTR_gP1LifePoints_080cc6ac:
-    .word  gP1LifePoints                  @ 080cc6ac e0c40102
-DAT_080cc6b0:
-    .word  0x0201e2a0                     @ 080cc6b0 a0e20102
+resolve_duel_result_from_history_ptr_g_p1_life_points_080cc6ac:
+    .word  gP1LifePoints                  @ 080cc6ac e0c40102  Pointer to gP1LifePoints. Player data base.
+resolve_duel_result_from_history_ptr_g_duel_card_ctx_base_080cc6b0:
+    .word  gDuelCardCtxBase               @ 080cc6b0 a0e20102  Pointer to gDuelCardCtxBase. Duel activation context, including local player at+4.
 LAB_080cc6b4:
-    ldr r2, PTR_gP1LifePoints_080cc710       @ 080cc6b4 164a
-    ldr r3, DAT_080cc714                     @ 080cc6b6 174b
+    ldr r2, resolve_duel_result_from_history_ptr_g_p1_life_points_080cc710 @ 080cc6b4 164a
+    ldr r3, resolve_duel_result_from_history_ptr_g_duel_card_ctx_base_080cc714 @ 080cc6b6 174b
     ldr r0,[r3,#0x4]                         @ 080cc6b8 5868
     movs r1,#0x1    @ 080cc6ba 0121
     ands r0,r1    @ 080cc6bc 0840
 LAB_080cc6be:
-    ldr r1, DAT_080cc718                     @ 080cc6be 1649
+    ldr r1, resolve_duel_result_from_history_player_block_stride_080cc718 @ 080cc6be 1649
     muls r0,r1    @ 080cc6c0 4843
     adds r2,#0x2c    @ 080cc6c2 2c32
     adds r0,r0,r2    @ 080cc6c4 8018
@@ -1060,8 +1054,8 @@ LAB_080cc6d4:
     b LAB_080cc82c                           @ 080cc6d8 a8e0
 LAB_080cc6da:
     movs r5,#0x0    @ 080cc6da 0025
-    ldr r1, PTR_gPrng_080cc71c               @ 080cc6dc 0f49
-    ldr r2, DAT_080cc720                     @ 080cc6de 104a
+    ldr r1, resolve_duel_result_from_history_ptr_g_prng_080cc71c @ 080cc6dc 0f49
+    ldr r2, resolve_duel_result_from_history_gprng_banner_flag_off_080cc720 @ 080cc6de 104a
     adds r0,r1,r2    @ 080cc6e0 8818
     ldrb r0,[r0,#0x0]                        @ 080cc6e2 0078
     lsrs r3,r0,#0x1    @ 080cc6e4 4308
@@ -1076,7 +1070,7 @@ LAB_080cc6da:
     adds r7,r1,#0x0    @ 080cc6f6 0f1c
     cmp r5,r0                                @ 080cc6f8 8542
     bge LAB_080cc734                         @ 080cc6fa 1bda
-    ldr r1, DAT_080cc724                     @ 080cc6fc 0949
+    ldr r1, resolve_duel_result_from_history_gprng_challenge_score_off_080cc724 @ 080cc6fc 0949
     adds r2,r7,r1    @ 080cc6fe 7a18
     adds r1,r0,#0x0    @ 080cc700 011c
 LAB_080cc702:
@@ -1087,18 +1081,18 @@ LAB_080cc702:
     cmp r0,#0x2                              @ 080cc70a 0228
     beq LAB_080cc72c                         @ 080cc70c 0ed0
     b LAB_080cc72e                           @ 080cc70e 0ee0
-PTR_gP1LifePoints_080cc710:
-    .word  gP1LifePoints                  @ 080cc710 e0c40102
-DAT_080cc714:
-    .word  0x0201e2a0                     @ 080cc714 a0e20102
-DAT_080cc718:
-    .word  0x00000868                     @ 080cc718 68080000
-PTR_gPrng_080cc71c:
-    .word  gPrng                          @ 080cc71c 40000003
-DAT_080cc720:
-    .word  0x0000023f                     @ 080cc720 3f020000
-DAT_080cc724:
-    .word  0x00000241                     @ 080cc724 41020000
+resolve_duel_result_from_history_ptr_g_p1_life_points_080cc710:
+    .word  gP1LifePoints                  @ 080cc710 e0c40102  Pointer to gP1LifePoints. Player data base.
+resolve_duel_result_from_history_ptr_g_duel_card_ctx_base_080cc714:
+    .word  gDuelCardCtxBase               @ 080cc714 a0e20102  Pointer to gDuelCardCtxBase. Duel activation context, including local player at+4.
+resolve_duel_result_from_history_player_block_stride_080cc718:
+    .word  PLAYER_BLOCK_STRIDE            @ 080cc718 68080000  PLAYER_BLOCK_STRIDE=0x00000868. Per-player data block stride.
+resolve_duel_result_from_history_ptr_g_prng_080cc71c:
+    .word  gPrng                          @ 080cc71c 40000003  Pointer to gPrng. Existing IWRAM system/global base; callers also access timing and OAM fields.
+resolve_duel_result_from_history_gprng_banner_flag_off_080cc720:
+    .word  GPRNG_BANNER_FLAG_OFF          @ 080cc720 3f020000  GPRNG_BANNER_FLAG_OFF=0x0000023f. gPrng packed banner flag and result-history count low7 bits.
+resolve_duel_result_from_history_gprng_challenge_score_off_080cc724:
+    .word  GPRNG_CHALLENGE_SCORE_OFF      @ 080cc724 41020000  GPRNG_CHALLENGE_SCORE_OFF=0x00000241. gPrng result-history byte array offset; preserve the existing alias.
 LAB_080cc728:
     adds r4,#0x1    @ 080cc728 0134
     b LAB_080cc72e                           @ 080cc72a 00e0
@@ -1120,7 +1114,7 @@ LAB_080cc73e:
 LAB_080cc742:
     subs r4,#0x1    @ 080cc742 013c
 LAB_080cc744:
-    ldr r2, DAT_080cc7f8                     @ 080cc744 2c4a
+    ldr r2, resolve_duel_result_from_history_gprng_banner_flag_off_080cc7f8 @ 080cc744 2c4a
     adds r0,r7,r2    @ 080cc746 b818
     ldrb r0,[r0,#0x0]                        @ 080cc748 0078
     lsrs r2,r0,#0x1    @ 080cc74a 4208
@@ -1147,7 +1141,7 @@ LAB_080cc744:
     ldr r0,[r0,#0x0]                         @ 080cc774 0068
     cmp r0,#0x9                              @ 080cc776 0928
     beq LAB_080cc7c4                         @ 080cc778 24d0
-    ldr r5, DAT_080cc7fc                     @ 080cc77a 204d
+    ldr r5, resolve_duel_result_from_history_ptr_g_duel_scene_base_080cc7fc @ 080cc77a 204d
     adds r0,r5,#0x0    @ 080cc77c 281c
     adds r0,#0x37    @ 080cc77e 3730
     ldrb r0,[r0,#0x0]                        @ 080cc780 0078
@@ -1187,7 +1181,7 @@ LAB_080cc7b6:
 LAB_080cc7c4:
     movs r4,#0x0    @ 080cc7c4 0024
     movs r5,#0x0    @ 080cc7c6 0025
-    ldr r2, DAT_080cc7f8                     @ 080cc7c8 0b4a
+    ldr r2, resolve_duel_result_from_history_gprng_banner_flag_off_080cc7f8 @ 080cc7c8 0b4a
     adds r0,r7,r2    @ 080cc7ca b818
     ldrb r0,[r0,#0x0]                        @ 080cc7cc 0078
     lsrs r2,r0,#0x1    @ 080cc7ce 4208
@@ -1201,7 +1195,7 @@ LAB_080cc7c4:
     orrs r0,r2    @ 080cc7de 1043
     cmp r4,r0                                @ 080cc7e0 8442
     bge LAB_080cc810                         @ 080cc7e2 15da
-    ldr r2, DAT_080cc800                     @ 080cc7e4 064a
+    ldr r2, resolve_duel_result_from_history_gprng_challenge_score_off_080cc800 @ 080cc7e4 064a
     adds r1,r7,r2    @ 080cc7e6 b918
     adds r2,r0,#0x0    @ 080cc7e8 021c
 LAB_080cc7ea:
@@ -1212,12 +1206,12 @@ LAB_080cc7ea:
     cmp r0,#0x2                              @ 080cc7f2 0228
     beq LAB_080cc808                         @ 080cc7f4 08d0
     b LAB_080cc80a                           @ 080cc7f6 08e0
-DAT_080cc7f8:
-    .word  0x0000023f                     @ 080cc7f8 3f020000
-DAT_080cc7fc:
-    .word  0x02023360                     @ 080cc7fc 60330202
-DAT_080cc800:
-    .word  0x00000241                     @ 080cc800 41020000
+resolve_duel_result_from_history_gprng_banner_flag_off_080cc7f8:
+    .word  GPRNG_BANNER_FLAG_OFF          @ 080cc7f8 3f020000  GPRNG_BANNER_FLAG_OFF=0x0000023f. gPrng packed banner flag and result-history count low7 bits.
+resolve_duel_result_from_history_ptr_g_duel_scene_base_080cc7fc:
+    .word  gDuelSceneBase                 @ 080cc7fc 60330202  Pointer to gDuelSceneBase. Duel scene configuration and time-limit settings.
+resolve_duel_result_from_history_gprng_challenge_score_off_080cc800:
+    .word  GPRNG_CHALLENGE_SCORE_OFF      @ 080cc800 41020000  GPRNG_CHALLENGE_SCORE_OFF=0x00000241. gPrng result-history byte array offset; preserve the existing alias.
 LAB_080cc804:
     adds r4,#0x1    @ 080cc804 0134
     b LAB_080cc80a                           @ 080cc806 00e0
@@ -1260,50 +1254,38 @@ LAB_080cc836:
     pop {r1}                                 @ 080cc838 02bc
     bx r1                                    @ 080cc83a 0847
 
-@ Clears all duel_puzzle scene display buffers and resets audio state, serving as the second stage of scene reset. Called by run_campaign_step26_init_duel_puzzle_scene (0x0802752c) and FUN_0801fec0 (duel_puzzle main loop). Calls zero_fill_by_halfword 8 times on EWRAM display buffers (card OAM entry cache, UI effect area, banner state area, etc.). Then calls request_sound_engine_code10 to reset audio engine. Finally clears gPrng+0x214 (gPrng[0x85]) bit31, which controls duel scene music track selection flag.
-@ 
-@ Constants:
-@ - clear_region_1=0x0201ff60 (0x80*4=0x200 halfwords)
-@ - clear_region_2=0x02023130 (0x8a*4=0x228 halfwords)
-@ - gUIEffectState=0x02023110 (0x1c*2=0x38 halfwords)
-@ - clear_region_4=0x0201f440 (0xa2*16=0xa20 halfwords)
-@ - clear_region_5=0x0201ff30 (0x2c*2=0x58 halfwords)
-@ - clear_region_6=0x02020160 (0x2f5c halfwords)
-@ - gBannerState=0x0201fec0 (0x6c*2=0xd8 halfwords)
-@ - clear_region_8=0x0201fe60 (0x5c*2=0xb8 halfwords)
-@ - gPrng+0x214=gPrng[0x85] bit31 (music track flag, cleared to 0)
-@ - music_flag_mask=0x80000000
+@ Clear eight duel-display regions by byte count: card-ID cache0x200, field state0x228, UI effect0x1c, font state0xa20, card-slot context0x2c, duel context0x2f5c, banner0x6c and zone display0x5c. Request sound code10, then retain only bit31 of the frame counter at gPrng+0x214. The lengths passed to zero_fill_by_halfword are bytes.
 zero_duel_scene_display_buffers:
     push {lr}                                @ 080cc83c 00b5
-    ldr r0, DAT_080cc8a0                     @ 080cc83e 1848
+    ldr r0, zero_duel_scene_display_buffers_ptr_g_card_id_cache_080cc8a0 @ 080cc83e 1848
     movs r1,#0x80    @ 080cc840 8021
     lsls r1,r1,#0x2    @ 080cc842 8900
     bl zero_fill_by_halfword                 @ 080cc844 28f016fb
-    ldr r0, DAT_080cc8a4                     @ 080cc848 1648
+    ldr r0, zero_duel_scene_display_buffers_ptr_g_duel_field_state_080cc8a4 @ 080cc848 1648
     movs r1,#0x8a    @ 080cc84a 8a21
     lsls r1,r1,#0x2    @ 080cc84c 8900
     bl zero_fill_by_halfword                 @ 080cc84e 28f011fb
-    ldr r0, DAT_080cc8a8                     @ 080cc852 1548
+    ldr r0, zero_duel_scene_display_buffers_ptr_g_uieffect_state_080cc8a8 @ 080cc852 1548
     movs r1,#0x1c    @ 080cc854 1c21
     bl zero_fill_by_halfword                 @ 080cc856 28f00dfb
-    ldr r0, DAT_080cc8ac                     @ 080cc85a 1448
+    ldr r0, zero_duel_scene_display_buffers_ptr_g_font_state_080cc8ac @ 080cc85a 1448
     movs r1,#0xa2    @ 080cc85c a221
     lsls r1,r1,#0x4    @ 080cc85e 0901
     bl zero_fill_by_halfword                 @ 080cc860 28f008fb
-    ldr r0, DAT_080cc8b0                     @ 080cc864 1248
+    ldr r0, zero_duel_scene_display_buffers_ptr_g_card_ctx_slot_data_080cc8b0 @ 080cc864 1248
     movs r1,#0x2c    @ 080cc866 2c21
     bl zero_fill_by_halfword                 @ 080cc868 28f004fb
-    ldr r0, DAT_080cc8b4                     @ 080cc86c 1148
-    ldr r1, DAT_080cc8b8                     @ 080cc86e 1249
+    ldr r0, zero_duel_scene_display_buffers_ptr_g_duel_ctx_080cc8b4 @ 080cc86c 1148
+    ldr r1, zero_duel_scene_display_buffers_duel_ctx_list_work_bytes_080cc8b8 @ 080cc86e 1249
     bl zero_fill_by_halfword                 @ 080cc870 28f000fb
-    ldr r0, DAT_080cc8bc                     @ 080cc874 1148
+    ldr r0, zero_duel_scene_display_buffers_ptr_g_banner_state_080cc8bc @ 080cc874 1148
     movs r1,#0x6c    @ 080cc876 6c21
     bl zero_fill_by_halfword                 @ 080cc878 28f0fcfa
-    ldr r0, DAT_080cc8c0                     @ 080cc87c 1048
+    ldr r0, zero_duel_scene_display_buffers_ptr_g_zone_display_state_080cc8c0 @ 080cc87c 1048
     movs r1,#0x5c    @ 080cc87e 5c21
     bl zero_fill_by_halfword                 @ 080cc880 28f0f8fa
     bl request_sound_engine_code10           @ 080cc884 2df05cf9
-    ldr r1, PTR_gPrng_080cc8c4               @ 080cc888 0e49
+    ldr r1, zero_duel_scene_display_buffers_ptr_g_prng_080cc8c4 @ 080cc888 0e49
     movs r0,#0x85    @ 080cc88a 8520
     lsls r0,r0,#0x2    @ 080cc88c 8000
     adds r1,r1,r0    @ 080cc88e 0918
@@ -1311,42 +1293,42 @@ zero_duel_scene_display_buffers:
     movs r2,#0x80    @ 080cc892 8022
     lsls r2,r2,#0x18    @ 080cc894 1206
     ands r0,r2    @ 080cc896 1040
-    str r0,[r1,#0x0]                         @ 080cc898 0860
+    str r0,[r1,#0x0]                         @ 080cc898 0860  -- Retain counter bit31; clear bits30:0.
     pop {r0}                                 @ 080cc89a 01bc
     bx r0                                    @ 080cc89c 0047
     .zero  0x2
-DAT_080cc8a0:
-    .word  0x0201ff60                     @ 080cc8a0 60ff0102
-DAT_080cc8a4:
-    .word  0x02023130                     @ 080cc8a4 30310202
-DAT_080cc8a8:
-    .word  gUIEffectState                 @ 080cc8a8 10310202
-DAT_080cc8ac:
-    .word  0x0201f440                     @ 080cc8ac 40f40102
-DAT_080cc8b0:
-    .word  0x0201ff30                     @ 080cc8b0 30ff0102
-DAT_080cc8b4:
-    .word  0x02020160                     @ 080cc8b4 60010202
-DAT_080cc8b8:
-    .word  0x00002f5c                     @ 080cc8b8 5c2f0000
-DAT_080cc8bc:
-    .word  gBannerState                   @ 080cc8bc c0fe0102
-DAT_080cc8c0:
-    .word  0x0201fe60                     @ 080cc8c0 60fe0102
-PTR_gPrng_080cc8c4:
-    .word  gPrng                          @ 080cc8c4 40000003
+zero_duel_scene_display_buffers_ptr_g_card_id_cache_080cc8a0:
+    .word  gCardIdCache                   @ 080cc8a0 60ff0102  Pointer to gCardIdCache. u16 card-stats index cache.
+zero_duel_scene_display_buffers_ptr_g_duel_field_state_080cc8a4:
+    .word  gDuelFieldState                @ 080cc8a4 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
+zero_duel_scene_display_buffers_ptr_g_uieffect_state_080cc8a8:
+    .word  gUIEffectState                 @ 080cc8a8 10310202  Pointer to gUIEffectState. UI effect state.
+zero_duel_scene_display_buffers_ptr_g_font_state_080cc8ac:
+    .word  gFontState                     @ 080cc8ac 40f40102  Pointer to gFontState. Font/display state.
+zero_duel_scene_display_buffers_ptr_g_card_ctx_slot_data_080cc8b0:
+    .word  gCardCtxSlotData               @ 080cc8b0 30ff0102  Pointer to gCardCtxSlotData. Card context slot state.
+zero_duel_scene_display_buffers_ptr_g_duel_ctx_080cc8b4:
+    .word  gDuelCtx                       @ 080cc8b4 60010202  Pointer to gDuelCtx. Duel context/list working records.
+zero_duel_scene_display_buffers_duel_ctx_list_work_bytes_080cc8b8:
+    .word  DUEL_CTX_LIST_WORK_BYTES       @ 080cc8b8 5c2f0000  DUEL_CTX_LIST_WORK_BYTES=0x00002f5c. Byte size cleared by the zone-list builder and scene reset.
+zero_duel_scene_display_buffers_ptr_g_banner_state_080cc8bc:
+    .word  gBannerState                   @ 080cc8bc c0fe0102  Pointer to gBannerState. Banner state.
+zero_duel_scene_display_buffers_ptr_g_zone_display_state_080cc8c0:
+    .word  gZoneDisplayState              @ 080cc8c0 60fe0102  Pointer to gZoneDisplayState. Zone display state.
+zero_duel_scene_display_buffers_ptr_g_prng_080cc8c4:
+    .word  gPrng                          @ 080cc8c4 40000003  Pointer to gPrng. Existing IWRAM system/global base; callers also access timing and OAM fields.
 
-@ Ensure cache entry at 0x0201ff60+r0*2 is filled; if zero, load from hand table and write. Flow: r4=0x0201ff60+r0*2 (cache slot ptr); ldrh [r4]; nonzero (cached) -> return. Otherwise: base=gP1LifePoints+r0*4+0x87*32 (=gP1LifePoints+r0*4+0x10e0); ldrh card_word=[base]; card_id=bits[12:0]; bl internal_card_id_to_card_id(card_id); lsls/lsrs truncate to 16 bits; strh card_id,[r4] (write cache slot). No explicit r0 return. Used to cache current hand/slot card_id for UI display layer, avoiding repeat decode. Constants: cache_base=0x0201ff60, cache_stride=2 (u16/entry), gP1LifePoints=0x0201c4e0, hand_base_offset=0x87*32=0x10e0, card_id_mask=0x1fff.
+@ Return the cached card-stats index at gCardIdCache[reference_index]. On a zero entry, read the low13-bit internal card ID from gP1LifePoints+0x10e0+4*reference_index, convert it with internal_card_id_to_card_id, cache the u16 result, and return it. The argument is a reference index, not an internal card ID.
 ensure_card_id_cache_entry:
     push {r4,lr}                             @ 080cc8c8 10b5
     adds r2,r0,#0x0    @ 080cc8ca 021c
-    ldr r1, DAT_080cc8fc                     @ 080cc8cc 0b49
+    ldr r1, ensure_card_id_cache_entry_ptr_g_card_id_cache_080cc8fc @ 080cc8cc 0b49
     lsls r0,r2,#0x1    @ 080cc8ce 5000
     adds r4,r0,r1    @ 080cc8d0 4418
     ldrh r0,[r4,#0x0]                        @ 080cc8d2 2088
     cmp r0,#0x0                              @ 080cc8d4 0028
     bne LAB_080cc8f4                         @ 080cc8d6 0dd1
-    ldr r1, PTR_gP1LifePoints_080cc900       @ 080cc8d8 0949
+    ldr r1, ensure_card_id_cache_entry_ptr_g_p1_life_points_080cc900 @ 080cc8d8 0949
     lsls r0,r2,#0x2    @ 080cc8da 9000
     adds r0,r0,r1    @ 080cc8dc 4018
     movs r1,#0x87    @ 080cc8de 8721
@@ -1364,12 +1346,12 @@ LAB_080cc8f4:
     pop {r1}                                 @ 080cc8f6 02bc
     bx r1                                    @ 080cc8f8 0847
     .zero  0x2
-DAT_080cc8fc:
-    .word  0x0201ff60                     @ 080cc8fc 60ff0102
-PTR_gP1LifePoints_080cc900:
-    .word  gP1LifePoints                  @ 080cc900 e0c40102
+ensure_card_id_cache_entry_ptr_g_card_id_cache_080cc8fc:
+    .word  gCardIdCache                   @ 080cc8fc 60ff0102  Pointer to gCardIdCache. u16 card-stats index cache.
+ensure_card_id_cache_entry_ptr_g_p1_life_points_080cc900:
+    .word  gP1LifePoints                  @ 080cc900 e0c40102  Pointer to gP1LifePoints. Player data base.
 
-@ Initializes the complete duel-field VRAM/display layout. It is the restore phase used by play_vija_scene_with_sprite_intro, play_exodia_demo_scene_with_field_restore, play_demo_shuen, and other duel-field transitions. Clears and reloads VRAM/palettes, initializes LP AOB state, rebuilds field tiles, and writes display control. Returns void.
+@ Initialize the duel field: clear0x18000 VRAM bytes, select gVijaState/gDuelDispCtx work areas, reset blend/scroll, and configure BG0..3 as0x1f08,0x1e09,0x1d82,0x1c0b. Copy shared OBJ glyphs and OBJ7 palette; UI bit4 adds card-count/overlay tiles and OBJ3 palette. Initialize the LP animation, field map and HUD, redraw slots, and enable BG0..3 plus OBJ in DISPCNT.
 init_duel_field_vram_layout:
     push {r4,r5,lr}                          @ 080cc904 30b5
     movs r0,#0xc0    @ 080cc906 c020
@@ -1377,9 +1359,9 @@ init_duel_field_vram_layout:
     movs r1,#0xc0    @ 080cc90a c021
     lsls r1,r1,#0x9    @ 080cc90c 4902
     bl zero_fill_by_halfword                 @ 080cc90e 28f0b1fa
-    ldr r0, DAT_080cc9e0                     @ 080cc912 3348
+    ldr r0, init_duel_field_vram_layout_ptr_g_vija_state_080cc9e0 @ 080cc912 3348
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080cc914 27f0c4fc
-    ldr r0, DAT_080cc9e4                     @ 080cc918 3248
+    ldr r0, init_duel_field_vram_layout_ptr_g_duel_disp_ctx_080cc9e4 @ 080cc918 3248
     bl reset_display_and_obj_vram            @ 080cc91a 2af0abfe
     bl apply_blend_fadeout_flat              @ 080cc91e 28f057ff
     bl reset_all_bg_scroll_regs_and_shadows  @ 080cc922 29f0b1f8
@@ -1387,14 +1369,14 @@ init_duel_field_vram_layout:
     lsls r5,r5,#0x13    @ 080cc928 ed04
     movs r0,#0x0    @ 080cc92a 0020
     strh r0,[r5,#0x0]                        @ 080cc92c 2880
-    ldr r0, PTR_gPrng_080cc9e8               @ 080cc92e 2e48
+    ldr r0, init_duel_field_vram_layout_ptr_g_prng_080cc9e8 @ 080cc92e 2e48
     movs r1,#0xba    @ 080cc930 ba21
     lsls r1,r1,#0x1    @ 080cc932 4900
     adds r0,r0,r1    @ 080cc934 4018
     movs r1,#0x1    @ 080cc936 0121
     strh r1,[r0,#0x0]                        @ 080cc938 0180
-    ldr r1, PTR_BG0CNT_080cc9ec              @ 080cc93a 2c49
-    ldr r2, DAT_080cc9f0                     @ 080cc93c 2c4a
+    ldr r1, init_duel_field_vram_layout_ptr_bg0_cnt_080cc9ec @ 080cc93a 2c49
+    ldr r2, init_duel_field_vram_layout_duel_field_bg0_control_init_080cc9f0 @ 080cc93c 2c4a
     adds r0,r2,#0x0    @ 080cc93e 101c
     strh r0,[r1,#0x0]                        @ 080cc940 0880
     adds r1,#0x2    @ 080cc942 0231
@@ -1406,49 +1388,49 @@ init_duel_field_vram_layout:
     adds r0,r2,#0x0    @ 080cc94e 101c
     strh r0,[r1,#0x0]                        @ 080cc950 0880
     adds r1,#0x2    @ 080cc952 0231
-    ldr r2, DAT_080cc9f4                     @ 080cc954 274a
+    ldr r2, init_duel_field_vram_layout_duel_field_bg3_control_init_080cc9f4 @ 080cc954 274a
     adds r0,r2,#0x0    @ 080cc956 101c
     strh r0,[r1,#0x0]                        @ 080cc958 0880
-    ldr r0, DAT_080cc9f8                     @ 080cc95a 2748
-    ldr r1, PTR_hud_gap_tiles_080cc9fc       @ 080cc95c 2749
+    ldr r0, init_duel_field_vram_layout_ptr_card_desc_obj_tile_base_080cc9f8 @ 080cc95a 2748
+    ldr r1, init_duel_field_vram_layout_ptr_hud_gap_tiles_080cc9fc @ 080cc95c 2749
     movs r2,#0x8    @ 080cc95e 0822
     movs r3,#0x4    @ 080cc960 0423
     bl tile_2d_row_copy                      @ 080cc962 2af0b7fd
-    ldr r0, DAT_080cca00                     @ 080cc966 2648
-    ldr r1, DAT_080cca04                     @ 080cc968 2649
+    ldr r0, init_duel_field_vram_layout_ptr_duel_field_aux_obj_tiles_2x1_080cca00 @ 080cc966 2648
+    ldr r1, init_duel_field_vram_layout_ptr_duel_field_aux_obj_tile_data_2x1_080cca04 @ 080cc968 2649
     movs r2,#0x2    @ 080cc96a 0222
     movs r3,#0x1    @ 080cc96c 0123
     bl tile_2d_row_copy                      @ 080cc96e 2af0b1fd
-    ldr r0, DAT_080cca08                     @ 080cc972 2548
-    ldr r1, DAT_080cca0c                     @ 080cc974 2549
+    ldr r0, init_duel_field_vram_layout_ptr_duel_field_aux_obj_tiles_3x1_080cca08 @ 080cc972 2548
+    ldr r1, init_duel_field_vram_layout_ptr_duel_field_aux_obj_tile_data_3x1_080cca0c @ 080cc974 2549
     movs r2,#0x3    @ 080cc976 0322
     movs r3,#0x1    @ 080cc978 0123
     bl tile_2d_row_copy                      @ 080cc97a 2af0abfd
-    ldr r0, DAT_080cca10                     @ 080cc97e 2448
-    ldr r1, DAT_080cca14                     @ 080cc980 2449
+    ldr r0, init_duel_field_vram_layout_ptr_duel_field_panel_obj_palette_ram_080cca10 @ 080cc97e 2448
+    ldr r1, init_duel_field_vram_layout_ptr_duel_field_panel_obj_palette_080cca14 @ 080cc980 2449
     movs r2,#0x20    @ 080cc982 2022
     bl copy_bytes_by_halfword                @ 080cc984 28f08efa
     bl init_duel_field_lp_aob_ctx            @ 080cc988 fbf708ff
-    ldr r4, DAT_080cca18                     @ 080cc98c 224c
-    ldr r0, DAT_080cca1c                     @ 080cc98e 2348
+    ldr r4, init_duel_field_vram_layout_ptr_g_duel_field_state_080cca18 @ 080cc98c 224c
+    ldr r0, init_duel_field_vram_layout_duel_field_ui_effect_flags_off_080cca1c @ 080cc98e 2348
     adds r1,r4,r0    @ 080cc990 2118
     movs r0,#0x10    @ 080cc992 1020
     ldrb r1,[r1,#0x0]                        @ 080cc994 0978
     ands r0,r1    @ 080cc996 0840
     cmp r0,#0x0                              @ 080cc998 0028
     beq LAB_080cc9be                         @ 080cc99a 10d0
-    ldr r0, DAT_080cca20                     @ 080cc99c 2048
-    ldr r1, DAT_080cca24                     @ 080cc99e 2149
+    ldr r0, init_duel_field_vram_layout_ptr_card_selection_panel_label_obj_tiles_080cca20 @ 080cc99c 2048
+    ldr r1, init_duel_field_vram_layout_ptr_card_count_panel_label_tiles_080cca24 @ 080cc99e 2149
     movs r2,#0x4    @ 080cc9a0 0422
     movs r3,#0x1    @ 080cc9a2 0123
     bl tile_2d_row_copy                      @ 080cc9a4 2af096fd
-    ldr r0, DAT_080cca28                     @ 080cc9a8 1f48
-    ldr r1, DAT_080cca2c                     @ 080cc9aa 2049
+    ldr r0, init_duel_field_vram_layout_ptr_card_selection_panel_overlay_obj_tile_080cca28 @ 080cc9a8 1f48
+    ldr r1, init_duel_field_vram_layout_ptr_card_overlay_tile_src_080cca2c @ 080cc9aa 2049
     movs r2,#0x1    @ 080cc9ac 0122
     movs r3,#0x1    @ 080cc9ae 0123
     bl tile_2d_row_copy                      @ 080cc9b0 2af090fd
-    ldr r0, DAT_080cca30                     @ 080cc9b4 1e48
-    ldr r1, DAT_080cca34                     @ 080cc9b6 1f49
+    ldr r0, init_duel_field_vram_layout_ptr_obj_palram_slot_3_080cca30 @ 080cc9b4 1e48
+    ldr r1, init_duel_field_vram_layout_ptr_duel_field_shared_obj_palette_080cca34 @ 080cc9b6 1f49
     movs r2,#0x20    @ 080cc9b8 2022
     bl copy_bytes_by_halfword                @ 080cc9ba 28f073fa
 LAB_080cc9be:
@@ -1466,56 +1448,56 @@ LAB_080cc9be:
     pop {r4,r5}                              @ 080cc9da 30bc
     pop {r0}                                 @ 080cc9dc 01bc
     bx r0                                    @ 080cc9de 0047
-DAT_080cc9e0:
-    .word  0x02029eb0                     @ 080cc9e0 b09e0202
-DAT_080cc9e4:
-    .word  0x0203eeb0                     @ 080cc9e4 b0ee0302
-PTR_gPrng_080cc9e8:
-    .word  gPrng                          @ 080cc9e8 40000003
-PTR_BG0CNT_080cc9ec:
-    .word  BG0CNT                         @ 080cc9ec 08000004
-DAT_080cc9f0:
-    .word  0x00001f08                     @ 080cc9f0 081f0000
-DAT_080cc9f4:
-    .word  0x00001c0b                     @ 080cc9f4 0b1c0000
-DAT_080cc9f8:
-    .word  0x06010040                     @ 080cc9f8 40000106
-PTR_hud_gap_tiles_080cc9fc:
-    .word  hud_gap_tiles                  @ 080cc9fc fc158509
-DAT_080cca00:
-    .word  0x06010400                     @ 080cca00 00040106
-DAT_080cca04:
-    .word  0x098525fc                     @ 080cca04 fc258509
-DAT_080cca08:
-    .word  0x06011f60                     @ 080cca08 601f0106
-DAT_080cca0c:
-    .word  0x0985337c                     @ 080cca0c 7c338509
-DAT_080cca10:
-    .word  0x050002e0                     @ 080cca10 e0020005
-DAT_080cca14:
-    .word  0x0985329c                     @ 080cca14 9c328509
-DAT_080cca18:
-    .word  0x02023130                     @ 080cca18 30310202
-DAT_080cca1c:
-    .word  0x00000215                     @ 080cca1c 15020000
-DAT_080cca20:
-    .word  0x06013400                     @ 080cca20 00340106
-DAT_080cca24:
-    .word  0x099082a4                     @ 080cca24 a4829009
-DAT_080cca28:
-    .word  0x06010800                     @ 080cca28 00080106
-DAT_080cca2c:
-    .word  0x09ccd2d0                     @ 080cca2c d0d2cc09
-DAT_080cca30:
-    .word  0x05000260                     @ 080cca30 60020005
-DAT_080cca34:
-    .word  0x09850c5c                     @ 080cca34 5c0c8509
+init_duel_field_vram_layout_ptr_g_vija_state_080cc9e0:
+    .word  gVijaState                     @ 080cc9e0 b09e0202  Pointer to gVijaState. Selected EWRAM scene work area.
+init_duel_field_vram_layout_ptr_g_duel_disp_ctx_080cc9e4:
+    .word  gDuelDispCtx                   @ 080cc9e4 b0ee0302  Pointer to gDuelDispCtx. Display/OAM context.
+init_duel_field_vram_layout_ptr_g_prng_080cc9e8:
+    .word  gPrng                          @ 080cc9e8 40000003  Pointer to gPrng. Existing IWRAM system/global base; callers also access timing and OAM fields.
+init_duel_field_vram_layout_ptr_bg0_cnt_080cc9ec:
+    .word  BG0CNT                         @ 080cc9ec 08000004  Pointer to BG0CNT. BG0 control register.
+init_duel_field_vram_layout_duel_field_bg0_control_init_080cc9f0:
+    .word  DUEL_FIELD_BG0_CONTROL_INIT    @ 080cc9f0 081f0000  DUEL_FIELD_BG0_CONTROL_INIT=0x00001f08. BG0 control: priority0, charblock2, screenblock31,4bpp.
+init_duel_field_vram_layout_duel_field_bg3_control_init_080cc9f4:
+    .word  DUEL_FIELD_BG3_CONTROL_INIT    @ 080cc9f4 0b1c0000  DUEL_FIELD_BG3_CONTROL_INIT=0x00001c0b. BG3 control: priority3, charblock2, screenblock28,4bpp.
+init_duel_field_vram_layout_ptr_card_desc_obj_tile_base_080cc9f8:
+    .word  CARD_DESC_OBJ_TILE_BASE                     @ 080cc9f8 40000106  Pointer to CARD_DESC_OBJ_TILE_BASE. OBJ tile destination at slot2.
+init_duel_field_vram_layout_ptr_hud_gap_tiles_080cc9fc:
+    .word  hud_gap_tiles                  @ 080cc9fc fc158509  Pointer to hud_gap_tiles. Existing8x4 OBJ tile source.
+init_duel_field_vram_layout_ptr_duel_field_aux_obj_tiles_2x1_080cca00:
+    .word  duel_field_aux_obj_tiles_2x1                     @ 080cca00 00040106  Pointer to duel_field_aux_obj_tiles_2x1. OBJ2D destination of the2x1 tile copy.
+init_duel_field_vram_layout_ptr_duel_field_aux_obj_tile_data_2x1_080cca04:
+    .word  duel_field_aux_obj_tile_data_2x1 @ 080cca04 fc258509  Pointer to duel_field_aux_obj_tile_data_2x1. Raw2x1,4bpp tile source; copied by tile_2d_row_copy.
+init_duel_field_vram_layout_ptr_duel_field_aux_obj_tiles_3x1_080cca08:
+    .word  duel_field_aux_obj_tiles_3x1                     @ 080cca08 601f0106  Pointer to duel_field_aux_obj_tiles_3x1. OBJ2D destination of the3x1 tile copy.
+init_duel_field_vram_layout_ptr_duel_field_aux_obj_tile_data_3x1_080cca0c:
+    .word  duel_field_aux_obj_tile_data_3x1 @ 080cca0c 7c338509  Pointer to duel_field_aux_obj_tile_data_3x1. Raw3x1,4bpp tile source; copied by tile_2d_row_copy.
+init_duel_field_vram_layout_ptr_duel_field_panel_obj_palette_ram_080cca10:
+    .word  duel_field_panel_obj_palette_ram                     @ 080cca10 e0020005  Pointer to duel_field_panel_obj_palette_ram. OBJ palette bank7 destination for the duel panel glyphs.
+init_duel_field_vram_layout_ptr_duel_field_panel_obj_palette_080cca14:
+    .word  duel_field_panel_obj_palette   @ 080cca14 9c328509  Pointer to duel_field_panel_obj_palette. 16-color OBJ7 palette source.
+init_duel_field_vram_layout_ptr_g_duel_field_state_080cca18:
+    .word  gDuelFieldState                @ 080cca18 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
+init_duel_field_vram_layout_duel_field_ui_effect_flags_off_080cca1c:
+    .word  DUEL_FIELD_UI_EFFECT_FLAGS_OFF @ 080cca1c 15020000  DUEL_FIELD_UI_EFFECT_FLAGS_OFF=0x00000215. gDuelFieldState UI flags byte offset.
+init_duel_field_vram_layout_ptr_card_selection_panel_label_obj_tiles_080cca20:
+    .word  card_selection_panel_label_obj_tiles                     @ 080cca20 00340106  Pointer to card_selection_panel_label_obj_tiles. Card selection label OBJ tiles.
+init_duel_field_vram_layout_ptr_card_count_panel_label_tiles_080cca24:
+    .word  card_count_panel_label_tiles   @ 080cca24 a4829009  Pointer to card_count_panel_label_tiles. 4x1 card-count panel label tile source.
+init_duel_field_vram_layout_ptr_card_selection_panel_overlay_obj_tile_080cca28:
+    .word  card_selection_panel_overlay_obj_tile                     @ 080cca28 00080106  Pointer to card_selection_panel_overlay_obj_tile. Card selection overlay OBJ tile.
+init_duel_field_vram_layout_ptr_card_overlay_tile_src_080cca2c:
+    .word  CARD_OVERLAY_TILE_SRC          @ 080cca2c d0d2cc09  Pointer to CARD_OVERLAY_TILE_SRC. Card overlay tile source.
+init_duel_field_vram_layout_ptr_obj_palram_slot_3_080cca30:
+    .word  OBJ_PALRAM_SLOT_3                     @ 080cca30 60020005  Pointer to OBJ_PALRAM_SLOT_3. OBJ palette bank3.
+init_duel_field_vram_layout_ptr_duel_field_shared_obj_palette_080cca34:
+    .word  duel_field_shared_obj_palette  @ 080cca34 5c0c8509  Pointer to duel_field_shared_obj_palette. Shared16-color OBJ palette.
 
-@ Duel-field fade-out tick used by play_vija_scene_with_sprite_intro, play_exodia_demo_scene_with_field_restore, play_demo_shuen, and other field transitions. Sets the fade-out flag byte at gDuelFieldState+0x215 bit1, then advances tick_blend_step_by_delta with step 2 and returns that result.
+@ Set gDuelFieldState UI-flags bit1 and return tick_blend_step_by_delta(2). No inputs.
 tick_duel_field_fadeout_step:
     push {lr}                                @ 080cca38 00b5
-    ldr r0, DAT_080cca54                     @ 080cca3a 0648
-    ldr r1, DAT_080cca58                     @ 080cca3c 0649
+    ldr r0, tick_duel_field_fadeout_step_ptr_g_duel_field_state_080cca54 @ 080cca3a 0648
+    ldr r1, tick_duel_field_fadeout_step_duel_field_ui_effect_flags_off_080cca58 @ 080cca3c 0649
     adds r0,r0,r1    @ 080cca3e 4018
     movs r1,#0x2    @ 080cca40 0221
     ldrb r2,[r0,#0x0]                        @ 080cca42 0278
@@ -1526,16 +1508,16 @@ tick_duel_field_fadeout_step:
     pop {r1}                                 @ 080cca4e 02bc
     bx r1                                    @ 080cca50 0847
     .zero  0x2
-DAT_080cca54:
-    .word  0x02023130                     @ 080cca54 30310202
-DAT_080cca58:
-    .word  0x00000215                     @ 080cca58 15020000
+tick_duel_field_fadeout_step_ptr_g_duel_field_state_080cca54:
+    .word  gDuelFieldState                @ 080cca54 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
+tick_duel_field_fadeout_step_duel_field_ui_effect_flags_off_080cca58:
+    .word  DUEL_FIELD_UI_EFFECT_FLAGS_OFF @ 080cca58 15020000  DUEL_FIELD_UI_EFFECT_FLAGS_OFF=0x00000215. gDuelFieldState UI flags byte offset.
 
-@ 与 tick_duel_field_fadeout_step (0x080cca38) 构成对称函数对, 被 10 个 caller 共享. 先将 EWRAM 标志字节 [0x02023345] bits[1:0] 同时清零 (ands ~0x3=0xFC), 然后以步进量 2 调用 start_blend_fadein_with_target 开始混合淡入过渡. 无参数; 返回 start_blend_fadein_with_target 的返回值. Constants: EWRAM_FLAG_ADDR=0x02023345, BLEND_STEP_DELTA=2, FLAG_CLEAR_MASK=0xFC.
+@ Clear gDuelFieldState UI-flags bit1 and return start_blend_fadein_with_target(2). No inputs.
 tick_duel_field_fadein_step:
     push {lr}                                @ 080cca5c 00b5
-    ldr r0, DAT_080cca78                     @ 080cca5e 0648
-    ldr r1, DAT_080cca7c                     @ 080cca60 0649
+    ldr r0, tick_duel_field_fadein_step_ptr_g_duel_field_state_080cca78 @ 080cca5e 0648
+    ldr r1, tick_duel_field_fadein_step_duel_field_ui_effect_flags_off_080cca7c @ 080cca60 0649
     adds r0,r0,r1    @ 080cca62 4018
     movs r1,#0x3    @ 080cca64 0321
     rsbs r1,r1,#0    @ 080cca66 4942
@@ -1546,17 +1528,17 @@ tick_duel_field_fadein_step:
     bl start_blend_fadein_with_target        @ 080cca70 28f0e6fe
     pop {r1}                                 @ 080cca74 02bc
     bx r1                                    @ 080cca76 0847
-DAT_080cca78:
-    .word  0x02023130                     @ 080cca78 30310202
-DAT_080cca7c:
-    .word  0x00000215                     @ 080cca7c 15020000
+tick_duel_field_fadein_step_ptr_g_duel_field_state_080cca78:
+    .word  gDuelFieldState                @ 080cca78 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
+tick_duel_field_fadein_step_duel_field_ui_effect_flags_off_080cca7c:
+    .word  DUEL_FIELD_UI_EFFECT_FLAGS_OFF @ 080cca7c 15020000  DUEL_FIELD_UI_EFFECT_FLAGS_OFF=0x00000215. gDuelFieldState UI flags byte offset.
 
-@ 占位名 - play_ui_effect (FUN_0801ef94) case 0x03 子状态机, 待详细分析.
-play_ui_effect_03:
+@ Tick duel-field input state0..4 when the activation display gate is nonzero. State0 handles pad input, cursor/OAM updates and transitions to the action menu, description, card-info or card-name view. States1..3 wait for the chosen view and clear its UI flags. State4 runs a four-step card-name/fade/field-restore sequence. Return1 while a transition is active and0 when idle, gated off or completed.
+tick_duel_field_input_state:
     push {r4,r5,r6,r7,lr}                    @ 080cca80 f0b5
     movs r5,#0x0    @ 080cca82 0025
-    ldr r0, PTR_gP1LifePoints_080cca94       @ 080cca84 0348
-    ldr r1, DAT_080cca98                     @ 080cca86 0449
+    ldr r0, tick_duel_field_input_state_ptr_g_p1_life_points_080cca94 @ 080cca84 0348
+    ldr r1, tick_duel_field_input_state_lp_equip_state_b_off_080cca98 @ 080cca86 0449
     adds r0,r0,r1    @ 080cca88 4018
     ldr r0,[r0,#0x0]                         @ 080cca8a 0068
     cmp r0,#0x0                              @ 080cca8c 0028
@@ -1564,12 +1546,12 @@ play_ui_effect_03:
 LAB_080cca90:
     movs r0,#0x0    @ 080cca90 0020
     b LAB_080ccdee                           @ 080cca92 ace1
-PTR_gP1LifePoints_080cca94:
-    .word  gP1LifePoints                  @ 080cca94 e0c40102
-DAT_080cca98:
-    .word  0x00001d50                     @ 080cca98 501d0000
+tick_duel_field_input_state_ptr_g_p1_life_points_080cca94:
+    .word  gP1LifePoints                  @ 080cca94 e0c40102  Pointer to gP1LifePoints. Player data base.
+tick_duel_field_input_state_lp_equip_state_b_off_080cca98:
+    .word  LP_EQUIP_STATE_B_OFF           @ 080cca98 501d0000  LP_EQUIP_STATE_B_OFF=0x00001d50. gP1LifePoints-relative activation-display gate.
 LAB_080cca9c:
-    ldr r0, DAT_080ccab4                     @ 080cca9c 0548
+    ldr r0, tick_duel_field_input_state_ptr_g_duel_field_state_080ccab4 @ 080cca9c 0548
     ldrb r2,[r0,#0x0]                        @ 080cca9e 0278
     adds r4,r0,#0x0    @ 080ccaa0 041c
     cmp r2,#0x4                              @ 080ccaa2 042a
@@ -1577,27 +1559,27 @@ LAB_080cca9c:
     b switchD_080ccab0__default              @ 080ccaa6 a1e1
 LAB_080ccaa8:
     lsls r0,r2,#0x2    @ 080ccaa8 9000
-    ldr r1, DAT_080ccab8                     @ 080ccaaa 0349
+    ldr r1, tick_duel_field_input_state_ptr_duel_field_input_state_jump_table_080ccab8 @ 080ccaaa 0349
     adds r0,r0,r1    @ 080ccaac 4018
     ldr r0,[r0,#0x0]                         @ 080ccaae 0068
 switchD_080ccab0__switchD:
-    .hword 0x4687    @ 080ccab0 8746
+    .hword 0x4687    @ 080ccab0 8746  -- ROM0x4687: mov pc,r0. Even table targets retain Thumb state.
     .zero  0x2
-DAT_080ccab4:
-    .word  0x02023130                     @ 080ccab4 30310202
-DAT_080ccab8:
-    .word  0x080ccabc                     @ 080ccab8 bcca0c08
-switchD_080ccab0__switchdataD_080ccabc:
-    .word  0x080ccad0                     @ 080ccabc d0ca0c08
-    .word  0x080cccc4                     @ 080ccac0 c4cc0c08
-    .word  0x080cccdc                     @ 080ccac4 dccc0c08
-    .word  0x080cccfc                     @ 080ccac8 fccc0c08
-    .word  0x080ccd64                     @ 080ccacc 64cd0c08
-switchD_080ccab0__caseD_0:
+tick_duel_field_input_state_ptr_g_duel_field_state_080ccab4:
+    .word  gDuelFieldState                @ 080ccab4 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
+tick_duel_field_input_state_ptr_duel_field_input_state_jump_table_080ccab8:
+    .word  duel_field_input_state_jump_table @ 080ccab8 bcca0c08  Pointer to duel_field_input_state_jump_table. Five even target addresses consumed by MOV pc,r0, retaining Thumb mode.
+duel_field_input_state_jump_table:
+    .word  tick_duel_field_input_state_idle @ 080ccabc d0ca0c08  Pointer to tick_duel_field_input_state_idle. Input-state case0.
+    .word  tick_duel_field_input_state_menu @ 080ccac0 c4cc0c08  Pointer to tick_duel_field_input_state_menu. Input-state case1, action-menu tick.
+    .word  tick_duel_field_input_state_description @ 080ccac4 dccc0c08  Pointer to tick_duel_field_input_state_description. Input-state case2, description-window tick.
+    .word  tick_duel_field_input_state_card_info @ 080ccac8 fccc0c08  Pointer to tick_duel_field_input_state_card_info. Input-state case3, card-info transition.
+    .word  tick_duel_field_input_state_card_name @ 080ccacc 64cd0c08  Pointer to tick_duel_field_input_state_card_name. Input-state case4, card-name screen/fade substate.
+tick_duel_field_input_state_idle:
     bl get_lp_display_anim_counter           @ 080ccad0 c9f750ff
     cmp r0,#0x1                              @ 080ccad4 0128
     bne LAB_080ccae6                         @ 080ccad6 06d1
-    ldr r1, DAT_080ccb5c                     @ 080ccad8 2049
+    ldr r1, tick_duel_field_input_state_ptr_g_card_ctx_slot_data_080ccb5c @ 080ccad8 2049
     movs r0,#0x8    @ 080ccada 0820
     ldrb r1,[r1,#0x0]                        @ 080ccadc 0978
     ands r0,r1    @ 080ccade 0840
@@ -1605,7 +1587,7 @@ switchD_080ccab0__caseD_0:
     beq LAB_080ccae6                         @ 080ccae2 00d0
     movs r5,#0x1    @ 080ccae4 0125
 LAB_080ccae6:
-    ldr r2, PTR_gPrng_080ccb60               @ 080ccae6 1e4a
+    ldr r2, tick_duel_field_input_state_ptr_g_prng_080ccb60 @ 080ccae6 1e4a
     movs r3,#0xa3    @ 080ccae8 a323
     lsls r3,r3,#0x1    @ 080ccaea 5b00
     adds r1,r2,r3    @ 080ccaec d118
@@ -1623,8 +1605,8 @@ LAB_080ccae6:
     ands r0,r1    @ 080ccb04 0840
     cmp r0,#0x0                              @ 080ccb06 0028
     beq LAB_080ccb2a                         @ 080ccb08 0fd0
-    ldr r2, DAT_080ccb64                     @ 080ccb0a 164a
-    ldr r1, DAT_080ccb68                     @ 080ccb0c 1649
+    ldr r2, tick_duel_field_input_state_ptr_g_duel_field_state_080ccb64 @ 080ccb0a 164a
+    ldr r1, tick_duel_field_input_state_duel_field_fadein_flag_off_080ccb68 @ 080ccb0c 1649
     adds r2,r2,r1    @ 080ccb0e 5218
     ldrb r3,[r2,#0x0]                        @ 080ccb10 1378
     lsls r0,r3,#0x1e    @ 080ccb12 9807
@@ -1652,7 +1634,7 @@ LAB_080ccb2a:
     beq LAB_080ccb80                         @ 080ccb3c 20d0
 LAB_080ccb3e:
     bl init_zone_oam_ctx_by_type             @ 080ccb3e f8f74dfd
-    ldr r4, DAT_080ccb5c                     @ 080ccb42 064c
+    ldr r4, tick_duel_field_input_state_ptr_g_card_ctx_slot_data_080ccb5c @ 080ccb42 064c
     ldr r0,[r4,#0x4]                         @ 080ccb44 6068
     cmp r0,#0x0                              @ 080ccb46 0028
     bne LAB_080ccb6c                         @ 080ccb48 10d1
@@ -1664,30 +1646,30 @@ LAB_080ccb3e:
     ands r0,r3    @ 080ccb56 1840
     strb r0,[r4,#0x0]                        @ 080ccb58 2070
     b switchD_080ccab0__default              @ 080ccb5a 47e1
-DAT_080ccb5c:
-    .word  0x0201ff30                     @ 080ccb5c 30ff0102
-PTR_gPrng_080ccb60:
-    .word  gPrng                          @ 080ccb60 40000003
-DAT_080ccb64:
-    .word  0x02023130                     @ 080ccb64 30310202
-DAT_080ccb68:
-    .word  0x0000021e                     @ 080ccb68 1e020000
+tick_duel_field_input_state_ptr_g_card_ctx_slot_data_080ccb5c:
+    .word  gCardCtxSlotData               @ 080ccb5c 30ff0102  Pointer to gCardCtxSlotData. Card context slot state.
+tick_duel_field_input_state_ptr_g_prng_080ccb60:
+    .word  gPrng                          @ 080ccb60 40000003  Pointer to gPrng. Existing IWRAM system/global base; callers also access timing and OAM fields.
+tick_duel_field_input_state_ptr_g_duel_field_state_080ccb64:
+    .word  gDuelFieldState                @ 080ccb64 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
+tick_duel_field_input_state_duel_field_fadein_flag_off_080ccb68:
+    .word  DUEL_FIELD_FADEIN_FLAG_OFF     @ 080ccb68 1e020000  DUEL_FIELD_FADEIN_FLAG_OFF=0x0000021e. gDuelFieldState packed fade/input flag offset.
 LAB_080ccb6c:
-    ldr r1, DAT_080ccb7c                     @ 080ccb6c 0349
+    ldr r1, tick_duel_field_input_state_ptr_g_duel_field_state_080ccb7c @ 080ccb6c 0349
     movs r0,#0x1    @ 080ccb6e 0120
     strb r0,[r1,#0x0]                        @ 080ccb70 0870
     movs r0,#0x24    @ 080ccb72 2420
     bl sync_state_and_init_sprite            @ 080ccb74 2cf09eff
     b switchD_080ccab0__default              @ 080ccb78 38e1
     .zero  0x2
-DAT_080ccb7c:
-    .word  0x02023130                     @ 080ccb7c 30310202
+tick_duel_field_input_state_ptr_g_duel_field_state_080ccb7c:
+    .word  gDuelFieldState                @ 080ccb7c 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
 LAB_080ccb80:
     movs r0,#0x2    @ 080ccb80 0220
     ands r0,r1    @ 080ccb82 0840
     cmp r0,#0x0                              @ 080ccb84 0028
     beq LAB_080ccba8                         @ 080ccb86 0fd0
-    ldr r2, DAT_080ccba4                     @ 080ccb88 064a
+    ldr r2, tick_duel_field_input_state_ptr_g_zone_display_state_080ccba4 @ 080ccb88 064a
     ldrb r1,[r2,#0x0]                        @ 080ccb8a 1178
     movs r0,#0x4    @ 080ccb8c 0420
     ands r0,r1    @ 080ccb8e 0840
@@ -1701,10 +1683,10 @@ LAB_080ccb9c:
     bl zero_duel_lp_display_counters         @ 080ccb9c caf796f9
     b switchD_080ccab0__default              @ 080ccba0 24e1
     .zero  0x2
-DAT_080ccba4:
-    .word  0x0201fe60                     @ 080ccba4 60fe0102
+tick_duel_field_input_state_ptr_g_zone_display_state_080ccba4:
+    .word  gZoneDisplayState              @ 080ccba4 60fe0102  Pointer to gZoneDisplayState. Zone display state.
 LAB_080ccba8:
-    ldr r4, DAT_080ccbdc                     @ 080ccba8 0c4c
+    ldr r4, tick_duel_field_input_state_ptr_g_duel_field_state_080ccbdc @ 080ccba8 0c4c
     movs r0,#0x84    @ 080ccbaa 8420
     lsls r0,r0,#0x2    @ 080ccbac 8000
     adds r6,r4,r0    @ 080ccbae 2618
@@ -1718,7 +1700,7 @@ LAB_080ccba8:
     ldrh r5,[r0,#0x0]                        @ 080ccbc4 0588
     cmp r5,#0x0                              @ 080ccbc6 002d
     beq LAB_080ccbe4                         @ 080ccbc8 0cd0
-    ldr r2, DAT_080ccbe0                     @ 080ccbca 054a
+    ldr r2, tick_duel_field_input_state_duel_field_prng_anim_flag_off_080ccbe0 @ 080ccbca 054a
     adds r0,r4,r2    @ 080ccbcc a018
     movs r1,#0x10    @ 080ccbce 1021
     ldrb r3,[r0,#0x0]                        @ 080ccbd0 0378
@@ -1727,10 +1709,10 @@ LAB_080ccba8:
     movs r0,#0x2    @ 080ccbd6 0220
     strb r0,[r4,#0x0]                        @ 080ccbd8 2070
     b switchD_080ccab0__default              @ 080ccbda 07e1
-DAT_080ccbdc:
-    .word  0x02023130                     @ 080ccbdc 30310202
-DAT_080ccbe0:
-    .word  0x00000222                     @ 080ccbe0 22020000
+tick_duel_field_input_state_ptr_g_duel_field_state_080ccbdc:
+    .word  gDuelFieldState                @ 080ccbdc 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
+tick_duel_field_input_state_duel_field_prng_anim_flag_off_080ccbe0:
+    .word  DUEL_FIELD_PRNG_ANIM_FLAG_OFF  @ 080ccbe0 22020000  DUEL_FIELD_PRNG_ANIM_FLAG_OFF=0x00000222. gDuelFieldState animation/control flags byte offset.
 LAB_080ccbe4:
     movs r0,#0x8    @ 080ccbe4 0820
     ldrh r7,[r7,#0x0]                        @ 080ccbe6 3f88
@@ -1741,16 +1723,16 @@ LAB_080ccbe4:
     bl check_zone_card_id_cache_valid        @ 080ccbf0 faf744fa
     cmp r0,#0x0                              @ 080ccbf4 0028
     beq LAB_080ccc28                         @ 080ccbf6 17d0
-    ldr r0, DAT_080ccc1c                     @ 080ccbf8 0848
+    ldr r0, tick_duel_field_input_state_ptr_g_card_ctx_slot_data_080ccc1c @ 080ccbf8 0848
     adds r0,#0x29    @ 080ccbfa 2930
     strb r5,[r0,#0x0]                        @ 080ccbfc 0570
-    ldr r0, DAT_080ccc20                     @ 080ccbfe 0848
+    ldr r0, tick_duel_field_input_state_duel_field_ui_effect_flags_off_080ccc20 @ 080ccbfe 0848
     adds r1,r4,r0    @ 080ccc00 2118
     movs r0,#0x4    @ 080ccc02 0420
     ldrb r2,[r1,#0x0]                        @ 080ccc04 0a78
     orrs r0,r2    @ 080ccc06 1043
     strb r0,[r1,#0x0]                        @ 080ccc08 0870
-    ldr r3, DAT_080ccc24                     @ 080ccc0a 064b
+    ldr r3, tick_duel_field_input_state_duel_field_prng_anim_flag_off_080ccc24 @ 080ccc0a 064b
     adds r1,r4,r3    @ 080ccc0c e118
     movs r0,#0x10    @ 080ccc0e 1020
     ldrb r2,[r1,#0x0]                        @ 080ccc10 0a78
@@ -1759,14 +1741,14 @@ LAB_080ccbe4:
     movs r0,#0x3    @ 080ccc16 0320
     strb r0,[r4,#0x0]                        @ 080ccc18 2070
     b switchD_080ccab0__default              @ 080ccc1a e7e0
-DAT_080ccc1c:
-    .word  0x0201ff30                     @ 080ccc1c 30ff0102
-DAT_080ccc20:
-    .word  0x00000215                     @ 080ccc20 15020000
-DAT_080ccc24:
-    .word  0x00000222                     @ 080ccc24 22020000
+tick_duel_field_input_state_ptr_g_card_ctx_slot_data_080ccc1c:
+    .word  gCardCtxSlotData               @ 080ccc1c 30ff0102  Pointer to gCardCtxSlotData. Card context slot state.
+tick_duel_field_input_state_duel_field_ui_effect_flags_off_080ccc20:
+    .word  DUEL_FIELD_UI_EFFECT_FLAGS_OFF @ 080ccc20 15020000  DUEL_FIELD_UI_EFFECT_FLAGS_OFF=0x00000215. gDuelFieldState UI flags byte offset.
+tick_duel_field_input_state_duel_field_prng_anim_flag_off_080ccc24:
+    .word  DUEL_FIELD_PRNG_ANIM_FLAG_OFF  @ 080ccc24 22020000  DUEL_FIELD_PRNG_ANIM_FLAG_OFF=0x00000222. gDuelFieldState animation/control flags byte offset.
 LAB_080ccc28:
-    ldr r1, PTR_gPrng_080ccc5c               @ 080ccc28 0c49
+    ldr r1, tick_duel_field_input_state_ptr_g_prng_080ccc5c @ 080ccc28 0c49
     movs r3,#0xa4    @ 080ccc2a a423
     lsls r3,r3,#0x1    @ 080ccc2c 5b00
     adds r1,r1,r3    @ 080ccc2e c918
@@ -1775,7 +1757,7 @@ LAB_080ccc28:
     ands r0,r1    @ 080ccc34 0840
     cmp r0,#0x0                              @ 080ccc36 0028
     beq LAB_080ccc64                         @ 080ccc38 14d0
-    ldr r2, DAT_080ccc60                     @ 080ccc3a 094a
+    ldr r2, tick_duel_field_input_state_ptr_g_duel_field_state_080ccc60 @ 080ccc3a 094a
     movs r1,#0x88    @ 080ccc3c 8821
     lsls r1,r1,#0x2    @ 080ccc3e 8900
     adds r0,r2,r1    @ 080ccc40 5018
@@ -1792,17 +1774,17 @@ LAB_080ccc28:
     strb r0,[r2,#0x0]                        @ 080ccc56 1070
     strb r1,[r2,#0x1]                        @ 080ccc58 5170
     b switchD_080ccab0__default              @ 080ccc5a c7e0
-PTR_gPrng_080ccc5c:
-    .word  gPrng                          @ 080ccc5c 40000003
-DAT_080ccc60:
-    .word  0x02023130                     @ 080ccc60 30310202
+tick_duel_field_input_state_ptr_g_prng_080ccc5c:
+    .word  gPrng                          @ 080ccc5c 40000003  Pointer to gPrng. Existing IWRAM system/global base; callers also access timing and OAM fields.
+tick_duel_field_input_state_ptr_g_duel_field_state_080ccc60:
+    .word  gDuelFieldState                @ 080ccc60 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
 LAB_080ccc64:
     bl get_lp_display_anim_counter           @ 080ccc64 c9f786fe
     cmp r0,#0x1                              @ 080ccc68 0128
     beq LAB_080ccc6e                         @ 080ccc6a 00d0
     b LAB_080cca90                           @ 080ccc6c 10e7
 LAB_080ccc6e:
-    ldr r0, DAT_080cccb8                     @ 080ccc6e 1248
+    ldr r0, tick_duel_field_input_state_ptr_g_duel_field_state_080cccb8 @ 080ccc6e 1248
     movs r2,#0x84    @ 080ccc70 8422
     lsls r2,r2,#0x2    @ 080ccc72 9200
     adds r0,r0,r2    @ 080ccc74 8018
@@ -1814,7 +1796,7 @@ LAB_080ccc6e:
     lsrs r3,r0,#0x1f    @ 080ccc80 c30f
     movs r0,#0x7f    @ 080ccc82 7f20
     ands r2,r0    @ 080ccc84 0240
-    ldr r1, PTR_gPrng_080cccbc               @ 080ccc86 0d49
+    ldr r1, tick_duel_field_input_state_ptr_g_prng_080cccbc @ 080ccc86 0d49
     movs r0,#0xa4    @ 080ccc88 a420
     lsls r0,r0,#0x1    @ 080ccc8a 4000
     adds r1,r1,r0    @ 080ccc8c 0918
@@ -1825,7 +1807,7 @@ LAB_080ccc6e:
     bne LAB_080ccc9a                         @ 080ccc96 00d1
     b LAB_080cca90                           @ 080ccc98 fae6
 LAB_080ccc9a:
-    ldr r0, DAT_080cccc0                     @ 080ccc9a 0948
+    ldr r0, tick_duel_field_input_state_ptr_g_duel_card_ctx_base_080cccc0 @ 080ccc9a 0948
     ldr r0,[r0,#0x4]                         @ 080ccc9c 4068
     cmp r3,r0                                @ 080ccc9e 8342
     beq LAB_080ccca4                         @ 080ccca0 00d0
@@ -1841,44 +1823,44 @@ LAB_080cccaa:
     movs r3,#0xc    @ 080cccb0 0c23
     bl init_duel_zone_target_slot_refs       @ 080cccb2 caf7aff8
     b LAB_080cca90                           @ 080cccb6 ebe6
-DAT_080cccb8:
-    .word  0x02023130                     @ 080cccb8 30310202
-PTR_gPrng_080cccbc:
-    .word  gPrng                          @ 080cccbc 40000003
-DAT_080cccc0:
-    .word  0x0201e2a0                     @ 080cccc0 a0e20102
-switchD_080ccab0__caseD_1:
+tick_duel_field_input_state_ptr_g_duel_field_state_080cccb8:
+    .word  gDuelFieldState                @ 080cccb8 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
+tick_duel_field_input_state_ptr_g_prng_080cccbc:
+    .word  gPrng                          @ 080cccbc 40000003  Pointer to gPrng. Existing IWRAM system/global base; callers also access timing and OAM fields.
+tick_duel_field_input_state_ptr_g_duel_card_ctx_base_080cccc0:
+    .word  gDuelCardCtxBase               @ 080cccc0 a0e20102  Pointer to gDuelCardCtxBase. Duel activation context, including local player at+4.
+tick_duel_field_input_state_menu:
     bl tick_duel_action_menu_state_machine   @ 080cccc4 f9f774fc
     cmp r0,#0x0                              @ 080cccc8 0028
     bne LAB_080cccce                         @ 080cccca 00d1
     b switchD_080ccab0__default              @ 080ccccc 8ee0
 LAB_080cccce:
-    ldr r1, DAT_080cccd8                     @ 080cccce 0249
+    ldr r1, tick_duel_field_input_state_ptr_g_duel_field_state_080cccd8 @ 080cccce 0249
     movs r0,#0x0    @ 080cccd0 0020
     strb r0,[r1,#0x0]                        @ 080cccd2 0870
     b LAB_080ccdee                           @ 080cccd4 8be0
     .zero  0x2
-DAT_080cccd8:
-    .word  0x02023130                     @ 080cccd8 30310202
-switchD_080ccab0__caseD_2:
+tick_duel_field_input_state_ptr_g_duel_field_state_080cccd8:
+    .word  gDuelFieldState                @ 080cccd8 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
+tick_duel_field_input_state_description:
     bl tick_card_description_window_effect   @ 080cccdc fcf7daff
     cmp r0,#0x0                              @ 080ccce0 0028
     bne LAB_080ccce6                         @ 080ccce2 00d1
     b switchD_080ccab0__default              @ 080ccce4 82e0
 LAB_080ccce6:
-    ldr r2, DAT_080cccf4                     @ 080ccce6 034a
-    ldr r3, DAT_080cccf8                     @ 080ccce8 034b
+    ldr r2, tick_duel_field_input_state_ptr_g_duel_field_state_080cccf4 @ 080ccce6 034a
+    ldr r3, tick_duel_field_input_state_duel_field_prng_anim_flag_off_080cccf8 @ 080ccce8 034b
     adds r1,r2,r3    @ 080cccea d118
     movs r0,#0x11    @ 080cccec 1120
     rsbs r0,r0,#0    @ 080cccee 4042
     b LAB_080ccd46                           @ 080cccf0 29e0
     .zero  0x2
-DAT_080cccf4:
-    .word  0x02023130                     @ 080cccf4 30310202
-DAT_080cccf8:
-    .word  0x00000222                     @ 080cccf8 22020000
-switchD_080ccab0__caseD_3:
-    ldr r0, PTR_gPrng_080ccd54               @ 080cccfc 1548
+tick_duel_field_input_state_ptr_g_duel_field_state_080cccf4:
+    .word  gDuelFieldState                @ 080cccf4 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
+tick_duel_field_input_state_duel_field_prng_anim_flag_off_080cccf8:
+    .word  DUEL_FIELD_PRNG_ANIM_FLAG_OFF  @ 080cccf8 22020000  DUEL_FIELD_PRNG_ANIM_FLAG_OFF=0x00000222. gDuelFieldState animation/control flags byte offset.
+tick_duel_field_input_state_card_info:
+    ldr r0, tick_duel_field_input_state_ptr_g_prng_080ccd54 @ 080cccfc 1548
     movs r1,#0x85    @ 080cccfe 8521
     lsls r1,r1,#0x2    @ 080ccd00 8900
     adds r0,r0,r1    @ 080ccd02 4018
@@ -1889,7 +1871,7 @@ switchD_080ccab0__caseD_3:
     bl __divsi3                              @ 080ccd0c 41f07afc
     cmp r0,#0xb3                             @ 080ccd10 b328
     ble LAB_080ccd26                         @ 080ccd12 08dd
-    ldr r2, DAT_080ccd58                     @ 080ccd14 104a
+    ldr r2, tick_duel_field_input_state_duel_field_prng_anim_flag_off_080ccd58 @ 080ccd14 104a
     adds r0,r4,r2    @ 080ccd16 a018
     movs r1,#0xd    @ 080ccd18 0d21
     rsbs r1,r1,#0    @ 080ccd1a 4942
@@ -1902,15 +1884,15 @@ LAB_080ccd26:
     bl run_duel_action_menu_card_info_transition @ 080ccd26 f9f7c7fb
     cmp r0,#0x0                              @ 080ccd2a 0028
     beq switchD_080ccab0__default            @ 080ccd2c 5ed0
-    ldr r2, DAT_080ccd5c                     @ 080ccd2e 0b4a
-    ldr r0, DAT_080ccd58                     @ 080ccd30 0948
+    ldr r2, tick_duel_field_input_state_ptr_g_duel_field_state_080ccd5c @ 080ccd2e 0b4a
+    ldr r0, tick_duel_field_input_state_duel_field_prng_anim_flag_off_080ccd58 @ 080ccd30 0948
     adds r1,r2,r0    @ 080ccd32 1118
     movs r0,#0x11    @ 080ccd34 1120
     rsbs r0,r0,#0    @ 080ccd36 4042
     ldrb r3,[r1,#0x0]                        @ 080ccd38 0b78
     ands r0,r3    @ 080ccd3a 1840
     strb r0,[r1,#0x0]                        @ 080ccd3c 0870
-    ldr r0, DAT_080ccd60                     @ 080ccd3e 0848
+    ldr r0, tick_duel_field_input_state_duel_field_ui_effect_flags_off_080ccd60 @ 080ccd3e 0848
     adds r1,r2,r0    @ 080ccd40 1118
     movs r0,#0x5    @ 080ccd42 0520
     rsbs r0,r0,#0    @ 080ccd44 4042
@@ -1922,15 +1904,15 @@ LAB_080ccd46:
     strb r0,[r2,#0x0]                        @ 080ccd4e 1070
     b LAB_080ccdee                           @ 080ccd50 4de0
     .zero  0x2
-PTR_gPrng_080ccd54:
-    .word  gPrng                          @ 080ccd54 40000003
-DAT_080ccd58:
-    .word  0x00000222                     @ 080ccd58 22020000
-DAT_080ccd5c:
-    .word  0x02023130                     @ 080ccd5c 30310202
-DAT_080ccd60:
-    .word  0x00000215                     @ 080ccd60 15020000
-switchD_080ccab0__caseD_4:
+tick_duel_field_input_state_ptr_g_prng_080ccd54:
+    .word  gPrng                          @ 080ccd54 40000003  Pointer to gPrng. Existing IWRAM system/global base; callers also access timing and OAM fields.
+tick_duel_field_input_state_duel_field_prng_anim_flag_off_080ccd58:
+    .word  DUEL_FIELD_PRNG_ANIM_FLAG_OFF  @ 080ccd58 22020000  DUEL_FIELD_PRNG_ANIM_FLAG_OFF=0x00000222. gDuelFieldState animation/control flags byte offset.
+tick_duel_field_input_state_ptr_g_duel_field_state_080ccd5c:
+    .word  gDuelFieldState                @ 080ccd5c 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
+tick_duel_field_input_state_duel_field_ui_effect_flags_off_080ccd60:
+    .word  DUEL_FIELD_UI_EFFECT_FLAGS_OFF @ 080ccd60 15020000  DUEL_FIELD_UI_EFFECT_FLAGS_OFF=0x00000215. gDuelFieldState UI flags byte offset.
+tick_duel_field_input_state_card_name:
     ldrb r0,[r4,#0x1]                        @ 080ccd64 6078
     cmp r0,#0x1                              @ 080ccd66 0128
     beq LAB_080ccdac                         @ 080ccd68 20d0
@@ -1949,13 +1931,13 @@ LAB_080ccd7e:
     bl tick_duel_field_fadein_step           @ 080ccd7e fff76dfe
     cmp r0,#0x0                              @ 080ccd82 0028
     beq switchD_080ccab0__default            @ 080ccd84 32d0
-    ldr r0, DAT_080ccda4                     @ 080ccd86 0748
+    ldr r0, tick_duel_field_input_state_duel_field_ui_effect_flags_off_080ccda4 @ 080ccd86 0748
     adds r1,r4,r0    @ 080ccd88 2118
     movs r0,#0x4    @ 080ccd8a 0420
     ldrb r2,[r1,#0x0]                        @ 080ccd8c 0a78
     orrs r0,r2    @ 080ccd8e 1043
     strb r0,[r1,#0x0]                        @ 080ccd90 0870
-    ldr r0, PTR_gPrng_080ccda8               @ 080ccd92 0548
+    ldr r0, tick_duel_field_input_state_ptr_g_prng_080ccda8 @ 080ccd92 0548
     movs r3,#0x8f    @ 080ccd94 8f23
     lsls r3,r3,#0x2    @ 080ccd96 9b00
     adds r0,r0,r3    @ 080ccd98 c018
@@ -1963,10 +1945,10 @@ LAB_080ccd7e:
     bl init_card_name_result_screen          @ 080ccd9c 5ff764ff
     b LAB_080ccddc                           @ 080ccda0 1ce0
     .zero  0x2
-DAT_080ccda4:
-    .word  0x00000215                     @ 080ccda4 15020000
-PTR_gPrng_080ccda8:
-    .word  gPrng                          @ 080ccda8 40000003
+tick_duel_field_input_state_duel_field_ui_effect_flags_off_080ccda4:
+    .word  DUEL_FIELD_UI_EFFECT_FLAGS_OFF @ 080ccda4 15020000  DUEL_FIELD_UI_EFFECT_FLAGS_OFF=0x00000215. gDuelFieldState UI flags byte offset.
+tick_duel_field_input_state_ptr_g_prng_080ccda8:
+    .word  gPrng                          @ 080ccda8 40000003  Pointer to gPrng. Existing IWRAM system/global base; callers also access timing and OAM fields.
 LAB_080ccdac:
     bl tick_scene_blend_fade_sequence        @ 080ccdac 60f712f9
     b LAB_080ccdd8                           @ 080ccdb0 12e0
@@ -1974,7 +1956,7 @@ LAB_080ccdb2:
     bl init_duel_field_vram_layout           @ 080ccdb2 fff7a7fd
     bl refresh_duel_field_zone_info          @ 080ccdb6 fff7a9f8
     bl refresh_equip_target_eligibility_cache @ 080ccdba fbf7b9ff
-    ldr r1, DAT_080ccdd0                     @ 080ccdbe 0449
+    ldr r1, tick_duel_field_input_state_duel_field_ui_effect_flags_off_080ccdd0 @ 080ccdbe 0449
     adds r0,r4,r1    @ 080ccdc0 6018
     movs r1,#0x5    @ 080ccdc2 0521
     rsbs r1,r1,#0    @ 080ccdc4 4942
@@ -1983,8 +1965,8 @@ LAB_080ccdb2:
     strb r1,[r0,#0x0]                        @ 080ccdca 0170
     b LAB_080ccddc                           @ 080ccdcc 06e0
     .zero  0x2
-DAT_080ccdd0:
-    .word  0x00000215                     @ 080ccdd0 15020000
+tick_duel_field_input_state_duel_field_ui_effect_flags_off_080ccdd0:
+    .word  DUEL_FIELD_UI_EFFECT_FLAGS_OFF @ 080ccdd0 15020000  DUEL_FIELD_UI_EFFECT_FLAGS_OFF=0x00000215. gDuelFieldState UI flags byte offset.
 LAB_080ccdd4:
     bl tick_duel_field_fadeout_step          @ 080ccdd4 fff730fe
 LAB_080ccdd8:
@@ -2007,25 +1989,25 @@ LAB_080ccdee:
     pop {r1}                                 @ 080ccdf0 02bc
     bx r1                                    @ 080ccdf2 0847
 
-@ Render duel-field OAM only when gDuelFieldState+0x215 bit1 is set. Render the slot-row AOB when bit4 is set and bit0 at0x0201f440/0x0201ff30 is clear. A field phase value3 renders zone AOB. With field bit2 clear and count+0xa nonzero, draw the deck count. Always draw the zone grid and LP. Call render_zone_list_scroll_arrows when bit0 at0x0201f440/0x020230b1 is clear; bit3 clear draws player activation OAM.
+@ Append duel-field OAM only when field UI-flags bit1 is set. Conditionally draw the field animation, zone-list order and scroll arrows using font/card-context/list-active guards. Call render_aob_zone_slot_oam when the LP-relative phase field is3. Always call the zone-grid and HUD passes on this path. UI bits2/3 gate list order and the active-zone marker. No inputs.
 render_duel_field_oam_all:
     push {lr}                                @ 080ccdf4 00b5
-    ldr r0, DAT_080cce98                     @ 080ccdf6 2848
-    ldr r1, DAT_080cce9c                     @ 080ccdf8 2849
+    ldr r0, render_duel_field_oam_all_ptr_g_duel_field_state_080cce98 @ 080ccdf6 2848
+    ldr r1, render_duel_field_oam_all_duel_field_ui_effect_flags_off_080cce9c @ 080ccdf8 2849
     adds r0,r0,r1    @ 080ccdfa 4018
     ldrb r3,[r0,#0x0]                        @ 080ccdfc 0378
     movs r0,#0x2    @ 080ccdfe 0220
     ands r0,r3    @ 080cce00 1840
     cmp r0,#0x0                              @ 080cce02 0028
     beq LAB_080cce94                         @ 080cce04 46d0
-    ldr r1, DAT_080ccea0                     @ 080cce06 2649
+    ldr r1, render_duel_field_oam_all_ptr_g_font_state_080ccea0 @ 080cce06 2649
     movs r2,#0x1    @ 080cce08 0122
     adds r0,r2,#0x0    @ 080cce0a 101c
     ldrb r1,[r1,#0x0]                        @ 080cce0c 0978
     ands r0,r1    @ 080cce0e 0840
     cmp r0,#0x0                              @ 080cce10 0028
     bne LAB_080cce2c                         @ 080cce12 0bd1
-    ldr r1, DAT_080ccea4                     @ 080cce14 2349
+    ldr r1, render_duel_field_oam_all_ptr_g_card_ctx_slot_data_080ccea4 @ 080cce14 2349
     adds r0,r2,#0x0    @ 080cce16 101c
     ldrb r1,[r1,#0x0]                        @ 080cce18 0978
     ands r0,r1    @ 080cce1a 0840
@@ -2037,16 +2019,16 @@ render_duel_field_oam_all:
     beq LAB_080cce2c                         @ 080cce26 01d0
     bl render_field_aob_slot_oam_row         @ 080cce28 fcf720f8
 LAB_080cce2c:
-    ldr r0, PTR_gP1LifePoints_080ccea8       @ 080cce2c 1e48
-    ldr r1, DAT_080cceac                     @ 080cce2e 1f49
+    ldr r0, render_duel_field_oam_all_ptr_g_p1_life_points_080ccea8 @ 080cce2c 1e48
+    ldr r1, render_duel_field_oam_all_duel_field_cursor_state_off_080cceac @ 080cce2e 1f49
     adds r0,r0,r1    @ 080cce30 4018
     ldr r0,[r0,#0x0]                         @ 080cce32 0068
     cmp r0,#0x3                              @ 080cce34 0328
     bne LAB_080cce3c                         @ 080cce36 01d1
     bl render_aob_zone_slot_oam              @ 080cce38 fbf70eff
 LAB_080cce3c:
-    ldr r2, DAT_080cce98                     @ 080cce3c 164a
-    ldr r0, DAT_080cce9c                     @ 080cce3e 1748
+    ldr r2, render_duel_field_oam_all_ptr_g_duel_field_state_080cce98 @ 080cce3c 164a
+    ldr r0, render_duel_field_oam_all_duel_field_ui_effect_flags_off_080cce9c @ 080cce3e 1748
     adds r1,r2,r0    @ 080cce40 1118
     movs r0,#0x4    @ 080cce42 0420
     ldrb r1,[r1,#0x0]                        @ 080cce44 0978
@@ -2060,15 +2042,15 @@ LAB_080cce3c:
 LAB_080cce56:
     bl render_duel_field_zone_oam_grid       @ 080cce56 fbf787ff
     bl render_duel_hud_oam                   @ 080cce5a fdf7e7fa
-    ldr r1, DAT_080ccea0                     @ 080cce5e 1049
+    ldr r1, render_duel_field_oam_all_ptr_g_font_state_080ccea0 @ 080cce5e 1049
     movs r2,#0x1    @ 080cce60 0122
     adds r0,r2,#0x0    @ 080cce62 101c
     ldrb r1,[r1,#0x0]                        @ 080cce64 0978
     ands r0,r1    @ 080cce66 0840
     cmp r0,#0x0                              @ 080cce68 0028
     bne LAB_080cce80                         @ 080cce6a 09d1
-    ldr r1, DAT_080cceb0                     @ 080cce6c 1049
-    ldr r0, DAT_080cceb4                     @ 080cce6e 1148
+    ldr r1, render_duel_field_oam_all_ptr_g_duel_ctx_080cceb0 @ 080cce6c 1049
+    ldr r0, render_duel_field_oam_all_duel_ctx_zone_state_off_080cceb4 @ 080cce6e 1148
     adds r1,r1,r0    @ 080cce70 0918
     adds r0,r2,#0x0    @ 080cce72 101c
     ldrb r1,[r1,#0x0]                        @ 080cce74 0978
@@ -2077,8 +2059,8 @@ LAB_080cce56:
     bne LAB_080cce80                         @ 080cce7a 01d1
     bl render_zone_list_scroll_arrows        @ 080cce7c f6f768fe
 LAB_080cce80:
-    ldr r1, DAT_080cce98                     @ 080cce80 0549
-    ldr r0, DAT_080cce9c                     @ 080cce82 0648
+    ldr r1, render_duel_field_oam_all_ptr_g_duel_field_state_080cce98 @ 080cce80 0549
+    ldr r0, render_duel_field_oam_all_duel_field_ui_effect_flags_off_080cce9c @ 080cce82 0648
     adds r1,r1,r0    @ 080cce84 0918
     movs r0,#0x8    @ 080cce86 0820
     ldrb r1,[r1,#0x0]                        @ 080cce88 0978
@@ -2089,22 +2071,22 @@ LAB_080cce80:
 LAB_080cce94:
     pop {r0}                                 @ 080cce94 01bc
     bx r0                                    @ 080cce96 0047
-DAT_080cce98:
-    .word  0x02023130                     @ 080cce98 30310202
-DAT_080cce9c:
-    .word  0x00000215                     @ 080cce9c 15020000
-DAT_080ccea0:
-    .word  0x0201f440                     @ 080ccea0 40f40102
-DAT_080ccea4:
-    .word  0x0201ff30                     @ 080ccea4 30ff0102
-PTR_gP1LifePoints_080ccea8:
-    .word  gP1LifePoints                  @ 080ccea8 e0c40102
-DAT_080cceac:
-    .word  0x00001cf4                     @ 080cceac f41c0000
-DAT_080cceb0:
-    .word  0x02020160                     @ 080cceb0 60010202
-DAT_080cceb4:
-    .word  0x00002f51                     @ 080cceb4 512f0000
+render_duel_field_oam_all_ptr_g_duel_field_state_080cce98:
+    .word  gDuelFieldState                @ 080cce98 30310202  Pointer to gDuelFieldState. Duel-field main state and packed hover descriptor.
+render_duel_field_oam_all_duel_field_ui_effect_flags_off_080cce9c:
+    .word  DUEL_FIELD_UI_EFFECT_FLAGS_OFF @ 080cce9c 15020000  DUEL_FIELD_UI_EFFECT_FLAGS_OFF=0x00000215. gDuelFieldState UI flags byte offset.
+render_duel_field_oam_all_ptr_g_font_state_080ccea0:
+    .word  gFontState                     @ 080ccea0 40f40102  Pointer to gFontState. Font/display state.
+render_duel_field_oam_all_ptr_g_card_ctx_slot_data_080ccea4:
+    .word  gCardCtxSlotData               @ 080ccea4 30ff0102  Pointer to gCardCtxSlotData. Card context slot state.
+render_duel_field_oam_all_ptr_g_p1_life_points_080ccea8:
+    .word  gP1LifePoints                  @ 080ccea8 e0c40102  Pointer to gP1LifePoints. Player data base.
+render_duel_field_oam_all_duel_field_cursor_state_off_080cceac:
+    .word  DUEL_FIELD_CURSOR_STATE_OFF    @ 080cceac f41c0000  DUEL_FIELD_CURSOR_STATE_OFF=0x00001cf4. gP1LifePoints-relative duel phase field offset.
+render_duel_field_oam_all_ptr_g_duel_ctx_080cceb0:
+    .word  gDuelCtx                       @ 080cceb0 60010202  Pointer to gDuelCtx. Duel context/list working records.
+render_duel_field_oam_all_duel_ctx_zone_state_off_080cceb4:
+    .word  DUEL_CTX_ZONE_STATE_OFF        @ 080cceb4 512f0000  DUEL_CTX_ZONE_STATE_OFF=0x00002f51. gDuelCtx zone-list-active flags byte offset.
 
 @ Initialize BG tile VRAM for choice label display variant case 8 (eighth option). Writes tile map entries for the eighth choice label position in the card choice UI. No APCS params; reads choice_display_state from globals. Returns void. Side effects: BG map VRAM written for choice label case 8. Sibling: init_choice_label_vram_case1.
 init_choice_label_vram_case8:

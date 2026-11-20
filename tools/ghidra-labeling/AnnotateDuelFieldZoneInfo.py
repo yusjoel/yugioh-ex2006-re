@@ -117,17 +117,17 @@ EOL_COMMENTS_080CB998 = [
 
 # refresh_duel_field_zone_info (FUN_080cbf0c) 行级 EOL 注释
 EOL_COMMENTS_080CBF0C = [
-    (0x080cbf0e, "r7 = &gPageState (0x02023130)"),
-    (0x080cbf14, "r0 = &gPageState[+0x210] (0x02023340) - packed render-target"),
-    (0x080cbf16, "r3 = packed u16 (bit7=player_flag, low7=mode, high7=sub_idx)"),
-    (0x080cbf20, "r4 = r6 = (r3 >> 7) & 1 = player_flag"),
-    (0x080cbf28, "r5 = r3 & 0x7f = mode"),
-    (0x080cbf2e, "r2 = (r3 >> 8) & 0x7f = sub_idx"),
-    (0x080cbf30, "若 mode == 0xb (special): sub_idx 经 player-specific lookup 表重映射"),
-    (0x080cbf3a, "lookup: gPageState[+0x4c + player_flag*2] (u16)"),
-    (0x080cbf3e, "sub_idx = lookup_value + (r3>>8)&0x7f, 截断到 u16"),
-    (0x080cbf48, "render_duel_field_zone_info(player_flag, mode, sub_idx)"),
-    (0x080cbf50, "epilogue (无返回值)"),
+    (0x080cbf0e, 'Load gDuelFieldState, not gPageState.'),
+    (0x080cbf14, 'r0=gDuelFieldState+0x210: packed hover descriptor.'),
+    (0x080cbf16, 'r3=u16 packed hover: player bit7,zone low7,subindex bits14:8.'),
+    (0x080cbf20, 'r4=(packed_hover>>7)&1; r6 receives this player value next.'),
+    (0x080cbf28, 'r0=packed_hover&0x7f; r5 receives the zone code next.'),
+    (0x080cbf2e, 'r2=(packed_hover>>8)&0x7f.'),
+    (0x080cbf30, 'Zone11 remaps the subindex by the player-specific first-visible index.'),
+    (0x080cbf3a, 'r0=gDuelFieldState+0x4c+2*player.'),
+    (0x080cbf3e, 'Add the first-visible index to the subindex, then truncate to u16.'),
+    (0x080cbf48, 'render_duel_field_zone_info(player,zone,remapped_subindex).'),
+    (0x080cbf50, 'Return; this function has no return value.'),
 ]
 
 

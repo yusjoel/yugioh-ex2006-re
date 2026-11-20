@@ -6078,7 +6078,7 @@ actstate_a_6ec4:
 actstate_c_6ec8:
     .word  ACTIVATION_STATE_C_OFF         @ 08096ec8 4c1d0000  zero_duel_lp_display_counters: [+0x1d4c] state C check
 
-@ Clear two duel LP display animation counters. Writes 0 to gP1LifePoints+0x1d4c and gP1LifePoints+0x1d5c (str r2=0 twice). No APCS input; leaf function (bx lr). Returns void. Callers: select_equip_target_slot_by_card_id (duel_field init chain), play_ui_effect_03 (0x080cca80). Side-effects: [gP1LifePoints+0x1d4c]:=0; [gP1LifePoints+0x1d5c]:=0. Constants: gP1LifePoints=0x0201c4e0, field_A_offset=0x1d4c, field_B_offset=0x1d5c.
+@ Clear the two duel-activation display counter words at gP1LifePoints+0x1d4c and+0x1d5c. No inputs and no return value. Used by equip-target selection and tick_duel_field_input_state.
 zero_duel_lp_display_counters:
     ldr r0, gp1lp_ptr_96ee0                  @ 08096ecc 0448
     ldr r2, actstate_c_6ee4                  @ 08096ece 054a

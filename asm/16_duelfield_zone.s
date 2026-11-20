@@ -11344,7 +11344,7 @@ LAB_080c6a02:
     cmp r4,#0xd                              @ 080c6a02 0d2c
     bne LAB_080c6a0a                         @ 080c6a04 01d1
 LAB_080c6a06:
-    bl sort_zone_oam_entries_to_vram         @ 080c6a06 05f007fe
+    bl sort_oam_entries_by_priority          @ 080c6a06 05f007fe
 LAB_080c6a0a:
     pop {r4,r5,r6,r7}                        @ 080c6a0a f0bc
     pop {r0}                                 @ 080c6a0c 01bc
@@ -15271,7 +15271,7 @@ LAB_080c86c2:
     ands r1,r0    @ 080c8732 0140
     strb r1,[r4,#0x0]                        @ 080c8734 2170  -- Reset master high bit0 in byte[a18].
 LAB_080c8736:
-    bl sort_zone_oam_entries_to_vram         @ 080c8736 03f06fff
+    bl sort_oam_entries_by_priority          @ 080c8736 03f06fff
     movs r0,#0x1    @ 080c873a 0120
     b LAB_080c878c                           @ 080c873c 26e0
     .zero  0x2

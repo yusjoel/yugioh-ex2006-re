@@ -3901,3 +3901,7 @@
 .equ duel_result_history_obj_tile_data, 0x09854d90
 .equ card_attribute_icon_tiles, 0x0984de8c
 .equ card_attribute_icon_palettes, 0x0984e30c
+.equ duel_field_aux_obj_tile_data_2x1, 0x098525fc
+.equ duel_field_aux_obj_tile_data_3x1, 0x0985337c
+.equ zone_card_list_frame_map_small, 0x0988b178
+.equ zone_card_list_frame_map_large, 0x0988b434

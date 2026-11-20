@@ -3684,14 +3684,14 @@ address,name,proposed_name,score,tags
 0x080cc354,tick_zone_field_info_panel,,,
 0x080cc528,tick_zone_display_frame,,,
 0x080cc5f4,compare_zone_oam_entry_by_priority,,,
-0x080cc618,sort_zone_oam_entries_to_vram,,,
-0x080cc694,compute_duel_zone_dir_for_player,,,
+0x080cc618,sort_oam_entries_by_priority,,,
+0x080cc694,resolve_duel_result_from_history,,,
 0x080cc83c,zero_duel_scene_display_buffers,,,scene_duel_puzzle
 0x080cc8c8,ensure_card_id_cache_entry,,,card_ids
 0x080cc904,init_duel_field_vram_layout,,,vram;bg;display;palette;card_frame;card_ids;duel_field;frame_counter
 0x080cca38,tick_duel_field_fadeout_step,,,scene_duel_puzzle;frame_counter
 0x080cca5c,tick_duel_field_fadein_step,,,scene_duel_puzzle;frame_counter
-0x080cca80,play_ui_effect_03,,,card_data;card_desc;card_frame;card_ids;card_image;card_info;card_list;card_name;card_stats;duel_field;font_jp;frame_counter;game_str;prng;settings
+0x080cca80,tick_duel_field_input_state,,,card_data;card_desc;card_frame;card_ids;card_image;card_info;card_list;card_name;card_stats;duel_field;font_jp;frame_counter;game_str;prng;settings
 0x080ccdf4,render_duel_field_oam_all,,,card_data;card_desc;card_frame;card_ids;card_image;card_info;card_list;card_name;card_stats;demo;duel_field;font_jp;frame_counter;fs;game_str;pack;prng;settings
 0x080cceb8,init_choice_label_vram_case8,,,vram;settings
 0x080ccfe4,render_jp_two_line_text_to_bg_vram_alt,,,vram;font_jp

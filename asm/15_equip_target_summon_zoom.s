@@ -17490,7 +17490,7 @@ LAB_080bd2be:
     cmp r0,#0x0                              @ 080bd304 0028
     beq LAB_080bd334                         @ 080bd306 15d0
     movs r0,#0x1    @ 080bd308 0120
-    bl compute_duel_zone_dir_for_player      @ 080bd30a 0ff0c3f9
+    bl resolve_duel_result_from_history      @ 080bd30a 0ff0c3f9
     cmp r0,#0x2                              @ 080bd30e 0228
     beq LAB_080bd31a                         @ 080bd310 03d0
     cmp r0,#0x2                              @ 080bd312 0228
@@ -17811,7 +17811,7 @@ LAB_080bd542:
     cmp r0,#0x0                              @ 080bd588 0028
     beq LAB_080bd5b8                         @ 080bd58a 15d0
     movs r0,#0x2    @ 080bd58c 0220
-    bl compute_duel_zone_dir_for_player      @ 080bd58e 0ff081f8
+    bl resolve_duel_result_from_history      @ 080bd58e 0ff081f8
     cmp r0,#0x2                              @ 080bd592 0228
     beq LAB_080bd59e                         @ 080bd594 03d0
     cmp r0,#0x2                              @ 080bd596 0228
@@ -18101,7 +18101,7 @@ LAB_080bd782:
     cmp r0,#0x0                              @ 080bd7ca 0028
     beq LAB_080bd7f8                         @ 080bd7cc 14d0
     movs r0,#0x3    @ 080bd7ce 0320
-    bl compute_duel_zone_dir_for_player      @ 080bd7d0 0ef060ff
+    bl resolve_duel_result_from_history      @ 080bd7d0 0ef060ff
     cmp r0,#0x2                              @ 080bd7d4 0228
     beq LAB_080bd7e0                         @ 080bd7d6 03d0
     cmp r0,#0x2                              @ 080bd7d8 0228

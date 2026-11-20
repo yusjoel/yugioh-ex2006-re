@@ -4943,7 +4943,7 @@ LAB_0801f0c6:
     bl run_ui_effect_card_render_state_machine @ 0801f0c6 a5f043f9
     b LAB_0801f234                           @ 0801f0ca b3e0
 switchD_0801efa4__caseD_3:
-    bl play_ui_effect_03                     @ 0801f0cc adf0d8fc
+    bl tick_duel_field_input_state           @ 0801f0cc adf0d8fc
     b LAB_0801f234                           @ 0801f0d0 b0e0
 switchD_0801efa4__caseD_15:
     bl play_zone_type_13_card_reveal_effect  @ 0801f0d2 9ff0dffc
