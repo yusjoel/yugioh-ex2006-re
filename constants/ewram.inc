@@ -720,3 +720,7 @@ gDuelPhaseFlags_criteria_arr_base = 0x0201b850  @ gDuelPhaseFlags+0x5c0: base ad
 .equ gZoneCardListOrder, 0x02022d60
 .equ gZoneCardListPromptBuffer, 0x02022fac
 .equ gZoneCardListCountPackedHi, 0x020230b8
+.equ gFontDisplayTextBuffer, 0x0201f441
+.equ gCoinChoiceTailsTextBuffer, 0x0201f841
+.equ gFontDisplayChoiceEnableBits, 0x0201fe42
+.equ gFontDisplayChoiceSelectionPacked, 0x0201fe4e

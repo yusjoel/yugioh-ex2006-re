@@ -3905,3 +3905,11 @@
 .equ duel_field_aux_obj_tile_data_3x1, 0x0985337c
 .equ zone_card_list_frame_map_small, 0x0988b178
 .equ zone_card_list_frame_map_large, 0x0988b434
+.equ phase_choice_icon_tile_data, 0x0988a0f8
+.equ phase_choice_icon_palette, 0x0988a7b8
+.equ dice_choice_face_tile_data, 0x0988a7d8
+.equ dice_choice_face_palette, 0x0988aad8
+.equ phase_choice_cursor_corner_tile, 0x0988aaf8
+.equ coin_choice_cursor_arrow_tile, 0x0988ab18
+.equ dice_choice_first_result_marker_tiles, 0x0988ab58
+.equ dice_choice_cursor_corner_tile, 0x0988ad58

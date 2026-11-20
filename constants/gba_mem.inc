@@ -143,3 +143,8 @@
 .equ zone_card_list_lower_bg_map, 0x0600f24a
 .equ duel_field_aux_obj_tiles_2x1, 0x06010400
 .equ duel_field_aux_obj_tiles_3x1, 0x06011f60
+.equ phase_choice_obj_palette_ram, 0x050002c0
+.equ choice_cursor_obj_tile, 0x06010c00
+.equ phase_choice_obj_tiles, 0x06013000
+.equ dice_choice_face_obj_tiles, 0x060153c0
+.equ dice_choice_marker_obj_tiles, 0x06016b40
