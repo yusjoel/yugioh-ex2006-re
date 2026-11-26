@@ -9128,7 +9128,7 @@ DAT_080ee3a0:
 DAT_080ee3a4:
     .word  0x000003ff                     @ 080ee3a4 ff030000
 
-@ 当 scene_duel_field 需要对一段 BG tile 数据按调色板偏移进行修改时调用 (indeg=5, class D). 函数从栈 sp[0x28] 读取 tile_count (外层循环次数), 以 r4=tile_count (递减) 和 r5=src_ptr (halfword 步进) 构成内层 tile 遍历循环. 对每个 halfword tile entry: 检查 [src] & 0x3ff (tile index field) 非零才处理; 读 sp[0x4] (palette_mask) 与 tile_value OR, 再将 [src] & 0xf000 (palette bank) 加上 r6 (palette_offset lsl 0xc) 合成新 tile halfword 写入 dst [r3+]. 用于将 duel field BG tile 行的调色板索引批量替换为指定 palette_bank, 实现高亮/变色效果. Constants: TILE_INDEX_MASK=0x3ff, PALETTE_BANK_MASK=0xf000, PALETTE_FIELD_MASK=0xf0000000 (sp[4] palette_mask).
+@ Copy a packed BG tilemap rectangle: r0=destination, r1=source, r2 low8=width and high8=height, bank=u8(r3), tile_add=u16(fifth argument). Source entries are contiguous; destination rows advance0x40 bytes. Only src&0x3ff!=0 writes u16(((src+tile_add)&0xfff)|((src&0xf000)+(bank<<12))). A skipped entry leaves its destination unchanged. The bank addend is8-bit, not masked to4 bits. No return value.
 apply_palette_offset_to_tile_row:
     push {r4,r5,r6,r7,lr}                    @ 080ee3a8 f0b5
     .hword 0x4657    @ 080ee3aa 5746

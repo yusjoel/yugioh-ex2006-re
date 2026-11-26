@@ -3739,7 +3739,7 @@ open_card_info_by_icid:
     pop {r0}                                 @ 0801e6f0 01bc
     bx r0                                    @ 0801e6f2 0047
 
-@ Transition entry called by card_list scene dispatchers (FUN_080c64b8 state=0, FUN_080d2c60 state=0) when player selects a card in the list to view its info page. Zero-extends card_id (r0) and origin_page (r1=0) to u16, calls card_list_on_select_to_info_page; then sets [0x0201afb0+0x0] bit2 (0x4) to mark card_info_page_active_flag. r0=u16 card_id, r1=u16 origin_page, r2=ptr, r3=ptr. Returns void. Constants: 0x4=[0x0201afb0+0x0] bit2 = card_info_page_active_flag.
+@ Open the card-info page from a card-list context, including tick_zone_card_list_info_page. Truncate card_id and origin_page to u16, call card_list_on_select_to_info_page with those values and the unchanged r2/r3 context pointers, then set gCardInfoPageState bit2. No return value.
 open_card_info_page_from_list:
     push {lr}                                @ 0801e6f4 00b5
     lsls r0,r0,#0x10    @ 0801e6f6 0004

@@ -3927,3 +3927,6 @@
 .equ zone_card_list_side_arrow_tile_data, 0x0988cef0
 .equ zone_card_list_header_palette_banks_a, 0x09e493c0
 .equ zone_card_list_header_palette_banks_b, 0x09e493d0
+.equ zone_card_list_frame_map_small_footer, zone_card_list_frame_map_small+0x28a
+.equ zone_card_list_frame_map_large_footer, zone_card_list_frame_map_large+0x28a
+.equ card_subtype_category_table, 0x09e4f1c4

@@ -3352,13 +3352,8 @@ RENAMES = [
         "Constants: SLOT_BASE_OFFSET=0x98, SLOT_STRIDE=8, SLOT_COUNT=5."),
     ('FUN_0801cb00', 'run_vija_scene_state_machine',
         'Main Vija per-frame state machine called by play_vija_scene_with_sprite_intro. Dispatches ten phases from gVijaState+0x8d to load assets, run blend transitions, and update OBJ, BG scroll, and BG2 affine animation. At the common exit it returns1 only when check_blend_transition_done()==0 and gVijaState+0x92 bit0 is set; otherwise it advances the blend with tick_blend_transition_step and returns0. Evidence: 0801cf4c-0801cf68.'),
-    ("FUN_0801e6f4", "open_card_info_page_from_list",
-        "Transition entry called by card_list scene dispatchers (FUN_080c64b8 state=0, FUN_080d2c60 state=0) "
-        "when player selects a card in the list to view its info page. "
-        "Zero-extends card_id (r0) and origin_page (r1=0) to u16, calls card_list_on_select_to_info_page; "
-        "then sets [0x0201afb0+0x0] bit2 (0x4) to mark card_info_page_active_flag. "
-        "r0=u16 card_id, r1=u16 origin_page, r2=ptr, r3=ptr. Returns void. "
-        "Constants: 0x4=[0x0201afb0+0x0] bit2 = card_info_page_active_flag."),
+    ('FUN_0801e6f4', 'open_card_info_page_from_list',
+        'Open the card-info page from a card-list context, including tick_zone_card_list_info_page. Truncate card_id and origin_page to u16, call card_list_on_select_to_info_page with those values and the unchanged r2/r3 context pointers, then set gCardInfoPageState bit2. No return value.'),
     ("FUN_0801e850", "fill_card_fs_display_entries",
         "Reads card FS data block (base 0x0201e2b4, stride=0x108, indexed by r0=slot_index) "
         "and fills up to three sub-arrays of display entries (halfword) into the target buffer at r1. "
@@ -5577,17 +5572,8 @@ RENAMES = [
     ('FUN_080c36a8', 'initialize_duel_field_slot_tilemap',
         'Initialize the two-player field-slot BG tilemap at BG_SCREENBLOCK_29_BASE. For each player and22 coordinate pairs, write a3x3 tile block using x+32*y from duel_field_zone_tile_coords and its y field. Player0 advances tile numbers; player1 reverses each block and ORs0xc00 for horizontal/vertical flip. Copy256 bytes from shared_ui_palette_256 to BG_PALRAM_SLOT_1. No inputs.'),
 
-    ("FUN_080ee3a8", "apply_palette_offset_to_tile_row",
-        "当 scene_duel_field 需要对一段 BG tile 数据按调色板偏移进行修改时调用 (indeg=5, class D). "
-        "函数从栈 sp[0x28] 读取 tile_count (外层循环次数), "
-        "以 r4=tile_count (递减) 和 r5=src_ptr (halfword 步进) 构成内层 tile 遍历循环. "
-        "对每个 halfword tile entry: "
-        "检查 [src] & 0x3ff (tile index field) 非零才处理; "
-        "读 sp[0x4] (palette_mask) 与 tile_value OR, "
-        "再将 [src] & 0xf000 (palette bank) 加上 r6 (palette_offset lsl 0xc) 合成新 tile halfword 写入 dst [r3+]. "
-        "用于将 duel field BG tile 行的调色板索引批量替换为指定 palette_bank, 实现高亮/变色效果. "
-        "Constants: TILE_INDEX_MASK=0x3ff, PALETTE_BANK_MASK=0xf000, "
-        "PALETTE_FIELD_MASK=0xf0000000 (sp[4] palette_mask)."),
+    ('FUN_080ee3a8', 'apply_palette_offset_to_tile_row',
+        'Copy a packed BG tilemap rectangle: r0=destination, r1=source, r2 low8=width and high8=height, bank=u8(r3), tile_add=u16(fifth argument). Source entries are contiguous; destination rows advance0x40 bytes. Only src&0x3ff!=0 writes u16(((src+tile_add)&0xfff)|((src&0xf000)+(bank<<12))). A skipped entry leaves its destination unchanged. The bank addend is8-bit, not masked to4 bits. No return value.'),
 
     ('FUN_080ca4f4', 'upload_player_icon_gfx_to_vram',
         'Write a selected player portrait as a3x3 BG tilemap and copy its tiles/palette. r0=player,r1=icon_index; r2 is unused. Opponent comparison selects map0x0600f840 versus0x0600fb80, base tile0x1d7 versus0x1ce, and palette13 versus12. Copy0x120 bytes from icon_tiles_base+0x120*icon_index. Copy0x40 bytes from icon_palettes_base+32*icon_index into the selected BG palette destination. No decompression.'),
@@ -6168,36 +6154,15 @@ RENAMES = [
         'Render the hidden-card BG panel. r0 selects the text color: use0x8000|u8(r0+1) for the first pass and7 for the second. Clear the old detail panel, copy the0x600-byte card-back image to card_detail_frame_bg_tiles, select the font and logical string0x3e8 using gSettings low3 bits, draw both passes at(2,2), then commit to card_detail_name_bg_tiles. The input is not a card ID or string index; language is not fixed to Japanese.'),
     ('FUN_080d0818', 'dispatch_zone_card_display_by_mode',
         'Dispatch zone-card detail from record_index and hidden_mode. Select a40-byte gDuelCtx record, pack its player/zone/subindex and bit14, and clear gDuelFieldState+8. Nonzero hidden_mode calls render_hidden_card_bg_panel with color0 or1 from the player relationship. Zero mode calls render_selected_card_bg_panel(record first word,packed descriptor,1).'),
-    ('FUN_080d2c60', 'tick_zone_card_detail_view',
-        'Tick the card-info detour using gDuelCtx+0x2f4e. State0 waits for field fade-in, opens card info and advances. State1 waits for card info to finish. State2 rebuilds the field and render_zone_card_list_panel, uses should_hide_zone_list_card with dispatch_zone_card_display_by_mode, and restores the window. State3 waits for fade-out and clears the info flags. An invalid state resets to0.'),
+    ('FUN_080d2c60', 'tick_zone_card_list_info_page',
+        'Open and return from the selected card-info page using action phaseDuelCtx+0x2f4e. Phase0 waits for field fade-in, resolves the current original/filtered record and opens its u16 card ID with saved display/UI contexts. Phase1 ticks the page. Phase2 rebuilds field/list/detail and windows. Phase3 waits for fade-out and clears field flagbit4. Phases0..3 return1; default resetsphase0 and returns0. No incoming arguments.'),
     # --- batch #34 (campaign-34) ---
-    ("FUN_080d1bb4", "dispatch_zone_card_anim_by_type",
-        "Called by tick_zone_card_anim_state (0x080d2390) at phase=2 and by FUN_080d4268 directly. "
-        "Extracts bits[7:5] from gDuelCtx+0x2f53 as card_high, bits[4:0] from gDuelCtx+0x2f54 shifted left 3, "
-        "ORs to form type_combined [0..6]; if >6 jumps to LAB_080d21ce (error path). "
-        "Indexes PTR_DAT_080d1c10 (7-entry function pointer table), loads target into r8, tail-calls via bx r8. "
-        "Side effects: indirect VRAM/OAM writes through 7 sub-handlers. "
-        "Constants: DUEL_CTX=0x02020160; CARD_STATUS_OFFSET=0x2f53; CARD_LOW_OFFSET=0x2f54; "
-        "CARD_WORD_OFFSET=0x2f58; JUMP_TABLE_PTR=0x080d1c0c; TYPE_COUNT=7; "
-        "TYPE_MASK_HIGH=bits[7:5]; TYPE_MASK_LOW=0x1f."),
-    ("FUN_080d2390", "tick_zone_card_anim_state",
-        "Uniquely called by advance_zone_card_anim (0x080d3820). "
-        "Core state-machine tick for duel field zone card slot display. "
-        "Reads phase byte [0x020230ad] (0=idle-check, 1=loading, 2=active/render). "
-        "phase=1: promote to 2, return 1. "
-        "phase=0: check gPrng+0x148 bit6/bit7/bit5/bit4/bit2 card attr flags; "
-        "conditionally call sync_state_and_init_sprite or write gDuelCtx+0x2f54/0x2f51/0x2f4d fields. "
-        "phase=2: call dispatch_zone_card_anim_by_type. "
-        "All paths return r0=1 (frame-processed). "
-        "Constants: DUEL_CTX=0x02020160; SCENE_PHASE_ADDR=0x020230ad; PRNG_CARD_FLAGS=gPrng+0x148; "
-        "FLAG_BIT6=0x40; FLAG_BIT7=0x80; FLAG_BIT5=0x20; FLAG_BIT4=0x10; FLAG_BIT2=0x2; "
-        "ATTR_OFFSET1=0x2f54; ATTR_OFFSET2=0x2f51; ATTR_OFFSET3=0x2f4d."),
-    ("FUN_080d3820", "advance_zone_card_anim",
-        "2-instruction stub called by FUN_080d2ef4 at zone card slot type=1 branch. "
-        "bl tick_zone_card_anim_state (0x080d2390) to advance the slot animation state machine, "
-        "then b exit_zone_tick_frame (0x080d3828) to pop FUN_080d2ef4 frame and return to its caller. "
-        "Inherits r0=1 (frame-processed) from tick_zone_card_anim_state unchanged. "
-        "GBA inline exit-stub pattern: single operation then shared pop+bx exit."),
+    ('FUN_080d1bb4', 'rebuild_zone_card_list_for_filter',
+        'Rebuild zone-card list for filter0..6. Filter0 reloads up to five original entries. Filters1..6 collect visible records with subtype categories0,1,2,3,7,8 into DuelCtx+0x2a00. Reset count/window/selection fields, reload images/icons, clear badge caches and refresh detail/footer. The filtered-image loop shares one visibility flag. An empty filtered list invalidates the detail cache and clears display VRAM. No incoming arguments.'),
+    ('FUN_080d2390', 'tick_zone_card_list_filter_input',
+        'Tick filter input using the shared list step. At step0 Left/Right wrap the filter selector through0..6; Up/Down and B select or leave list modes and request input feedback. Step1 advances to2; step2 calls rebuild_zone_card_list_for_filter, clears state bit1 and resets step0. Every path returns1. No incoming arguments.'),
+    ('FUN_080d3820', 'advance_zone_card_anim',
+        'Tail wrapper used by tick_zone_card_list_view. Call tick_zone_card_list_filter_input, then branch to exit_zone_tick_frame to finish the current zone-tick frame. It prepares no incoming arguments and has no local stack frame.'),
     ("FUN_080d3826", "signal_zone_tick_done",
         "Shared 'return done' exit stub for FUN_080d2ef4 (duel zone card slot state dispatcher). "
         "FUN_080d2ef4 branches here (b FUN_080d3826, not bl) from at least 11 sites to signal "
@@ -6205,16 +6170,8 @@ RENAMES = [
         "movs r0,#0x1 sets return value = 1 (done), then falls through to exit_zone_tick_frame (0x080d3828) "
         "to pop FUN_080d2ef4 frame and return to FUN_080cc340 (which interprets r0=1 as non-busy). "
         "Constants: DONE=1."),
-    ("FUN_080d2a08", "dispatch_zone_card_anim_by_type_alt",
-        "Called by FUN_080d2ef4 at zone card attr-code=6 branch. "
-        "Symmetric partner of dispatch_zone_card_anim_by_type (0x080d1bb4) using different row-offset field. "
-        "Extracts bits[7:5] from gDuelCtx+0x2f53 and bits[4:0] from gDuelCtx+0x2f54 shifted left 3 "
-        "to form type_combined [0..6]; if >6 jumps to LAB_080d2c54 (error path). "
-        "Uses gDuelCtx+0x2f56 (vs 0x2f58 in primary) for row offset, validates zone index from gDuelCtx+0x2f4f. "
-        "Indexes PTR_DAT_080d2aa0 (7-entry table), tail-calls via bx r8. "
-        "Side effects: VRAM/OAM writes through 7 sub-handlers (INCBIN 0x080d2abc..0x080d2c54). "
-        "Constants: DUEL_CTX=0x02020160; CARD_STATUS_OFFSET=0x2f53; CARD_LOW_OFFSET=0x2f54; "
-        "ROW_OFFSET=0x2f56; ZONE_OFFSET=0x2f4f; JUMP_TABLE_PTR=0x080d2a9c; TYPE_COUNT=7; LOW_MASK=0x1f."),
+    ('FUN_080d2a08', 'tick_zone_card_list_description_window',
+        'Tick selected-card description using u8 DuelCtx+0x2f4f. Resolve the current original/filtered record, initialize scroll text and two windows, step BLDY0,2,4,6,8, and tick the description scroller. Restore BLDY8,6,4,2,0, disable the windows and restore the field window. Phases0..6 return1; the following/default phase clears the state and returns0. No incoming arguments.'),
     ("FUN_080d3828", "exit_zone_tick_frame",
         "Shared frame exit stub for FUN_080d2ef4 (duel zone card slot state dispatcher). "
         "FUN_080d2ef4 enters via 'b FUN_080d3828' (preserving current r0) from multiple paths. "
@@ -6319,26 +6276,10 @@ RENAMES = [
         "3 instructions (ldr+str+bx lr). Called by effect activation chains when binding target slot. "
         "Side effects: [gEffectContext+0x8] := r0. "
         "Constants: gEffectContext=0x0201e4f0, slot_index_offset=0x8."),
-    ("FUN_080d2690", "dispatch_zone_card_anim_by_subtype",
-        "Reads gDuelCtx+0x2f4e (subtype byte); if >6, jumps to error path (LAB_080d29f4, clears byte). "
-        "Otherwise uses subtype*4 to index PTR_PTR_080d26b8 (7-entry function pointer table at "
-        "0x080d26bc), loads target function pointer into r7, and tail-calls via '.hword 0x4687=bx r7'. "
-        "7 cases cover handlers at 0x080d26d8..0x080d29f4. Complements dispatch_zone_card_anim_by_type "
-        "(0x080d1bb4) which dispatches on type_combined; this dispatches on subtype. "
-        "Called exclusively by FUN_080d2ef4. Side effects: indirect (by sub-handlers). "
-        "Constants: gDuelCtx=0x02020160, subtype_offset=0x2f4e, jump_table=0x080d26bc, "
-        "handler_count=7."),
-    ("FUN_080d2634", "update_zone_anim_queue_entry",
-        "Finds and updates matching entry in gDuelCtx+0x2dfe animation queue array. "
-        "Queue length read from gDuelCtx+0x2e40 (0xb9*0x40); iterates entries (entry_size=2). "
-        "r1==0 (clear mode): finds [entry+2]==r4, clears [entry+2] to 0, sets r3=1. "
-        "r1!=0 (shift mode): copies [entry+2] to [entry+0]. "
-        "After loop, if r3!=0: gDuelCtx+0x2e40 -= 1 (decrements queue length). "
-        "Returns r3 (operation success flag). Called exclusively by FUN_080d2ef4. "
-        "Side effects: [gDuelCtx+0x2dfe+i*2+2] := 0 (conditional clear); "
-        "[gDuelCtx+0x2e40] -= 1 (conditional decrement). "
-        "Constants: gDuelCtx=0x02020160, queue_base_offset=0x2dfe, count_offset=0x2e40, "
-        "entry_size=2."),
+    ('FUN_080d2690', 'tick_zone_card_list_field_view',
+        'Tick field view using u8 DuelCtx+0x2f4e. Show field-card information and clear the list map, then poll held L for field HUD/cursor control; a selected field card can enter the description-window effect. Recreate the list window/panel and selected detail on return. Phase5 or an invalid phase resets0 and returns0; other phases return1. No incoming arguments.'),
+    ('FUN_080d2634', 'remove_zone_list_aux_record',
+        'Remove the first auxiliary u16 record matching the full r0 value from DuelCtx+0x2e00, bounded by the u8 count at+0x2e40. After the match, move subsequent records one element toward the front and decrement the count once. Return1 when found, otherwise0. Entry r1 is overwritten with the loop index; it is not an input parameter.'),
     ("FUN_080d3dc4", "compare_zone_slot_card_stat_pair_win",
         "Third variant of compare_zone_slot_card_stat_pair sibling cluster. Symmetric structure; "
         "difference: 'success' path returns +9 (movs r0,#9) rather than a negative code; "
@@ -6402,19 +6343,8 @@ RENAMES = [
         "High-regs r7/r6/r5/r8/r9/r10 callee-saved via .hword 0x4657/0x464e/0x4645. "
         "Side effects: strh slot id swaps in-place in slot_list_ptr array. "
         "Constants: insertion_threshold=6, compare_fn=FUN_0810e5d0."),
-    ("FUN_080d4268", "setup_zone_slot_sorted_view",
-        "Initializes zone slot sort and triggers card icon rendering. "
-        "Called by tick_zone_card_list_state_machine (0x080d4478) when state==2. "
-        "No explicit input params (r0-r3 overwritten by internal loads). "
-        "Flow: (1) reads gDuelCtx+0x2f52 halfword bits[12:5] (0xff<<5 mask) for active slot count; "
-        "if 0 goes to sort path; else reads gDuelCtx+0x2f57/0x2f58 for type_combined and compares "
-        "with count: if count<type_combined clears VRAM 0x0601f000+i*2 (strh 0). "
-        "(2) reads 0x2f57/0x2f58/0x2f53/0x2f54 type_combined2; if >0 calls "
-        "dispatch_zone_card_anim_by_type. (3) loop calls render_zone_slot_card_icon_tile and "
-        "load_card_list_small_image for each slot. "
-        "(4) clears gDuelCtx+0x2f54 bits[12:5] and 0x2f56, calls dispatch_zone_card_display_by_mode. "
-        "Side effects: strh writes VRAM 0x0601f000 (zero loop); "
-        "gDuelCtx+0x2f54 &= 0xffe01fff; gDuelCtx+0x2f56 &= 0xffffe01f."),
+    ('FUN_080d4268', 'setup_zone_slot_sorted_view',
+        'Prepare sorted zone-card list from DuelCtx. A zero selector at u16+0x2f52 bits12:5 fills original list+0x2800 with ordinal record indices; otherwise quicksort it. Build the inverse-position map at+0x2c00. For a nonzero filter call rebuild_zone_card_list_for_filter; otherwise load up to five original images/icons, clear badge caches and reset window/selection fields, then refresh selected detail. No incoming arguments.'),
     ("FUN_080d4478", "tick_zone_card_list_state_machine",
         "Single-frame update of zone card list display state machine. "
         "Called by tick_zone_card_list_view (0x080d2ef4) in zone main loop. "
