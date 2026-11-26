@@ -4410,12 +4410,8 @@ RENAMES = [
         "Packs nibble pairs into 32-bit tile words and stores to VRAM. "
         "Returns void. Side effects: VRAM tile region written. "
         "Constants: nibble_mask=0xf, tile_word_stride=4."),
-    ("FUN_080f37d4", "write_line_buf_to_bg_tile_vram",
-        "Write a complete line buffer (packed glyph rows) into BG tile VRAM for one text row. "
-        "r0: line_buf_ptr; r1: vram_tile_dest ptr; r2: tile_col_count [1..N]. "
-        "Copies tile_col_count 32-bit tile words from line buffer to VRAM destination. "
-        "Returns void. Side effects: BG tile VRAM region written. "
-        "Constants: tile_word_size=4 bytes."),
+    ('FUN_080f37d4', 'write_line_buf_to_bg_tile_vram',
+        'Write gFontJpCtx tile data to destination r0 using context width/height and destination row stride0x400. Normal mode packs nonzero source pixels into4bpp; u16(r1)&15 fills each halfword when nonzero, while zero leaves background pixels intact. Context flagbit7 at+0x14 selects the alternate writer: each nonzero source byte replaces the corresponding destination byte using the low/high bytes ofu16(r1), even when zero. Incoming r2 is not consumed.'),
     ('FUN_080ce218', 'render_attribute_choice_text_tiles',
         'Render the shared message at gFontDisplayTextBuffer using a localized 23x16 line buffer into OBJ text tiles0x06014000. Ignore incoming registers. Cache nextY+3 at gFontState+0xa04. When master state is0, store ceil((nextY+56)/8) as the packed dialog row count at gFontState+0xa03.'),
     ('FUN_080cd9a0', 'init_duel_phase_choice_dialog',
@@ -6136,18 +6132,8 @@ RENAMES = [
         'Return list-scroll readiness from phase=u32[gEquipEffectZoneBase+4]. Phase0 or phase>71 returns1; phases1..5 return0. Phases6..38 return whether the u8 auxiliary count at DuelCtx+0x2e40 is at least get_clamped_tile_row_count(); phases39..71 return whether that count is nonzero. Used by render_zone_card_list_entries_oam for its fixed readiness marker. Read-only.'),
     ('FUN_080d0784', 'should_hide_zone_list_card',
         'Return1 only when effect-context+4 equals4, the player byte at gDuelCtx+0x24+40*record_index differs from the current player at gDuelCardCtxBase+4, and get_zone_card_attribute_by_type(player,0xf,record_index) returns0. Return0 otherwise. The record index remains in r2 for the attribute query. Callers use return1 to hide the card face. No writes.'),
-    ("FUN_080d3830", "render_zone_slot_card_icon_tile",
-        "Render card icon tile for duel field zone slot to OBJ VRAM (indeg=4). "
-        "r0=slot_index; reads gDuelCtx+0x2f53 card_status byte; "
-        "extracts bits[7:5] (high 3) and bits[4:0] (low 5); "
-        "if combined==0 -> direct write to OAM addr (zero-vector path). "
-        "Else: copy slot card metadata (9 words via ldmia/stmia); "
-        "compute slot_mod5 = slot_index % 5 (bl __modsi3); "
-        "VRAM row offset = (slot_mod5*4 + 0x1e0) << 5; "
-        "bl tile_2d_row_copy(src, row=0, width=4, height=2) -> write 4x2 icon block to OBJ VRAM 0x06010000. "
-        "No return value (void); side effects: OBJ VRAM 0x06010000+row_offset written. "
-        "Constants: DUEL_CTX=0x02020160; CARD_STATUS_OFFSET=0x2f53; CARD_LOW_MASK=0x1f; "
-        "STRIDE=0x28; MOD_DIVISOR=5; TILE_VRAM=0x06010000; TILE_WIDTH=4; TILE_HEIGHT=2."),
+    ('FUN_080d3830', 'render_zone_card_list_entry_name_or_icon',
+        'Render one list entry from the original/filtered index arrays. Use entry_index mod5 as the cache row and clear4x2 OBJ tiles. Style0/1 draws a localized name within32px, shortening long names to2JP or4nonJP glyphs. Style6 draws an attribute icon; style7 draws a race or nonzero Spell/Trap subtype icon. Copy icon palettes to OBJbank3+row and icon tiles into the right2x2 area. Other styles leave the cleared row. No visibility check or meaningful return.'),
     ('FUN_080d08a4', 'render_zone_card_list_panel',
         'Render the zone-card list panel. Copy31 BG frame tiles and32bytes to BG palette11. Render the shared prompt with a localized27x2 line buffer, build its BG map, and render the centered There are no cards caption with a28x2 buffer. Load reviewed OBJ icons, cursors, OK label, markers and scrollbar tiles. Load up to five small-card images from the current list window, using should_hide_zone_list_card to control face visibility. No incoming arguments.'),
     ('FUN_080cad78', 'render_hidden_card_bg_panel',
@@ -6161,26 +6147,14 @@ RENAMES = [
         'Rebuild zone-card list for filter0..6. Filter0 reloads up to five original entries. Filters1..6 collect visible records with subtype categories0,1,2,3,7,8 into DuelCtx+0x2a00. Reset count/window/selection fields, reload images/icons, clear badge caches and refresh detail/footer. The filtered-image loop shares one visibility flag. An empty filtered list invalidates the detail cache and clears display VRAM. No incoming arguments.'),
     ('FUN_080d2390', 'tick_zone_card_list_filter_input',
         'Tick filter input using the shared list step. At step0 Left/Right wrap the filter selector through0..6; Up/Down and B select or leave list modes and request input feedback. Step1 advances to2; step2 calls rebuild_zone_card_list_for_filter, clears state bit1 and resets step0. Every path returns1. No incoming arguments.'),
-    ('FUN_080d3820', 'advance_zone_card_anim',
-        'Tail wrapper used by tick_zone_card_list_view. Call tick_zone_card_list_filter_input, then branch to exit_zone_tick_frame to finish the current zone-tick frame. It prepares no incoming arguments and has no local stack frame.'),
-    ("FUN_080d3826", "signal_zone_tick_done",
-        "Shared 'return done' exit stub for FUN_080d2ef4 (duel zone card slot state dispatcher). "
-        "FUN_080d2ef4 branches here (b FUN_080d3826, not bl) from at least 11 sites to signal "
-        "'this frame slot processing complete'. "
-        "movs r0,#0x1 sets return value = 1 (done), then falls through to exit_zone_tick_frame (0x080d3828) "
-        "to pop FUN_080d2ef4 frame and return to FUN_080cc340 (which interprets r0=1 as non-busy). "
-        "Constants: DONE=1."),
+    ('FUN_080d3820', 'tick_zone_card_list_filter_and_exit_frame',
+        'Call tick_zone_card_list_filter_input, then branch to exit_zone_tick_frame with r0 unchanged. Uses the existing tick_zone_card_list_view stack frame and does not create a local frame. The exit returns directly to the parent function caller; it does not resume at the local BL continuation. No incoming arguments.'),
+    ('FUN_080d3826', 'signal_zone_tick_done',
+        'Set r0=1 and fall through to exit_zone_tick_frame. Both B and BL sites in tick_zone_card_list_view enter this shared exit with the parent saved r4-r7 and LR on the stack. Return directly to the parent function caller; a BL entry does not resume at its next instruction. No local prologue.'),
     ('FUN_080d2a08', 'tick_zone_card_list_description_window',
         'Tick selected-card description using u8 DuelCtx+0x2f4f. Resolve the current original/filtered record, initialize scroll text and two windows, step BLDY0,2,4,6,8, and tick the description scroller. Restore BLDY8,6,4,2,0, disable the windows and restore the field window. Phases0..6 return1; the following/default phase clears the state and returns0. No incoming arguments.'),
-    ("FUN_080d3828", "exit_zone_tick_frame",
-        "Shared frame exit stub for FUN_080d2ef4 (duel zone card slot state dispatcher). "
-        "FUN_080d2ef4 enters via 'b FUN_080d3828' (preserving current r0) from multiple paths. "
-        "3 instructions: pop {r4,r5,r6,r7} restores FUN_080d2ef4 callee-saves; "
-        "pop {r1} retrieves saved LR; bx r1 returns to FUN_080d2ef4 caller with r0 unchanged. "
-        "r0 on entry = 0 (busy/waiting) or 1 (done/advanced), set by caller before branching here. "
-        "FUN_080d3826 (signal_zone_tick_done) fall-through -> here; "
-        "advance_zone_card_anim (0x080d3820) tail-jumps here. "
-        "Standard THUMB 'shared function exit' pattern matching FUN_080d2ef4 push {r4,r5,r6,r7,lr}."),
+    ('FUN_080d3828', 'exit_zone_tick_frame',
+        'Pop the parent tick_zone_card_list_view saved r4-r7, pop its saved return address into r1, then bx r1 with r0 unchanged. This shared frame exit is entered by B/BL in the parent, by fallthrough from signal_zone_tick_done, and by the filter wrapper tail branch. It has no local prologue and does not return to a local BL continuation.'),
 
     # batch #35 (campaign-35) -----------------------------------------------
     ('FUN_080d1088', 'render_zone_card_list_cursor_oam',
@@ -6280,24 +6254,18 @@ RENAMES = [
         'Tick field view using u8 DuelCtx+0x2f4e. Show field-card information and clear the list map, then poll held L for field HUD/cursor control; a selected field card can enter the description-window effect. Recreate the list window/panel and selected detail on return. Phase5 or an invalid phase resets0 and returns0; other phases return1. No incoming arguments.'),
     ('FUN_080d2634', 'remove_zone_list_aux_record',
         'Remove the first auxiliary u16 record matching the full r0 value from DuelCtx+0x2e00, bounded by the u8 count at+0x2e40. After the match, move subsequent records one element toward the front and decrement the count once. Return1 when found, otherwise0. Entry r1 is overwritten with the loop index; it is not an input parameter.'),
-    ("FUN_080d3dc4", "compare_zone_slot_card_stat_pair_win",
-        "Third variant of compare_zone_slot_card_stat_pair sibling cluster. Symmetric structure; "
-        "difference: 'success' path returns +9 (movs r0,#9) rather than a negative code; "
-        "invisible path still returns -4. Compares r1 against 0x16/0x17; on mismatch ('win' case) "
-        "at LAB_080d3e10 computes return value from card_stats_table via multi-level index "
-        "add r0,r8/r9/r10 and stores to [r5]. This variant returns the 'win' status code (positive). "
-        "Side effects: [r5] := 0x9 (stack-local slot write, not external EWRAM). "
-        "Constants: win_code=0x9, no_vis_code=-4, sentinel_16=0x16, sentinel_17=0x17."),
+    ('FUN_080d3dc4', 'compare_zone_list_card_categories',
+        'Compare two u16 zone-record indices by category. Hidden records use key9; visible records use card_subtype_category_table indexed by the u16 subtype at card_stats_table+22*record.cardID+16. Return first category key minus second. Both key values are stack-local; no global writes.'),
     ('FUN_080d3d28', 'compare_zone_slot_card_stat_pair_alt',
-        'Compare two u16 zone-record indices using keys from record+0x10. For each record, should_hide_zone_list_card replaces the key with-4; otherwise record+4 values0x16/0x17 replace it with-1/-2. Return second-key minus first-key. Stack-local copies only; no external writes.'),
+        'Compare two u16 zone-record indices by record+0x10 level keys. A hidden card uses key-4; otherwise race0x16/0x17 replaces its key with-1/-2. Return second key minus first. Record copies and key arrays are stack-local; no global writes.'),
     ('FUN_080d3c8c', 'compare_zone_slot_card_stat_pair',
-        'Compare two u16 zone-record indices using keys from record+0x18. For each record, should_hide_zone_list_card replaces the key with-4; otherwise record+4 values0x16/0x17 replace it with-2/-3. Return second-key minus first-key. Stack-local copies only; no external writes.'),
+        'Compare two u16 zone-record indices by signed record+0x18 DEF keys. A hidden card uses key-4; otherwise race0x16/0x17 replaces its key with-2/-3. Return second key minus first. Record copies and key arrays are stack-local; no global writes.'),
 
     # batch #36 (campaign-36) -----------------------------------------------
     ('FUN_080d3b6c', 'compare_zone_slot_visibility_pair',
-        'Compare two u16 zone-record indices. A hidden first card according to should_hide_zone_list_card returns1; a hidden second card returns-1. Otherwise use each record first word and the current language to read u16 keys from0x09832604 and return first-key minus second-key. Read-only.'),
+        'Compare two u16 zone-record indices. A hidden first card according to should_hide_zone_list_card returns1 immediately, including when both are hidden. A hidden second card returns-1. Otherwise read each record first word as cardID and use current language to select one of six u16 card_name_sort_keys; return first key minus second. Read-only.'),
     ('FUN_080d3bf0', 'compare_zone_slot_stat_with_type_alt',
-        'Compare two u16 zone-record indices using keys from record+0x14. For each record, should_hide_zone_list_card replaces the key with-4; otherwise record+4 values0x16/0x17 replace it with-2/-3. Return second-key minus first-key. Stack-local copies only; no external writes.'),
+        'Compare two u16 zone-record indices by signed record+0x14 ATK keys. A hidden card uses key-4; otherwise race0x16/0x17 replaces its key with-2/-3. Return second key minus first. Record copies and key arrays are stack-local; no global writes.'),
     ("FUN_080d3e50", "compare_zone_slot_card_stat_with_atk",
         "Zone slot comparator with ATK/DEF value correction; returns sort key. "
         "Called by sort_zone_slots_by_stat_insertion (0x080d403c) and "
@@ -6359,7 +6327,7 @@ RENAMES = [
         "Constants: gDuelCtx=0x02020160, state_offset=0x2f4d, display_offset=0x2f54, "
         "gPrng_flag=0xa4*2=0x148, flag_bit6=0x40, flag_bit7=0x80, flag_bit5=0x20."),
     ('FUN_080d2ef4', 'tick_zone_card_list_view',
-        'Advance the zone-card-list view using packed DuelCtx selectors and effective entry count. Dispatch animation/detail subroutines, clear completed selector bits, and signal completed transitions. The rendering path calls render_zone_card_list_oam; style1 also invokes advance_zone_card_anim. Remaining branches handle list interaction and state-machine work through shared frame exits. No incoming arguments. Return frame-completion status through shared exits.'),
+        'Tick the zone-card list using up to five effective entries. Packed mode4/5/6 delegates field-view/info-page/description transitions; mode1 invokes tick_zone_card_list_filter_and_exit_frame, mode2 ticks the list state machine, and mode3 confirms auxiliary selections. Mode0 handles input, scrolls original/filtered lists, opens card views and edits auxiliary membership. Busy exits return0; normal shared exits return1. No incoming arguments; shared exit stubs unwind this frame.'),
     ('FUN_080cc340', 'invert_zone_tick_result',
         'Call tick_zone_card_list_view and return whether its result is zero. No inputs; no local state writes.'),
     ('FUN_080cc208', 'tick_zone_detail_render_step',

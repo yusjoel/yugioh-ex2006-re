@@ -2108,7 +2108,16 @@ zone_card_list_display_step_table:
     .word invert_zone_tick_result+1
     .word tick_zone_field_info_panel+1
     .word 0
-.incbin "roms/2343.gba", 0x1E5ABDC, 0x20
+.global zone_card_list_compare_callbacks
+zone_card_list_compare_callbacks:
+    .word compare_zone_slot_visibility_pair+1
+    .word compare_zone_slot_stat_with_type_alt+1
+    .word compare_zone_slot_card_stat_pair+1
+    .word compare_zone_slot_card_stat_pair_alt+1
+    .word compare_zone_list_card_categories+1
+    .word compare_zone_slot_card_stat_with_atk+1
+    .word compare_zone_slot_card_stat_with_level+1
+    .word 0
 
 @ 卡包卡牌列表 + 信息表（ROM偏移 0x1E5ABFC - 0x1E5E617）
 @ 45 个 pack 共 3515 条卡牌条目 + 51 条 pack 信息记录，共 0x3A1C 字节

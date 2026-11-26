@@ -10187,7 +10187,7 @@ LAB_080d0c18:
     adds r3,r4,#0x0    @ 080d0c4a 231c
     bl load_card_list_small_image            @ 080d0c4c f2f7b6fb
     adds r0,r7,#0x0    @ 080d0c50 381c
-    bl render_zone_slot_card_icon_tile       @ 080d0c52 02f0edfd
+    bl render_zone_card_list_entry_name_or_icon @ 080d0c52 02f0edfd
     ldr r3,[sp,#0xc]                         @ 080d0c56 039b
     adds r3,#0x2    @ 080d0c58 0233
     str r3,[sp,#0xc]                         @ 080d0c5a 0393
@@ -11378,7 +11378,7 @@ LAB_080d154c:
     movs r3,#0x1    @ 080d1568 0123
     .hword 0x4699    @ 080d156a 9946
     .hword 0x4640    @ 080d156c 4046
-    bl render_zone_slot_card_icon_tile       @ 080d156e 02f05ff9
+    bl render_zone_card_list_entry_name_or_icon @ 080d156e 02f05ff9
     lsls r0,r5,#0x1    @ 080d1572 6800
     ldr r2, render_zone_card_list_entries_oam_duel_ctx_list_aux_icon_selections_off_080d1614 @ 080d1574 274a
     adds r1,r6,r2    @ 080d1576 b118
@@ -12368,7 +12368,7 @@ zone_card_list_filter_all_load_image:
     adds r3,r4,#0x0    @ 080d1cf4 231c
     bl load_card_list_small_image            @ 080d1cf6 f1f761fb
     adds r0,r6,#0x0    @ 080d1cfa 301c
-    bl render_zone_slot_card_icon_tile       @ 080d1cfc 01f098fd
+    bl render_zone_card_list_entry_name_or_icon @ 080d1cfc 01f098fd
     movs r0,#0x0    @ 080d1d00 0020
     strh r0,[r7,#0x0]                        @ 080d1d02 3880
     adds r7,#0x2    @ 080d1d04 0237
@@ -13069,7 +13069,7 @@ LAB_080d2232:
     add r0,r8                                @ 080d2244 4044
     ldr r5,[r0,#0x0]                         @ 080d2246 0568
     adds r0,r6,#0x0    @ 080d2248 301c
-    bl render_zone_slot_card_icon_tile       @ 080d224a 01f0f1fa
+    bl render_zone_card_list_entry_name_or_icon @ 080d224a 01f0f1fa
     movs r0,#0x0    @ 080d224e 0020
     strh r0,[r7,#0x0]                        @ 080d2250 3880
     adds r0,r4,#0x0    @ 080d2252 201c
@@ -14768,15 +14768,15 @@ LAB_080d2ee8:
 tick_zone_card_list_info_page_duel_ctx_list_action_phase_off_080d2ef0:
     .word  DUEL_CTX_LIST_ACTION_PHASE_OFF @ 080d2ef0 4e2f0000  Shared u8 action phase atDuelCtx+2F4E for field-view and full info-page paths.
 
-@ Advance the zone-card-list view using packed DuelCtx selectors and effective entry count. Dispatch animation/detail subroutines, clear completed selector bits, and signal completed transitions. The rendering path calls render_zone_card_list_oam; style1 also invokes advance_zone_card_anim. Remaining branches handle list interaction and state-machine work through shared frame exits. No incoming arguments. Return frame-completion status through shared exits.
+@ Tick the zone-card list using up to five effective entries. Packed mode4/5/6 delegates field-view/info-page/description transitions; mode1 invokes tick_zone_card_list_filter_and_exit_frame, mode2 ticks the list state machine, and mode3 confirms auxiliary selections. Mode0 handles input, scrolls original/filtered lists, opens card views and edits auxiliary membership. Busy exits return0; normal shared exits return1. No incoming arguments; shared exit stubs unwind this frame.
 tick_zone_card_list_view:
     push {r4,r5,r6,r7,lr}                    @ 080d2ef4 f0b5
-    ldr r1, DWORD_080d2f28                   @ 080d2ef6 0c49
-    ldr r2, DWORD_080d2f2c                   @ 080d2ef8 0c4a
+    ldr r1, tick_zone_card_list_view_ptr_g_duel_ctx_080d2f28 @ 080d2ef6 0c49
+    ldr r2, tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d2f2c @ 080d2ef8 0c4a
     adds r0,r1,r2    @ 080d2efa 8818
     ldrb r0,[r0,#0x0]                        @ 080d2efc 0078
     lsrs r3,r0,#0x5    @ 080d2efe 4309
-    ldr r4, DWORD_080d2f30                   @ 080d2f00 0b4c
+    ldr r4, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d2f30 @ 080d2f00 0b4c
     adds r2,r1,r4    @ 080d2f02 0a19
     movs r4,#0x1f    @ 080d2f04 1f24
     adds r0,r4,#0x0    @ 080d2f06 201c
@@ -14787,7 +14787,7 @@ tick_zone_card_list_view:
     adds r7,r1,#0x0    @ 080d2f10 0f1c
     cmp r0,#0x0                              @ 080d2f12 0028
     beq LAB_080d2f38                         @ 080d2f14 10d0
-    ldr r1, DWORD_080d2f34                   @ 080d2f16 0749
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_entry_count_hi_off_080d2f34 @ 080d2f16 0749
     adds r0,r7,r1    @ 080d2f18 7818
     ldrh r0,[r0,#0x0]                        @ 080d2f1a 0088
     lsls r0,r0,#0x13    @ 080d2f1c c004
@@ -14796,20 +14796,20 @@ tick_zone_card_list_view:
     ble LAB_080d2f52                         @ 080d2f22 16dd
     b LAB_080d2fac                           @ 080d2f24 42e0
     .zero  0x2
-DWORD_080d2f28:
-    .word  0x02020160                     @ 080d2f28 60010202
-DWORD_080d2f2c:
-    .word  0x00002f53                     @ 080d2f2c 532f0000
-DWORD_080d2f30:
-    .word  0x00002f54                     @ 080d2f30 542f0000
-DWORD_080d2f34:
-    .word  0x00002f58                     @ 080d2f34 582f0000
+tick_zone_card_list_view_ptr_g_duel_ctx_080d2f28:
+    .word  gDuelCtx                       @ 080d2f28 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
+tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d2f2c:
+    .word  DUEL_CTX_LIST_CONTROL_2F53_OFF @ 080d2f2c 532f0000  DUEL_CTX_LIST_CONTROL_2F53_OFF=0x00002f53. DuelCtx byte+0x2f53 high3 bits supply filter low3; combine with byte+0x2f54 low5 shifted3.
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d2f30:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d2f30 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
+tick_zone_card_list_view_duel_ctx_list_entry_count_hi_off_080d2f34:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF @ 080d2f34 582f0000  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF=0x00002f58. DuelCtx+0x2f58: byte low5 bits extend original count; u16 bits12:5 hold the filtered count.
 LAB_080d2f38:
-    ldr r2, DWORD_080d2f7c                   @ 080d2f38 104a
+    ldr r2, tick_zone_card_list_view_duel_ctx_list_entry_count_lo_off_080d2f7c @ 080d2f38 104a
     adds r0,r7,r2    @ 080d2f3a b818
     ldrb r0,[r0,#0x0]                        @ 080d2f3c 0078
     lsrs r2,r0,#0x5    @ 080d2f3e 4209
-    ldr r3, DWORD_080d2f80                   @ 080d2f40 0f4b
+    ldr r3, tick_zone_card_list_view_duel_ctx_list_entry_count_hi_off_080d2f80 @ 080d2f40 0f4b
     adds r1,r7,r3    @ 080d2f42 f918
     adds r0,r4,#0x0    @ 080d2f44 201c
     ldrb r1,[r1,#0x0]                        @ 080d2f46 0978
@@ -14819,11 +14819,11 @@ LAB_080d2f38:
     cmp r0,#0x5                              @ 080d2f4e 0528
     bgt LAB_080d2fac                         @ 080d2f50 2cdc
 LAB_080d2f52:
-    ldr r4, DWORD_080d2f84                   @ 080d2f52 0c4c
+    ldr r4, tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d2f84 @ 080d2f52 0c4c
     adds r0,r7,r4    @ 080d2f54 3819
     ldrb r0,[r0,#0x0]                        @ 080d2f56 0078
     lsrs r2,r0,#0x5    @ 080d2f58 4209
-    ldr r0, DWORD_080d2f88                   @ 080d2f5a 0b48
+    ldr r0, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d2f88 @ 080d2f5a 0b48
     adds r1,r7,r0    @ 080d2f5c 3918
     movs r3,#0x1f    @ 080d2f5e 1f23
     adds r0,r3,#0x0    @ 080d2f60 181c
@@ -14833,27 +14833,27 @@ LAB_080d2f52:
     orrs r0,r2    @ 080d2f68 1043
     cmp r0,#0x0                              @ 080d2f6a 0028
     beq LAB_080d2f8c                         @ 080d2f6c 0ed0
-    ldr r1, DWORD_080d2f80                   @ 080d2f6e 0449
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_entry_count_hi_off_080d2f80 @ 080d2f6e 0449
     adds r0,r7,r1    @ 080d2f70 7818
     ldrh r0,[r0,#0x0]                        @ 080d2f72 0088
     lsls r0,r0,#0x13    @ 080d2f74 c004
     lsrs r6,r0,#0x18    @ 080d2f76 060e
     b LAB_080d2fae                           @ 080d2f78 19e0
     .zero  0x2
-DWORD_080d2f7c:
-    .word  0x00002f57                     @ 080d2f7c 572f0000
-DWORD_080d2f80:
-    .word  0x00002f58                     @ 080d2f80 582f0000
-DWORD_080d2f84:
-    .word  0x00002f53                     @ 080d2f84 532f0000
-DWORD_080d2f88:
-    .word  0x00002f54                     @ 080d2f88 542f0000
+tick_zone_card_list_view_duel_ctx_list_entry_count_lo_off_080d2f7c:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_LO_OFF @ 080d2f7c 572f0000  DUEL_CTX_LIST_ENTRY_COUNT_LO_OFF=0x00002f57. DuelCtx byte+0x2f57 high3 bits supply original-count low3; combine with byte+0x2f58 low5 shifted3.
+tick_zone_card_list_view_duel_ctx_list_entry_count_hi_off_080d2f80:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF @ 080d2f80 582f0000  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF=0x00002f58. DuelCtx+0x2f58: byte low5 bits extend original count; u16 bits12:5 hold the filtered count.
+tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d2f84:
+    .word  DUEL_CTX_LIST_CONTROL_2F53_OFF @ 080d2f84 532f0000  DUEL_CTX_LIST_CONTROL_2F53_OFF=0x00002f53. DuelCtx byte+0x2f53 high3 bits supply filter low3; combine with byte+0x2f54 low5 shifted3.
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d2f88:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d2f88 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
 LAB_080d2f8c:
-    ldr r2, DWORD_080d2fa4                   @ 080d2f8c 054a
+    ldr r2, tick_zone_card_list_view_duel_ctx_list_entry_count_lo_off_080d2fa4 @ 080d2f8c 054a
     adds r0,r7,r2    @ 080d2f8e b818
     ldrb r0,[r0,#0x0]                        @ 080d2f90 0078
     lsrs r2,r0,#0x5    @ 080d2f92 4209
-    ldr r4, DWORD_080d2fa8                   @ 080d2f94 044c
+    ldr r4, tick_zone_card_list_view_duel_ctx_list_entry_count_hi_off_080d2fa8 @ 080d2f94 044c
     adds r1,r7,r4    @ 080d2f96 3919
     adds r0,r3,#0x0    @ 080d2f98 181c
     ldrb r1,[r1,#0x0]                        @ 080d2f9a 0978
@@ -14861,14 +14861,14 @@ LAB_080d2f8c:
     lsls r6,r0,#0x3    @ 080d2f9e c600
     orrs r6,r2    @ 080d2fa0 1643
     b LAB_080d2fae                           @ 080d2fa2 04e0
-DWORD_080d2fa4:
-    .word  0x00002f57                     @ 080d2fa4 572f0000
-DWORD_080d2fa8:
-    .word  0x00002f58                     @ 080d2fa8 582f0000
+tick_zone_card_list_view_duel_ctx_list_entry_count_lo_off_080d2fa4:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_LO_OFF @ 080d2fa4 572f0000  DUEL_CTX_LIST_ENTRY_COUNT_LO_OFF=0x00002f57. DuelCtx byte+0x2f57 high3 bits supply original-count low3; combine with byte+0x2f58 low5 shifted3.
+tick_zone_card_list_view_duel_ctx_list_entry_count_hi_off_080d2fa8:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF @ 080d2fa8 582f0000  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF=0x00002f58. DuelCtx+0x2f58: byte low5 bits extend original count; u16 bits12:5 hold the filtered count.
 LAB_080d2fac:
     movs r6,#0x5    @ 080d2fac 0526
 LAB_080d2fae:
-    ldr r0, DWORD_080d2fc8                   @ 080d2fae 0648
+    ldr r0, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d2fc8 @ 080d2fae 0648
     adds r4,r7,r0    @ 080d2fb0 3c18
     ldrh r1,[r4,#0x0]                        @ 080d2fb2 2188
     lsls r0,r1,#0x13    @ 080d2fb4 c804
@@ -14881,8 +14881,8 @@ LAB_080d2fae:
     beq LAB_080d2fd2                         @ 080d2fc2 06d0
     b LAB_080d3028                           @ 080d2fc4 30e0
     .zero  0x2
-DWORD_080d2fc8:
-    .word  0x00002f54                     @ 080d2fc8 542f0000
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d2fc8:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d2fc8 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
 LAB_080d2fcc:
     cmp r0,#0x6                              @ 080d2fcc 0628
     beq LAB_080d300c                         @ 080d2fce 1dd0
@@ -14893,42 +14893,42 @@ LAB_080d2fd2:
     beq LAB_080d2fde                         @ 080d2fd8 01d0
     bl signal_zone_tick_done                 @ 080d2fda 00f024fc
 LAB_080d2fde:
-    ldr r0, DWORD_080d2fec                   @ 080d2fde 0348
+    ldr r0, tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d2fec @ 080d2fde 0348
     ldrh r2,[r4,#0x0]                        @ 080d2fe0 2288
     ands r0,r2    @ 080d2fe2 1040
     strh r0,[r4,#0x0]                        @ 080d2fe4 2080
     bl signal_zone_tick_done                 @ 080d2fe6 00f01efc
     movs r0,r0    @ 080d2fea 0000
-DWORD_080d2fec:
-    .word  0xffffe01f                     @ 080d2fec 1fe0ffff
+tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d2fec:
+    .word  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK @ 080d2fec 1fe0ffff  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK=0xffffe01f. Clear packed halfword bits12:5 for mode or visible-selection updates, keeping all other halfword bits.
 LAB_080d2ff0:
     bl tick_zone_card_list_info_page         @ 080d2ff0 fff736fe
     cmp r0,#0x0                              @ 080d2ff4 0028
     beq LAB_080d2ffc                         @ 080d2ff6 01d0
     bl signal_zone_tick_done                 @ 080d2ff8 00f015fc
 LAB_080d2ffc:
-    ldr r0, DWORD_080d3008                   @ 080d2ffc 0248
+    ldr r0, tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d3008 @ 080d2ffc 0248
     ldrh r3,[r4,#0x0]                        @ 080d2ffe 2388
     ands r0,r3    @ 080d3000 1840
     strh r0,[r4,#0x0]                        @ 080d3002 2080
     bl signal_zone_tick_done                 @ 080d3004 00f00ffc
-DWORD_080d3008:
-    .word  0xffffe01f                     @ 080d3008 1fe0ffff
+tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d3008:
+    .word  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK @ 080d3008 1fe0ffff  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK=0xffffe01f. Clear packed halfword bits12:5 for mode or visible-selection updates, keeping all other halfword bits.
 LAB_080d300c:
     bl tick_zone_card_list_description_window @ 080d300c fff7fcfc
     cmp r0,#0x0                              @ 080d3010 0028
     beq LAB_080d3018                         @ 080d3012 01d0
     bl signal_zone_tick_done                 @ 080d3014 00f007fc
 LAB_080d3018:
-    ldr r0, DWORD_080d3024                   @ 080d3018 0248
+    ldr r0, tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d3024 @ 080d3018 0248
     ldrh r1,[r4,#0x0]                        @ 080d301a 2188
     ands r0,r1    @ 080d301c 0840
     strh r0,[r4,#0x0]                        @ 080d301e 2080
     bl signal_zone_tick_done                 @ 080d3020 00f001fc
-DWORD_080d3024:
-    .word  0xffffe01f                     @ 080d3024 1fe0ffff
+tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d3024:
+    .word  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK @ 080d3024 1fe0ffff  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK=0xffffe01f. Clear packed halfword bits12:5 for mode or visible-selection updates, keeping all other halfword bits.
 LAB_080d3028:
-    ldr r2, DWORD_080d3050                   @ 080d3028 094a
+    ldr r2, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3050 @ 080d3028 094a
     adds r1,r7,r2    @ 080d302a b918
     movs r0,#0xff    @ 080d302c ff20
     lsls r0,r0,#0x5    @ 080d302e 4001
@@ -14936,8 +14936,8 @@ LAB_080d3028:
     ands r0,r1    @ 080d3032 0840
     cmp r0,#0x80                             @ 080d3034 8028
     beq LAB_080d305c                         @ 080d3036 11d0
-    ldr r1, DWORD_080d3054                   @ 080d3038 0649
-    ldr r3, DWORD_080d3058                   @ 080d303a 074b
+    ldr r1, tick_zone_card_list_view_ptr_g_duel_field_state_080d3054 @ 080d3038 0649
+    ldr r3, tick_zone_card_list_view_duel_field_prng_anim_flag_off_080d3058 @ 080d303a 074b
     adds r1,r1,r3    @ 080d303c c918
     movs r0,#0xc    @ 080d303e 0c20
     ldrb r1,[r1,#0x0]                        @ 080d3040 0978
@@ -14948,23 +14948,23 @@ LAB_080d3048:
     movs r0,#0x0    @ 080d3048 0020
     bl exit_zone_tick_frame                  @ 080d304a 00f0edfb
     movs r0,r0    @ 080d304e 0000
-DWORD_080d3050:
-    .word  0x00002f54                     @ 080d3050 542f0000
-DWORD_080d3054:
-    .word  0x02023130                     @ 080d3054 30310202
-DWORD_080d3058:
-    .word  0x00000222                     @ 080d3058 22020000
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3050:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d3050 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
+tick_zone_card_list_view_ptr_g_duel_field_state_080d3054:
+    .word  gDuelFieldState                @ 080d3054 30310202  Duel-field state base; add0x222 and test flagbits2/3 before idle list rendering/input.
+tick_zone_card_list_view_duel_field_prng_anim_flag_off_080d3058:
+    .word  DUEL_FIELD_PRNG_ANIM_FLAG_OFF  @ 080d3058 22020000  DUEL_FIELD_PRNG_ANIM_FLAG_OFF=0x00000222. Field-state byte+0x222: bits2/3 are tested before the list rendering/input path at0x080d3042.
 LAB_080d305c:
     bl render_zone_card_list_oam             @ 080d305c fef766fd
-    ldr r5, DWORD_080d3084                   @ 080d3060 084d
-    ldr r4, DWORD_080d3088                   @ 080d3062 094c
+    ldr r5, tick_zone_card_list_view_ptr_g_duel_ctx_080d3084 @ 080d3060 084d
+    ldr r4, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3088 @ 080d3062 094c
     adds r3,r5,r4    @ 080d3064 2b19
     ldrh r2,[r3,#0x0]                        @ 080d3066 1a88
     lsls r0,r2,#0x13    @ 080d3068 d004
     lsrs r0,r0,#0x18    @ 080d306a 000e
     cmp r0,#0x1                              @ 080d306c 0128
     bne LAB_080d3074                         @ 080d306e 01d1
-    bl advance_zone_card_anim                @ 080d3070 00f0d6fb
+    bl tick_zone_card_list_filter_and_exit_frame @ 080d3070 00f0d6fb
 LAB_080d3074:
     cmp r0,#0x1                              @ 080d3074 0128
     bgt LAB_080d308c                         @ 080d3076 09dc
@@ -14974,10 +14974,10 @@ LAB_080d3074:
 LAB_080d307e:
     bl signal_zone_tick_done                 @ 080d307e 00f0d2fb
     movs r0,r0    @ 080d3082 0000
-DWORD_080d3084:
-    .word  0x02020160                     @ 080d3084 60010202
-DWORD_080d3088:
-    .word  0x00002f54                     @ 080d3088 542f0000
+tick_zone_card_list_view_ptr_g_duel_ctx_080d3084:
+    .word  gDuelCtx                       @ 080d3084 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3088:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d3088 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
 LAB_080d308c:
     cmp r0,#0x2                              @ 080d308c 0228
     bne LAB_080d3092                         @ 080d308e 00d1
@@ -14987,7 +14987,7 @@ LAB_080d3092:
     beq LAB_080d3098                         @ 080d3094 00d0
     b signal_zone_tick_done                  @ 080d3096 c6e3
 LAB_080d3098:
-    ldr r0, DWORD_080d30b8                   @ 080d3098 0748
+    ldr r0, tick_zone_card_list_view_ptr_g_prng_080d30b8 @ 080d3098 0748
     movs r1,#0xa4    @ 080d309a a421
     lsls r1,r1,#0x1    @ 080d309c 4900
     adds r0,r0,r1    @ 080d309e 4018
@@ -14996,7 +14996,7 @@ LAB_080d3098:
     ands r0,r1    @ 080d30a4 0840
     cmp r0,#0x0                              @ 080d30a6 0028
     beq LAB_080d30c0                         @ 080d30a8 0ad0
-    ldr r0, DWORD_080d30bc                   @ 080d30aa 0448
+    ldr r0, tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d30bc @ 080d30aa 0448
     ands r0,r2    @ 080d30ac 1040
 LAB_080d30ae:
     strh r0,[r3,#0x0]                        @ 080d30ae 1880
@@ -15004,23 +15004,23 @@ LAB_080d30b0:
     movs r0,#0x0    @ 080d30b0 0020
     bl sync_state_and_init_sprite            @ 080d30b2 26f0fffc
     b signal_zone_tick_done                  @ 080d30b6 b6e3
-DWORD_080d30b8:
-    .word  gPrng                          @ 080d30b8 40000003
-DWORD_080d30bc:
-    .word  0xffffe01f                     @ 080d30bc 1fe0ffff
+tick_zone_card_list_view_ptr_g_prng_080d30b8:
+    .word  gPrng                          @ 080d30b8 40000003  Shared system-state base; current list consumers read key event/repeat bits at+0x148.
+tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d30bc:
+    .word  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK @ 080d30bc 1fe0ffff  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK=0xffffe01f. Clear packed halfword bits12:5 for mode or visible-selection updates, keeping all other halfword bits.
 LAB_080d30c0:
     movs r0,#0x80    @ 080d30c0 8020
     ands r0,r1    @ 080d30c2 0840
     cmp r0,#0x0                              @ 080d30c4 0028
     beq LAB_080d30d8                         @ 080d30c6 07d0
-    ldr r0, DWORD_080d30d4                   @ 080d30c8 0248
+    ldr r0, tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d30d4 @ 080d30c8 0248
     ands r0,r2    @ 080d30ca 1040
     movs r1,#0x40    @ 080d30cc 4021
     orrs r0,r1    @ 080d30ce 0843
     b LAB_080d30ae                           @ 080d30d0 ede7
     .zero  0x2
-DWORD_080d30d4:
-    .word  0xffffe01f                     @ 080d30d4 1fe0ffff
+tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d30d4:
+    .word  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK @ 080d30d4 1fe0ffff  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK=0xffffe01f. Clear packed halfword bits12:5 for mode or visible-selection updates, keeping all other halfword bits.
 LAB_080d30d8:
     movs r0,#0x1    @ 080d30d8 0120
     ands r0,r1    @ 080d30da 0840
@@ -15049,28 +15049,28 @@ LAB_080d30f2:
     cmp r4,r3                                @ 080d3108 9c42
     blt LAB_080d30f2                         @ 080d310a f2db
 LAB_080d310c:
-    ldr r0, DWORD_080d3124                   @ 080d310c 0548
+    ldr r0, tick_zone_card_list_view_ptr_g_equip_effect_zone_base_080d3124 @ 080d310c 0548
     ldr r0,[r0,#0x4]                         @ 080d310e 4068
     cmp r0,#0x6                              @ 080d3110 0628
     bne LAB_080d312c                         @ 080d3112 0bd1
-    ldr r0, DWORD_080d3128                   @ 080d3114 0448
+    ldr r0, tick_zone_card_list_view_ptr_g_duel_ctx_080d3128 @ 080d3114 0448
     movs r4,#0xb8    @ 080d3116 b824
     lsls r4,r4,#0x6    @ 080d3118 a401
     adds r0,r0,r4    @ 080d311a 0019
     ldrh r0,[r0,#0x0]                        @ 080d311c 0088
     bl write_effect_ctx_slot_index           @ 080d311e c1f7d7f8
     b LAB_080d319e                           @ 080d3122 3ce0
-DWORD_080d3124:
-    .word  0x0201e4f0                     @ 080d3124 f0e40102
-DWORD_080d3128:
-    .word  0x02020160                     @ 080d3128 60010202
+tick_zone_card_list_view_ptr_g_equip_effect_zone_base_080d3124:
+    .word  gEquipEffectZoneBase           @ 080d3124 f0e40102  Shared effect-selection context; its word+4 selects auxiliary-list confirmation/cancellation policy.
+tick_zone_card_list_view_ptr_g_duel_ctx_080d3128:
+    .word  gDuelCtx                       @ 080d3128 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
 LAB_080d312c:
-    ldr r3, DWORD_080d316c                   @ 080d312c 0f4b
-    ldr r1, DWORD_080d3170                   @ 080d312e 1049
+    ldr r3, tick_zone_card_list_view_ptr_g_duel_ctx_080d316c @ 080d312c 0f4b
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d3170 @ 080d312e 1049
     adds r0,r3,r1    @ 080d3130 5818
     ldrb r0,[r0,#0x0]                        @ 080d3132 0078
     lsrs r1,r0,#0x5    @ 080d3134 4109
-    ldr r4, DWORD_080d3174                   @ 080d3136 0f4c
+    ldr r4, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3174 @ 080d3136 0f4c
     adds r2,r3,r4    @ 080d3138 1a19
     movs r0,#0x1f    @ 080d313a 1f20
     ldrb r4,[r2,#0x0]                        @ 080d313c 1478
@@ -15082,7 +15082,7 @@ LAB_080d312c:
     ldr r1,[r2,#0x0]                         @ 080d3148 1168
     lsls r1,r1,#0xb    @ 080d314a c902
     lsrs r1,r1,#0x18    @ 080d314c 090e
-    ldr r2, DWORD_080d3178                   @ 080d314e 0a4a
+    ldr r2, tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d3178 @ 080d314e 0a4a
     adds r0,r3,r2    @ 080d3150 9818
     ldrh r0,[r0,#0x0]                        @ 080d3152 0088
     lsls r0,r0,#0x13    @ 080d3154 c004
@@ -15096,19 +15096,19 @@ LAB_080d312c:
     ldrh r0,[r1,#0x0]                        @ 080d3164 0888
     bl write_effect_ctx_slot_index           @ 080d3166 c1f7b3f8
     b LAB_080d319e                           @ 080d316a 18e0
-DWORD_080d316c:
-    .word  0x02020160                     @ 080d316c 60010202
-DWORD_080d3170:
-    .word  0x00002f53                     @ 080d3170 532f0000
-DWORD_080d3174:
-    .word  0x00002f54                     @ 080d3174 542f0000
-DWORD_080d3178:
-    .word  0x00002f56                     @ 080d3178 562f0000
+tick_zone_card_list_view_ptr_g_duel_ctx_080d316c:
+    .word  gDuelCtx                       @ 080d316c 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
+tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d3170:
+    .word  DUEL_CTX_LIST_CONTROL_2F53_OFF @ 080d3170 532f0000  DUEL_CTX_LIST_CONTROL_2F53_OFF=0x00002f53. DuelCtx byte+0x2f53 high3 bits supply filter low3; combine with byte+0x2f54 low5 shifted3.
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3174:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d3174 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
+tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d3178:
+    .word  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF @ 080d3178 562f0000  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF=0x00002f56. DuelCtx u16+0x2f56 bits12:5 hold the visible selected row. Add it to the current list window start.
 LAB_080d317c:
     ldr r1,[r2,#0x0]                         @ 080d317c 1168
     lsls r1,r1,#0xb    @ 080d317e c902
     lsrs r1,r1,#0x18    @ 080d3180 090e
-    ldr r2, DWORD_080d31b8                   @ 080d3182 0d4a
+    ldr r2, tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d31b8 @ 080d3182 0d4a
     adds r0,r3,r2    @ 080d3184 9818
     ldrh r0,[r0,#0x0]                        @ 080d3186 0088
     lsls r0,r0,#0x13    @ 080d3188 c004
@@ -15122,11 +15122,11 @@ LAB_080d317c:
     ldrh r0,[r1,#0x0]                        @ 080d3198 0888
     bl write_effect_ctx_slot_index           @ 080d319a c1f799f8
 LAB_080d319e:
-    ldr r0, DWORD_080d31bc                   @ 080d319e 0748
+    ldr r0, tick_zone_card_list_view_ptr_g_p1_life_points_080d31bc @ 080d319e 0748
     movs r1,#0xea    @ 080d31a0 ea21
     lsls r1,r1,#0x5    @ 080d31a2 4901
     adds r0,r0,r1    @ 080d31a4 4018
-    ldr r1, DWORD_080d31c0                   @ 080d31a6 0649
+    ldr r1, tick_zone_card_list_view_ptr_g_duel_ctx_080d31c0 @ 080d31a6 0649
     movs r2,#0xb9    @ 080d31a8 b922
     lsls r2,r2,#0x6    @ 080d31aa 9201
     adds r1,r1,r2    @ 080d31ac 8918
@@ -15135,12 +15135,12 @@ LAB_080d319e:
     movs r0,#0x24    @ 080d31b2 2420
     b LAB_080d37d6                           @ 080d31b4 0fe3
     .zero  0x2
-DWORD_080d31b8:
-    .word  0x00002f56                     @ 080d31b8 562f0000
-DWORD_080d31bc:
-    .word  gP1LifePoints                  @ 080d31bc e0c40102
-DWORD_080d31c0:
-    .word  0x02020160                     @ 080d31c0 60010202
+tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d31b8:
+    .word  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF @ 080d31b8 562f0000  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF=0x00002f56. DuelCtx u16+0x2f56 bits12:5 hold the visible selected row. Add it to the current list window start.
+tick_zone_card_list_view_ptr_g_p1_life_points_080d31bc:
+    .word  gP1LifePoints                  @ 080d31bc e0c40102  Player-block base; this consumer writes the auxiliary selection count to+0x1d40.
+tick_zone_card_list_view_ptr_g_duel_ctx_080d31c0:
+    .word  gDuelCtx                       @ 080d31c0 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
 LAB_080d31c4:
     movs r0,#0x2    @ 080d31c4 0220
     ands r0,r1    @ 080d31c6 0840
@@ -15148,15 +15148,15 @@ LAB_080d31c4:
     bne LAB_080d31ce                         @ 080d31ca 00d1
     b signal_zone_tick_done                  @ 080d31cc 2be3
 LAB_080d31ce:
-    ldr r0, DWORD_080d31d8                   @ 080d31ce 0248
+    ldr r0, tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d31d8 @ 080d31ce 0248
     ands r0,r2    @ 080d31d0 1040
     strh r0,[r3,#0x0]                        @ 080d31d2 1880
     b signal_zone_tick_done                  @ 080d31d4 27e3
     .zero  0x2
-DWORD_080d31d8:
-    .word  0xffffe01f                     @ 080d31d8 1fe0ffff
+tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d31d8:
+    .word  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK @ 080d31d8 1fe0ffff  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK=0xffffe01f. Clear packed halfword bits12:5 for mode or visible-selection updates, keeping all other halfword bits.
 LAB_080d31dc:
-    ldr r0, DWORD_080d31fc                   @ 080d31dc 0748
+    ldr r0, tick_zone_card_list_view_ptr_g_prng_080d31fc @ 080d31dc 0748
     movs r4,#0xa4    @ 080d31de a424
     lsls r4,r4,#0x1    @ 080d31e0 6400
     adds r0,r0,r4    @ 080d31e2 0019
@@ -15166,23 +15166,23 @@ LAB_080d31dc:
     ands r0,r1    @ 080d31ea 0840
     cmp r0,#0x0                              @ 080d31ec 0028
     beq LAB_080d3204                         @ 080d31ee 09d0
-    ldr r0, DWORD_080d3200                   @ 080d31f0 0348
+    ldr r0, tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d3200 @ 080d31f0 0348
     ands r0,r2    @ 080d31f2 1040
     movs r1,#0x80    @ 080d31f4 8021
     orrs r0,r1    @ 080d31f6 0843
     strh r0,[r3,#0x0]                        @ 080d31f8 1880
     b signal_zone_tick_done                  @ 080d31fa 14e3
-DWORD_080d31fc:
-    .word  gPrng                          @ 080d31fc 40000003
-DWORD_080d3200:
-    .word  0xffffe01f                     @ 080d3200 1fe0ffff
+tick_zone_card_list_view_ptr_g_prng_080d31fc:
+    .word  gPrng                          @ 080d31fc 40000003  Shared system-state base; current list consumers read key event/repeat bits at+0x148.
+tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d3200:
+    .word  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK @ 080d3200 1fe0ffff  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK=0xffffe01f. Clear packed halfword bits12:5 for mode or visible-selection updates, keeping all other halfword bits.
 LAB_080d3204:
     movs r0,#0x80    @ 080d3204 8020
     lsls r0,r0,#0x1    @ 080d3206 4000
     ands r0,r1    @ 080d3208 0840
     cmp r0,#0x0                              @ 080d320a 0028
     beq LAB_080d3290                         @ 080d320c 40d0
-    ldr r1, DWORD_080d3240                   @ 080d320e 0c49
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d3240 @ 080d320e 0c49
     adds r0,r5,r1    @ 080d3210 6818
     ldrb r0,[r0,#0x0]                        @ 080d3212 0078
     lsrs r1,r0,#0x5    @ 080d3214 4109
@@ -15196,7 +15196,7 @@ LAB_080d3204:
     ldr r1,[r3,#0x0]                         @ 080d3224 1968
     lsls r1,r1,#0xb    @ 080d3226 c902
     lsrs r1,r1,#0x18    @ 080d3228 090e
-    ldr r3, DWORD_080d3244                   @ 080d322a 064b
+    ldr r3, tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d3244 @ 080d322a 064b
     adds r0,r5,r3    @ 080d322c e818
     ldrh r0,[r0,#0x0]                        @ 080d322e 0088
     lsls r0,r0,#0x13    @ 080d3230 c004
@@ -15207,15 +15207,15 @@ LAB_080d3204:
     lsls r4,r4,#0x6    @ 080d323a a401
     adds r0,r5,r4    @ 080d323c 2819
     b LAB_080d3262                           @ 080d323e 10e0
-DWORD_080d3240:
-    .word  0x00002f53                     @ 080d3240 532f0000
-DWORD_080d3244:
-    .word  0x00002f56                     @ 080d3244 562f0000
+tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d3240:
+    .word  DUEL_CTX_LIST_CONTROL_2F53_OFF @ 080d3240 532f0000  DUEL_CTX_LIST_CONTROL_2F53_OFF=0x00002f53. DuelCtx byte+0x2f53 high3 bits supply filter low3; combine with byte+0x2f54 low5 shifted3.
+tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d3244:
+    .word  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF @ 080d3244 562f0000  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF=0x00002f56. DuelCtx u16+0x2f56 bits12:5 hold the visible selected row. Add it to the current list window start.
 LAB_080d3248:
     ldr r1,[r3,#0x0]                         @ 080d3248 1968
     lsls r1,r1,#0xb    @ 080d324a c902
     lsrs r1,r1,#0x18    @ 080d324c 090e
-    ldr r2, DWORD_080d3280                   @ 080d324e 0c4a
+    ldr r2, tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d3280 @ 080d324e 0c4a
     adds r0,r5,r2    @ 080d3250 a818
     ldrh r0,[r0,#0x0]                        @ 080d3252 0088
     lsls r0,r0,#0x13    @ 080d3254 c004
@@ -15231,25 +15231,25 @@ LAB_080d3262:
     bl should_hide_zone_list_card            @ 080d3266 fdf78dfa
     cmp r0,#0x0                              @ 080d326a 0028
     bne LAB_080d3290                         @ 080d326c 10d1
-    ldr r0, DWORD_080d3284                   @ 080d326e 0548
-    ldr r4, DWORD_080d3288                   @ 080d3270 054c
+    ldr r0, tick_zone_card_list_view_ptr_g_duel_ctx_080d3284 @ 080d326e 0548
+    ldr r4, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3288 @ 080d3270 054c
     adds r0,r0,r4    @ 080d3272 0019
-    ldr r1, DWORD_080d328c                   @ 080d3274 0549
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d328c @ 080d3274 0549
     ldrh r2,[r0,#0x0]                        @ 080d3276 0288
     ands r1,r2    @ 080d3278 1140
     movs r2,#0xc0    @ 080d327a c022
     b LAB_080d37b2                           @ 080d327c 99e2
     .zero  0x2
-DWORD_080d3280:
-    .word  0x00002f56                     @ 080d3280 562f0000
-DWORD_080d3284:
-    .word  0x02020160                     @ 080d3284 60010202
-DWORD_080d3288:
-    .word  0x00002f54                     @ 080d3288 542f0000
-DWORD_080d328c:
-    .word  0xffffe01f                     @ 080d328c 1fe0ffff
+tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d3280:
+    .word  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF @ 080d3280 562f0000  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF=0x00002f56. DuelCtx u16+0x2f56 bits12:5 hold the visible selected row. Add it to the current list window start.
+tick_zone_card_list_view_ptr_g_duel_ctx_080d3284:
+    .word  gDuelCtx                       @ 080d3284 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3288:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d3288 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
+tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d328c:
+    .word  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK @ 080d328c 1fe0ffff  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK=0xffffe01f. Clear packed halfword bits12:5 for mode or visible-selection updates, keeping all other halfword bits.
 LAB_080d3290:
-    ldr r0, DWORD_080d32d8                   @ 080d3290 1148
+    ldr r0, tick_zone_card_list_view_ptr_g_prng_080d32d8 @ 080d3290 1148
     movs r3,#0xa4    @ 080d3292 a423
     lsls r3,r3,#0x1    @ 080d3294 5b00
     adds r0,r0,r3    @ 080d3296 c018
@@ -15258,12 +15258,12 @@ LAB_080d3290:
     ands r0,r1    @ 080d329c 0840
     cmp r0,#0x0                              @ 080d329e 0028
     beq LAB_080d3338                         @ 080d32a0 4ad0
-    ldr r3, DWORD_080d32dc                   @ 080d32a2 0e4b
-    ldr r4, DWORD_080d32e0                   @ 080d32a4 0e4c
+    ldr r3, tick_zone_card_list_view_ptr_g_duel_ctx_080d32dc @ 080d32a2 0e4b
+    ldr r4, tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d32e0 @ 080d32a4 0e4c
     adds r0,r3,r4    @ 080d32a6 1819
     ldrb r0,[r0,#0x0]                        @ 080d32a8 0078
     lsrs r1,r0,#0x5    @ 080d32aa 4109
-    ldr r0, DWORD_080d32e4                   @ 080d32ac 0d48
+    ldr r0, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d32e4 @ 080d32ac 0d48
     adds r2,r3,r0    @ 080d32ae 1a18
     movs r0,#0x1f    @ 080d32b0 1f20
     ldrb r4,[r2,#0x0]                        @ 080d32b2 1478
@@ -15275,7 +15275,7 @@ LAB_080d3290:
     ldr r1,[r2,#0x0]                         @ 080d32be 1168
     lsls r1,r1,#0xb    @ 080d32c0 c902
     lsrs r1,r1,#0x18    @ 080d32c2 090e
-    ldr r2, DWORD_080d32e8                   @ 080d32c4 084a
+    ldr r2, tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d32e8 @ 080d32c4 084a
     adds r0,r3,r2    @ 080d32c6 9818
     ldrh r0,[r0,#0x0]                        @ 080d32c8 0088
     lsls r0,r0,#0x13    @ 080d32ca c004
@@ -15285,21 +15285,21 @@ LAB_080d3290:
     movs r4,#0xa8    @ 080d32d2 a824
     lsls r4,r4,#0x6    @ 080d32d4 a401
     b LAB_080d3304                           @ 080d32d6 15e0
-DWORD_080d32d8:
-    .word  gPrng                          @ 080d32d8 40000003
-DWORD_080d32dc:
-    .word  0x02020160                     @ 080d32dc 60010202
-DWORD_080d32e0:
-    .word  0x00002f53                     @ 080d32e0 532f0000
-DWORD_080d32e4:
-    .word  0x00002f54                     @ 080d32e4 542f0000
-DWORD_080d32e8:
-    .word  0x00002f56                     @ 080d32e8 562f0000
+tick_zone_card_list_view_ptr_g_prng_080d32d8:
+    .word  gPrng                          @ 080d32d8 40000003  Shared system-state base; current list consumers read key event/repeat bits at+0x148.
+tick_zone_card_list_view_ptr_g_duel_ctx_080d32dc:
+    .word  gDuelCtx                       @ 080d32dc 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
+tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d32e0:
+    .word  DUEL_CTX_LIST_CONTROL_2F53_OFF @ 080d32e0 532f0000  DUEL_CTX_LIST_CONTROL_2F53_OFF=0x00002f53. DuelCtx byte+0x2f53 high3 bits supply filter low3; combine with byte+0x2f54 low5 shifted3.
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d32e4:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d32e4 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
+tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d32e8:
+    .word  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF @ 080d32e8 562f0000  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF=0x00002f56. DuelCtx u16+0x2f56 bits12:5 hold the visible selected row. Add it to the current list window start.
 LAB_080d32ec:
     ldr r1,[r2,#0x0]                         @ 080d32ec 1168
     lsls r1,r1,#0xb    @ 080d32ee c902
     lsrs r1,r1,#0x18    @ 080d32f0 090e
-    ldr r2, DWORD_080d3328                   @ 080d32f2 0d4a
+    ldr r2, tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d3328 @ 080d32f2 0d4a
     adds r0,r3,r2    @ 080d32f4 9818
     ldrh r0,[r0,#0x0]                        @ 080d32f6 0088
     lsls r0,r0,#0x13    @ 080d32f8 c004
@@ -15318,42 +15318,42 @@ LAB_080d3304:
     beq LAB_080d3316                         @ 080d3312 00d0
     b LAB_080d380c                           @ 080d3314 7ae2
 LAB_080d3316:
-    ldr r0, DWORD_080d332c                   @ 080d3316 0548
-    ldr r1, DWORD_080d3330                   @ 080d3318 0549
+    ldr r0, tick_zone_card_list_view_ptr_g_duel_ctx_080d332c @ 080d3316 0548
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3330 @ 080d3318 0549
     adds r0,r0,r1    @ 080d331a 4018
-    ldr r1, DWORD_080d3334                   @ 080d331c 0549
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d3334 @ 080d331c 0549
     ldrh r2,[r0,#0x0]                        @ 080d331e 0288
     ands r1,r2    @ 080d3320 1140
     movs r2,#0xa0    @ 080d3322 a022
     b LAB_080d37b2                           @ 080d3324 45e2
     .zero  0x2
-DWORD_080d3328:
-    .word  0x00002f56                     @ 080d3328 562f0000
-DWORD_080d332c:
-    .word  0x02020160                     @ 080d332c 60010202
-DWORD_080d3330:
-    .word  0x00002f54                     @ 080d3330 542f0000
-DWORD_080d3334:
-    .word  0xffffe01f                     @ 080d3334 1fe0ffff
+tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d3328:
+    .word  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF @ 080d3328 562f0000  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF=0x00002f56. DuelCtx u16+0x2f56 bits12:5 hold the visible selected row. Add it to the current list window start.
+tick_zone_card_list_view_ptr_g_duel_ctx_080d332c:
+    .word  gDuelCtx                       @ 080d332c 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3330:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d3330 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
+tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d3334:
+    .word  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK @ 080d3334 1fe0ffff  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK=0xffffe01f. Clear packed halfword bits12:5 for mode or visible-selection updates, keeping all other halfword bits.
 LAB_080d3338:
     movs r0,#0x40    @ 080d3338 4020
     ands r0,r1    @ 080d333a 0840
     cmp r0,#0x0                              @ 080d333c 0028
     beq LAB_080d335c                         @ 080d333e 0dd0
-    ldr r0, DWORD_080d3350                   @ 080d3340 0348
-    ldr r3, DWORD_080d3354                   @ 080d3342 044b
+    ldr r0, tick_zone_card_list_view_ptr_g_duel_ctx_080d3350 @ 080d3340 0348
+    ldr r3, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3354 @ 080d3342 044b
     adds r0,r0,r3    @ 080d3344 c018
-    ldr r1, DWORD_080d3358                   @ 080d3346 0449
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d3358 @ 080d3346 0449
     ldrh r4,[r0,#0x0]                        @ 080d3348 0488
     ands r1,r4    @ 080d334a 2140
     movs r2,#0x20    @ 080d334c 2022
     b LAB_080d37b2                           @ 080d334e 30e2
-DWORD_080d3350:
-    .word  0x02020160                     @ 080d3350 60010202
-DWORD_080d3354:
-    .word  0x00002f54                     @ 080d3354 542f0000
-DWORD_080d3358:
-    .word  0xffffe01f                     @ 080d3358 1fe0ffff
+tick_zone_card_list_view_ptr_g_duel_ctx_080d3350:
+    .word  gDuelCtx                       @ 080d3350 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3354:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d3354 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
+tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d3358:
+    .word  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK @ 080d3358 1fe0ffff  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK=0xffffe01f. Clear packed halfword bits12:5 for mode or visible-selection updates, keeping all other halfword bits.
 LAB_080d335c:
     movs r0,#0x80    @ 080d335c 8020
     ands r0,r1    @ 080d335e 0840
@@ -15362,29 +15362,29 @@ LAB_080d335c:
     bl check_field_scroll_phase_ready        @ 080d3364 fff73cf9
     cmp r0,#0x0                              @ 080d3368 0028
     beq LAB_080d337c                         @ 080d336a 07d0
-    ldr r0, DWORD_080d3374                   @ 080d336c 0148
-    ldr r1, DWORD_080d3378                   @ 080d336e 0249
+    ldr r0, tick_zone_card_list_view_ptr_g_duel_ctx_080d3374 @ 080d336c 0148
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3378 @ 080d336e 0249
     adds r0,r0,r1    @ 080d3370 4018
     b LAB_080d37aa                           @ 080d3372 1ae2
-DWORD_080d3374:
-    .word  0x02020160                     @ 080d3374 60010202
-DWORD_080d3378:
-    .word  0x00002f54                     @ 080d3378 542f0000
+tick_zone_card_list_view_ptr_g_duel_ctx_080d3374:
+    .word  gDuelCtx                       @ 080d3374 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3378:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d3378 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
 LAB_080d337c:
-    ldr r0, DWORD_080d338c                   @ 080d337c 0348
-    ldr r3, DWORD_080d3390                   @ 080d337e 044b
+    ldr r0, tick_zone_card_list_view_ptr_g_duel_ctx_080d338c @ 080d337c 0348
+    ldr r3, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3390 @ 080d337e 044b
     adds r0,r0,r3    @ 080d3380 c018
-    ldr r1, DWORD_080d3394                   @ 080d3382 0449
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d3394 @ 080d3382 0449
     ldrh r4,[r0,#0x0]                        @ 080d3384 0488
     ands r1,r4    @ 080d3386 2140
     movs r2,#0x40    @ 080d3388 4022
     b LAB_080d37b2                           @ 080d338a 12e2
-DWORD_080d338c:
-    .word  0x02020160                     @ 080d338c 60010202
-DWORD_080d3390:
-    .word  0x00002f54                     @ 080d3390 542f0000
-DWORD_080d3394:
-    .word  0xffffe01f                     @ 080d3394 1fe0ffff
+tick_zone_card_list_view_ptr_g_duel_ctx_080d338c:
+    .word  gDuelCtx                       @ 080d338c 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3390:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d3390 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
+tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d3394:
+    .word  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK @ 080d3394 1fe0ffff  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK=0xffffe01f. Clear packed halfword bits12:5 for mode or visible-selection updates, keeping all other halfword bits.
 LAB_080d3398:
     movs r0,#0x20    @ 080d3398 2020
     ands r0,r1    @ 080d339a 0840
@@ -15392,18 +15392,18 @@ LAB_080d3398:
     bne LAB_080d33a2                         @ 080d339e 00d1
     b LAB_080d34d8                           @ 080d33a0 9ae0
 LAB_080d33a2:
-    ldr r1, DWORD_080d3408                   @ 080d33a2 1949
-    ldr r0, DWORD_080d340c                   @ 080d33a4 1948
+    ldr r1, tick_zone_card_list_view_ptr_g_duel_ctx_080d3408 @ 080d33a2 1949
+    ldr r0, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d340c @ 080d33a4 1948
     adds r4,r1,r0    @ 080d33a6 0c18
     ldr r3,[r4,#0x0]                         @ 080d33a8 2368
-    ldr r0, DWORD_080d3410                   @ 080d33aa 1948
+    ldr r0, tick_zone_card_list_view_duel_ctx_list_window_selection_test_mask_080d3410 @ 080d33aa 1948
     ands r0,r3    @ 080d33ac 1840
     adds r7,r1,#0x0    @ 080d33ae 0f1c
     cmp r0,#0x0                              @ 080d33b0 0028
     bne LAB_080d33b6                         @ 080d33b2 00d1
     b signal_zone_tick_done                  @ 080d33b4 37e2
 LAB_080d33b6:
-    ldr r1, DWORD_080d3414                   @ 080d33b6 1749
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d3414 @ 080d33b6 1749
     adds r5,r7,r1    @ 080d33b8 7d18
     ldrh r2,[r5,#0x0]                        @ 080d33ba 2a88
     movs r0,#0xff    @ 080d33bc ff20
@@ -15417,11 +15417,11 @@ LAB_080d33b6:
     movs r1,#0xff    @ 080d33cc ff21
     ands r0,r1    @ 080d33ce 0840
     lsls r0,r0,#0x5    @ 080d33d0 4001
-    ldr r3, DWORD_080d3418                   @ 080d33d2 114b
+    ldr r3, tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d3418 @ 080d33d2 114b
     ands r3,r2    @ 080d33d4 1340
     orrs r3,r0    @ 080d33d6 0343
     strh r3,[r5,#0x0]                        @ 080d33d8 2b80
-    ldr r2, DWORD_080d341c                   @ 080d33da 104a
+    ldr r2, tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d341c @ 080d33da 104a
     adds r0,r7,r2    @ 080d33dc b818
     ldrb r0,[r0,#0x0]                        @ 080d33de 0078
     lsrs r1,r0,#0x5    @ 080d33e0 4109
@@ -15444,18 +15444,18 @@ LAB_080d33b6:
     adds r1,r7,r3    @ 080d3402 f918
     b LAB_080d3434                           @ 080d3404 16e0
     .zero  0x2
-DWORD_080d3408:
-    .word  0x02020160                     @ 080d3408 60010202
-DWORD_080d340c:
-    .word  0x00002f54                     @ 080d340c 542f0000
-DWORD_080d3410:
-    .word  0x1fffe000                     @ 080d3410 00e0ff1f
-DWORD_080d3414:
-    .word  0x00002f56                     @ 080d3414 562f0000
-DWORD_080d3418:
-    .word  0xffffe01f                     @ 080d3418 1fe0ffff
-DWORD_080d341c:
-    .word  0x00002f53                     @ 080d341c 532f0000
+tick_zone_card_list_view_ptr_g_duel_ctx_080d3408:
+    .word  gDuelCtx                       @ 080d3408 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d340c:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d340c 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
+tick_zone_card_list_view_duel_ctx_list_window_selection_test_mask_080d3410:
+    .word  DUEL_CTX_LIST_WINDOW_SELECTION_TEST_MASK @ 080d3410 00e0ff1f  DUEL_CTX_LIST_WINDOW_SELECTION_TEST_MASK=0x1fffe000. u32+0x2f54 bits28:13 combine window-start bits20:13 and visible-selection bits28:21; test their combined nonzero state.
+tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d3414:
+    .word  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF @ 080d3414 562f0000  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF=0x00002f56. DuelCtx u16+0x2f56 bits12:5 hold the visible selected row. Add it to the current list window start.
+tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d3418:
+    .word  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK @ 080d3418 1fe0ffff  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK=0xffffe01f. Clear packed halfword bits12:5 for mode or visible-selection updates, keeping all other halfword bits.
+tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d341c:
+    .word  DUEL_CTX_LIST_CONTROL_2F53_OFF @ 080d341c 532f0000  DUEL_CTX_LIST_CONTROL_2F53_OFF=0x00002f53. DuelCtx byte+0x2f53 high3 bits supply filter low3; combine with byte+0x2f54 low5 shifted3.
 LAB_080d3420:
     ldr r0,[r4,#0x0]                         @ 080d3420 2068
     lsls r0,r0,#0xb    @ 080d3422 c002
@@ -15492,11 +15492,11 @@ LAB_080d3454:
     movs r1,#0xff    @ 080d345e ff21
     ands r0,r1    @ 080d3460 0840
     lsls r0,r0,#0xd    @ 080d3462 4003
-    ldr r2, DWORD_080d3498                   @ 080d3464 0c4a
+    ldr r2, tick_zone_card_list_view_duel_ctx_list_target_code_clear_mask_080d3498 @ 080d3464 0c4a
     ands r2,r3    @ 080d3466 1a40
     orrs r2,r0    @ 080d3468 0243
     str r2,[r4,#0x0]                         @ 080d346a 2260
-    ldr r1, DWORD_080d349c                   @ 080d346c 0b49
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d349c @ 080d346c 0b49
     adds r0,r7,r1    @ 080d346e 7818
     ldrb r0,[r0,#0x0]                        @ 080d3470 0078
     lsrs r1,r0,#0x5    @ 080d3472 4109
@@ -15518,10 +15518,10 @@ LAB_080d3454:
     lsls r2,r2,#0x6    @ 080d3492 9201
     adds r1,r7,r2    @ 080d3494 b918
     b LAB_080d34b4                           @ 080d3496 0de0
-DWORD_080d3498:
-    .word  0xffe01fff                     @ 080d3498 ff1fe0ff
-DWORD_080d349c:
-    .word  0x00002f53                     @ 080d349c 532f0000
+tick_zone_card_list_view_duel_ctx_list_target_code_clear_mask_080d3498:
+    .word  DUEL_CTX_LIST_TARGET_CODE_CLEAR_MASK @ 080d3498 ff1fe0ff  DUEL_CTX_LIST_TARGET_CODE_CLEAR_MASK=0xffe01fff. Clear u32 bits20:13 to update the eight-bit list window start; preserve neighboring mode and selected-row fields.
+tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d349c:
+    .word  DUEL_CTX_LIST_CONTROL_2F53_OFF @ 080d349c 532f0000  DUEL_CTX_LIST_CONTROL_2F53_OFF=0x00002f53. DuelCtx byte+0x2f53 high3 bits supply filter low3; combine with byte+0x2f54 low5 shifted3.
 LAB_080d34a0:
     lsls r0,r2,#0xb    @ 080d34a0 d002
     lsrs r0,r0,#0x18    @ 080d34a2 000e
@@ -15536,7 +15536,7 @@ LAB_080d34a0:
 LAB_080d34b4:
     adds r0,r0,r1    @ 080d34b4 4018
     ldrh r4,[r0,#0x0]                        @ 080d34b6 0488
-    ldr r1, DWORD_080d34d4                   @ 080d34b8 0649
+    ldr r1, tick_zone_card_list_view_duel_ctx_zone_state_off_080d34d4 @ 080d34b8 0649
     adds r0,r7,r1    @ 080d34ba 7818
     movs r1,#0x4    @ 080d34bc 0421
     ldrb r2,[r0,#0x0]                        @ 080d34be 0278
@@ -15548,8 +15548,8 @@ LAB_080d34b4:
     adds r0,r4,#0x0    @ 080d34cc 201c
     bl dispatch_zone_card_display_by_mode    @ 080d34ce fdf7a3f9
     b LAB_080d30b0                           @ 080d34d2 ede5
-DWORD_080d34d4:
-    .word  0x00002f51                     @ 080d34d4 512f0000
+tick_zone_card_list_view_duel_ctx_zone_state_off_080d34d4:
+    .word  DUEL_CTX_ZONE_STATE_OFF        @ 080d34d4 512f0000  DUEL_CTX_ZONE_STATE_OFF=0x00002f51. DuelCtx byte+0x2f51 holds list/UI flags; this path sets bit2 when the visible window changes.
 LAB_080d34d8:
     movs r0,#0x10    @ 080d34d8 1020
     ands r0,r1    @ 080d34da 0840
@@ -15557,8 +15557,8 @@ LAB_080d34d8:
     bne LAB_080d34e2                         @ 080d34de 00d1
     b LAB_080d36e4                           @ 080d34e0 00e1
 LAB_080d34e2:
-    ldr r0, DWORD_080d3524                   @ 080d34e2 1048
-    ldr r3, DWORD_080d3528                   @ 080d34e4 104b
+    ldr r0, tick_zone_card_list_view_ptr_g_duel_ctx_080d3524 @ 080d34e2 1048
+    ldr r3, tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d3528 @ 080d34e4 104b
     adds r1,r0,r3    @ 080d34e6 c118
     ldrh r1,[r1,#0x0]                        @ 080d34e8 0988
     lsls r1,r1,#0x13    @ 080d34ea c904
@@ -15567,12 +15567,12 @@ LAB_080d34e2:
     subs r5,r6,#0x1    @ 080d34f0 751e
     cmp r1,r5                                @ 080d34f2 a942
     blt LAB_080d3556                         @ 080d34f4 2fdb
-    ldr r4, DWORD_080d352c                   @ 080d34f6 0d4c
+    ldr r4, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d352c @ 080d34f6 0d4c
     adds r2,r7,r4    @ 080d34f8 3a19
     ldr r0,[r2,#0x0]                         @ 080d34fa 1068
     lsls r0,r0,#0xb    @ 080d34fc c002
     lsrs r4,r0,#0x18    @ 080d34fe 040e
-    ldr r1, DWORD_080d3530                   @ 080d3500 0b49
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d3530 @ 080d3500 0b49
     adds r0,r7,r1    @ 080d3502 7818
     ldrb r0,[r0,#0x0]                        @ 080d3504 0078
     lsrs r1,r0,#0x5    @ 080d3506 4109
@@ -15584,28 +15584,28 @@ LAB_080d34e2:
     orrs r0,r1    @ 080d3512 0843
     cmp r0,#0x0                              @ 080d3514 0028
     beq LAB_080d3538                         @ 080d3516 0fd0
-    ldr r2, DWORD_080d3534                   @ 080d3518 064a
+    ldr r2, tick_zone_card_list_view_duel_ctx_list_entry_count_hi_off_080d3534 @ 080d3518 064a
     adds r0,r7,r2    @ 080d351a b818
     ldrh r0,[r0,#0x0]                        @ 080d351c 0088
     lsls r0,r0,#0x13    @ 080d351e c004
     lsrs r0,r0,#0x18    @ 080d3520 000e
     b LAB_080d354e                           @ 080d3522 14e0
-DWORD_080d3524:
-    .word  0x02020160                     @ 080d3524 60010202
-DWORD_080d3528:
-    .word  0x00002f56                     @ 080d3528 562f0000
-DWORD_080d352c:
-    .word  0x00002f54                     @ 080d352c 542f0000
-DWORD_080d3530:
-    .word  0x00002f53                     @ 080d3530 532f0000
-DWORD_080d3534:
-    .word  0x00002f58                     @ 080d3534 582f0000
+tick_zone_card_list_view_ptr_g_duel_ctx_080d3524:
+    .word  gDuelCtx                       @ 080d3524 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
+tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d3528:
+    .word  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF @ 080d3528 562f0000  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF=0x00002f56. DuelCtx u16+0x2f56 bits12:5 hold the visible selected row. Add it to the current list window start.
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d352c:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d352c 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
+tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d3530:
+    .word  DUEL_CTX_LIST_CONTROL_2F53_OFF @ 080d3530 532f0000  DUEL_CTX_LIST_CONTROL_2F53_OFF=0x00002f53. DuelCtx byte+0x2f53 high3 bits supply filter low3; combine with byte+0x2f54 low5 shifted3.
+tick_zone_card_list_view_duel_ctx_list_entry_count_hi_off_080d3534:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF @ 080d3534 582f0000  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF=0x00002f58. DuelCtx+0x2f58: byte low5 bits extend original count; u16 bits12:5 hold the filtered count.
 LAB_080d3538:
-    ldr r1, DWORD_080d35a4                   @ 080d3538 1a49
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_entry_count_lo_off_080d35a4 @ 080d3538 1a49
     adds r0,r7,r1    @ 080d353a 7818
     ldrb r0,[r0,#0x0]                        @ 080d353c 0078
     lsrs r2,r0,#0x5    @ 080d353e 4209
-    ldr r0, DWORD_080d35a8                   @ 080d3540 1948
+    ldr r0, tick_zone_card_list_view_duel_ctx_list_entry_count_hi_off_080d35a8 @ 080d3540 1948
     adds r1,r7,r0    @ 080d3542 3918
     adds r0,r3,#0x0    @ 080d3544 181c
     ldrb r1,[r1,#0x0]                        @ 080d3546 0978
@@ -15618,7 +15618,7 @@ LAB_080d354e:
     blt LAB_080d3556                         @ 080d3552 00db
     b signal_zone_tick_done                  @ 080d3554 67e1
 LAB_080d3556:
-    ldr r1, DWORD_080d35ac                   @ 080d3556 1549
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d35ac @ 080d3556 1549
     adds r4,r7,r1    @ 080d3558 7c18
     ldrh r3,[r4,#0x0]                        @ 080d355a 2388
     lsls r1,r3,#0x13    @ 080d355c d904
@@ -15629,15 +15629,15 @@ LAB_080d3556:
     movs r1,#0xff    @ 080d3566 ff21
     ands r0,r1    @ 080d3568 0840
     lsls r0,r0,#0x5    @ 080d356a 4001
-    ldr r2, DWORD_080d35b0                   @ 080d356c 104a
+    ldr r2, tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d35b0 @ 080d356c 104a
     ands r2,r3    @ 080d356e 1a40
     orrs r2,r0    @ 080d3570 0243
     strh r2,[r4,#0x0]                        @ 080d3572 2280
-    ldr r3, DWORD_080d35b4                   @ 080d3574 0f4b
+    ldr r3, tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d35b4 @ 080d3574 0f4b
     adds r0,r7,r3    @ 080d3576 f818
     ldrb r0,[r0,#0x0]                        @ 080d3578 0078
     lsrs r1,r0,#0x5    @ 080d357a 4109
-    ldr r4, DWORD_080d35b8                   @ 080d357c 0e4c
+    ldr r4, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d35b8 @ 080d357c 0e4c
     adds r3,r7,r4    @ 080d357e 3b19
     movs r0,#0x1f    @ 080d3580 1f20
     ldrb r4,[r3,#0x0]                        @ 080d3582 1c78
@@ -15657,18 +15657,18 @@ LAB_080d3556:
     lsls r2,r2,#0x6    @ 080d359e 9201
     adds r1,r7,r2    @ 080d35a0 b918
     b LAB_080d35d0                           @ 080d35a2 15e0
-DWORD_080d35a4:
-    .word  0x00002f57                     @ 080d35a4 572f0000
-DWORD_080d35a8:
-    .word  0x00002f58                     @ 080d35a8 582f0000
-DWORD_080d35ac:
-    .word  0x00002f56                     @ 080d35ac 562f0000
-DWORD_080d35b0:
-    .word  0xffffe01f                     @ 080d35b0 1fe0ffff
-DWORD_080d35b4:
-    .word  0x00002f53                     @ 080d35b4 532f0000
-DWORD_080d35b8:
-    .word  0x00002f54                     @ 080d35b8 542f0000
+tick_zone_card_list_view_duel_ctx_list_entry_count_lo_off_080d35a4:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_LO_OFF @ 080d35a4 572f0000  DUEL_CTX_LIST_ENTRY_COUNT_LO_OFF=0x00002f57. DuelCtx byte+0x2f57 high3 bits supply original-count low3; combine with byte+0x2f58 low5 shifted3.
+tick_zone_card_list_view_duel_ctx_list_entry_count_hi_off_080d35a8:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF @ 080d35a8 582f0000  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF=0x00002f58. DuelCtx+0x2f58: byte low5 bits extend original count; u16 bits12:5 hold the filtered count.
+tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d35ac:
+    .word  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF @ 080d35ac 562f0000  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF=0x00002f56. DuelCtx u16+0x2f56 bits12:5 hold the visible selected row. Add it to the current list window start.
+tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d35b0:
+    .word  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK @ 080d35b0 1fe0ffff  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK=0xffffe01f. Clear packed halfword bits12:5 for mode or visible-selection updates, keeping all other halfword bits.
+tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d35b4:
+    .word  DUEL_CTX_LIST_CONTROL_2F53_OFF @ 080d35b4 532f0000  DUEL_CTX_LIST_CONTROL_2F53_OFF=0x00002f53. DuelCtx byte+0x2f53 high3 bits supply filter low3; combine with byte+0x2f54 low5 shifted3.
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d35b8:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d35b8 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
 LAB_080d35bc:
     ldr r0,[r3,#0x0]                         @ 080d35bc 1868
     lsls r0,r0,#0xb    @ 080d35be c002
@@ -15690,12 +15690,12 @@ LAB_080d35d0:
     bl dispatch_zone_card_display_by_mode    @ 080d35de fdf71bf9
     b LAB_080d30b0                           @ 080d35e2 65e5
 LAB_080d35e4:
-    ldr r4, DWORD_080d3618                   @ 080d35e4 0c4c
+    ldr r4, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3618 @ 080d35e4 0c4c
     adds r2,r7,r4    @ 080d35e6 3a19
     ldr r0,[r2,#0x0]                         @ 080d35e8 1068
     lsls r0,r0,#0xb    @ 080d35ea c002
     lsrs r4,r0,#0x18    @ 080d35ec 040e
-    ldr r1, DWORD_080d361c                   @ 080d35ee 0b49
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d361c @ 080d35ee 0b49
     adds r0,r7,r1    @ 080d35f0 7818
     ldrb r0,[r0,#0x0]                        @ 080d35f2 0078
     lsrs r1,r0,#0x5    @ 080d35f4 4109
@@ -15707,7 +15707,7 @@ LAB_080d35e4:
     orrs r0,r1    @ 080d3600 0843
     cmp r0,#0x0                              @ 080d3602 0028
     beq LAB_080d3624                         @ 080d3604 0ed0
-    ldr r2, DWORD_080d3620                   @ 080d3606 064a
+    ldr r2, tick_zone_card_list_view_duel_ctx_list_entry_count_hi_off_080d3620 @ 080d3606 064a
     adds r0,r7,r2    @ 080d3608 b818
     ldrh r0,[r0,#0x0]                        @ 080d360a 0088
     lsls r0,r0,#0x13    @ 080d360c c004
@@ -15716,18 +15716,18 @@ LAB_080d35e4:
     cmp r4,r0                                @ 080d3612 8442
     blt LAB_080d3642                         @ 080d3614 15db
     b signal_zone_tick_done                  @ 080d3616 06e1
-DWORD_080d3618:
-    .word  0x00002f54                     @ 080d3618 542f0000
-DWORD_080d361c:
-    .word  0x00002f53                     @ 080d361c 532f0000
-DWORD_080d3620:
-    .word  0x00002f58                     @ 080d3620 582f0000
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3618:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d3618 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
+tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d361c:
+    .word  DUEL_CTX_LIST_CONTROL_2F53_OFF @ 080d361c 532f0000  DUEL_CTX_LIST_CONTROL_2F53_OFF=0x00002f53. DuelCtx byte+0x2f53 high3 bits supply filter low3; combine with byte+0x2f54 low5 shifted3.
+tick_zone_card_list_view_duel_ctx_list_entry_count_hi_off_080d3620:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF @ 080d3620 582f0000  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF=0x00002f58. DuelCtx+0x2f58: byte low5 bits extend original count; u16 bits12:5 hold the filtered count.
 LAB_080d3624:
-    ldr r1, DWORD_080d368c                   @ 080d3624 1949
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_entry_count_lo_off_080d368c @ 080d3624 1949
     adds r0,r7,r1    @ 080d3626 7818
     ldrb r0,[r0,#0x0]                        @ 080d3628 0078
     lsrs r2,r0,#0x5    @ 080d362a 4209
-    ldr r0, DWORD_080d3690                   @ 080d362c 1848
+    ldr r0, tick_zone_card_list_view_duel_ctx_list_entry_count_hi_off_080d3690 @ 080d362c 1848
     adds r1,r7,r0    @ 080d362e 3918
     adds r0,r3,#0x0    @ 080d3630 181c
     ldrb r1,[r1,#0x0]                        @ 080d3632 0978
@@ -15739,7 +15739,7 @@ LAB_080d3624:
     blt LAB_080d3642                         @ 080d363e 00db
     b signal_zone_tick_done                  @ 080d3640 f1e0
 LAB_080d3642:
-    ldr r1, DWORD_080d3694                   @ 080d3642 1449
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3694 @ 080d3642 1449
     adds r2,r7,r1    @ 080d3644 7a18
     ldr r3,[r2,#0x0]                         @ 080d3646 1368
     lsls r0,r3,#0xb    @ 080d3648 d802
@@ -15748,11 +15748,11 @@ LAB_080d3642:
     movs r1,#0xff    @ 080d364e ff21
     ands r0,r1    @ 080d3650 0840
     lsls r0,r0,#0xd    @ 080d3652 4003
-    ldr r4, DWORD_080d3698                   @ 080d3654 104c
+    ldr r4, tick_zone_card_list_view_duel_ctx_list_target_code_clear_mask_080d3698 @ 080d3654 104c
     ands r4,r3    @ 080d3656 1c40
     orrs r4,r0    @ 080d3658 0443
     str r4,[r2,#0x0]                         @ 080d365a 1460
-    ldr r3, DWORD_080d369c                   @ 080d365c 0f4b
+    ldr r3, tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d369c @ 080d365c 0f4b
     adds r0,r7,r3    @ 080d365e f818
     ldrb r0,[r0,#0x0]                        @ 080d3660 0078
     lsrs r1,r0,#0x5    @ 080d3662 4109
@@ -15765,7 +15765,7 @@ LAB_080d3642:
     beq LAB_080d36a4                         @ 080d3670 18d0
     lsls r1,r4,#0xb    @ 080d3672 e102
     lsrs r1,r1,#0x18    @ 080d3674 090e
-    ldr r4, DWORD_080d36a0                   @ 080d3676 0a4c
+    ldr r4, tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d36a0 @ 080d3676 0a4c
     adds r0,r7,r4    @ 080d3678 3819
     ldrh r0,[r0,#0x0]                        @ 080d367a 0088
     lsls r0,r0,#0x13    @ 080d367c c004
@@ -15776,22 +15776,22 @@ LAB_080d3642:
     lsls r2,r2,#0x6    @ 080d3686 9201
     adds r0,r7,r2    @ 080d3688 b818
     b LAB_080d36bc                           @ 080d368a 17e0
-DWORD_080d368c:
-    .word  0x00002f57                     @ 080d368c 572f0000
-DWORD_080d3690:
-    .word  0x00002f58                     @ 080d3690 582f0000
-DWORD_080d3694:
-    .word  0x00002f54                     @ 080d3694 542f0000
-DWORD_080d3698:
-    .word  0xffe01fff                     @ 080d3698 ff1fe0ff
-DWORD_080d369c:
-    .word  0x00002f53                     @ 080d369c 532f0000
-DWORD_080d36a0:
-    .word  0x00002f56                     @ 080d36a0 562f0000
+tick_zone_card_list_view_duel_ctx_list_entry_count_lo_off_080d368c:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_LO_OFF @ 080d368c 572f0000  DUEL_CTX_LIST_ENTRY_COUNT_LO_OFF=0x00002f57. DuelCtx byte+0x2f57 high3 bits supply original-count low3; combine with byte+0x2f58 low5 shifted3.
+tick_zone_card_list_view_duel_ctx_list_entry_count_hi_off_080d3690:
+    .word  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF @ 080d3690 582f0000  DUEL_CTX_LIST_ENTRY_COUNT_HI_OFF=0x00002f58. DuelCtx+0x2f58: byte low5 bits extend original count; u16 bits12:5 hold the filtered count.
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d3694:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d3694 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
+tick_zone_card_list_view_duel_ctx_list_target_code_clear_mask_080d3698:
+    .word  DUEL_CTX_LIST_TARGET_CODE_CLEAR_MASK @ 080d3698 ff1fe0ff  DUEL_CTX_LIST_TARGET_CODE_CLEAR_MASK=0xffe01fff. Clear u32 bits20:13 to update the eight-bit list window start; preserve neighboring mode and selected-row fields.
+tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d369c:
+    .word  DUEL_CTX_LIST_CONTROL_2F53_OFF @ 080d369c 532f0000  DUEL_CTX_LIST_CONTROL_2F53_OFF=0x00002f53. DuelCtx byte+0x2f53 high3 bits supply filter low3; combine with byte+0x2f54 low5 shifted3.
+tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d36a0:
+    .word  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF @ 080d36a0 562f0000  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF=0x00002f56. DuelCtx u16+0x2f56 bits12:5 hold the visible selected row. Add it to the current list window start.
 LAB_080d36a4:
     lsls r1,r4,#0xb    @ 080d36a4 e102
     lsrs r1,r1,#0x18    @ 080d36a6 090e
-    ldr r3, DWORD_080d36dc                   @ 080d36a8 0c4b
+    ldr r3, tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d36dc @ 080d36a8 0c4b
     adds r0,r7,r3    @ 080d36aa f818
     ldrh r0,[r0,#0x0]                        @ 080d36ac 0088
     lsls r0,r0,#0x13    @ 080d36ae c004
@@ -15804,7 +15804,7 @@ LAB_080d36a4:
 LAB_080d36bc:
     adds r1,r1,r0    @ 080d36bc 0918
     ldrh r4,[r1,#0x0]                        @ 080d36be 0c88
-    ldr r1, DWORD_080d36e0                   @ 080d36c0 0749
+    ldr r1, tick_zone_card_list_view_duel_ctx_zone_state_off_080d36e0 @ 080d36c0 0749
     adds r0,r7,r1    @ 080d36c2 7818
     movs r1,#0x4    @ 080d36c4 0421
     ldrb r2,[r0,#0x0]                        @ 080d36c6 0278
@@ -15816,16 +15816,16 @@ LAB_080d36bc:
     adds r0,r4,#0x0    @ 080d36d4 201c
     bl dispatch_zone_card_display_by_mode    @ 080d36d6 fdf79ff8
     b LAB_080d30b0                           @ 080d36da e9e4
-DWORD_080d36dc:
-    .word  0x00002f56                     @ 080d36dc 562f0000
-DWORD_080d36e0:
-    .word  0x00002f51                     @ 080d36e0 512f0000
+tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d36dc:
+    .word  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF @ 080d36dc 562f0000  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF=0x00002f56. DuelCtx u16+0x2f56 bits12:5 hold the visible selected row. Add it to the current list window start.
+tick_zone_card_list_view_duel_ctx_zone_state_off_080d36e0:
+    .word  DUEL_CTX_ZONE_STATE_OFF        @ 080d36e0 512f0000  DUEL_CTX_ZONE_STATE_OFF=0x00002f51. DuelCtx byte+0x2f51 holds list/UI flags; this path sets bit2 when the visible window changes.
 LAB_080d36e4:
     movs r3,#0x1    @ 080d36e4 0123
     ands r3,r1    @ 080d36e6 0b40
     cmp r3,#0x0                              @ 080d36e8 002b
     beq LAB_080d37c4                         @ 080d36ea 6bd0
-    ldr r0, DWORD_080d3730                   @ 080d36ec 1048
+    ldr r0, tick_zone_card_list_view_ptr_g_equip_effect_zone_base_080d3730 @ 080d36ec 1048
     ldr r0,[r0,#0x4]                         @ 080d36ee 4068
     cmp r0,#0x5                              @ 080d36f0 0528
     bls LAB_080d37d4                         @ 080d36f2 6fd9
@@ -15833,12 +15833,12 @@ LAB_080d36e4:
     bls LAB_080d36fa                         @ 080d36f6 00d9
     b LAB_080d3048                           @ 080d36f8 a6e4
 LAB_080d36fa:
-    ldr r3, DWORD_080d3734                   @ 080d36fa 0e4b
-    ldr r4, DWORD_080d3738                   @ 080d36fc 0e4c
+    ldr r3, tick_zone_card_list_view_ptr_g_duel_ctx_080d3734 @ 080d36fa 0e4b
+    ldr r4, tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d3738 @ 080d36fc 0e4c
     adds r0,r3,r4    @ 080d36fe 1819
     ldrb r0,[r0,#0x0]                        @ 080d3700 0078
     lsrs r1,r0,#0x5    @ 080d3702 4109
-    ldr r0, DWORD_080d373c                   @ 080d3704 0d48
+    ldr r0, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d373c @ 080d3704 0d48
     adds r2,r3,r0    @ 080d3706 1a18
     movs r0,#0x1f    @ 080d3708 1f20
     ldrb r4,[r2,#0x0]                        @ 080d370a 1478
@@ -15850,7 +15850,7 @@ LAB_080d36fa:
     ldr r1,[r2,#0x0]                         @ 080d3716 1168
     lsls r1,r1,#0xb    @ 080d3718 c902
     lsrs r1,r1,#0x18    @ 080d371a 090e
-    ldr r2, DWORD_080d3740                   @ 080d371c 084a
+    ldr r2, tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d3740 @ 080d371c 084a
     adds r0,r3,r2    @ 080d371e 9818
     ldrh r0,[r0,#0x0]                        @ 080d3720 0088
     lsls r0,r0,#0x13    @ 080d3722 c004
@@ -15860,21 +15860,21 @@ LAB_080d36fa:
     movs r4,#0xa8    @ 080d372a a824
     lsls r4,r4,#0x6    @ 080d372c a401
     b LAB_080d375c                           @ 080d372e 15e0
-DWORD_080d3730:
-    .word  0x0201e4f0                     @ 080d3730 f0e40102
-DWORD_080d3734:
-    .word  0x02020160                     @ 080d3734 60010202
-DWORD_080d3738:
-    .word  0x00002f53                     @ 080d3738 532f0000
-DWORD_080d373c:
-    .word  0x00002f54                     @ 080d373c 542f0000
-DWORD_080d3740:
-    .word  0x00002f56                     @ 080d3740 562f0000
+tick_zone_card_list_view_ptr_g_equip_effect_zone_base_080d3730:
+    .word  gEquipEffectZoneBase           @ 080d3730 f0e40102  Shared effect-selection context; its word+4 selects auxiliary-list confirmation/cancellation policy.
+tick_zone_card_list_view_ptr_g_duel_ctx_080d3734:
+    .word  gDuelCtx                       @ 080d3734 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
+tick_zone_card_list_view_duel_ctx_list_control_2f53_off_080d3738:
+    .word  DUEL_CTX_LIST_CONTROL_2F53_OFF @ 080d3738 532f0000  DUEL_CTX_LIST_CONTROL_2F53_OFF=0x00002f53. DuelCtx byte+0x2f53 high3 bits supply filter low3; combine with byte+0x2f54 low5 shifted3.
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d373c:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d373c 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
+tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d3740:
+    .word  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF @ 080d3740 562f0000  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF=0x00002f56. DuelCtx u16+0x2f56 bits12:5 hold the visible selected row. Add it to the current list window start.
 LAB_080d3744:
     ldr r1,[r2,#0x0]                         @ 080d3744 1168
     lsls r1,r1,#0xb    @ 080d3746 c902
     lsrs r1,r1,#0x18    @ 080d3748 090e
-    ldr r2, DWORD_080d3774                   @ 080d374a 0a4a
+    ldr r2, tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d3774 @ 080d374a 0a4a
     adds r0,r3,r2    @ 080d374c 9818
     ldrh r0,[r0,#0x0]                        @ 080d374e 0088
     lsls r0,r0,#0x13    @ 080d3750 c004
@@ -15895,11 +15895,11 @@ LAB_080d376c:
     movs r0,#0x1    @ 080d376c 0120
     bl sync_state_and_init_sprite            @ 080d376e 26f0a1f9
     b signal_zone_tick_done                  @ 080d3772 58e0
-DWORD_080d3774:
-    .word  0x00002f56                     @ 080d3774 562f0000
+tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d3774:
+    .word  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF @ 080d3774 562f0000  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF=0x00002f56. DuelCtx u16+0x2f56 bits12:5 hold the visible selected row. Add it to the current list window start.
 LAB_080d3778:
     bl get_clamped_tile_row_count            @ 080d3778 c0f78afd
-    ldr r5, DWORD_080d37b8                   @ 080d377c 0e4d
+    ldr r5, tick_zone_card_list_view_ptr_g_duel_ctx_080d37b8 @ 080d377c 0e4d
     movs r1,#0xb9    @ 080d377e b921
     lsls r1,r1,#0x6    @ 080d3780 8901
     adds r2,r5,r1    @ 080d3782 6a18
@@ -15919,10 +15919,10 @@ LAB_080d3778:
     bl get_clamped_tile_row_count            @ 080d379e c0f777fd
     cmp r4,r0                                @ 080d37a2 8442
     bne signal_zone_tick_done                @ 080d37a4 3fd1
-    ldr r4, DWORD_080d37bc                   @ 080d37a6 054c
+    ldr r4, tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d37bc @ 080d37a6 054c
     adds r0,r5,r4    @ 080d37a8 2819
 LAB_080d37aa:
-    ldr r1, DWORD_080d37c0                   @ 080d37aa 0549
+    ldr r1, tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d37c0 @ 080d37aa 0549
     ldrh r2,[r0,#0x0]                        @ 080d37ac 0288
     ands r1,r2    @ 080d37ae 1140
     movs r2,#0x60    @ 080d37b0 6022
@@ -15930,18 +15930,18 @@ LAB_080d37b2:
     orrs r1,r2    @ 080d37b2 1143
     strh r1,[r0,#0x0]                        @ 080d37b4 0180
     b signal_zone_tick_done                  @ 080d37b6 36e0
-DWORD_080d37b8:
-    .word  0x02020160                     @ 080d37b8 60010202
-DWORD_080d37bc:
-    .word  0x00002f54                     @ 080d37bc 542f0000
-DWORD_080d37c0:
-    .word  0xffffe01f                     @ 080d37c0 1fe0ffff
+tick_zone_card_list_view_ptr_g_duel_ctx_080d37b8:
+    .word  gDuelCtx                       @ 080d37b8 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
+tick_zone_card_list_view_duel_ctx_list_control_2f54_off_080d37bc:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d37bc 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
+tick_zone_card_list_view_duel_ctx_list_count_field_clear_mask_080d37c0:
+    .word  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK @ 080d37c0 1fe0ffff  DUEL_CTX_LIST_COUNT_FIELD_CLEAR_MASK=0xffffe01f. Clear packed halfword bits12:5 for mode or visible-selection updates, keeping all other halfword bits.
 LAB_080d37c4:
     movs r0,#0x2    @ 080d37c4 0220
     ands r0,r1    @ 080d37c6 0840
     cmp r0,#0x0                              @ 080d37c8 0028
     beq signal_zone_tick_done                @ 080d37ca 2cd0
-    ldr r0, DWORD_080d37dc                   @ 080d37cc 0348
+    ldr r0, tick_zone_card_list_view_ptr_g_equip_effect_zone_base_080d37dc @ 080d37cc 0348
     ldr r0,[r0,#0x4]                         @ 080d37ce 4068
     cmp r0,#0x5                              @ 080d37d0 0528
     bgt LAB_080d37e0                         @ 080d37d2 05dc
@@ -15950,12 +15950,12 @@ LAB_080d37d4:
 LAB_080d37d6:
     bl sync_state_and_init_sprite            @ 080d37d6 26f06df9
     b LAB_080d3048                           @ 080d37da 35e4
-DWORD_080d37dc:
-    .word  0x0201e4f0                     @ 080d37dc f0e40102
+tick_zone_card_list_view_ptr_g_equip_effect_zone_base_080d37dc:
+    .word  gEquipEffectZoneBase           @ 080d37dc f0e40102  Shared effect-selection context; its word+4 selects auxiliary-list confirmation/cancellation policy.
 LAB_080d37e0:
     cmp r0,#0x48                             @ 080d37e0 4828
     bgt LAB_080d3814                         @ 080d37e2 17dc
-    ldr r1, DWORD_080d3808                   @ 080d37e4 0849
+    ldr r1, tick_zone_card_list_view_ptr_g_duel_ctx_080d3808 @ 080d37e4 0849
     movs r4,#0xb9    @ 080d37e6 b924
     lsls r4,r4,#0x6    @ 080d37e8 a401
     adds r2,r1,r4    @ 080d37ea 0a19
@@ -15973,8 +15973,8 @@ LAB_080d37e0:
     subs r0,#0x1    @ 080d3802 0138
     strb r0,[r2,#0x0]                        @ 080d3804 1070
     b LAB_080d376c                           @ 080d3806 b1e7
-DWORD_080d3808:
-    .word  0x02020160                     @ 080d3808 60010202
+tick_zone_card_list_view_ptr_g_duel_ctx_080d3808:
+    .word  gDuelCtx                       @ 080d3808 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
 LAB_080d380c:
     movs r0,#0x2    @ 080d380c 0220
     bl sync_state_and_init_sprite            @ 080d380e 26f051f9
@@ -15987,36 +15987,36 @@ LAB_080d381a:
     bl tick_zone_card_list_state_machine     @ 080d381a 00f02dfe
     b exit_zone_tick_frame                   @ 080d381e 03e0
 
-@ Tail wrapper used by tick_zone_card_list_view. Call tick_zone_card_list_filter_input, then branch to exit_zone_tick_frame to finish the current zone-tick frame. It prepares no incoming arguments and has no local stack frame.
-advance_zone_card_anim:
+@ Call tick_zone_card_list_filter_input, then branch to exit_zone_tick_frame with r0 unchanged. Uses the existing tick_zone_card_list_view stack frame and does not create a local frame. The exit returns directly to the parent function caller; it does not resume at the local BL continuation. No incoming arguments.
+tick_zone_card_list_filter_and_exit_frame:
     bl tick_zone_card_list_filter_input      @ 080d3820 fef7b6fd
     b exit_zone_tick_frame                   @ 080d3824 00e0
 
-@ Shared 'return done' exit stub for FUN_080d2ef4 (duel zone card slot state dispatcher). FUN_080d2ef4 branches here (b FUN_080d3826, not bl) from at least 11 sites to signal 'this frame slot processing complete'. movs r0,#0x1 sets return value = 1 (done), then falls through to exit_zone_tick_frame (0x080d3828) to pop FUN_080d2ef4 frame and return to FUN_080cc340 (which interprets r0=1 as non-busy). Constants: DONE=1.
+@ Set r0=1 and fall through to exit_zone_tick_frame. Both B and BL sites in tick_zone_card_list_view enter this shared exit with the parent saved r4-r7 and LR on the stack. Return directly to the parent function caller; a BL entry does not resume at its next instruction. No local prologue.
 signal_zone_tick_done:
     movs r0,#0x1    @ 080d3826 0120
 
-@ Shared frame exit stub for FUN_080d2ef4 (duel zone card slot state dispatcher). FUN_080d2ef4 enters via 'b FUN_080d3828' (preserving current r0) from multiple paths. 3 instructions: pop {r4,r5,r6,r7} restores FUN_080d2ef4 callee-saves; pop {r1} retrieves saved LR; bx r1 returns to FUN_080d2ef4 caller with r0 unchanged. r0 on entry = 0 (busy/waiting) or 1 (done/advanced), set by caller before branching here. FUN_080d3826 (signal_zone_tick_done) fall-through -> here; advance_zone_card_anim (0x080d3820) tail-jumps here. Standard THUMB 'shared function exit' pattern matching FUN_080d2ef4 push {r4,r5,r6,r7,lr}.
+@ Pop the parent tick_zone_card_list_view saved r4-r7, pop its saved return address into r1, then bx r1 with r0 unchanged. This shared frame exit is entered by B/BL in the parent, by fallthrough from signal_zone_tick_done, and by the filter wrapper tail branch. It has no local prologue and does not return to a local BL continuation.
 exit_zone_tick_frame:
     pop {r4,r5,r6,r7}                        @ 080d3828 f0bc
     pop {r1}                                 @ 080d382a 02bc
     bx r1                                    @ 080d382c 0847
     .zero  0x2
 
-@ Render card icon tile for duel field zone slot to OBJ VRAM (indeg=4). r0=slot_index; reads gDuelCtx+0x2f53 card_status byte; extracts bits[7:5] (high 3) and bits[4:0] (low 5); if combined==0 -> direct write to OAM addr (zero-vector path). Else: copy slot card metadata (9 words via ldmia/stmia); compute slot_mod5 = slot_index % 5 (bl __modsi3); VRAM row offset = (slot_mod5*4 + 0x1e0) << 5; bl tile_2d_row_copy(src, row=0, width=4, height=2) -> write 4x2 icon block to OBJ VRAM 0x06010000. No return value (void); side effects: OBJ VRAM 0x06010000+row_offset written. Constants: DUEL_CTX=0x02020160; CARD_STATUS_OFFSET=0x2f53; CARD_LOW_MASK=0x1f; STRIDE=0x28; MOD_DIVISOR=5; TILE_VRAM=0x06010000; TILE_WIDTH=4; TILE_HEIGHT=2.
-render_zone_slot_card_icon_tile:
+@ Render one list entry from the original/filtered index arrays. Use entry_index mod5 as the cache row and clear4x2 OBJ tiles. Style0/1 draws a localized name within32px, shortening long names to2JP or4nonJP glyphs. Style6 draws an attribute icon; style7 draws a race or nonzero Spell/Trap subtype icon. Copy icon palettes to OBJbank3+row and icon tiles into the right2x2 area. Other styles leave the cleared row. No visibility check or meaningful return.
+render_zone_card_list_entry_name_or_icon:
     push {r4,r5,r6,r7,lr}                    @ 080d3830 f0b5
     .hword 0x464f    @ 080d3832 4f46
     .hword 0x4646    @ 080d3834 4646
     push {r6,r7}                             @ 080d3836 c0b4
     sub sp,#0x24                             @ 080d3838 89b0
     .hword 0x4681    @ 080d383a 8146
-    ldr r1, DWORD_080d3868                   @ 080d383c 0a49
-    ldr r2, DWORD_080d386c                   @ 080d383e 0b4a
+    ldr r1, render_zone_card_list_entry_name_or_icon_ptr_g_duel_ctx_080d3868 @ 080d383c 0a49
+    ldr r2, render_zone_card_list_entry_name_or_icon_duel_ctx_list_control_2f53_off_080d386c @ 080d383e 0b4a
     adds r0,r1,r2    @ 080d3840 8818
     ldrb r0,[r0,#0x0]                        @ 080d3842 0078
     lsrs r3,r0,#0x5    @ 080d3844 4309
-    ldr r4, DWORD_080d3870                   @ 080d3846 0a4c
+    ldr r4, render_zone_card_list_entry_name_or_icon_duel_ctx_list_control_2f54_off_080d3870 @ 080d3846 0a4c
     adds r2,r1,r4    @ 080d3848 0a19
     movs r0,#0x1f    @ 080d384a 1f20
     ldrb r2,[r2,#0x0]                        @ 080d384c 1278
@@ -16033,12 +16033,12 @@ render_zone_slot_card_icon_tile:
     adds r1,r4,r2    @ 080d3862 a118
     b LAB_080d387e                           @ 080d3864 0be0
     .zero  0x2
-DWORD_080d3868:
-    .word  0x02020160                     @ 080d3868 60010202
-DWORD_080d386c:
-    .word  0x00002f53                     @ 080d386c 532f0000
-DWORD_080d3870:
-    .word  0x00002f54                     @ 080d3870 542f0000
+render_zone_card_list_entry_name_or_icon_ptr_g_duel_ctx_080d3868:
+    .word  gDuelCtx                       @ 080d3868 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
+render_zone_card_list_entry_name_or_icon_duel_ctx_list_control_2f53_off_080d386c:
+    .word  DUEL_CTX_LIST_CONTROL_2F53_OFF @ 080d386c 532f0000  DUEL_CTX_LIST_CONTROL_2F53_OFF=0x00002f53. DuelCtx byte+0x2f53 high3 bits supply filter low3; combine with byte+0x2f54 low5 shifted3.
+render_zone_card_list_entry_name_or_icon_duel_ctx_list_control_2f54_off_080d3870:
+    .word  DUEL_CTX_LIST_CONTROL_2F54_OFF @ 080d3870 542f0000  DUEL_CTX_LIST_CONTROL_2F54_OFF=0x00002f54. DuelCtx+0x2f54: low5 bits extend filter; u16 bits12:5 are action mode; u32 bits20:13 are window start.
 LAB_080d3874:
     .hword 0x464b    @ 080d3874 4b46
     lsls r0,r3,#0x1    @ 080d3876 5800
@@ -16069,14 +16069,14 @@ LAB_080d387e:
     lsls r1,r1,#0x1    @ 080d38a8 4900
     adds r0,r7,r1    @ 080d38aa 7818
     lsls r0,r0,#0x5    @ 080d38ac 4001
-    ldr r2, DWORD_080d38dc                   @ 080d38ae 0b4a
+    ldr r2, render_zone_card_list_entry_name_or_icon_ptr_obj_tile_vram_base_080d38dc @ 080d38ae 0b4a
     .hword 0x4690    @ 080d38b0 9046
     add r0,r8                                @ 080d38b2 4044
     movs r1,#0x0    @ 080d38b4 0021
     movs r2,#0x4    @ 080d38b6 0422
     movs r3,#0x2    @ 080d38b8 0223
     bl tile_2d_row_copy                      @ 080d38ba 23f00bfe
-    ldr r3, DWORD_080d38e0                   @ 080d38be 084b
+    ldr r3, render_zone_card_list_entry_name_or_icon_duel_ctx_list_style_selector_packed_off_080d38e0 @ 080d38be 084b
     adds r0,r4,r3    @ 080d38c0 e018
     ldrh r0,[r0,#0x0]                        @ 080d38c2 0088
     lsls r0,r0,#0x13    @ 080d38c4 c004
@@ -16093,10 +16093,10 @@ LAB_080d38ce:
 LAB_080d38d8:
     b LAB_080d3b4e                           @ 080d38d8 39e1
     .zero  0x2
-DWORD_080d38dc:
-    .word  0x06010000                     @ 080d38dc 00000106
-DWORD_080d38e0:
-    .word  0x00002f52                     @ 080d38e0 522f0000
+render_zone_card_list_entry_name_or_icon_ptr_obj_tile_vram_base_080d38dc:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080d38dc 00000106  OBJ tile VRAM base. Clear4x2 tiles at tile0x1e0+4*(entry_index mod5), using destination row stride0x400.
+render_zone_card_list_entry_name_or_icon_duel_ctx_list_style_selector_packed_off_080d38e0:
+    .word  DUEL_CTX_LIST_STYLE_SELECTOR_PACKED_OFF @ 080d38e0 522f0000  DUEL_CTX_LIST_STYLE_SELECTOR_PACKED_OFF=0x00002f52. DuelCtx u16+0x2f52 bits12:5 select the list display/sort style.
 LAB_080d38e4:
     cmp r0,#0x1                              @ 080d38e4 0128
     ble LAB_080d38ea                         @ 080d38e6 00dd
@@ -16106,8 +16106,8 @@ LAB_080d38ea:
     bge LAB_080d38f0                         @ 080d38ec 00da
     b LAB_080d3b4e                           @ 080d38ee 2ee1
 LAB_080d38f0:
-    ldr r4, DWORD_080d3988                   @ 080d38f0 254c
-    ldr r5, DWORD_080d398c                   @ 080d38f2 264d
+    ldr r4, render_zone_card_list_entry_name_or_icon_ptr_ewram_base_080d3988 @ 080d38f0 254c
+    ldr r5, render_zone_card_list_entry_name_or_icon_gsettings_offset_080d398c @ 080d38f2 264d
     adds r4,r4,r5    @ 080d38f4 6419
     ldrb r0,[r4,#0x0]                        @ 080d38f6 2078
     lsls r1,r0,#0x1d    @ 080d38f8 4107
@@ -16120,7 +16120,7 @@ LAB_080d38f0:
     movs r2,#0x1    @ 080d3908 0122
     movs r3,#0x0    @ 080d390a 0023
     bl setup_line_buf_with_font_and_align    @ 080d390c 1df0d8f9
-    ldr r2, DWORD_080d3990                   @ 080d3910 1f4a
+    ldr r2, render_zone_card_list_entry_name_or_icon_ptr_g_font_jp_ctx_080d3990 @ 080d3910 1f4a
     movs r3,#0x7    @ 080d3912 0723
     ldrb r4,[r4,#0x0]                        @ 080d3914 2478
     ands r3,r4    @ 080d3916 2340
@@ -16134,7 +16134,7 @@ LAB_080d38f0:
     movs r1,#0x2    @ 080d3926 0221
     orrs r0,r1    @ 080d3928 0843
     strb r0,[r2,#0x8]                        @ 080d392a 1072
-    ldr r4, DWORD_080d3994                   @ 080d392c 194c
+    ldr r4, render_zone_card_list_entry_name_or_icon_ptr_font_jp_base_table_080d3994 @ 080d392c 194c
     lsls r1,r0,#0x1e    @ 080d392e 8107
     lsrs r1,r1,#0x1f    @ 080d3930 c90f
     lsls r1,r1,#0x2    @ 080d3932 8900
@@ -16165,12 +16165,12 @@ LAB_080d395c:
     adds r0,r4,#0x0    @ 080d3964 201c
     adds r1,r6,#0x0    @ 080d3966 311c
     movs r2,#0x2    @ 080d3968 0222
-    ldr r3, DWORD_080d3998                   @ 080d396a 0b4b
+    ldr r3, render_zone_card_list_entry_name_or_icon_zone_card_list_name_outline_glyph_param_080d3998 @ 080d396a 0b4b
     bl render_glyph_jp_dual_layer            @ 080d396c 1df08aff
     adds r0,r4,#0x0    @ 080d3970 201c
     adds r1,r6,#0x0    @ 080d3972 311c
     movs r2,#0x2    @ 080d3974 0222
-    ldr r3, DWORD_080d399c                   @ 080d3976 094b
+    ldr r3, render_zone_card_list_entry_name_or_icon_zone_card_list_name_foreground_glyph_param_080d399c @ 080d3976 094b
     bl render_glyph_jp_dual_layer            @ 080d3978 1df084ff
     adds r5,#0x2    @ 080d397c 0235
     adds r6,#0xc    @ 080d397e 0c36
@@ -16178,18 +16178,18 @@ LAB_080d395c:
     cmp r7,#0x0                              @ 080d3982 002f
     bge LAB_080d395c                         @ 080d3984 eada
     b LAB_080d3a0e                           @ 080d3986 42e0
-DWORD_080d3988:
-    .word  0x02000000                     @ 080d3988 00000002
-DWORD_080d398c:
-    .word  0x00006c2c                     @ 080d398c 2c6c0000
-DWORD_080d3990:
-    .word  0x02006ed0                     @ 080d3990 d06e0002
-DWORD_080d3994:
-    .word  font_jp_base_table             @ 080d3994 54f8e509
-DWORD_080d3998:
-    .word  0x00008c08                     @ 080d3998 088c0000
-DWORD_080d399c:
-    .word  0x00000c07                     @ 080d399c 070c0000
+render_zone_card_list_entry_name_or_icon_ptr_ewram_base_080d3988:
+    .word  EWRAM_BASE                     @ 080d3988 00000002  EWRAM base; add GSETTINGS_OFFSET to read the language selector in gSettings.
+render_zone_card_list_entry_name_or_icon_gsettings_offset_080d398c:
+    .word  GSETTINGS_OFFSET               @ 080d398c 2c6c0000  GSETTINGS_OFFSET=0x00006c2c. Offset from EWRAM_BASE to gSettings; current consumers use its low3 bits as language ID.
+render_zone_card_list_entry_name_or_icon_ptr_g_font_jp_ctx_080d3990:
+    .word  gFontJpCtx                     @ 080d3990 d06e0002  Shared font/line-buffer context: source buffer, packed tile dimensions, charset and glyph-render flags.
+render_zone_card_list_entry_name_or_icon_ptr_font_jp_base_table_080d3994:
+    .word  font_jp_base_table             @ 080d3994 54f8e509  Existing font pointer table selected by gFontJpCtx charset/size flagbits when configuring localized list names.
+render_zone_card_list_entry_name_or_icon_zone_card_list_name_outline_glyph_param_080d3998:
+    .word  ZONE_CARD_LIST_NAME_OUTLINE_GLYPH_PARAM @ 080d3998 088c0000  ZONE_CARD_LIST_NAME_OUTLINE_GLYPH_PARAM=0x00008c08. Packed outline glyph parameter0x8c08: palette index8, bit15 selects the expanded mask shifted(-1,-1); draw before plain foreground.
+render_zone_card_list_entry_name_or_icon_zone_card_list_name_foreground_glyph_param_080d399c:
+    .word  ZONE_CARD_LIST_NAME_FOREGROUND_GLYPH_PARAM @ 080d399c 070c0000  ZONE_CARD_LIST_NAME_FOREGROUND_GLYPH_PARAM=0x00000c07. Packed plain foreground glyph parameter0x0c07: palette index7, bit15 clear; draw after the outline pass.
 LAB_080d39a0:
     adds r0,r5,#0x0    @ 080d39a0 281c
     bl measure_string_pixel_width            @ 080d39a2 1cf067fc
@@ -16204,7 +16204,7 @@ LAB_080d39aa:
     adds r0,r0,r1    @ 080d39b6 4018
     asrs r0,r0,#0x1    @ 080d39b8 4010
     subs r0,#0x1    @ 080d39ba 0138
-    ldr r2, DWORD_080d39e4                   @ 080d39bc 094a
+    ldr r2, render_zone_card_list_entry_name_or_icon_card_desc_render_param_080d39e4 @ 080d39bc 094a
     movs r1,#0x2    @ 080d39be 0221
     adds r3,r5,#0x0    @ 080d39c0 2b1c
     bl text_render_wrapper                   @ 080d39c2 1ff05bf8
@@ -16221,8 +16221,8 @@ LAB_080d39aa:
     adds r3,r5,#0x0    @ 080d39dc 2b1c
     bl text_render_wrapper                   @ 080d39de 1ff04df8
     b LAB_080d3a0e                           @ 080d39e2 14e0
-DWORD_080d39e4:
-    .word  0x00008008                     @ 080d39e4 08800000
+render_zone_card_list_entry_name_or_icon_card_desc_render_param_080d39e4:
+    .word  CARD_DESC_RENDER_PARAM         @ 080d39e4 08800000  CARD_DESC_RENDER_PARAM=0x00008008. Packed glyph parameter0x8008 for centered outline with palette index8; following parameter7 draws plain foreground.
 LAB_080d39e8:
     movs r4,#0x4    @ 080d39e8 0424
     movs r7,#0x3    @ 080d39ea 0327
@@ -16230,12 +16230,12 @@ LAB_080d39ec:
     ldrb r0,[r5,#0x0]                        @ 080d39ec 2878
     adds r1,r4,#0x0    @ 080d39ee 211c
     movs r2,#0x2    @ 080d39f0 0222
-    ldr r3, DWORD_080d3a24                   @ 080d39f2 0c4b
+    ldr r3, render_zone_card_list_entry_name_or_icon_zone_card_list_name_outline_glyph_param_080d3a24 @ 080d39f2 0c4b
     bl render_glyph_jp_single_layer          @ 080d39f4 1df0d6ff
     ldrb r0,[r5,#0x0]                        @ 080d39f8 2878
     adds r1,r4,#0x0    @ 080d39fa 211c
     movs r2,#0x2    @ 080d39fc 0222
-    ldr r3, DWORD_080d3a28                   @ 080d39fe 0a4b
+    ldr r3, render_zone_card_list_entry_name_or_icon_zone_card_list_name_foreground_glyph_param_080d3a28 @ 080d39fe 0a4b
     bl render_glyph_jp_single_layer          @ 080d3a00 1df0d0ff
     adds r5,#0x1    @ 080d3a04 0135
     adds r4,#0x6    @ 080d3a06 0634
@@ -16247,17 +16247,17 @@ LAB_080d3a0e:
     movs r1,#0x5    @ 080d3a10 0521
     bl __modsi3                              @ 080d3a12 3af043fe
     lsls r0,r0,#0x7    @ 080d3a16 c001
-    ldr r4, DWORD_080d3a2c                   @ 080d3a18 044c
+    ldr r4, render_zone_card_list_entry_name_or_icon_ptr_zone_card_list_entry_name_obj_tiles_080d3a2c @ 080d3a18 044c
     adds r0,r0,r4    @ 080d3a1a 0019
     movs r1,#0x0    @ 080d3a1c 0021
     bl write_line_buf_to_bg_tile_vram        @ 080d3a1e 1ff0d9fe
     b LAB_080d3b4e                           @ 080d3a22 94e0
-DWORD_080d3a24:
-    .word  0x00008c08                     @ 080d3a24 088c0000
-DWORD_080d3a28:
-    .word  0x00000c07                     @ 080d3a28 070c0000
-DWORD_080d3a2c:
-    .word  0x06013c00                     @ 080d3a2c 003c0106
+render_zone_card_list_entry_name_or_icon_zone_card_list_name_outline_glyph_param_080d3a24:
+    .word  ZONE_CARD_LIST_NAME_OUTLINE_GLYPH_PARAM @ 080d3a24 088c0000  ZONE_CARD_LIST_NAME_OUTLINE_GLYPH_PARAM=0x00008c08. Packed outline glyph parameter0x8c08: palette index8, bit15 selects the expanded mask shifted(-1,-1); draw before plain foreground.
+render_zone_card_list_entry_name_or_icon_zone_card_list_name_foreground_glyph_param_080d3a28:
+    .word  ZONE_CARD_LIST_NAME_FOREGROUND_GLYPH_PARAM @ 080d3a28 070c0000  ZONE_CARD_LIST_NAME_FOREGROUND_GLYPH_PARAM=0x00000c07. Packed plain foreground glyph parameter0x0c07: palette index7, bit15 clear; draw after the outline pass.
+render_zone_card_list_entry_name_or_icon_ptr_zone_card_list_entry_name_obj_tiles_080d3a2c:
+    .word  zone_card_list_entry_name_obj_tiles                     @ 080d3a2c 003c0106  List-entry name OBJ tiles at tile0x1e0. Add128*(entry_index mod5); the configured4x2 line buffer supplies32x16 pixels.
 LAB_080d3a30:
     ldr r0,[sp,#0x8]                         @ 080d3a30 0298
     lsls r0,r0,#0x10    @ 080d3a32 0004
@@ -16270,63 +16270,63 @@ LAB_080d3a30:
     cmp r4,#0x16                             @ 080d3a40 162c
     blt LAB_080d3a7c                         @ 080d3a42 1bdb
     lsls r0,r5,#0x5    @ 080d3a44 6801
-    ldr r5, DWORD_080d3a6c                   @ 080d3a46 094d
+    ldr r5, render_zone_card_list_entry_name_or_icon_ptr_obj_palram_slot_3_080d3a6c @ 080d3a46 094d
     adds r0,r0,r5    @ 080d3a48 4019
     subs r4,#0xf    @ 080d3a4a 0f3c
     lsls r1,r4,#0x5    @ 080d3a4c 6101
-    ldr r2, DWORD_080d3a70                   @ 080d3a4e 084a
+    ldr r2, render_zone_card_list_entry_name_or_icon_ptr_card_attribute_icon_palettes_080d3a70 @ 080d3a4e 084a
     adds r1,r1,r2    @ 080d3a50 8918
     movs r2,#0x20    @ 080d3a52 2022
     bl copy_bytes_by_halfword                @ 080d3a54 21f026fa
-    ldr r1, DWORD_080d3a74                   @ 080d3a58 0649
+    ldr r1, render_zone_card_list_entry_name_or_icon_zone_card_list_entry_icon_tile_base_080d3a74 @ 080d3a58 0649
     adds r0,r7,r1    @ 080d3a5a 7818
     lsls r0,r0,#0x5    @ 080d3a5c 4001
     add r0,r8                                @ 080d3a5e 4044
     lsls r4,r4,#0x7    @ 080d3a60 e401
-    ldr r1, DWORD_080d3a78                   @ 080d3a62 0549
+    ldr r1, render_zone_card_list_entry_name_or_icon_ptr_card_attribute_icon_tiles_080d3a78 @ 080d3a62 0549
     adds r4,r4,r1    @ 080d3a64 6418
     adds r1,r4,#0x0    @ 080d3a66 211c
     b LAB_080d3afa                           @ 080d3a68 47e0
     .zero  0x2
-DWORD_080d3a6c:
-    .word  0x05000260                     @ 080d3a6c 60020005
-DWORD_080d3a70:
-    .word  0x0984e30c                     @ 080d3a70 0ce38409
-DWORD_080d3a74:
-    .word  0x000001e1                     @ 080d3a74 e1010000
-DWORD_080d3a78:
-    .word  0x0984de8c                     @ 080d3a78 8cde8409
+render_zone_card_list_entry_name_or_icon_ptr_obj_palram_slot_3_080d3a6c:
+    .word  OBJ_PALRAM_SLOT_3                     @ 080d3a6c 60020005  OBJ palette bank3 base; add32*(entry_index mod5), yielding one palette bank for each cached list row.
+render_zone_card_list_entry_name_or_icon_ptr_card_attribute_icon_palettes_080d3a70:
+    .word  card_attribute_icon_palettes   @ 080d3a70 0ce38409  Nine32B attribute palettes. Normal attribute uses(attribute-1); race0x16/0x17 selects palette indices7/8.
+render_zone_card_list_entry_name_or_icon_zone_card_list_entry_icon_tile_base_080d3a74:
+    .word  ZONE_CARD_LIST_ENTRY_ICON_TILE_BASE @ 080d3a74 e1010000  ZONE_CARD_LIST_ENTRY_ICON_TILE_BASE=0x000001e1. OBJ2D tile base0x1e1 for the right-hand2x2 icon; add4*(entry_index mod5).
+render_zone_card_list_entry_name_or_icon_ptr_card_attribute_icon_tiles_080d3a78:
+    .word  card_attribute_icon_tiles      @ 080d3a78 8cde8409  Nine16x16 attribute icon tiles,128B per item. Indices7/8 also supply SPELL/TRAP icons for race0x16/0x17.
 LAB_080d3a7c:
     .hword 0x4648    @ 080d3a7c 4846
     movs r1,#0x5    @ 080d3a7e 0521
     bl __modsi3                              @ 080d3a80 3af00cfe
     adds r5,r0,#0x0    @ 080d3a84 051c
     lsls r0,r5,#0x5    @ 080d3a86 6801
-    ldr r2, DWORD_080d3aac                   @ 080d3a88 084a
+    ldr r2, render_zone_card_list_entry_name_or_icon_ptr_obj_palram_slot_3_080d3aac @ 080d3a88 084a
     adds r0,r0,r2    @ 080d3a8a 8018
     subs r4,r6,#0x1    @ 080d3a8c 741e
     lsls r1,r4,#0x5    @ 080d3a8e 6101
-    ldr r2, DWORD_080d3ab0                   @ 080d3a90 074a
+    ldr r2, render_zone_card_list_entry_name_or_icon_ptr_card_attribute_icon_palettes_080d3ab0 @ 080d3a90 074a
     adds r1,r1,r2    @ 080d3a92 8918
     movs r2,#0x20    @ 080d3a94 2022
     bl copy_bytes_by_halfword                @ 080d3a96 21f005fa
     lsls r5,r5,#0x7    @ 080d3a9a ed01
-    ldr r3, DWORD_080d3ab4                   @ 080d3a9c 054b
+    ldr r3, render_zone_card_list_entry_name_or_icon_ptr_zone_card_list_entry_icon_obj_tiles_080d3ab4 @ 080d3a9c 054b
     adds r5,r5,r3    @ 080d3a9e ed18
     lsls r4,r4,#0x7    @ 080d3aa0 e401
-    ldr r0, DWORD_080d3ab8                   @ 080d3aa2 0548
+    ldr r0, render_zone_card_list_entry_name_or_icon_ptr_card_attribute_icon_tiles_080d3ab8 @ 080d3aa2 0548
     adds r4,r4,r0    @ 080d3aa4 2418
     adds r0,r5,#0x0    @ 080d3aa6 281c
     adds r1,r4,#0x0    @ 080d3aa8 211c
     b LAB_080d3afa                           @ 080d3aaa 26e0
-DWORD_080d3aac:
-    .word  0x05000260                     @ 080d3aac 60020005
-DWORD_080d3ab0:
-    .word  0x0984e30c                     @ 080d3ab0 0ce38409
-DWORD_080d3ab4:
-    .word  0x06013c20                     @ 080d3ab4 203c0106
-DWORD_080d3ab8:
-    .word  0x0984de8c                     @ 080d3ab8 8cde8409
+render_zone_card_list_entry_name_or_icon_ptr_obj_palram_slot_3_080d3aac:
+    .word  OBJ_PALRAM_SLOT_3                     @ 080d3aac 60020005  OBJ palette bank3 base; add32*(entry_index mod5), yielding one palette bank for each cached list row.
+render_zone_card_list_entry_name_or_icon_ptr_card_attribute_icon_palettes_080d3ab0:
+    .word  card_attribute_icon_palettes   @ 080d3ab0 0ce38409  Nine32B attribute palettes. Normal attribute uses(attribute-1); race0x16/0x17 selects palette indices7/8.
+render_zone_card_list_entry_name_or_icon_ptr_zone_card_list_entry_icon_obj_tiles_080d3ab4:
+    .word  zone_card_list_entry_icon_obj_tiles                     @ 080d3ab4 203c0106  List-entry right-hand icon OBJ tiles at tile0x1e1. Add128*(entry_index mod5); copy2x2 source tiles with row stride0x400.
+render_zone_card_list_entry_name_or_icon_ptr_card_attribute_icon_tiles_080d3ab8:
+    .word  card_attribute_icon_tiles      @ 080d3ab8 8cde8409  Nine16x16 attribute icon tiles,128B per item. Indices7/8 also supply SPELL/TRAP icons for race0x16/0x17.
 LAB_080d3abc:
     ldr r0,[sp,#0x4]                         @ 080d3abc 0198
     lsls r0,r0,#0x10    @ 080d3abe 0004
@@ -16335,7 +16335,7 @@ LAB_080d3abc:
     bgt LAB_080d3b18                         @ 080d3ac4 28dc
     cmp r4,#0x16                             @ 080d3ac6 162c
     blt LAB_080d3b18                         @ 080d3ac8 26db
-    ldr r1, DWORD_080d3b04                   @ 080d3aca 0e49
+    ldr r1, render_zone_card_list_entry_name_or_icon_ptr_card_stats_table_080d3b04 @ 080d3aca 0e49
     movs r0,#0xb    @ 080d3acc 0b20
     muls r0,r6    @ 080d3ace 7043
     adds r0,#0x9    @ 080d3ad0 0930
@@ -16345,53 +16345,53 @@ LAB_080d3abc:
     cmp r4,#0x0                              @ 080d3ad8 002c
     beq LAB_080d3b4e                         @ 080d3ada 38d0
     lsls r0,r5,#0x5    @ 080d3adc 6801
-    ldr r5, DWORD_080d3b08                   @ 080d3ade 0a4d
+    ldr r5, render_zone_card_list_entry_name_or_icon_ptr_obj_palram_slot_3_080d3b08 @ 080d3ade 0a4d
     adds r0,r0,r5    @ 080d3ae0 4019
-    ldr r1, DWORD_080d3b0c                   @ 080d3ae2 0a49
+    ldr r1, render_zone_card_list_entry_name_or_icon_ptr_spell_trap_subtype_icon_palette_080d3b0c @ 080d3ae2 0a49
     movs r2,#0x20    @ 080d3ae4 2022
     bl copy_bytes_by_halfword                @ 080d3ae6 21f0ddf9
-    ldr r1, DWORD_080d3b10                   @ 080d3aea 0949
+    ldr r1, render_zone_card_list_entry_name_or_icon_zone_card_list_entry_icon_tile_base_080d3b10 @ 080d3aea 0949
     adds r0,r7,r1    @ 080d3aec 7818
     lsls r0,r0,#0x5    @ 080d3aee 4001
     add r0,r8                                @ 080d3af0 4044
     subs r1,r4,#0x1    @ 080d3af2 611e
     lsls r1,r1,#0x7    @ 080d3af4 c901
-    ldr r2, DWORD_080d3b14                   @ 080d3af6 074a
+    ldr r2, render_zone_card_list_entry_name_or_icon_ptr_spell_trap_subtype_icon_tiles_080d3b14 @ 080d3af6 074a
     adds r1,r1,r2    @ 080d3af8 8918
 LAB_080d3afa:
     movs r2,#0x2    @ 080d3afa 0222
     movs r3,#0x2    @ 080d3afc 0223
     bl tile_2d_row_copy                      @ 080d3afe 23f0e9fc
     b LAB_080d3b4e                           @ 080d3b02 24e0
-DWORD_080d3b04:
-    .word  card_stats_table               @ 080d3b04 b8698109
-DWORD_080d3b08:
-    .word  0x05000260                     @ 080d3b08 60020005
-DWORD_080d3b0c:
-    .word  0x0984f3ac                     @ 080d3b0c acf38409
-DWORD_080d3b10:
-    .word  0x000001e1                     @ 080d3b10 e1010000
-DWORD_080d3b14:
-    .word  0x0984f0ac                     @ 080d3b14 acf08409
+render_zone_card_list_entry_name_or_icon_ptr_card_stats_table_080d3b04:
+    .word  card_stats_table               @ 080d3b04 b8698109  Runtime card-stats base, stride22. The dummy row is20B; subtype is runtimebase+16 and Spell/Trap subtype is+18.
+render_zone_card_list_entry_name_or_icon_ptr_obj_palram_slot_3_080d3b08:
+    .word  OBJ_PALRAM_SLOT_3                     @ 080d3b08 60020005  OBJ palette bank3 base; add32*(entry_index mod5), yielding one palette bank for each cached list row.
+render_zone_card_list_entry_name_or_icon_ptr_spell_trap_subtype_icon_palette_080d3b0c:
+    .word  CARD_FRAME_PAL_SRC_ICON_B      @ 080d3b0c acf38409  Shared32B palette for the six Spell/Trap subtype icons; preserve existing CARD_FRAME_PAL_SRC_ICON_B alias.
+render_zone_card_list_entry_name_or_icon_zone_card_list_entry_icon_tile_base_080d3b10:
+    .word  ZONE_CARD_LIST_ENTRY_ICON_TILE_BASE @ 080d3b10 e1010000  ZONE_CARD_LIST_ENTRY_ICON_TILE_BASE=0x000001e1. OBJ2D tile base0x1e1 for the right-hand2x2 icon; add4*(entry_index mod5).
+render_zone_card_list_entry_name_or_icon_ptr_spell_trap_subtype_icon_tiles_080d3b14:
+    .word  CARD_FRAME_TILE_SRC_ICON       @ 080d3b14 acf08409  Six16x16 Spell/Trap subtype icons,128B per item, indexed by(spsub-1); spsub0 leaves the icon region clear.
 LAB_080d3b18:
     .hword 0x4648    @ 080d3b18 4846
     movs r1,#0x5    @ 080d3b1a 0521
     bl __modsi3                              @ 080d3b1c 3af0befd
     adds r5,r0,#0x0    @ 080d3b20 051c
     lsls r0,r5,#0x5    @ 080d3b22 6801
-    ldr r2, DWORD_080d3b5c                   @ 080d3b24 0d4a
+    ldr r2, render_zone_card_list_entry_name_or_icon_ptr_obj_palram_slot_3_080d3b5c @ 080d3b24 0d4a
     adds r0,r0,r2    @ 080d3b26 8018
     subs r4,#0x1    @ 080d3b28 013c
     lsls r1,r4,#0x5    @ 080d3b2a 6101
-    ldr r2, DWORD_080d3b60                   @ 080d3b2c 0c4a
+    ldr r2, render_zone_card_list_entry_name_or_icon_ptr_race_icon_palettes_080d3b60 @ 080d3b2c 0c4a
     adds r1,r1,r2    @ 080d3b2e 8918
     movs r2,#0x20    @ 080d3b30 2022
     bl copy_bytes_by_halfword                @ 080d3b32 21f0b7f9
     lsls r5,r5,#0x7    @ 080d3b36 ed01
-    ldr r3, DWORD_080d3b64                   @ 080d3b38 0a4b
+    ldr r3, render_zone_card_list_entry_name_or_icon_ptr_zone_card_list_entry_icon_obj_tiles_080d3b64 @ 080d3b38 0a4b
     adds r5,r5,r3    @ 080d3b3a ed18
     lsls r4,r4,#0x7    @ 080d3b3c e401
-    ldr r0, DWORD_080d3b68                   @ 080d3b3e 0a48
+    ldr r0, render_zone_card_list_entry_name_or_icon_ptr_race_icon_tiles_080d3b68 @ 080d3b3e 0a48
     adds r4,r4,r0    @ 080d3b40 2418
     adds r0,r5,#0x0    @ 080d3b42 281c
     adds r1,r4,#0x0    @ 080d3b44 211c
@@ -16406,23 +16406,23 @@ LAB_080d3b4e:
     pop {r4,r5,r6,r7}                        @ 080d3b56 f0bc
     pop {r0}                                 @ 080d3b58 01bc
     bx r0                                    @ 080d3b5a 0047
-DWORD_080d3b5c:
-    .word  0x05000260                     @ 080d3b5c 60020005
-DWORD_080d3b60:
-    .word  0x0984ee2c                     @ 080d3b60 2cee8409
-DWORD_080d3b64:
-    .word  0x06013c20                     @ 080d3b64 203c0106
-DWORD_080d3b68:
-    .word  0x0984e42c                     @ 080d3b68 2ce48409
+render_zone_card_list_entry_name_or_icon_ptr_obj_palram_slot_3_080d3b5c:
+    .word  OBJ_PALRAM_SLOT_3                     @ 080d3b5c 60020005  OBJ palette bank3 base; add32*(entry_index mod5), yielding one palette bank for each cached list row.
+render_zone_card_list_entry_name_or_icon_ptr_race_icon_palettes_080d3b60:
+    .word  CARD_FRAME_PAL_SRC_ICON_A      @ 080d3b60 2cee8409  Twenty32B monster-race palettes. Select(race-1); preserve existing CARD_FRAME_PAL_SRC_ICON_A alias.
+render_zone_card_list_entry_name_or_icon_ptr_zone_card_list_entry_icon_obj_tiles_080d3b64:
+    .word  zone_card_list_entry_icon_obj_tiles                     @ 080d3b64 203c0106  List-entry right-hand icon OBJ tiles at tile0x1e1. Add128*(entry_index mod5); copy2x2 source tiles with row stride0x400.
+render_zone_card_list_entry_name_or_icon_ptr_race_icon_tiles_080d3b68:
+    .word  CARD_FRAME_TILE_SRC_SPELL_B    @ 080d3b68 2ce48409  Twenty16x16 monster-race icon tiles,128B per item. Preserve the existing CARD_FRAME_TILE_SRC_SPELL_B alias.
 
-@ Compare two u16 zone-record indices. A hidden first card according to should_hide_zone_list_card returns1; a hidden second card returns-1. Otherwise use each record first word and the current language to read u16 keys from0x09832604 and return first-key minus second-key. Read-only.
+@ Compare two u16 zone-record indices. A hidden first card according to should_hide_zone_list_card returns1 immediately, including when both are hidden. A hidden second card returns-1. Otherwise read each record first word as cardID and use current language to select one of six u16 card_name_sort_keys; return first key minus second. Read-only.
 compare_zone_slot_visibility_pair:
     push {r4,r5,r6,lr}                       @ 080d3b6c 70b5
     lsls r0,r0,#0x10    @ 080d3b6e 0004
     lsrs r0,r0,#0x10    @ 080d3b70 000c
     lsls r1,r1,#0x10    @ 080d3b72 0904
     lsrs r4,r1,#0x10    @ 080d3b74 0c0c
-    ldr r2, DAT_080d3b98                     @ 080d3b76 084a
+    ldr r2, compare_zone_slot_visibility_pair_ptr_g_duel_ctx_080d3b98 @ 080d3b76 084a
     lsls r1,r0,#0x2    @ 080d3b78 8100
     adds r1,r1,r0    @ 080d3b7a 0918
     lsls r1,r1,#0x3    @ 080d3b7c c900
@@ -16438,19 +16438,19 @@ compare_zone_slot_visibility_pair:
     beq LAB_080d3b9c                         @ 080d3b92 03d0
     movs r0,#0x1    @ 080d3b94 0120
     b LAB_080d3be8                           @ 080d3b96 27e0
-DAT_080d3b98:
-    .word  0x02020160                     @ 080d3b98 60010202
+compare_zone_slot_visibility_pair_ptr_g_duel_ctx_080d3b98:
+    .word  gDuelCtx                       @ 080d3b98 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
 LAB_080d3b9c:
     adds r0,r4,#0x0    @ 080d3b9c 201c
     bl should_hide_zone_list_card            @ 080d3b9e fcf7f1fd
     cmp r0,#0x0                              @ 080d3ba2 0028
     bne LAB_080d3be4                         @ 080d3ba4 1ed1
-    ldr r3, DAT_080d3bd8                     @ 080d3ba6 0c4b
+    ldr r3, compare_zone_slot_visibility_pair_ptr_card_name_sort_keys_080d3bd8 @ 080d3ba6 0c4b
     lsls r1,r5,#0x1    @ 080d3ba8 6900
     adds r1,r1,r5    @ 080d3baa 4919
     lsls r1,r1,#0x1    @ 080d3bac 4900
-    ldr r0, DAT_080d3bdc                     @ 080d3bae 0b48
-    ldr r2, DAT_080d3be0                     @ 080d3bb0 0b4a
+    ldr r0, compare_zone_slot_visibility_pair_ptr_ewram_base_080d3bdc @ 080d3bae 0b48
+    ldr r2, compare_zone_slot_visibility_pair_gsettings_offset_080d3be0 @ 080d3bb0 0b4a
     adds r0,r0,r2    @ 080d3bb2 8018
     ldrb r0,[r0,#0x0]                        @ 080d3bb4 0078
     lsls r2,r0,#0x1d    @ 080d3bb6 4207
@@ -16470,12 +16470,12 @@ LAB_080d3b9c:
     subs r0,r1,r0    @ 080d3bd2 081a
     b LAB_080d3be8                           @ 080d3bd4 08e0
     .zero  0x2
-DAT_080d3bd8:
-    .word  0x09832604                     @ 080d3bd8 04268309
-DAT_080d3bdc:
-    .word  0x02000000                     @ 080d3bdc 00000002
-DAT_080d3be0:
-    .word  0x00006c2c                     @ 080d3be0 2c6c0000
+compare_zone_slot_visibility_pair_ptr_card_name_sort_keys_080d3bd8:
+    .word  card_name_sort_keys            @ 080d3bd8 04268309  Shared card-name collation keys: six u16 language columns per card ID. List and deck comparators subtract the selected keys.
+compare_zone_slot_visibility_pair_ptr_ewram_base_080d3bdc:
+    .word  EWRAM_BASE                     @ 080d3bdc 00000002  EWRAM base; add GSETTINGS_OFFSET to read the language selector in gSettings.
+compare_zone_slot_visibility_pair_gsettings_offset_080d3be0:
+    .word  GSETTINGS_OFFSET               @ 080d3be0 2c6c0000  GSETTINGS_OFFSET=0x00006c2c. Offset from EWRAM_BASE to gSettings; current consumers use its low3 bits as language ID.
 LAB_080d3be4:
     movs r0,#0x1    @ 080d3be4 0120
     rsbs r0,r0,#0    @ 080d3be6 4042
@@ -16485,7 +16485,7 @@ LAB_080d3be8:
     bx r1                                    @ 080d3bec 0847
     .zero  0x2
 
-@ Compare two u16 zone-record indices using keys from record+0x14. For each record, should_hide_zone_list_card replaces the key with-4; otherwise record+4 values0x16/0x17 replace it with-2/-3. Return second-key minus first-key. Stack-local copies only; no external writes.
+@ Compare two u16 zone-record indices by signed record+0x14 ATK keys. A hidden card uses key-4; otherwise race0x16/0x17 replaces its key with-2/-3. Return second key minus first. Record copies and key arrays are stack-local; no global writes.
 compare_zone_slot_stat_with_type_alt:
     push {r4,r5,r6,r7,lr}                    @ 080d3bf0 f0b5
     .hword 0x4657    @ 080d3bf2 5746
@@ -16503,7 +16503,7 @@ compare_zone_slot_stat_with_type_alt:
     movs r7,#0x0    @ 080d3c0a 0027
     add r1,sp,#0x2c                          @ 080d3c0c 0ba9
     .hword 0x4688    @ 080d3c0e 8846
-    ldr r2, DAT_080d3c2c                     @ 080d3c10 064a
+    ldr r2, compare_zone_slot_stat_with_type_alt_ptr_g_duel_ctx_080d3c2c @ 080d3c10 064a
     .hword 0x4691    @ 080d3c12 9146
     .hword 0x4644    @ 080d3c14 4446
     adds r6,r0,#0x0    @ 080d3c16 061c
@@ -16517,8 +16517,8 @@ LAB_080d3c18:
     movs r0,#0x4    @ 080d3c26 0420
     rsbs r0,r0,#0    @ 080d3c28 4042
     b LAB_080d3c68                           @ 080d3c2a 1de0
-DAT_080d3c2c:
-    .word  0x02020160                     @ 080d3c2c 60010202
+compare_zone_slot_stat_with_type_alt_ptr_g_duel_ctx_080d3c2c:
+    .word  gDuelCtx                       @ 080d3c2c 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
 LAB_080d3c30:
     ldr r0,[r6,#0x0]                         @ 080d3c30 3068
     lsls r1,r0,#0x2    @ 080d3c32 8100
@@ -16571,7 +16571,7 @@ LAB_080d3c6a:
     pop {r1}                                 @ 080d3c88 02bc
     bx r1                                    @ 080d3c8a 0847
 
-@ Compare two u16 zone-record indices using keys from record+0x18. For each record, should_hide_zone_list_card replaces the key with-4; otherwise record+4 values0x16/0x17 replace it with-2/-3. Return second-key minus first-key. Stack-local copies only; no external writes.
+@ Compare two u16 zone-record indices by signed record+0x18 DEF keys. A hidden card uses key-4; otherwise race0x16/0x17 replaces its key with-2/-3. Return second key minus first. Record copies and key arrays are stack-local; no global writes.
 compare_zone_slot_card_stat_pair:
     push {r4,r5,r6,r7,lr}                    @ 080d3c8c f0b5
     .hword 0x4657    @ 080d3c8e 5746
@@ -16589,7 +16589,7 @@ compare_zone_slot_card_stat_pair:
     movs r7,#0x0    @ 080d3ca6 0027
     add r1,sp,#0x2c                          @ 080d3ca8 0ba9
     .hword 0x4688    @ 080d3caa 8846
-    ldr r2, DAT_080d3cc8                     @ 080d3cac 064a
+    ldr r2, compare_zone_slot_card_stat_pair_ptr_g_duel_ctx_080d3cc8 @ 080d3cac 064a
     .hword 0x4691    @ 080d3cae 9146
     .hword 0x4644    @ 080d3cb0 4446
     adds r6,r0,#0x0    @ 080d3cb2 061c
@@ -16603,8 +16603,8 @@ LAB_080d3cb4:
     movs r0,#0x4    @ 080d3cc2 0420
     rsbs r0,r0,#0    @ 080d3cc4 4042
     b LAB_080d3d04                           @ 080d3cc6 1de0
-DAT_080d3cc8:
-    .word  0x02020160                     @ 080d3cc8 60010202
+compare_zone_slot_card_stat_pair_ptr_g_duel_ctx_080d3cc8:
+    .word  gDuelCtx                       @ 080d3cc8 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
 LAB_080d3ccc:
     ldr r0,[r6,#0x0]                         @ 080d3ccc 3068
     lsls r1,r0,#0x2    @ 080d3cce 8100
@@ -16657,7 +16657,7 @@ LAB_080d3d06:
     pop {r1}                                 @ 080d3d24 02bc
     bx r1                                    @ 080d3d26 0847
 
-@ Compare two u16 zone-record indices using keys from record+0x10. For each record, should_hide_zone_list_card replaces the key with-4; otherwise record+4 values0x16/0x17 replace it with-1/-2. Return second-key minus first-key. Stack-local copies only; no external writes.
+@ Compare two u16 zone-record indices by record+0x10 level keys. A hidden card uses key-4; otherwise race0x16/0x17 replaces its key with-1/-2. Return second key minus first. Record copies and key arrays are stack-local; no global writes.
 compare_zone_slot_card_stat_pair_alt:
     push {r4,r5,r6,r7,lr}                    @ 080d3d28 f0b5
     .hword 0x4657    @ 080d3d2a 5746
@@ -16675,7 +16675,7 @@ compare_zone_slot_card_stat_pair_alt:
     movs r7,#0x0    @ 080d3d42 0027
     add r1,sp,#0x2c                          @ 080d3d44 0ba9
     .hword 0x4688    @ 080d3d46 8846
-    ldr r2, DAT_080d3d64                     @ 080d3d48 064a
+    ldr r2, compare_zone_slot_card_stat_pair_alt_ptr_g_duel_ctx_080d3d64 @ 080d3d48 064a
     .hword 0x4691    @ 080d3d4a 9146
     .hword 0x4644    @ 080d3d4c 4446
     adds r6,r0,#0x0    @ 080d3d4e 061c
@@ -16689,8 +16689,8 @@ LAB_080d3d50:
     movs r0,#0x4    @ 080d3d5e 0420
     rsbs r0,r0,#0    @ 080d3d60 4042
     b LAB_080d3da0                           @ 080d3d62 1de0
-DAT_080d3d64:
-    .word  0x02020160                     @ 080d3d64 60010202
+compare_zone_slot_card_stat_pair_alt_ptr_g_duel_ctx_080d3d64:
+    .word  gDuelCtx                       @ 080d3d64 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
 LAB_080d3d68:
     ldr r0,[r6,#0x0]                         @ 080d3d68 3068
     lsls r1,r0,#0x2    @ 080d3d6a 8100
@@ -16743,8 +16743,8 @@ LAB_080d3da2:
     pop {r1}                                 @ 080d3dc0 02bc
     bx r1                                    @ 080d3dc2 0847
 
-@ Third variant of compare_zone_slot_card_stat_pair sibling cluster. Symmetric structure; difference: 'success' path returns +9 (movs r0,#9) rather than a negative code; invisible path still returns -4. Compares r1 against 0x16/0x17; on mismatch ('win' case) at LAB_080d3e10 computes return value from card_stats_table via multi-level index add r0,r8/r9/r10 and stores to [r5]. This variant returns the 'win' status code (positive). Side effects: [r5] := 0x9 (stack-local slot write, not external EWRAM). Constants: win_code=0x9, no_vis_code=-4, sentinel_16=0x16, sentinel_17=0x17.
-compare_zone_slot_card_stat_pair_win:
+@ Compare two u16 zone-record indices by category. Hidden records use key9; visible records use card_subtype_category_table indexed by the u16 subtype at card_stats_table+22*record.cardID+16. Return first category key minus second. Both key values are stack-local; no global writes.
+compare_zone_list_card_categories:
     push {r4,r5,r6,r7,lr}                    @ 080d3dc4 f0b5
     .hword 0x4657    @ 080d3dc6 5746
     .hword 0x464e    @ 080d3dc8 4e46
@@ -16759,12 +16759,12 @@ compare_zone_slot_card_stat_pair_win:
     str r1,[sp,#0x4]                         @ 080d3dda 0191
     movs r6,#0x0    @ 080d3ddc 0026
     add r7,sp,#0x8                           @ 080d3dde 02af
-    ldr r0, DAT_080d3e04                     @ 080d3de0 0848
+    ldr r0, compare_zone_list_card_categories_ptr_card_subtype_category_table_080d3e04 @ 080d3de0 0848
     .hword 0x4682    @ 080d3de2 8246
-    ldr r1, PTR_card_stats_table_080d3e08    @ 080d3de4 0849
+    ldr r1, compare_zone_list_card_categories_ptr_card_stats_table_080d3e08 @ 080d3de4 0849
     .hword 0x4689    @ 080d3de6 8946
     adds r5,r7,#0x0    @ 080d3de8 3d1c
-    ldr r0, DAT_080d3e0c                     @ 080d3dea 0848
+    ldr r0, compare_zone_list_card_categories_ptr_g_duel_ctx_080d3e0c @ 080d3dea 0848
     .hword 0x4680    @ 080d3dec 8046
 LAB_080d3dee:
     lsls r0,r6,#0x2    @ 080d3dee b000
@@ -16777,12 +16777,12 @@ LAB_080d3dee:
     movs r0,#0x9    @ 080d3dfe 0920
     b LAB_080d3e2e                           @ 080d3e00 15e0
     .zero  0x2
-DAT_080d3e04:
-    .word  0x09e4f1c4                     @ 080d3e04 c4f1e409
-PTR_card_stats_table_080d3e08:
-    .word  card_stats_table               @ 080d3e08 b8698109
-DAT_080d3e0c:
-    .word  0x02020160                     @ 080d3e0c 60010202
+compare_zone_list_card_categories_ptr_card_subtype_category_table_080d3e04:
+    .word  card_subtype_category_table    @ 080d3e04 c4f1e409  Shared u32 category lookup indexed by runtime card subtype. The comparator uses hidden key9 and visible table values.
+compare_zone_list_card_categories_ptr_card_stats_table_080d3e08:
+    .word  card_stats_table               @ 080d3e08 b8698109  Runtime card-stats base, stride22. The dummy row is20B; subtype is runtimebase+16 and Spell/Trap subtype is+18.
+compare_zone_list_card_categories_ptr_g_duel_ctx_080d3e0c:
+    .word  gDuelCtx                       @ 080d3e0c 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
 LAB_080d3e10:
     ldr r1,[r4,#0x0]                         @ 080d3e10 2168
     lsls r0,r1,#0x2    @ 080d3e12 8800
@@ -17172,7 +17172,7 @@ DAT_080d40dc:
 DAT_080d40e0:
     .word  0x00002f52                     @ 080d40e0 522f0000
 DAT_080d40e4:
-    .word  0x09e5abdc                     @ 080d40e4 dcabe509
+    .word  zone_card_list_compare_callbacks @ 080d40e4 dcabe509  Comparison callback table: seven Thumb callbacks and NULL, indexed by eight-bit list style minus1.
 DAT_080d40e8:
     .word  0x00002f51                     @ 080d40e8 512f0000
 LAB_080d40ec:
@@ -17294,7 +17294,7 @@ DWORD_080d41dc:
 DWORD_080d41e0:
     .word  0x00002f52                     @ 080d41e0 522f0000
 DWORD_080d41e4:
-    .word  0x09e5abdc                     @ 080d41e4 dcabe509
+    .word  zone_card_list_compare_callbacks @ 080d41e4 dcabe509  Comparison callback table: seven Thumb callbacks and NULL, indexed by eight-bit list style minus1.
 DWORD_080d41e8:
     .word  0x00002f51                     @ 080d41e8 512f0000
 LAB_080d41ec:
@@ -17549,7 +17549,7 @@ LAB_080d43b2:
     ldr r6,[r0,#0x0]                         @ 080d43c6 0668
     movs r7,#0x1    @ 080d43c8 0127
     adds r0,r5,#0x0    @ 080d43ca 281c
-    bl render_zone_slot_card_icon_tile       @ 080d43cc fff730fa
+    bl render_zone_card_list_entry_name_or_icon @ 080d43cc fff730fa
     movs r0,#0x0    @ 080d43d0 0020
     .hword 0x4641    @ 080d43d2 4146
     strh r0,[r1,#0x0]                        @ 080d43d4 0880

@@ -20540,7 +20540,7 @@ LAB_080f37be:
 DAT_080f37d0:
     .word  0x02006ed0                     @ 080f37d0 d06e0002
 
-@ Write a complete line buffer (packed glyph rows) into BG tile VRAM for one text row. r0: line_buf_ptr; r1: vram_tile_dest ptr; r2: tile_col_count [1..N]. Copies tile_col_count 32-bit tile words from line buffer to VRAM destination. Returns void. Side effects: BG tile VRAM region written. Constants: tile_word_size=4 bytes.
+@ Write gFontJpCtx tile data to destination r0 using context width/height and destination row stride0x400. Normal mode packs nonzero source pixels into4bpp; u16(r1)&15 fills each halfword when nonzero, while zero leaves background pixels intact. Context flagbit7 at+0x14 selects the alternate writer: each nonzero source byte replaces the corresponding destination byte using the low/high bytes ofu16(r1), even when zero. Incoming r2 is not consumed.
 write_line_buf_to_bg_tile_vram:
     push {r4,r5,r6,r7,lr}                    @ 080f37d4 f0b5
     .hword 0x4657    @ 080f37d6 5746

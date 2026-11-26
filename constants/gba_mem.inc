@@ -163,3 +163,5 @@
 .equ zone_card_list_aux_obj_tiles_10x2_b, 0x06015e80
 .equ zone_card_list_frame_map_body_dest, 0x0600f08a
 .equ zone_card_list_frame_map_footer_dest, 0x0600f3ca
+.equ zone_card_list_entry_name_obj_tiles, 0x06013c00
+.equ zone_card_list_entry_icon_obj_tiles, 0x06013c20

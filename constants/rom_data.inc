@@ -3930,3 +3930,4 @@
 .equ zone_card_list_frame_map_small_footer, zone_card_list_frame_map_small+0x28a
 .equ zone_card_list_frame_map_large_footer, zone_card_list_frame_map_large+0x28a
 .equ card_subtype_category_table, 0x09e4f1c4
+.equ card_name_sort_keys, 0x09832604
