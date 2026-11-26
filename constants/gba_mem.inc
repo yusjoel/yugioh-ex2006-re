@@ -148,3 +148,4 @@
 .equ phase_choice_obj_tiles, 0x06013000
 .equ dice_choice_face_obj_tiles, 0x060153c0
 .equ dice_choice_marker_obj_tiles, 0x06016b40
+.equ shared_obj_text_tiles_12800, 0x06012800

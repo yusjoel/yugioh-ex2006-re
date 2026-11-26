@@ -4643,7 +4643,7 @@ init_attribute_choice_dialog_ptr_game_str_ja_080ce210:
 init_attribute_choice_dialog_font_state_display_mode_off_080ce214:
     .word  FONT_STATE_DISPLAY_MODE_OFF    @ 080ce214 010a0000  gFontState+0xa01 display mode byte; attribute initializer writes6 and effect-option initializer writes3.
 
-@ Render the shared message at gFontDisplayTextBuffer with localized font0x17 into OBJ text tiles0x06014000. Ignore incoming registers. Cache nextY+3 at gFontState+0xa04. When master state is0, store ceil((nextY+56)/8) as the packed dialog row count at gFontState+0xa03.
+@ Render the shared message at gFontDisplayTextBuffer using a localized 23x16 line buffer into OBJ text tiles0x06014000. Ignore incoming registers. Cache nextY+3 at gFontState+0xa04. When master state is0, store ceil((nextY+56)/8) as the packed dialog row count at gFontState+0xa03.
 render_attribute_choice_text_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080ce218 f0b5
     sub sp,#0x4                              @ 080ce21a 81b0
@@ -5721,7 +5721,7 @@ init_effect_option_dialog_text_ptr_g_font_state_080cea48:
 init_effect_option_dialog_text_font_state_display_mode_off_080cea4c:
     .word  FONT_STATE_DISPLAY_MODE_OFF    @ 080cea4c 010a0000  gFontState+0xa01 display mode byte; attribute initializer writes6 and effect-option initializer writes3.
 
-@ Render the shared message and enabled effect options using localized font0x17. In normal layout, draw all enabled options and cache their Y coordinates. In split layout, keep the message above the selected option, draw that option from its0x200-byte buffer, and cache its row height at gFontState+0xa16. Resolve ordinal4 to the first enabled option. Master state gates layout-cache initialization; upload OBJ text tiles.
+@ Render the shared message and enabled effect options using a localized 23x16 line buffer. In normal layout, draw all enabled options and cache their Y coordinates. In split layout, keep the message above the selected option, draw that option from its0x200-byte buffer, and cache its row height at gFontState+0xa16. Resolve ordinal4 to the first enabled option. Master state gates layout-cache initialization; upload OBJ text tiles.
 render_effect_option_dialog_text_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080cea50 f0b5
     .hword 0x4657    @ 080cea52 5746
@@ -6183,23 +6183,23 @@ LAB_080cedc6:
 render_effect_option_dialog_cursor_font_state_choice_ordinal_off_080cedcc:
     .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080cedcc 140a0000  gFontState+0xa14 current attribute or effect-option ordinal; effect-option layout uses4 as the no-selection sentinel.
 
-@ Render the card text panel through render_card_display_text_panel_oam using the global row count and tile attributes. The gFontState+0xa17 bit0 gate controls drawing. Then dispatch the state at +0xa18 through the four existing transition cases.
-render_card_list_oam_row_by_jp_type:
+@ Tick four effect options in normal or split layout. A writes the current ordinal to gP1LifePoints+0x1d40; B requests feedback2. Up/Down wrap enabled ordinals in normal layout; split layout moves without wrapping and updates its scroll index. Split phases1/2 clear and redraw the selected option. Closing phases advance the packed timer and return1 after its old value exceeds31; otherwise return0.
+tick_effect_option_dialog:
     push {r4,r5,r6,r7,lr}                    @ 080cedd0 f0b5
     .hword 0x4657    @ 080cedd2 5746
     .hword 0x464e    @ 080cedd4 4e46
     .hword 0x4645    @ 080cedd6 4546
     push {r5,r6,r7}                          @ 080cedd8 e0b4
     sub sp,#0x4                              @ 080cedda 81b0
-    ldr r4, DAT_080cee38                     @ 080ceddc 164c
-    ldr r1, DAT_080cee3c                     @ 080cedde 1749
+    ldr r4, tick_effect_option_dialog_ptr_g_font_state_080cee38 @ 080ceddc 164c
+    ldr r1, tick_effect_option_dialog_font_state_display_row_count_off_080cee3c @ 080cedde 1749
     adds r0,r4,r1    @ 080cede0 6018
     ldrb r3,[r0,#0x0]                        @ 080cede2 0378
     lsrs r1,r3,#0x1    @ 080cede4 5908
     movs r0,#0xa    @ 080cede6 0a20
     subs r0,r0,r1    @ 080cede8 401a
     lsls r5,r0,#0x3    @ 080cedea c500
-    ldr r2, DAT_080cee40                     @ 080cedec 144a
+    ldr r2, tick_effect_option_dialog_font_state_display_master_packed_off_080cee40 @ 080cedec 144a
     adds r1,r4,r2    @ 080cedee a118
     movs r0,#0x1    @ 080cedf0 0120
     .hword 0x4682    @ 080cedf2 8246
@@ -6214,7 +6214,7 @@ render_card_list_oam_row_by_jp_type:
 LAB_080cee04:
     movs r6,#0xfe    @ 080cee04 fe26
     lsls r6,r6,#0x1    @ 080cee06 7600
-    ldr r3, DAT_080cee44                     @ 080cee08 0e4b
+    ldr r3, tick_effect_option_dialog_font_state_dialog_text_rows_off_080cee44 @ 080cee08 0e4b
     adds r3,r3,r4    @ 080cee0a 1b19
     .hword 0x4698    @ 080cee0c 9846
     ldrb r3,[r3,#0x0]                        @ 080cee0e 1b78
@@ -6223,7 +6223,7 @@ LAB_080cee04:
     adds r1,r5,#0x0    @ 080cee14 291c
     adds r2,r6,#0x0    @ 080cee16 321c
     bl render_card_display_text_panel_oam    @ 080cee18 f8f78afb
-    ldr r0, DAT_080cee48                     @ 080cee1c 0a48
+    ldr r0, tick_effect_option_dialog_font_state_display_phases_packed_off_080cee48 @ 080cee1c 0a48
     adds r7,r4,r0    @ 080cee1e 2718
     ldr r0,[r7,#0x0]                         @ 080cee20 3868
     lsls r0,r0,#0xf    @ 080cee22 c003
@@ -6238,16 +6238,16 @@ LAB_080cee2c:
     beq LAB_080cee5a                         @ 080cee32 12d0
     b LAB_080cf238                           @ 080cee34 00e2
     .zero  0x2
-DAT_080cee38:
-    .word  0x0201f440                     @ 080cee38 40f40102
-DAT_080cee3c:
-    .word  0x00000a03                     @ 080cee3c 030a0000
-DAT_080cee40:
-    .word  0x00000a17                     @ 080cee40 170a0000
-DAT_080cee44:
-    .word  0x00000a02                     @ 080cee44 020a0000
-DAT_080cee48:
-    .word  0x00000a18                     @ 080cee48 180a0000
+tick_effect_option_dialog_ptr_g_font_state_080cee38:
+    .word  gFontState                     @ 080cee38 40f40102  Font/dialog state base; field meanings are per-mode overlays.
+tick_effect_option_dialog_font_state_display_row_count_off_080cee3c:
+    .word  FONT_STATE_DISPLAY_ROW_COUNT_OFF @ 080cee3c 030a0000  gFontState+0xa03 packed row-count byte; OAM frame Y uses(10-(byte>>1))*8.
+tick_effect_option_dialog_font_state_display_master_packed_off_080cee40:
+    .word  FONT_STATE_DISPLAY_MASTER_PACKED_OFF @ 080cee40 170a0000  gFontState+0xa17 supplies master-state low7 bits from bits7:1; bit0 selects split effect-option layout.
+tick_effect_option_dialog_font_state_dialog_text_rows_off_080cee44:
+    .word  FONT_STATE_DIALOG_TEXT_ROWS_OFF @ 080cee44 020a0000  gFontState+0xa02 effect-option layout row parameter; split mode draws the header and selected-option panels separately.
+tick_effect_option_dialog_font_state_display_phases_packed_off_080cee48:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080cee48 180a0000  gFontState+0xa18 holds master-state high bit0 and per-dialog phase bits16:9.
 LAB_080cee4c:
     cmp r0,#0x2                              @ 080cee4c 0228
     bne LAB_080cee52                         @ 080cee4e 00d1
@@ -6259,7 +6259,7 @@ LAB_080cee52:
 LAB_080cee58:
     b LAB_080cf238                           @ 080cee58 eee1
 LAB_080cee5a:
-    ldr r1, DAT_080ceeb4                     @ 080cee5a 1649
+    ldr r1, tick_effect_option_dialog_font_state_option_y_array_off_080ceeb4 @ 080cee5a 1649
     adds r0,r4,r1    @ 080cee5c 6018
     ldrh r0,[r0,#0x0]                        @ 080cee5e 0088
     adds r1,r0,r5    @ 080cee60 4119
@@ -6268,13 +6268,13 @@ LAB_080cee5a:
     ldrb r3,[r3,#0x0]                        @ 080cee66 1b78
     lsls r2,r3,#0x5    @ 080cee68 5a01
     adds r2,r2,r6    @ 080cee6a 9219
-    ldr r5, DAT_080ceeb8                     @ 080cee6c 124d
+    ldr r5, tick_effect_option_dialog_font_state_selected_option_rows_off_080ceeb8 @ 080cee6c 124d
     adds r0,r4,r5    @ 080cee6e 6019
     ldrb r3,[r0,#0x0]                        @ 080cee70 0378
     adds r3,#0x2    @ 080cee72 0233
     movs r0,#0x30    @ 080cee74 3020
     bl render_card_display_text_panel_oam    @ 080cee76 f8f75bfb
-    ldr r0, PTR_gPrng_080ceebc               @ 080cee7a 1048
+    ldr r0, tick_effect_option_dialog_ptr_g_prng_080ceebc @ 080cee7a 1048
     movs r1,#0xa4    @ 080cee7c a421
     lsls r1,r1,#0x1    @ 080cee7e 4900
     adds r0,r0,r1    @ 080cee80 4018
@@ -6283,18 +6283,18 @@ LAB_080cee5a:
     ands r0,r1    @ 080cee86 0840
     cmp r0,#0x0                              @ 080cee88 0028
     beq LAB_080ceecc                         @ 080cee8a 1fd0
-    ldr r0, PTR_gP1LifePoints_080ceec0       @ 080cee8c 0c48
+    ldr r0, tick_effect_option_dialog_ptr_g_p1_life_points_080ceec0 @ 080cee8c 0c48
     movs r2,#0xea    @ 080cee8e ea22
     lsls r2,r2,#0x5    @ 080cee90 5201
     adds r0,r0,r2    @ 080cee92 8018
-    ldr r3, DAT_080ceec4                     @ 080cee94 0b4b
+    ldr r3, tick_effect_option_dialog_font_state_choice_ordinal_off_080ceec4 @ 080cee94 0b4b
     adds r1,r4,r3    @ 080cee96 e118
     ldrh r1,[r1,#0x0]                        @ 080cee98 0988
     str r1,[r0,#0x0]                         @ 080cee9a 0160
     movs r0,#0x24    @ 080cee9c 2420
     bl sync_state_and_init_sprite            @ 080cee9e 2af009fe
     ldr r0,[r7,#0x0]                         @ 080ceea2 3868
-    ldr r1, DAT_080ceec8                     @ 080ceea4 0849
+    ldr r1, tick_effect_option_dialog_demo_clear_bits_16_9_080ceec8 @ 080ceea4 0849
     ands r0,r1    @ 080ceea6 0840
     movs r1,#0xc0    @ 080ceea8 c021
     lsls r1,r1,#0x3    @ 080ceeaa c900
@@ -6303,18 +6303,18 @@ LAB_080ceeac:
     str r0,[r7,#0x0]                         @ 080ceeae 3860
     b LAB_080cf238                           @ 080ceeb0 c2e1
     .zero  0x2
-DAT_080ceeb4:
-    .word  0x00000a04                     @ 080ceeb4 040a0000
-DAT_080ceeb8:
-    .word  0x00000a16                     @ 080ceeb8 160a0000
-PTR_gPrng_080ceebc:
-    .word  gPrng                          @ 080ceebc 40000003
-PTR_gP1LifePoints_080ceec0:
-    .word  gP1LifePoints                  @ 080ceec0 e0c40102
-DAT_080ceec4:
-    .word  0x00000a14                     @ 080ceec4 140a0000
-DAT_080ceec8:
-    .word  0xfffe01ff                     @ 080ceec8 ff01feff
+tick_effect_option_dialog_font_state_option_y_array_off_080ceeb4:
+    .word  FONT_STATE_OPTION_Y_ARRAY_OFF  @ 080ceeb4 040a0000  gFontState+0xa04 first cached text/option Y halfword; add it to the computed frame Y.
+tick_effect_option_dialog_font_state_selected_option_rows_off_080ceeb8:
+    .word  FONT_STATE_SELECTED_OPTION_ROWS_OFF @ 080ceeb8 160a0000  gFontState+0xa16 selected effect-option height in rows; split-mode panel sizing reads it and redraw recomputes it.
+tick_effect_option_dialog_ptr_g_prng_080ceebc:
+    .word  gPrng                          @ 080ceebc 40000003  Input/animation state base; +0x148 is the button halfword and+0x20c low4 bits animate number-choice arrows.
+tick_effect_option_dialog_ptr_g_p1_life_points_080ceec0:
+    .word  gP1LifePoints                  @ 080ceec0 e0c40102  Duel player-state base; +0x1d40 receives the confirmed effect-option ordinal.
+tick_effect_option_dialog_font_state_choice_ordinal_off_080ceec4:
+    .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080ceec4 140a0000  gFontState+0xa14 current effect-option ordinal; confirmation writes this value directly to the duel result.
+tick_effect_option_dialog_demo_clear_bits_16_9_080ceec8:
+    .word  DEMO_CLEAR_BITS_16_9           @ 080ceec8 ff01feff  Clear dialog phase bits16:9 while preserving other packed-state bits.
 LAB_080ceecc:
     movs r0,#0x2    @ 080ceecc 0220
     ands r0,r1    @ 080ceece 0840
@@ -6328,7 +6328,7 @@ LAB_080ceed8:
     ands r0,r1    @ 080ceeda 0840
     cmp r0,#0x0                              @ 080ceedc 0028
     beq LAB_080cef10                         @ 080ceede 17d0
-    ldr r5, DAT_080cef08                     @ 080ceee0 094d
+    ldr r5, tick_effect_option_dialog_font_state_choice_ordinal_off_080cef08 @ 080ceee0 094d
     adds r0,r4,r5    @ 080ceee2 6019
     ldrh r4,[r0,#0x0]                        @ 080ceee4 0488
     adds r4,#0x1    @ 080ceee6 0134
@@ -6336,7 +6336,7 @@ LAB_080ceed8:
     ble LAB_080ceeee                         @ 080ceeea 00dd
     b LAB_080cf238                           @ 080ceeec a4e1
 LAB_080ceeee:
-    ldr r1, DAT_080cef0c                     @ 080ceeee 0749
+    ldr r1, tick_effect_option_dialog_ptr_g_equip_effect_zone_base_080cef0c @ 080ceeee 0749
     lsls r0,r4,#0x2    @ 080ceef0 a000
     adds r1,r0,r1    @ 080ceef2 4118
 LAB_080ceef4:
@@ -6351,10 +6351,10 @@ LAB_080ceefe:
     cmp r4,#0x3                              @ 080cef02 032c
     ble LAB_080ceef4                         @ 080cef04 f6dd
     b LAB_080cf238                           @ 080cef06 97e1
-DAT_080cef08:
-    .word  0x00000a14                     @ 080cef08 140a0000
-DAT_080cef0c:
-    .word  0x0201e4f0                     @ 080cef0c f0e40102
+tick_effect_option_dialog_font_state_choice_ordinal_off_080cef08:
+    .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080cef08 140a0000  gFontState+0xa14 current effect-option ordinal; confirmation writes this value directly to the duel result.
+tick_effect_option_dialog_ptr_g_equip_effect_zone_base_080cef0c:
+    .word  gEquipEffectZoneBase           @ 080cef0c f0e40102  Effect context; four packed string descriptors at+0x10+4*i carry the option enable bit6 at+0x11+4*i.
 LAB_080cef10:
     movs r0,#0x40    @ 080cef10 4020
     ands r0,r1    @ 080cef12 0840
@@ -6362,7 +6362,7 @@ LAB_080cef10:
     bne LAB_080cef1a                         @ 080cef16 00d1
     b LAB_080cf238                           @ 080cef18 8ee1
 LAB_080cef1a:
-    ldr r3, DAT_080cef48                     @ 080cef1a 0b4b
+    ldr r3, tick_effect_option_dialog_font_state_choice_ordinal_off_080cef48 @ 080cef1a 0b4b
     adds r0,r4,r3    @ 080cef1c e018
     ldrh r0,[r0,#0x0]                        @ 080cef1e 0088
     subs r0,#0x1    @ 080cef20 0138
@@ -6372,7 +6372,7 @@ LAB_080cef1a:
     bge LAB_080cef2c                         @ 080cef28 00da
     b LAB_080cf238                           @ 080cef2a 85e1
 LAB_080cef2c:
-    ldr r1, DAT_080cef4c                     @ 080cef2c 0749
+    ldr r1, tick_effect_option_dialog_ptr_g_equip_effect_zone_base_080cef4c @ 080cef2c 0749
     lsls r0,r4,#0x2    @ 080cef2e a000
     adds r1,r0,r1    @ 080cef30 4118
 LAB_080cef32:
@@ -6388,10 +6388,10 @@ LAB_080cef3c:
     bge LAB_080cef32                         @ 080cef42 f6da
     b LAB_080cf238                           @ 080cef44 78e1
     .zero  0x2
-DAT_080cef48:
-    .word  0x00000a14                     @ 080cef48 140a0000
-DAT_080cef4c:
-    .word  0x0201e4f0                     @ 080cef4c f0e40102
+tick_effect_option_dialog_font_state_choice_ordinal_off_080cef48:
+    .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080cef48 140a0000  gFontState+0xa14 current effect-option ordinal; confirmation writes this value directly to the duel result.
+tick_effect_option_dialog_ptr_g_equip_effect_zone_base_080cef4c:
+    .word  gEquipEffectZoneBase           @ 080cef4c f0e40102  Effect context; four packed string descriptors at+0x10+4*i carry the option enable bit6 at+0x11+4*i.
 LAB_080cef50:
     movs r1,#0x10    @ 080cef50 1021
     .hword 0x4640    @ 080cef52 4046
@@ -6401,9 +6401,9 @@ LAB_080cef50:
     movs r2,#0x1    @ 080cef5a 0122
     movs r3,#0x2    @ 080cef5c 0223
     bl setup_line_buf_with_font_and_align    @ 080cef5e 21f0affe
-    ldr r2, DAT_080cefcc                     @ 080cef62 1a4a
-    ldr r0, DAT_080cefd0                     @ 080cef64 1a48
-    ldr r1, DAT_080cefd4                     @ 080cef66 1b49
+    ldr r2, tick_effect_option_dialog_ptr_g_font_jp_ctx_080cefcc @ 080cef62 1a4a
+    ldr r0, tick_effect_option_dialog_ptr_ewram_base_080cefd0 @ 080cef64 1a48
+    ldr r1, tick_effect_option_dialog_gsettings_offset_080cefd4 @ 080cef66 1b49
     adds r0,r0,r1    @ 080cef68 4018
     movs r1,#0x7    @ 080cef6a 0721
     ldrb r0,[r0,#0x0]                        @ 080cef6c 0078
@@ -6420,7 +6420,7 @@ LAB_080cef50:
     movs r1,#0x2    @ 080cef82 0221
     orrs r0,r1    @ 080cef84 0843
     strb r0,[r2,#0x8]                        @ 080cef86 1072
-    ldr r3, PTR_font_jp_base_table_080cefd8  @ 080cef88 134b
+    ldr r3, tick_effect_option_dialog_ptr_font_jp_base_table_080cefd8 @ 080cef88 134b
     lsls r1,r0,#0x1e    @ 080cef8a 8107
     lsrs r1,r1,#0x1f    @ 080cef8c c90f
     lsls r1,r1,#0x2    @ 080cef8e 8900
@@ -6438,7 +6438,7 @@ LAB_080cef50:
     .hword 0x4642    @ 080cefa6 4246
     ldrb r1,[r2,#0x0]                        @ 080cefa8 1178
     lsls r0,r1,#0xa    @ 080cefaa 8802
-    ldr r3, DAT_080cefdc                     @ 080cefac 0b4b
+    ldr r3, tick_effect_option_dialog_ptr_aob_card_tile_vram_080cefdc @ 080cefac 0b4b
     adds r0,r0,r3    @ 080cefae c018
     movs r3,#0x10    @ 080cefb0 1023
     subs r3,r3,r1    @ 080cefb2 5b1a
@@ -6448,29 +6448,29 @@ LAB_080cef50:
     movs r2,#0x17    @ 080cefba 1722
     bl tile_2d_row_copy                      @ 080cefbc 28f08afa
     ldr r0,[r7,#0x0]                         @ 080cefc0 3868
-    ldr r1, DAT_080cefe0                     @ 080cefc2 0749
+    ldr r1, tick_effect_option_dialog_demo_clear_bits_16_9_080cefe0 @ 080cefc2 0749
     ands r0,r1    @ 080cefc4 0840
     movs r1,#0x80    @ 080cefc6 8021
     lsls r1,r1,#0x3    @ 080cefc8 c900
     b LAB_080ceeac                           @ 080cefca 6fe7
-DAT_080cefcc:
-    .word  0x02006ed0                     @ 080cefcc d06e0002
-DAT_080cefd0:
-    .word  0x02000000                     @ 080cefd0 00000002
-DAT_080cefd4:
-    .word  0x00006c2c                     @ 080cefd4 2c6c0000
-PTR_font_jp_base_table_080cefd8:
-    .word  font_jp_base_table             @ 080cefd8 54f8e509
-DAT_080cefdc:
-    .word  0x06014000                     @ 080cefdc 00400106
-DAT_080cefe0:
-    .word  0xfffe01ff                     @ 080cefe0 ff01feff
+tick_effect_option_dialog_ptr_g_font_jp_ctx_080cefcc:
+    .word  gFontJpCtx                     @ 080cefcc d06e0002  Line-buffer context; setup stores width/height and resolves the font pointer independently from localized settings.
+tick_effect_option_dialog_ptr_ewram_base_080cefd0:
+    .word  EWRAM_BASE                     @ 080cefd0 00000002  EWRAM base; add GSETTINGS_OFFSET to select the localized language byte.
+tick_effect_option_dialog_gsettings_offset_080cefd4:
+    .word  GSETTINGS_OFFSET               @ 080cefd4 2c6c0000  gSettings - EWRAM_BASE; low3 bits select localization, independently of line-buffer width/height.
+tick_effect_option_dialog_ptr_font_jp_base_table_080cefd8:
+    .word  font_jp_base_table             @ 080cefd8 54f8e509  Localized font-pointer table selected by language/context flags; line-buffer width parameters are not font IDs.
+tick_effect_option_dialog_ptr_aob_card_tile_vram_080cefdc:
+    .word  AOB_CARD_TILE_VRAM                     @ 080cefdc 00400106  OBJ prompt text tiles; dialog initializers clear0x4000 BYTES and prompt renderers upload the shared line buffer.
+tick_effect_option_dialog_demo_clear_bits_16_9_080cefe0:
+    .word  DEMO_CLEAR_BITS_16_9           @ 080cefe0 ff01feff  Clear dialog phase bits16:9 while preserving other packed-state bits.
 LAB_080cefe4:
-    ldr r5, DAT_080cf038                     @ 080cefe4 144d
+    ldr r5, tick_effect_option_dialog_font_state_choice_ordinal_off_080cf038 @ 080cefe4 144d
     adds r0,r4,r5    @ 080cefe6 6019
     ldrh r0,[r0,#0x0]                        @ 080cefe8 0088
     lsls r2,r0,#0x9    @ 080cefea 4202
-    ldr r1, DAT_080cf03c                     @ 080cefec 1349
+    ldr r1, tick_effect_option_dialog_font_state_option_text_buffers_off_080cf03c @ 080cefec 1349
     adds r0,r4,r1    @ 080cefee 6018
     adds r2,r2,r0    @ 080ceff0 1218
     movs r0,#0x0    @ 080ceff2 0020
@@ -6483,7 +6483,7 @@ LAB_080cefe4:
     .hword 0x4642    @ 080cf002 4246
     ldrb r2,[r2,#0x0]                        @ 080cf004 1278
     lsls r0,r2,#0xa    @ 080cf006 9002
-    ldr r3, DAT_080cf040                     @ 080cf008 0d4b
+    ldr r3, tick_effect_option_dialog_ptr_aob_card_tile_vram_080cf040 @ 080cf008 0d4b
     adds r0,r0,r3    @ 080cf00a c018
     movs r1,#0x0    @ 080cf00c 0021
     bl write_line_buf_to_bg_tile_vram        @ 080cf00e 24f0e1fb
@@ -6493,7 +6493,7 @@ LAB_080cefe4:
     adds r0,r5,#0x7    @ 080cf018 e81d
 LAB_080cf01a:
     asrs r2,r0,#0x3    @ 080cf01a c210
-    ldr r0, DAT_080cf044                     @ 080cf01c 0948
+    ldr r0, tick_effect_option_dialog_font_state_selected_option_rows_off_080cf044 @ 080cf01c 0948
     adds r1,r4,r0    @ 080cf01e 2118
     strb r2,[r1,#0x0]                        @ 080cf020 0a70
     movs r0,#0x7    @ 080cf022 0720
@@ -6504,22 +6504,22 @@ LAB_080cf01a:
     strb r0,[r1,#0x0]                        @ 080cf02c 0870
 LAB_080cf02e:
     ldr r0,[r7,#0x0]                         @ 080cf02e 3868
-    ldr r1, DAT_080cf048                     @ 080cf030 0549
+    ldr r1, tick_effect_option_dialog_demo_clear_bits_16_9_080cf048 @ 080cf030 0549
     ands r0,r1    @ 080cf032 0840
     str r0,[r7,#0x0]                         @ 080cf034 3860
     b LAB_080cf238                           @ 080cf036 ffe0
-DAT_080cf038:
-    .word  0x00000a14                     @ 080cf038 140a0000
-DAT_080cf03c:
-    .word  0x00000201                     @ 080cf03c 01020000
-DAT_080cf040:
-    .word  0x06014000                     @ 080cf040 00400106
-DAT_080cf044:
-    .word  0x00000a16                     @ 080cf044 160a0000
-DAT_080cf048:
-    .word  0xfffe01ff                     @ 080cf048 ff01feff
+tick_effect_option_dialog_font_state_choice_ordinal_off_080cf038:
+    .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080cf038 140a0000  gFontState+0xa14 current effect-option ordinal; confirmation writes this value directly to the duel result.
+tick_effect_option_dialog_font_state_option_text_buffers_off_080cf03c:
+    .word  FONT_STATE_OPTION_TEXT_BUFFERS_OFF @ 080cf03c 01020000  gFontState+0x201 plus0x200*effect-option ordinal locates the staged option string.
+tick_effect_option_dialog_ptr_aob_card_tile_vram_080cf040:
+    .word  AOB_CARD_TILE_VRAM                     @ 080cf040 00400106  OBJ prompt text tiles; dialog initializers clear0x4000 BYTES and prompt renderers upload the shared line buffer.
+tick_effect_option_dialog_font_state_selected_option_rows_off_080cf044:
+    .word  FONT_STATE_SELECTED_OPTION_ROWS_OFF @ 080cf044 160a0000  gFontState+0xa16 selected effect-option height in rows; split-mode panel sizing reads it and redraw recomputes it.
+tick_effect_option_dialog_demo_clear_bits_16_9_080cf048:
+    .word  DEMO_CLEAR_BITS_16_9           @ 080cf048 ff01feff  Clear dialog phase bits16:9 while preserving other packed-state bits.
 LAB_080cf04c:
-    ldr r1, DAT_080cf0a0                     @ 080cf04c 1449
+    ldr r1, tick_effect_option_dialog_font_state_option_y_array_off_080cf0a0 @ 080cf04c 1449
     adds r0,r4,r1    @ 080cf04e 6018
     ldrh r0,[r0,#0x0]                        @ 080cf050 0088
     adds r1,r0,r5    @ 080cf052 4119
@@ -6528,17 +6528,17 @@ LAB_080cf04c:
     ldrb r3,[r3,#0x0]                        @ 080cf058 1b78
     lsls r2,r3,#0x5    @ 080cf05a 5a01
     adds r2,r2,r6    @ 080cf05c 9219
-    ldr r5, DAT_080cf0a4                     @ 080cf05e 114d
+    ldr r5, tick_effect_option_dialog_font_state_selected_option_rows_off_080cf0a4 @ 080cf05e 114d
     adds r0,r4,r5    @ 080cf060 6019
     ldrb r3,[r0,#0x0]                        @ 080cf062 0378
     adds r3,#0x2    @ 080cf064 0233
     movs r0,#0x30    @ 080cf066 3020
     bl render_card_display_text_panel_oam    @ 080cf068 f8f762fa
-    ldr r0, DAT_080cf0a8                     @ 080cf06c 0e48
+    ldr r0, tick_effect_option_dialog_font_state_display_frame_step_lo_off_080cf0a8 @ 080cf06c 0e48
     adds r6,r4,r0    @ 080cf06e 2618
     ldrb r5,[r6,#0x0]                        @ 080cf070 3578
     lsrs r0,r5,#0x1    @ 080cf072 6808
-    ldr r1, DAT_080cf0ac                     @ 080cf074 0d49
+    ldr r1, tick_effect_option_dialog_font_state_display_frame_step_hi_off_080cf0ac @ 080cf074 0d49
     adds r4,r4,r1    @ 080cf076 6418
     .hword 0x464b    @ 080cf078 4b46
     ldrb r2,[r4,#0x0]                        @ 080cf07a 2278
@@ -6560,21 +6560,21 @@ LAB_080cf04c:
     ands r2,r0    @ 080cf09a 0240
     b LAB_080cf1da                           @ 080cf09c 9de0
     .zero  0x2
-DAT_080cf0a0:
-    .word  0x00000a04                     @ 080cf0a0 040a0000
-DAT_080cf0a4:
-    .word  0x00000a16                     @ 080cf0a4 160a0000
-DAT_080cf0a8:
-    .word  0x00000a1b                     @ 080cf0a8 1b0a0000
-DAT_080cf0ac:
-    .word  0x00000a1c                     @ 080cf0ac 1c0a0000
+tick_effect_option_dialog_font_state_option_y_array_off_080cf0a0:
+    .word  FONT_STATE_OPTION_Y_ARRAY_OFF  @ 080cf0a0 040a0000  gFontState+0xa04 first cached text/option Y halfword; add it to the computed frame Y.
+tick_effect_option_dialog_font_state_selected_option_rows_off_080cf0a4:
+    .word  FONT_STATE_SELECTED_OPTION_ROWS_OFF @ 080cf0a4 160a0000  gFontState+0xa16 selected effect-option height in rows; split-mode panel sizing reads it and redraw recomputes it.
+tick_effect_option_dialog_font_state_display_frame_step_lo_off_080cf0a8:
+    .word  FONT_STATE_DISPLAY_FRAME_STEP_LO_OFF @ 080cf0a8 1b0a0000  gFontState+0xa1b bits7:1 hold timer low7 bits; bits2:1 also gate blink visibility.
+tick_effect_option_dialog_font_state_display_frame_step_hi_off_080cf0ac:
+    .word  FONT_STATE_DISPLAY_FRAME_STEP_HI_OFF @ 080cf0ac 1c0a0000  gFontState+0xa1c bit0 holds timer bit7; preserve all other bits.
 LAB_080cf0b0:
     movs r2,#0xfe    @ 080cf0b0 fe22
     lsls r2,r2,#0x1    @ 080cf0b2 5200
     movs r0,#0x30    @ 080cf0b4 3020
     adds r1,r5,#0x0    @ 080cf0b6 291c
     bl render_card_display_text_panel_oam    @ 080cf0b8 f8f73afa
-    ldr r2, DAT_080cf0d0                     @ 080cf0bc 044a
+    ldr r2, tick_effect_option_dialog_font_state_display_phases_packed_off_080cf0d0 @ 080cf0bc 044a
     adds r5,r4,r2    @ 080cf0be a518
     ldr r0,[r5,#0x0]                         @ 080cf0c0 2868
     lsls r0,r0,#0xf    @ 080cf0c2 c003
@@ -6584,10 +6584,10 @@ LAB_080cf0b0:
     cmp r7,#0x1                              @ 080cf0ca 012f
     beq LAB_080cf1ac                         @ 080cf0cc 6ed0
     b LAB_080cf238                           @ 080cf0ce b3e0
-DAT_080cf0d0:
-    .word  0x00000a18                     @ 080cf0d0 180a0000
+tick_effect_option_dialog_font_state_display_phases_packed_off_080cf0d0:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080cf0d0 180a0000  gFontState+0xa18 holds master-state high bit0 and per-dialog phase bits16:9.
 LAB_080cf0d4:
-    ldr r0, PTR_gPrng_080cf10c               @ 080cf0d4 0d48
+    ldr r0, tick_effect_option_dialog_ptr_g_prng_080cf10c @ 080cf0d4 0d48
     movs r3,#0xa4    @ 080cf0d6 a423
     lsls r3,r3,#0x1    @ 080cf0d8 5b00
     adds r0,r0,r3    @ 080cf0da c018
@@ -6596,32 +6596,32 @@ LAB_080cf0d4:
     ands r0,r1    @ 080cf0e0 0840
     cmp r0,#0x0                              @ 080cf0e2 0028
     beq LAB_080cf11c                         @ 080cf0e4 1ad0
-    ldr r0, PTR_gP1LifePoints_080cf110       @ 080cf0e6 0a48
+    ldr r0, tick_effect_option_dialog_ptr_g_p1_life_points_080cf110 @ 080cf0e6 0a48
     movs r1,#0xea    @ 080cf0e8 ea21
     lsls r1,r1,#0x5    @ 080cf0ea 4901
     adds r0,r0,r1    @ 080cf0ec 4018
-    ldr r2, DAT_080cf114                     @ 080cf0ee 094a
+    ldr r2, tick_effect_option_dialog_font_state_choice_ordinal_off_080cf114 @ 080cf0ee 094a
     adds r1,r4,r2    @ 080cf0f0 a118
     ldrh r1,[r1,#0x0]                        @ 080cf0f2 0988
     str r1,[r0,#0x0]                         @ 080cf0f4 0160
     movs r0,#0x24    @ 080cf0f6 2420
     bl sync_state_and_init_sprite            @ 080cf0f8 2af0dcfc
     ldr r0,[r5,#0x0]                         @ 080cf0fc 2868
-    ldr r1, DAT_080cf118                     @ 080cf0fe 0649
+    ldr r1, tick_effect_option_dialog_demo_clear_bits_16_9_080cf118 @ 080cf0fe 0649
     ands r0,r1    @ 080cf100 0840
     movs r1,#0x80    @ 080cf102 8021
     lsls r1,r1,#0x2    @ 080cf104 8900
     orrs r0,r1    @ 080cf106 0843
     str r0,[r5,#0x0]                         @ 080cf108 2860
     b LAB_080cf238                           @ 080cf10a 95e0
-PTR_gPrng_080cf10c:
-    .word  gPrng                          @ 080cf10c 40000003
-PTR_gP1LifePoints_080cf110:
-    .word  gP1LifePoints                  @ 080cf110 e0c40102
-DAT_080cf114:
-    .word  0x00000a14                     @ 080cf114 140a0000
-DAT_080cf118:
-    .word  0xfffe01ff                     @ 080cf118 ff01feff
+tick_effect_option_dialog_ptr_g_prng_080cf10c:
+    .word  gPrng                          @ 080cf10c 40000003  Input/animation state base; +0x148 is the button halfword and+0x20c low4 bits animate number-choice arrows.
+tick_effect_option_dialog_ptr_g_p1_life_points_080cf110:
+    .word  gP1LifePoints                  @ 080cf110 e0c40102  Duel player-state base; +0x1d40 receives the confirmed effect-option ordinal.
+tick_effect_option_dialog_font_state_choice_ordinal_off_080cf114:
+    .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080cf114 140a0000  gFontState+0xa14 current effect-option ordinal; confirmation writes this value directly to the duel result.
+tick_effect_option_dialog_demo_clear_bits_16_9_080cf118:
+    .word  DEMO_CLEAR_BITS_16_9           @ 080cf118 ff01feff  Clear dialog phase bits16:9 while preserving other packed-state bits.
 LAB_080cf11c:
     movs r0,#0x2    @ 080cf11c 0220
     ands r0,r1    @ 080cf11e 0840
@@ -6633,11 +6633,11 @@ LAB_080cf126:
     ands r0,r1    @ 080cf128 0840
     cmp r0,#0x0                              @ 080cf12a 0028
     beq LAB_080cf164                         @ 080cf12c 1ad0
-    ldr r3, DAT_080cf158                     @ 080cf12e 0a4b
+    ldr r3, tick_effect_option_dialog_font_state_choice_ordinal_off_080cf158 @ 080cf12e 0a4b
     adds r1,r4,r3    @ 080cf130 e118
     movs r4,#0x0    @ 080cf132 0024
-    ldr r3, DAT_080cf15c                     @ 080cf134 094b
-    ldr r5, DAT_080cf160                     @ 080cf136 0a4d
+    ldr r3, tick_effect_option_dialog_ptr_g_equip_effect_zone_base_080cf15c @ 080cf134 094b
+    ldr r5, tick_effect_option_dialog_effect_option_index_u16_mask_080cf160 @ 080cf136 0a4d
     adds r2,r5,#0x0    @ 080cf138 2a1c
 LAB_080cf13a:
     ldrh r0,[r1,#0x0]                        @ 080cf13a 0888
@@ -6656,21 +6656,21 @@ LAB_080cf148:
     cmp r0,#0x0                              @ 080cf152 0028
     bge LAB_080cf13a                         @ 080cf154 f1da
     b LAB_080cf232                           @ 080cf156 6ce0
-DAT_080cf158:
-    .word  0x00000a14                     @ 080cf158 140a0000
-DAT_080cf15c:
-    .word  0x0201e4f0                     @ 080cf15c f0e40102
-DAT_080cf160:
-    .word  0x0000ffff                     @ 080cf160 ffff0000
+tick_effect_option_dialog_font_state_choice_ordinal_off_080cf158:
+    .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080cf158 140a0000  gFontState+0xa14 current effect-option ordinal; confirmation writes this value directly to the duel result.
+tick_effect_option_dialog_ptr_g_equip_effect_zone_base_080cf15c:
+    .word  gEquipEffectZoneBase           @ 080cf15c f0e40102  Effect context; four packed string descriptors at+0x10+4*i carry the option enable bit6 at+0x11+4*i.
+tick_effect_option_dialog_effect_option_index_u16_mask_080cf160:
+    .word  EFFECT_OPTION_INDEX_U16_MASK   @ 080cf160 ffff0000  Keep the effect-option index low16 after increment/decrement before the0..3 wrapping checks.
 LAB_080cf164:
     movs r0,#0x40    @ 080cf164 4020
     ands r0,r1    @ 080cf166 0840
     cmp r0,#0x0                              @ 080cf168 0028
     beq LAB_080cf238                         @ 080cf16a 65d0
-    ldr r0, DAT_080cf1a0                     @ 080cf16c 0c48
+    ldr r0, tick_effect_option_dialog_font_state_choice_ordinal_off_080cf1a0 @ 080cf16c 0c48
     adds r1,r4,r0    @ 080cf16e 2118
-    ldr r4, DAT_080cf1a4                     @ 080cf170 0c4c
-    ldr r2, DAT_080cf1a8                     @ 080cf172 0d4a
+    ldr r4, tick_effect_option_dialog_ptr_g_equip_effect_zone_base_080cf1a4 @ 080cf170 0c4c
+    ldr r2, tick_effect_option_dialog_effect_option_index_u16_mask_080cf1a8 @ 080cf172 0d4a
     adds r3,r2,#0x0    @ 080cf174 131c
     movs r2,#0x3    @ 080cf176 0322
 LAB_080cf178:
@@ -6694,18 +6694,18 @@ LAB_080cf188:
     bl sync_state_and_init_sprite            @ 080cf198 2af08cfc
     b LAB_080cf238                           @ 080cf19c 4ce0
     .zero  0x2
-DAT_080cf1a0:
-    .word  0x00000a14                     @ 080cf1a0 140a0000
-DAT_080cf1a4:
-    .word  0x0201e4f0                     @ 080cf1a4 f0e40102
-DAT_080cf1a8:
-    .word  0x0000ffff                     @ 080cf1a8 ffff0000
+tick_effect_option_dialog_font_state_choice_ordinal_off_080cf1a0:
+    .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080cf1a0 140a0000  gFontState+0xa14 current effect-option ordinal; confirmation writes this value directly to the duel result.
+tick_effect_option_dialog_ptr_g_equip_effect_zone_base_080cf1a4:
+    .word  gEquipEffectZoneBase           @ 080cf1a4 f0e40102  Effect context; four packed string descriptors at+0x10+4*i carry the option enable bit6 at+0x11+4*i.
+tick_effect_option_dialog_effect_option_index_u16_mask_080cf1a8:
+    .word  EFFECT_OPTION_INDEX_U16_MASK   @ 080cf1a8 ffff0000  Keep the effect-option index low16 after increment/decrement before the0..3 wrapping checks.
 LAB_080cf1ac:
-    ldr r0, DAT_080cf1f0                     @ 080cf1ac 1048
+    ldr r0, tick_effect_option_dialog_font_state_display_frame_step_lo_off_080cf1f0 @ 080cf1ac 1048
     adds r6,r4,r0    @ 080cf1ae 2618
     ldrb r5,[r6,#0x0]                        @ 080cf1b0 3578
     lsrs r0,r5,#0x1    @ 080cf1b2 6808
-    ldr r1, DAT_080cf1f4                     @ 080cf1b4 0f49
+    ldr r1, tick_effect_option_dialog_font_state_display_frame_step_hi_off_080cf1f4 @ 080cf1b4 0f49
     adds r4,r4,r1    @ 080cf1b6 6418
     adds r3,r7,#0x0    @ 080cf1b8 3b1c
     ldrb r2,[r4,#0x0]                        @ 080cf1ba 2278
@@ -6736,12 +6736,12 @@ LAB_080cf1da:
     movs r0,#0x1    @ 080cf1ea 0120
     b LAB_080cf23a                           @ 080cf1ec 25e0
     .zero  0x2
-DAT_080cf1f0:
-    .word  0x00000a1b                     @ 080cf1f0 1b0a0000
-DAT_080cf1f4:
-    .word  0x00000a1c                     @ 080cf1f4 1c0a0000
+tick_effect_option_dialog_font_state_display_frame_step_lo_off_080cf1f0:
+    .word  FONT_STATE_DISPLAY_FRAME_STEP_LO_OFF @ 080cf1f0 1b0a0000  gFontState+0xa1b bits7:1 hold timer low7 bits; bits2:1 also gate blink visibility.
+tick_effect_option_dialog_font_state_display_frame_step_hi_off_080cf1f4:
+    .word  FONT_STATE_DISPLAY_FRAME_STEP_HI_OFF @ 080cf1f4 1c0a0000  gFontState+0xa1c bit0 holds timer bit7; preserve all other bits.
 LAB_080cf1f8:
-    ldr r2, DAT_080cf208                     @ 080cf1f8 034a
+    ldr r2, tick_effect_option_dialog_ptr_g_font_state_080cf208 @ 080cf1f8 034a
     movs r3,#0xa1    @ 080cf1fa a123
     lsls r3,r3,#0x4    @ 080cf1fc 1b01
     adds r1,r2,r3    @ 080cf1fe d118
@@ -6749,10 +6749,10 @@ LAB_080cf1f8:
     adds r0,#0x1    @ 080cf202 0130
     b LAB_080cf218                           @ 080cf204 08e0
     .zero  0x2
-DAT_080cf208:
-    .word  0x0201f440                     @ 080cf208 40f40102
+tick_effect_option_dialog_ptr_g_font_state_080cf208:
+    .word  gFontState                     @ 080cf208 40f40102  Font/dialog state base; field meanings are per-mode overlays.
 LAB_080cf20c:
-    ldr r2, DAT_080cf24c                     @ 080cf20c 0f4a
+    ldr r2, tick_effect_option_dialog_ptr_g_font_state_080cf24c @ 080cf20c 0f4a
     movs r3,#0xa1    @ 080cf20e a123
     lsls r3,r3,#0x4    @ 080cf210 1b01
     adds r1,r2,r3    @ 080cf212 d118
@@ -6760,13 +6760,13 @@ LAB_080cf20c:
     subs r0,#0x1    @ 080cf216 0138
 LAB_080cf218:
     str r0,[r1,#0x0]                         @ 080cf218 0860
-    ldr r5, DAT_080cf250                     @ 080cf21a 0d4d
+    ldr r5, tick_effect_option_dialog_font_state_choice_ordinal_off_080cf250 @ 080cf21a 0d4d
     adds r0,r2,r5    @ 080cf21c 5019
     strh r4,[r0,#0x0]                        @ 080cf21e 0480
-    ldr r0, DAT_080cf254                     @ 080cf220 0c48
+    ldr r0, tick_effect_option_dialog_font_state_display_phases_packed_off_080cf254 @ 080cf220 0c48
     adds r2,r2,r0    @ 080cf222 1218
     ldr r0,[r2,#0x0]                         @ 080cf224 1068
-    ldr r1, DAT_080cf258                     @ 080cf226 0c49
+    ldr r1, tick_effect_option_dialog_demo_clear_bits_16_9_080cf258 @ 080cf226 0c49
     ands r0,r1    @ 080cf228 0840
     movs r1,#0x80    @ 080cf22a 8021
     lsls r1,r1,#0x2    @ 080cf22c 8900
@@ -6788,30 +6788,30 @@ LAB_080cf23a:
     pop {r1}                                 @ 080cf246 02bc
     bx r1                                    @ 080cf248 0847
     .zero  0x2
-DAT_080cf24c:
-    .word  0x0201f440                     @ 080cf24c 40f40102
-DAT_080cf250:
-    .word  0x00000a14                     @ 080cf250 140a0000
-DAT_080cf254:
-    .word  0x00000a18                     @ 080cf254 180a0000
-DAT_080cf258:
-    .word  0xfffe01ff                     @ 080cf258 ff01feff
+tick_effect_option_dialog_ptr_g_font_state_080cf24c:
+    .word  gFontState                     @ 080cf24c 40f40102  Font/dialog state base; field meanings are per-mode overlays.
+tick_effect_option_dialog_font_state_choice_ordinal_off_080cf250:
+    .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080cf250 140a0000  gFontState+0xa14 current effect-option ordinal; confirmation writes this value directly to the duel result.
+tick_effect_option_dialog_font_state_display_phases_packed_off_080cf254:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080cf254 180a0000  gFontState+0xa18 holds master-state high bit0 and per-dialog phase bits16:9.
+tick_effect_option_dialog_demo_clear_bits_16_9_080cf258:
+    .word  DEMO_CLEAR_BITS_16_9           @ 080cf258 ff01feff  Clear dialog phase bits16:9 while preserving other packed-state bits.
 
-@ Render a numeric card stat (ATK/DEF/LP) as decimal digits into BG tile VRAM. Calls resolve_game_str_ptr for the stat label, then render_decimal_digits_jp to rasterize the numeric value. r0: stat_type [0..N]; r1: stat_value [0..9999]; r2: bg_tile_dest ptr; r3: x_col [0..29]. Returns void. Side effects: BG tile VRAM written with decimal digit tiles.
-render_card_numeric_stat_to_bg:
+@ Render the current number without incoming arguments. At buffer=gFontState+0x201, read the format ID from+0x809 and expand minimum(+0x805)+selection(+0x80d bits11:4) as localized decimal text. Configure a25x2 line buffer, center the result within184 pixels, and upload it to OBJ tiles at0x06013800. Buffer dimensions are not font IDs.
+render_number_choice_value_tiles:
     push {r4,r5,lr}                          @ 080cf25c 30b5
-    ldr r4, DAT_080cf30c                     @ 080cf25e 2b4c
-    ldr r1, DAT_080cf310                     @ 080cf260 2b49
+    ldr r4, render_number_choice_value_tiles_ptr_g_font_dialog_option_text_buffers_080cf30c @ 080cf25e 2b4c
+    ldr r1, render_number_choice_value_tiles_number_buffer_format_id_off_080cf310 @ 080cf260 2b49
     adds r0,r4,r1    @ 080cf262 6018
     ldrh r0,[r0,#0x0]                        @ 080cf264 0088
     bl resolve_game_str_ptr                  @ 080cf266 1ff0f5fc
     adds r1,r0,#0x0    @ 080cf26a 011c
-    ldr r2, DAT_080cf314                     @ 080cf26c 294a
+    ldr r2, render_number_choice_value_tiles_number_buffer_selection_packed_off_080cf314 @ 080cf26c 294a
     adds r0,r4,r2    @ 080cf26e a018
     ldrh r0,[r0,#0x0]                        @ 080cf270 0088
     lsls r2,r0,#0x14    @ 080cf272 0205
     lsrs r2,r2,#0x18    @ 080cf274 120e
-    ldr r3, DAT_080cf318                     @ 080cf276 284b
+    ldr r3, render_number_choice_value_tiles_number_buffer_minimum_off_080cf318 @ 080cf276 284b
     adds r0,r4,r3    @ 080cf278 e018
     ldrh r0,[r0,#0x0]                        @ 080cf27a 0088
     adds r2,r0,r2    @ 080cf27c 8218
@@ -6822,9 +6822,9 @@ render_card_numeric_stat_to_bg:
     movs r2,#0x1    @ 080cf288 0122
     movs r3,#0x0    @ 080cf28a 0023
     bl setup_line_buf_with_font_and_align    @ 080cf28c 21f018fd
-    ldr r2, DAT_080cf31c                     @ 080cf290 224a
-    ldr r0, DAT_080cf320                     @ 080cf292 2348
-    ldr r1, DAT_080cf324                     @ 080cf294 2349
+    ldr r2, render_number_choice_value_tiles_ptr_g_font_jp_ctx_080cf31c @ 080cf290 224a
+    ldr r0, render_number_choice_value_tiles_ptr_ewram_base_080cf320 @ 080cf292 2348
+    ldr r1, render_number_choice_value_tiles_gsettings_offset_080cf324 @ 080cf294 2349
     adds r0,r0,r1    @ 080cf296 4018
     movs r1,#0x7    @ 080cf298 0721
     ldrb r0,[r0,#0x0]                        @ 080cf29a 0078
@@ -6839,7 +6839,7 @@ render_card_numeric_stat_to_bg:
     movs r1,#0x2    @ 080cf2ac 0221
     orrs r0,r1    @ 080cf2ae 0843
     strb r0,[r2,#0x8]                        @ 080cf2b0 1072
-    ldr r3, PTR_font_jp_base_table_080cf328  @ 080cf2b2 1d4b
+    ldr r3, render_number_choice_value_tiles_ptr_font_jp_base_table_080cf328 @ 080cf2b2 1d4b
     lsls r1,r0,#0x1e    @ 080cf2b4 8107
     lsrs r1,r1,#0x1f    @ 080cf2b6 c90f
     lsls r1,r1,#0x2    @ 080cf2b8 8900
@@ -6854,7 +6854,7 @@ render_card_numeric_stat_to_bg:
     ldrb r1,[r2,#0x15]                       @ 080cf2ca 517d
     orrs r0,r1    @ 080cf2cc 0843
     strb r0,[r2,#0x15]                       @ 080cf2ce 5075
-    ldr r5, DAT_080cf32c                     @ 080cf2d0 164d
+    ldr r5, render_number_choice_value_tiles_ptr_vija_intro_tile_vram_080cf32c @ 080cf2d0 164d
     adds r0,r5,#0x0    @ 080cf2d2 281c
     movs r1,#0x0    @ 080cf2d4 0021
     movs r2,#0x19    @ 080cf2d6 1922
@@ -6880,27 +6880,27 @@ render_card_numeric_stat_to_bg:
     pop {r0}                                 @ 080cf306 01bc
     bx r0                                    @ 080cf308 0047
     .zero  0x2
-DAT_080cf30c:
-    .word  0x0201f641                     @ 080cf30c 41f60102
-DAT_080cf310:
-    .word  0x00000809                     @ 080cf310 09080000
-DAT_080cf314:
-    .word  0x0000080d                     @ 080cf314 0d080000
-DAT_080cf318:
-    .word  0x00000805                     @ 080cf318 05080000
-DAT_080cf31c:
-    .word  0x02006ed0                     @ 080cf31c d06e0002
-DAT_080cf320:
-    .word  0x02000000                     @ 080cf320 00000002
-DAT_080cf324:
-    .word  0x00006c2c                     @ 080cf324 2c6c0000
-PTR_font_jp_base_table_080cf328:
-    .word  font_jp_base_table             @ 080cf328 54f8e509
-DAT_080cf32c:
-    .word  0x06013800                     @ 080cf32c 00380106
+render_number_choice_value_tiles_ptr_g_font_dialog_option_text_buffers_080cf30c:
+    .word  gFontDialogOptionTextBuffers   @ 080cf30c 41f60102  Reused number-format buffer at gFontState+0x201; relative+0x805/+0x809/+0x80d are minimum,format ID,selection word.
+render_number_choice_value_tiles_number_buffer_format_id_off_080cf310:
+    .word  NUMBER_BUFFER_FORMAT_ID_OFF    @ 080cf310 09080000  Number buffer+0x809 equals gFontState+0xa0a, the logical format-string ID halfword.
+render_number_choice_value_tiles_number_buffer_selection_packed_off_080cf314:
+    .word  NUMBER_BUFFER_SELECTION_PACKED_OFF @ 080cf314 0d080000  Number buffer+0x80d equals gFontState+0xa0e; bits11:4 are added to the minimum before decimal expansion.
+render_number_choice_value_tiles_number_buffer_minimum_off_080cf318:
+    .word  NUMBER_BUFFER_MINIMUM_OFF      @ 080cf318 05080000  Number buffer base is gFontState+0x201; +0x805 equals font+0xa06, the minimum u16.
+render_number_choice_value_tiles_ptr_g_font_jp_ctx_080cf31c:
+    .word  gFontJpCtx                     @ 080cf31c d06e0002  Line-buffer context; setup stores width/height and resolves the font pointer independently from localized settings.
+render_number_choice_value_tiles_ptr_ewram_base_080cf320:
+    .word  EWRAM_BASE                     @ 080cf320 00000002  EWRAM base; add GSETTINGS_OFFSET to select the localized language byte.
+render_number_choice_value_tiles_gsettings_offset_080cf324:
+    .word  GSETTINGS_OFFSET               @ 080cf324 2c6c0000  gSettings - EWRAM_BASE; low3 bits select localization, independently of line-buffer width/height.
+render_number_choice_value_tiles_ptr_font_jp_base_table_080cf328:
+    .word  font_jp_base_table             @ 080cf328 54f8e509  Localized font-pointer table selected by language/context flags; line-buffer width parameters are not font IDs.
+render_number_choice_value_tiles_ptr_vija_intro_tile_vram_080cf32c:
+    .word  VIJA_INTRO_TILE_VRAM                     @ 080cf32c 00380106  Shared OBJ title storage reused for the number-choice value; its line-buffer and clear dimensions are25x2.
 
-@ Initialize BG tile data and scroll registers for the card stat display area. Writes stat label tile indices into BG map VRAM and sets BG scroll registers to position the stat area. No APCS params (reads card_display_state from globals). Returns void. Side effects: BG map VRAM and BG scroll regs written. Constants: BG2HOFS=0x04000014, BG2VOFS=0x04000016.
-init_card_stat_tile_and_scroll:
+@ Initialize number choice from packed input: low16=format-string ID, bits23:16=minimum, bits31:24=maximum. Clear0x4000 bytes of OBJ prompt tiles and load the right-arrow tile. When master state is0, store the two bounds at gFontState+0xa06/+0xa08, the format ID at+0xa0a, and display mode10. No BG scroll register is written.
+init_number_choice_dialog:
     push {r4,r5,r6,lr}                       @ 080cf330 70b5
     lsls r1,r0,#0x10    @ 080cf332 0104
     lsrs r6,r1,#0x10    @ 080cf334 0e0c
@@ -6908,21 +6908,21 @@ init_card_stat_tile_and_scroll:
     lsls r1,r0,#0x18    @ 080cf338 0106
     lsrs r5,r1,#0x18    @ 080cf33a 0d0e
     lsrs r4,r0,#0x8    @ 080cf33c 040a
-    ldr r0, DAT_080cf390                     @ 080cf33e 1448
+    ldr r0, init_number_choice_dialog_ptr_aob_card_tile_vram_080cf390 @ 080cf33e 1448
     movs r1,#0x80    @ 080cf340 8021
     lsls r1,r1,#0x7    @ 080cf342 c901
     bl zero_fill_by_halfword                 @ 080cf344 25f096fd
-    ldr r0, DAT_080cf394                     @ 080cf348 1248
-    ldr r1, DAT_080cf398                     @ 080cf34a 1349
+    ldr r0, init_number_choice_dialog_ptr_choice_cursor_obj_tile_080cf394 @ 080cf348 1248
+    ldr r1, init_number_choice_dialog_ptr_coin_choice_cursor_arrow_tile_080cf398 @ 080cf34a 1349
     movs r2,#0x1    @ 080cf34c 0122
     movs r3,#0x1    @ 080cf34e 0123
     bl tile_2d_row_copy                      @ 080cf350 28f0c0f8
-    ldr r3, DAT_080cf39c                     @ 080cf354 114b
-    ldr r1, DAT_080cf3a0                     @ 080cf356 1249
+    ldr r3, init_number_choice_dialog_ptr_g_font_state_080cf39c @ 080cf354 114b
+    ldr r1, init_number_choice_dialog_font_state_display_master_packed_off_080cf3a0 @ 080cf356 1249
     adds r0,r3,r1    @ 080cf358 5818
     ldrb r0,[r0,#0x0]                        @ 080cf35a 0078
     lsrs r2,r0,#0x1    @ 080cf35c 4208
-    ldr r0, DAT_080cf3a4                     @ 080cf35e 1148
+    ldr r0, init_number_choice_dialog_font_state_display_phases_packed_off_080cf3a4 @ 080cf35e 1148
     adds r1,r3,r0    @ 080cf360 1918
     movs r0,#0x1    @ 080cf362 0120
     ldrb r1,[r1,#0x0]                        @ 080cf364 0978
@@ -6931,7 +6931,7 @@ init_card_stat_tile_and_scroll:
     orrs r0,r2    @ 080cf36a 1043
     cmp r0,#0x0                              @ 080cf36c 0028
     bne LAB_080cf38a                         @ 080cf36e 0cd1
-    ldr r1, DAT_080cf3a8                     @ 080cf370 0d49
+    ldr r1, init_number_choice_dialog_font_state_number_choice_minimum_off_080cf3a8 @ 080cf370 0d49
     adds r0,r3,r1    @ 080cf372 5818
     strh r5,[r0,#0x0]                        @ 080cf374 0580
     adds r1,#0x2    @ 080cf376 0231
@@ -6940,7 +6940,7 @@ init_card_stat_tile_and_scroll:
     adds r1,#0x2    @ 080cf37c 0231
     adds r0,r3,r1    @ 080cf37e 5818
     strh r6,[r0,#0x0]                        @ 080cf380 0680
-    ldr r0, DAT_080cf3ac                     @ 080cf382 0a48
+    ldr r0, init_number_choice_dialog_font_state_display_mode_off_080cf3ac @ 080cf382 0a48
     adds r1,r3,r0    @ 080cf384 1918
     movs r0,#0xa    @ 080cf386 0a20
     strb r0,[r1,#0x0]                        @ 080cf388 0870
@@ -6948,25 +6948,25 @@ LAB_080cf38a:
     pop {r4,r5,r6}                           @ 080cf38a 70bc
     pop {r0}                                 @ 080cf38c 01bc
     bx r0                                    @ 080cf38e 0047
-DAT_080cf390:
-    .word  0x06014000                     @ 080cf390 00400106
-DAT_080cf394:
-    .word  0x06010c00                     @ 080cf394 000c0106
-DAT_080cf398:
-    .word  0x0988ab18                     @ 080cf398 18ab8809
-DAT_080cf39c:
-    .word  0x0201f440                     @ 080cf39c 40f40102
-DAT_080cf3a0:
-    .word  0x00000a17                     @ 080cf3a0 170a0000
-DAT_080cf3a4:
-    .word  0x00000a18                     @ 080cf3a4 180a0000
-DAT_080cf3a8:
-    .word  0x00000a06                     @ 080cf3a8 060a0000
-DAT_080cf3ac:
-    .word  0x00000a01                     @ 080cf3ac 010a0000
+init_number_choice_dialog_ptr_aob_card_tile_vram_080cf390:
+    .word  AOB_CARD_TILE_VRAM                     @ 080cf390 00400106  OBJ prompt text tiles; dialog initializers clear0x4000 BYTES and prompt renderers upload the shared line buffer.
+init_number_choice_dialog_ptr_choice_cursor_obj_tile_080cf394:
+    .word  choice_cursor_obj_tile                     @ 080cf394 000c0106  Shared single-tile OBJ cursor storage; numeric dialog loads the right-arrow tile.
+init_number_choice_dialog_ptr_coin_choice_cursor_arrow_tile_080cf398:
+    .word  coin_choice_cursor_arrow_tile  @ 080cf398 18ab8809  Right-pointing triangle cursor tile; preserve its existing USER primary label.
+init_number_choice_dialog_ptr_g_font_state_080cf39c:
+    .word  gFontState                     @ 080cf39c 40f40102  Font/dialog state base; field meanings are per-mode overlays.
+init_number_choice_dialog_font_state_display_master_packed_off_080cf3a0:
+    .word  FONT_STATE_DISPLAY_MASTER_PACKED_OFF @ 080cf3a0 170a0000  gFontState+0xa17 supplies master-state low7 bits from bits7:1; bit0 selects split effect-option layout.
+init_number_choice_dialog_font_state_display_phases_packed_off_080cf3a4:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080cf3a4 180a0000  gFontState+0xa18 holds master-state high bit0 and per-dialog phase bits16:9.
+init_number_choice_dialog_font_state_number_choice_minimum_off_080cf3a8:
+    .word  FONT_STATE_NUMBER_CHOICE_MINIMUM_OFF @ 080cf3a8 060a0000  gFontState+0xa06 minimum u16; subsequent halfwords at+a08/+a0a are maximum and format-string ID.
+init_number_choice_dialog_font_state_display_mode_off_080cf3ac:
+    .word  FONT_STATE_DISPLAY_MODE_OFF    @ 080cf3ac 010a0000  gFontState+0xa01 display mode: number-choice initialization writes10; race-choice initialization writes5.
 
-@ Render a card stat label string followed by its numeric value into BG tile VRAM. Calls render_attribute_choice_text_tiles for the label, then render_card_numeric_stat_to_bg for the value. r0: stat_id [0..N]; r1: stat_value [0..9999]; r2: bg_tile_dest ptr; r3: row [0..23]. Returns void. Side effects: BG tile VRAM written with label+value tiles.
-render_card_stat_label_with_value:
+@ Render the shared prompt at gFontState+1 using a localized23x16 line buffer. Cache nextY+3 at font+0xa04 and upload OBJ text tiles at0x06014000. When master state is0, write ceil((nextY+32)/8) to textbase+0xa02, which equals font+0xa03. Then call render_number_choice_value_tiles. Ignore incoming arguments.
+render_number_choice_prompt_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080cf3b0 f0b5
     sub sp,#0x4                              @ 080cf3b2 81b0
     movs r6,#0x0    @ 080cf3b4 0026
@@ -6975,9 +6975,9 @@ render_card_stat_label_with_value:
     movs r2,#0x1    @ 080cf3ba 0122
     movs r3,#0x2    @ 080cf3bc 0223
     bl setup_line_buf_with_font_and_align    @ 080cf3be 21f07ffc
-    ldr r2, DAT_080cf468                     @ 080cf3c2 294a
-    ldr r0, DAT_080cf46c                     @ 080cf3c4 2948
-    ldr r1, DAT_080cf470                     @ 080cf3c6 2a49
+    ldr r2, render_number_choice_prompt_tiles_ptr_g_font_jp_ctx_080cf468 @ 080cf3c2 294a
+    ldr r0, render_number_choice_prompt_tiles_ptr_ewram_base_080cf46c @ 080cf3c4 2948
+    ldr r1, render_number_choice_prompt_tiles_gsettings_offset_080cf470 @ 080cf3c6 2a49
     adds r0,r0,r1    @ 080cf3c8 4018
     movs r7,#0x7    @ 080cf3ca 0727
     adds r1,r7,#0x0    @ 080cf3cc 391c
@@ -6993,7 +6993,7 @@ render_card_stat_label_with_value:
     movs r1,#0x2    @ 080cf3e0 0221
     orrs r0,r1    @ 080cf3e2 0843
     strb r0,[r2,#0x8]                        @ 080cf3e4 1072
-    ldr r3, PTR_font_jp_base_table_080cf474  @ 080cf3e6 234b
+    ldr r3, render_number_choice_prompt_tiles_ptr_font_jp_base_table_080cf474 @ 080cf3e6 234b
     lsls r1,r0,#0x1e    @ 080cf3e8 8107
     lsrs r1,r1,#0x1f    @ 080cf3ea c90f
     lsls r1,r1,#0x2    @ 080cf3ec 8900
@@ -7008,7 +7008,7 @@ render_card_stat_label_with_value:
     ldrb r1,[r2,#0x15]                       @ 080cf3fe 517d
     orrs r0,r1    @ 080cf400 0843
     strb r0,[r2,#0x15]                       @ 080cf402 5075
-    ldr r5, DAT_080cf478                     @ 080cf404 1c4d
+    ldr r5, render_number_choice_prompt_tiles_ptr_g_font_display_text_buffer_080cf478 @ 080cf404 1c4d
     str r6,[sp,#0x0]                         @ 080cf406 0096
     movs r0,#0x2    @ 080cf408 0220
     movs r1,#0x2    @ 080cf40a 0221
@@ -7017,18 +7017,18 @@ render_card_stat_label_with_value:
     bl render_jp_string_to_tile_line         @ 080cf410 f8f756f9
     adds r4,r0,#0x0    @ 080cf414 041c
     adds r1,r4,#0x3    @ 080cf416 e11c
-    ldr r2, DAT_080cf47c                     @ 080cf418 184a
+    ldr r2, render_number_choice_prompt_tiles_font_text_option_y_array_off_080cf47c @ 080cf418 184a
     adds r0,r5,r2    @ 080cf41a a818
     strh r1,[r0,#0x0]                        @ 080cf41c 0180
     adds r4,#0x10    @ 080cf41e 1034
-    ldr r0, DAT_080cf480                     @ 080cf420 1748
+    ldr r0, render_number_choice_prompt_tiles_ptr_aob_card_tile_vram_080cf480 @ 080cf420 1748
     movs r1,#0x0    @ 080cf422 0021
     bl write_line_buf_to_bg_tile_vram        @ 080cf424 24f0d6f9
-    ldr r3, DAT_080cf484                     @ 080cf428 164b
+    ldr r3, render_number_choice_prompt_tiles_font_text_master_packed_lo_off_080cf484 @ 080cf428 164b
     adds r0,r5,r3    @ 080cf42a e818
     ldrb r0,[r0,#0x0]                        @ 080cf42c 0078
     lsrs r2,r0,#0x1    @ 080cf42e 4208
-    ldr r0, DAT_080cf488                     @ 080cf430 1548
+    ldr r0, render_number_choice_prompt_tiles_font_text_master_packed_hi_off_080cf488 @ 080cf430 1548
     adds r1,r5,r0    @ 080cf432 2918
     movs r0,#0x1    @ 080cf434 0120
     ldrb r1,[r1,#0x0]                        @ 080cf436 0978
@@ -7049,48 +7049,48 @@ LAB_080cf44c:
     beq LAB_080cf456                         @ 080cf452 00d0
     adds r6,#0x1    @ 080cf454 0136
 LAB_080cf456:
-    ldr r1, DAT_080cf48c                     @ 080cf456 0d49
+    ldr r1, render_number_choice_prompt_tiles_font_text_row_count_off_080cf48c @ 080cf456 0d49
     adds r0,r5,r1    @ 080cf458 6818
     strb r6,[r0,#0x0]                        @ 080cf45a 0670
 LAB_080cf45c:
-    bl render_card_numeric_stat_to_bg        @ 080cf45c fff7fefe
+    bl render_number_choice_value_tiles      @ 080cf45c fff7fefe
     add sp,#0x4                              @ 080cf460 01b0
     pop {r4,r5,r6,r7}                        @ 080cf462 f0bc
     pop {r0}                                 @ 080cf464 01bc
     bx r0                                    @ 080cf466 0047
-DAT_080cf468:
-    .word  0x02006ed0                     @ 080cf468 d06e0002
-DAT_080cf46c:
-    .word  0x02000000                     @ 080cf46c 00000002
-DAT_080cf470:
-    .word  0x00006c2c                     @ 080cf470 2c6c0000
-PTR_font_jp_base_table_080cf474:
-    .word  font_jp_base_table             @ 080cf474 54f8e509
-DAT_080cf478:
-    .word  0x0201f441                     @ 080cf478 41f40102
-DAT_080cf47c:
-    .word  0x00000a03                     @ 080cf47c 030a0000
-DAT_080cf480:
-    .word  0x06014000                     @ 080cf480 00400106
-DAT_080cf484:
-    .word  0x00000a16                     @ 080cf484 160a0000
-DAT_080cf488:
-    .word  0x00000a17                     @ 080cf488 170a0000
-DAT_080cf48c:
-    .word  0x00000a02                     @ 080cf48c 020a0000
+render_number_choice_prompt_tiles_ptr_g_font_jp_ctx_080cf468:
+    .word  gFontJpCtx                     @ 080cf468 d06e0002  Line-buffer context; setup stores width/height and resolves the font pointer independently from localized settings.
+render_number_choice_prompt_tiles_ptr_ewram_base_080cf46c:
+    .word  EWRAM_BASE                     @ 080cf46c 00000002  EWRAM base; add GSETTINGS_OFFSET to select the localized language byte.
+render_number_choice_prompt_tiles_gsettings_offset_080cf470:
+    .word  GSETTINGS_OFFSET               @ 080cf470 2c6c0000  gSettings - EWRAM_BASE; low3 bits select localization, independently of line-buffer width/height.
+render_number_choice_prompt_tiles_ptr_font_jp_base_table_080cf474:
+    .word  font_jp_base_table             @ 080cf474 54f8e509  Localized font-pointer table selected by language/context flags; line-buffer width parameters are not font IDs.
+render_number_choice_prompt_tiles_ptr_g_font_display_text_buffer_080cf478:
+    .word  gFontDisplayTextBuffer         @ 080cf478 41f40102  Shared dialog prompt string begins at gFontState+1.
+render_number_choice_prompt_tiles_font_text_option_y_array_off_080cf47c:
+    .word  FONT_TEXT_OPTION_Y_ARRAY_OFF   @ 080cf47c 030a0000  gFontDisplayTextBuffer+0xa03 equals gFontState+0xa04; cache the shared prompt nextY+3 as a halfword.
+render_number_choice_prompt_tiles_ptr_aob_card_tile_vram_080cf480:
+    .word  AOB_CARD_TILE_VRAM                     @ 080cf480 00400106  OBJ prompt text tiles; dialog initializers clear0x4000 BYTES and prompt renderers upload the shared line buffer.
+render_number_choice_prompt_tiles_font_text_master_packed_lo_off_080cf484:
+    .word  FONT_TEXT_MASTER_PACKED_LO_OFF @ 080cf484 160a0000  gFontDisplayTextBuffer+0xa16 equals gFontState+0xa17; bits7:1 provide master-state low7 bits.
+render_number_choice_prompt_tiles_font_text_master_packed_hi_off_080cf488:
+    .word  FONT_TEXT_MASTER_PACKED_HI_OFF @ 080cf488 170a0000  gFontDisplayTextBuffer+0xa17 equals gFontState+0xa18; bit0 supplies master-state bit7.
+render_number_choice_prompt_tiles_font_text_row_count_off_080cf48c:
+    .word  FONT_TEXT_ROW_COUNT_OFF        @ 080cf48c 020a0000  gFontDisplayTextBuffer+0xa02 equals font+0xa03; when master state is0, store ceil((nextY+32)/8) as dialog row count.
 
-@ Render display mode10 for dispatch_card_display_oam_by_mode. Draw six strip entries through write_oam_entry_from_packed_args, advancing X by0x20. If bits2:1 of gFontState+0xa1b are0 or1, extract bits3:2 of the halfword at gPrng+0x20c and draw one checked OAM entry plus one packed entry. The row count and Y offset at gFontState+0xa03/+0xa04 position the strip.
-render_card_list_oam_row_by_anim_frame:
+@ Draw the numeric-value strip as six OAM entries at32-pixel X intervals. Use the dialog row count and cached Y offset. When timer bits2:1 are at most1, animate two arrows using(gPrng+0x20c low4 bits)>>2 and submit them through the checked and packed OAM writers. No stat query or frame-index parameter is consumed.
+render_number_choice_value_oam:
     push {r4,r5,r6,lr}                       @ 080cf490 70b5
-    ldr r1, DAT_080cf518                     @ 080cf492 2149
-    ldr r2, DAT_080cf51c                     @ 080cf494 214a
+    ldr r1, render_number_choice_value_oam_ptr_g_font_state_080cf518 @ 080cf492 2149
+    ldr r2, render_number_choice_value_oam_font_state_display_row_count_off_080cf51c @ 080cf494 214a
     adds r0,r1,r2    @ 080cf496 8818
     ldrb r0,[r0,#0x0]                        @ 080cf498 0078
     lsrs r2,r0,#0x1    @ 080cf49a 4208
     movs r0,#0xa    @ 080cf49c 0a20
     subs r0,r0,r2    @ 080cf49e 801a
     lsls r0,r0,#0x3    @ 080cf4a0 c000
-    ldr r2, DAT_080cf520                     @ 080cf4a2 1f4a
+    ldr r2, render_number_choice_value_oam_font_state_option_y_array_off_080cf520 @ 080cf4a2 1f4a
     adds r1,r1,r2    @ 080cf4a4 8918
     ldrh r1,[r1,#0x0]                        @ 080cf4a6 0988
     adds r6,r1,r0    @ 080cf4a8 0e18
@@ -7111,8 +7111,8 @@ LAB_080cf4ae:
     adds r4,#0x1    @ 080cf4c6 0134
     cmp r4,#0x5                              @ 080cf4c8 052c
     ble LAB_080cf4ae                         @ 080cf4ca f0dd
-    ldr r0, DAT_080cf518                     @ 080cf4cc 1248
-    ldr r2, DAT_080cf524                     @ 080cf4ce 154a
+    ldr r0, render_number_choice_value_oam_ptr_g_font_state_080cf518 @ 080cf4cc 1248
+    ldr r2, render_number_choice_value_oam_font_state_display_frame_step_lo_off_080cf524 @ 080cf4ce 154a
     adds r0,r0,r2    @ 080cf4d0 8018
     ldrb r0,[r0,#0x0]                        @ 080cf4d2 0078
     lsrs r0,r0,#0x1    @ 080cf4d4 4008
@@ -7120,7 +7120,7 @@ LAB_080cf4ae:
     ands r0,r1    @ 080cf4d8 0840
     cmp r0,#0x1                              @ 080cf4da 0128
     bhi LAB_080cf512                         @ 080cf4dc 19d8
-    ldr r0, PTR_gPrng_080cf528               @ 080cf4de 1248
+    ldr r0, render_number_choice_value_oam_ptr_g_prng_080cf528 @ 080cf4de 1248
     movs r1,#0x83    @ 080cf4e0 8321
     lsls r1,r1,#0x2    @ 080cf4e2 8900
     adds r0,r0,r1    @ 080cf4e4 4018
@@ -7148,22 +7148,22 @@ LAB_080cf512:
     pop {r4,r5,r6}                           @ 080cf512 70bc
     pop {r0}                                 @ 080cf514 01bc
     bx r0                                    @ 080cf516 0047
-DAT_080cf518:
-    .word  0x0201f440                     @ 080cf518 40f40102
-DAT_080cf51c:
-    .word  0x00000a03                     @ 080cf51c 030a0000
-DAT_080cf520:
-    .word  0x00000a04                     @ 080cf520 040a0000
-DAT_080cf524:
-    .word  0x00000a1b                     @ 080cf524 1b0a0000
-PTR_gPrng_080cf528:
-    .word  gPrng                          @ 080cf528 40000003
+render_number_choice_value_oam_ptr_g_font_state_080cf518:
+    .word  gFontState                     @ 080cf518 40f40102  Font/dialog state base; field meanings are per-mode overlays.
+render_number_choice_value_oam_font_state_display_row_count_off_080cf51c:
+    .word  FONT_STATE_DISPLAY_ROW_COUNT_OFF @ 080cf51c 030a0000  gFontState+0xa03 packed row-count byte; OAM frame Y uses(10-(byte>>1))*8.
+render_number_choice_value_oam_font_state_option_y_array_off_080cf520:
+    .word  FONT_STATE_OPTION_Y_ARRAY_OFF  @ 080cf520 040a0000  gFontState+0xa04 first cached text/option Y halfword; add it to the computed frame Y.
+render_number_choice_value_oam_font_state_display_frame_step_lo_off_080cf524:
+    .word  FONT_STATE_DISPLAY_FRAME_STEP_LO_OFF @ 080cf524 1b0a0000  gFontState+0xa1b bits7:1 hold timer low7 bits; bits2:1 also gate blink visibility.
+render_number_choice_value_oam_ptr_g_prng_080cf528:
+    .word  gPrng                          @ 080cf528 40000003  gPrng+0x20c low4 bits, shifted right2, animate the two number-choice arrows.
 
-@ Render the card text panel through render_card_display_text_panel_oam using the global row count and tile attributes. Navigation updates the selection field and calls render_card_numeric_stat_to_bg. Other states handle confirmation, cancellation and transition counters.
-render_card_list_oam_row_by_stat_display:
+@ Tick number choice. At phase0, Left decreases the packed offset unless zero; Right increases it only while minimum+offset is below maximum. Redraw the value after navigation. A writes minimum+offset to gP1LifePoints+0x1d40 and enters phase1; B requests feedback2. Phase1 increments the packed timer and advances to phase2 when its new low8 value exceeds31, still returning0 that frame. Return1 only on a later call at phase2 or higher.
+tick_number_choice_dialog:
     push {r4,r5,r6,r7,lr}                    @ 080cf52c f0b5
-    ldr r4, DAT_080cf564                     @ 080cf52e 0d4c
-    ldr r1, DAT_080cf568                     @ 080cf530 0d49
+    ldr r4, tick_number_choice_dialog_ptr_g_font_state_080cf564 @ 080cf52e 0d4c
+    ldr r1, tick_number_choice_dialog_font_state_display_row_count_off_080cf568 @ 080cf530 0d49
     adds r0,r4,r1    @ 080cf532 6018
     ldrb r3,[r0,#0x0]                        @ 080cf534 0378
     lsrs r0,r3,#0x1    @ 080cf536 5808
@@ -7174,7 +7174,7 @@ render_card_list_oam_row_by_stat_display:
     lsls r2,r2,#0x1    @ 080cf540 5200
     movs r0,#0x30    @ 080cf542 3020
     bl render_card_display_text_panel_oam    @ 080cf544 f7f7f4ff
-    ldr r6, DAT_080cf56c                     @ 080cf548 084e
+    ldr r6, tick_number_choice_dialog_font_state_display_phases_packed_off_080cf56c @ 080cf548 084e
     adds r6,r6,r4    @ 080cf54a 3619
     .hword 0x46b4    @ 080cf54c b446
     ldr r5,[r6,#0x0]                         @ 080cf54e 3568
@@ -7189,14 +7189,14 @@ LAB_080cf55e:
     movs r0,#0x1    @ 080cf55e 0120
     b LAB_080cf6c6                           @ 080cf560 b1e0
     .zero  0x2
-DAT_080cf564:
-    .word  0x0201f440                     @ 080cf564 40f40102
-DAT_080cf568:
-    .word  0x00000a03                     @ 080cf568 030a0000
-DAT_080cf56c:
-    .word  0x00000a18                     @ 080cf56c 180a0000
+tick_number_choice_dialog_ptr_g_font_state_080cf564:
+    .word  gFontState                     @ 080cf564 40f40102  Font/dialog state base; field meanings are per-mode overlays.
+tick_number_choice_dialog_font_state_display_row_count_off_080cf568:
+    .word  FONT_STATE_DISPLAY_ROW_COUNT_OFF @ 080cf568 030a0000  gFontState+0xa03 packed row-count byte; OAM frame Y uses(10-(byte>>1))*8.
+tick_number_choice_dialog_font_state_display_phases_packed_off_080cf56c:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080cf56c 180a0000  gFontState+0xa18 holds master-state high bit0 and per-dialog phase bits16:9.
 LAB_080cf570:
-    ldr r0, PTR_gPrng_080cf5ac               @ 080cf570 0e48
+    ldr r0, tick_number_choice_dialog_ptr_g_prng_080cf5ac @ 080cf570 0e48
     movs r1,#0xa4    @ 080cf572 a421
     lsls r1,r1,#0x1    @ 080cf574 4900
     adds r0,r0,r1    @ 080cf576 4018
@@ -7205,7 +7205,7 @@ LAB_080cf570:
     ands r0,r1    @ 080cf57c 0840
     cmp r0,#0x0                              @ 080cf57e 0028
     beq LAB_080cf5b8                         @ 080cf580 1ad0
-    ldr r6, DAT_080cf5b0                     @ 080cf582 0b4e
+    ldr r6, tick_number_choice_dialog_font_state_selection_index_off_080cf5b0 @ 080cf582 0b4e
     adds r3,r4,r6    @ 080cf584 a319
     ldrh r2,[r3,#0x0]                        @ 080cf586 1a88
     movs r0,#0xff    @ 080cf588 ff20
@@ -7221,29 +7221,29 @@ LAB_080cf594:
     movs r1,#0xff    @ 080cf59a ff21
     ands r0,r1    @ 080cf59c 0840
     lsls r0,r0,#0x4    @ 080cf59e 0001
-    ldr r1, DAT_080cf5b4                     @ 080cf5a0 0449
+    ldr r1, tick_number_choice_dialog_font_state_selection_index_clear_mask_080cf5b4 @ 080cf5a0 0449
     ands r1,r2    @ 080cf5a2 1140
     orrs r1,r0    @ 080cf5a4 0143
     strh r1,[r3,#0x0]                        @ 080cf5a6 1980
     b LAB_080cf5ee                           @ 080cf5a8 21e0
     .zero  0x2
-PTR_gPrng_080cf5ac:
-    .word  gPrng                          @ 080cf5ac 40000003
-DAT_080cf5b0:
-    .word  0x00000a0e                     @ 080cf5b0 0e0a0000
-DAT_080cf5b4:
-    .word  0xfffff00f                     @ 080cf5b4 0ff0ffff
+tick_number_choice_dialog_ptr_g_prng_080cf5ac:
+    .word  gPrng                          @ 080cf5ac 40000003  Input/animation state base; +0x148 is the button halfword and+0x20c low4 bits animate number-choice arrows.
+tick_number_choice_dialog_font_state_selection_index_off_080cf5b0:
+    .word  FONT_STATE_SELECTION_INDEX_OFF @ 080cf5b0 0e0a0000  gFontState+0xa0e halfword; bits11:4 hold the number offset or monster-race ordinal, per display mode.
+tick_number_choice_dialog_font_state_selection_index_clear_mask_080cf5b4:
+    .word  FONT_STATE_SELECTION_INDEX_CLEAR_MASK @ 080cf5b4 0ff0ffff  Clear selection-word bits11:4 while preserving its other bits.
 LAB_080cf5b8:
     movs r0,#0x10    @ 080cf5b8 1020
     ands r0,r1    @ 080cf5ba 0840
     cmp r0,#0x0                              @ 080cf5bc 0028
     beq LAB_080cf608                         @ 080cf5be 23d0
-    ldr r0, DAT_080cf5fc                     @ 080cf5c0 0e48
+    ldr r0, tick_number_choice_dialog_font_state_selection_index_off_080cf5fc @ 080cf5c0 0e48
     adds r5,r4,r0    @ 080cf5c2 2518
     ldrh r3,[r5,#0x0]                        @ 080cf5c4 2b88
     lsls r2,r3,#0x14    @ 080cf5c6 1a05
     lsrs r0,r2,#0x18    @ 080cf5c8 100e
-    ldr r6, DAT_080cf600                     @ 080cf5ca 0d4e
+    ldr r6, tick_number_choice_dialog_font_state_number_choice_minimum_off_080cf600 @ 080cf5ca 0d4e
     adds r1,r4,r6    @ 080cf5cc a119
     ldrh r1,[r1,#0x0]                        @ 080cf5ce 0988
     adds r0,r1,r0    @ 080cf5d0 0818
@@ -7257,22 +7257,22 @@ LAB_080cf5b8:
     movs r1,#0xff    @ 080cf5e0 ff21
     ands r0,r1    @ 080cf5e2 0840
     lsls r0,r0,#0x4    @ 080cf5e4 0001
-    ldr r1, DAT_080cf604                     @ 080cf5e6 0749
+    ldr r1, tick_number_choice_dialog_font_state_selection_index_clear_mask_080cf604 @ 080cf5e6 0749
     ands r1,r3    @ 080cf5e8 1940
     orrs r1,r0    @ 080cf5ea 0143
     strh r1,[r5,#0x0]                        @ 080cf5ec 2980
 LAB_080cf5ee:
-    bl render_card_numeric_stat_to_bg        @ 080cf5ee fff735fe
+    bl render_number_choice_value_tiles      @ 080cf5ee fff735fe
     movs r0,#0x0    @ 080cf5f2 0020
     bl sync_state_and_init_sprite            @ 080cf5f4 2af05efa
     b LAB_080cf6c4                           @ 080cf5f8 64e0
     .zero  0x2
-DAT_080cf5fc:
-    .word  0x00000a0e                     @ 080cf5fc 0e0a0000
-DAT_080cf600:
-    .word  0x00000a06                     @ 080cf600 060a0000
-DAT_080cf604:
-    .word  0xfffff00f                     @ 080cf604 0ff0ffff
+tick_number_choice_dialog_font_state_selection_index_off_080cf5fc:
+    .word  FONT_STATE_SELECTION_INDEX_OFF @ 080cf5fc 0e0a0000  gFontState+0xa0e halfword; bits11:4 hold the number offset or monster-race ordinal, per display mode.
+tick_number_choice_dialog_font_state_number_choice_minimum_off_080cf600:
+    .word  FONT_STATE_NUMBER_CHOICE_MINIMUM_OFF @ 080cf600 060a0000  gFontState+0xa06 minimum u16; subsequent halfwords at+a08/+a0a are maximum and format-string ID.
+tick_number_choice_dialog_font_state_selection_index_clear_mask_080cf604:
+    .word  FONT_STATE_SELECTION_INDEX_CLEAR_MASK @ 080cf604 0ff0ffff  Clear selection-word bits11:4 while preserving its other bits.
 LAB_080cf608:
     movs r0,#0x2    @ 080cf608 0220
     ands r0,r1    @ 080cf60a 0840
@@ -7286,16 +7286,16 @@ LAB_080cf618:
     ands r0,r1    @ 080cf61a 0840
     cmp r0,#0x0                              @ 080cf61c 0028
     beq LAB_080cf6c4                         @ 080cf61e 51d0
-    ldr r2, PTR_gP1LifePoints_080cf658       @ 080cf620 0d4a
+    ldr r2, tick_number_choice_dialog_ptr_g_p1_life_points_080cf658 @ 080cf620 0d4a
     movs r0,#0xea    @ 080cf622 ea20
     lsls r0,r0,#0x5    @ 080cf624 4001
     adds r2,r2,r0    @ 080cf626 1218
-    ldr r1, DAT_080cf65c                     @ 080cf628 0c49
+    ldr r1, tick_number_choice_dialog_font_state_selection_index_off_080cf65c @ 080cf628 0c49
     adds r0,r4,r1    @ 080cf62a 6018
     ldrh r0,[r0,#0x0]                        @ 080cf62c 0088
     lsls r0,r0,#0x14    @ 080cf62e 0005
     lsrs r0,r0,#0x18    @ 080cf630 000e
-    ldr r6, DAT_080cf660                     @ 080cf632 0b4e
+    ldr r6, tick_number_choice_dialog_font_state_number_choice_minimum_off_080cf660 @ 080cf632 0b4e
     adds r1,r4,r6    @ 080cf634 a119
     ldrh r1,[r1,#0x0]                        @ 080cf636 0988
     adds r0,r1,r0    @ 080cf638 0818
@@ -7305,7 +7305,7 @@ LAB_080cf618:
     movs r0,#0xff    @ 080cf640 ff20
     ands r1,r0    @ 080cf642 0140
     lsls r1,r1,#0x9    @ 080cf644 4902
-    ldr r0, DAT_080cf664                     @ 080cf646 0748
+    ldr r0, tick_number_choice_dialog_demo_clear_bits_16_9_080cf664 @ 080cf646 0748
     ands r0,r5    @ 080cf648 2840
     orrs r0,r1    @ 080cf64a 0843
     .hword 0x4661    @ 080cf64c 6146
@@ -7313,20 +7313,20 @@ LAB_080cf618:
     movs r0,#0x24    @ 080cf650 2420
     bl sync_state_and_init_sprite            @ 080cf652 2af02ffa
     b LAB_080cf6c4                           @ 080cf656 35e0
-PTR_gP1LifePoints_080cf658:
-    .word  gP1LifePoints                  @ 080cf658 e0c40102
-DAT_080cf65c:
-    .word  0x00000a0e                     @ 080cf65c 0e0a0000
-DAT_080cf660:
-    .word  0x00000a06                     @ 080cf660 060a0000
-DAT_080cf664:
-    .word  0xfffe01ff                     @ 080cf664 ff01feff
+tick_number_choice_dialog_ptr_g_p1_life_points_080cf658:
+    .word  gP1LifePoints                  @ 080cf658 e0c40102  Duel player-state base; +0x1d40 receives minimum plus the packed numeric offset.
+tick_number_choice_dialog_font_state_selection_index_off_080cf65c:
+    .word  FONT_STATE_SELECTION_INDEX_OFF @ 080cf65c 0e0a0000  gFontState+0xa0e halfword; bits11:4 hold the number offset or monster-race ordinal, per display mode.
+tick_number_choice_dialog_font_state_number_choice_minimum_off_080cf660:
+    .word  FONT_STATE_NUMBER_CHOICE_MINIMUM_OFF @ 080cf660 060a0000  gFontState+0xa06 minimum u16; subsequent halfwords at+a08/+a0a are maximum and format-string ID.
+tick_number_choice_dialog_demo_clear_bits_16_9_080cf664:
+    .word  DEMO_CLEAR_BITS_16_9           @ 080cf664 ff01feff  Clear dialog phase bits16:9 while preserving other packed-state bits.
 LAB_080cf668:
-    ldr r0, DAT_080cf6cc                     @ 080cf668 1848
+    ldr r0, tick_number_choice_dialog_font_state_display_frame_step_lo_off_080cf6cc @ 080cf668 1848
     adds r6,r4,r0    @ 080cf66a 2618
     ldrb r5,[r6,#0x0]                        @ 080cf66c 3578
     lsrs r0,r5,#0x1    @ 080cf66e 6808
-    ldr r1, DAT_080cf6d0                     @ 080cf670 1749
+    ldr r1, tick_number_choice_dialog_font_state_display_frame_step_hi_off_080cf6d0 @ 080cf670 1749
     adds r3,r4,r1    @ 080cf672 6318
     adds r2,r7,#0x0    @ 080cf674 3a1c
     ldrb r4,[r3,#0x0]                        @ 080cf676 1c78
@@ -7363,7 +7363,7 @@ LAB_080cf668:
     movs r0,#0xff    @ 080cf6b4 ff20
     ands r1,r0    @ 080cf6b6 0140
     lsls r1,r1,#0x9    @ 080cf6b8 4902
-    ldr r0, DAT_080cf6d4                     @ 080cf6ba 0648
+    ldr r0, tick_number_choice_dialog_demo_clear_bits_16_9_080cf6d4 @ 080cf6ba 0648
     ands r0,r2    @ 080cf6bc 1040
     orrs r0,r1    @ 080cf6be 0843
     .hword 0x4661    @ 080cf6c0 6146
@@ -7374,23 +7374,23 @@ LAB_080cf6c6:
     pop {r4,r5,r6,r7}                        @ 080cf6c6 f0bc
     pop {r1}                                 @ 080cf6c8 02bc
     bx r1                                    @ 080cf6ca 0847
-DAT_080cf6cc:
-    .word  0x00000a1b                     @ 080cf6cc 1b0a0000
-DAT_080cf6d0:
-    .word  0x00000a1c                     @ 080cf6d0 1c0a0000
-DAT_080cf6d4:
-    .word  0xfffe01ff                     @ 080cf6d4 ff01feff
+tick_number_choice_dialog_font_state_display_frame_step_lo_off_080cf6cc:
+    .word  FONT_STATE_DISPLAY_FRAME_STEP_LO_OFF @ 080cf6cc 1b0a0000  gFontState+0xa1b bits7:1 hold timer low7 bits; bits2:1 also gate blink visibility.
+tick_number_choice_dialog_font_state_display_frame_step_hi_off_080cf6d0:
+    .word  FONT_STATE_DISPLAY_FRAME_STEP_HI_OFF @ 080cf6d0 1c0a0000  gFontState+0xa1c bit0 holds timer bit7; preserve all other bits.
+tick_number_choice_dialog_demo_clear_bits_16_9_080cf6d4:
+    .word  DEMO_CLEAR_BITS_16_9           @ 080cf6d4 ff01feff  Clear dialog phase bits16:9 while preserving other packed-state bits.
 
-@ Forward circular search for next occupied slot in card-list slot bitmap. r0=start_slot_idx [0..9]; returns r0=found_slot_idx. Reads gFontState[0x0a10] word; tests bit(r2) for each slot. Increments r2 each iteration; wraps at 10 via __modsi3. If wrapped back to anchor returns r4 or r4+10 based on wrap_flag. No external writes; read-only query. caller: render_card_list_oam_row_by_stat_state (0x080cfbdc) bit4 path. Constants: SLOT_BITMASK_OFFSET=0x0a10; SLOT_COUNT=10.
-find_next_occupied_slot_forward:
+@ Read the20-race eligibility bitmap at gFontState+0xa10. Search forward circularly within the current ten-item row. Only after a full row has no enabled race, search the other row in the same direction. If neither row has an enabled race, return the original anchor. The current enabled race can be returned after a full circle. No writes.
+find_next_enabled_monster_race:
     push {r4,r5,r6,lr}                       @ 080cf6d8 70b5
     adds r4,r0,#0x0    @ 080cf6da 041c
     adds r2,r4,#0x0    @ 080cf6dc 221c
     movs r5,#0x0    @ 080cf6de 0025
-    ldr r6, DAT_080cf6e4                     @ 080cf6e0 004e
+    ldr r6, find_next_enabled_monster_race_ptr_g_font_state_080cf6e4 @ 080cf6e0 004e
     b LAB_080cf71a                           @ 080cf6e2 1ae0
-DAT_080cf6e4:
-    .word  0x0201f440                     @ 080cf6e4 40f40102
+find_next_enabled_monster_race_ptr_g_font_state_080cf6e4:
+    .word  gFontState                     @ 080cf6e4 40f40102  Font/dialog state base; field meanings are per-mode overlays.
 LAB_080cf6e8:
     adds r2,#0xa    @ 080cf6e8 0a32
     b LAB_080cf718                           @ 080cf6ea 15e0
@@ -7452,16 +7452,16 @@ LAB_080cf74c:
     bx r1                                    @ 080cf750 0847
     .zero  0x2
 
-@ Backward circular search for next occupied slot in card-list slot bitmap. Symmetric sibling of find_next_occupied_slot_forward (0x080cf6d8). r0=start_slot_idx [0..9]; returns r0=found_slot_idx (decreasing direction). Reads gFontState[0x0a10] word; r2-- each iteration; wraps 0->9. No external writes; read-only query. caller: render_card_list_oam_row_by_stat_state (0x080cfbdc) bit5/0xc0 paths. Constants: SLOT_BITMASK_OFFSET=0x0a10; SLOT_COUNT=10.
-find_next_occupied_slot_backward:
+@ Read the20-race eligibility bitmap at gFontState+0xa10. Search backward circularly within the current ten-item row, wrapping its first column to its last. Only when that row contains no enabled race, search the other row. If both rows are empty, return the original anchor. Does not exclude the current enabled race; no writes.
+find_previous_enabled_monster_race:
     push {r4,r5,r6,lr}                       @ 080cf754 70b5
     adds r4,r0,#0x0    @ 080cf756 041c
     adds r2,r4,#0x0    @ 080cf758 221c
     movs r5,#0x0    @ 080cf75a 0025
-    ldr r6, DAT_080cf760                     @ 080cf75c 004e
+    ldr r6, find_previous_enabled_monster_race_ptr_g_font_state_080cf760 @ 080cf75c 004e
     b LAB_080cf79c                           @ 080cf75e 1de0
-DAT_080cf760:
-    .word  0x0201f440                     @ 080cf760 40f40102
+find_previous_enabled_monster_race_ptr_g_font_state_080cf760:
+    .word  gFontState                     @ 080cf760 40f40102  Font/dialog state base; field meanings are per-mode overlays.
 LAB_080cf764:
     adds r2,r3,#0x0    @ 080cf764 1a1c
     adds r2,#0xa    @ 080cf766 0a32
@@ -7529,24 +7529,24 @@ LAB_080cf7cc:
     bx r1                                    @ 080cf7d0 0847
     .zero  0x2
 
-@ 由 FUN_080c7950 (vram/card_stats/font_jp) 和 FUN_080c7ea0 (window/vram/display/card) 调用. 首先 zero_fill_by_halfword 清零 BG tile VRAM (0x06014000, 0x80<<7=0x4000 halfword); 读取状态结构体 (0x0201f440 + 0x0a17/0x0a18) 的 bit[0]/bit[1] 判断是否需要渲染. 若条件不满足直接跳至末尾. 满足后: 读 r4 (入口参数) 作为 stat 值, 计算显示行列位置 (modsi3/divsi3 各 1 次, 除数 0xa=10), 调用 copy_bytes_by_halfword 拷贝调色板数据两次 (来自 ROM 0x09850c5c/0x0984ee2c 到 0x05000260/0x05000280), 然后 tile_2d_row_copy 拷贝 tile 数据到 VRAM (0x06010000), 调用 setup_line_buf + render_jp (game_str) 渲染统计数字字符到 BG tile; 最后 write_line_buf_to_bg_tile_vram 写回 VRAM. 函数使用 r8/r9/r10 为 callee-save 别名. r0: s32 stat_value (caller1 080c7a74 从卡牌 ATK/DEF 字段传入; caller2 080c80da 固定传 0). Constants: VRAM_BG_CLEAR=0x06014000, STATE_BASE=0x0201f440, PAL_DST_A=0x05000260, PAL_SRC_A=0x09850c5c, PAL_DST_B=0x05000280, PAL_SRC_B=0x0984ee2c, TILE_VRAM_BASE=0x06010000, STAT_ROWS=0x13, STAT_COLS=0xa.
-render_card_stat_tiles_to_vram:
+@ Initialize20-race choice. Clear0x4000 bytes of OBJ prompt tiles. When master state is0, store arithmetic input>>1 as the eligibility bitmap and advance packed ordinal bits11:4 until enabled; a zero mask does not terminate. Load20 race icons in a ten-column/two-row grid, shared and selected palettes, and the localized0x1f5+ordinal title using a16x2 line buffer. Upload the title at0x06012800 and set display mode5.
+init_monster_race_choice_dialog:
     push {r4,r5,r6,r7,lr}                    @ 080cf7d4 f0b5
     .hword 0x4657    @ 080cf7d6 5746
     .hword 0x464e    @ 080cf7d8 4e46
     .hword 0x4645    @ 080cf7da 4546
     push {r5,r6,r7}                          @ 080cf7dc e0b4
     adds r4,r0,#0x0    @ 080cf7de 041c
-    ldr r0, DAT_080cf9a0                     @ 080cf7e0 6f48
+    ldr r0, init_monster_race_choice_dialog_ptr_aob_card_tile_vram_080cf9a0 @ 080cf7e0 6f48
     movs r1,#0x80    @ 080cf7e2 8021
     lsls r1,r1,#0x7    @ 080cf7e4 c901
     bl zero_fill_by_halfword                 @ 080cf7e6 25f045fb
-    ldr r3, DAT_080cf9a4                     @ 080cf7ea 6e4b
-    ldr r1, DAT_080cf9a8                     @ 080cf7ec 6e49
+    ldr r3, init_monster_race_choice_dialog_ptr_g_font_state_080cf9a4 @ 080cf7ea 6e4b
+    ldr r1, init_monster_race_choice_dialog_font_state_display_master_packed_off_080cf9a8 @ 080cf7ec 6e49
     adds r0,r3,r1    @ 080cf7ee 5818
     ldrb r0,[r0,#0x0]                        @ 080cf7f0 0078
     lsrs r2,r0,#0x1    @ 080cf7f2 4208
-    ldr r0, DAT_080cf9ac                     @ 080cf7f4 6d48
+    ldr r0, init_monster_race_choice_dialog_font_state_display_phases_packed_off_080cf9ac @ 080cf7f4 6d48
     adds r1,r3,r0    @ 080cf7f6 1918
     movs r5,#0x1    @ 080cf7f8 0125
     adds r0,r5,#0x0    @ 080cf7fa 281c
@@ -7561,7 +7561,7 @@ render_card_stat_tiles_to_vram:
     adds r0,r3,r1    @ 080cf80c 5818
     asrs r2,r4,#0x1    @ 080cf80e 6210
     str r2,[r0,#0x0]                         @ 080cf810 0260
-    ldr r0, DAT_080cf9b0                     @ 080cf812 6748
+    ldr r0, init_monster_race_choice_dialog_font_state_selection_index_off_080cf9b0 @ 080cf812 6748
     adds r4,r3,r0    @ 080cf814 1c18
     ldrh r3,[r4,#0x0]                        @ 080cf816 2388
     lsls r1,r3,#0x14    @ 080cf818 1905
@@ -7572,7 +7572,7 @@ render_card_stat_tiles_to_vram:
     cmp r0,#0x0                              @ 080cf822 0028
     bne LAB_080cf852                         @ 080cf824 15d1
     .hword 0x46a0    @ 080cf826 a046
-    ldr r7, DAT_080cf9b4                     @ 080cf828 624f
+    ldr r7, init_monster_race_choice_dialog_font_state_selection_index_clear_mask_080cf9b4 @ 080cf828 624f
     adds r4,r2,#0x0    @ 080cf82a 141c
     movs r6,#0xff    @ 080cf82c ff26
 LAB_080cf82e:
@@ -7595,19 +7595,19 @@ LAB_080cf82e:
     .hword 0x4641    @ 080cf84e 4146
     strh r2,[r1,#0x0]                        @ 080cf850 0a80
 LAB_080cf852:
-    ldr r0, DAT_080cf9b8                     @ 080cf852 5948
-    ldr r1, DAT_080cf9bc                     @ 080cf854 5949
+    ldr r0, init_monster_race_choice_dialog_ptr_obj_palram_slot_3_080cf9b8 @ 080cf852 5948
+    ldr r1, init_monster_race_choice_dialog_ptr_duel_field_shared_obj_palette_080cf9bc @ 080cf854 5949
     movs r2,#0x20    @ 080cf856 2022
     bl copy_bytes_by_halfword                @ 080cf858 25f024fb
-    ldr r0, DAT_080cf9c0                     @ 080cf85c 5848
-    ldr r1, DAT_080cf9a4                     @ 080cf85e 5149
-    ldr r2, DAT_080cf9b0                     @ 080cf860 534a
+    ldr r0, init_monster_race_choice_dialog_ptr_obj_palram_slot_4_080cf9c0 @ 080cf85c 5848
+    ldr r1, init_monster_race_choice_dialog_ptr_g_font_state_080cf9a4 @ 080cf85e 5149
+    ldr r2, init_monster_race_choice_dialog_font_state_selection_index_off_080cf9b0 @ 080cf860 534a
     adds r1,r1,r2    @ 080cf862 8918
     ldrh r1,[r1,#0x0]                        @ 080cf864 0988
     lsls r1,r1,#0x14    @ 080cf866 0905
     lsrs r1,r1,#0x18    @ 080cf868 090e
     lsls r1,r1,#0x5    @ 080cf86a 4901
-    ldr r2, DAT_080cf9c4                     @ 080cf86c 554a
+    ldr r2, init_monster_race_choice_dialog_ptr_card_frame_pal_src_icon_a_080cf9c4 @ 080cf86c 554a
     adds r1,r1,r2    @ 080cf86e 8918
     movs r2,#0x20    @ 080cf870 2022
     bl copy_bytes_by_halfword                @ 080cf872 25f017fb
@@ -7627,10 +7627,10 @@ LAB_080cf878:
     adds r0,r0,r3    @ 080cf892 c018
     adds r4,r4,r0    @ 080cf894 2418
     lsls r4,r4,#0x5    @ 080cf896 6401
-    ldr r0, DAT_080cf9c8                     @ 080cf898 4b48
+    ldr r0, init_monster_race_choice_dialog_ptr_obj_tile_vram_base_080cf9c8 @ 080cf898 4b48
     adds r4,r4,r0    @ 080cf89a 2418
     lsls r1,r5,#0x7    @ 080cf89c e901
-    ldr r0, DAT_080cf9cc                     @ 080cf89e 4b48
+    ldr r0, init_monster_race_choice_dialog_ptr_card_frame_tile_src_spell_b_080cf9cc @ 080cf89e 4b48
     adds r1,r1,r0    @ 080cf8a0 0918
     adds r0,r4,#0x0    @ 080cf8a2 201c
     movs r2,#0x2    @ 080cf8a4 0222
@@ -7644,9 +7644,9 @@ LAB_080cf878:
     movs r2,#0x1    @ 080cf8b6 0122
     movs r3,#0x0    @ 080cf8b8 0023
     bl setup_line_buf_with_font_and_align    @ 080cf8ba 21f001fa
-    ldr r2, DAT_080cf9d0                     @ 080cf8be 444a
-    ldr r5, DAT_080cf9d4                     @ 080cf8c0 444d
-    ldr r1, DAT_080cf9d8                     @ 080cf8c2 4549
+    ldr r2, init_monster_race_choice_dialog_ptr_g_font_jp_ctx_080cf9d0 @ 080cf8be 444a
+    ldr r5, init_monster_race_choice_dialog_ptr_ewram_base_080cf9d4 @ 080cf8c0 444d
+    ldr r1, init_monster_race_choice_dialog_gsettings_offset_080cf9d8 @ 080cf8c2 4549
     adds r5,r5,r1    @ 080cf8c4 6d18
     movs r1,#0x7    @ 080cf8c6 0721
     ldrb r3,[r5,#0x0]                        @ 080cf8c8 2b78
@@ -7661,7 +7661,7 @@ LAB_080cf878:
     movs r1,#0x2    @ 080cf8da 0221
     orrs r0,r1    @ 080cf8dc 0843
     strb r0,[r2,#0x8]                        @ 080cf8de 1072
-    ldr r3, PTR_font_jp_base_table_080cf9dc  @ 080cf8e0 3e4b
+    ldr r3, init_monster_race_choice_dialog_ptr_font_jp_base_table_080cf9dc @ 080cf8e0 3e4b
     lsls r1,r0,#0x1e    @ 080cf8e2 8107
     lsrs r1,r1,#0x1f    @ 080cf8e4 c90f
     lsls r1,r1,#0x2    @ 080cf8e6 8900
@@ -7676,24 +7676,24 @@ LAB_080cf878:
     ldrb r1,[r2,#0x15]                       @ 080cf8f8 517d
     orrs r0,r1    @ 080cf8fa 0843
     strb r0,[r2,#0x15]                       @ 080cf8fc 5075
-    ldr r7, DAT_080cf9e0                     @ 080cf8fe 384f
+    ldr r7, init_monster_race_choice_dialog_ptr_shared_obj_text_tiles_12800_080cf9e0 @ 080cf8fe 384f
     adds r0,r7,#0x0    @ 080cf900 381c
     movs r1,#0x0    @ 080cf902 0021
     movs r2,#0x10    @ 080cf904 1022
     movs r3,#0x2    @ 080cf906 0223
     bl tile_2d_row_copy                      @ 080cf908 27f0e4fd
-    ldr r4, DAT_080cf9a4                     @ 080cf90c 254c
-    ldr r2, DAT_080cf9b0                     @ 080cf90e 284a
+    ldr r4, init_monster_race_choice_dialog_ptr_g_font_state_080cf9a4 @ 080cf90c 254c
+    ldr r2, init_monster_race_choice_dialog_font_state_selection_index_off_080cf9b0 @ 080cf90e 284a
     adds r2,r2,r4    @ 080cf910 1219
     .hword 0x4691    @ 080cf912 9146
     ldrh r3,[r2,#0x0]                        @ 080cf914 1388
     lsls r0,r3,#0x14    @ 080cf916 1805
     lsrs r0,r0,#0x18    @ 080cf918 000e
-    ldr r1, DAT_080cf9e4                     @ 080cf91a 3249
+    ldr r1, init_monster_race_choice_dialog_monster_race_name_first_string_id_080cf9e4 @ 080cf91a 3249
     .hword 0x4688    @ 080cf91c 8846
     add r0,r8                                @ 080cf91e 4044
     bl game_str_id_to_row                    @ 080cf920 25f07afa
-    ldr r2, PTR_game_str_pointer_table_080cf9e8 @ 080cf924 304a
+    ldr r2, init_monster_race_choice_dialog_ptr_game_str_pointer_table_080cf9e8 @ 080cf924 304a
     .hword 0x4692    @ 080cf926 9246
     lsls r0,r0,#0x10    @ 080cf928 0004
     lsrs r0,r0,#0x10    @ 080cf92a 000c
@@ -7707,7 +7707,7 @@ LAB_080cf878:
     lsls r1,r1,#0x2    @ 080cf93a 8900
     add r1,r10                               @ 080cf93c 5144
     ldr r3,[r1,#0x0]                         @ 080cf93e 0b68
-    ldr r6, PTR_game_str_ja_080cf9ec         @ 080cf940 2a4e
+    ldr r6, init_monster_race_choice_dialog_ptr_game_str_ja_080cf9ec @ 080cf940 2a4e
     adds r3,r3,r6    @ 080cf942 9b19
     movs r0,#0x3    @ 080cf944 0320
     movs r1,#0x3    @ 080cf946 0321
@@ -7739,7 +7739,7 @@ LAB_080cf878:
     adds r0,r7,#0x0    @ 080cf980 381c
     movs r1,#0x0    @ 080cf982 0021
     bl write_line_buf_to_bg_tile_vram        @ 080cf984 23f026ff
-    ldr r2, DAT_080cf9f0                     @ 080cf988 194a
+    ldr r2, init_monster_race_choice_dialog_font_state_display_mode_off_080cf9f0 @ 080cf988 194a
     adds r4,r4,r2    @ 080cf98a a418
     movs r0,#0x5    @ 080cf98c 0520
     strb r0,[r4,#0x0]                        @ 080cf98e 2070
@@ -7751,51 +7751,51 @@ LAB_080cf878:
     pop {r0}                                 @ 080cf99a 01bc
     bx r0                                    @ 080cf99c 0047
     .zero  0x2
-DAT_080cf9a0:
-    .word  0x06014000                     @ 080cf9a0 00400106
-DAT_080cf9a4:
-    .word  0x0201f440                     @ 080cf9a4 40f40102
-DAT_080cf9a8:
-    .word  0x00000a17                     @ 080cf9a8 170a0000
-DAT_080cf9ac:
-    .word  0x00000a18                     @ 080cf9ac 180a0000
-DAT_080cf9b0:
-    .word  0x00000a0e                     @ 080cf9b0 0e0a0000
-DAT_080cf9b4:
-    .word  0xfffff00f                     @ 080cf9b4 0ff0ffff
-DAT_080cf9b8:
-    .word  0x05000260                     @ 080cf9b8 60020005
-DAT_080cf9bc:
-    .word  0x09850c5c                     @ 080cf9bc 5c0c8509
-DAT_080cf9c0:
-    .word  0x05000280                     @ 080cf9c0 80020005
-DAT_080cf9c4:
-    .word  0x0984ee2c                     @ 080cf9c4 2cee8409
-DAT_080cf9c8:
-    .word  0x06010000                     @ 080cf9c8 00000106
-DAT_080cf9cc:
-    .word  0x0984e42c                     @ 080cf9cc 2ce48409
-DAT_080cf9d0:
-    .word  0x02006ed0                     @ 080cf9d0 d06e0002
-DAT_080cf9d4:
-    .word  0x02000000                     @ 080cf9d4 00000002
-DAT_080cf9d8:
-    .word  0x00006c2c                     @ 080cf9d8 2c6c0000
-PTR_font_jp_base_table_080cf9dc:
-    .word  font_jp_base_table             @ 080cf9dc 54f8e509
-DAT_080cf9e0:
-    .word  0x06012800                     @ 080cf9e0 00280106
-DAT_080cf9e4:
-    .word  0x000001f5                     @ 080cf9e4 f5010000
-PTR_game_str_pointer_table_080cf9e8:
-    .word  game_str_pointer_table         @ 080cf9e8 400f0008
-PTR_game_str_ja_080cf9ec:
-    .word  game_str_ja                    @ 080cf9ec 109cdb09
-DAT_080cf9f0:
-    .word  0x00000a01                     @ 080cf9f0 010a0000
+init_monster_race_choice_dialog_ptr_aob_card_tile_vram_080cf9a0:
+    .word  AOB_CARD_TILE_VRAM                     @ 080cf9a0 00400106  OBJ prompt text tiles; dialog initializers clear0x4000 BYTES and prompt renderers upload the shared line buffer.
+init_monster_race_choice_dialog_ptr_g_font_state_080cf9a4:
+    .word  gFontState                     @ 080cf9a4 40f40102  Font/dialog state base; field meanings are per-mode overlays.
+init_monster_race_choice_dialog_font_state_display_master_packed_off_080cf9a8:
+    .word  FONT_STATE_DISPLAY_MASTER_PACKED_OFF @ 080cf9a8 170a0000  gFontState+0xa17 supplies master-state low7 bits from bits7:1; bit0 selects split effect-option layout.
+init_monster_race_choice_dialog_font_state_display_phases_packed_off_080cf9ac:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080cf9ac 180a0000  gFontState+0xa18 holds master-state high bit0 and per-dialog phase bits16:9.
+init_monster_race_choice_dialog_font_state_selection_index_off_080cf9b0:
+    .word  FONT_STATE_SELECTION_INDEX_OFF @ 080cf9b0 0e0a0000  gFontState+0xa0e halfword; bits11:4 hold the number offset or monster-race ordinal, per display mode.
+init_monster_race_choice_dialog_font_state_selection_index_clear_mask_080cf9b4:
+    .word  FONT_STATE_SELECTION_INDEX_CLEAR_MASK @ 080cf9b4 0ff0ffff  Clear selection-word bits11:4 while preserving its other bits.
+init_monster_race_choice_dialog_ptr_obj_palram_slot_3_080cf9b8:
+    .word  OBJ_PALRAM_SLOT_3                     @ 080cf9b8 60020005  OBJ palette bank3, loaded with0x20 bytes of the shared duel-field palette.
+init_monster_race_choice_dialog_ptr_duel_field_shared_obj_palette_080cf9bc:
+    .word  duel_field_shared_obj_palette  @ 080cf9bc 5c0c8509  Shared duel-field OBJ palette copied to OBJ palette bank3.
+init_monster_race_choice_dialog_ptr_obj_palram_slot_4_080cf9c0:
+    .word  OBJ_PALRAM_SLOT_4                     @ 080cf9c0 80020005  OBJ palette bank4, loaded with the currently selected monster-race palette.
+init_monster_race_choice_dialog_ptr_card_frame_pal_src_icon_a_080cf9c4:
+    .word  CARD_FRAME_PAL_SRC_ICON_A      @ 080cf9c4 2cee8409  Existing address alias for twenty monster-race palettes at0x20-byte stride.
+init_monster_race_choice_dialog_ptr_obj_tile_vram_base_080cf9c8:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080cf9c8 00000106  OBJ tile VRAM base; the twenty race icons use tile0x180+2*(i%10)+0x40*(i/10), with0x400-byte row stride.
+init_monster_race_choice_dialog_ptr_card_frame_tile_src_spell_b_080cf9cc:
+    .word  CARD_FRAME_TILE_SRC_SPELL_B    @ 080cf9cc 2ce48409  Existing address alias for twenty16x16 monster-race icons at0x80-byte stride; R8 verifies all twenty types.
+init_monster_race_choice_dialog_ptr_g_font_jp_ctx_080cf9d0:
+    .word  gFontJpCtx                     @ 080cf9d0 d06e0002  Line-buffer context; setup stores width/height and resolves the font pointer independently from localized settings.
+init_monster_race_choice_dialog_ptr_ewram_base_080cf9d4:
+    .word  EWRAM_BASE                     @ 080cf9d4 00000002  EWRAM base; add GSETTINGS_OFFSET to select the localized language byte.
+init_monster_race_choice_dialog_gsettings_offset_080cf9d8:
+    .word  GSETTINGS_OFFSET               @ 080cf9d8 2c6c0000  gSettings - EWRAM_BASE; low3 bits select localization, independently of line-buffer width/height.
+init_monster_race_choice_dialog_ptr_font_jp_base_table_080cf9dc:
+    .word  font_jp_base_table             @ 080cf9dc 54f8e509  Localized font-pointer table selected by language/context flags; line-buffer width parameters are not font IDs.
+init_monster_race_choice_dialog_ptr_shared_obj_text_tiles_12800_080cf9e0:
+    .word  shared_obj_text_tiles_12800                     @ 080cf9e0 00280106  Shared OBJ text storage at0x06012800: this dialog uses it for the race name; pack-header and general-text renderers reuse the same region.
+init_monster_race_choice_dialog_monster_race_name_first_string_id_080cf9e4:
+    .word  MONSTER_RACE_NAME_FIRST_STRING_ID @ 080cf9e4 f5010000  Logical string0x1f5 plus race ordinal0..19 selects Dragon through Reptile.
+init_monster_race_choice_dialog_ptr_game_str_pointer_table_080cf9e8:
+    .word  game_str_pointer_table         @ 080cf9e8 400f0008  Six-language relative string pointer table, indexed by remapped logical string row and language.
+init_monster_race_choice_dialog_ptr_game_str_ja_080cf9ec:
+    .word  game_str_ja                    @ 080cf9ec 109cdb09  Common base for localized game-string relative offsets.
+init_monster_race_choice_dialog_font_state_display_mode_off_080cf9f0:
+    .word  FONT_STATE_DISPLAY_MODE_OFF    @ 080cf9f0 010a0000  gFontState+0xa01 display mode: number-choice initialization writes10; race-choice initialization writes5.
 
-@ indeg=1, caller: FUN_080c7ea0 (card display state dispatch). Renders card name JP text to BG tile VRAM. Steps: (1) setup_line_buf_with_font_and_align(font=0x17, width=0x10, mode=1, align=2); (2) reads gFontState+0x0a03 x-offset and global lang flags (0x02006c2c+0x6c2c, mask 0x7 and 0x2) to determine render language mode, writes back to gFontState+0x8; (3) selects font base ptr from font_jp_base_table, writes to gFontState+0x4; (4) sets gFontState+0x15 bit6; (5) render_jp_string_to_tile_line (start=(2,2), palette=0xc, src=DAT_080cfab8=0x0201f441); (6) computes tile row count from render width (r4+0x30 asrs #3), writes to gFontState+0x0a02; (7) conditionally strb tile_row (only if gFontState+0x0a16=gFontState+0x0a17=0); (8) write_line_buf_to_bg_tile_vram to BG VRAM 0x06014000. Constants: FONT_ID=0x17; WIDTH=0x10; TILE_ROW_OFFSET=0x0a02; FLAG_A=0x0a16; FLAG_B=0x0a17; VRAM_BG=0x06014000.
-render_card_name_jp_to_bg_tile_vram:
+@ Render the shared prompt at gFontState+1 using a localized23x16 line buffer. Cache nextY+3 at font+0xa04 and upload it to OBJ text tiles0x06014000. When master state is0, store ceil((nextY+72)/8) through textbase+0xa02, equal to font+0xa03. This renders the prompt, not the selected race-name title.
+render_monster_race_choice_prompt_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080cf9f4 f0b5
     sub sp,#0x4                              @ 080cf9f6 81b0
     movs r6,#0x0    @ 080cf9f8 0026
@@ -7804,9 +7804,9 @@ render_card_name_jp_to_bg_tile_vram:
     movs r2,#0x1    @ 080cf9fe 0122
     movs r3,#0x2    @ 080cfa00 0223
     bl setup_line_buf_with_font_and_align    @ 080cfa02 21f05df9
-    ldr r2, DAT_080cfaa8                     @ 080cfa06 284a
-    ldr r0, DAT_080cfaac                     @ 080cfa08 2848
-    ldr r1, DAT_080cfab0                     @ 080cfa0a 2949
+    ldr r2, render_monster_race_choice_prompt_tiles_ptr_g_font_jp_ctx_080cfaa8 @ 080cfa06 284a
+    ldr r0, render_monster_race_choice_prompt_tiles_ptr_ewram_base_080cfaac @ 080cfa08 2848
+    ldr r1, render_monster_race_choice_prompt_tiles_gsettings_offset_080cfab0 @ 080cfa0a 2949
     adds r0,r0,r1    @ 080cfa0c 4018
     movs r7,#0x7    @ 080cfa0e 0727
     adds r1,r7,#0x0    @ 080cfa10 391c
@@ -7822,7 +7822,7 @@ render_card_name_jp_to_bg_tile_vram:
     movs r1,#0x2    @ 080cfa24 0221
     orrs r0,r1    @ 080cfa26 0843
     strb r0,[r2,#0x8]                        @ 080cfa28 1072
-    ldr r3, PTR_font_jp_base_table_080cfab4  @ 080cfa2a 224b
+    ldr r3, render_monster_race_choice_prompt_tiles_ptr_font_jp_base_table_080cfab4 @ 080cfa2a 224b
     lsls r1,r0,#0x1e    @ 080cfa2c 8107
     lsrs r1,r1,#0x1f    @ 080cfa2e c90f
     lsls r1,r1,#0x2    @ 080cfa30 8900
@@ -7837,7 +7837,7 @@ render_card_name_jp_to_bg_tile_vram:
     ldrb r1,[r2,#0x15]                       @ 080cfa42 517d
     orrs r0,r1    @ 080cfa44 0843
     strb r0,[r2,#0x15]                       @ 080cfa46 5075
-    ldr r5, DAT_080cfab8                     @ 080cfa48 1b4d
+    ldr r5, render_monster_race_choice_prompt_tiles_ptr_g_font_display_text_buffer_080cfab8 @ 080cfa48 1b4d
     str r6,[sp,#0x0]                         @ 080cfa4a 0096
     movs r0,#0x2    @ 080cfa4c 0220
     movs r1,#0x2    @ 080cfa4e 0221
@@ -7846,11 +7846,11 @@ render_card_name_jp_to_bg_tile_vram:
     bl render_jp_string_to_tile_line         @ 080cfa54 f7f734fe
     adds r4,r0,#0x0    @ 080cfa58 041c
     adds r1,r4,#0x3    @ 080cfa5a e11c
-    ldr r2, DAT_080cfabc                     @ 080cfa5c 174a
+    ldr r2, render_monster_race_choice_prompt_tiles_font_text_option_y_array_off_080cfabc @ 080cfa5c 174a
     adds r0,r5,r2    @ 080cfa5e a818
     strh r1,[r0,#0x0]                        @ 080cfa60 0180
     adds r4,#0x30    @ 080cfa62 3034
-    ldr r0, DAT_080cfac0                     @ 080cfa64 1648
+    ldr r0, render_monster_race_choice_prompt_tiles_ptr_aob_card_tile_vram_080cfac0 @ 080cfa64 1648
     movs r1,#0x0    @ 080cfa66 0021
     bl write_line_buf_to_bg_tile_vram        @ 080cfa68 23f0b4fe
     adds r4,#0x18    @ 080cfa6c 1834
@@ -7865,11 +7865,11 @@ LAB_080cfa76:
     beq LAB_080cfa80                         @ 080cfa7c 00d0
     adds r6,#0x1    @ 080cfa7e 0136
 LAB_080cfa80:
-    ldr r3, DAT_080cfac4                     @ 080cfa80 104b
+    ldr r3, render_monster_race_choice_prompt_tiles_font_text_master_packed_lo_off_080cfac4 @ 080cfa80 104b
     adds r0,r5,r3    @ 080cfa82 e818
     ldrb r0,[r0,#0x0]                        @ 080cfa84 0078
     lsrs r2,r0,#0x1    @ 080cfa86 4208
-    ldr r0, DAT_080cfac8                     @ 080cfa88 0f48
+    ldr r0, render_monster_race_choice_prompt_tiles_font_text_master_packed_hi_off_080cfac8 @ 080cfa88 0f48
     adds r1,r5,r0    @ 080cfa8a 2918
     movs r0,#0x1    @ 080cfa8c 0120
     ldrb r1,[r1,#0x0]                        @ 080cfa8e 0978
@@ -7878,7 +7878,7 @@ LAB_080cfa80:
     orrs r0,r2    @ 080cfa94 1043
     cmp r0,#0x0                              @ 080cfa96 0028
     bne LAB_080cfaa0                         @ 080cfa98 02d1
-    ldr r1, DAT_080cfacc                     @ 080cfa9a 0c49
+    ldr r1, render_monster_race_choice_prompt_tiles_font_text_row_count_off_080cfacc @ 080cfa9a 0c49
     adds r0,r5,r1    @ 080cfa9c 6818
     strb r6,[r0,#0x0]                        @ 080cfa9e 0670
 LAB_080cfaa0:
@@ -7886,50 +7886,50 @@ LAB_080cfaa0:
     pop {r4,r5,r6,r7}                        @ 080cfaa2 f0bc
     pop {r0}                                 @ 080cfaa4 01bc
     bx r0                                    @ 080cfaa6 0047
-DAT_080cfaa8:
-    .word  0x02006ed0                     @ 080cfaa8 d06e0002
-DAT_080cfaac:
-    .word  0x02000000                     @ 080cfaac 00000002
-DAT_080cfab0:
-    .word  0x00006c2c                     @ 080cfab0 2c6c0000
-PTR_font_jp_base_table_080cfab4:
-    .word  font_jp_base_table             @ 080cfab4 54f8e509
-DAT_080cfab8:
-    .word  0x0201f441                     @ 080cfab8 41f40102
-DAT_080cfabc:
-    .word  0x00000a03                     @ 080cfabc 030a0000
-DAT_080cfac0:
-    .word  0x06014000                     @ 080cfac0 00400106
-DAT_080cfac4:
-    .word  0x00000a16                     @ 080cfac4 160a0000
-DAT_080cfac8:
-    .word  0x00000a17                     @ 080cfac8 170a0000
-DAT_080cfacc:
-    .word  0x00000a02                     @ 080cfacc 020a0000
+render_monster_race_choice_prompt_tiles_ptr_g_font_jp_ctx_080cfaa8:
+    .word  gFontJpCtx                     @ 080cfaa8 d06e0002  Line-buffer context; setup stores width/height and resolves the font pointer independently from localized settings.
+render_monster_race_choice_prompt_tiles_ptr_ewram_base_080cfaac:
+    .word  EWRAM_BASE                     @ 080cfaac 00000002  EWRAM base; add GSETTINGS_OFFSET to select the localized language byte.
+render_monster_race_choice_prompt_tiles_gsettings_offset_080cfab0:
+    .word  GSETTINGS_OFFSET               @ 080cfab0 2c6c0000  gSettings - EWRAM_BASE; low3 bits select localization, independently of line-buffer width/height.
+render_monster_race_choice_prompt_tiles_ptr_font_jp_base_table_080cfab4:
+    .word  font_jp_base_table             @ 080cfab4 54f8e509  Localized font-pointer table selected by language/context flags; line-buffer width parameters are not font IDs.
+render_monster_race_choice_prompt_tiles_ptr_g_font_display_text_buffer_080cfab8:
+    .word  gFontDisplayTextBuffer         @ 080cfab8 41f40102  Shared dialog prompt string begins at gFontState+1.
+render_monster_race_choice_prompt_tiles_font_text_option_y_array_off_080cfabc:
+    .word  FONT_TEXT_OPTION_Y_ARRAY_OFF   @ 080cfabc 030a0000  gFontDisplayTextBuffer+0xa03 equals gFontState+0xa04; cache the shared prompt nextY+3 as a halfword.
+render_monster_race_choice_prompt_tiles_ptr_aob_card_tile_vram_080cfac0:
+    .word  AOB_CARD_TILE_VRAM                     @ 080cfac0 00400106  OBJ prompt text tiles; dialog initializers clear0x4000 BYTES and prompt renderers upload the shared line buffer.
+render_monster_race_choice_prompt_tiles_font_text_master_packed_lo_off_080cfac4:
+    .word  FONT_TEXT_MASTER_PACKED_LO_OFF @ 080cfac4 160a0000  gFontDisplayTextBuffer+0xa16 equals gFontState+0xa17; bits7:1 provide master-state low7 bits.
+render_monster_race_choice_prompt_tiles_font_text_master_packed_hi_off_080cfac8:
+    .word  FONT_TEXT_MASTER_PACKED_HI_OFF @ 080cfac8 170a0000  gFontDisplayTextBuffer+0xa17 equals gFontState+0xa18; bit0 supplies master-state bit7.
+render_monster_race_choice_prompt_tiles_font_text_row_count_off_080cfacc:
+    .word  FONT_TEXT_ROW_COUNT_OFF        @ 080cfacc 020a0000  gFontDisplayTextBuffer+0xa02 equals font+0xa03; when master state is0, store ceil((nextY+72)/8) as dialog row count.
 
-@ Render the card text panel through render_card_display_text_panel_oam using the global row count and tile attributes. Decode the gFontState+0xa18 state flags and draw 20 additional icon entries; division and remainder by10 select row/column coordinates.
-render_card_list_oam_row_by_rarity_flag:
+@ Draw the prompt panel and all20 monster-race icons in ten columns and two rows, with18-pixel spacing. Packed ordinal bits11:4 select the highlighted icon. Unselected icons use palette3. The selected icon uses palette3 during phases1/2 or when timer bits2:1 exceed1, otherwise palette4. This draw pass does not filter icons by the eligibility bitmap.
+render_monster_race_choice_oam:
     push {r4,r5,r6,r7,lr}                    @ 080cfad0 f0b5
     .hword 0x4657    @ 080cfad2 5746
     .hword 0x464e    @ 080cfad4 4e46
     .hword 0x4645    @ 080cfad6 4546
     push {r5,r6,r7}                          @ 080cfad8 e0b4
-    ldr r2, DAT_080cfb18                     @ 080cfada 0f4a
-    ldr r1, DAT_080cfb1c                     @ 080cfadc 0f49
+    ldr r2, render_monster_race_choice_oam_ptr_g_font_state_080cfb18 @ 080cfada 0f4a
+    ldr r1, render_monster_race_choice_oam_font_state_display_row_count_off_080cfb1c @ 080cfadc 0f49
     adds r0,r2,r1    @ 080cfade 5018
     ldrb r0,[r0,#0x0]                        @ 080cfae0 0078
     lsrs r1,r0,#0x1    @ 080cfae2 4108
     movs r0,#0xa    @ 080cfae4 0a20
     subs r0,r0,r1    @ 080cfae6 401a
     lsls r0,r0,#0x3    @ 080cfae8 c000
-    ldr r3, DAT_080cfb20                     @ 080cfaea 0d4b
+    ldr r3, render_monster_race_choice_oam_font_state_option_y_array_off_080cfb20 @ 080cfaea 0d4b
     adds r1,r2,r3    @ 080cfaec d118
     ldrh r1,[r1,#0x0]                        @ 080cfaee 0988
     adds r1,r1,r0    @ 080cfaf0 0918
     .hword 0x4689    @ 080cfaf2 8946
     movs r0,#0x12    @ 080cfaf4 1220
     .hword 0x4682    @ 080cfaf6 8246
-    ldr r1, DAT_080cfb24                     @ 080cfaf8 0a49
+    ldr r1, render_monster_race_choice_oam_font_state_display_phases_packed_off_080cfb24 @ 080cfaf8 0a49
     adds r2,r2,r1    @ 080cfafa 5218
     ldr r2,[r2,#0x0]                         @ 080cfafc 1268
     movs r0,#0xff    @ 080cfafe ff20
@@ -7946,19 +7946,19 @@ render_card_list_oam_row_by_rarity_flag:
 LAB_080cfb14:
     movs r7,#0x3    @ 080cfb14 0327
     b LAB_080cfb2a                           @ 080cfb16 08e0
-DAT_080cfb18:
-    .word  0x0201f440                     @ 080cfb18 40f40102
-DAT_080cfb1c:
-    .word  0x00000a03                     @ 080cfb1c 030a0000
-DAT_080cfb20:
-    .word  0x00000a04                     @ 080cfb20 040a0000
-DAT_080cfb24:
-    .word  0x00000a18                     @ 080cfb24 180a0000
+render_monster_race_choice_oam_ptr_g_font_state_080cfb18:
+    .word  gFontState                     @ 080cfb18 40f40102  Font/dialog state base; field meanings are per-mode overlays.
+render_monster_race_choice_oam_font_state_display_row_count_off_080cfb1c:
+    .word  FONT_STATE_DISPLAY_ROW_COUNT_OFF @ 080cfb1c 030a0000  gFontState+0xa03 packed row-count byte; OAM frame Y uses(10-(byte>>1))*8.
+render_monster_race_choice_oam_font_state_option_y_array_off_080cfb20:
+    .word  FONT_STATE_OPTION_Y_ARRAY_OFF  @ 080cfb20 040a0000  gFontState+0xa04 first cached text/option Y halfword; add it to the computed frame Y.
+render_monster_race_choice_oam_font_state_display_phases_packed_off_080cfb24:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080cfb24 180a0000  gFontState+0xa18 holds master-state high bit0 and per-dialog phase bits16:9.
 LAB_080cfb28:
     movs r7,#0x4    @ 080cfb28 0427
 LAB_080cfb2a:
-    ldr r4, DAT_080cfba4                     @ 080cfb2a 1e4c
-    ldr r2, DAT_080cfba8                     @ 080cfb2c 1e4a
+    ldr r4, render_monster_race_choice_oam_ptr_g_font_state_080cfba4 @ 080cfb2a 1e4c
+    ldr r2, render_monster_race_choice_oam_font_state_display_row_count_off_080cfba8 @ 080cfb2c 1e4a
     adds r0,r4,r2    @ 080cfb2e a018
     ldrb r3,[r0,#0x0]                        @ 080cfb30 0378
     lsrs r0,r3,#0x1    @ 080cfb32 5808
@@ -7969,7 +7969,7 @@ LAB_080cfb2a:
     lsls r2,r2,#0x1    @ 080cfb3c 5200
     movs r0,#0x30    @ 080cfb3e 3020
     bl render_card_display_text_panel_oam    @ 080cfb40 f7f7f6fc
-    ldr r3, DAT_080cfbac                     @ 080cfb44 194b
+    ldr r3, render_monster_race_choice_oam_font_state_display_frame_step_lo_off_080cfbac @ 080cfb44 194b
     adds r0,r4,r3    @ 080cfb46 e018
     ldrb r0,[r0,#0x0]                        @ 080cfb48 0078
     lsrs r0,r0,#0x1    @ 080cfb4a 4008
@@ -7980,7 +7980,7 @@ LAB_080cfb2a:
     movs r7,#0x3    @ 080cfb54 0327
 LAB_080cfb56:
     movs r6,#0x0    @ 080cfb56 0026
-    ldr r0, DAT_080cfbb0                     @ 080cfb58 1548
+    ldr r0, render_monster_race_choice_oam_font_state_selection_index_off_080cfbb0 @ 080cfb58 1548
     adds r0,r0,r4    @ 080cfb5a 0019
     .hword 0x4680    @ 080cfb5c 8046
 LAB_080cfb5e:
@@ -8017,14 +8017,14 @@ LAB_080cfb5e:
     lsls r0,r0,#0x10    @ 080cfb9e 0004
     b LAB_080cfbbc                           @ 080cfba0 0ce0
     .zero  0x2
-DAT_080cfba4:
-    .word  0x0201f440                     @ 080cfba4 40f40102
-DAT_080cfba8:
-    .word  0x00000a03                     @ 080cfba8 030a0000
-DAT_080cfbac:
-    .word  0x00000a1b                     @ 080cfbac 1b0a0000
-DAT_080cfbb0:
-    .word  0x00000a0e                     @ 080cfbb0 0e0a0000
+render_monster_race_choice_oam_ptr_g_font_state_080cfba4:
+    .word  gFontState                     @ 080cfba4 40f40102  Font/dialog state base; field meanings are per-mode overlays.
+render_monster_race_choice_oam_font_state_display_row_count_off_080cfba8:
+    .word  FONT_STATE_DISPLAY_ROW_COUNT_OFF @ 080cfba8 030a0000  gFontState+0xa03 packed row-count byte; OAM frame Y uses(10-(byte>>1))*8.
+render_monster_race_choice_oam_font_state_display_frame_step_lo_off_080cfbac:
+    .word  FONT_STATE_DISPLAY_FRAME_STEP_LO_OFF @ 080cfbac 1b0a0000  gFontState+0xa1b bits7:1 hold timer low7 bits; bits2:1 also gate blink visibility.
+render_monster_race_choice_oam_font_state_selection_index_off_080cfbb0:
+    .word  FONT_STATE_SELECTION_INDEX_OFF @ 080cfbb0 0e0a0000  gFontState+0xa0e halfword; bits11:4 hold the number offset or monster-race ordinal, per display mode.
 LAB_080cfbb4:
     movs r0,#0xc0    @ 080cfbb4 c020
     lsls r0,r0,#0x6    @ 080cfbb6 8001
@@ -8047,29 +8047,29 @@ LAB_080cfbbc:
     bx r0                                    @ 080cfbd8 0047
     .zero  0x2
 
-@ Card-list OAM row render branch for stat_state variant. indeg=1; caller: FUN_080c82e4 (card display master tick). Reads gFontState[0x0a03] row_count -> OAM Y; gFontState[0x0a04] x_base; gFontState[0x0a0e] slot_nibble bits[23:16]; gFontState[0x0a18] state_val bits[23:16]. Four-way dispatch on state_val: state=0: writes 4 OAM strips (write_oam_entry_from_packed_args, attr0=0x32, slot=0x60); then checks gPrng[0x148] bit4(0x10)->find_next_occupied_slot_forward+nibble write+sync; bit5(0x20)->find_next_occupied_slot_backward+nibble write+sync; bits6-7(0xc0)->mod20+find_next_occupied_slot_backward+sync; bit0(0x01)->write gP1LifePoints+0x148+sync. state=1: nibble_B/C update loop (gFontState[0x0a1b/0x0a1c]). Side effects: [gFontState+0x0a0e] nibble bits[11:4] updated; [gFontState+0x0a18] state bits updated; [gP1LifePoints+0x148] written (state=0 bit0). Constants: SLOT_NIBBLE_OFFSET=0x0a0e; STATE_OFFSET=0x0a18; OAM_STRIP_COUNT=4; ATTR0_STRIP=0x32; OAM_SLOT=0x60; WRAP_MODULO=0x14.
-render_card_list_oam_row_by_stat_state:
+@ Tick race choice and draw four title sprites. At phase0, Right/Left use row-first eligibility searches; Up/Down try the other row and fall back to backward search. A writes ordinal+1 to gP1LifePoints+0x1d40; B requests feedback2. Phases1/2 clear and redraw the localized title and selected palette. Phase3 increments the packed closing timer and returns1 after its old value exceeds31; otherwise return0.
+tick_monster_race_choice_dialog:
     push {r4,r5,r6,r7,lr}                    @ 080cfbdc f0b5
     .hword 0x4647    @ 080cfbde 4746
     push {r7}                                @ 080cfbe0 80b4
-    ldr r2, DAT_080cfc20                     @ 080cfbe2 0f4a
-    ldr r1, DAT_080cfc24                     @ 080cfbe4 0f49
+    ldr r2, tick_monster_race_choice_dialog_ptr_g_font_state_080cfc20 @ 080cfbe2 0f4a
+    ldr r1, tick_monster_race_choice_dialog_font_state_display_row_count_off_080cfc24 @ 080cfbe4 0f49
     adds r0,r2,r1    @ 080cfbe6 5018
     ldrb r0,[r0,#0x0]                        @ 080cfbe8 0078
     lsrs r1,r0,#0x1    @ 080cfbea 4108
     movs r0,#0xa    @ 080cfbec 0a20
     subs r0,r0,r1    @ 080cfbee 401a
     lsls r0,r0,#0x3    @ 080cfbf0 c000
-    ldr r3, DAT_080cfc28                     @ 080cfbf2 0d4b
+    ldr r3, tick_monster_race_choice_dialog_font_state_option_y_array_off_080cfc28 @ 080cfbf2 0d4b
     adds r1,r2,r3    @ 080cfbf4 d118
     ldrh r1,[r1,#0x0]                        @ 080cfbf6 0988
     adds r3,r1,r0    @ 080cfbf8 0b18
-    ldr r4, DAT_080cfc2c                     @ 080cfbfa 0c4c
+    ldr r4, tick_monster_race_choice_dialog_font_state_selection_index_off_080cfc2c @ 080cfbfa 0c4c
     adds r6,r2,r4    @ 080cfbfc 1619
     ldrh r0,[r6,#0x0]                        @ 080cfbfe 3088
     lsls r1,r0,#0x14    @ 080cfc00 0105
     lsrs r5,r1,#0x18    @ 080cfc02 0d0e
-    ldr r0, DAT_080cfc30                     @ 080cfc04 0a48
+    ldr r0, tick_monster_race_choice_dialog_font_state_display_phases_packed_off_080cfc30 @ 080cfc04 0a48
     adds r4,r2,r0    @ 080cfc06 1418
     ldr r0,[r4,#0x0]                         @ 080cfc08 2068
     lsls r0,r0,#0xf    @ 080cfc0a c003
@@ -8084,16 +8084,16 @@ LAB_080cfc14:
     beq LAB_080cfc42                         @ 080cfc1a 12d0
     b LAB_080cff44                           @ 080cfc1c 92e1
     .zero  0x2
-DAT_080cfc20:
-    .word  0x0201f440                     @ 080cfc20 40f40102
-DAT_080cfc24:
-    .word  0x00000a03                     @ 080cfc24 030a0000
-DAT_080cfc28:
-    .word  0x00000a04                     @ 080cfc28 040a0000
-DAT_080cfc2c:
-    .word  0x00000a0e                     @ 080cfc2c 0e0a0000
-DAT_080cfc30:
-    .word  0x00000a18                     @ 080cfc30 180a0000
+tick_monster_race_choice_dialog_ptr_g_font_state_080cfc20:
+    .word  gFontState                     @ 080cfc20 40f40102  Font/dialog state base; field meanings are per-mode overlays.
+tick_monster_race_choice_dialog_font_state_display_row_count_off_080cfc24:
+    .word  FONT_STATE_DISPLAY_ROW_COUNT_OFF @ 080cfc24 030a0000  gFontState+0xa03 packed row-count byte; OAM frame Y uses(10-(byte>>1))*8.
+tick_monster_race_choice_dialog_font_state_option_y_array_off_080cfc28:
+    .word  FONT_STATE_OPTION_Y_ARRAY_OFF  @ 080cfc28 040a0000  gFontState+0xa04 first cached text/option Y halfword; add it to the computed frame Y.
+tick_monster_race_choice_dialog_font_state_selection_index_off_080cfc2c:
+    .word  FONT_STATE_SELECTION_INDEX_OFF @ 080cfc2c 0e0a0000  gFontState+0xa0e halfword; bits11:4 hold the number offset or monster-race ordinal, per display mode.
+tick_monster_race_choice_dialog_font_state_display_phases_packed_off_080cfc30:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080cfc30 180a0000  gFontState+0xa18 holds master-state high bit0 and per-dialog phase bits16:9.
 LAB_080cfc34:
     cmp r0,#0x2                              @ 080cfc34 0228
     bne LAB_080cfc3a                         @ 080cfc36 00d1
@@ -8124,7 +8124,7 @@ LAB_080cfc4a:
     adds r4,#0x1    @ 080cfc62 0134
     cmp r4,#0x3                              @ 080cfc64 032c
     ble LAB_080cfc4a                         @ 080cfc66 f0dd
-    ldr r0, PTR_gPrng_080cfcb0               @ 080cfc68 1148
+    ldr r0, tick_monster_race_choice_dialog_ptr_g_prng_080cfcb0 @ 080cfc68 1148
     movs r2,#0xa4    @ 080cfc6a a422
     lsls r2,r2,#0x1    @ 080cfc6c 5200
     adds r0,r0,r2    @ 080cfc6e 8018
@@ -8134,24 +8134,24 @@ LAB_080cfc4a:
     cmp r0,#0x0                              @ 080cfc76 0028
     beq LAB_080cfcc8                         @ 080cfc78 26d0
     adds r0,r5,#0x0    @ 080cfc7a 281c
-    bl find_next_occupied_slot_forward       @ 080cfc7c fff72cfd
-    ldr r2, DAT_080cfcb4                     @ 080cfc80 0c4a
-    ldr r4, DAT_080cfcb8                     @ 080cfc82 0d4c
+    bl find_next_enabled_monster_race        @ 080cfc7c fff72cfd
+    ldr r2, tick_monster_race_choice_dialog_ptr_g_font_state_080cfcb4 @ 080cfc80 0c4a
+    ldr r4, tick_monster_race_choice_dialog_font_state_selection_index_off_080cfcb8 @ 080cfc82 0d4c
     adds r3,r2,r4    @ 080cfc84 1319
 LAB_080cfc86:
     movs r1,#0xff    @ 080cfc86 ff21
     ands r0,r1    @ 080cfc88 0840
     lsls r0,r0,#0x4    @ 080cfc8a 0001
-    ldr r1, DAT_080cfcbc                     @ 080cfc8c 0b49
+    ldr r1, tick_monster_race_choice_dialog_font_state_selection_index_clear_mask_080cfcbc @ 080cfc8c 0b49
     ldrh r4,[r3,#0x0]                        @ 080cfc8e 1c88
     ands r1,r4    @ 080cfc90 2140
     orrs r1,r0    @ 080cfc92 0143
     strh r1,[r3,#0x0]                        @ 080cfc94 1980
-    ldr r0, DAT_080cfcc0                     @ 080cfc96 0a48
+    ldr r0, tick_monster_race_choice_dialog_font_state_display_phases_packed_off_080cfcc0 @ 080cfc96 0a48
     adds r2,r2,r0    @ 080cfc98 1218
 LAB_080cfc9a:
     ldr r0,[r2,#0x0]                         @ 080cfc9a 1068
-    ldr r1, DAT_080cfcc4                     @ 080cfc9c 0949
+    ldr r1, tick_monster_race_choice_dialog_demo_clear_bits_16_9_080cfcc4 @ 080cfc9c 0949
     ands r0,r1    @ 080cfc9e 0840
     movs r1,#0x80    @ 080cfca0 8021
     lsls r1,r1,#0x2    @ 080cfca2 8900
@@ -8160,34 +8160,34 @@ LAB_080cfc9a:
     movs r0,#0x0    @ 080cfca8 0020
     bl sync_state_and_init_sprite            @ 080cfcaa 29f003ff
     b LAB_080cff44                           @ 080cfcae 49e1
-PTR_gPrng_080cfcb0:
-    .word  gPrng                          @ 080cfcb0 40000003
-DAT_080cfcb4:
-    .word  0x0201f440                     @ 080cfcb4 40f40102
-DAT_080cfcb8:
-    .word  0x00000a0e                     @ 080cfcb8 0e0a0000
-DAT_080cfcbc:
-    .word  0xfffff00f                     @ 080cfcbc 0ff0ffff
-DAT_080cfcc0:
-    .word  0x00000a18                     @ 080cfcc0 180a0000
-DAT_080cfcc4:
-    .word  0xfffe01ff                     @ 080cfcc4 ff01feff
+tick_monster_race_choice_dialog_ptr_g_prng_080cfcb0:
+    .word  gPrng                          @ 080cfcb0 40000003  Input/animation state base; +0x148 is the button halfword and+0x20c low4 bits animate number-choice arrows.
+tick_monster_race_choice_dialog_ptr_g_font_state_080cfcb4:
+    .word  gFontState                     @ 080cfcb4 40f40102  Font/dialog state base; field meanings are per-mode overlays.
+tick_monster_race_choice_dialog_font_state_selection_index_off_080cfcb8:
+    .word  FONT_STATE_SELECTION_INDEX_OFF @ 080cfcb8 0e0a0000  gFontState+0xa0e halfword; bits11:4 hold the number offset or monster-race ordinal, per display mode.
+tick_monster_race_choice_dialog_font_state_selection_index_clear_mask_080cfcbc:
+    .word  FONT_STATE_SELECTION_INDEX_CLEAR_MASK @ 080cfcbc 0ff0ffff  Clear selection-word bits11:4 while preserving its other bits.
+tick_monster_race_choice_dialog_font_state_display_phases_packed_off_080cfcc0:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080cfcc0 180a0000  gFontState+0xa18 holds master-state high bit0 and per-dialog phase bits16:9.
+tick_monster_race_choice_dialog_demo_clear_bits_16_9_080cfcc4:
+    .word  DEMO_CLEAR_BITS_16_9           @ 080cfcc4 ff01feff  Clear dialog phase bits16:9 while preserving other packed-state bits.
 LAB_080cfcc8:
     movs r0,#0x20    @ 080cfcc8 2020
     ands r0,r1    @ 080cfcca 0840
     cmp r0,#0x0                              @ 080cfccc 0028
     beq LAB_080cfce8                         @ 080cfcce 0bd0
     adds r0,r5,#0x0    @ 080cfcd0 281c
-    bl find_next_occupied_slot_backward      @ 080cfcd2 fff73ffd
-    ldr r2, DAT_080cfce0                     @ 080cfcd6 024a
-    ldr r1, DAT_080cfce4                     @ 080cfcd8 0249
+    bl find_previous_enabled_monster_race    @ 080cfcd2 fff73ffd
+    ldr r2, tick_monster_race_choice_dialog_ptr_g_font_state_080cfce0 @ 080cfcd6 024a
+    ldr r1, tick_monster_race_choice_dialog_font_state_selection_index_off_080cfce4 @ 080cfcd8 0249
     adds r3,r2,r1    @ 080cfcda 5318
     b LAB_080cfc86                           @ 080cfcdc d3e7
     .zero  0x2
-DAT_080cfce0:
-    .word  0x0201f440                     @ 080cfce0 40f40102
-DAT_080cfce4:
-    .word  0x00000a0e                     @ 080cfce4 0e0a0000
+tick_monster_race_choice_dialog_ptr_g_font_state_080cfce0:
+    .word  gFontState                     @ 080cfce0 40f40102  Font/dialog state base; field meanings are per-mode overlays.
+tick_monster_race_choice_dialog_font_state_selection_index_off_080cfce4:
+    .word  FONT_STATE_SELECTION_INDEX_OFF @ 080cfce4 0e0a0000  gFontState+0xa0e halfword; bits11:4 hold the number offset or monster-race ordinal, per display mode.
 LAB_080cfce8:
     movs r0,#0xc0    @ 080cfce8 c020
     ands r0,r1    @ 080cfcea 0840
@@ -8198,7 +8198,7 @@ LAB_080cfce8:
     movs r1,#0x14    @ 080cfcf4 1421
     bl __modsi3                              @ 080cfcf6 3ef0d1fc
     adds r5,r0,#0x0    @ 080cfcfa 051c
-    ldr r4, DAT_080cfd28                     @ 080cfcfc 0a4c
+    ldr r4, tick_monster_race_choice_dialog_ptr_g_font_state_080cfd28 @ 080cfcfc 0a4c
     movs r1,#0xa1    @ 080cfcfe a121
     lsls r1,r1,#0x4    @ 080cfd00 0901
     adds r0,r4,r1    @ 080cfd02 6018
@@ -8208,62 +8208,62 @@ LAB_080cfce8:
     ands r0,r1    @ 080cfd0a 0840
     cmp r0,#0x0                              @ 080cfd0c 0028
     beq LAB_080cfd34                         @ 080cfd0e 11d0
-    ldr r3, DAT_080cfd2c                     @ 080cfd10 064b
+    ldr r3, tick_monster_race_choice_dialog_font_state_selection_index_off_080cfd2c @ 080cfd10 064b
     adds r2,r4,r3    @ 080cfd12 e218
     movs r0,#0xff    @ 080cfd14 ff20
     ands r5,r0    @ 080cfd16 0540
     lsls r1,r5,#0x4    @ 080cfd18 2901
-    ldr r0, DAT_080cfd30                     @ 080cfd1a 0548
+    ldr r0, tick_monster_race_choice_dialog_font_state_selection_index_clear_mask_080cfd30 @ 080cfd1a 0548
     ldrh r4,[r2,#0x0]                        @ 080cfd1c 1488
     ands r0,r4    @ 080cfd1e 2040
     orrs r0,r1    @ 080cfd20 0843
     strh r0,[r2,#0x0]                        @ 080cfd22 1080
     b LAB_080cfd4e                           @ 080cfd24 13e0
     .zero  0x2
-DAT_080cfd28:
-    .word  0x0201f440                     @ 080cfd28 40f40102
-DAT_080cfd2c:
-    .word  0x00000a0e                     @ 080cfd2c 0e0a0000
-DAT_080cfd30:
-    .word  0xfffff00f                     @ 080cfd30 0ff0ffff
+tick_monster_race_choice_dialog_ptr_g_font_state_080cfd28:
+    .word  gFontState                     @ 080cfd28 40f40102  Font/dialog state base; field meanings are per-mode overlays.
+tick_monster_race_choice_dialog_font_state_selection_index_off_080cfd2c:
+    .word  FONT_STATE_SELECTION_INDEX_OFF @ 080cfd2c 0e0a0000  gFontState+0xa0e halfword; bits11:4 hold the number offset or monster-race ordinal, per display mode.
+tick_monster_race_choice_dialog_font_state_selection_index_clear_mask_080cfd30:
+    .word  FONT_STATE_SELECTION_INDEX_CLEAR_MASK @ 080cfd30 0ff0ffff  Clear selection-word bits11:4 while preserving its other bits.
 LAB_080cfd34:
     adds r0,r5,#0x0    @ 080cfd34 281c
-    bl find_next_occupied_slot_backward      @ 080cfd36 fff70dfd
-    ldr r1, DAT_080cfd58                     @ 080cfd3a 0749
+    bl find_previous_enabled_monster_race    @ 080cfd36 fff70dfd
+    ldr r1, tick_monster_race_choice_dialog_font_state_selection_index_off_080cfd58 @ 080cfd3a 0749
     adds r2,r4,r1    @ 080cfd3c 6218
     movs r1,#0xff    @ 080cfd3e ff21
     ands r0,r1    @ 080cfd40 0840
     lsls r0,r0,#0x4    @ 080cfd42 0001
-    ldr r1, DAT_080cfd5c                     @ 080cfd44 0549
+    ldr r1, tick_monster_race_choice_dialog_font_state_selection_index_clear_mask_080cfd5c @ 080cfd44 0549
     ldrh r3,[r2,#0x0]                        @ 080cfd46 1388
     ands r1,r3    @ 080cfd48 1940
     orrs r1,r0    @ 080cfd4a 0143
     strh r1,[r2,#0x0]                        @ 080cfd4c 1180
 LAB_080cfd4e:
-    ldr r2, DAT_080cfd60                     @ 080cfd4e 044a
-    ldr r4, DAT_080cfd64                     @ 080cfd50 044c
+    ldr r2, tick_monster_race_choice_dialog_ptr_g_font_state_080cfd60 @ 080cfd4e 044a
+    ldr r4, tick_monster_race_choice_dialog_font_state_display_phases_packed_off_080cfd64 @ 080cfd50 044c
     adds r2,r2,r4    @ 080cfd52 1219
     b LAB_080cfc9a                           @ 080cfd54 a1e7
     .zero  0x2
-DAT_080cfd58:
-    .word  0x00000a0e                     @ 080cfd58 0e0a0000
-DAT_080cfd5c:
-    .word  0xfffff00f                     @ 080cfd5c 0ff0ffff
-DAT_080cfd60:
-    .word  0x0201f440                     @ 080cfd60 40f40102
-DAT_080cfd64:
-    .word  0x00000a18                     @ 080cfd64 180a0000
+tick_monster_race_choice_dialog_font_state_selection_index_off_080cfd58:
+    .word  FONT_STATE_SELECTION_INDEX_OFF @ 080cfd58 0e0a0000  gFontState+0xa0e halfword; bits11:4 hold the number offset or monster-race ordinal, per display mode.
+tick_monster_race_choice_dialog_font_state_selection_index_clear_mask_080cfd5c:
+    .word  FONT_STATE_SELECTION_INDEX_CLEAR_MASK @ 080cfd5c 0ff0ffff  Clear selection-word bits11:4 while preserving its other bits.
+tick_monster_race_choice_dialog_ptr_g_font_state_080cfd60:
+    .word  gFontState                     @ 080cfd60 40f40102  Font/dialog state base; field meanings are per-mode overlays.
+tick_monster_race_choice_dialog_font_state_display_phases_packed_off_080cfd64:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080cfd64 180a0000  gFontState+0xa18 holds master-state high bit0 and per-dialog phase bits16:9.
 LAB_080cfd68:
     movs r0,#0x1    @ 080cfd68 0120
     ands r0,r1    @ 080cfd6a 0840
     cmp r0,#0x0                              @ 080cfd6c 0028
     beq LAB_080cfdb8                         @ 080cfd6e 23d0
-    ldr r1, PTR_gP1LifePoints_080cfda4       @ 080cfd70 0c49
+    ldr r1, tick_monster_race_choice_dialog_ptr_g_p1_life_points_080cfda4 @ 080cfd70 0c49
     movs r0,#0xea    @ 080cfd72 ea20
     lsls r0,r0,#0x5    @ 080cfd74 4001
     adds r1,r1,r0    @ 080cfd76 0918
-    ldr r4, DAT_080cfda8                     @ 080cfd78 0b4c
-    ldr r2, DAT_080cfdac                     @ 080cfd7a 0c4a
+    ldr r4, tick_monster_race_choice_dialog_ptr_g_font_state_080cfda8 @ 080cfd78 0b4c
+    ldr r2, tick_monster_race_choice_dialog_font_state_selection_index_off_080cfdac @ 080cfd7a 0c4a
     adds r0,r4,r2    @ 080cfd7c a018
     ldrh r0,[r0,#0x0]                        @ 080cfd7e 0088
     lsls r0,r0,#0x14    @ 080cfd80 0005
@@ -8272,10 +8272,10 @@ LAB_080cfd68:
     str r0,[r1,#0x0]                         @ 080cfd86 0860
     movs r0,#0x24    @ 080cfd88 2420
     bl sync_state_and_init_sprite            @ 080cfd8a 29f093fe
-    ldr r3, DAT_080cfdb0                     @ 080cfd8e 084b
+    ldr r3, tick_monster_race_choice_dialog_font_state_display_phases_packed_off_080cfdb0 @ 080cfd8e 084b
     adds r4,r4,r3    @ 080cfd90 e418
     ldr r0,[r4,#0x0]                         @ 080cfd92 2068
-    ldr r1, DAT_080cfdb4                     @ 080cfd94 0749
+    ldr r1, tick_monster_race_choice_dialog_demo_clear_bits_16_9_080cfdb4 @ 080cfd94 0749
     ands r0,r1    @ 080cfd96 0840
     movs r1,#0xc0    @ 080cfd98 c021
     lsls r1,r1,#0x3    @ 080cfd9a c900
@@ -8284,16 +8284,16 @@ LAB_080cfd9c:
     str r0,[r4,#0x0]                         @ 080cfd9e 2060
     b LAB_080cff44                           @ 080cfda0 d0e0
     .zero  0x2
-PTR_gP1LifePoints_080cfda4:
-    .word  gP1LifePoints                  @ 080cfda4 e0c40102
-DAT_080cfda8:
-    .word  0x0201f440                     @ 080cfda8 40f40102
-DAT_080cfdac:
-    .word  0x00000a0e                     @ 080cfdac 0e0a0000
-DAT_080cfdb0:
-    .word  0x00000a18                     @ 080cfdb0 180a0000
-DAT_080cfdb4:
-    .word  0xfffe01ff                     @ 080cfdb4 ff01feff
+tick_monster_race_choice_dialog_ptr_g_p1_life_points_080cfda4:
+    .word  gP1LifePoints                  @ 080cfda4 e0c40102  Duel player-state base; +0x1d40 receives the chosen race ordinal plus1.
+tick_monster_race_choice_dialog_ptr_g_font_state_080cfda8:
+    .word  gFontState                     @ 080cfda8 40f40102  Font/dialog state base; field meanings are per-mode overlays.
+tick_monster_race_choice_dialog_font_state_selection_index_off_080cfdac:
+    .word  FONT_STATE_SELECTION_INDEX_OFF @ 080cfdac 0e0a0000  gFontState+0xa0e halfword; bits11:4 hold the number offset or monster-race ordinal, per display mode.
+tick_monster_race_choice_dialog_font_state_display_phases_packed_off_080cfdb0:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080cfdb0 180a0000  gFontState+0xa18 holds master-state high bit0 and per-dialog phase bits16:9.
+tick_monster_race_choice_dialog_demo_clear_bits_16_9_080cfdb4:
+    .word  DEMO_CLEAR_BITS_16_9           @ 080cfdb4 ff01feff  Clear dialog phase bits16:9 while preserving other packed-state bits.
 LAB_080cfdb8:
     movs r0,#0x2    @ 080cfdb8 0220
     ands r0,r1    @ 080cfdba 0840
@@ -8310,9 +8310,9 @@ LAB_080cfdca:
     movs r2,#0x1    @ 080cfdce 0122
     movs r3,#0x0    @ 080cfdd0 0023
     bl setup_line_buf_with_font_and_align    @ 080cfdd2 20f075ff
-    ldr r2, DAT_080cfe30                     @ 080cfdd6 164a
-    ldr r0, DAT_080cfe34                     @ 080cfdd8 1648
-    ldr r1, DAT_080cfe38                     @ 080cfdda 1749
+    ldr r2, tick_monster_race_choice_dialog_ptr_g_font_jp_ctx_080cfe30 @ 080cfdd6 164a
+    ldr r0, tick_monster_race_choice_dialog_ptr_ewram_base_080cfe34 @ 080cfdd8 1648
+    ldr r1, tick_monster_race_choice_dialog_gsettings_offset_080cfe38 @ 080cfdda 1749
     adds r0,r0,r1    @ 080cfddc 4018
     movs r1,#0x7    @ 080cfdde 0721
     ldrb r0,[r0,#0x0]                        @ 080cfde0 0078
@@ -8327,7 +8327,7 @@ LAB_080cfdca:
     movs r1,#0x2    @ 080cfdf2 0221
     orrs r0,r1    @ 080cfdf4 0843
     strb r0,[r2,#0x8]                        @ 080cfdf6 1072
-    ldr r3, PTR_font_jp_base_table_080cfe3c  @ 080cfdf8 104b
+    ldr r3, tick_monster_race_choice_dialog_ptr_font_jp_base_table_080cfe3c @ 080cfdf8 104b
     lsls r1,r0,#0x1e    @ 080cfdfa 8107
     lsrs r1,r1,#0x1f    @ 080cfdfc c90f
     lsls r1,r1,#0x2    @ 080cfdfe 8900
@@ -8342,43 +8342,43 @@ LAB_080cfdca:
     ldrb r1,[r2,#0x15]                       @ 080cfe10 517d
     orrs r0,r1    @ 080cfe12 0843
     strb r0,[r2,#0x15]                       @ 080cfe14 5075
-    ldr r0, DAT_080cfe40                     @ 080cfe16 0a48
+    ldr r0, tick_monster_race_choice_dialog_ptr_shared_obj_text_tiles_12800_080cfe40 @ 080cfe16 0a48
     movs r1,#0x0    @ 080cfe18 0021
     movs r2,#0x10    @ 080cfe1a 1022
     movs r3,#0x2    @ 080cfe1c 0223
     bl tile_2d_row_copy                      @ 080cfe1e 27f059fb
     ldr r0,[r4,#0x0]                         @ 080cfe22 2068
-    ldr r1, DAT_080cfe44                     @ 080cfe24 0749
+    ldr r1, tick_monster_race_choice_dialog_demo_clear_bits_16_9_080cfe44 @ 080cfe24 0749
     ands r0,r1    @ 080cfe26 0840
     movs r1,#0x80    @ 080cfe28 8021
     lsls r1,r1,#0x3    @ 080cfe2a c900
     b LAB_080cfd9c                           @ 080cfe2c b6e7
     .zero  0x2
-DAT_080cfe30:
-    .word  0x02006ed0                     @ 080cfe30 d06e0002
-DAT_080cfe34:
-    .word  0x02000000                     @ 080cfe34 00000002
-DAT_080cfe38:
-    .word  0x00006c2c                     @ 080cfe38 2c6c0000
-PTR_font_jp_base_table_080cfe3c:
-    .word  font_jp_base_table             @ 080cfe3c 54f8e509
-DAT_080cfe40:
-    .word  0x06012800                     @ 080cfe40 00280106
-DAT_080cfe44:
-    .word  0xfffe01ff                     @ 080cfe44 ff01feff
+tick_monster_race_choice_dialog_ptr_g_font_jp_ctx_080cfe30:
+    .word  gFontJpCtx                     @ 080cfe30 d06e0002  Line-buffer context; setup stores width/height and resolves the font pointer independently from localized settings.
+tick_monster_race_choice_dialog_ptr_ewram_base_080cfe34:
+    .word  EWRAM_BASE                     @ 080cfe34 00000002  EWRAM base; add GSETTINGS_OFFSET to select the localized language byte.
+tick_monster_race_choice_dialog_gsettings_offset_080cfe38:
+    .word  GSETTINGS_OFFSET               @ 080cfe38 2c6c0000  gSettings - EWRAM_BASE; low3 bits select localization, independently of line-buffer width/height.
+tick_monster_race_choice_dialog_ptr_font_jp_base_table_080cfe3c:
+    .word  font_jp_base_table             @ 080cfe3c 54f8e509  Localized font-pointer table selected by language/context flags; line-buffer width parameters are not font IDs.
+tick_monster_race_choice_dialog_ptr_shared_obj_text_tiles_12800_080cfe40:
+    .word  shared_obj_text_tiles_12800                     @ 080cfe40 00280106  Shared OBJ text storage at0x06012800: this dialog uses it for the race name; pack-header and general-text renderers reuse the same region.
+tick_monster_race_choice_dialog_demo_clear_bits_16_9_080cfe44:
+    .word  DEMO_CLEAR_BITS_16_9           @ 080cfe44 ff01feff  Clear dialog phase bits16:9 while preserving other packed-state bits.
 LAB_080cfe48:
     lsrs r0,r1,#0x18    @ 080cfe48 080e
-    ldr r2, DAT_080cfea8                     @ 080cfe4a 174a
+    ldr r2, tick_monster_race_choice_dialog_monster_race_name_first_string_id_080cfea8 @ 080cfe4a 174a
     adds r0,r0,r2    @ 080cfe4c 8018
     bl game_str_id_to_row                    @ 080cfe4e 24f0e3ff
-    ldr r2, PTR_game_str_pointer_table_080cfeac @ 080cfe52 164a
+    ldr r2, tick_monster_race_choice_dialog_ptr_game_str_pointer_table_080cfeac @ 080cfe52 164a
     lsls r0,r0,#0x10    @ 080cfe54 0004
     lsrs r0,r0,#0x10    @ 080cfe56 000c
     lsls r1,r0,#0x1    @ 080cfe58 4100
     adds r1,r1,r0    @ 080cfe5a 0918
     lsls r1,r1,#0x1    @ 080cfe5c 4900
-    ldr r0, DAT_080cfeb0                     @ 080cfe5e 1448
-    ldr r3, DAT_080cfeb4                     @ 080cfe60 144b
+    ldr r0, tick_monster_race_choice_dialog_ptr_ewram_base_080cfeb0 @ 080cfe5e 1448
+    ldr r3, tick_monster_race_choice_dialog_gsettings_offset_080cfeb4 @ 080cfe60 144b
     adds r0,r0,r3    @ 080cfe62 c018
     ldrb r0,[r0,#0x0]                        @ 080cfe64 0078
     lsls r0,r0,#0x1d    @ 080cfe66 4007
@@ -8387,48 +8387,48 @@ LAB_080cfe48:
     lsls r1,r1,#0x2    @ 080cfe6c 8900
     adds r1,r1,r2    @ 080cfe6e 8918
     ldr r3,[r1,#0x0]                         @ 080cfe70 0b68
-    ldr r0, PTR_game_str_ja_080cfeb8         @ 080cfe72 1148
+    ldr r0, tick_monster_race_choice_dialog_ptr_game_str_ja_080cfeb8 @ 080cfe72 1148
     adds r3,r3,r0    @ 080cfe74 1b18
     movs r0,#0x2    @ 080cfe76 0220
     movs r1,#0x2    @ 080cfe78 0221
     movs r2,#0x87    @ 080cfe7a 8722
     bl text_render_wrapper                   @ 080cfe7c 22f0fefd
-    ldr r0, DAT_080cfebc                     @ 080cfe80 0e48
+    ldr r0, tick_monster_race_choice_dialog_ptr_shared_obj_text_tiles_12800_080cfebc @ 080cfe80 0e48
     movs r1,#0x0    @ 080cfe82 0021
     bl write_line_buf_to_bg_tile_vram        @ 080cfe84 23f0a6fc
-    ldr r0, DAT_080cfec0                     @ 080cfe88 0d48
+    ldr r0, tick_monster_race_choice_dialog_ptr_obj_palram_slot_4_080cfec0 @ 080cfe88 0d48
     ldrh r6,[r6,#0x0]                        @ 080cfe8a 3688
     lsls r1,r6,#0x14    @ 080cfe8c 3105
     lsrs r1,r1,#0x18    @ 080cfe8e 090e
     lsls r1,r1,#0x5    @ 080cfe90 4901
-    ldr r2, DAT_080cfec4                     @ 080cfe92 0c4a
+    ldr r2, tick_monster_race_choice_dialog_ptr_card_frame_pal_src_icon_a_080cfec4 @ 080cfe92 0c4a
     adds r1,r1,r2    @ 080cfe94 8918
     movs r2,#0x20    @ 080cfe96 2022
     bl copy_bytes_by_halfword                @ 080cfe98 25f004f8
     ldr r0,[r4,#0x0]                         @ 080cfe9c 2068
-    ldr r1, DAT_080cfec8                     @ 080cfe9e 0a49
+    ldr r1, tick_monster_race_choice_dialog_demo_clear_bits_16_9_080cfec8 @ 080cfe9e 0a49
     ands r0,r1    @ 080cfea0 0840
     str r0,[r4,#0x0]                         @ 080cfea2 2060
     b LAB_080cff44                           @ 080cfea4 4ee0
     .zero  0x2
-DAT_080cfea8:
-    .word  0x000001f5                     @ 080cfea8 f5010000
-PTR_game_str_pointer_table_080cfeac:
-    .word  game_str_pointer_table         @ 080cfeac 400f0008
-DAT_080cfeb0:
-    .word  0x02000000                     @ 080cfeb0 00000002
-DAT_080cfeb4:
-    .word  0x00006c2c                     @ 080cfeb4 2c6c0000
-PTR_game_str_ja_080cfeb8:
-    .word  game_str_ja                    @ 080cfeb8 109cdb09
-DAT_080cfebc:
-    .word  0x06012800                     @ 080cfebc 00280106
-DAT_080cfec0:
-    .word  0x05000280                     @ 080cfec0 80020005
-DAT_080cfec4:
-    .word  0x0984ee2c                     @ 080cfec4 2cee8409
-DAT_080cfec8:
-    .word  0xfffe01ff                     @ 080cfec8 ff01feff
+tick_monster_race_choice_dialog_monster_race_name_first_string_id_080cfea8:
+    .word  MONSTER_RACE_NAME_FIRST_STRING_ID @ 080cfea8 f5010000  Logical string0x1f5 plus race ordinal0..19 selects Dragon through Reptile.
+tick_monster_race_choice_dialog_ptr_game_str_pointer_table_080cfeac:
+    .word  game_str_pointer_table         @ 080cfeac 400f0008  Six-language relative string pointer table, indexed by remapped logical string row and language.
+tick_monster_race_choice_dialog_ptr_ewram_base_080cfeb0:
+    .word  EWRAM_BASE                     @ 080cfeb0 00000002  EWRAM base; add GSETTINGS_OFFSET to select the localized language byte.
+tick_monster_race_choice_dialog_gsettings_offset_080cfeb4:
+    .word  GSETTINGS_OFFSET               @ 080cfeb4 2c6c0000  gSettings - EWRAM_BASE; low3 bits select localization, independently of line-buffer width/height.
+tick_monster_race_choice_dialog_ptr_game_str_ja_080cfeb8:
+    .word  game_str_ja                    @ 080cfeb8 109cdb09  Common base for localized game-string relative offsets.
+tick_monster_race_choice_dialog_ptr_shared_obj_text_tiles_12800_080cfebc:
+    .word  shared_obj_text_tiles_12800                     @ 080cfebc 00280106  Shared OBJ text storage at0x06012800: this dialog uses it for the race name; pack-header and general-text renderers reuse the same region.
+tick_monster_race_choice_dialog_ptr_obj_palram_slot_4_080cfec0:
+    .word  OBJ_PALRAM_SLOT_4                     @ 080cfec0 80020005  OBJ palette bank4, loaded with the currently selected monster-race palette.
+tick_monster_race_choice_dialog_ptr_card_frame_pal_src_icon_a_080cfec4:
+    .word  CARD_FRAME_PAL_SRC_ICON_A      @ 080cfec4 2cee8409  Existing address alias for twenty monster-race palettes at0x20-byte stride.
+tick_monster_race_choice_dialog_demo_clear_bits_16_9_080cfec8:
+    .word  DEMO_CLEAR_BITS_16_9           @ 080cfec8 ff01feff  Clear dialog phase bits16:9 while preserving other packed-state bits.
 LAB_080cfecc:
     movs r4,#0x0    @ 080cfecc 0024
     adds r7,r3,#0x0    @ 080cfece 1f1c
@@ -8449,13 +8449,13 @@ LAB_080cfed4:
     adds r4,#0x1    @ 080cfeec 0134
     cmp r4,#0x3                              @ 080cfeee 032c
     ble LAB_080cfed4                         @ 080cfef0 f0dd
-    ldr r4, DAT_080cff38                     @ 080cfef2 114c
-    ldr r2, DAT_080cff3c                     @ 080cfef4 114a
+    ldr r4, tick_monster_race_choice_dialog_ptr_g_font_state_080cff38 @ 080cfef2 114c
+    ldr r2, tick_monster_race_choice_dialog_font_state_display_frame_step_lo_off_080cff3c @ 080cfef4 114a
     adds r2,r2,r4    @ 080cfef6 1219
     .hword 0x4690    @ 080cfef8 9046
     ldrb r6,[r2,#0x0]                        @ 080cfefa 1678
     lsrs r0,r6,#0x1    @ 080cfefc 7008
-    ldr r3, DAT_080cff40                     @ 080cfefe 104b
+    ldr r3, tick_monster_race_choice_dialog_font_state_display_frame_step_hi_off_080cff40 @ 080cfefe 104b
     adds r4,r4,r3    @ 080cff00 e418
     movs r5,#0x1    @ 080cff02 0125
     adds r2,r5,#0x0    @ 080cff04 2a1c
@@ -8484,12 +8484,12 @@ LAB_080cfed4:
     bls LAB_080cff44                         @ 080cff32 07d9
     movs r0,#0x1    @ 080cff34 0120
     b LAB_080cff46                           @ 080cff36 06e0
-DAT_080cff38:
-    .word  0x0201f440                     @ 080cff38 40f40102
-DAT_080cff3c:
-    .word  0x00000a1b                     @ 080cff3c 1b0a0000
-DAT_080cff40:
-    .word  0x00000a1c                     @ 080cff40 1c0a0000
+tick_monster_race_choice_dialog_ptr_g_font_state_080cff38:
+    .word  gFontState                     @ 080cff38 40f40102  Font/dialog state base; field meanings are per-mode overlays.
+tick_monster_race_choice_dialog_font_state_display_frame_step_lo_off_080cff3c:
+    .word  FONT_STATE_DISPLAY_FRAME_STEP_LO_OFF @ 080cff3c 1b0a0000  gFontState+0xa1b bits7:1 hold timer low7 bits; bits2:1 also gate blink visibility.
+tick_monster_race_choice_dialog_font_state_display_frame_step_hi_off_080cff40:
+    .word  FONT_STATE_DISPLAY_FRAME_STEP_HI_OFF @ 080cff40 1c0a0000  gFontState+0xa1c bit0 holds timer bit7; preserve all other bits.
 LAB_080cff44:
     movs r0,#0x0    @ 080cff44 0020
 LAB_080cff46:

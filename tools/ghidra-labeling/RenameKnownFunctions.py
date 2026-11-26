@@ -4422,30 +4422,21 @@ RENAMES = [
         "Returns void. Side effects: BG tile VRAM region written. "
         "Constants: tile_word_size=4 bytes."),
     ('FUN_080ce218', 'render_attribute_choice_text_tiles',
-        'Render the shared message at gFontDisplayTextBuffer with localized font0x17 into OBJ text tiles0x06014000. Ignore incoming registers. Cache nextY+3 at gFontState+0xa04. When master state is0, store ceil((nextY+56)/8) as the packed dialog row count at gFontState+0xa03.'),
+        'Render the shared message at gFontDisplayTextBuffer using a localized 23x16 line buffer into OBJ text tiles0x06014000. Ignore incoming registers. Cache nextY+3 at gFontState+0xa04. When master state is0, store ceil((nextY+56)/8) as the packed dialog row count at gFontState+0xa03.'),
     ('FUN_080cd9a0', 'init_duel_phase_choice_dialog',
         'r0 low8 supplies enabled DP/SP/M1/BP/M2/EP bits0..5. Clear0x4000 OBJ text bytes, copy the18x3 phase-icon tiles to0x06013000, load their32-byte palette into OBJ bank6, and copy one cursor tile. In master state0 store the enabled bits and count them in packed bits11:4. Set display mode4.'),
-    ("FUN_080cf330", "init_card_stat_tile_and_scroll",
-        "Initialize BG tile data and scroll registers for the card stat display area. "
-        "Writes stat label tile indices into BG map VRAM and sets BG scroll registers "
-        "to position the stat area. "
-        "No APCS params (reads card_display_state from globals). Returns void. "
-        "Side effects: BG map VRAM and BG scroll regs written. "
-        "Constants: BG2HOFS=0x04000014, BG2VOFS=0x04000016."),
+    ('FUN_080cf330', 'init_number_choice_dialog',
+        'Initialize number choice from packed input: low16=format-string ID, bits23:16=minimum, bits31:24=maximum. Clear0x4000 bytes of OBJ prompt tiles and load the right-arrow tile. When master state is0, store the two bounds at gFontState+0xa06/+0xa08, the format ID at+0xa0a, and display mode10. No BG scroll register is written.'),
     ("FUN_080eec54", "resolve_game_str_ptr",
         "Resolve a game string pointer from the ROM string table by string_id. "
         "r0: string_id [0..N]. Returns ptr to null-terminated JP string in ROM. "
         "Reads entry from ROM string pointer table (base address from globals), "
         "returns the stored pointer. Pure read-only; no side effects. "
         "indeg=8. Constants: game_str_table_base in ROM."),
-    ("FUN_080cf25c", "render_card_numeric_stat_to_bg",
-        "Render a numeric card stat (ATK/DEF/LP) as decimal digits into BG tile VRAM. "
-        "Calls resolve_game_str_ptr for the stat label, then render_decimal_digits_jp "
-        "to rasterize the numeric value. "
-        "r0: stat_type [0..N]; r1: stat_value [0..9999]; r2: bg_tile_dest ptr; r3: x_col [0..29]. "
-        "Returns void. Side effects: BG tile VRAM written with decimal digit tiles."),
-    ('FUN_080cf3b0', 'render_card_stat_label_with_value',
-        'Render a card stat label string followed by its numeric value into BG tile VRAM. Calls render_attribute_choice_text_tiles for the label, then render_card_numeric_stat_to_bg for the value. r0: stat_id [0..N]; r1: stat_value [0..9999]; r2: bg_tile_dest ptr; r3: row [0..23]. Returns void. Side effects: BG tile VRAM written with label+value tiles.'),
+    ('FUN_080cf25c', 'render_number_choice_value_tiles',
+        'Render the current number without incoming arguments. At buffer=gFontState+0x201, read the format ID from+0x809 and expand minimum(+0x805)+selection(+0x80d bits11:4) as localized decimal text. Configure a25x2 line buffer, center the result within184 pixels, and upload it to OBJ tiles at0x06013800. Buffer dimensions are not font IDs.'),
+    ('FUN_080cf3b0', 'render_number_choice_prompt_tiles',
+        'Render the shared prompt at gFontState+1 using a localized23x16 line buffer. Cache nextY+3 at font+0xa04 and upload OBJ text tiles at0x06014000. When master state is0, write ceil((nextY+32)/8) to textbase+0xa02, which equals font+0xa03. Then call render_number_choice_value_tiles. Ignore incoming arguments.'),
     ("FUN_080f5054", "copy_cstr_to_buf",
         "Copy a null-terminated C string (ASCII/JP) from src to dst buffer. "
         "r0: dst_ptr; r1: src_ptr. Copies bytes until null terminator (inclusive). "
@@ -6045,22 +6036,9 @@ RENAMES = [
     ('FUN_080cd250', 'init_dice_face_choice_dialog',
         'r0 low16 is the required dice-choice count; high16 supplies enabled face bits1..6. Clear0x4000 OBJ text bytes, load the dice palette into OBJ bank3, six face tiles, the saved-choice marker and the cursor tile. In master state0, store both arguments, count enabled faces in packed bits11:4, and set display mode9.'),
     ('FUN_080cea50', 'render_effect_option_dialog_text_tiles',
-        'Render the shared message and enabled effect options using localized font0x17. In normal layout, draw all enabled options and cache their Y coordinates. In split layout, keep the message above the selected option, draw that option from its0x200-byte buffer, and cache its row height at gFontState+0xa16. Resolve ordinal4 to the first enabled option. Master state gates layout-cache initialization; upload OBJ text tiles.'),
-    ("FUN_080cf7d4", "render_card_stat_tiles_to_vram",
-        "由 FUN_080c7950 (vram/card_stats/font_jp) 和 FUN_080c7ea0 (window/vram/display/card) 调用. "
-        "首先 zero_fill_by_halfword 清零 BG tile VRAM (0x06014000, 0x80<<7=0x4000 halfword); "
-        "读取状态结构体 (0x0201f440 + 0x0a17/0x0a18) 的 bit[0]/bit[1] 判断是否需要渲染. "
-        "若条件不满足直接跳至末尾. "
-        "满足后: 读 r4 (入口参数) 作为 stat 值, 计算显示行列位置 (modsi3/divsi3 各 1 次, 除数 0xa=10), "
-        "调用 copy_bytes_by_halfword 拷贝调色板数据两次 (来自 ROM 0x09850c5c/0x0984ee2c 到 0x05000260/0x05000280), "
-        "然后 tile_2d_row_copy 拷贝 tile 数据到 VRAM (0x06010000), "
-        "调用 setup_line_buf + render_jp (game_str) 渲染统计数字字符到 BG tile; "
-        "最后 write_line_buf_to_bg_tile_vram 写回 VRAM. "
-        "函数使用 r8/r9/r10 为 callee-save 别名. "
-        "r0: s32 stat_value (caller1 080c7a74 从卡牌 ATK/DEF 字段传入; caller2 080c80da 固定传 0). "
-        "Constants: VRAM_BG_CLEAR=0x06014000, STATE_BASE=0x0201f440, "
-        "PAL_DST_A=0x05000260, PAL_SRC_A=0x09850c5c, PAL_DST_B=0x05000280, PAL_SRC_B=0x0984ee2c, "
-        "TILE_VRAM_BASE=0x06010000, STAT_ROWS=0x13, STAT_COLS=0xa."),
+        'Render the shared message and enabled effect options using a localized 23x16 line buffer. In normal layout, draw all enabled options and cache their Y coordinates. In split layout, keep the message above the selected option, draw that option from its0x200-byte buffer, and cache its row height at gFontState+0xa16. Resolve ordinal4 to the first enabled option. Master state gates layout-cache initialization; upload OBJ text tiles.'),
+    ('FUN_080cf7d4', 'init_monster_race_choice_dialog',
+        'Initialize20-race choice. Clear0x4000 bytes of OBJ prompt tiles. When master state is0, store arithmetic input>>1 as the eligibility bitmap and advance packed ordinal bits11:4 until enabled; a zero mask does not terminate. Load20 race icons in a ten-column/two-row grid, shared and selected palettes, and the localized0x1f5+ordinal title using a16x2 line buffer. Upload the title at0x06012800 and set display mode5.'),
     ("FUN_080cff50", "init_field_slot_tile_attrs",
         "由 FUN_080c7950 (vram/card_stats) 和 FUN_080c7ea0 (window/vram/display/card) 调用. "
         "入口将 r0 低 16 位提取为 r4 (palette_index), 高 16 位提取为 r5 (tile_offset). "
@@ -6099,21 +6077,8 @@ RENAMES = [
         'Draw a 184-pixel-wide text panel as seven OAM entries per vertical chunk. r0=x, r1=y, r2=starting attr2, r3=tile-row count. Process count-2 rows in chunks of 4, 2 or 1 tiles; use 32-pixel columns followed by 16- and 8-pixel right edges. Encode OAM shape/size in r1 of write_oam_entry_from_packed_args and advance attr2 across each chunk. No draw when count<=2.'),
     ('FUN_080c7ea0', 'tick_card_display_transition',
         'Tick the seven detail states in gFontState+0xa1a bits8:1. Refresh and clear the BG frame, test input bit0x200 at gPrng+0x146, configure WIN0, initialize the selected display mode, render its text, and advance its effect. Display modes use the separate byte at+0xa01. State5 or an invalid state disables WIN0, clears the detail-state bits and returns0; active paths return1.'),
-    ("FUN_080cf9f4", "render_card_name_jp_to_bg_tile_vram",
-        "indeg=1, caller: FUN_080c7ea0 (card display state dispatch). "
-        "Renders card name JP text to BG tile VRAM. "
-        "Steps: (1) setup_line_buf_with_font_and_align(font=0x17, width=0x10, mode=1, align=2); "
-        "(2) reads gFontState+0x0a03 x-offset and global lang flags (0x02006c2c+0x6c2c, mask 0x7 and 0x2) "
-        "to determine render language mode, writes back to gFontState+0x8; "
-        "(3) selects font base ptr from font_jp_base_table, writes to gFontState+0x4; "
-        "(4) sets gFontState+0x15 bit6; "
-        "(5) render_jp_string_to_tile_line (start=(2,2), palette=0xc, src=DAT_080cfab8=0x0201f441); "
-        "(6) computes tile row count from render width (r4+0x30 asrs #3), "
-        "writes to gFontState+0x0a02; "
-        "(7) conditionally strb tile_row (only if gFontState+0x0a16=gFontState+0x0a17=0); "
-        "(8) write_line_buf_to_bg_tile_vram to BG VRAM 0x06014000. "
-        "Constants: FONT_ID=0x17; WIDTH=0x10; TILE_ROW_OFFSET=0x0a02; "
-        "FLAG_A=0x0a16; FLAG_B=0x0a17; VRAM_BG=0x06014000."),
+    ('FUN_080cf9f4', 'render_monster_race_choice_prompt_tiles',
+        'Render the shared prompt at gFontState+1 using a localized23x16 line buffer. Cache nextY+3 at font+0xa04 and upload it to OBJ text tiles0x06014000. When master state is0, store ceil((nextY+72)/8) through textbase+0xa02, equal to font+0xa03. This renders the prompt, not the selected race-name title.'),
     ('FUN_080ce078', 'init_attribute_choice_dialog',
         'Initialize the six-attribute choice dialog. Clear0x4000 bytes of OBJ text tiles. When master state is0, store input low16 as the required-count byte and input high16>>1 as eligibility, then advance the current ordinal to an enabled ID. Load shared and selected palettes, six attribute icons, and the localized0x213+ordinal title. Set display mode6.'),
     ('FUN_080cd138', 'tick_coin_side_choice_dialog',
@@ -6130,8 +6095,8 @@ RENAMES = [
         'Scan backward with0 wrapping to5, then signed modulo6. Test the same eligibility bitmap at gFontState+0xa10 and selected list at+0xa06 as find_next_unselected_attribute. Return an eligible unselected ID or the eligible original sentinel. Count is bits11:4 at+0xa0e. Requires an eligible ID; no writes.'),
     ('FUN_080ce428', 'tick_attribute_choice_dialog',
         'Tick the attribute-choice dialog and draw its panel and five title sprites. At phase0, Right/Left seek an eligible unselected ID; A appends it and B removes one choice. Completed choices write the selected-ID bitmap<<1 to gP1LifePoints+0x1d40. Phases1/2 refresh the localized title and palette. Phase3 advances the packed closing timer and returns1 after its old value exceeds31; otherwise return0.'),
-    ('FUN_080cf52c', 'render_card_list_oam_row_by_stat_display',
-        'Render the card text panel through render_card_display_text_panel_oam using the global row count and tile attributes. Navigation updates the selection field and calls render_card_numeric_stat_to_bg. Other states handle confirmation, cancellation and transition counters.'),
+    ('FUN_080cf52c', 'tick_number_choice_dialog',
+        'Tick number choice. At phase0, Left decreases the packed offset unless zero; Right increases it only while minimum+offset is below maximum. Redraw the value after navigation. A writes minimum+offset to gP1LifePoints+0x1d40 and enters phase1; B requests feedback2. Phase1 increments the packed timer and advances to phase2 when its new low8 value exceeds31, still returning0 that frame. Return1 only on a later call at phase2 or higher.'),
     ('FUN_080d029c', 'render_card_list_oam_row_by_lp_init',
         'Render the card text panel through render_card_display_text_panel_oam using the global row count and tile attributes. Navigation uses gPrng+0x148 mask0x30, confirmation updates gFontState+0xa14 and sprite state, and later states advance transition counters.'),
     ('FUN_080d0640', 'render_card_list_oam_row_by_slot_nibble',
@@ -6140,51 +6105,24 @@ RENAMES = [
     # 2026-05-10: campaign-32 batch #32 (topo=709-722)
     ('FUN_080c7638', 'dispatch_card_display_oam_by_mode',
         'Dispatch the current gFontState display mode at +0xa01 after subtracting 1. Accept indices 0..9 for modes 1..10; mode 2 and out-of-range values return without a renderer. The remaining nine modes call their existing OAM row renderers. Preserve switch case numbering and all existing Function boundaries.'),
-    ("FUN_080cf6d8", "find_next_occupied_slot_forward",
-        "Forward circular search for next occupied slot in card-list slot bitmap. "
-        "r0=start_slot_idx [0..9]; returns r0=found_slot_idx. "
-        "Reads gFontState[0x0a10] word; tests bit(r2) for each slot. "
-        "Increments r2 each iteration; wraps at 10 via __modsi3. "
-        "If wrapped back to anchor returns r4 or r4+10 based on wrap_flag. "
-        "No external writes; read-only query. "
-        "caller: render_card_list_oam_row_by_stat_state (0x080cfbdc) bit4 path. "
-        "Constants: SLOT_BITMASK_OFFSET=0x0a10; SLOT_COUNT=10."),
-    ("FUN_080cf754", "find_next_occupied_slot_backward",
-        "Backward circular search for next occupied slot in card-list slot bitmap. "
-        "Symmetric sibling of find_next_occupied_slot_forward (0x080cf6d8). "
-        "r0=start_slot_idx [0..9]; returns r0=found_slot_idx (decreasing direction). "
-        "Reads gFontState[0x0a10] word; r2-- each iteration; wraps 0->9. "
-        "No external writes; read-only query. "
-        "caller: render_card_list_oam_row_by_stat_state (0x080cfbdc) bit5/0xc0 paths. "
-        "Constants: SLOT_BITMASK_OFFSET=0x0a10; SLOT_COUNT=10."),
-    ("FUN_080cfbdc", "render_card_list_oam_row_by_stat_state",
-        "Card-list OAM row render branch for stat_state variant. "
-        "indeg=1; caller: FUN_080c82e4 (card display master tick). "
-        "Reads gFontState[0x0a03] row_count -> OAM Y; gFontState[0x0a04] x_base; "
-        "gFontState[0x0a0e] slot_nibble bits[23:16]; gFontState[0x0a18] state_val bits[23:16]. "
-        "Four-way dispatch on state_val: "
-        "state=0: writes 4 OAM strips (write_oam_entry_from_packed_args, attr0=0x32, slot=0x60); "
-        "then checks gPrng[0x148] bit4(0x10)->find_next_occupied_slot_forward+nibble write+sync; "
-        "bit5(0x20)->find_next_occupied_slot_backward+nibble write+sync; "
-        "bits6-7(0xc0)->mod20+find_next_occupied_slot_backward+sync; "
-        "bit0(0x01)->write gP1LifePoints+0x148+sync. "
-        "state=1: nibble_B/C update loop (gFontState[0x0a1b/0x0a1c]). "
-        "Side effects: [gFontState+0x0a0e] nibble bits[11:4] updated; "
-        "[gFontState+0x0a18] state bits updated; [gP1LifePoints+0x148] written (state=0 bit0). "
-        "Constants: SLOT_NIBBLE_OFFSET=0x0a0e; STATE_OFFSET=0x0a18; "
-        "OAM_STRIP_COUNT=4; ATTR0_STRIP=0x32; OAM_SLOT=0x60; WRAP_MODULO=0x14."),
-    ('FUN_080cedd0', 'render_card_list_oam_row_by_jp_type',
-        'Render the card text panel through render_card_display_text_panel_oam using the global row count and tile attributes. The gFontState+0xa17 bit0 gate controls drawing. Then dispatch the state at +0xa18 through the four existing transition cases.'),
+    ('FUN_080cf6d8', 'find_next_enabled_monster_race',
+        'Read the20-race eligibility bitmap at gFontState+0xa10. Search forward circularly within the current ten-item row. Only after a full row has no enabled race, search the other row in the same direction. If neither row has an enabled race, return the original anchor. The current enabled race can be returned after a full circle. No writes.'),
+    ('FUN_080cf754', 'find_previous_enabled_monster_race',
+        'Read the20-race eligibility bitmap at gFontState+0xa10. Search backward circularly within the current ten-item row, wrapping its first column to its last. Only when that row contains no enabled race, search the other row. If both rows are empty, return the original anchor. Does not exclude the current enabled race; no writes.'),
+    ('FUN_080cfbdc', 'tick_monster_race_choice_dialog',
+        'Tick race choice and draw four title sprites. At phase0, Right/Left use row-first eligibility searches; Up/Down try the other row and fall back to backward search. A writes ordinal+1 to gP1LifePoints+0x1d40; B requests feedback2. Phases1/2 clear and redraw the localized title and selected palette. Phase3 increments the packed closing timer and returns1 after its old value exceeds31; otherwise return0.'),
+    ('FUN_080cedd0', 'tick_effect_option_dialog',
+        'Tick four effect options in normal or split layout. A writes the current ordinal to gP1LifePoints+0x1d40; B requests feedback2. Up/Down wrap enabled ordinals in normal layout; split layout moves without wrapping and updates its scroll index. Split phases1/2 clear and redraw the selected option. Closing phases advance the packed timer and return1 after its old value exceeds31; otherwise return0.'),
     ('FUN_080d05e4', 'render_card_list_oam_row_by_pack_slot',
         'Render display mode1 for dispatch_card_display_oam_by_mode. Return if bits2:1 of gFontState+0xa1b exceed1. Form an eight-pixel row offset from gFontState+0xa03. Add u16[gFontState+0xa04+2*u16(gFontState+0xa14)] and1 to obtain Y. Call write_oam_entry_from_packed_args with X=0x34, shape/size0 and attr2=0x60.'),
     ('FUN_080cdba8', 'render_duel_phase_choice_oam',
         'Draw enabled DP/SP/M1/BP/M2/EP icons with OBJ palette6. Space N enabled phases across200 pixels using28+200/(2*N) and200/N. Each24x24 icon uses four OAM pieces from the18x3 tile sheet. Draw four corner cursor tiles0x60 during the cursor phases, with a pulse offset from gPrng+0x20c bit4. No inputs.'),
     ('FUN_080ced0c', 'render_effect_option_dialog_cursor',
         'Draw the effect-option cursor for display mode3 when timer bits2:1 are at most1. Normal layout draws one right-arrow cursor at the selected option cached Y plus frame Y and2. Split layout tests the scroll position at+0xa10 and option count at+0xa0e to draw top and bottom indicators through the existing packed and checked OAM writers.'),
-    ('FUN_080cf490', 'render_card_list_oam_row_by_anim_frame',
-        'Render display mode10 for dispatch_card_display_oam_by_mode. Draw six strip entries through write_oam_entry_from_packed_args, advancing X by0x20. If bits2:1 of gFontState+0xa1b are0 or1, extract bits3:2 of the halfword at gPrng+0x20c and draw one checked OAM entry plus one packed entry. The row count and Y offset at gFontState+0xa03/+0xa04 position the strip.'),
-    ('FUN_080cfad0', 'render_card_list_oam_row_by_rarity_flag',
-        'Render the card text panel through render_card_display_text_panel_oam using the global row count and tile attributes. Decode the gFontState+0xa18 state flags and draw 20 additional icon entries; division and remainder by10 select row/column coordinates.'),
+    ('FUN_080cf490', 'render_number_choice_value_oam',
+        'Draw the numeric-value strip as six OAM entries at32-pixel X intervals. Use the dialog row count and cached Y offset. When timer bits2:1 are at most1, animate two arrows using(gPrng+0x20c low4 bits)>>2 and submit them through the checked and packed OAM writers. No stat query or frame-index parameter is consumed.'),
+    ('FUN_080cfad0', 'render_monster_race_choice_oam',
+        'Draw the prompt panel and all20 monster-race icons in ten columns and two rows, with18-pixel spacing. Packed ordinal bits11:4 select the highlighted icon. Unselected icons use palette3. The selected icon uses palette3 during phases1/2 or when timer bits2:1 exceed1, otherwise palette4. This draw pass does not filter icons by the eligibility bitmap.'),
     ('FUN_080d0150', 'render_card_list_oam_row_by_pack_column',
         'Render display mode7 for dispatch_card_display_oam_by_mode. Read the halfword at gPrng+0x20c. Use __divsi3 and modulo8 arithmetic to form an oscillating Q8 affine scale from this value and the state word at gFontState+0xa18. The halfword at +0xa14 selects between two draw paths. Each calls write_oam_entry_with_tile_inc and write_pack_obj_attr_by_dir_stacked, applying the scale to opposite entries.'),
     ('FUN_080ce2f4', 'render_attribute_choice_oam',
