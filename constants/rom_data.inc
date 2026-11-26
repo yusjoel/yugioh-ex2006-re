@@ -3925,3 +3925,5 @@
 .equ zone_card_list_aux_tile_data_10x2_a, 0x0988c9f0
 .equ zone_card_list_aux_tile_data_10x2_b, 0x0988cc70
 .equ zone_card_list_side_arrow_tile_data, 0x0988cef0
+.equ zone_card_list_header_palette_banks_a, 0x09e493c0
+.equ zone_card_list_header_palette_banks_b, 0x09e493d0

@@ -6146,18 +6146,8 @@ RENAMES = [
         "Leaf function (bx lr); no side effects (pure read). "
         "Constants: STATE_BASE=0x0201e4f0; TILE_ROW_PHASE_OFFSET=0x4; "
         "RANGE1_MAX=5; RANGE2=[6..37]; RANGE3=[38..71]."),
-    ("FUN_080d25e0", "check_field_scroll_phase_ready",
-        "Check if duel field scroll animation phase satisfies advance condition. "
-        "Called by FUN_080d136c / FUN_080d2ef4 / FUN_080d4478. "
-        "Reads [0x0201e4f0+0x4] (phase_counter); dispatches by range: "
-        "[0..5]: return 0 (too early). "
-        "[6..37]: read scroll_flag [0x02020160+0x2e40]; if 0 -> return 0, else -> return 1. "
-        "[38..71]: same scroll_flag + compare against get_clamped_tile_row_count (0x08094290); "
-        "if scroll_flag < clamped_count -> return 0, else -> return 1. "
-        "[>71]: return 1 (phase complete). "
-        "Returns 1=ready_to_advance / 0=not_ready. Callee: get_clamped_tile_row_count. "
-        "Constants: PHASE_BASE=0x0201e4f0; PHASE_OFFSET=0x4; "
-        "SCROLL_FLAG_ADDR=0x02024fa0 (=0x02020160+0x2e40)."),
+    ('FUN_080d25e0', 'check_field_scroll_phase_ready',
+        'Return list-scroll readiness from phase=u32[gEquipEffectZoneBase+4]. Phase0 or phase>71 returns1; phases1..5 return0. Phases6..38 return whether the u8 auxiliary count at DuelCtx+0x2e40 is at least get_clamped_tile_row_count(); phases39..71 return whether that count is nonzero. Used by render_zone_card_list_entries_oam for its fixed readiness marker. Read-only.'),
     ('FUN_080d0784', 'should_hide_zone_list_card',
         'Return1 only when effect-context+4 equals4, the player byte at gDuelCtx+0x24+40*record_index differs from the current player at gDuelCardCtxBase+4, and get_zone_card_attribute_by_type(player,0xf,record_index) returns0. Return0 otherwise. The record index remains in r2 for the attribute query. Callers use return1 to hide the card face. No writes.'),
     ("FUN_080d3830", "render_zone_slot_card_icon_tile",
@@ -6236,17 +6226,8 @@ RENAMES = [
         "Standard THUMB 'shared function exit' pattern matching FUN_080d2ef4 push {r4,r5,r6,r7,lr}."),
 
     # batch #35 (campaign-35) -----------------------------------------------
-    ("FUN_080d1088", "render_zone_card_anim_oam_frame",
-        "Synthesizes type_combined from gDuelCtx+0x2f53/0x2f54 (bits[7:5]<<3 | bits[4:0]&0x1f); "
-        "if type_combined==0 exits (null path). Otherwise reads gDuelCtx+0x2f58 (card zone type [0..5]) "
-        "and branches into 4 OAM write paths (type 0->LAB_080d117e, 1->LAB_080d120c, 2->LAB_080d122c, "
-        "3->LAB_080d1250). Each path reads gPrng+0x83*4 halfword bits[7:4] % 3 or & 1 to generate anim "
-        "frame offset, then calls write_oam_entry_from_packed_args. LAB_080d1280 reads gDuelCtx+0x2f56 "
-        "halfword bits[12:5] as zone slot encoding for OAM Y coordinate (read-only). "
-        "Called by render_zone_card_anim_dual_pass (0x080d1b2c) as first render pass. "
-        "Side effects: OAM writes via write_oam_entry_from_packed_args + write_oam_entry_with_slot_check. "
-        "Constants: gDuelCtx=0x02020160, status_offset=0x2f53, low_offset=0x2f54, word_offset=0x2f58, "
-        "slot_encode_offset=0x2f56 (read-only), gPrng anim_seed_offset=0x83*4=0x20c, oam_size=0x80."),
+    ('FUN_080d1088', 'render_zone_card_list_cursor_oam',
+        'Draw zone-card-list selection decorations from packed DuelCtx state. Clamp the effective count to5 and select style from u16+0x2f54 bits12:5. Styles0..3 add an animated selection marker, move either arrow pair by one pixel, or draw the fixed marker at(124,128). Always submit four row-edge arrows at Y52/Y36; there is no zero-control early return. Animation reads gPrng+0x20c. No incoming arguments.'),
     ('FUN_080d0c7c', 'render_zone_card_list_scrollbar_oam',
         'Render the proportional zone-card list scrollbar at Y120. Let q be the controlled-list count when control is nonzero, otherwise the entry count; return for q<=5. Position the thumb from the packed window start and scale its length to the five-card window. Pin its right endpoint at X224 for the last window. Write full tiles from0x2be with palette2 and select a partial end tile from the remainder. No incoming arguments.'),
     ('FUN_080d07cc', 'contains_zone_list_aux_slot',
@@ -6327,20 +6308,12 @@ RENAMES = [
         "indeg=43, C_util_high. Side effects: read-only. "
         "Constants: gP1LifePoints=0x0201c4e0, player_stride=0x868, count_offset=0x14, "
         "array_offset=0x83*8=0x418, entry_size=4."),
-    ("FUN_08094398", "dispatch_effect_ctx_slot_by_zone_type",
-        "Reads effect slot entry from gEffectContext+0x10 (=0x0201e500) at [+r0*4], then reads "
-        "halfword from attr_table [0x0201e900+r0*2] and extracts bits[4:0] (zone_type). "
-        "If zone_type-0xb in [0..4] (zone_type in [0xb..0xf], 5 valid values), jumps via 5-entry "
-        "table at 0x080943d0; otherwise error path (r6=1, LAB_080943e4). "
-        "Sole caller: render_zone_card_anim_oam_with_base (0x080d136c) at 0x080d170e. "
-        "Side effects: indirect (by jump table handlers). "
-        "Constants: gEffectContext=0x0201e4f0, slot_table=0x0201e500, "
-        "attr_table=0x0201e900 (=0x0201e500+0x400), jump_table=0x080943d0, "
-        "zone_type_valid_range=[0xb..0xf] (5 entries)."),
-    ('FUN_080d136c', 'render_zone_card_anim_oam_with_base',
-        'Render zone-card list OAM from gDuelCtx list state. Refresh small images and icons as the current window changes. Use should_hide_zone_list_card for face visibility and contains_zone_list_aux_slot for the auxiliary marker. Dispatch type-specific decoration and submit entries through the packed and tile-increment OAM writers.'),
-    ('FUN_080d1b2c', 'render_zone_card_anim_dual_pass',
-        'Render zone-card list OAM unless gDuelCtx+0x2f51 bit4 is set. Call render_zone_card_anim_oam_frame and render_zone_card_anim_oam_with_base. Resolve the controlled-list or entry count from packed list state; when it exceeds5, also call render_zone_card_list_scrollbar_oam. No incoming arguments.'),
+    ('FUN_08094398', 'dispatch_effect_ctx_slot_by_zone_type',
+        'Return decoration flags for a zone-record index. Read its word at gEquipLpZoneEntryBase+4*index and zone type from the u16 table at base+0x400. Types0xb..0xf select the initial low flag through an even-address mov-pc table; other types start with bit0. Add flags from card properties and player/zone eligibility tests. Called by render_zone_card_list_entries_oam. No external stores.'),
+    ('FUN_080d136c', 'render_zone_card_list_entries_oam',
+        'Draw two header-icon rows using u16 palette-bank tables, then up to five visible zone-card entries. Refresh selected small images/icons on state bit2. Resolve card visibility and auxiliary membership, draw the zone badge, and cycle enabled effect badges through five ring-cache selections. Even-address mov-pc tables select zone badges and record-marker styles. Draw the readiness marker when check_field_scroll_phase_ready succeeds. No incoming arguments.'),
+    ('FUN_080d1b2c', 'render_zone_card_list_oam',
+        'Render zone-card-list OAM unless DuelCtx+0x2f51 bit4 is set. Call render_zone_card_list_cursor_oam and render_zone_card_list_entries_oam. Resolve the controlled count from u16+0x2f58 bits12:5 or the packed entry count; when it exceeds5, also call render_zone_card_list_scrollbar_oam. No incoming arguments.'),
     ("FUN_080942d0", "write_effect_ctx_slot_index",
         "Single write: stores r0 into gEffectContext+0x8 (effect slot index field). "
         "3 instructions (ldr+str+bx lr). Called by effect activation chains when binding target slot. "
@@ -6455,21 +6428,8 @@ RENAMES = [
         "strb gDuelCtx+0x2f51 bit1 (display enable). "
         "Constants: gDuelCtx=0x02020160, state_offset=0x2f4d, display_offset=0x2f54, "
         "gPrng_flag=0xa4*2=0x148, flag_bit6=0x40, flag_bit7=0x80, flag_bit5=0x20."),
-    ("FUN_080d2ef4", "tick_zone_card_list_view",
-        "Single-frame update of zone card list view; dispatches to sub-systems by gDuelCtx state. "
-        "Called by invert_zone_tick_result (0x080cc340) in zone tick main loop. "
-        "No explicit params; all state from gDuelCtx global. "
-        "Flow: (1) reads gDuelCtx+0x2f53/0x2f54 type_combined (bits[7:5]<<3 | bits[4:0]); "
-        "if >0 and <=5 calls dispatch_zone_card_anim_by_subtype + signal_zone_tick_done, "
-        "clears gDuelCtx+0x2f54 bits (& 0xffffe01f), calls signal_zone_tick_done again. "
-        "(2) type=4: calls dispatch_zone_card_anim_by_subtype; "
-        "type=5: calls tick_zone_card_detail_view -> signal; "
-        "type=6: calls dispatch_zone_card_anim_by_type_alt -> signal. "
-        "(3) other: if gDuelCtx+0x2f54 bits[12:5] set calls render_zone_card_anim_dual_pass; "
-        "type=1: advance_zone_card_anim; final calls exit_zone_tick_frame + "
-        "tick_zone_card_list_state_machine (0x080d4478). "
-        "Side effects: strh gDuelCtx+0x2f54 &= 0xffffe01f (multiple); "
-        "signal_zone_tick_done/exit_zone_tick_frame indirect effects."),
+    ('FUN_080d2ef4', 'tick_zone_card_list_view',
+        'Advance the zone-card-list view using packed DuelCtx selectors and effective entry count. Dispatch animation/detail subroutines, clear completed selector bits, and signal completed transitions. The rendering path calls render_zone_card_list_oam; style1 also invokes advance_zone_card_anim. Remaining branches handle list interaction and state-machine work through shared frame exits. No incoming arguments. Return frame-completion status through shared exits.'),
     ('FUN_080cc340', 'invert_zone_tick_result',
         'Call tick_zone_card_list_view and return whether its result is zero. No inputs; no local state writes.'),
     ('FUN_080cc208', 'tick_zone_detail_render_step',

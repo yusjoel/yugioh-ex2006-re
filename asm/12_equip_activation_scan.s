@@ -268,7 +268,7 @@ LAB_08094376:
     bx r1                                    @ 0809437a 0847
     ROM_INCBIN 0x9437c, 0x1c
 
-@ Reads effect slot entry from gEffectContext+0x10 (=0x0201e500) at [+r0*4], then reads halfword from attr_table [0x0201e900+r0*2] and extracts bits[4:0] (zone_type). If zone_type-0xb in [0..4] (zone_type in [0xb..0xf], 5 valid values), jumps via 5-entry table at 0x080943d0; otherwise error path (r6=1, LAB_080943e4). Sole caller: render_zone_card_anim_oam_with_base (0x080d136c) at 0x080d170e. Side effects: indirect (by jump table handlers). Constants: gEffectContext=0x0201e4f0, slot_table=0x0201e500, attr_table=0x0201e900 (=0x0201e500+0x400), jump_table=0x080943d0, zone_type_valid_range=[0xb..0xf] (5 entries).
+@ Return decoration flags for a zone-record index. Read its word at gEquipLpZoneEntryBase+4*index and zone type from the u16 table at base+0x400. Types0xb..0xf select the initial low flag through an even-address mov-pc table; other types start with bit0. Add flags from card properties and player/zone eligibility tests. Called by render_zone_card_list_entries_oam. No external stores.
 dispatch_effect_ctx_slot_by_zone_type:
     push {r4,r5,r6,r7,lr}                    @ 08094398 f0b5
     .hword 0x4647    @ 0809439a 4746
