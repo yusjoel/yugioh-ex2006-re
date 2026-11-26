@@ -13059,7 +13059,7 @@ switchD_080c7650__caseD_1:
     bl render_card_list_oam_row_by_pack_slot @ 080c7688 08f0acff
     b switchD_080c7650__caseD_2              @ 080c768c 16e0
 switchD_080c7650__caseD_3:
-    bl render_card_list_oam_row_by_cursor_slot @ 080c768e 07f03dfb
+    bl render_effect_option_dialog_cursor    @ 080c768e 07f03dfb
     b switchD_080c7650__caseD_2              @ 080c7692 13e0
 switchD_080c7650__caseD_7:
     bl render_card_list_oam_row_by_pack_column @ 080c7694 08f05cfd
@@ -13071,7 +13071,7 @@ switchD_080c7650__caseD_5:
     bl render_card_list_oam_row_by_rarity_flag @ 080c76a0 08f016fa
     b switchD_080c7650__caseD_2              @ 080c76a4 0ae0
 switchD_080c7650__caseD_6:
-    bl render_card_list_oam_row_by_type_icon @ 080c76a6 06f025fe
+    bl render_attribute_choice_oam           @ 080c76a6 06f025fe
     b switchD_080c7650__caseD_2              @ 080c76aa 07e0
 switchD_080c7650__caseD_8:
     bl render_coin_side_choice_cursor        @ 080c76ac 05f016fd
@@ -13562,7 +13562,7 @@ ptr_gp1lifepoints_080c7a5c:
 value_duel_field_ui_effect_flags_off_080c7a60:
     .word  DUEL_FIELD_UI_EFFECT_FLAGS_OFF @ 080c7a60 15020000  Value DUEL_FIELD_UI_EFFECT_FLAGS_OFF.
 switchD_080c79b4__caseD_3:
-    bl zero_fill_card_label_vram_if_ready    @ 080c7a64 06f0c4fe
+    bl init_effect_option_dialog_text        @ 080c7a64 06f0c4fe
     b LAB_080c7aec                           @ 080c7a68 40e0
 switchD_080c79b4__caseD_4:
     adds r0,r5,#0x0    @ 080c7a6a 281c
@@ -13574,7 +13574,7 @@ switchD_080c79b4__caseD_5:
     b LAB_080c7aec                           @ 080c7a78 38e0
 switchD_080c79b4__caseD_6:
     adds r0,r5,#0x0    @ 080c7a7a 281c
-    bl init_card_info_display_with_jp_label  @ 080c7a7c 06f0fcfa
+    bl init_attribute_choice_dialog          @ 080c7a7c 06f0fcfa
     b LAB_080c7aec                           @ 080c7a80 34e0
 switchD_080c79b4__caseD_7:
     adds r0,r5,#0x0    @ 080c7a82 281c
@@ -13687,13 +13687,13 @@ init_card_display_frame_by_mode_label_row:
     bl render_message_dialog_text_tiles      @ 080c7b68 05f082fe  -- Display modes0,12,13: call render_message_dialog_text_tiles.
     b init_card_display_frame_by_mode_done   @ 080c7b6c 19e0  -- Join the common success return without creating a Function.
 init_card_display_frame_by_mode_entry_labels:
-    bl render_card_entry_jp_labels_to_bg     @ 080c7b6e 06f06fff  -- Display modes3: call render_card_entry_jp_labels_to_bg.
+    bl render_effect_option_dialog_text_tiles @ 080c7b6e 06f06fff  -- Display modes3: call render_effect_option_dialog_text_tiles.
     b init_card_display_frame_by_mode_done   @ 080c7b72 16e0  -- Join the common success return without creating a Function.
 init_card_display_frame_by_mode_card_name:
     bl render_card_name_jp_to_bg_tile_vram   @ 080c7b74 07f03eff  -- Display modes5: call render_card_name_jp_to_bg_tile_vram.
     b init_card_display_frame_by_mode_done   @ 080c7b78 13e0  -- Join the common success return without creating a Function.
 init_card_display_frame_by_mode_label_text:
-    bl render_card_label_text_to_bg          @ 080c7b7a 06f04dfb  -- Display modes6: call render_card_label_text_to_bg.
+    bl render_attribute_choice_text_tiles    @ 080c7b7a 06f04dfb  -- Display modes6: call render_attribute_choice_text_tiles.
     b init_card_display_frame_by_mode_done   @ 080c7b7e 10e0  -- Join the common success return without creating a Function.
 init_card_display_frame_by_mode_label_row_count:
     bl render_duel_phase_choice_text_tiles   @ 080c7b80 05f074ff  -- Display modes4: call render_duel_phase_choice_text_tiles.
@@ -14415,7 +14415,7 @@ switchD_080c806a__caseD_1:
     bl init_choice_label_vram_case1          @ 080c80c4 08f074f9
     b LAB_080c8130                           @ 080c80c8 32e0
 switchD_080c806a__caseD_3:
-    bl zero_fill_card_label_vram_if_ready    @ 080c80ca 06f091fb
+    bl init_effect_option_dialog_text        @ 080c80ca 06f091fb
     b LAB_080c8130                           @ 080c80ce 2fe0
 switchD_080c806a__caseD_4:
     movs r0,#0x0    @ 080c80d0 0020
@@ -14427,7 +14427,7 @@ switchD_080c806a__caseD_5:
     b LAB_080c8130                           @ 080c80de 27e0
 switchD_080c806a__caseD_6:
     movs r0,#0x0    @ 080c80e0 0020
-    bl init_card_info_display_with_jp_label  @ 080c80e2 05f0c9ff
+    bl init_attribute_choice_dialog          @ 080c80e2 05f0c9ff
     b LAB_080c8130                           @ 080c80e6 23e0
 switchD_080c806a__caseD_7:
     movs r0,#0x0    @ 080c80e8 0020
@@ -14583,13 +14583,13 @@ switchD_080c81c6__caseD_0:
     bl render_message_dialog_text_tiles      @ 080c8218 05f02afb
     b switchD_080c81c6__caseD_b              @ 080c821c 19e0
 switchD_080c81c6__caseD_3:
-    bl render_card_entry_jp_labels_to_bg     @ 080c821e 06f017fc
+    bl render_effect_option_dialog_text_tiles @ 080c821e 06f017fc
     b switchD_080c81c6__caseD_b              @ 080c8222 16e0
 switchD_080c81c6__caseD_5:
     bl render_card_name_jp_to_bg_tile_vram   @ 080c8224 07f0e6fb
     b switchD_080c81c6__caseD_b              @ 080c8228 13e0
 switchD_080c81c6__caseD_6:
-    bl render_card_label_text_to_bg          @ 080c822a 05f0f5ff
+    bl render_attribute_choice_text_tiles    @ 080c822a 05f0f5ff
     b switchD_080c81c6__caseD_b              @ 080c822e 10e0
 switchD_080c81c6__caseD_4:
     bl render_duel_phase_choice_text_tiles   @ 080c8230 05f01cfc
@@ -14796,7 +14796,7 @@ switchD_080c837a__caseD_5:
     bl render_card_list_oam_row_by_stat_state @ 080c83c8 07f008fc
     b LAB_080c8412                           @ 080c83cc 21e0
 switchD_080c837a__caseD_6:
-    bl render_card_list_oam_row_by_slot_advance @ 080c83ce 06f02bf8
+    bl tick_attribute_choice_dialog          @ 080c83ce 06f02bf8
     b LAB_080c8412                           @ 080c83d2 1ee0
 switchD_080c837a__caseD_4:
     bl tick_duel_phase_choice_dialog         @ 080c83d4 05f0ccfc

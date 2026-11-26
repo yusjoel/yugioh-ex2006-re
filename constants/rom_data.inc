@@ -3913,3 +3913,4 @@
 .equ coin_choice_cursor_arrow_tile, 0x0988ab18
 .equ dice_choice_first_result_marker_tiles, 0x0988ab58
 .equ dice_choice_cursor_corner_tile, 0x0988ad58
+.equ effect_option_scroll_up_tile, 0x0988ab38

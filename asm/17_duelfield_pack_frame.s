@@ -4290,23 +4290,23 @@ LAB_080cdf62:
     pop {r1}                                 @ 080cdf68 02bc
     bx r1                                    @ 080cdf6a 0847
 
-@ indeg=1, caller: FUN_080ce428 (card list OAM row by slot advance). Searches card main slot list (gFontState+0x0a06 halfword array) for next occupied slot. r0=current_slot_id [0..5] (saved to r8 as loop sentinel). Loop: increments slot_id modulo 6 via __modsi3; checks gFontState+0x0a10 flag word bit corresponding to slot; if set (occupied), scans gFontState+0x0a06 halfword list to confirm slot_id not already present. Returns r0=next occupied slot_id [0..5]. Pure read: no VRAM/OAM side-effects. Constants: SLOT_COUNT=6; FLAG_WORD_OFFSET=0x0a10; SLOT_LIST_OFFSET=0x0a06; SLOT_TABLE_OFFSET=0x0a0e.
-find_next_occupied_slot_in_main_list:
+@ Scan forward from(current+1)%6 using the eligibility bitmap at gFontState+0xa10. Reject IDs in the selected u16 list at+0xa06; its count is bits11:4 at+0xa0e. Return an eligible unselected ID, or the original sentinel when encountered after checking the list. Requires an eligible ID; a zero bitmap never terminates. No writes.
+find_next_unselected_attribute:
     push {r4,r5,r6,r7,lr}                    @ 080cdf6c f0b5
     .hword 0x464f    @ 080cdf6e 4f46
     .hword 0x4646    @ 080cdf70 4646
     push {r6,r7}                             @ 080cdf72 c0b4
     adds r2,r0,#0x0    @ 080cdf74 021c
     .hword 0x4690    @ 080cdf76 9046
-    ldr r5, DAT_080cdfe8                     @ 080cdf78 1b4d
+    ldr r5, find_next_unselected_attribute_ptr_g_font_state_080cdfe8 @ 080cdf78 1b4d
     movs r1,#0xa1    @ 080cdf7a a121
     lsls r1,r1,#0x4    @ 080cdf7c 0901
     adds r0,r5,r1    @ 080cdf7e 6818
     ldr r7,[r0,#0x0]                         @ 080cdf80 0768
-    ldr r3, DAT_080cdfec                     @ 080cdf82 1a4b
+    ldr r3, find_next_unselected_attribute_font_state_selected_attributes_off_080cdfec @ 080cdf82 1a4b
     adds r3,r3,r5    @ 080cdf84 5b19
     .hword 0x4699    @ 080cdf86 9946
-    ldr r0, DAT_080cdff0                     @ 080cdf88 1948
+    ldr r0, find_next_unselected_attribute_font_state_selection_index_off_080cdff0 @ 080cdf88 1948
     adds r6,r5,r0    @ 080cdf8a 2e18
 LAB_080cdf8c:
     adds r2,#0x1    @ 080cdf8c 0132
@@ -4330,7 +4330,7 @@ LAB_080cdf8c:
     cmp r0,r2                                @ 080cdfb2 9042
     beq LAB_080cdfcc                         @ 080cdfb4 0ad0
     adds r3,r1,#0x0    @ 080cdfb6 0b1c
-    ldr r0, DAT_080cdfec                     @ 080cdfb8 0c48
+    ldr r0, find_next_unselected_attribute_font_state_selected_attributes_off_080cdfec @ 080cdfb8 0c48
     adds r1,r5,r0    @ 080cdfba 2918
 LAB_080cdfbc:
     adds r1,#0x2    @ 080cdfbc 0231
@@ -4357,22 +4357,22 @@ LAB_080cdfda:
     pop {r4,r5,r6,r7}                        @ 080cdfe2 f0bc
     pop {r1}                                 @ 080cdfe4 02bc
     bx r1                                    @ 080cdfe6 0847
-DAT_080cdfe8:
-    .word  0x0201f440                     @ 080cdfe8 40f40102
-DAT_080cdfec:
-    .word  0x00000a06                     @ 080cdfec 060a0000
-DAT_080cdff0:
-    .word  0x00000a0e                     @ 080cdff0 0e0a0000
+find_next_unselected_attribute_ptr_g_font_state_080cdfe8:
+    .word  gFontState                     @ 080cdfe8 40f40102  Font/dialog state base; its fields are mode-specific overlays documented per literal.
+find_next_unselected_attribute_font_state_selected_attributes_off_080cdfec:
+    .word  FONT_STATE_SELECTED_ATTRIBUTES_OFF @ 080cdfec 060a0000  gFontState+0xa06 begins the u16 selected attribute ID list; selected count is bits11:4 at+0xa0e.
+find_next_unselected_attribute_font_state_selection_index_off_080cdff0:
+    .word  FONT_STATE_SELECTION_INDEX_OFF @ 080cdff0 0e0a0000  gFontState+0xa0e selection word: bits11:4 hold the chosen attribute count or nonempty effect-option string count; other bits stay unchanged.
 
-@ indeg=1, caller: FUN_080ce428 (card list OAM row by slot advance). Symmetric to find_next_occupied_slot_in_main_list (0x080cdf6c) but operates on secondary slot table (gFontState+0x0a0e halfword table). r0=current_slot_id [0..5] (saved to r8 as sentinel). Loop: decrements slot_id via __modsi3(mod 6) in reverse; checks gFontState+0x0a10 flag word bit; on hit, scans gFontState+0x0a06 list to confirm non-duplicate. Returns r0=next occupied slot_id [0..5]. Pure read; no side-effects. Key difference from 0x080cdf6c: search table=+0x0a0e, compare list=+0x0a06 (roles swapped relative to main-list variant). Constants: SLOT_COUNT=6; FLAG_WORD_OFFSET=0x0a10; SEC_TABLE_OFFSET=0x0a0e; CMP_LIST_OFFSET=0x0a06.
-find_next_occupied_slot_in_secondary_list:
+@ Scan backward with0 wrapping to5, then signed modulo6. Test the same eligibility bitmap at gFontState+0xa10 and selected list at+0xa06 as find_next_unselected_attribute. Return an eligible unselected ID or the eligible original sentinel. Count is bits11:4 at+0xa0e. Requires an eligible ID; no writes.
+find_previous_unselected_attribute:
     push {r4,r5,r6,r7,lr}                    @ 080cdff4 f0b5
     .hword 0x4647    @ 080cdff6 4746
     push {r7}                                @ 080cdff8 80b4
     adds r2,r0,#0x0    @ 080cdffa 021c
     .hword 0x4690    @ 080cdffc 9046
-    ldr r6, DAT_080ce06c                     @ 080cdffe 1b4e
-    ldr r0, DAT_080ce070                     @ 080ce000 1b48
+    ldr r6, find_previous_unselected_attribute_ptr_g_font_state_080ce06c @ 080cdffe 1b4e
+    ldr r0, find_previous_unselected_attribute_font_state_selection_index_off_080ce070 @ 080ce000 1b48
     adds r7,r6,r0    @ 080ce002 3718
 LAB_080ce004:
     movs r0,#0x5    @ 080ce004 0520
@@ -4399,7 +4399,7 @@ LAB_080ce00c:
     lsrs r0,r1,#0x18    @ 080ce02e 080e
     cmp r5,r0                                @ 080ce030 8542
     bge LAB_080ce052                         @ 080ce032 0eda
-    ldr r0, DAT_080ce074                     @ 080ce034 0f48
+    ldr r0, find_previous_unselected_attribute_font_state_selected_attributes_off_080ce074 @ 080ce034 0f48
     adds r3,r6,r0    @ 080ce036 3318
     ldrh r0,[r3,#0x0]                        @ 080ce038 1888
     cmp r0,r2                                @ 080ce03a 9042
@@ -4430,29 +4430,29 @@ LAB_080ce060:
     pop {r4,r5,r6,r7}                        @ 080ce066 f0bc
     pop {r1}                                 @ 080ce068 02bc
     bx r1                                    @ 080ce06a 0847
-DAT_080ce06c:
-    .word  0x0201f440                     @ 080ce06c 40f40102
-DAT_080ce070:
-    .word  0x00000a0e                     @ 080ce070 0e0a0000
-DAT_080ce074:
-    .word  0x00000a06                     @ 080ce074 060a0000
+find_previous_unselected_attribute_ptr_g_font_state_080ce06c:
+    .word  gFontState                     @ 080ce06c 40f40102  Font/dialog state base; its fields are mode-specific overlays documented per literal.
+find_previous_unselected_attribute_font_state_selection_index_off_080ce070:
+    .word  FONT_STATE_SELECTION_INDEX_OFF @ 080ce070 0e0a0000  gFontState+0xa0e selection word: bits11:4 hold the chosen attribute count or nonempty effect-option string count; other bits stay unchanged.
+find_previous_unselected_attribute_font_state_selected_attributes_off_080ce074:
+    .word  FONT_STATE_SELECTED_ATTRIBUTES_OFF @ 080ce074 060a0000  gFontState+0xa06 begins the u16 selected attribute ID list; selected count is bits11:4 at+0xa0e.
 
-@ indeg=2, callers: FUN_080c7950 (card_stats/font_jp) and FUN_080c7ea0 (display master). Initializes all VRAM/palette resources for card info display area and renders JP label. r0 packed: lo16=x_tile_col, hi16=y_tile_row, each [0..31]. Steps: (1) zero_fill_by_halfword BG tile VRAM 0x06014000 (0x4000 halfwords); (2) reads gFontState+0x0a17 JP flag bit0 and +0x0a18 flag, if both 0: copies gFontState+0x0a10 word; (3) copy_bytes_by_halfword palette A (ROM 0x09850c5c -> OBJ pal 0x05000260, 0x20 hw); (4) copy_bytes_by_halfword palette B (ROM 0x0984e30c -> OBJ pal 0x05000280, 0x20 hw); (5) tile_2d_row_copy 6 rows from ROM 0x0984de8c to BG VRAM 0x06013000; (6) tile_2d_row_copy 1 row to BG VRAM 0x06013800; (7) setup_line_buf_with_font_and_align(font=0x17, w=0x10, mode=1, align=2), game_str_id_to_row + game_str_pointer_table, text_render_wrapper, write_line_buf_to_bg_tile_vram JP label; (8) strb 0x6 to gFontState+0x0a15 (done flag). Constants: VRAM_BG=0x06014000; OBJ_PAL_A=0x05000260; OBJ_PAL_B=0x05000280; VRAM_TILE_A=0x06013000; VRAM_TILE_B=0x06013800; ROM_PAL_A=0x09850c5c; ROM_PAL_B=0x0984e30c; ROM_TILE=0x0984de8c; DONE_FLAG=6; FONT_ID=0x17.
-init_card_info_display_with_jp_label:
+@ Initialize the six-attribute choice dialog. Clear0x4000 bytes of OBJ text tiles. When master state is0, store input low16 as the required-count byte and input high16>>1 as eligibility, then advance the current ordinal to an enabled ID. Load shared and selected palettes, six attribute icons, and the localized0x213+ordinal title. Set display mode6.
+init_attribute_choice_dialog:
     push {r4,r5,r6,lr}                       @ 080ce078 70b5
     lsrs r4,r0,#0x10    @ 080ce07a 040c
     lsls r0,r0,#0x10    @ 080ce07c 0004
     lsrs r6,r0,#0x10    @ 080ce07e 060c
-    ldr r0, DAT_080ce1c4                     @ 080ce080 5048
+    ldr r0, init_attribute_choice_dialog_ptr_aob_card_tile_vram_080ce1c4 @ 080ce080 5048
     movs r1,#0x80    @ 080ce082 8021
     lsls r1,r1,#0x7    @ 080ce084 c901
     bl zero_fill_by_halfword                 @ 080ce086 26f0f5fe
-    ldr r3, DAT_080ce1c8                     @ 080ce08a 4f4b
-    ldr r1, DAT_080ce1cc                     @ 080ce08c 4f49
+    ldr r3, init_attribute_choice_dialog_ptr_g_font_state_080ce1c8 @ 080ce08a 4f4b
+    ldr r1, init_attribute_choice_dialog_font_state_display_master_packed_off_080ce1cc @ 080ce08c 4f49
     adds r0,r3,r1    @ 080ce08e 5818
     ldrb r0,[r0,#0x0]                        @ 080ce090 0078
     lsrs r2,r0,#0x1    @ 080ce092 4208
-    ldr r5, DAT_080ce1d0                     @ 080ce094 4e4d
+    ldr r5, init_attribute_choice_dialog_font_state_display_phases_packed_off_080ce1d0 @ 080ce094 4e4d
     adds r1,r3,r5    @ 080ce096 5919
     movs r5,#0x1    @ 080ce098 0125
     adds r0,r5,#0x0    @ 080ce09a 281c
@@ -4467,7 +4467,7 @@ init_card_info_display_with_jp_label:
     adds r0,r3,r1    @ 080ce0ac 5818
     asrs r2,r4,#0x1    @ 080ce0ae 6210
     str r2,[r0,#0x0]                         @ 080ce0b0 0260
-    ldr r0, DAT_080ce1d4                     @ 080ce0b2 4848
+    ldr r0, init_attribute_choice_dialog_font_state_choice_ordinal_off_080ce1d4 @ 080ce0b2 4848
     adds r4,r3,r0    @ 080ce0b4 1c18
     adds r0,r5,#0x0    @ 080ce0b6 281c
     ldrh r1,[r4,#0x0]                        @ 080ce0b8 2188
@@ -4489,29 +4489,29 @@ LAB_080ce0c8:
     cmp r0,#0x0                              @ 080ce0d6 0028
     beq LAB_080ce0c8                         @ 080ce0d8 f6d0
 LAB_080ce0da:
-    ldr r2, DAT_080ce1d8                     @ 080ce0da 3f4a
+    ldr r2, init_attribute_choice_dialog_font_state_required_attribute_choices_off_080ce1d8 @ 080ce0da 3f4a
     adds r0,r1,r2    @ 080ce0dc 8818
     strb r6,[r0,#0x0]                        @ 080ce0de 0670
 LAB_080ce0e0:
-    ldr r0, DAT_080ce1dc                     @ 080ce0e0 3e48
-    ldr r1, DAT_080ce1e0                     @ 080ce0e2 3f49
+    ldr r0, init_attribute_choice_dialog_ptr_obj_palram_slot_3_080ce1dc @ 080ce0e0 3e48
+    ldr r1, init_attribute_choice_dialog_ptr_duel_field_shared_obj_palette_080ce1e0 @ 080ce0e2 3f49
     movs r2,#0x20    @ 080ce0e4 2022
     bl copy_bytes_by_halfword                @ 080ce0e6 26f0ddfe
-    ldr r0, DAT_080ce1e4                     @ 080ce0ea 3e48
-    ldr r1, DAT_080ce1c8                     @ 080ce0ec 3649
-    ldr r3, DAT_080ce1d4                     @ 080ce0ee 394b
+    ldr r0, init_attribute_choice_dialog_ptr_obj_palram_slot_4_080ce1e4 @ 080ce0ea 3e48
+    ldr r1, init_attribute_choice_dialog_ptr_g_font_state_080ce1c8 @ 080ce0ec 3649
+    ldr r3, init_attribute_choice_dialog_font_state_choice_ordinal_off_080ce1d4 @ 080ce0ee 394b
     adds r1,r1,r3    @ 080ce0f0 c918
     ldrh r1,[r1,#0x0]                        @ 080ce0f2 0988
     lsls r1,r1,#0x5    @ 080ce0f4 4901
-    ldr r2, DAT_080ce1e8                     @ 080ce0f6 3c4a
+    ldr r2, init_attribute_choice_dialog_ptr_card_attribute_icon_palettes_080ce1e8 @ 080ce0f6 3c4a
     adds r1,r1,r2    @ 080ce0f8 8918
     movs r2,#0x20    @ 080ce0fa 2022
     bl copy_bytes_by_halfword                @ 080ce0fc 26f0d2fe
     movs r4,#0x0    @ 080ce100 0024
-    ldr r5, DAT_080ce1ec                     @ 080ce102 3a4d
+    ldr r5, init_attribute_choice_dialog_ptr_phase_choice_obj_tiles_080ce1ec @ 080ce102 3a4d
 LAB_080ce104:
     lsls r1,r4,#0x7    @ 080ce104 e101
-    ldr r0, DAT_080ce1f0                     @ 080ce106 3a48
+    ldr r0, init_attribute_choice_dialog_ptr_card_attribute_icon_tiles_080ce1f0 @ 080ce106 3a48
     adds r1,r1,r0    @ 080ce108 0918
     adds r0,r5,#0x0    @ 080ce10a 281c
     movs r2,#0x2    @ 080ce10c 0222
@@ -4521,7 +4521,7 @@ LAB_080ce104:
     adds r4,#0x1    @ 080ce116 0134
     cmp r4,#0x5                              @ 080ce118 052c
     ble LAB_080ce104                         @ 080ce11a f3dd
-    ldr r6, DAT_080ce1f4                     @ 080ce11c 354e
+    ldr r6, init_attribute_choice_dialog_ptr_vija_intro_tile_vram_080ce1f4 @ 080ce11c 354e
     adds r0,r6,#0x0    @ 080ce11e 301c
     movs r1,#0x0    @ 080ce120 0021
     movs r2,#0x17    @ 080ce122 1722
@@ -4532,9 +4532,9 @@ LAB_080ce104:
     movs r2,#0x1    @ 080ce12e 0122
     movs r3,#0x0    @ 080ce130 0023
     bl setup_line_buf_with_font_and_align    @ 080ce132 22f0c5fd
-    ldr r2, DAT_080ce1f8                     @ 080ce136 304a
-    ldr r5, DAT_080ce1fc                     @ 080ce138 304d
-    ldr r0, DAT_080ce200                     @ 080ce13a 3148
+    ldr r2, init_attribute_choice_dialog_ptr_g_font_jp_ctx_080ce1f8 @ 080ce136 304a
+    ldr r5, init_attribute_choice_dialog_ptr_ewram_base_080ce1fc @ 080ce138 304d
+    ldr r0, init_attribute_choice_dialog_gsettings_offset_080ce200 @ 080ce13a 3148
     adds r5,r5,r0    @ 080ce13c 2d18
     movs r1,#0x7    @ 080ce13e 0721
     ldrb r3,[r5,#0x0]                        @ 080ce140 2b78
@@ -4549,7 +4549,7 @@ LAB_080ce104:
     movs r1,#0x2    @ 080ce152 0221
     orrs r0,r1    @ 080ce154 0843
     strb r0,[r2,#0x8]                        @ 080ce156 1072
-    ldr r3, PTR_font_jp_base_table_080ce204  @ 080ce158 2a4b
+    ldr r3, init_attribute_choice_dialog_ptr_font_jp_base_table_080ce204 @ 080ce158 2a4b
     lsls r1,r0,#0x1e    @ 080ce15a 8107
     lsrs r1,r1,#0x1f    @ 080ce15c c90f
     lsls r1,r1,#0x2    @ 080ce15e 8900
@@ -4564,14 +4564,14 @@ LAB_080ce104:
     ldrb r1,[r2,#0x15]                       @ 080ce170 517d
     orrs r0,r1    @ 080ce172 0843
     strb r0,[r2,#0x15]                       @ 080ce174 5075
-    ldr r4, DAT_080ce1c8                     @ 080ce176 144c
-    ldr r2, DAT_080ce1d4                     @ 080ce178 164a
+    ldr r4, init_attribute_choice_dialog_ptr_g_font_state_080ce1c8 @ 080ce176 144c
+    ldr r2, init_attribute_choice_dialog_font_state_choice_ordinal_off_080ce1d4 @ 080ce178 164a
     adds r0,r4,r2    @ 080ce17a a018
     ldrh r0,[r0,#0x0]                        @ 080ce17c 0088
-    ldr r3, DAT_080ce208                     @ 080ce17e 224b
+    ldr r3, init_attribute_choice_dialog_attribute_name_first_string_id_080ce208 @ 080ce17e 224b
     adds r0,r0,r3    @ 080ce180 c018
     bl game_str_id_to_row                    @ 080ce182 26f049fe
-    ldr r2, PTR_game_str_pointer_table_080ce20c @ 080ce186 214a
+    ldr r2, init_attribute_choice_dialog_ptr_game_str_pointer_table_080ce20c @ 080ce186 214a
     lsls r0,r0,#0x10    @ 080ce188 0004
     lsrs r0,r0,#0x10    @ 080ce18a 000c
     lsls r1,r0,#0x1    @ 080ce18c 4100
@@ -4584,7 +4584,7 @@ LAB_080ce104:
     lsls r1,r1,#0x2    @ 080ce19a 8900
     adds r1,r1,r2    @ 080ce19c 8918
     ldr r3,[r1,#0x0]                         @ 080ce19e 0b68
-    ldr r0, PTR_game_str_ja_080ce210         @ 080ce1a0 1b48
+    ldr r0, init_attribute_choice_dialog_ptr_game_str_ja_080ce210 @ 080ce1a0 1b48
     adds r3,r3,r0    @ 080ce1a2 1b18
     movs r0,#0x2    @ 080ce1a4 0220
     movs r1,#0x2    @ 080ce1a6 0221
@@ -4593,58 +4593,58 @@ LAB_080ce104:
     adds r0,r6,#0x0    @ 080ce1ae 301c
     movs r1,#0x0    @ 080ce1b0 0021
     bl write_line_buf_to_bg_tile_vram        @ 080ce1b2 25f00ffb
-    ldr r5, DAT_080ce214                     @ 080ce1b6 174d
+    ldr r5, init_attribute_choice_dialog_font_state_display_mode_off_080ce214 @ 080ce1b6 174d
     adds r4,r4,r5    @ 080ce1b8 6419
     movs r0,#0x6    @ 080ce1ba 0620
     strb r0,[r4,#0x0]                        @ 080ce1bc 2070
     pop {r4,r5,r6}                           @ 080ce1be 70bc
     pop {r0}                                 @ 080ce1c0 01bc
     bx r0                                    @ 080ce1c2 0047
-DAT_080ce1c4:
-    .word  0x06014000                     @ 080ce1c4 00400106
-DAT_080ce1c8:
-    .word  0x0201f440                     @ 080ce1c8 40f40102
-DAT_080ce1cc:
-    .word  0x00000a17                     @ 080ce1cc 170a0000
-DAT_080ce1d0:
-    .word  0x00000a18                     @ 080ce1d0 180a0000
-DAT_080ce1d4:
-    .word  0x00000a14                     @ 080ce1d4 140a0000
-DAT_080ce1d8:
-    .word  0x00000a02                     @ 080ce1d8 020a0000
-DAT_080ce1dc:
-    .word  0x05000260                     @ 080ce1dc 60020005
-DAT_080ce1e0:
-    .word  0x09850c5c                     @ 080ce1e0 5c0c8509
-DAT_080ce1e4:
-    .word  0x05000280                     @ 080ce1e4 80020005
-DAT_080ce1e8:
-    .word  0x0984e30c                     @ 080ce1e8 0ce38409
-DAT_080ce1ec:
-    .word  0x06013000                     @ 080ce1ec 00300106
-DAT_080ce1f0:
-    .word  0x0984de8c                     @ 080ce1f0 8cde8409
-DAT_080ce1f4:
-    .word  0x06013800                     @ 080ce1f4 00380106
-DAT_080ce1f8:
-    .word  0x02006ed0                     @ 080ce1f8 d06e0002
-DAT_080ce1fc:
-    .word  0x02000000                     @ 080ce1fc 00000002
-DAT_080ce200:
-    .word  0x00006c2c                     @ 080ce200 2c6c0000
-PTR_font_jp_base_table_080ce204:
-    .word  font_jp_base_table             @ 080ce204 54f8e509
-DAT_080ce208:
-    .word  0x00000213                     @ 080ce208 13020000
-PTR_game_str_pointer_table_080ce20c:
-    .word  game_str_pointer_table         @ 080ce20c 400f0008
-PTR_game_str_ja_080ce210:
-    .word  game_str_ja                    @ 080ce210 109cdb09
-DAT_080ce214:
-    .word  0x00000a01                     @ 080ce214 010a0000
+init_attribute_choice_dialog_ptr_aob_card_tile_vram_080ce1c4:
+    .word  AOB_CARD_TILE_VRAM                     @ 080ce1c4 00400106  OBJ text storage; initializers clear0x4000 BYTES and text renderers upload the line buffer.
+init_attribute_choice_dialog_ptr_g_font_state_080ce1c8:
+    .word  gFontState                     @ 080ce1c8 40f40102  Font/dialog state base; its fields are mode-specific overlays documented per literal.
+init_attribute_choice_dialog_font_state_display_master_packed_off_080ce1cc:
+    .word  FONT_STATE_DISPLAY_MASTER_PACKED_OFF @ 080ce1cc 170a0000  gFontState+0xa17 packs master state low7 bits at bits7:1; bit0 selects the effect-option split layout.
+init_attribute_choice_dialog_font_state_display_phases_packed_off_080ce1d0:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080ce1d0 180a0000  gFontState+0xa18 holds master-state high bit0 and attribute dialog phase bits16:9.
+init_attribute_choice_dialog_font_state_choice_ordinal_off_080ce1d4:
+    .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080ce1d4 140a0000  gFontState+0xa14 current attribute or effect-option ordinal; effect-option layout uses4 as the no-selection sentinel.
+init_attribute_choice_dialog_font_state_required_attribute_choices_off_080ce1d8:
+    .word  FONT_STATE_REQUIRED_ATTRIBUTE_CHOICES_OFF @ 080ce1d8 020a0000  gFontState+0xa02 requested distinct attribute count, initialized from packed input low16 and truncated to byte.
+init_attribute_choice_dialog_ptr_obj_palram_slot_3_080ce1dc:
+    .word  OBJ_PALRAM_SLOT_3                     @ 080ce1dc 60020005  OBJ palette bank3; copy0x20 bytes from duel_field_shared_obj_palette.
+init_attribute_choice_dialog_ptr_duel_field_shared_obj_palette_080ce1e0:
+    .word  duel_field_shared_obj_palette  @ 080ce1e0 5c0c8509  Shared duel-field OBJ palette copied to OBJ palette bank3.
+init_attribute_choice_dialog_ptr_obj_palram_slot_4_080ce1e4:
+    .word  OBJ_PALRAM_SLOT_4                     @ 080ce1e4 80020005  OBJ palette bank4 base; confirmed attribute palettes also use base+count*0x20.
+init_attribute_choice_dialog_ptr_card_attribute_icon_palettes_080ce1e8:
+    .word  card_attribute_icon_palettes   @ 080ce1e8 0ce38409  Attribute palettes with0x20-byte stride; ordinal selects the palette matching its icon and localized name.
+init_attribute_choice_dialog_ptr_phase_choice_obj_tiles_080ce1ec:
+    .word  phase_choice_obj_tiles                     @ 080ce1ec 00300106  Shared OBJ tile storage reused for six attribute icons; each icon advances dest0x40 with row stride0x400.
+init_attribute_choice_dialog_ptr_card_attribute_icon_tiles_080ce1f0:
+    .word  card_attribute_icon_tiles      @ 080ce1f0 8cde8409  Attribute icon tiles; six consecutive16x16 4bpp icons are LIGHT,DARK,WATER,FIRE,EARTH,WIND.
+init_attribute_choice_dialog_ptr_vija_intro_tile_vram_080ce1f4:
+    .word  VIJA_INTRO_TILE_VRAM                     @ 080ce1f4 00380106  Shared OBJ tile storage for the localized current-attribute title; clear23x2 tiles before rendering.
+init_attribute_choice_dialog_ptr_g_font_jp_ctx_080ce1f8:
+    .word  gFontJpCtx                     @ 080ce1f8 d06e0002  Localized line-buffer context; font selection and rendering flags are updated here.
+init_attribute_choice_dialog_ptr_ewram_base_080ce1fc:
+    .word  EWRAM_BASE                     @ 080ce1fc 00000002  EWRAM base; combine with GSETTINGS_OFFSET for the language byte.
+init_attribute_choice_dialog_gsettings_offset_080ce200:
+    .word  GSETTINGS_OFFSET               @ 080ce200 2c6c0000  gSettings - EWRAM_BASE; low3 bits choose the localized text and font.
+init_attribute_choice_dialog_ptr_font_jp_base_table_080ce204:
+    .word  font_jp_base_table             @ 080ce204 54f8e509  Localized font-base lookup selected from font-context flags and gSettings language.
+init_attribute_choice_dialog_attribute_name_first_string_id_080ce208:
+    .word  ATTRIBUTE_NAME_FIRST_STRING_ID @ 080ce208 13020000  Logical string0x213 plus ordinal0..5 selects LIGHT,DARK,WATER,FIRE,EARTH,WIND through the remap table.
+init_attribute_choice_dialog_ptr_game_str_pointer_table_080ce20c:
+    .word  game_str_pointer_table         @ 080ce20c 400f0008  Six-language relative string pointer table, indexed by remapped row and language.
+init_attribute_choice_dialog_ptr_game_str_ja_080ce210:
+    .word  game_str_ja                    @ 080ce210 109cdb09  Japanese game-string blob also serves as the common base for all localized relative string offsets.
+init_attribute_choice_dialog_font_state_display_mode_off_080ce214:
+    .word  FONT_STATE_DISPLAY_MODE_OFF    @ 080ce214 010a0000  gFontState+0xa01 display mode byte; attribute initializer writes6 and effect-option initializer writes3.
 
-@ Render a card label text string into BG tile VRAM for the card info display. Looks up label string from ROM string table, calls render_jp_string_to_tile_line then write_line_buf_to_bg_tile_vram to commit rendered glyphs. r0: label_id [0..N]; r1: bg_tile_dest ptr; r2: x_col [0..29]; r3: y_row [0..23]. Returns void. Side effects: BG tile VRAM written with label text.
-render_card_label_text_to_bg:
+@ Render the shared message at gFontDisplayTextBuffer with localized font0x17 into OBJ text tiles0x06014000. Ignore incoming registers. Cache nextY+3 at gFontState+0xa04. When master state is0, store ceil((nextY+56)/8) as the packed dialog row count at gFontState+0xa03.
+render_attribute_choice_text_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080ce218 f0b5
     sub sp,#0x4                              @ 080ce21a 81b0
     movs r6,#0x0    @ 080ce21c 0026
@@ -4653,9 +4653,9 @@ render_card_label_text_to_bg:
     movs r2,#0x1    @ 080ce222 0122
     movs r3,#0x2    @ 080ce224 0223
     bl setup_line_buf_with_font_and_align    @ 080ce226 22f04bfd
-    ldr r2, DAT_080ce2cc                     @ 080ce22a 284a
-    ldr r0, DAT_080ce2d0                     @ 080ce22c 2848
-    ldr r1, DAT_080ce2d4                     @ 080ce22e 2949
+    ldr r2, render_attribute_choice_text_tiles_ptr_g_font_jp_ctx_080ce2cc @ 080ce22a 284a
+    ldr r0, render_attribute_choice_text_tiles_ptr_ewram_base_080ce2d0 @ 080ce22c 2848
+    ldr r1, render_attribute_choice_text_tiles_gsettings_offset_080ce2d4 @ 080ce22e 2949
     adds r0,r0,r1    @ 080ce230 4018
     movs r7,#0x7    @ 080ce232 0727
     adds r1,r7,#0x0    @ 080ce234 391c
@@ -4671,7 +4671,7 @@ render_card_label_text_to_bg:
     movs r1,#0x2    @ 080ce248 0221
     orrs r0,r1    @ 080ce24a 0843
     strb r0,[r2,#0x8]                        @ 080ce24c 1072
-    ldr r3, PTR_font_jp_base_table_080ce2d8  @ 080ce24e 224b
+    ldr r3, render_attribute_choice_text_tiles_ptr_font_jp_base_table_080ce2d8 @ 080ce24e 224b
     lsls r1,r0,#0x1e    @ 080ce250 8107
     lsrs r1,r1,#0x1f    @ 080ce252 c90f
     lsls r1,r1,#0x2    @ 080ce254 8900
@@ -4686,7 +4686,7 @@ render_card_label_text_to_bg:
     ldrb r1,[r2,#0x15]                       @ 080ce266 517d
     orrs r0,r1    @ 080ce268 0843
     strb r0,[r2,#0x15]                       @ 080ce26a 5075
-    ldr r5, DAT_080ce2dc                     @ 080ce26c 1b4d
+    ldr r5, render_attribute_choice_text_tiles_ptr_g_font_display_text_buffer_080ce2dc @ 080ce26c 1b4d
     str r6,[sp,#0x0]                         @ 080ce26e 0096
     movs r0,#0x2    @ 080ce270 0220
     movs r1,#0x2    @ 080ce272 0221
@@ -4695,11 +4695,11 @@ render_card_label_text_to_bg:
     bl render_jp_string_to_tile_line         @ 080ce278 f9f722fa
     adds r4,r0,#0x0    @ 080ce27c 041c
     adds r1,r4,#0x3    @ 080ce27e e11c
-    ldr r2, DAT_080ce2e0                     @ 080ce280 174a
+    ldr r2, render_attribute_choice_text_tiles_font_text_option_y_array_off_080ce2e0 @ 080ce280 174a
     adds r0,r5,r2    @ 080ce282 a818
     strh r1,[r0,#0x0]                        @ 080ce284 0180
     adds r4,#0x20    @ 080ce286 2034
-    ldr r0, DAT_080ce2e4                     @ 080ce288 1648
+    ldr r0, render_attribute_choice_text_tiles_ptr_aob_card_tile_vram_080ce2e4 @ 080ce288 1648
     movs r1,#0x0    @ 080ce28a 0021
     bl write_line_buf_to_bg_tile_vram        @ 080ce28c 25f0a2fa
     adds r4,#0x18    @ 080ce290 1834
@@ -4714,11 +4714,11 @@ LAB_080ce29a:
     beq LAB_080ce2a4                         @ 080ce2a0 00d0
     adds r6,#0x1    @ 080ce2a2 0136
 LAB_080ce2a4:
-    ldr r3, DAT_080ce2e8                     @ 080ce2a4 104b
+    ldr r3, render_attribute_choice_text_tiles_font_text_master_packed_lo_off_080ce2e8 @ 080ce2a4 104b
     adds r0,r5,r3    @ 080ce2a6 e818
     ldrb r0,[r0,#0x0]                        @ 080ce2a8 0078
     lsrs r2,r0,#0x1    @ 080ce2aa 4208
-    ldr r0, DAT_080ce2ec                     @ 080ce2ac 0f48
+    ldr r0, render_attribute_choice_text_tiles_font_text_master_packed_hi_off_080ce2ec @ 080ce2ac 0f48
     adds r1,r5,r0    @ 080ce2ae 2918
     movs r0,#0x1    @ 080ce2b0 0120
     ldrb r1,[r1,#0x0]                        @ 080ce2b2 0978
@@ -4727,7 +4727,7 @@ LAB_080ce2a4:
     orrs r0,r2    @ 080ce2b8 1043
     cmp r0,#0x0                              @ 080ce2ba 0028
     bne LAB_080ce2c4                         @ 080ce2bc 02d1
-    ldr r1, DAT_080ce2f0                     @ 080ce2be 0c49
+    ldr r1, render_attribute_choice_text_tiles_font_text_row_count_off_080ce2f0 @ 080ce2be 0c49
     adds r0,r5,r1    @ 080ce2c0 6818
     strb r6,[r0,#0x0]                        @ 080ce2c2 0670
 LAB_080ce2c4:
@@ -4735,29 +4735,29 @@ LAB_080ce2c4:
     pop {r4,r5,r6,r7}                        @ 080ce2c6 f0bc
     pop {r0}                                 @ 080ce2c8 01bc
     bx r0                                    @ 080ce2ca 0047
-DAT_080ce2cc:
-    .word  0x02006ed0                     @ 080ce2cc d06e0002
-DAT_080ce2d0:
-    .word  0x02000000                     @ 080ce2d0 00000002
-DAT_080ce2d4:
-    .word  0x00006c2c                     @ 080ce2d4 2c6c0000
-PTR_font_jp_base_table_080ce2d8:
-    .word  font_jp_base_table             @ 080ce2d8 54f8e509
-DAT_080ce2dc:
-    .word  0x0201f441                     @ 080ce2dc 41f40102
-DAT_080ce2e0:
-    .word  0x00000a03                     @ 080ce2e0 030a0000
-DAT_080ce2e4:
-    .word  0x06014000                     @ 080ce2e4 00400106
-DAT_080ce2e8:
-    .word  0x00000a16                     @ 080ce2e8 160a0000
-DAT_080ce2ec:
-    .word  0x00000a17                     @ 080ce2ec 170a0000
-DAT_080ce2f0:
-    .word  0x00000a02                     @ 080ce2f0 020a0000
+render_attribute_choice_text_tiles_ptr_g_font_jp_ctx_080ce2cc:
+    .word  gFontJpCtx                     @ 080ce2cc d06e0002  Localized line-buffer context; font selection and rendering flags are updated here.
+render_attribute_choice_text_tiles_ptr_ewram_base_080ce2d0:
+    .word  EWRAM_BASE                     @ 080ce2d0 00000002  EWRAM base; combine with GSETTINGS_OFFSET for the language byte.
+render_attribute_choice_text_tiles_gsettings_offset_080ce2d4:
+    .word  GSETTINGS_OFFSET               @ 080ce2d4 2c6c0000  gSettings - EWRAM_BASE; low3 bits choose the localized text and font.
+render_attribute_choice_text_tiles_ptr_font_jp_base_table_080ce2d8:
+    .word  font_jp_base_table             @ 080ce2d8 54f8e509  Localized font-base lookup selected from font-context flags and gSettings language.
+render_attribute_choice_text_tiles_ptr_g_font_display_text_buffer_080ce2dc:
+    .word  gFontDisplayTextBuffer         @ 080ce2dc 41f40102  Shared dialog message text starts at gFontState+1.
+render_attribute_choice_text_tiles_font_text_option_y_array_off_080ce2e0:
+    .word  FONT_TEXT_OPTION_Y_ARRAY_OFF   @ 080ce2e0 030a0000  gFontDisplayTextBuffer+0xa03 equals gFontState+0xa04, the cached first option/header Y halfword.
+render_attribute_choice_text_tiles_ptr_aob_card_tile_vram_080ce2e4:
+    .word  AOB_CARD_TILE_VRAM                     @ 080ce2e4 00400106  OBJ text storage; initializers clear0x4000 BYTES and text renderers upload the line buffer.
+render_attribute_choice_text_tiles_font_text_master_packed_lo_off_080ce2e8:
+    .word  FONT_TEXT_MASTER_PACKED_LO_OFF @ 080ce2e8 160a0000  gFontDisplayTextBuffer+0xa16 equals gFontState+0xa17; master state low7 bits are bits7:1.
+render_attribute_choice_text_tiles_font_text_master_packed_hi_off_080ce2ec:
+    .word  FONT_TEXT_MASTER_PACKED_HI_OFF @ 080ce2ec 170a0000  gFontDisplayTextBuffer+0xa17 equals gFontState+0xa18; bit0 supplies the master state high bit.
+render_attribute_choice_text_tiles_font_text_row_count_off_080ce2f0:
+    .word  FONT_TEXT_ROW_COUNT_OFF        @ 080ce2f0 020a0000  gFontDisplayTextBuffer+0xa02 equals gFontState+0xa03; when master state is0, store ceil((nextY+56)/8) as the packed dialog row count.
 
-@ Render display mode6 for dispatch_card_display_oam_by_mode. Form Y from gFontState+0xa03/+0xa04. Mask0x1fe00 in u32[gFontState+0xa18] selects palette bank4 when zero, otherwise3. Bits2:1 at +0xa1b gate the upper indexed-icon loop. Always draw six lower-row entries, using the selected bank when the index equals u16[gFontState+0xa14], and bank3 otherwise. All entries use write_oam_entry_from_packed_args.
-render_card_list_oam_row_by_type_icon:
+@ Draw selected attribute icons and six selectable lower-row icons for display mode6. Row count and the first Y halfword determine the layout. Timer bits2:1 gate the selected-icon pass. Its count and IDs come from+0xa0e bits11:4 and+0xa06. The current lower icon uses palette4 only at phase0, otherwise3; the other lower icons use3.
+render_attribute_choice_oam:
     push {r4,r5,r6,r7,lr}                    @ 080ce2f4 f0b5
     .hword 0x4657    @ 080ce2f6 5746
     .hword 0x464e    @ 080ce2f8 4e46
@@ -4766,21 +4766,21 @@ render_card_list_oam_row_by_type_icon:
     sub sp,#0x4                              @ 080ce2fe 81b0
     movs r0,#0x32    @ 080ce300 3220
     .hword 0x4681    @ 080ce302 8146
-    ldr r2, DAT_080ce3dc                     @ 080ce304 354a
-    ldr r1, DAT_080ce3e0                     @ 080ce306 3649
+    ldr r2, render_attribute_choice_oam_ptr_g_font_state_080ce3dc @ 080ce304 354a
+    ldr r1, render_attribute_choice_oam_font_state_display_row_count_off_080ce3e0 @ 080ce306 3649
     adds r0,r2,r1    @ 080ce308 5018
     ldrb r0,[r0,#0x0]                        @ 080ce30a 0078
     lsrs r1,r0,#0x1    @ 080ce30c 4108
     movs r0,#0xa    @ 080ce30e 0a20
     subs r0,r0,r1    @ 080ce310 401a
     lsls r0,r0,#0x3    @ 080ce312 c000
-    ldr r6, DAT_080ce3e4                     @ 080ce314 334e
+    ldr r6, render_attribute_choice_oam_font_state_option_y_array_off_080ce3e4 @ 080ce314 334e
     adds r3,r2,r6    @ 080ce316 9319
     ldrh r7,[r3,#0x0]                        @ 080ce318 1f88
     adds r5,r7,r0    @ 080ce31a 3d18
     movs r0,#0x1e    @ 080ce31c 1e20
     .hword 0x4680    @ 080ce31e 8046
-    ldr r1, DAT_080ce3e8                     @ 080ce320 3149
+    ldr r1, render_attribute_choice_oam_font_state_display_phases_packed_off_080ce3e8 @ 080ce320 3149
     adds r0,r2,r1    @ 080ce322 5018
     ldr r0,[r0,#0x0]                         @ 080ce324 0068
     movs r1,#0xff    @ 080ce326 ff21
@@ -4793,7 +4793,7 @@ render_card_list_oam_row_by_type_icon:
     movs r7,#0x3    @ 080ce334 0327
     .hword 0x46ba    @ 080ce336 ba46
 LAB_080ce338:
-    ldr r1, DAT_080ce3ec                     @ 080ce338 2c49
+    ldr r1, render_attribute_choice_oam_font_state_display_frame_step_lo_off_080ce3ec @ 080ce338 2c49
     adds r0,r2,r1    @ 080ce33a 5018
     ldrb r0,[r0,#0x0]                        @ 080ce33c 0078
     lsrs r0,r0,#0x1    @ 080ce33e 4008
@@ -4804,7 +4804,7 @@ LAB_080ce338:
     cmp r0,#0x1                              @ 080ce348 0128
     bhi LAB_080ce3be                         @ 080ce34a 38d8
     movs r4,#0x0    @ 080ce34c 0024
-    ldr r7, DAT_080ce3f0                     @ 080ce34e 284f
+    ldr r7, render_attribute_choice_oam_font_state_selection_index_off_080ce3f0 @ 080ce34e 284f
     adds r1,r2,r7    @ 080ce350 d119
     ldrh r6,[r1,#0x0]                        @ 080ce352 0e88
     lsls r0,r6,#0x14    @ 080ce354 3005
@@ -4818,8 +4818,8 @@ LAB_080ce35e:
     adds r1,#0xb0    @ 080ce362 b031
     adds r2,r5,#0x0    @ 080ce364 2a1c
     adds r2,#0x10    @ 080ce366 1032
-    ldr r7, DAT_080ce3dc                     @ 080ce368 1c4f
-    ldr r3, DAT_080ce3e8                     @ 080ce36a 1f4b
+    ldr r7, render_attribute_choice_oam_ptr_g_font_state_080ce3dc @ 080ce368 1c4f
+    ldr r3, render_attribute_choice_oam_font_state_display_phases_packed_off_080ce3e8 @ 080ce36a 1f4b
     adds r0,r7,r3    @ 080ce36c f818
     ldr r0,[r0,#0x0]                         @ 080ce36e 0068
     lsls r0,r0,#0xf    @ 080ce370 c003
@@ -4855,7 +4855,7 @@ LAB_080ce38c:
     adds r0,r1,#0x0    @ 080ce3aa 081c
     movs r1,#0x40    @ 080ce3ac 4021
     bl write_oam_entry_from_packed_args      @ 080ce3ae 27f0ddfe
-    ldr r7, DAT_080ce3f4                     @ 080ce3b2 104f
+    ldr r7, render_attribute_choice_oam_ptr_g_font_display_choice_selection_packed_080ce3f4 @ 080ce3b2 104f
     ldrh r7,[r7,#0x0]                        @ 080ce3b4 3f88
     lsls r0,r7,#0x14    @ 080ce3b6 3805
     lsrs r0,r0,#0x18    @ 080ce3b8 000e
@@ -4863,7 +4863,7 @@ LAB_080ce38c:
     blt LAB_080ce35e                         @ 080ce3bc cfdb
 LAB_080ce3be:
     movs r4,#0x0    @ 080ce3be 0024
-    ldr r7, DAT_080ce3f8                     @ 080ce3c0 0d4f
+    ldr r7, render_attribute_choice_oam_ptr_g_font_display_choice_ordinal_080ce3f8 @ 080ce3c0 0d4f
     movs r6,#0xc0    @ 080ce3c2 c026
     lsls r6,r6,#0x1    @ 080ce3c4 7600
     .hword 0x464d    @ 080ce3c6 4d46
@@ -4878,22 +4878,22 @@ LAB_080ce3c8:
     lsls r0,r3,#0xc    @ 080ce3d6 1803
     b LAB_080ce400                           @ 080ce3d8 12e0
     .zero  0x2
-DAT_080ce3dc:
-    .word  0x0201f440                     @ 080ce3dc 40f40102
-DAT_080ce3e0:
-    .word  0x00000a03                     @ 080ce3e0 030a0000
-DAT_080ce3e4:
-    .word  0x00000a04                     @ 080ce3e4 040a0000
-DAT_080ce3e8:
-    .word  0x00000a18                     @ 080ce3e8 180a0000
-DAT_080ce3ec:
-    .word  0x00000a1b                     @ 080ce3ec 1b0a0000
-DAT_080ce3f0:
-    .word  0x00000a0e                     @ 080ce3f0 0e0a0000
-DAT_080ce3f4:
-    .word  0x0201fe4e                     @ 080ce3f4 4efe0102
-DAT_080ce3f8:
-    .word  0x0201fe54                     @ 080ce3f8 54fe0102
+render_attribute_choice_oam_ptr_g_font_state_080ce3dc:
+    .word  gFontState                     @ 080ce3dc 40f40102  Font/dialog state base; its fields are mode-specific overlays documented per literal.
+render_attribute_choice_oam_font_state_display_row_count_off_080ce3e0:
+    .word  FONT_STATE_DISPLAY_ROW_COUNT_OFF @ 080ce3e0 030a0000  gFontState+0xa03 packed row-count byte; OAM Y base uses (10-(byte>>1))*8.
+render_attribute_choice_oam_font_state_option_y_array_off_080ce3e4:
+    .word  FONT_STATE_OPTION_Y_ARRAY_OFF  @ 080ce3e4 040a0000  gFontState+0xa04 halfword layout base: header-relative Y offset or option-Y cache; attribute IDs use entries after the first halfword.
+render_attribute_choice_oam_font_state_display_phases_packed_off_080ce3e8:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080ce3e8 180a0000  gFontState+0xa18 holds master-state high bit0 and attribute dialog phase bits16:9.
+render_attribute_choice_oam_font_state_display_frame_step_lo_off_080ce3ec:
+    .word  FONT_STATE_DISPLAY_FRAME_STEP_LO_OFF @ 080ce3ec 1b0a0000  gFontState+0xa1b bits7:1 hold timer low7 bits; bits2:1 also gate OAM visibility.
+render_attribute_choice_oam_font_state_selection_index_off_080ce3f0:
+    .word  FONT_STATE_SELECTION_INDEX_OFF @ 080ce3f0 0e0a0000  gFontState+0xa0e selection word: bits11:4 hold the chosen attribute count or nonempty effect-option string count; other bits stay unchanged.
+render_attribute_choice_oam_ptr_g_font_display_choice_selection_packed_080ce3f4:
+    .word  gFontDisplayChoiceSelectionPacked @ 080ce3f4 4efe0102  gFontState+0xa0e selection-count packed halfword; bits11:4 are read without changing its type.
+render_attribute_choice_oam_ptr_g_font_display_choice_ordinal_080ce3f8:
+    .word  gFontDisplayChoiceOrdinal      @ 080ce3f8 54fe0102  gFontState+0xa14 current attribute/effect-option ordinal halfword.
 LAB_080ce3fc:
     movs r0,#0xc0    @ 080ce3fc c020
     lsls r0,r0,#0x6    @ 080ce3fe 8001
@@ -4918,20 +4918,20 @@ LAB_080ce400:
     pop {r0}                                 @ 080ce424 01bc
     bx r0                                    @ 080ce426 0047
 
-@ Render the card text panel through render_card_display_text_panel_oam using the global row count and tile attributes. Add the gFontState+0xa04 Y offset, draw five cursor sprites, then handle occupied-slot navigation or confirmation from gPrng+0x148.
-render_card_list_oam_row_by_slot_advance:
+@ Tick the attribute-choice dialog and draw its panel and five title sprites. At phase0, Right/Left seek an eligible unselected ID; A appends it and B removes one choice. Completed choices write the selected-ID bitmap<<1 to gP1LifePoints+0x1d40. Phases1/2 refresh the localized title and palette. Phase3 advances the packed closing timer and returns1 after its old value exceeds31; otherwise return0.
+tick_attribute_choice_dialog:
     push {r4,r5,r6,r7,lr}                    @ 080ce428 f0b5
     .hword 0x4647    @ 080ce42a 4746
     push {r7}                                @ 080ce42c 80b4
-    ldr r4, DAT_080ce46c                     @ 080ce42e 0f4c
-    ldr r1, DAT_080ce470                     @ 080ce430 0f49
+    ldr r4, tick_attribute_choice_dialog_ptr_g_font_state_080ce46c @ 080ce42e 0f4c
+    ldr r1, tick_attribute_choice_dialog_font_state_display_row_count_off_080ce470 @ 080ce430 0f49
     adds r0,r4,r1    @ 080ce432 6018
     ldrb r3,[r0,#0x0]                        @ 080ce434 0378
     lsrs r0,r3,#0x1    @ 080ce436 5808
     movs r1,#0xa    @ 080ce438 0a21
     subs r1,r1,r0    @ 080ce43a 091a
     lsls r1,r1,#0x3    @ 080ce43c c900
-    ldr r2, DAT_080ce474                     @ 080ce43e 0d4a
+    ldr r2, tick_attribute_choice_dialog_font_state_option_y_array_off_080ce474 @ 080ce43e 0d4a
     adds r0,r4,r2    @ 080ce440 a018
     ldrh r0,[r0,#0x0]                        @ 080ce442 0088
     adds r6,r0,r1    @ 080ce444 4618
@@ -4939,7 +4939,7 @@ render_card_list_oam_row_by_slot_advance:
     lsls r2,r2,#0x1    @ 080ce448 5200
     movs r0,#0x30    @ 080ce44a 3020
     bl render_card_display_text_panel_oam    @ 080ce44c f9f770f8
-    ldr r3, DAT_080ce478                     @ 080ce450 094b
+    ldr r3, tick_attribute_choice_dialog_font_state_display_phases_packed_off_080ce478 @ 080ce450 094b
     adds r5,r4,r3    @ 080ce452 e518
     ldr r0,[r5,#0x0]                         @ 080ce454 2868
     lsls r0,r0,#0xf    @ 080ce456 c003
@@ -4954,14 +4954,14 @@ LAB_080ce460:
     beq LAB_080ce48a                         @ 080ce466 10d0
     b LAB_080ce7e4                           @ 080ce468 bce1
     .zero  0x2
-DAT_080ce46c:
-    .word  0x0201f440                     @ 080ce46c 40f40102
-DAT_080ce470:
-    .word  0x00000a03                     @ 080ce470 030a0000
-DAT_080ce474:
-    .word  0x00000a04                     @ 080ce474 040a0000
-DAT_080ce478:
-    .word  0x00000a18                     @ 080ce478 180a0000
+tick_attribute_choice_dialog_ptr_g_font_state_080ce46c:
+    .word  gFontState                     @ 080ce46c 40f40102  Font/dialog state base; its fields are mode-specific overlays documented per literal.
+tick_attribute_choice_dialog_font_state_display_row_count_off_080ce470:
+    .word  FONT_STATE_DISPLAY_ROW_COUNT_OFF @ 080ce470 030a0000  gFontState+0xa03 packed row-count byte; OAM Y base uses (10-(byte>>1))*8.
+tick_attribute_choice_dialog_font_state_option_y_array_off_080ce474:
+    .word  FONT_STATE_OPTION_Y_ARRAY_OFF  @ 080ce474 040a0000  gFontState+0xa04 halfword layout base: header-relative Y offset or option-Y cache; attribute IDs use entries after the first halfword.
+tick_attribute_choice_dialog_font_state_display_phases_packed_off_080ce478:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080ce478 180a0000  gFontState+0xa18 holds master-state high bit0 and attribute dialog phase bits16:9.
 LAB_080ce47c:
     cmp r0,#0x2                              @ 080ce47c 0228
     bne LAB_080ce482                         @ 080ce47e 00d1
@@ -4991,7 +4991,7 @@ LAB_080ce490:
     adds r5,#0x1    @ 080ce4a8 0135
     cmp r5,#0x4                              @ 080ce4aa 042d
     ble LAB_080ce490                         @ 080ce4ac f0dd
-    ldr r0, PTR_gPrng_080ce4e8               @ 080ce4ae 0e48
+    ldr r0, tick_attribute_choice_dialog_ptr_g_prng_080ce4e8 @ 080ce4ae 0e48
     movs r2,#0xa4    @ 080ce4b0 a422
     lsls r2,r2,#0x1    @ 080ce4b2 5200
     adds r0,r0,r2    @ 080ce4b4 8018
@@ -5000,17 +5000,17 @@ LAB_080ce490:
     ands r0,r1    @ 080ce4ba 0840
     cmp r0,#0x0                              @ 080ce4bc 0028
     beq LAB_080ce4fc                         @ 080ce4be 1dd0
-    ldr r4, DAT_080ce4ec                     @ 080ce4c0 0a4c
-    ldr r3, DAT_080ce4f0                     @ 080ce4c2 0b4b
+    ldr r4, tick_attribute_choice_dialog_ptr_g_font_state_080ce4ec @ 080ce4c0 0a4c
+    ldr r3, tick_attribute_choice_dialog_font_state_choice_ordinal_off_080ce4f0 @ 080ce4c2 0b4b
     adds r5,r4,r3    @ 080ce4c4 e518
     ldrh r0,[r5,#0x0]                        @ 080ce4c6 2888
-    bl find_next_occupied_slot_in_main_list  @ 080ce4c8 fff750fd
+    bl find_next_unselected_attribute        @ 080ce4c8 fff750fd
     strh r0,[r5,#0x0]                        @ 080ce4cc 2880
-    ldr r6, DAT_080ce4f4                     @ 080ce4ce 094e
+    ldr r6, tick_attribute_choice_dialog_font_state_display_phases_packed_off_080ce4f4 @ 080ce4ce 094e
     adds r4,r4,r6    @ 080ce4d0 a419
 LAB_080ce4d2:
     ldr r0,[r4,#0x0]                         @ 080ce4d2 2068
-    ldr r1, DAT_080ce4f8                     @ 080ce4d4 0849
+    ldr r1, tick_attribute_choice_dialog_demo_clear_bits_16_9_080ce4f8 @ 080ce4d4 0849
     ands r0,r1    @ 080ce4d6 0840
     movs r1,#0x80    @ 080ce4d8 8021
     lsls r1,r1,#0x2    @ 080ce4da 8900
@@ -5019,43 +5019,43 @@ LAB_080ce4d2:
     movs r0,#0x0    @ 080ce4e0 0020
     bl sync_state_and_init_sprite            @ 080ce4e2 2bf0e7fa
     b LAB_080ce7e4                           @ 080ce4e6 7de1
-PTR_gPrng_080ce4e8:
-    .word  gPrng                          @ 080ce4e8 40000003
-DAT_080ce4ec:
-    .word  0x0201f440                     @ 080ce4ec 40f40102
-DAT_080ce4f0:
-    .word  0x00000a14                     @ 080ce4f0 140a0000
-DAT_080ce4f4:
-    .word  0x00000a18                     @ 080ce4f4 180a0000
-DAT_080ce4f8:
-    .word  0xfffe01ff                     @ 080ce4f8 ff01feff
+tick_attribute_choice_dialog_ptr_g_prng_080ce4e8:
+    .word  gPrng                          @ 080ce4e8 40000003  Input-state base; repeated/new button halfword at+0x148 drives attribute navigation and confirmation.
+tick_attribute_choice_dialog_ptr_g_font_state_080ce4ec:
+    .word  gFontState                     @ 080ce4ec 40f40102  Font/dialog state base; its fields are mode-specific overlays documented per literal.
+tick_attribute_choice_dialog_font_state_choice_ordinal_off_080ce4f0:
+    .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080ce4f0 140a0000  gFontState+0xa14 current attribute or effect-option ordinal; effect-option layout uses4 as the no-selection sentinel.
+tick_attribute_choice_dialog_font_state_display_phases_packed_off_080ce4f4:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080ce4f4 180a0000  gFontState+0xa18 holds master-state high bit0 and attribute dialog phase bits16:9.
+tick_attribute_choice_dialog_demo_clear_bits_16_9_080ce4f8:
+    .word  DEMO_CLEAR_BITS_16_9           @ 080ce4f8 ff01feff  Clear attribute dialog phase bits16:9 while preserving all other state bits.
 LAB_080ce4fc:
     movs r0,#0x20    @ 080ce4fc 2020
     ands r0,r1    @ 080ce4fe 0840
     cmp r0,#0x0                              @ 080ce500 0028
     beq LAB_080ce524                         @ 080ce502 0fd0
-    ldr r4, DAT_080ce518                     @ 080ce504 044c
-    ldr r0, DAT_080ce51c                     @ 080ce506 0548
+    ldr r4, tick_attribute_choice_dialog_ptr_g_font_state_080ce518 @ 080ce504 044c
+    ldr r0, tick_attribute_choice_dialog_font_state_choice_ordinal_off_080ce51c @ 080ce506 0548
     adds r5,r4,r0    @ 080ce508 2518
     ldrh r0,[r5,#0x0]                        @ 080ce50a 2888
-    bl find_next_occupied_slot_in_secondary_list @ 080ce50c fff772fd
+    bl find_previous_unselected_attribute    @ 080ce50c fff772fd
     strh r0,[r5,#0x0]                        @ 080ce510 2880
-    ldr r1, DAT_080ce520                     @ 080ce512 0349
+    ldr r1, tick_attribute_choice_dialog_font_state_display_phases_packed_off_080ce520 @ 080ce512 0349
     adds r4,r4,r1    @ 080ce514 6418
     b LAB_080ce4d2                           @ 080ce516 dce7
-DAT_080ce518:
-    .word  0x0201f440                     @ 080ce518 40f40102
-DAT_080ce51c:
-    .word  0x00000a14                     @ 080ce51c 140a0000
-DAT_080ce520:
-    .word  0x00000a18                     @ 080ce520 180a0000
+tick_attribute_choice_dialog_ptr_g_font_state_080ce518:
+    .word  gFontState                     @ 080ce518 40f40102  Font/dialog state base; its fields are mode-specific overlays documented per literal.
+tick_attribute_choice_dialog_font_state_choice_ordinal_off_080ce51c:
+    .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080ce51c 140a0000  gFontState+0xa14 current attribute or effect-option ordinal; effect-option layout uses4 as the no-selection sentinel.
+tick_attribute_choice_dialog_font_state_display_phases_packed_off_080ce520:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080ce520 180a0000  gFontState+0xa18 holds master-state high bit0 and attribute dialog phase bits16:9.
 LAB_080ce524:
     movs r0,#0x1    @ 080ce524 0120
     ands r0,r1    @ 080ce526 0840
     cmp r0,#0x0                              @ 080ce528 0028
     beq LAB_080ce620                         @ 080ce52a 79d0
-    ldr r6, DAT_080ce5cc                     @ 080ce52c 274e
-    ldr r2, DAT_080ce5d0                     @ 080ce52e 284a
+    ldr r6, tick_attribute_choice_dialog_ptr_g_font_state_080ce5cc @ 080ce52c 274e
+    ldr r2, tick_attribute_choice_dialog_font_state_selection_index_off_080ce5d0 @ 080ce52e 284a
     adds r4,r6,r2    @ 080ce530 b418
     ldrh r2,[r4,#0x0]                        @ 080ce532 2288
     lsls r1,r2,#0x14    @ 080ce534 1105
@@ -5064,20 +5064,20 @@ LAB_080ce524:
     movs r0,#0xff    @ 080ce53a ff20
     ands r1,r0    @ 080ce53c 0140
     lsls r1,r1,#0x4    @ 080ce53e 0901
-    ldr r0, DAT_080ce5d4                     @ 080ce540 2448
+    ldr r0, tick_attribute_choice_dialog_font_state_selection_index_clear_mask_080ce5d4 @ 080ce540 2448
     ands r0,r2    @ 080ce542 1040
     orrs r0,r1    @ 080ce544 0843
     strh r0,[r4,#0x0]                        @ 080ce546 2080
     lsls r0,r0,#0x14    @ 080ce548 0005
     lsrs r0,r0,#0x18    @ 080ce54a 000e
     lsls r0,r0,#0x5    @ 080ce54c 4001
-    ldr r3, DAT_080ce5d8                     @ 080ce54e 224b
+    ldr r3, tick_attribute_choice_dialog_ptr_obj_palram_slot_4_080ce5d8 @ 080ce54e 224b
     adds r0,r0,r3    @ 080ce550 c018
-    ldr r1, DAT_080ce5dc                     @ 080ce552 2249
+    ldr r1, tick_attribute_choice_dialog_font_state_choice_ordinal_off_080ce5dc @ 080ce552 2249
     adds r5,r6,r1    @ 080ce554 7518
     ldrh r2,[r5,#0x0]                        @ 080ce556 2a88
     lsls r1,r2,#0x5    @ 080ce558 5101
-    ldr r2, DAT_080ce5e0                     @ 080ce55a 214a
+    ldr r2, tick_attribute_choice_dialog_ptr_card_attribute_icon_palettes_080ce5e0 @ 080ce55a 214a
     adds r1,r1,r2    @ 080ce55c 8918
     movs r2,#0x20    @ 080ce55e 2022
     bl copy_bytes_by_halfword                @ 080ce560 26f0a0fc
@@ -5085,14 +5085,14 @@ LAB_080ce524:
     lsls r0,r3,#0x14    @ 080ce566 1805
     lsrs r0,r0,#0x18    @ 080ce568 000e
     lsls r0,r0,#0x1    @ 080ce56a 4000
-    ldr r2, DAT_080ce5e4                     @ 080ce56c 1d4a
+    ldr r2, tick_attribute_choice_dialog_font_state_option_y_array_off_080ce5e4 @ 080ce56c 1d4a
     adds r1,r6,r2    @ 080ce56e b118
     adds r0,r0,r1    @ 080ce570 4018
     ldrh r1,[r5,#0x0]                        @ 080ce572 2988
     strh r1,[r0,#0x0]                        @ 080ce574 0180
     ldrh r4,[r4,#0x0]                        @ 080ce576 2488
     lsls r2,r4,#0x14    @ 080ce578 2205
-    ldr r3, DAT_080ce5e8                     @ 080ce57a 1b4b
+    ldr r3, tick_attribute_choice_dialog_font_state_required_attribute_choices_off_080ce5e8 @ 080ce57a 1b4b
     adds r1,r6,r3    @ 080ce57c f118
     lsrs r0,r2,#0x18    @ 080ce57e 100e
     ldrb r1,[r1,#0x0]                        @ 080ce580 0978
@@ -5100,10 +5100,10 @@ LAB_080ce524:
     bne LAB_080ce5fc                         @ 080ce584 3ad1
     movs r3,#0x0    @ 080ce586 0023
     movs r5,#0x0    @ 080ce588 0025
-    ldr r7, PTR_gP1LifePoints_080ce5ec       @ 080ce58a 184f
+    ldr r7, tick_attribute_choice_dialog_ptr_g_p1_life_points_080ce5ec @ 080ce58a 184f
     cmp r5,r0                                @ 080ce58c 8542
     bge LAB_080ce5a8                         @ 080ce58e 0bda
-    ldr r0, DAT_080ce5f0                     @ 080ce590 1748
+    ldr r0, tick_attribute_choice_dialog_font_state_selected_attributes_off_080ce5f0 @ 080ce590 1748
     adds r1,r6,r0    @ 080ce592 3118
     movs r4,#0x1    @ 080ce594 0124
 LAB_080ce596:
@@ -5124,48 +5124,48 @@ LAB_080ce5a8:
     str r0,[r1,#0x0]                         @ 080ce5b0 0860
     movs r0,#0x24    @ 080ce5b2 2420
     bl sync_state_and_init_sprite            @ 080ce5b4 2bf07efa
-    ldr r2, DAT_080ce5cc                     @ 080ce5b8 044a
-    ldr r1, DAT_080ce5f4                     @ 080ce5ba 0e49
+    ldr r2, tick_attribute_choice_dialog_ptr_g_font_state_080ce5cc @ 080ce5b8 044a
+    ldr r1, tick_attribute_choice_dialog_font_state_display_phases_packed_off_080ce5f4 @ 080ce5ba 0e49
     adds r2,r2,r1    @ 080ce5bc 5218
     ldr r0,[r2,#0x0]                         @ 080ce5be 1068
-    ldr r1, DAT_080ce5f8                     @ 080ce5c0 0d49
+    ldr r1, tick_attribute_choice_dialog_demo_clear_bits_16_9_080ce5f8 @ 080ce5c0 0d49
     ands r0,r1    @ 080ce5c2 0840
     movs r1,#0xc0    @ 080ce5c4 c021
     lsls r1,r1,#0x3    @ 080ce5c6 c900
     b LAB_080ce612                           @ 080ce5c8 23e0
     .zero  0x2
-DAT_080ce5cc:
-    .word  0x0201f440                     @ 080ce5cc 40f40102
-DAT_080ce5d0:
-    .word  0x00000a0e                     @ 080ce5d0 0e0a0000
-DAT_080ce5d4:
-    .word  0xfffff00f                     @ 080ce5d4 0ff0ffff
-DAT_080ce5d8:
-    .word  0x05000280                     @ 080ce5d8 80020005
-DAT_080ce5dc:
-    .word  0x00000a14                     @ 080ce5dc 140a0000
-DAT_080ce5e0:
-    .word  0x0984e30c                     @ 080ce5e0 0ce38409
-DAT_080ce5e4:
-    .word  0x00000a04                     @ 080ce5e4 040a0000
-DAT_080ce5e8:
-    .word  0x00000a02                     @ 080ce5e8 020a0000
-PTR_gP1LifePoints_080ce5ec:
-    .word  gP1LifePoints                  @ 080ce5ec e0c40102
-DAT_080ce5f0:
-    .word  0x00000a06                     @ 080ce5f0 060a0000
-DAT_080ce5f4:
-    .word  0x00000a18                     @ 080ce5f4 180a0000
-DAT_080ce5f8:
-    .word  0xfffe01ff                     @ 080ce5f8 ff01feff
+tick_attribute_choice_dialog_ptr_g_font_state_080ce5cc:
+    .word  gFontState                     @ 080ce5cc 40f40102  Font/dialog state base; its fields are mode-specific overlays documented per literal.
+tick_attribute_choice_dialog_font_state_selection_index_off_080ce5d0:
+    .word  FONT_STATE_SELECTION_INDEX_OFF @ 080ce5d0 0e0a0000  gFontState+0xa0e selection word: bits11:4 hold the chosen attribute count or nonempty effect-option string count; other bits stay unchanged.
+tick_attribute_choice_dialog_font_state_selection_index_clear_mask_080ce5d4:
+    .word  FONT_STATE_SELECTION_INDEX_CLEAR_MASK @ 080ce5d4 0ff0ffff  Clear selection-word bits11:4 while preserving its other bits.
+tick_attribute_choice_dialog_ptr_obj_palram_slot_4_080ce5d8:
+    .word  OBJ_PALRAM_SLOT_4                     @ 080ce5d8 80020005  OBJ palette bank4 base; confirmed attribute palettes also use base+count*0x20.
+tick_attribute_choice_dialog_font_state_choice_ordinal_off_080ce5dc:
+    .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080ce5dc 140a0000  gFontState+0xa14 current attribute or effect-option ordinal; effect-option layout uses4 as the no-selection sentinel.
+tick_attribute_choice_dialog_ptr_card_attribute_icon_palettes_080ce5e0:
+    .word  card_attribute_icon_palettes   @ 080ce5e0 0ce38409  Attribute palettes with0x20-byte stride; ordinal selects the palette matching its icon and localized name.
+tick_attribute_choice_dialog_font_state_option_y_array_off_080ce5e4:
+    .word  FONT_STATE_OPTION_Y_ARRAY_OFF  @ 080ce5e4 040a0000  gFontState+0xa04 plus2*selected_count stores each attribute ID; count is incremented first, so the first ID is at+0xa06.
+tick_attribute_choice_dialog_font_state_required_attribute_choices_off_080ce5e8:
+    .word  FONT_STATE_REQUIRED_ATTRIBUTE_CHOICES_OFF @ 080ce5e8 020a0000  gFontState+0xa02 requested distinct attribute count, initialized from packed input low16 and truncated to byte.
+tick_attribute_choice_dialog_ptr_g_p1_life_points_080ce5ec:
+    .word  gP1LifePoints                  @ 080ce5ec e0c40102  Duel player-state base; +0x1d40 receives the completed attribute bitmap shifted left1.
+tick_attribute_choice_dialog_font_state_selected_attributes_off_080ce5f0:
+    .word  FONT_STATE_SELECTED_ATTRIBUTES_OFF @ 080ce5f0 060a0000  gFontState+0xa06 begins the u16 selected attribute ID list; selected count is bits11:4 at+0xa0e.
+tick_attribute_choice_dialog_font_state_display_phases_packed_off_080ce5f4:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080ce5f4 180a0000  gFontState+0xa18 holds master-state high bit0 and attribute dialog phase bits16:9.
+tick_attribute_choice_dialog_demo_clear_bits_16_9_080ce5f8:
+    .word  DEMO_CLEAR_BITS_16_9           @ 080ce5f8 ff01feff  Clear attribute dialog phase bits16:9 while preserving all other state bits.
 LAB_080ce5fc:
     ldrh r0,[r5,#0x0]                        @ 080ce5fc 2888
-    bl find_next_occupied_slot_in_main_list  @ 080ce5fe fff7b5fc
+    bl find_next_unselected_attribute        @ 080ce5fe fff7b5fc
     strh r0,[r5,#0x0]                        @ 080ce602 2880
-    ldr r3, DAT_080ce618                     @ 080ce604 044b
+    ldr r3, tick_attribute_choice_dialog_font_state_display_phases_packed_off_080ce618 @ 080ce604 044b
     adds r2,r6,r3    @ 080ce606 f218
     ldr r0,[r2,#0x0]                         @ 080ce608 1068
-    ldr r1, DAT_080ce61c                     @ 080ce60a 0449
+    ldr r1, tick_attribute_choice_dialog_demo_clear_bits_16_9_080ce61c @ 080ce60a 0449
     ands r0,r1    @ 080ce60c 0840
     movs r1,#0x80    @ 080ce60e 8021
     lsls r1,r1,#0x2    @ 080ce610 8900
@@ -5173,10 +5173,10 @@ LAB_080ce612:
     orrs r0,r1    @ 080ce612 0843
     str r0,[r2,#0x0]                         @ 080ce614 1060
     b LAB_080ce7e4                           @ 080ce616 e5e0
-DAT_080ce618:
-    .word  0x00000a18                     @ 080ce618 180a0000
-DAT_080ce61c:
-    .word  0xfffe01ff                     @ 080ce61c ff01feff
+tick_attribute_choice_dialog_font_state_display_phases_packed_off_080ce618:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080ce618 180a0000  gFontState+0xa18 holds master-state high bit0 and attribute dialog phase bits16:9.
+tick_attribute_choice_dialog_demo_clear_bits_16_9_080ce61c:
+    .word  DEMO_CLEAR_BITS_16_9           @ 080ce61c ff01feff  Clear attribute dialog phase bits16:9 while preserving all other state bits.
 LAB_080ce620:
     movs r0,#0x2    @ 080ce620 0220
     ands r0,r1    @ 080ce622 0840
@@ -5184,8 +5184,8 @@ LAB_080ce620:
     bne LAB_080ce62a                         @ 080ce626 00d1
     b LAB_080ce7e4                           @ 080ce628 dce0
 LAB_080ce62a:
-    ldr r0, DAT_080ce658                     @ 080ce62a 0b48
-    ldr r6, DAT_080ce65c                     @ 080ce62c 0b4e
+    ldr r0, tick_attribute_choice_dialog_ptr_g_font_state_080ce658 @ 080ce62a 0b48
+    ldr r6, tick_attribute_choice_dialog_font_state_selection_index_off_080ce65c @ 080ce62c 0b4e
     adds r3,r0,r6    @ 080ce62e 8319
     ldrh r2,[r3,#0x0]                        @ 080ce630 1a88
     movs r0,#0xff    @ 080ce632 ff20
@@ -5199,7 +5199,7 @@ LAB_080ce62a:
     movs r1,#0xff    @ 080ce642 ff21
     ands r0,r1    @ 080ce644 0840
     lsls r0,r0,#0x4    @ 080ce646 0001
-    ldr r1, DAT_080ce660                     @ 080ce648 0549
+    ldr r1, tick_attribute_choice_dialog_font_state_selection_index_clear_mask_080ce660 @ 080ce648 0549
     ands r1,r2    @ 080ce64a 1140
     orrs r1,r0    @ 080ce64c 0143
     strh r1,[r3,#0x0]                        @ 080ce64e 1980
@@ -5207,14 +5207,14 @@ LAB_080ce650:
     movs r0,#0x2    @ 080ce650 0220
     bl sync_state_and_init_sprite            @ 080ce652 2bf02ffa
     b LAB_080ce7e4                           @ 080ce656 c5e0
-DAT_080ce658:
-    .word  0x0201f440                     @ 080ce658 40f40102
-DAT_080ce65c:
-    .word  0x00000a0e                     @ 080ce65c 0e0a0000
-DAT_080ce660:
-    .word  0xfffff00f                     @ 080ce660 0ff0ffff
+tick_attribute_choice_dialog_ptr_g_font_state_080ce658:
+    .word  gFontState                     @ 080ce658 40f40102  Font/dialog state base; its fields are mode-specific overlays documented per literal.
+tick_attribute_choice_dialog_font_state_selection_index_off_080ce65c:
+    .word  FONT_STATE_SELECTION_INDEX_OFF @ 080ce65c 0e0a0000  gFontState+0xa0e selection word: bits11:4 hold the chosen attribute count or nonempty effect-option string count; other bits stay unchanged.
+tick_attribute_choice_dialog_font_state_selection_index_clear_mask_080ce660:
+    .word  FONT_STATE_SELECTION_INDEX_CLEAR_MASK @ 080ce660 0ff0ffff  Clear selection-word bits11:4 while preserving its other bits.
 LAB_080ce664:
-    ldr r0, DAT_080ce6cc                     @ 080ce664 1948
+    ldr r0, tick_attribute_choice_dialog_ptr_vija_intro_tile_vram_080ce6cc @ 080ce664 1948
     movs r1,#0x0    @ 080ce666 0021
     movs r2,#0x17    @ 080ce668 1722
     movs r3,#0x2    @ 080ce66a 0223
@@ -5224,9 +5224,9 @@ LAB_080ce664:
     movs r2,#0x1    @ 080ce674 0122
     movs r3,#0x0    @ 080ce676 0023
     bl setup_line_buf_with_font_and_align    @ 080ce678 22f022fb
-    ldr r2, DAT_080ce6d0                     @ 080ce67c 144a
-    ldr r0, DAT_080ce6d4                     @ 080ce67e 1548
-    ldr r1, DAT_080ce6d8                     @ 080ce680 1549
+    ldr r2, tick_attribute_choice_dialog_ptr_g_font_jp_ctx_080ce6d0 @ 080ce67c 144a
+    ldr r0, tick_attribute_choice_dialog_ptr_ewram_base_080ce6d4 @ 080ce67e 1548
+    ldr r1, tick_attribute_choice_dialog_gsettings_offset_080ce6d8 @ 080ce680 1549
     adds r0,r0,r1    @ 080ce682 4018
     movs r1,#0x7    @ 080ce684 0721
     ldrb r0,[r0,#0x0]                        @ 080ce686 0078
@@ -5241,7 +5241,7 @@ LAB_080ce664:
     movs r1,#0x2    @ 080ce698 0221
     orrs r0,r1    @ 080ce69a 0843
     strb r0,[r2,#0x8]                        @ 080ce69c 1072
-    ldr r3, PTR_font_jp_base_table_080ce6dc  @ 080ce69e 0f4b
+    ldr r3, tick_attribute_choice_dialog_ptr_font_jp_base_table_080ce6dc @ 080ce69e 0f4b
     lsls r1,r0,#0x1e    @ 080ce6a0 8107
     lsrs r1,r1,#0x1f    @ 080ce6a2 c90f
     lsls r1,r1,#0x2    @ 080ce6a4 8900
@@ -5257,40 +5257,40 @@ LAB_080ce664:
     orrs r0,r6    @ 080ce6b8 3043
     strb r0,[r2,#0x15]                       @ 080ce6ba 5075
     ldr r0,[r5,#0x0]                         @ 080ce6bc 2868
-    ldr r1, DAT_080ce6e0                     @ 080ce6be 0849
+    ldr r1, tick_attribute_choice_dialog_demo_clear_bits_16_9_080ce6e0 @ 080ce6be 0849
     ands r0,r1    @ 080ce6c0 0840
     movs r1,#0x80    @ 080ce6c2 8021
     lsls r1,r1,#0x3    @ 080ce6c4 c900
     orrs r0,r1    @ 080ce6c6 0843
     str r0,[r5,#0x0]                         @ 080ce6c8 2860
     b LAB_080ce7e4                           @ 080ce6ca 8be0
-DAT_080ce6cc:
-    .word  0x06013800                     @ 080ce6cc 00380106
-DAT_080ce6d0:
-    .word  0x02006ed0                     @ 080ce6d0 d06e0002
-DAT_080ce6d4:
-    .word  0x02000000                     @ 080ce6d4 00000002
-DAT_080ce6d8:
-    .word  0x00006c2c                     @ 080ce6d8 2c6c0000
-PTR_font_jp_base_table_080ce6dc:
-    .word  font_jp_base_table             @ 080ce6dc 54f8e509
-DAT_080ce6e0:
-    .word  0xfffe01ff                     @ 080ce6e0 ff01feff
+tick_attribute_choice_dialog_ptr_vija_intro_tile_vram_080ce6cc:
+    .word  VIJA_INTRO_TILE_VRAM                     @ 080ce6cc 00380106  Shared OBJ tile storage for the localized current-attribute title; clear23x2 tiles before rendering.
+tick_attribute_choice_dialog_ptr_g_font_jp_ctx_080ce6d0:
+    .word  gFontJpCtx                     @ 080ce6d0 d06e0002  Localized line-buffer context; font selection and rendering flags are updated here.
+tick_attribute_choice_dialog_ptr_ewram_base_080ce6d4:
+    .word  EWRAM_BASE                     @ 080ce6d4 00000002  EWRAM base; combine with GSETTINGS_OFFSET for the language byte.
+tick_attribute_choice_dialog_gsettings_offset_080ce6d8:
+    .word  GSETTINGS_OFFSET               @ 080ce6d8 2c6c0000  gSettings - EWRAM_BASE; low3 bits choose the localized text and font.
+tick_attribute_choice_dialog_ptr_font_jp_base_table_080ce6dc:
+    .word  font_jp_base_table             @ 080ce6dc 54f8e509  Localized font-base lookup selected from font-context flags and gSettings language.
+tick_attribute_choice_dialog_demo_clear_bits_16_9_080ce6e0:
+    .word  DEMO_CLEAR_BITS_16_9           @ 080ce6e0 ff01feff  Clear attribute dialog phase bits16:9 while preserving all other state bits.
 LAB_080ce6e4:
-    ldr r0, DAT_080ce744                     @ 080ce6e4 1748
+    ldr r0, tick_attribute_choice_dialog_font_state_choice_ordinal_off_080ce744 @ 080ce6e4 1748
     adds r4,r4,r0    @ 080ce6e6 2418
     ldrh r1,[r4,#0x0]                        @ 080ce6e8 2188
-    ldr r2, DAT_080ce748                     @ 080ce6ea 174a
+    ldr r2, tick_attribute_choice_dialog_attribute_name_first_string_id_080ce748 @ 080ce6ea 174a
     adds r0,r1,r2    @ 080ce6ec 8818
     bl game_str_id_to_row                    @ 080ce6ee 26f093fb
-    ldr r2, PTR_game_str_pointer_table_080ce74c @ 080ce6f2 164a
+    ldr r2, tick_attribute_choice_dialog_ptr_game_str_pointer_table_080ce74c @ 080ce6f2 164a
     lsls r0,r0,#0x10    @ 080ce6f4 0004
     lsrs r0,r0,#0x10    @ 080ce6f6 000c
     lsls r1,r0,#0x1    @ 080ce6f8 4100
     adds r1,r1,r0    @ 080ce6fa 0918
     lsls r1,r1,#0x1    @ 080ce6fc 4900
-    ldr r0, DAT_080ce750                     @ 080ce6fe 1448
-    ldr r3, DAT_080ce754                     @ 080ce700 144b
+    ldr r0, tick_attribute_choice_dialog_ptr_ewram_base_080ce750 @ 080ce6fe 1448
+    ldr r3, tick_attribute_choice_dialog_gsettings_offset_080ce754 @ 080ce700 144b
     adds r0,r0,r3    @ 080ce702 c018
     ldrb r0,[r0,#0x0]                        @ 080ce704 0078
     lsls r0,r0,#0x1d    @ 080ce706 4007
@@ -5299,48 +5299,48 @@ LAB_080ce6e4:
     lsls r1,r1,#0x2    @ 080ce70c 8900
     adds r1,r1,r2    @ 080ce70e 8918
     ldr r3,[r1,#0x0]                         @ 080ce710 0b68
-    ldr r0, PTR_game_str_ja_080ce758         @ 080ce712 1148
+    ldr r0, tick_attribute_choice_dialog_ptr_game_str_ja_080ce758 @ 080ce712 1148
     adds r3,r3,r0    @ 080ce714 1b18
     movs r0,#0x2    @ 080ce716 0220
     movs r1,#0x2    @ 080ce718 0221
     movs r2,#0x87    @ 080ce71a 8722
     bl text_render_wrapper                   @ 080ce71c 24f0aef9
-    ldr r0, DAT_080ce75c                     @ 080ce720 0e48
+    ldr r0, tick_attribute_choice_dialog_ptr_vija_intro_tile_vram_080ce75c @ 080ce720 0e48
     movs r1,#0x0    @ 080ce722 0021
     bl write_line_buf_to_bg_tile_vram        @ 080ce724 25f056f8
-    ldr r0, DAT_080ce760                     @ 080ce728 0d48
+    ldr r0, tick_attribute_choice_dialog_ptr_obj_palram_slot_4_080ce760 @ 080ce728 0d48
     ldrh r4,[r4,#0x0]                        @ 080ce72a 2488
     lsls r1,r4,#0x5    @ 080ce72c 6101
-    ldr r2, DAT_080ce764                     @ 080ce72e 0d4a
+    ldr r2, tick_attribute_choice_dialog_ptr_card_attribute_icon_palettes_080ce764 @ 080ce72e 0d4a
     adds r1,r1,r2    @ 080ce730 8918
     movs r2,#0x20    @ 080ce732 2022
     bl copy_bytes_by_halfword                @ 080ce734 26f0b6fb
     ldr r0,[r5,#0x0]                         @ 080ce738 2868
-    ldr r1, DAT_080ce768                     @ 080ce73a 0b49
+    ldr r1, tick_attribute_choice_dialog_demo_clear_bits_16_9_080ce768 @ 080ce73a 0b49
     ands r0,r1    @ 080ce73c 0840
     str r0,[r5,#0x0]                         @ 080ce73e 2860
     b LAB_080ce7e4                           @ 080ce740 50e0
     .zero  0x2
-DAT_080ce744:
-    .word  0x00000a14                     @ 080ce744 140a0000
-DAT_080ce748:
-    .word  0x00000213                     @ 080ce748 13020000
-PTR_game_str_pointer_table_080ce74c:
-    .word  game_str_pointer_table         @ 080ce74c 400f0008
-DAT_080ce750:
-    .word  0x02000000                     @ 080ce750 00000002
-DAT_080ce754:
-    .word  0x00006c2c                     @ 080ce754 2c6c0000
-PTR_game_str_ja_080ce758:
-    .word  game_str_ja                    @ 080ce758 109cdb09
-DAT_080ce75c:
-    .word  0x06013800                     @ 080ce75c 00380106
-DAT_080ce760:
-    .word  0x05000280                     @ 080ce760 80020005
-DAT_080ce764:
-    .word  0x0984e30c                     @ 080ce764 0ce38409
-DAT_080ce768:
-    .word  0xfffe01ff                     @ 080ce768 ff01feff
+tick_attribute_choice_dialog_font_state_choice_ordinal_off_080ce744:
+    .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080ce744 140a0000  gFontState+0xa14 current attribute or effect-option ordinal; effect-option layout uses4 as the no-selection sentinel.
+tick_attribute_choice_dialog_attribute_name_first_string_id_080ce748:
+    .word  ATTRIBUTE_NAME_FIRST_STRING_ID @ 080ce748 13020000  Logical string0x213 plus ordinal0..5 selects LIGHT,DARK,WATER,FIRE,EARTH,WIND through the remap table.
+tick_attribute_choice_dialog_ptr_game_str_pointer_table_080ce74c:
+    .word  game_str_pointer_table         @ 080ce74c 400f0008  Six-language relative string pointer table, indexed by remapped row and language.
+tick_attribute_choice_dialog_ptr_ewram_base_080ce750:
+    .word  EWRAM_BASE                     @ 080ce750 00000002  EWRAM base; combine with GSETTINGS_OFFSET for the language byte.
+tick_attribute_choice_dialog_gsettings_offset_080ce754:
+    .word  GSETTINGS_OFFSET               @ 080ce754 2c6c0000  gSettings - EWRAM_BASE; low3 bits choose the localized text and font.
+tick_attribute_choice_dialog_ptr_game_str_ja_080ce758:
+    .word  game_str_ja                    @ 080ce758 109cdb09  Japanese game-string blob also serves as the common base for all localized relative string offsets.
+tick_attribute_choice_dialog_ptr_vija_intro_tile_vram_080ce75c:
+    .word  VIJA_INTRO_TILE_VRAM                     @ 080ce75c 00380106  Shared OBJ tile storage for the localized current-attribute title; clear23x2 tiles before rendering.
+tick_attribute_choice_dialog_ptr_obj_palram_slot_4_080ce760:
+    .word  OBJ_PALRAM_SLOT_4                     @ 080ce760 80020005  OBJ palette bank4 base; confirmed attribute palettes also use base+count*0x20.
+tick_attribute_choice_dialog_ptr_card_attribute_icon_palettes_080ce764:
+    .word  card_attribute_icon_palettes   @ 080ce764 0ce38409  Attribute palettes with0x20-byte stride; ordinal selects the palette matching its icon and localized name.
+tick_attribute_choice_dialog_demo_clear_bits_16_9_080ce768:
+    .word  DEMO_CLEAR_BITS_16_9           @ 080ce768 ff01feff  Clear attribute dialog phase bits16:9 while preserving all other state bits.
 LAB_080ce76c:
     movs r5,#0x0    @ 080ce76c 0025
     adds r6,#0x14    @ 080ce76e 1436
@@ -5360,13 +5360,13 @@ LAB_080ce772:
     adds r5,#0x1    @ 080ce78a 0135
     cmp r5,#0x4                              @ 080ce78c 042d
     ble LAB_080ce772                         @ 080ce78e f0dd
-    ldr r4, DAT_080ce7d8                     @ 080ce790 114c
-    ldr r2, DAT_080ce7dc                     @ 080ce792 124a
+    ldr r4, tick_attribute_choice_dialog_ptr_g_font_state_080ce7d8 @ 080ce790 114c
+    ldr r2, tick_attribute_choice_dialog_font_state_display_frame_step_lo_off_080ce7dc @ 080ce792 124a
     adds r2,r2,r4    @ 080ce794 1219
     .hword 0x4690    @ 080ce796 9046
     ldrb r6,[r2,#0x0]                        @ 080ce798 1678
     lsrs r0,r6,#0x1    @ 080ce79a 7008
-    ldr r3, DAT_080ce7e0                     @ 080ce79c 104b
+    ldr r3, tick_attribute_choice_dialog_font_state_display_frame_step_hi_off_080ce7e0 @ 080ce79c 104b
     adds r4,r4,r3    @ 080ce79e e418
     movs r5,#0x1    @ 080ce7a0 0125
     adds r2,r5,#0x0    @ 080ce7a2 2a1c
@@ -5396,12 +5396,12 @@ LAB_080ce772:
     movs r0,#0x1    @ 080ce7d2 0120
     b LAB_080ce7e6                           @ 080ce7d4 07e0
     .zero  0x2
-DAT_080ce7d8:
-    .word  0x0201f440                     @ 080ce7d8 40f40102
-DAT_080ce7dc:
-    .word  0x00000a1b                     @ 080ce7dc 1b0a0000
-DAT_080ce7e0:
-    .word  0x00000a1c                     @ 080ce7e0 1c0a0000
+tick_attribute_choice_dialog_ptr_g_font_state_080ce7d8:
+    .word  gFontState                     @ 080ce7d8 40f40102  Font/dialog state base; its fields are mode-specific overlays documented per literal.
+tick_attribute_choice_dialog_font_state_display_frame_step_lo_off_080ce7dc:
+    .word  FONT_STATE_DISPLAY_FRAME_STEP_LO_OFF @ 080ce7dc 1b0a0000  gFontState+0xa1b bits7:1 hold timer low7 bits; bits2:1 also gate OAM visibility.
+tick_attribute_choice_dialog_font_state_display_frame_step_hi_off_080ce7e0:
+    .word  FONT_STATE_DISPLAY_FRAME_STEP_HI_OFF @ 080ce7e0 1c0a0000  gFontState+0xa1c bit0 holds timer bit7; preserve remaining bits.
 LAB_080ce7e4:
     movs r0,#0x0    @ 080ce7e4 0020
 LAB_080ce7e6:
@@ -5411,8 +5411,8 @@ LAB_080ce7e6:
     pop {r1}                                 @ 080ce7ec 02bc
     bx r1                                    @ 080ce7ee 0847
 
-@ 由 FUN_080c7950 (vram/card_stats/font_jp) 和 FUN_080c7ea0 (window/vram/display/card) 调用. 首先 zero_fill_by_halfword 清零 BG tile VRAM (0x06014000, 0x80<<7=0x4000 halfword). 读取状态结构体 (0x0201f440 + 0x0a17/0x0a18) 的双标志: 若任一非零则跳到 LAB_080cea22 (早期退出). 若均为零则进入主循环 (r6 in [0..?]): 从 card entry 表 (0x0201e4f0 + r6*4) 读取 game_str_id (13 位), 调用 resolve_game_str_ptr 解析字符串指针; 若字符串第一字节为 0 (空串) 则清除 entry.flag[0x11] bit[6]; 否则调用渲染路径 (LAB_080ce86c) 将字符串内容写入 BG VRAM 对应区域. 函数使用 r8/r9 callee-save (.hword 0x4682/4689). Constants: VRAM_BG_BASE=0x06014000, STATE_BASE=0x0201f440, OFFSET_FLAG_A=0x0a17, OFFSET_FLAG_B=0x0a18, CARD_ENTRY_TABLE=0x0201e4f0, ENTRY_FLAG_OFF=0x11, STR_ID_MASK=0x1fff.
-zero_fill_card_label_vram_if_ready:
+@ Prepare four effect-option strings from gEquipEffectZoneBase+0x10+4*i, masking IDs to13 bits. Clear enable bit6 for empty strings; copy nonempty strings to four0x200-byte buffers at gFontState+0x201. Measure the shared message and enabled options. If the total exceeds16 rows, select split layout and the up-arrow tile; otherwise use the right arrow. Set ordinal4 as sentinel and display mode3. Master state gates preparation.
+init_effect_option_dialog_text:
     push {r4,r5,r6,r7,lr}                    @ 080ce7f0 f0b5
     .hword 0x4657    @ 080ce7f2 5746
     .hword 0x464e    @ 080ce7f4 4e46
@@ -5423,16 +5423,16 @@ zero_fill_card_label_vram_if_ready:
     .hword 0x4682    @ 080ce7fe 8246
     movs r1,#0x0    @ 080ce800 0021
     .hword 0x4689    @ 080ce802 8946
-    ldr r0, DAT_080ce858                     @ 080ce804 1448
+    ldr r0, init_effect_option_dialog_text_ptr_aob_card_tile_vram_080ce858 @ 080ce804 1448
     movs r1,#0x80    @ 080ce806 8021
     lsls r1,r1,#0x7    @ 080ce808 c901
     bl zero_fill_by_halfword                 @ 080ce80a 26f033fb
-    ldr r1, DAT_080ce85c                     @ 080ce80e 1349
-    ldr r2, DAT_080ce860                     @ 080ce810 134a
+    ldr r1, init_effect_option_dialog_text_ptr_g_font_state_080ce85c @ 080ce80e 1349
+    ldr r2, init_effect_option_dialog_text_font_state_display_master_packed_off_080ce860 @ 080ce810 134a
     adds r0,r1,r2    @ 080ce812 8818
     ldrb r0,[r0,#0x0]                        @ 080ce814 0078
     lsrs r2,r0,#0x1    @ 080ce816 4208
-    ldr r3, DAT_080ce864                     @ 080ce818 124b
+    ldr r3, init_effect_option_dialog_text_font_state_display_phases_packed_off_080ce864 @ 080ce818 124b
     adds r1,r1,r3    @ 080ce81a c918
     movs r0,#0x1    @ 080ce81c 0120
     ldrb r1,[r1,#0x0]                        @ 080ce81e 0978
@@ -5446,7 +5446,7 @@ LAB_080ce82c:
     movs r5,#0x0    @ 080ce82c 0025
     movs r6,#0x0    @ 080ce82e 0026
 LAB_080ce830:
-    ldr r1, DAT_080ce868                     @ 080ce830 0d49
+    ldr r1, init_effect_option_dialog_text_ptr_g_equip_effect_zone_base_080ce868 @ 080ce830 0d49
     lsls r0,r6,#0x2    @ 080ce832 b000
     adds r4,r0,r1    @ 080ce834 4418
     ldrh r1,[r4,#0x10]                       @ 080ce836 218a
@@ -5465,19 +5465,19 @@ LAB_080ce830:
     strb r0,[r4,#0x11]                       @ 080ce852 6074
     b LAB_080ce87e                           @ 080ce854 13e0
     .zero  0x2
-DAT_080ce858:
-    .word  0x06014000                     @ 080ce858 00400106
-DAT_080ce85c:
-    .word  0x0201f440                     @ 080ce85c 40f40102
-DAT_080ce860:
-    .word  0x00000a17                     @ 080ce860 170a0000
-DAT_080ce864:
-    .word  0x00000a18                     @ 080ce864 180a0000
-DAT_080ce868:
-    .word  0x0201e4f0                     @ 080ce868 f0e40102
+init_effect_option_dialog_text_ptr_aob_card_tile_vram_080ce858:
+    .word  AOB_CARD_TILE_VRAM                     @ 080ce858 00400106  OBJ text storage; initializers clear0x4000 BYTES and text renderers upload the line buffer.
+init_effect_option_dialog_text_ptr_g_font_state_080ce85c:
+    .word  gFontState                     @ 080ce85c 40f40102  Font/dialog state base; its fields are mode-specific overlays documented per literal.
+init_effect_option_dialog_text_font_state_display_master_packed_off_080ce860:
+    .word  FONT_STATE_DISPLAY_MASTER_PACKED_OFF @ 080ce860 170a0000  gFontState+0xa17 packs master state low7 bits at bits7:1; bit0 selects the effect-option split layout.
+init_effect_option_dialog_text_font_state_display_phases_packed_off_080ce864:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080ce864 180a0000  gFontState+0xa18 holds master-state high bit0 and attribute dialog phase bits16:9.
+init_effect_option_dialog_text_ptr_g_equip_effect_zone_base_080ce868:
+    .word  gEquipEffectZoneBase           @ 080ce868 f0e40102  Shared effect context; four packed string descriptors are halfwords at+0x10+4*i, with bit6 at+0x11+4*i enabling each option.
 LAB_080ce86c:
     lsls r0,r6,#0x9    @ 080ce86c 7002
-    ldr r1, DAT_080ce9d0                     @ 080ce86e 5849
+    ldr r1, init_effect_option_dialog_text_ptr_g_font_dialog_option_text_buffers_080ce9d0 @ 080ce86e 5849
     adds r0,r0,r1    @ 080ce870 4018
     adds r1,r2,#0x0    @ 080ce872 111c
     bl copy_cstr_to_buf                      @ 080ce874 26f0eefb
@@ -5488,13 +5488,13 @@ LAB_080ce87e:
     adds r6,#0x1    @ 080ce87e 0136
     cmp r6,#0x3                              @ 080ce880 032e
     ble LAB_080ce830                         @ 080ce882 d5dd
-    ldr r6, DAT_080ce9d4                     @ 080ce884 534e
-    ldr r0, DAT_080ce9d8                     @ 080ce886 5448
+    ldr r6, init_effect_option_dialog_text_ptr_g_font_state_080ce9d4 @ 080ce884 534e
+    ldr r0, init_effect_option_dialog_text_font_state_selection_index_off_080ce9d8 @ 080ce886 5448
     adds r2,r6,r0    @ 080ce888 3218
     movs r0,#0xff    @ 080ce88a ff20
     ands r5,r0    @ 080ce88c 0540
     lsls r1,r5,#0x4    @ 080ce88e 2901
-    ldr r0, DAT_080ce9dc                     @ 080ce890 5248
+    ldr r0, init_effect_option_dialog_text_font_state_selection_index_clear_mask_080ce9dc @ 080ce890 5248
     ldrh r3,[r2,#0x0]                        @ 080ce892 1388
     ands r0,r3    @ 080ce894 1840
     orrs r0,r1    @ 080ce896 0843
@@ -5504,9 +5504,9 @@ LAB_080ce87e:
     movs r2,#0x1    @ 080ce89e 0122
     movs r3,#0x2    @ 080ce8a0 0223
     bl setup_line_buf_with_font_and_align    @ 080ce8a2 22f00dfa
-    ldr r4, DAT_080ce9e0                     @ 080ce8a6 4e4c
-    ldr r5, DAT_080ce9e4                     @ 080ce8a8 4e4d
-    ldr r0, DAT_080ce9e8                     @ 080ce8aa 4f48
+    ldr r4, init_effect_option_dialog_text_ptr_g_font_jp_ctx_080ce9e0 @ 080ce8a6 4e4c
+    ldr r5, init_effect_option_dialog_text_ptr_ewram_base_080ce9e4 @ 080ce8a8 4e4d
+    ldr r0, init_effect_option_dialog_text_gsettings_offset_080ce9e8 @ 080ce8aa 4f48
     adds r5,r5,r0    @ 080ce8ac 2d18
     movs r1,#0x7    @ 080ce8ae 0721
     ldrb r2,[r5,#0x0]                        @ 080ce8b0 2a78
@@ -5521,7 +5521,7 @@ LAB_080ce87e:
     movs r1,#0x2    @ 080ce8c2 0221
     orrs r0,r1    @ 080ce8c4 0843
     strb r0,[r4,#0x8]                        @ 080ce8c6 2072
-    ldr r1, PTR_font_jp_base_table_080ce9ec  @ 080ce8c8 4849
+    ldr r1, init_effect_option_dialog_text_ptr_font_jp_base_table_080ce9ec @ 080ce8c8 4849
     .hword 0x4688    @ 080ce8ca 8846
     lsls r1,r0,#0x1e    @ 080ce8cc 8107
     lsrs r1,r1,#0x1f    @ 080ce8ce c90f
@@ -5550,7 +5550,7 @@ LAB_080ce87e:
     .hword 0x469a    @ 080ce8fe 9a46
     movs r6,#0x0    @ 080ce900 0026
 LAB_080ce902:
-    ldr r0, DAT_080ce9f0                     @ 080ce902 3b48
+    ldr r0, init_effect_option_dialog_text_ptr_g_equip_effect_zone_base_080ce9f0 @ 080ce902 3b48
     lsls r1,r6,#0x2    @ 080ce904 b100
     adds r1,r1,r0    @ 080ce906 0918
     ldrb r1,[r1,#0x11]                       @ 080ce908 497c
@@ -5591,7 +5591,7 @@ LAB_080ce902:
     orrs r0,r1    @ 080ce950 0843
     strb r0,[r4,#0x15]                       @ 080ce952 6075
     lsls r2,r6,#0x9    @ 080ce954 7202
-    ldr r0, DAT_080ce9d0                     @ 080ce956 1e48
+    ldr r0, init_effect_option_dialog_text_ptr_g_font_dialog_option_text_buffers_080ce9d0 @ 080ce956 1e48
     adds r2,r2,r0    @ 080ce958 1218
     movs r0,#0x1    @ 080ce95a 0120
     str r0,[sp,#0x0]                         @ 080ce95c 0090
@@ -5619,14 +5619,14 @@ LAB_080ce97e:
     beq LAB_080ce98a                         @ 080ce986 00d0
     adds r2,#0x1    @ 080ce988 0132
 LAB_080ce98a:
-    ldr r3, DAT_080ce9d4                     @ 080ce98a 124b
-    ldr r0, DAT_080ce9f4                     @ 080ce98c 1948
+    ldr r3, init_effect_option_dialog_text_ptr_g_font_state_080ce9d4 @ 080ce98a 124b
+    ldr r0, init_effect_option_dialog_text_font_state_choice_ordinal_off_080ce9f4 @ 080ce98c 1948
     adds r1,r3,r0    @ 080ce98e 1918
     movs r0,#0x4    @ 080ce990 0420
     strh r0,[r1,#0x0]                        @ 080ce992 0880
     cmp r2,#0x10                             @ 080ce994 102a
     ble LAB_080cea08                         @ 080ce996 37dd
-    ldr r2, DAT_080ce9f8                     @ 080ce998 174a
+    ldr r2, init_effect_option_dialog_text_font_state_display_master_packed_off_080ce9f8 @ 080ce998 174a
     adds r1,r3,r2    @ 080ce99a 9918
     movs r0,#0x1    @ 080ce99c 0120
     ldrb r2,[r1,#0x0]                        @ 080ce99e 0a78
@@ -5638,7 +5638,7 @@ LAB_080ce98a:
     adds r0,#0x7    @ 080ce9aa 0730
 LAB_080ce9ac:
     asrs r0,r0,#0x3    @ 080ce9ac c010
-    ldr r2, DAT_080ce9fc                     @ 080ce9ae 134a
+    ldr r2, init_effect_option_dialog_text_font_state_dialog_text_rows_off_080ce9fc @ 080ce9ae 134a
     adds r1,r3,r2    @ 080ce9b0 9918
     strb r0,[r1,#0x0]                        @ 080ce9b2 0870
     .hword 0x464b    @ 080ce9b4 4b46
@@ -5648,57 +5648,57 @@ LAB_080ce9ac:
     adds r0,#0x1    @ 080ce9bc 0130
     strb r0,[r1,#0x0]                        @ 080ce9be 0870
 LAB_080ce9c0:
-    ldr r0, DAT_080cea00                     @ 080ce9c0 0f48
-    ldr r1, DAT_080cea04                     @ 080ce9c2 1049
+    ldr r0, init_effect_option_dialog_text_ptr_choice_cursor_obj_tile_080cea00 @ 080ce9c0 0f48
+    ldr r1, init_effect_option_dialog_text_ptr_effect_option_scroll_up_tile_080cea04 @ 080ce9c2 1049
     movs r2,#0x1    @ 080ce9c4 0122
     movs r3,#0x1    @ 080ce9c6 0123
     bl tile_2d_row_copy                      @ 080ce9c8 28f084fd
     b LAB_080cea22                           @ 080ce9cc 29e0
     .zero  0x2
-DAT_080ce9d0:
-    .word  0x0201f641                     @ 080ce9d0 41f60102
-DAT_080ce9d4:
-    .word  0x0201f440                     @ 080ce9d4 40f40102
-DAT_080ce9d8:
-    .word  0x00000a0e                     @ 080ce9d8 0e0a0000
-DAT_080ce9dc:
-    .word  0xfffff00f                     @ 080ce9dc 0ff0ffff
-DAT_080ce9e0:
-    .word  0x02006ed0                     @ 080ce9e0 d06e0002
-DAT_080ce9e4:
-    .word  0x02000000                     @ 080ce9e4 00000002
-DAT_080ce9e8:
-    .word  0x00006c2c                     @ 080ce9e8 2c6c0000
-PTR_font_jp_base_table_080ce9ec:
-    .word  font_jp_base_table             @ 080ce9ec 54f8e509
-DAT_080ce9f0:
-    .word  0x0201e4f0                     @ 080ce9f0 f0e40102
-DAT_080ce9f4:
-    .word  0x00000a14                     @ 080ce9f4 140a0000
-DAT_080ce9f8:
-    .word  0x00000a17                     @ 080ce9f8 170a0000
-DAT_080ce9fc:
-    .word  0x00000a02                     @ 080ce9fc 020a0000
-DAT_080cea00:
-    .word  0x06010c00                     @ 080cea00 000c0106
-DAT_080cea04:
-    .word  0x0988ab38                     @ 080cea04 38ab8809
+init_effect_option_dialog_text_ptr_g_font_dialog_option_text_buffers_080ce9d0:
+    .word  gFontDialogOptionTextBuffers   @ 080ce9d0 41f60102  Four staged effect-option text buffers at gFontState+0x201, stride0x200.
+init_effect_option_dialog_text_ptr_g_font_state_080ce9d4:
+    .word  gFontState                     @ 080ce9d4 40f40102  Font/dialog state base; its fields are mode-specific overlays documented per literal.
+init_effect_option_dialog_text_font_state_selection_index_off_080ce9d8:
+    .word  FONT_STATE_SELECTION_INDEX_OFF @ 080ce9d8 0e0a0000  gFontState+0xa0e selection word: bits11:4 hold the chosen attribute count or nonempty effect-option string count; other bits stay unchanged.
+init_effect_option_dialog_text_font_state_selection_index_clear_mask_080ce9dc:
+    .word  FONT_STATE_SELECTION_INDEX_CLEAR_MASK @ 080ce9dc 0ff0ffff  Clear selection-word bits11:4 while preserving its other bits.
+init_effect_option_dialog_text_ptr_g_font_jp_ctx_080ce9e0:
+    .word  gFontJpCtx                     @ 080ce9e0 d06e0002  Localized line-buffer context; font selection and rendering flags are updated here.
+init_effect_option_dialog_text_ptr_ewram_base_080ce9e4:
+    .word  EWRAM_BASE                     @ 080ce9e4 00000002  EWRAM base; combine with GSETTINGS_OFFSET for the language byte.
+init_effect_option_dialog_text_gsettings_offset_080ce9e8:
+    .word  GSETTINGS_OFFSET               @ 080ce9e8 2c6c0000  gSettings - EWRAM_BASE; low3 bits choose the localized text and font.
+init_effect_option_dialog_text_ptr_font_jp_base_table_080ce9ec:
+    .word  font_jp_base_table             @ 080ce9ec 54f8e509  Localized font-base lookup selected from font-context flags and gSettings language.
+init_effect_option_dialog_text_ptr_g_equip_effect_zone_base_080ce9f0:
+    .word  gEquipEffectZoneBase           @ 080ce9f0 f0e40102  Shared effect context; four packed string descriptors are halfwords at+0x10+4*i, with bit6 at+0x11+4*i enabling each option.
+init_effect_option_dialog_text_font_state_choice_ordinal_off_080ce9f4:
+    .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080ce9f4 140a0000  gFontState+0xa14 current attribute or effect-option ordinal; effect-option layout uses4 as the no-selection sentinel.
+init_effect_option_dialog_text_font_state_display_master_packed_off_080ce9f8:
+    .word  FONT_STATE_DISPLAY_MASTER_PACKED_OFF @ 080ce9f8 170a0000  gFontState+0xa17 packs master state low7 bits at bits7:1; bit0 selects the effect-option split layout.
+init_effect_option_dialog_text_font_state_dialog_text_rows_off_080ce9fc:
+    .word  FONT_STATE_DIALOG_TEXT_ROWS_OFF @ 080ce9fc 020a0000  gFontState+0xa02 is the effect-option layout row parameter: maximum option height during measurement, then header rows in split layout.
+init_effect_option_dialog_text_ptr_choice_cursor_obj_tile_080cea00:
+    .word  choice_cursor_obj_tile                     @ 080cea00 000c0106  Shared OBJ cursor tile; right-arrow or up-triangle source depends on effect-option layout.
+init_effect_option_dialog_text_ptr_effect_option_scroll_up_tile_080cea04:
+    .word  effect_option_scroll_up_tile   @ 080cea04 38ab8809  Upward triangle tile used by split effect-option scrolling; raw4bpp indices visually verified.
 LAB_080cea08:
-    ldr r0, DAT_080cea3c                     @ 080cea08 0c48
+    ldr r0, init_effect_option_dialog_text_font_state_display_master_packed_off_080cea3c @ 080cea08 0c48
     adds r1,r3,r0    @ 080cea0a 1918
     movs r0,#0x2    @ 080cea0c 0220
     rsbs r0,r0,#0    @ 080cea0e 4042
     ldrb r2,[r1,#0x0]                        @ 080cea10 0a78
     ands r0,r2    @ 080cea12 1040
     strb r0,[r1,#0x0]                        @ 080cea14 0870
-    ldr r0, DAT_080cea40                     @ 080cea16 0a48
-    ldr r1, DAT_080cea44                     @ 080cea18 0a49
+    ldr r0, init_effect_option_dialog_text_ptr_choice_cursor_obj_tile_080cea40 @ 080cea16 0a48
+    ldr r1, init_effect_option_dialog_text_ptr_coin_choice_cursor_arrow_tile_080cea44 @ 080cea18 0a49
     movs r2,#0x1    @ 080cea1a 0122
     movs r3,#0x1    @ 080cea1c 0123
     bl tile_2d_row_copy                      @ 080cea1e 28f059fd
 LAB_080cea22:
-    ldr r0, DAT_080cea48                     @ 080cea22 0948
-    ldr r3, DAT_080cea4c                     @ 080cea24 094b
+    ldr r0, init_effect_option_dialog_text_ptr_g_font_state_080cea48 @ 080cea22 0948
+    ldr r3, init_effect_option_dialog_text_font_state_display_mode_off_080cea4c @ 080cea24 094b
     adds r0,r0,r3    @ 080cea26 c018
     movs r1,#0x3    @ 080cea28 0321
     strb r1,[r0,#0x0]                        @ 080cea2a 0170
@@ -5710,19 +5710,19 @@ LAB_080cea22:
     pop {r4,r5,r6,r7}                        @ 080cea36 f0bc
     pop {r0}                                 @ 080cea38 01bc
     bx r0                                    @ 080cea3a 0047
-DAT_080cea3c:
-    .word  0x00000a17                     @ 080cea3c 170a0000
-DAT_080cea40:
-    .word  0x06010c00                     @ 080cea40 000c0106
-DAT_080cea44:
-    .word  0x0988ab18                     @ 080cea44 18ab8809
-DAT_080cea48:
-    .word  0x0201f440                     @ 080cea48 40f40102
-DAT_080cea4c:
-    .word  0x00000a01                     @ 080cea4c 010a0000
+init_effect_option_dialog_text_font_state_display_master_packed_off_080cea3c:
+    .word  FONT_STATE_DISPLAY_MASTER_PACKED_OFF @ 080cea3c 170a0000  gFontState+0xa17 packs master state low7 bits at bits7:1; bit0 selects the effect-option split layout.
+init_effect_option_dialog_text_ptr_choice_cursor_obj_tile_080cea40:
+    .word  choice_cursor_obj_tile                     @ 080cea40 000c0106  Shared OBJ cursor tile; right-arrow or up-triangle source depends on effect-option layout.
+init_effect_option_dialog_text_ptr_coin_choice_cursor_arrow_tile_080cea44:
+    .word  coin_choice_cursor_arrow_tile  @ 080cea44 18ab8809  Right-pointing triangle tile; existing coin_choice_cursor_arrow_tile label remains primary.
+init_effect_option_dialog_text_ptr_g_font_state_080cea48:
+    .word  gFontState                     @ 080cea48 40f40102  Font/dialog state base; its fields are mode-specific overlays documented per literal.
+init_effect_option_dialog_text_font_state_display_mode_off_080cea4c:
+    .word  FONT_STATE_DISPLAY_MODE_OFF    @ 080cea4c 010a0000  gFontState+0xa01 display mode byte; attribute initializer writes6 and effect-option initializer writes3.
 
-@ 由 FUN_080c7ea0 (window/vram/display/card_data 全标签主控) 独占调用 (indeg=1). 初始化 JP 文字渲染缓冲区 (setup_line_buf_with_font_and_align: font=0x17, width=0x10, mode=1, align=2); 读取状态结构体 (0x0201f440 + 0x0a16) 的 bit[0..2] 判断当前语言/模式标志, 选择对应的 font_jp_base_table 条目; 然后循环遍历 card entry 表 (0x0201e4f0, 每条 4 字节, r5 in [0..3]) 逐条调用 render_jp_string_to_tile_line 将 JP 文字渲染到 BG tile 缓冲; 完成后调用 write_line_buf_to_bg_tile_vram 将缓冲写入 BG tile VRAM. Constants: STATE_BASE=0x0201f440, OFFSET_LANG_FLAG=0x0a16, CARD_ENTRY_TABLE=0x0201e4f0, VRAM_BG=0x06014000, LOOP_RANGE=[0..3].
-render_card_entry_jp_labels_to_bg:
+@ Render the shared message and enabled effect options using localized font0x17. In normal layout, draw all enabled options and cache their Y coordinates. In split layout, keep the message above the selected option, draw that option from its0x200-byte buffer, and cache its row height at gFontState+0xa16. Resolve ordinal4 to the first enabled option. Master state gates layout-cache initialization; upload OBJ text tiles.
+render_effect_option_dialog_text_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080cea50 f0b5
     .hword 0x4657    @ 080cea52 5746
     .hword 0x464e    @ 080cea54 4e46
@@ -5738,9 +5738,9 @@ render_card_entry_jp_labels_to_bg:
     movs r2,#0x1    @ 080cea68 0122
     movs r3,#0x2    @ 080cea6a 0223
     bl setup_line_buf_with_font_and_align    @ 080cea6c 22f028f9
-    ldr r2, DAT_080ceb48                     @ 080cea70 354a
-    ldr r0, DAT_080ceb4c                     @ 080cea72 3648
-    ldr r3, DAT_080ceb50                     @ 080cea74 364b
+    ldr r2, render_effect_option_dialog_text_tiles_ptr_g_font_jp_ctx_080ceb48 @ 080cea70 354a
+    ldr r0, render_effect_option_dialog_text_tiles_ptr_ewram_base_080ceb4c @ 080cea72 3648
+    ldr r3, render_effect_option_dialog_text_tiles_gsettings_offset_080ceb50 @ 080cea74 364b
     adds r0,r0,r3    @ 080cea76 c018
     movs r1,#0x7    @ 080cea78 0721
     ldrb r0,[r0,#0x0]                        @ 080cea7a 0078
@@ -5755,7 +5755,7 @@ render_card_entry_jp_labels_to_bg:
     movs r1,#0x2    @ 080cea8c 0221
     orrs r0,r1    @ 080cea8e 0843
     strb r0,[r2,#0x8]                        @ 080cea90 1072
-    ldr r3, PTR_font_jp_base_table_080ceb54  @ 080cea92 304b
+    ldr r3, render_effect_option_dialog_text_tiles_ptr_font_jp_base_table_080ceb54 @ 080cea92 304b
     lsls r1,r0,#0x1e    @ 080cea94 8107
     lsrs r1,r1,#0x1f    @ 080cea96 c90f
     lsls r1,r1,#0x2    @ 080cea98 8900
@@ -5770,7 +5770,7 @@ render_card_entry_jp_labels_to_bg:
     ldrb r1,[r2,#0x15]                       @ 080ceaaa 517d
     orrs r0,r1    @ 080ceaac 0843
     strb r0,[r2,#0x15]                       @ 080ceaae 5075
-    ldr r7, DAT_080ceb58                     @ 080ceab0 294f
+    ldr r7, render_effect_option_dialog_text_tiles_ptr_g_font_display_text_buffer_080ceb58 @ 080ceab0 294f
     .hword 0x4642    @ 080ceab2 4246
     str r2,[sp,#0x0]                         @ 080ceab4 0092
     movs r0,#0x2    @ 080ceab6 0220
@@ -5780,7 +5780,7 @@ render_card_entry_jp_labels_to_bg:
     bl render_jp_string_to_tile_line         @ 080ceabe f8f7fffd
     adds r4,r0,#0x0    @ 080ceac2 041c
     adds r6,r4,#0x0    @ 080ceac4 261c
-    ldr r3, DAT_080ceb5c                     @ 080ceac6 254b
+    ldr r3, render_effect_option_dialog_text_tiles_font_text_master_packed_lo_off_080ceb5c @ 080ceac6 254b
     adds r5,r7,r3    @ 080ceac8 fd18
     movs r0,#0x1    @ 080ceaca 0120
     .hword 0x4681    @ 080ceacc 8146
@@ -5791,15 +5791,15 @@ render_card_entry_jp_labels_to_bg:
     movs r5,#0x0    @ 080cead6 0025
     movs r6,#0x0    @ 080cead8 0026
 LAB_080ceada:
-    ldr r0, DAT_080ceb60                     @ 080ceada 2148
+    ldr r0, render_effect_option_dialog_text_tiles_ptr_g_equip_effect_zone_base_080ceb60 @ 080ceada 2148
     lsls r1,r5,#0x2    @ 080ceadc a900
     adds r1,r1,r0    @ 080ceade 0918
     ldrb r1,[r1,#0x11]                       @ 080ceae0 497c
     lsls r0,r1,#0x19    @ 080ceae2 4806
     cmp r0,#0x0                              @ 080ceae4 0028
     bge LAB_080ceb18                         @ 080ceae6 17da
-    ldr r3, DAT_080ceb64                     @ 080ceae8 1e4b
-    ldr r2, DAT_080ceb68                     @ 080ceaea 1f4a
+    ldr r3, render_effect_option_dialog_text_tiles_ptr_g_font_state_080ceb64 @ 080ceae8 1e4b
+    ldr r2, render_effect_option_dialog_text_tiles_font_state_choice_ordinal_off_080ceb68 @ 080ceaea 1f4a
     adds r0,r3,r2    @ 080ceaec 9818
     ldrh r7,[r0,#0x0]                        @ 080ceaee 0788
     cmp r7,#0x4                              @ 080ceaf0 042f
@@ -5807,12 +5807,12 @@ LAB_080ceada:
     strh r5,[r0,#0x0]                        @ 080ceaf4 0580
 LAB_080ceaf6:
     lsls r0,r5,#0x1    @ 080ceaf6 6800
-    ldr r2, DAT_080ceb6c                     @ 080ceaf8 1c4a
+    ldr r2, render_effect_option_dialog_text_tiles_font_state_option_y_array_off_080ceb6c @ 080ceaf8 1c4a
     adds r1,r3,r2    @ 080ceafa 9918
     adds r0,r0,r1    @ 080ceafc 4018
     strh r4,[r0,#0x0]                        @ 080ceafe 0480
     lsls r2,r5,#0x9    @ 080ceb00 6a02
-    ldr r7, DAT_080ceb70                     @ 080ceb02 1b4f
+    ldr r7, render_effect_option_dialog_text_tiles_font_state_option_text_buffers_off_080ceb70 @ 080ceb02 1b4f
     adds r0,r3,r7    @ 080ceb04 d819
     adds r2,r2,r0    @ 080ceb06 1218
     str r6,[sp,#0x0]                         @ 080ceb08 0096
@@ -5827,7 +5827,7 @@ LAB_080ceb18:
     cmp r5,#0x3                              @ 080ceb1a 032d
     ble LAB_080ceada                         @ 080ceb1c dddd
     subs r4,#0x2    @ 080ceb1e 023c
-    ldr r0, DAT_080ceb74                     @ 080ceb20 1448
+    ldr r0, render_effect_option_dialog_text_tiles_ptr_aob_card_tile_vram_080ceb74 @ 080ceb20 1448
     movs r1,#0x0    @ 080ceb22 0021
     bl write_line_buf_to_bg_tile_vram        @ 080ceb24 24f056fe
     adds r4,#0x10    @ 080ceb28 1034
@@ -5848,37 +5848,37 @@ LAB_080ceb40:
     add r8,r0                                @ 080ceb42 8044
     b LAB_080ceca0                           @ 080ceb44 ace0
     .zero  0x2
-DAT_080ceb48:
-    .word  0x02006ed0                     @ 080ceb48 d06e0002
-DAT_080ceb4c:
-    .word  0x02000000                     @ 080ceb4c 00000002
-DAT_080ceb50:
-    .word  0x00006c2c                     @ 080ceb50 2c6c0000
-PTR_font_jp_base_table_080ceb54:
-    .word  font_jp_base_table             @ 080ceb54 54f8e509
-DAT_080ceb58:
-    .word  0x0201f441                     @ 080ceb58 41f40102
-DAT_080ceb5c:
-    .word  0x00000a16                     @ 080ceb5c 160a0000
-DAT_080ceb60:
-    .word  0x0201e4f0                     @ 080ceb60 f0e40102
-DAT_080ceb64:
-    .word  0x0201f440                     @ 080ceb64 40f40102
-DAT_080ceb68:
-    .word  0x00000a14                     @ 080ceb68 140a0000
-DAT_080ceb6c:
-    .word  0x00000a04                     @ 080ceb6c 040a0000
-DAT_080ceb70:
-    .word  0x00000201                     @ 080ceb70 01020000
-DAT_080ceb74:
-    .word  0x06014000                     @ 080ceb74 00400106
+render_effect_option_dialog_text_tiles_ptr_g_font_jp_ctx_080ceb48:
+    .word  gFontJpCtx                     @ 080ceb48 d06e0002  Localized line-buffer context; font selection and rendering flags are updated here.
+render_effect_option_dialog_text_tiles_ptr_ewram_base_080ceb4c:
+    .word  EWRAM_BASE                     @ 080ceb4c 00000002  EWRAM base; combine with GSETTINGS_OFFSET for the language byte.
+render_effect_option_dialog_text_tiles_gsettings_offset_080ceb50:
+    .word  GSETTINGS_OFFSET               @ 080ceb50 2c6c0000  gSettings - EWRAM_BASE; low3 bits choose the localized text and font.
+render_effect_option_dialog_text_tiles_ptr_font_jp_base_table_080ceb54:
+    .word  font_jp_base_table             @ 080ceb54 54f8e509  Localized font-base lookup selected from font-context flags and gSettings language.
+render_effect_option_dialog_text_tiles_ptr_g_font_display_text_buffer_080ceb58:
+    .word  gFontDisplayTextBuffer         @ 080ceb58 41f40102  Shared dialog message text starts at gFontState+1.
+render_effect_option_dialog_text_tiles_font_text_master_packed_lo_off_080ceb5c:
+    .word  FONT_TEXT_MASTER_PACKED_LO_OFF @ 080ceb5c 160a0000  gFontDisplayTextBuffer+0xa16 equals gFontState+0xa17; master state low7 bits are bits7:1.
+render_effect_option_dialog_text_tiles_ptr_g_equip_effect_zone_base_080ceb60:
+    .word  gEquipEffectZoneBase           @ 080ceb60 f0e40102  Shared effect context; four packed string descriptors are halfwords at+0x10+4*i, with bit6 at+0x11+4*i enabling each option.
+render_effect_option_dialog_text_tiles_ptr_g_font_state_080ceb64:
+    .word  gFontState                     @ 080ceb64 40f40102  Font/dialog state base; its fields are mode-specific overlays documented per literal.
+render_effect_option_dialog_text_tiles_font_state_choice_ordinal_off_080ceb68:
+    .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080ceb68 140a0000  gFontState+0xa14 current attribute or effect-option ordinal; effect-option layout uses4 as the no-selection sentinel.
+render_effect_option_dialog_text_tiles_font_state_option_y_array_off_080ceb6c:
+    .word  FONT_STATE_OPTION_Y_ARRAY_OFF  @ 080ceb6c 040a0000  gFontState+0xa04 halfword layout base: header-relative Y offset or option-Y cache; attribute IDs use entries after the first halfword.
+render_effect_option_dialog_text_tiles_font_state_option_text_buffers_off_080ceb70:
+    .word  FONT_STATE_OPTION_TEXT_BUFFERS_OFF @ 080ceb70 01020000  gFontState+0x201 plus0x200*ordinal locates staged effect-option text.
+render_effect_option_dialog_text_tiles_ptr_aob_card_tile_vram_080ceb74:
+    .word  AOB_CARD_TILE_VRAM                     @ 080ceb74 00400106  OBJ text storage; initializers clear0x4000 BYTES and text renderers upload the line buffer.
 LAB_080ceb78:
-    ldr r0, DAT_080cecd4                     @ 080ceb78 5648
+    ldr r0, render_effect_option_dialog_text_tiles_ptr_aob_card_tile_vram_080cecd4 @ 080ceb78 5648
     movs r1,#0x0    @ 080ceb7a 0021
     bl write_line_buf_to_bg_tile_vram        @ 080ceb7c 24f02afe
     ldrb r5,[r5,#0x0]                        @ 080ceb80 2d78
     lsrs r2,r5,#0x1    @ 080ceb82 6a08
-    ldr r3, DAT_080cecd8                     @ 080ceb84 544b
+    ldr r3, render_effect_option_dialog_text_tiles_font_state_display_master_packed_off_080cecd8 @ 080ceb84 544b
     adds r1,r7,r3    @ 080ceb86 f918
     .hword 0x4648    @ 080ceb88 4846
     ldrb r1,[r1,#0x0]                        @ 080ceb8a 0978
@@ -5892,10 +5892,10 @@ LAB_080ceb78:
     .hword 0x4680    @ 080ceb9a 8046
     adds r3,r4,#0x0    @ 080ceb9c 231c
     adds r3,#0x18    @ 080ceb9e 1833
-    ldr r2, DAT_080cecdc                     @ 080ceba0 4e4a
-    ldr r0, DAT_080cece0                     @ 080ceba2 4f48
+    ldr r2, render_effect_option_dialog_text_tiles_ptr_g_equip_effect_zone_base_080cecdc @ 080ceba0 4e4a
+    ldr r0, render_effect_option_dialog_text_tiles_font_state_display_row_count_off_080cece0 @ 080ceba2 4f48
     adds r1,r7,r0    @ 080ceba4 3918
-    ldr r4, DAT_080cece4                     @ 080ceba6 4f4c
+    ldr r4, render_effect_option_dialog_text_tiles_font_state_choice_ordinal_off_080cece4 @ 080ceba6 4f4c
 LAB_080ceba8:
     strh r6,[r1,#0x0]                        @ 080ceba8 0e80
     ldrb r7,[r2,#0x11]                       @ 080cebaa 577c
@@ -5929,8 +5929,8 @@ LAB_080cebd2:
     movs r0,#0x1    @ 080cebde 0120
     add r8,r0                                @ 080cebe0 8044
 LAB_080cebe2:
-    ldr r0, DAT_080cece8                     @ 080cebe2 4148
-    ldr r3, DAT_080cecec                     @ 080cebe4 414b
+    ldr r0, render_effect_option_dialog_text_tiles_ptr_g_font_state_080cece8 @ 080cebe2 4148
+    ldr r3, render_effect_option_dialog_text_tiles_font_state_dialog_text_rows_off_080cecec @ 080cebe4 414b
     adds r2,r0,r3    @ 080cebe6 c218
     ldrb r7,[r2,#0x0]                        @ 080cebe8 1778
     add r8,r7                                @ 080cebea b844
@@ -5948,8 +5948,8 @@ LAB_080cebf8:
     adds r0,#0x1    @ 080cec00 0130
     strb r0,[r2,#0x0]                        @ 080cec02 1070
 LAB_080cec04:
-    ldr r5, DAT_080cece8                     @ 080cec04 384d
-    ldr r1, DAT_080cecec                     @ 080cec06 3949
+    ldr r5, render_effect_option_dialog_text_tiles_ptr_g_font_state_080cece8 @ 080cec04 384d
+    ldr r1, render_effect_option_dialog_text_tiles_font_state_dialog_text_rows_off_080cecec @ 080cec06 3949
     adds r7,r5,r1    @ 080cec08 6f18
     movs r1,#0x10    @ 080cec0a 1021
     ldrb r2,[r7,#0x0]                        @ 080cec0c 3a78
@@ -5958,9 +5958,9 @@ LAB_080cec04:
     movs r2,#0x1    @ 080cec12 0122
     movs r3,#0x2    @ 080cec14 0223
     bl setup_line_buf_with_font_and_align    @ 080cec16 22f053f8
-    ldr r2, DAT_080cecf0                     @ 080cec1a 354a
-    ldr r0, DAT_080cecf4                     @ 080cec1c 3548
-    ldr r3, DAT_080cecf8                     @ 080cec1e 364b
+    ldr r2, render_effect_option_dialog_text_tiles_ptr_g_font_jp_ctx_080cecf0 @ 080cec1a 354a
+    ldr r0, render_effect_option_dialog_text_tiles_ptr_ewram_base_080cecf4 @ 080cec1c 3548
+    ldr r3, render_effect_option_dialog_text_tiles_gsettings_offset_080cecf8 @ 080cec1e 364b
     adds r0,r0,r3    @ 080cec20 c018
     movs r6,#0x7    @ 080cec22 0726
     adds r1,r6,#0x0    @ 080cec24 311c
@@ -5976,7 +5976,7 @@ LAB_080cec04:
     movs r1,#0x2    @ 080cec38 0221
     orrs r0,r1    @ 080cec3a 0843
     strb r0,[r2,#0x8]                        @ 080cec3c 1072
-    ldr r3, PTR_font_jp_base_table_080cecfc  @ 080cec3e 2f4b
+    ldr r3, render_effect_option_dialog_text_tiles_ptr_font_jp_base_table_080cecfc @ 080cec3e 2f4b
     lsls r1,r0,#0x1e    @ 080cec40 8107
     lsrs r1,r1,#0x1f    @ 080cec42 c90f
     lsls r1,r1,#0x2    @ 080cec44 8900
@@ -5991,11 +5991,11 @@ LAB_080cec04:
     ldrb r1,[r2,#0x15]                       @ 080cec56 517d
     orrs r0,r1    @ 080cec58 0843
     strb r0,[r2,#0x15]                       @ 080cec5a 5075
-    ldr r2, DAT_080cece4                     @ 080cec5c 214a
+    ldr r2, render_effect_option_dialog_text_tiles_font_state_choice_ordinal_off_080cece4 @ 080cec5c 214a
     adds r0,r5,r2    @ 080cec5e a818
     ldrh r0,[r0,#0x0]                        @ 080cec60 0088
     lsls r2,r0,#0x9    @ 080cec62 4202
-    ldr r3, DAT_080ced00                     @ 080cec64 264b
+    ldr r3, render_effect_option_dialog_text_tiles_font_state_option_text_buffers_off_080ced00 @ 080cec64 264b
     adds r0,r5,r3    @ 080cec66 e818
     adds r2,r2,r0    @ 080cec68 1218
     movs r0,#0x0    @ 080cec6a 0020
@@ -6010,7 +6010,7 @@ LAB_080cec04:
     adds r0,r4,#0x7    @ 080cec7e e01d
 LAB_080cec80:
     asrs r0,r0,#0x3    @ 080cec80 c010
-    ldr r2, DAT_080ced04                     @ 080cec82 204a
+    ldr r2, render_effect_option_dialog_text_tiles_font_state_selected_option_rows_off_080ced04 @ 080cec82 204a
     adds r1,r5,r2    @ 080cec84 a918
     strb r0,[r1,#0x0]                        @ 080cec86 0870
     ands r4,r6    @ 080cec88 3440
@@ -6021,17 +6021,17 @@ LAB_080cec80:
 LAB_080cec92:
     ldrb r7,[r7,#0x0]                        @ 080cec92 3f78
     lsls r0,r7,#0xa    @ 080cec94 b802
-    ldr r3, DAT_080cecd4                     @ 080cec96 0f4b
+    ldr r3, render_effect_option_dialog_text_tiles_ptr_aob_card_tile_vram_080cecd4 @ 080cec96 0f4b
     adds r0,r0,r3    @ 080cec98 c018
     movs r1,#0x0    @ 080cec9a 0021
     bl write_line_buf_to_bg_tile_vram        @ 080cec9c 24f09afd
 LAB_080ceca0:
-    ldr r3, DAT_080cece8                     @ 080ceca0 114b
-    ldr r7, DAT_080cecd8                     @ 080ceca2 0d4f
+    ldr r3, render_effect_option_dialog_text_tiles_ptr_g_font_state_080cece8 @ 080ceca0 114b
+    ldr r7, render_effect_option_dialog_text_tiles_font_state_display_master_packed_off_080cecd8 @ 080ceca2 0d4f
     adds r0,r3,r7    @ 080ceca4 d819
     ldrb r0,[r0,#0x0]                        @ 080ceca6 0078
     lsrs r2,r0,#0x1    @ 080ceca8 4208
-    ldr r0, DAT_080ced08                     @ 080cecaa 1748
+    ldr r0, render_effect_option_dialog_text_tiles_font_state_display_phases_packed_off_080ced08 @ 080cecaa 1748
     adds r1,r3,r0    @ 080cecac 1918
     movs r0,#0x1    @ 080cecae 0120
     ldrb r1,[r1,#0x0]                        @ 080cecb0 0978
@@ -6040,7 +6040,7 @@ LAB_080ceca0:
     orrs r0,r2    @ 080cecb6 1043
     cmp r0,#0x0                              @ 080cecb8 0028
     bne LAB_080cecc4                         @ 080cecba 03d1
-    ldr r1, DAT_080cece0                     @ 080cecbc 0849
+    ldr r1, render_effect_option_dialog_text_tiles_font_state_display_row_count_off_080cece0 @ 080cecbc 0849
     adds r0,r3,r1    @ 080cecbe 5818
     .hword 0x4642    @ 080cecc0 4246
     strb r2,[r0,#0x0]                        @ 080cecc2 0270
@@ -6053,40 +6053,40 @@ LAB_080cecc4:
     pop {r4,r5,r6,r7}                        @ 080cecce f0bc
     pop {r0}                                 @ 080cecd0 01bc
     bx r0                                    @ 080cecd2 0047
-DAT_080cecd4:
-    .word  0x06014000                     @ 080cecd4 00400106
-DAT_080cecd8:
-    .word  0x00000a17                     @ 080cecd8 170a0000
-DAT_080cecdc:
-    .word  0x0201e4f0                     @ 080cecdc f0e40102
-DAT_080cece0:
-    .word  0x00000a03                     @ 080cece0 030a0000
-DAT_080cece4:
-    .word  0x00000a14                     @ 080cece4 140a0000
-DAT_080cece8:
-    .word  0x0201f440                     @ 080cece8 40f40102
-DAT_080cecec:
-    .word  0x00000a02                     @ 080cecec 020a0000
-DAT_080cecf0:
-    .word  0x02006ed0                     @ 080cecf0 d06e0002
-DAT_080cecf4:
-    .word  0x02000000                     @ 080cecf4 00000002
-DAT_080cecf8:
-    .word  0x00006c2c                     @ 080cecf8 2c6c0000
-PTR_font_jp_base_table_080cecfc:
-    .word  font_jp_base_table             @ 080cecfc 54f8e509
-DAT_080ced00:
-    .word  0x00000201                     @ 080ced00 01020000
-DAT_080ced04:
-    .word  0x00000a16                     @ 080ced04 160a0000
-DAT_080ced08:
-    .word  0x00000a18                     @ 080ced08 180a0000
+render_effect_option_dialog_text_tiles_ptr_aob_card_tile_vram_080cecd4:
+    .word  AOB_CARD_TILE_VRAM                     @ 080cecd4 00400106  OBJ text storage; initializers clear0x4000 BYTES and text renderers upload the line buffer.
+render_effect_option_dialog_text_tiles_font_state_display_master_packed_off_080cecd8:
+    .word  FONT_STATE_DISPLAY_MASTER_PACKED_OFF @ 080cecd8 170a0000  Dual base: gFontDisplayTextBuffer+0xa17 equals gFontState+0xa18, whose bit0 is master-state bit7; gFontState+0xa17 supplies master-state low7 bits from bits7:1.
+render_effect_option_dialog_text_tiles_ptr_g_equip_effect_zone_base_080cecdc:
+    .word  gEquipEffectZoneBase           @ 080cecdc f0e40102  Shared effect context; four packed string descriptors are halfwords at+0x10+4*i, with bit6 at+0x11+4*i enabling each option.
+render_effect_option_dialog_text_tiles_font_state_display_row_count_off_080cece0:
+    .word  FONT_STATE_DISPLAY_ROW_COUNT_OFF @ 080cece0 030a0000  Dual base: gFontState+0xa03 is packed row count; gFontDisplayTextBuffer+0xa03 equals the first option-Y halfword at font+0xa04.
+render_effect_option_dialog_text_tiles_font_state_choice_ordinal_off_080cece4:
+    .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080cece4 140a0000  gFontState+0xa14 current attribute or effect-option ordinal; effect-option layout uses4 as the no-selection sentinel.
+render_effect_option_dialog_text_tiles_ptr_g_font_state_080cece8:
+    .word  gFontState                     @ 080cece8 40f40102  Font/dialog state base; its fields are mode-specific overlays documented per literal.
+render_effect_option_dialog_text_tiles_font_state_dialog_text_rows_off_080cecec:
+    .word  FONT_STATE_DIALOG_TEXT_ROWS_OFF @ 080cecec 020a0000  gFontState+0xa02 is the effect-option layout row parameter: maximum option height during measurement, then header rows in split layout.
+render_effect_option_dialog_text_tiles_ptr_g_font_jp_ctx_080cecf0:
+    .word  gFontJpCtx                     @ 080cecf0 d06e0002  Localized line-buffer context; font selection and rendering flags are updated here.
+render_effect_option_dialog_text_tiles_ptr_ewram_base_080cecf4:
+    .word  EWRAM_BASE                     @ 080cecf4 00000002  EWRAM base; combine with GSETTINGS_OFFSET for the language byte.
+render_effect_option_dialog_text_tiles_gsettings_offset_080cecf8:
+    .word  GSETTINGS_OFFSET               @ 080cecf8 2c6c0000  gSettings - EWRAM_BASE; low3 bits choose the localized text and font.
+render_effect_option_dialog_text_tiles_ptr_font_jp_base_table_080cecfc:
+    .word  font_jp_base_table             @ 080cecfc 54f8e509  Localized font-base lookup selected from font-context flags and gSettings language.
+render_effect_option_dialog_text_tiles_font_state_option_text_buffers_off_080ced00:
+    .word  FONT_STATE_OPTION_TEXT_BUFFERS_OFF @ 080ced00 01020000  gFontState+0x201 plus0x200*ordinal locates staged effect-option text.
+render_effect_option_dialog_text_tiles_font_state_selected_option_rows_off_080ced04:
+    .word  FONT_STATE_SELECTED_OPTION_ROWS_OFF @ 080ced04 160a0000  gFontState+0xa16 stores ceil(selected option nextY/8) in the split effect-option layout.
+render_effect_option_dialog_text_tiles_font_state_display_phases_packed_off_080ced08:
+    .word  FONT_STATE_DISPLAY_PHASES_PACKED_OFF @ 080ced08 180a0000  gFontState+0xa18 holds master-state high bit0 and attribute dialog phase bits16:9.
 
-@ Render display mode3 for dispatch_card_display_oam_by_mode. Form an eight-pixel Y base from gFontState+0xa03. Return if bits2:1 at +0xa1b exceed1. Bit0 at +0xa17 selects the cursor path, which can call packed and checked OAM writers. The alternate path reads the coordinate at +0xa04+2*u16(gFontState+0xa14) and calls write_oam_entry_from_packed_args once.
-render_card_list_oam_row_by_cursor_slot:
+@ Draw the effect-option cursor for display mode3 when timer bits2:1 are at most1. Normal layout draws one right-arrow cursor at the selected option cached Y plus frame Y and2. Split layout tests the scroll position at+0xa10 and option count at+0xa0e to draw top and bottom indicators through the existing packed and checked OAM writers.
+render_effect_option_dialog_cursor:
     push {r4,r5,r6,r7,lr}                    @ 080ced0c f0b5
-    ldr r4, DAT_080ced90                     @ 080ced0e 204c
-    ldr r0, DAT_080ced94                     @ 080ced10 2048
+    ldr r4, render_effect_option_dialog_cursor_ptr_g_font_state_080ced90 @ 080ced0e 204c
+    ldr r0, render_effect_option_dialog_cursor_font_state_display_row_count_off_080ced94 @ 080ced10 2048
     adds r7,r4,r0    @ 080ced12 2718
     ldrb r5,[r7,#0x0]                        @ 080ced14 3d78
     lsrs r1,r5,#0x1    @ 080ced16 6908
@@ -6094,7 +6094,7 @@ render_card_list_oam_row_by_cursor_slot:
     subs r0,r0,r1    @ 080ced1a 401a
     lsls r5,r0,#0x3    @ 080ced1c c500
     adds r3,r5,#0x0    @ 080ced1e 2b1c
-    ldr r1, DAT_080ced98                     @ 080ced20 1d49
+    ldr r1, render_effect_option_dialog_cursor_font_state_display_frame_step_lo_off_080ced98 @ 080ced20 1d49
     adds r0,r4,r1    @ 080ced22 6018
     ldrb r0,[r0,#0x0]                        @ 080ced24 0078
     lsrs r0,r0,#0x1    @ 080ced26 4008
@@ -6102,7 +6102,7 @@ render_card_list_oam_row_by_cursor_slot:
     ands r0,r1    @ 080ced2a 0840
     cmp r0,#0x1                              @ 080ced2c 0128
     bhi LAB_080cedc6                         @ 080ced2e 4ad8
-    ldr r0, DAT_080ced9c                     @ 080ced30 1a48
+    ldr r0, render_effect_option_dialog_cursor_font_state_display_master_packed_off_080ced9c @ 080ced30 1a48
     adds r1,r4,r0    @ 080ced32 2118
     movs r0,#0x1    @ 080ced34 0120
     ldrb r1,[r1,#0x0]                        @ 080ced36 0978
@@ -6126,7 +6126,7 @@ render_card_list_oam_row_by_cursor_slot:
     movs r2,#0x60    @ 080ced5a 6022
     bl write_oam_entry_from_packed_args      @ 080ced5c 27f006fa
 LAB_080ced60:
-    ldr r1, DAT_080ceda0                     @ 080ced60 0f49
+    ldr r1, render_effect_option_dialog_cursor_font_state_selection_index_off_080ceda0 @ 080ced60 0f49
     adds r0,r4,r1    @ 080ced62 6018
     ldrh r0,[r0,#0x0]                        @ 080ced64 0088
     lsls r0,r0,#0x14    @ 080ced66 0005
@@ -6149,19 +6149,19 @@ LAB_080ced60:
     bl write_oam_entry_with_slot_check       @ 080ced88 27f034fd
     b LAB_080cedc6                           @ 080ced8c 1be0
     .zero  0x2
-DAT_080ced90:
-    .word  0x0201f440                     @ 080ced90 40f40102
-DAT_080ced94:
-    .word  0x00000a03                     @ 080ced94 030a0000
-DAT_080ced98:
-    .word  0x00000a1b                     @ 080ced98 1b0a0000
-DAT_080ced9c:
-    .word  0x00000a17                     @ 080ced9c 170a0000
-DAT_080ceda0:
-    .word  0x00000a0e                     @ 080ceda0 0e0a0000
+render_effect_option_dialog_cursor_ptr_g_font_state_080ced90:
+    .word  gFontState                     @ 080ced90 40f40102  Font/dialog state base; its fields are mode-specific overlays documented per literal.
+render_effect_option_dialog_cursor_font_state_display_row_count_off_080ced94:
+    .word  FONT_STATE_DISPLAY_ROW_COUNT_OFF @ 080ced94 030a0000  gFontState+0xa03 packed row-count byte; OAM Y base uses (10-(byte>>1))*8.
+render_effect_option_dialog_cursor_font_state_display_frame_step_lo_off_080ced98:
+    .word  FONT_STATE_DISPLAY_FRAME_STEP_LO_OFF @ 080ced98 1b0a0000  gFontState+0xa1b bits7:1 hold timer low7 bits; bits2:1 also gate OAM visibility.
+render_effect_option_dialog_cursor_font_state_display_master_packed_off_080ced9c:
+    .word  FONT_STATE_DISPLAY_MASTER_PACKED_OFF @ 080ced9c 170a0000  gFontState+0xa17 packs master state low7 bits at bits7:1; bit0 selects the effect-option split layout.
+render_effect_option_dialog_cursor_font_state_selection_index_off_080ceda0:
+    .word  FONT_STATE_SELECTION_INDEX_OFF @ 080ceda0 0e0a0000  gFontState+0xa0e selection word: bits11:4 hold the chosen attribute count or nonempty effect-option string count; other bits stay unchanged.
 LAB_080ceda4:
     movs r2,#0x34    @ 080ceda4 3422
-    ldr r5, DAT_080cedcc                     @ 080ceda6 094d
+    ldr r5, render_effect_option_dialog_cursor_font_state_choice_ordinal_off_080cedcc @ 080ceda6 094d
     adds r0,r4,r5    @ 080ceda8 6019
     ldrh r0,[r0,#0x0]                        @ 080cedaa 0088
     lsls r0,r0,#0x1    @ 080cedac 4000
@@ -6180,8 +6180,8 @@ LAB_080cedc6:
     pop {r4,r5,r6,r7}                        @ 080cedc6 f0bc
     pop {r0}                                 @ 080cedc8 01bc
     bx r0                                    @ 080cedca 0047
-DAT_080cedcc:
-    .word  0x00000a14                     @ 080cedcc 140a0000
+render_effect_option_dialog_cursor_font_state_choice_ordinal_off_080cedcc:
+    .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080cedcc 140a0000  gFontState+0xa14 current attribute or effect-option ordinal; effect-option layout uses4 as the no-selection sentinel.
 
 @ Render the card text panel through render_card_display_text_panel_oam using the global row count and tile attributes. The gFontState+0xa17 bit0 gate controls drawing. Then dispatch the state at +0xa18 through the four existing transition cases.
 render_card_list_oam_row_by_jp_type:
@@ -6965,7 +6965,7 @@ DAT_080cf3a8:
 DAT_080cf3ac:
     .word  0x00000a01                     @ 080cf3ac 010a0000
 
-@ Render a card stat label string followed by its numeric value into BG tile VRAM. Calls render_card_label_text_to_bg for the label, then render_card_numeric_stat_to_bg for the value. r0: stat_id [0..N]; r1: stat_value [0..9999]; r2: bg_tile_dest ptr; r3: row [0..23]. Returns void. Side effects: BG tile VRAM written with label+value tiles.
+@ Render a card stat label string followed by its numeric value into BG tile VRAM. Calls render_attribute_choice_text_tiles for the label, then render_card_numeric_stat_to_bg for the value. r0: stat_id [0..N]; r1: stat_value [0..9999]; r2: bg_tile_dest ptr; r3: row [0..23]. Returns void. Side effects: BG tile VRAM written with label+value tiles.
 render_card_stat_label_with_value:
     push {r4,r5,r6,r7,lr}                    @ 080cf3b0 f0b5
     sub sp,#0x4                              @ 080cf3b2 81b0

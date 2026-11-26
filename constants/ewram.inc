@@ -724,3 +724,5 @@ gDuelPhaseFlags_criteria_arr_base = 0x0201b850  @ gDuelPhaseFlags+0x5c0: base ad
 .equ gCoinChoiceTailsTextBuffer, 0x0201f841
 .equ gFontDisplayChoiceEnableBits, 0x0201fe42
 .equ gFontDisplayChoiceSelectionPacked, 0x0201fe4e
+.equ gFontDialogOptionTextBuffers, 0x0201f641
+.equ gFontDisplayChoiceOrdinal, 0x0201fe54
