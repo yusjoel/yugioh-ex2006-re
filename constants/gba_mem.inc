@@ -149,3 +149,15 @@
 .equ dice_choice_face_obj_tiles, 0x060153c0
 .equ dice_choice_marker_obj_tiles, 0x06016b40
 .equ shared_obj_text_tiles_12800, 0x06012800
+.equ BG_PALRAM_SLOT_11_BASE, 0x05000160
+.equ zone_card_list_frame_bg_tiles, 0x0600b0e0
+.equ zone_card_list_prompt_bg_tiles, 0x0600bc00
+.equ shared_obj_text_tiles_12c00, 0x06012c00
+.equ zone_card_list_aux_obj_tiles_16x2_b, 0x06013600
+.equ zone_card_list_square_cursor_obj_tiles, 0x06013f80
+.equ zone_card_list_small_cursor_obj_tiles, 0x06014f00
+.equ zone_card_list_ok_label_obj_tiles, 0x06014f80
+.equ zone_card_list_round_marker_obj_tiles, 0x06015600
+.equ zone_card_list_aux_obj_tiles_10x2_a, 0x06015680
+.equ zone_card_list_scrollbar_obj_tiles, 0x060157c0
+.equ zone_card_list_aux_obj_tiles_10x2_b, 0x06015e80

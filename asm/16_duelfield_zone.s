@@ -13056,13 +13056,13 @@ switchD_080c7650__switchdataD_080c7660:
     .word  0x080c76b2                     @ 080c7680 b2760c08
     .word  0x080c76b8                     @ 080c7684 b8760c08
 switchD_080c7650__caseD_1:
-    bl render_card_list_oam_row_by_pack_slot @ 080c7688 08f0acff
+    bl render_yes_no_choice_cursor_oam       @ 080c7688 08f0acff
     b switchD_080c7650__caseD_2              @ 080c768c 16e0
 switchD_080c7650__caseD_3:
     bl render_effect_option_dialog_cursor    @ 080c768e 07f03dfb
     b switchD_080c7650__caseD_2              @ 080c7692 13e0
 switchD_080c7650__caseD_7:
-    bl render_card_list_oam_row_by_pack_column @ 080c7694 08f05cfd
+    bl render_zone_card_detail_pair_oam      @ 080c7694 08f05cfd
     b switchD_080c7650__caseD_2              @ 080c7698 10e0
 switchD_080c7650__caseD_4:
     bl render_duel_phase_choice_oam          @ 080c769a 06f085fa
@@ -13536,7 +13536,7 @@ LAB_080c7a26:
     cmp r5,#0x1                              @ 080c7a2e 012d
     ble LAB_080c7a3c                         @ 080c7a30 04dd
 switchD_080c79b4__caseD_1:
-    bl init_choice_label_vram_case1          @ 080c7a32 08f0bdfc
+    bl init_yes_no_choice_dialog             @ 080c7a32 08f0bdfc
     b LAB_080c7aec                           @ 080c7a36 59e0
 ptr_gprng_080c7a38:
     .word  gPrng                          @ 080c7a38 40000003  Base address of gPrng.
@@ -13578,7 +13578,7 @@ switchD_080c79b4__caseD_6:
     b LAB_080c7aec                           @ 080c7a80 34e0
 switchD_080c79b4__caseD_7:
     adds r0,r5,#0x0    @ 080c7a82 281c
-    bl init_field_slot_tile_attrs            @ 080c7a84 08f064fa
+    bl init_zone_card_detail_dialog          @ 080c7a84 08f064fa
     b LAB_080c7aec                           @ 080c7a88 30e0
 switchD_080c79b4__caseD_8:
     bl init_coin_side_choice_dialog          @ 080c7a8a 05f015fa
@@ -13702,7 +13702,7 @@ init_card_display_frame_by_mode_zone_detail:
     bl render_duel_zone_card_detail_to_vram  @ 080c7b86 08f025fa  -- Display modes7: call render_duel_zone_card_detail_to_vram.
     b init_card_display_frame_by_mode_done   @ 080c7b8a 0ae0  -- Join the common success return without creating a Function.
 init_card_display_frame_by_mode_two_line_text:
-    bl render_jp_two_line_text_to_bg_vram    @ 080c7b8c 08f0a6fc  -- Display modes1,2: call render_jp_two_line_text_to_bg_vram.
+    bl render_yes_no_choice_text_tiles       @ 080c7b8c 08f0a6fc  -- Display modes1,2: call render_yes_no_choice_text_tiles.
     b init_card_display_frame_by_mode_done   @ 080c7b90 07e0  -- Join the common success return without creating a Function.
 init_card_display_frame_by_mode_two_line_text_alt:
     bl render_coin_side_choice_text_tiles    @ 080c7b92 05f027fa  -- Display modes8: call render_coin_side_choice_text_tiles.
@@ -14412,7 +14412,7 @@ switchD_080c806a__caseD_0:
 tick_card_display_transition_ptr_a_o_b_c_a_r_d_t_i_l_e_v_r_a_m_080c80c0:
     .word  AOB_CARD_TILE_VRAM                     @ 080c80c0 00400106  Pointer to AOB_CARD_TILE_VRAM; operand-0 DATA reference added.
 switchD_080c806a__caseD_1:
-    bl init_choice_label_vram_case1          @ 080c80c4 08f074f9
+    bl init_yes_no_choice_dialog             @ 080c80c4 08f074f9
     b LAB_080c8130                           @ 080c80c8 32e0
 switchD_080c806a__caseD_3:
     bl init_effect_option_dialog_text        @ 080c80ca 06f091fb
@@ -14431,7 +14431,7 @@ switchD_080c806a__caseD_6:
     b LAB_080c8130                           @ 080c80e6 23e0
 switchD_080c806a__caseD_7:
     movs r0,#0x0    @ 080c80e8 0020
-    bl init_field_slot_tile_attrs            @ 080c80ea 07f031ff
+    bl init_zone_card_detail_dialog          @ 080c80ea 07f031ff
     b LAB_080c8130                           @ 080c80ee 1fe0
 switchD_080c806a__caseD_8:
     bl init_coin_side_choice_dialog          @ 080c80f0 04f0e2fe
@@ -14598,7 +14598,7 @@ switchD_080c81c6__caseD_7:
     bl render_duel_zone_card_detail_to_vram  @ 080c8236 07f0cdfe
     b switchD_080c81c6__caseD_b              @ 080c823a 0ae0
 switchD_080c81c6__caseD_1:
-    bl render_jp_two_line_text_to_bg_vram    @ 080c823c 08f04ef9
+    bl render_yes_no_choice_text_tiles       @ 080c823c 08f04ef9
     b switchD_080c81c6__caseD_b              @ 080c8240 07e0
 switchD_080c81c6__caseD_8:
     bl render_coin_side_choice_text_tiles    @ 080c8242 04f0cffe
@@ -14802,10 +14802,10 @@ switchD_080c837a__caseD_4:
     bl tick_duel_phase_choice_dialog         @ 080c83d4 05f0ccfc
     b LAB_080c8412                           @ 080c83d8 1be0
 switchD_080c837a__caseD_7:
-    bl render_card_list_oam_row_by_lp_init   @ 080c83da 07f05fff
+    bl tick_zone_card_detail_dialog          @ 080c83da 07f05fff
     b LAB_080c8412                           @ 080c83de 18e0
 switchD_080c837a__caseD_1:
-    bl render_card_list_oam_row_by_slot_nibble @ 080c83e0 08f02ef9
+    bl tick_yes_no_choice_dialog             @ 080c83e0 08f02ef9
     b LAB_080c8412                           @ 080c83e4 15e0
 switchD_080c837a__caseD_8:
     bl tick_coin_side_choice_dialog          @ 080c83e6 04f0a7fe

@@ -3914,3 +3914,14 @@
 .equ dice_choice_first_result_marker_tiles, 0x0988ab58
 .equ dice_choice_cursor_corner_tile, 0x0988ad58
 .equ effect_option_scroll_up_tile, 0x0988ab38
+.equ zone_card_list_frame_bg_tile_data, 0x0988ad78
+.equ zone_card_list_frame_palette, 0x0988b158
+.equ zone_card_list_ok_label_tile_data, 0x0988bad0
+.equ zone_card_list_zone_icon_tile_data, 0x0988bbd0
+.equ zone_card_list_square_cursor_tile_data, 0x0988c3f0
+.equ zone_card_list_small_cursor_tile_data, 0x0988c5f0
+.equ zone_card_list_scrollbar_tile_data, 0x0988c6f0
+.equ zone_card_list_round_marker_tile_data, 0x0988c7f0
+.equ zone_card_list_aux_tile_data_10x2_a, 0x0988c9f0
+.equ zone_card_list_aux_tile_data_10x2_b, 0x0988cc70
+.equ zone_card_list_side_arrow_tile_data, 0x0988cef0

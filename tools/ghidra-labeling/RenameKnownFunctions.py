@@ -4442,8 +4442,8 @@ RENAMES = [
         "r0: dst_ptr; r1: src_ptr. Copies bytes until null terminator (inclusive). "
         "Returns dst_ptr (r0 unchanged). Leaf function. No side effects beyond dst_ptr region. "
         "Constants: none."),
-    ('FUN_080d03b0', 'init_choice_label_vram_case1',
-        'Initialize BG tile VRAM for choice label display variant case 1 (first option). Writes tile map entries for the first choice label position in the card choice UI. No APCS params; reads choice_display_state from globals. Returns void. Side effects: BG map VRAM written for choice label case 1. Sibling: init_coin_side_choice_dialog.'),
+    ('FUN_080d03b0', 'init_yes_no_choice_dialog',
+        'Initialize YES/NO choice. Clear0x4000 OBJ bytes and load the right-arrow tile. When master state is0, select six-language YES/NO strings and copy them to font+0x201/+0x401; Spanish addresses use the reviewed JA-base deltas. Preserve the existing shared second-buffer alias. Always set display mode1. No incoming arguments.'),
     ('FUN_080cceb8', 'init_coin_side_choice_dialog',
         'Clear0x4000 bytes of OBJ text tiles and load the coin-choice arrow. When the master state is0, copy localized Heads and Tails to gFontState+0x201/+0x401 using gSettings low3 bits. Set display mode8. No inputs; text is staged in EWRAM and tiles at0x06014000 are OBJ tiles.'),
     ('FUN_080cd33c', 'render_dice_face_choice_text_tiles',
@@ -6039,28 +6039,12 @@ RENAMES = [
         'Render the shared message and enabled effect options using a localized 23x16 line buffer. In normal layout, draw all enabled options and cache their Y coordinates. In split layout, keep the message above the selected option, draw that option from its0x200-byte buffer, and cache its row height at gFontState+0xa16. Resolve ordinal4 to the first enabled option. Master state gates layout-cache initialization; upload OBJ text tiles.'),
     ('FUN_080cf7d4', 'init_monster_race_choice_dialog',
         'Initialize20-race choice. Clear0x4000 bytes of OBJ prompt tiles. When master state is0, store arithmetic input>>1 as the eligibility bitmap and advance packed ordinal bits11:4 until enabled; a zero mask does not terminate. Load20 race icons in a ten-column/two-row grid, shared and selected palettes, and the localized0x1f5+ordinal title using a16x2 line buffer. Upload the title at0x06012800 and set display mode5.'),
-    ("FUN_080cff50", "init_field_slot_tile_attrs",
-        "由 FUN_080c7950 (vram/card_stats) 和 FUN_080c7ea0 (window/vram/display/card) 调用. "
-        "入口将 r0 低 16 位提取为 r4 (palette_index), 高 16 位提取为 r5 (tile_offset). "
-        "首先 zero_fill_by_halfword 清零 BG tile VRAM (0x06014000, 0x4000 halfword). "
-        "读取状态结构体 (0x0201f440 + 0x0a17/0x0a18) 的两个标志位决定是否执行后续写入; 若均为 0 则跳过. "
-        "满足后: 将 palette_index 写入状态字段 0x0a0c (halfword, 通过掩码 0x7fff/0xffff8000 保留低 15 位), "
-        "将 tile_offset (r5) 写入状态字段 0x0a0d byte (bit[6:0], mask 0x7f). "
-        "最后固定写入状态字段 0x0a01 := 7. "
-        "r0: u32 packed_params (低 16 位=palette_index [0..0x7fff], 高 16 位=tile_offset [0..0x7f]). "
-        "Constants: VRAM_BG_BASE=0x06014000, STATE_BASE=0x0201f440, "
-        "OFFSET_FLAG_A=0x0a17, OFFSET_FLAG_B=0x0a18, MASK_15BIT_LO=0x7fff, STATE_DONE=7."),
+    ('FUN_080cff50', 'init_zone_card_detail_dialog',
+        'Initialize zone-card detail from packed input: low15 bits are reference_index; input bit16 becomes font+0xa0d bit7 for the second small image. Clear0x4000 OBJ bytes. When master state is0, update font+0xa0c low15 while preserving its bit15, then update that image flag. Always set display mode7.'),
     ('FUN_080cffd4', 'render_duel_zone_card_detail_to_vram',
-        'Refresh the selected zone detail using gFontState+0xa0c. Cache the referenced card ID and resolve its slot descriptor and visibility. Prepare the selected-language font and write the name line to OBJ tiles at0x06014000. Load the paired small card images, then call render_selected_card_bg_panel(card-stats index,packed descriptor,1) to force the BG detail refresh. The packed descriptor includes player,zone and visibility bits.'),
-    ("FUN_080d04dc", "render_jp_two_line_text_to_bg_vram",
-        "由 FUN_080c7ea0 (window/vram/display/card 全标签主控) 独占调用 (indeg=1). "
-        "与 080ccfe4 结构完全对称: 初始化 JP 行缓冲 (setup_line_buf_with_font_and_align: font=0x17, width=0x10, mode=1, align=2); "
-        "设置语言模式标志 (STATE+0x8 bit[1..2]); 从 font_jp_base_table 取字体基址; "
-        "以 STATE_DATA (0x0201f441) 为源, 调用 render_jp_string_to_tile_line 两次 (循环 r6 in [0..1]), "
-        "每次偏移 0x200 字节 (0x80*4); 完成后 write_line_buf_to_bg_tile_vram 刷新到 BG tile VRAM (0x06014000). "
-        "函数使用 r8/r9 callee-save high-register 别名, 由 .hword 0x4657/464e/4645/4682 搬移. "
-        "Constants: STATE_BASE=0x02006ed0, STATE_DATA=0x0201f441, "
-        "VRAM_BG=0x06014000, FONT_SIZE=0x200, LOOP_RANGE=[0..1]."),
+        'Render zone-card detail using the low15 reference_index at font+0xa0c. Resolve its cached card and zone descriptor, prepare a localized23x16 line buffer, and upload the shared prompt at font+1 to OBJ tiles. Cache prompt nextY+3 at font+0xa04, load paired small images, and force render_selected_card_bg_panel. When master state is0, store ceil((nextY+52)/8) at font+0xa03. The high reference bit controls the second image flag.'),
+    ('FUN_080d04dc', 'render_yes_no_choice_text_tiles',
+        'Render the shared prompt and two options using a localized23x16 line buffer. Draw prompt at font+1, then strings at font+0x201/+0x401; cache their starting Y positions at font+0xa04/+0xa06. Upload to OBJ tiles at0x06014000. When master state is0, store ceil((final nextY+14)/8) at font+0xa03. No incoming arguments.'),
     ('FUN_080ca160', 'render_player_zone_count_oam',
         'Render both players deck, Graveyard and Removed Cards counts from player-block+0x10,+0x14,+0x1c, with PLAYER_BLOCK_STRIDE. Compare loop index0..1 with gDuelCardCtxBase+4 to select upper/lower positions; use the player low bit for block lookup. Draw a16x32 marker, then the three counts at x236 with y116/108/100 or y41/33/25. No inputs.'),
     ('FUN_080ccfe4', 'render_coin_side_choice_text_tiles',
@@ -6097,10 +6081,10 @@ RENAMES = [
         'Tick the attribute-choice dialog and draw its panel and five title sprites. At phase0, Right/Left seek an eligible unselected ID; A appends it and B removes one choice. Completed choices write the selected-ID bitmap<<1 to gP1LifePoints+0x1d40. Phases1/2 refresh the localized title and palette. Phase3 advances the packed closing timer and returns1 after its old value exceeds31; otherwise return0.'),
     ('FUN_080cf52c', 'tick_number_choice_dialog',
         'Tick number choice. At phase0, Left decreases the packed offset unless zero; Right increases it only while minimum+offset is below maximum. Redraw the value after navigation. A writes minimum+offset to gP1LifePoints+0x1d40 and enters phase1; B requests feedback2. Phase1 increments the packed timer and advances to phase2 when its new low8 value exceeds31, still returning0 that frame. Return1 only on a later call at phase2 or higher.'),
-    ('FUN_080d029c', 'render_card_list_oam_row_by_lp_init',
-        'Render the card text panel through render_card_display_text_panel_oam using the global row count and tile attributes. Navigation uses gPrng+0x148 mask0x30, confirmation updates gFontState+0xa14 and sprite state, and later states advance transition counters.'),
-    ('FUN_080d0640', 'render_card_list_oam_row_by_slot_nibble',
-        'Render the card text panel through render_card_display_text_panel_oam using the global row count and tile attributes. Navigation uses gPrng+0x148 mask0xc0. Later states advance gFontState+0xa1b/+0xa1c, updating counter bit0 and preserving bit1.'),
+    ('FUN_080d029c', 'tick_zone_card_detail_dialog',
+        'Tick the mode7 detail dialog and draw text-panel OAM. At phase0, Left/Right toggle font+0xa14 and request feedback0; A writes that ordinal to gP1LifePoints+0x1d40, sets phase1 and requests feedback0x24; B requests feedback2. At phase1 increment the packed8-bit timer and return1 when its old value exceeds31. Return0 on all other paths.'),
+    ('FUN_080d0640', 'tick_yes_no_choice_dialog',
+        'Tick YES/NO choice and draw text-panel OAM. At phase0, Up/Down toggle the ordinal and request feedback0. A writes1-ordinal to gP1LifePoints+0x1d40 and enters phase1. B writes result0, sets ordinal1 and phase1, requests feedback1, and returns1 immediately. At phase1 increment the packed timer and return1 when its old value exceeds31; otherwise return0.'),
 
     # 2026-05-10: campaign-32 batch #32 (topo=709-722)
     ('FUN_080c7638', 'dispatch_card_display_oam_by_mode',
@@ -6113,8 +6097,8 @@ RENAMES = [
         'Tick race choice and draw four title sprites. At phase0, Right/Left use row-first eligibility searches; Up/Down try the other row and fall back to backward search. A writes ordinal+1 to gP1LifePoints+0x1d40; B requests feedback2. Phases1/2 clear and redraw the localized title and selected palette. Phase3 increments the packed closing timer and returns1 after its old value exceeds31; otherwise return0.'),
     ('FUN_080cedd0', 'tick_effect_option_dialog',
         'Tick four effect options in normal or split layout. A writes the current ordinal to gP1LifePoints+0x1d40; B requests feedback2. Up/Down wrap enabled ordinals in normal layout; split layout moves without wrapping and updates its scroll index. Split phases1/2 clear and redraw the selected option. Closing phases advance the packed timer and return1 after its old value exceeds31; otherwise return0.'),
-    ('FUN_080d05e4', 'render_card_list_oam_row_by_pack_slot',
-        'Render display mode1 for dispatch_card_display_oam_by_mode. Return if bits2:1 of gFontState+0xa1b exceed1. Form an eight-pixel row offset from gFontState+0xa03. Add u16[gFontState+0xa04+2*u16(gFontState+0xa14)] and1 to obtain Y. Call write_oam_entry_from_packed_args with X=0x34, shape/size0 and attr2=0x60.'),
+    ('FUN_080d05e4', 'render_yes_no_choice_cursor_oam',
+        'Draw the blinking two-option cursor. Return when timer bits2:1 exceed1. Use X52 and Y=8*(10-(font+0xa03 byte>>1))+u16[font+0xa04+2*ordinal]+1, with ordinal=u16[font+0xa14]. Submit tile0x60 through write_oam_entry_from_packed_args. No incoming arguments.'),
     ('FUN_080cdba8', 'render_duel_phase_choice_oam',
         'Draw enabled DP/SP/M1/BP/M2/EP icons with OBJ palette6. Space N enabled phases across200 pixels using28+200/(2*N) and200/N. Each24x24 icon uses four OAM pieces from the18x3 tile sheet. Draw four corner cursor tiles0x60 during the cursor phases, with a pulse offset from gPrng+0x20c bit4. No inputs.'),
     ('FUN_080ced0c', 'render_effect_option_dialog_cursor',
@@ -6123,8 +6107,8 @@ RENAMES = [
         'Draw the numeric-value strip as six OAM entries at32-pixel X intervals. Use the dialog row count and cached Y offset. When timer bits2:1 are at most1, animate two arrows using(gPrng+0x20c low4 bits)>>2 and submit them through the checked and packed OAM writers. No stat query or frame-index parameter is consumed.'),
     ('FUN_080cfad0', 'render_monster_race_choice_oam',
         'Draw the prompt panel and all20 monster-race icons in ten columns and two rows, with18-pixel spacing. Packed ordinal bits11:4 select the highlighted icon. Unselected icons use palette3. The selected icon uses palette3 during phases1/2 or when timer bits2:1 exceed1, otherwise palette4. This draw pass does not filter icons by the eligibility bitmap.'),
-    ('FUN_080d0150', 'render_card_list_oam_row_by_pack_column',
-        'Render display mode7 for dispatch_card_display_oam_by_mode. Read the halfword at gPrng+0x20c. Use __divsi3 and modulo8 arithmetic to form an oscillating Q8 affine scale from this value and the state word at gFontState+0xa18. The halfword at +0xa14 selects between two draw paths. Each calls write_oam_entry_with_tile_inc and write_pack_obj_attr_by_dir_stacked, applying the scale to opposite entries.'),
+    ('FUN_080d0150', 'render_zone_card_detail_pair_oam',
+        'Draw the two small-card images for the mode7 detail dialog. Derive a Q8 scale from u16[gPrng+0x20c] and the packed phase using signed division and modulo8. The ordinal at font+0xa14 selects which side uses write_pack_obj_attr_by_dir_stacked; the other uses write_oam_entry_with_tile_inc. Place both from the dialog row count and cached Y.'),
     ('FUN_080ce2f4', 'render_attribute_choice_oam',
         'Draw selected attribute icons and six selectable lower-row icons for display mode6. Row count and the first Y halfword determine the layout. Timer bits2:1 gate the selected-icon pass. Its count and IDs come from+0xa0e bits11:4 and+0xa06. The current lower icon uses palette4 only at phase0, otherwise3; the other lower icons use3.'),
     ('FUN_080cd454', 'render_dice_face_choice_oam',
@@ -6174,16 +6158,8 @@ RENAMES = [
         "Returns 1=ready_to_advance / 0=not_ready. Callee: get_clamped_tile_row_count. "
         "Constants: PHASE_BASE=0x0201e4f0; PHASE_OFFSET=0x4; "
         "SCROLL_FLAG_ADDR=0x02024fa0 (=0x02020160+0x2e40)."),
-    ("FUN_080d0784", "check_zone_slot_attr_visible",
-        "Check if duel field zone slot card attribute satisfies visibility condition (indeg=14). "
-        "r0=slot_index; computes gDuelCtx+0x24+slot*0x28 (stride 5*8=0x28). "
-        "Reads card_type byte at [addr+0]; reads phase_counter [0x0201e4f0+0x4] and "
-        "active_zone_card [0x0201e2a0+0x4]. "
-        "phase_counter==4: if card_type==active_zone_card -> return 0 (not visible). "
-        "Otherwise: bl get_zone_card_attribute_by_type(card_type, attr_type=0xf). "
-        "Returns 1=attribute satisfied (visible) / 0=not satisfied. Read-only; no side effects. "
-        "Constants: DUEL_CTX=0x02020160; CARD_TYPE_OFFSET=0x24; STRUCT_STRIDE=0x28; "
-        "PHASE_BASE=0x0201e4f0; ACTIVE_ZONE_BASE=0x0201e2a0; ATTR_TYPE=0xf."),
+    ('FUN_080d0784', 'should_hide_zone_list_card',
+        'Return1 only when effect-context+4 equals4, the player byte at gDuelCtx+0x24+40*record_index differs from the current player at gDuelCardCtxBase+4, and get_zone_card_attribute_by_type(player,0xf,record_index) returns0. Return0 otherwise. The record index remains in r2 for the attribute query. Callers use return1 to hide the card face. No writes.'),
     ("FUN_080d3830", "render_zone_slot_card_icon_tile",
         "Render card icon tile for duel field zone slot to OBJ VRAM (indeg=4). "
         "r0=slot_index; reads gDuelCtx+0x2f53 card_status byte; "
@@ -6196,41 +6172,14 @@ RENAMES = [
         "No return value (void); side effects: OBJ VRAM 0x06010000+row_offset written. "
         "Constants: DUEL_CTX=0x02020160; CARD_STATUS_OFFSET=0x2f53; CARD_LOW_MASK=0x1f; "
         "STRIDE=0x28; MOD_DIVISOR=5; TILE_VRAM=0x06010000; TILE_WIDTH=4; TILE_HEIGHT=2."),
-    ("FUN_080d08a4", "render_zone_card_detail_panel",
-        "Full render pipeline for duel field selected zone card detail panel (indeg=2). "
-        "8 sequential steps: "
-        "(1) copy_bytes_by_halfword(dst=0x0600b0e0, src=0x0988ad78, size=0x3e0) -> BG tile frame; "
-        "(2) copy_bytes_by_halfword(dst=0x05000160, src=0x0988b158, size=0x40) -> OBJ palette; "
-        "(3) setup_line_buf_with_font_and_align(font=0x1b, align=2, flag=1, param=0) -> JP font; "
-        "(4) read gDuelCtx+0x6c2c+0x2e40 bits[2:0] (card_attr) -> update card_info_ctx+0x8/+0x4; "
-        "(5) text_render_wrapper x2 -> render two JP card name lines; "
-        "(6) zero_fill_by_halfword(0x0600bc00, 0x6c0) + commit_line_buffer_to_sprite_vram -> sprite VRAM; "
-        "(7) tile_2d_row_copy x10+ for card frame sub-regions; "
-        "(8) game_str_id_to_row x3 + measure_string_pixel_width -> centered card description. "
-        "No APCS input (void); callee-save r7/r6/r5 via .hword 0x4657/464e/4645. "
-        "Constants: BG_TILE_DST=0x0600b0e0; PAL_DST=0x05000160; SPRITE_BUF=0x0600bc00; "
-        "FONT_ID=0x1b; CARD_ATTR_OFFSET=gDuelCtx+0x6c2c+0x2e40; GAME_STR_ID=0x3e9."),
+    ('FUN_080d08a4', 'render_zone_card_list_panel',
+        'Render the zone-card list panel. Copy31 BG frame tiles and32bytes to BG palette11. Render the shared prompt with a localized27x2 line buffer, build its BG map, and render the centered There are no cards caption with a28x2 buffer. Load reviewed OBJ icons, cursors, OK label, markers and scrollbar tiles. Load up to five small-card images from the current list window, using should_hide_zone_list_card to control face visibility. No incoming arguments.'),
     ('FUN_080cad78', 'render_hidden_card_bg_panel',
         'Render the hidden-card BG panel. r0 selects the text color: use0x8000|u8(r0+1) for the first pass and7 for the second. Clear the old detail panel, copy the0x600-byte card-back image to card_detail_frame_bg_tiles, select the font and logical string0x3e8 using gSettings low3 bits, draw both passes at(2,2), then commit to card_detail_name_bg_tiles. The input is not a card ID or string index; language is not fixed to Japanese.'),
     ('FUN_080d0818', 'dispatch_zone_card_display_by_mode',
-        'Dispatch a zone card display. r0 selects a40-byte record at gDuelCtx; r1 selects display mode. Pack player,zone,subindex and bit14 on the stack and clear gDuelFieldState+8. Nonzero mode calls render_hidden_card_bg_panel with color0 or1 according to the player relationship. Zero mode calls render_selected_card_bg_panel(record card-stats index,packed descriptor,1). The hidden path uses fixed placeholder text; neither branch accepts a VRAM pointer.'),
-    ("FUN_080d2c60", "tick_zone_card_detail_view",
-        "4-state machine tick for duel field zone card detail view (indeg=1). "
-        "Called by FUN_080d2ef4 (duel scene outer state machine). "
-        "Reads [gDuelCtx+0x2f4e] view_state byte; dispatches: "
-        "state=0 (fade-in): bl tick_duel_field_fadein_step; on done: open_card_info_page_from_list, "
-        "set gFontState+0x0222 bit4, strh [WIN0H=0x04000004]=0x28f0, increment view_state. "
-        "state=1 (card info page): bl tick_card_info_page_by_state; on done: increment view_state. "
-        "state=2 (rebuild field): read slot card_id, bl init_duel_field_vram_layout, "
-        "bl render_zone_card_detail_panel (0x080d08a4), bl check_zone_slot_attr_visible (0x080d0784), "
-        "bl dispatch_zone_card_display_by_mode (0x080d0818), apply_palette_offset_to_tile_row, "
-        "write WIN0H/WIN0V/WININ, increment view_state; return 1. "
-        "state=3 (fade-out): bl tick_duel_field_fadeout_step; on done: clear gFontState+0x0222 bits[4:0], "
-        "increment view_state; return 1. "
-        "other: write [gDuelCtx+0x2f4e]=0 (reset), return 0. "
-        "Returns r0: 1=state_advanced / 0=waiting_or_reset. "
-        "Constants: DUEL_CTX=0x02020160; VIEW_STATE_OFFSET=0x2f4e; WIN0H=0x04000004; "
-        "WIN0H_VAL=0x28f0; CARD_PAGE_BUF1=0x0203eeb0; CARD_PAGE_BUF2=0x02029eb0."),
+        'Dispatch zone-card detail from record_index and hidden_mode. Select a40-byte gDuelCtx record, pack its player/zone/subindex and bit14, and clear gDuelFieldState+8. Nonzero hidden_mode calls render_hidden_card_bg_panel with color0 or1 from the player relationship. Zero mode calls render_selected_card_bg_panel(record first word,packed descriptor,1).'),
+    ('FUN_080d2c60', 'tick_zone_card_detail_view',
+        'Tick the card-info detour using gDuelCtx+0x2f4e. State0 waits for field fade-in, opens card info and advances. State1 waits for card info to finish. State2 rebuilds the field and render_zone_card_list_panel, uses should_hide_zone_list_card with dispatch_zone_card_display_by_mode, and restores the window. State3 waits for fade-out and clears the info flags. An invalid state resets to0.'),
     # --- batch #34 (campaign-34) ---
     ("FUN_080d1bb4", "dispatch_zone_card_anim_by_type",
         "Called by tick_zone_card_anim_state (0x080d2390) at phase=2 and by FUN_080d4268 directly. "
@@ -6298,22 +6247,10 @@ RENAMES = [
         "Side effects: OAM writes via write_oam_entry_from_packed_args + write_oam_entry_with_slot_check. "
         "Constants: gDuelCtx=0x02020160, status_offset=0x2f53, low_offset=0x2f54, word_offset=0x2f58, "
         "slot_encode_offset=0x2f56 (read-only), gPrng anim_seed_offset=0x83*4=0x20c, oam_size=0x80."),
-    ("FUN_080d0c7c", "render_zone_card_anim_oam_frame_alt",
-        "Alt variant of render_zone_card_anim_oam_frame (0x080d1088). Same: reads gDuelCtx+0x2f53/0x2f54 "
-        "to synthesize type_combined. Difference: if type_combined!=0, applies 'subs r1,r0,#5' (minus-5 "
-        "offset) then checks r1>0 to enter multi-column OAM write logic (LAB_080d0cf6) with col_count=0x10 "
-        "and col_step=0x54. Called by render_zone_card_anim_dual_pass (0x080d1b2c) as fallback when "
-        "type_combined>5. Side effects: OAM writes via write_oam_entry_from_packed_args. "
-        "Constants: gDuelCtx=0x02020160, status_offset=0x2f53, low_offset=0x2f54, word_offset=0x2f58, "
-        "col_count=0x10, col_step=0x54."),
-    ("FUN_080d07cc", "check_zone_anim_id_in_table",
-        "Linear search in gDuelCtx+0x2e00 (gDuelCtx+0xb8*0x40) halfword array for entry matching r0. "
-        "Array length read from gDuelCtx+0x2e40 (gDuelCtx+0xb9*0x40). Compares each [gDuelCtx+0x2e00+i*2] "
-        "with r4 (=r0 input); sets r5=1 on match. Returns r5 (1=found, 0=not_found). "
-        "Called exclusively by render_zone_card_anim_oam_with_base (0x080d136c). "
-        "Side effects: read-only. "
-        "Constants: gDuelCtx=0x02020160, anim_table_base=0x2e00 (0xb8*0x40), "
-        "count_offset=0x2e40 (0xb9*0x40), entry_size=2."),
+    ('FUN_080d0c7c', 'render_zone_card_list_scrollbar_oam',
+        'Render the proportional zone-card list scrollbar at Y120. Let q be the controlled-list count when control is nonzero, otherwise the entry count; return for q<=5. Position the thumb from the packed window start and scale its length to the five-card window. Pin its right endpoint at X224 for the last window. Write full tiles from0x2be with palette2 and select a partial end tile from the remainder. No incoming arguments.'),
+    ('FUN_080d07cc', 'contains_zone_list_aux_slot',
+        'Return whether the complete input value equals a u16 entry in gDuelCtx+0x2e00. Read the count as u8 at+0x2e40 and search linearly, stopping on a match. Do not truncate the incoming32-bit value before comparison. The list OAM caller passes a record index and draws an auxiliary marker on a match. No writes.'),
     ("FUN_0804ae18", "check_card_stat_field8_is_7",
         "Bool wrapper: calls get_card_extended_stat_field8(card_id); returns 1 if result==7, else 0. "
         "Sibling cluster with check_card_stat_field8_is_6 (0x0804ae04) and check_card_stat_field8_is_8 "
@@ -6400,25 +6337,10 @@ RENAMES = [
         "Constants: gEffectContext=0x0201e4f0, slot_table=0x0201e500, "
         "attr_table=0x0201e900 (=0x0201e500+0x400), jump_table=0x080943d0, "
         "zone_type_valid_range=[0xb..0xf] (5 entries)."),
-    ("FUN_080d136c", "render_zone_card_anim_oam_with_base",
-        "Base-r9 variant of render_zone_card_anim_oam_frame: prologue loads gDuelCtx "
-        "(DWORD_080d13ac=0x02020160) internally into r9 via '.hword 0x4689=mov r9,r1'; "
-        "does not consume APCS r1 parameter. All gDuelCtx field reads use 'add r0,r9' with fixed "
-        "offsets (0x2f53/0x2f54/0x2f57/0x2f58). Also calls check_zone_anim_id_in_table (0x080d07cc) "
-        "and dispatch_effect_ctx_slot_by_zone_type (0x08094398). Void, no APCS params. "
-        "Side effects: OAM writes via write_oam_entry_from_packed_args; "
-        "[gDuelCtx+0x2e42+slot*2] := 0 via strh at 0x080d157c (slot=modsi3(zone_slot,5)). "
-        "Constants: gDuelCtx=0x02020160, base_offsets={0x2f53,0x2f54,0x2f57,0x2f58}, "
-        "r9=gDuelCtx (internal load)."),
-    ("FUN_080d1b2c", "render_zone_card_anim_dual_pass",
-        "Zone card animation two-pass OAM render wrapper. Entry reads gDuelCtx+0x2f51 bit4: "
-        "if set, returns immediately (animation inactive). Otherwise calls in sequence: "
-        "render_zone_card_anim_oam_frame (0x080d1088) and render_zone_card_anim_oam_with_base "
-        "(0x080d136c) for two OAM write passes. Then re-evaluates type_combined from "
-        "gDuelCtx+0x2f53/0x2f54: if <=5 and gDuelCtx+0x2f58 type also satisfies condition, "
-        "calls render_zone_card_anim_oam_frame_alt (0x080d0c7c) as third path. "
-        "Called exclusively by FUN_080d2ef4. Side effects: OAM writes (through three sub-functions). "
-        "Constants: gDuelCtx=0x02020160, active_flag_offset=0x2f51, active_bit=bit4=0x10."),
+    ('FUN_080d136c', 'render_zone_card_anim_oam_with_base',
+        'Render zone-card list OAM from gDuelCtx list state. Refresh small images and icons as the current window changes. Use should_hide_zone_list_card for face visibility and contains_zone_list_aux_slot for the auxiliary marker. Dispatch type-specific decoration and submit entries through the packed and tile-increment OAM writers.'),
+    ('FUN_080d1b2c', 'render_zone_card_anim_dual_pass',
+        'Render zone-card list OAM unless gDuelCtx+0x2f51 bit4 is set. Call render_zone_card_anim_oam_frame and render_zone_card_anim_oam_with_base. Resolve the controlled-list or entry count from packed list state; when it exceeds5, also call render_zone_card_list_scrollbar_oam. No incoming arguments.'),
     ("FUN_080942d0", "write_effect_ctx_slot_index",
         "Single write: stores r0 into gEffectContext+0x8 (effect slot index field). "
         "3 instructions (ldr+str+bx lr). Called by effect activation chains when binding target slot. "
@@ -6452,50 +6374,16 @@ RENAMES = [
         "add r0,r8/r9/r10 and stores to [r5]. This variant returns the 'win' status code (positive). "
         "Side effects: [r5] := 0x9 (stack-local slot write, not external EWRAM). "
         "Constants: win_code=0x9, no_vis_code=-4, sentinel_16=0x16, sentinel_17=0x17."),
-    ("FUN_080d3d28", "compare_zone_slot_card_stat_pair_alt",
-        "Alt variant of compare_zone_slot_card_stat_pair (0x080d3c8c). Fully symmetric structure: "
-        "zero-extends r0/r1, loops 2x calling check_zone_slot_attr_visible, ldmia/stmia batch "
-        "24 bytes, compares r1 with 0x16/0x17. Difference: uses different DAT constants "
-        "(DAT_080d3d64=0x02020160) and different result code assignments: "
-        "r1==0x16 -> rsbs r0=-1; r1==0x17 -> rsbs r0=-2 (vs 0x080d3c8c which returns -2/-3). "
-        "Invisible path returns -4 identically. One of the three-member sibling cluster. "
-        "Side effects: stack-local temporaries only, no external EWRAM/VRAM. "
-        "Constants: same as compare_zone_slot_card_stat_pair."),
-    ("FUN_080d3c8c", "compare_zone_slot_card_stat_pair",
-        "Compares card stats of two zone slots (r0, r1 each u16 slot index, zero-extended) and "
-        "returns a result code. Internal: r8=gDuelCtx, r9=card_stats_table, r10=internal DAT. "
-        "Main loop 2x (r7=0,1): calls check_zone_slot_attr_visible for each slot; if visible, "
-        "reads stat word (slot_id*5*8+base) via ldmia batch copy 24 bytes; compares original r1 "
-        "with 0x16/0x17: 0x16 -> rsbs r0=-2; 0x17 -> rsbs r0=-3; else continue; "
-        "visibility fail -> rsbs r0=-4. Sibling cluster with FUN_080d3d28 / FUN_080d3dc4; "
-        "differs only in return code constants (-2/-3 vs -1/-2 vs +9). "
-        "Side effects: ldmia/stmia batch writes to stack-local (not external). "
-        "Constants: gDuelCtx=0x02020160, slot_stride=5*8=40, loop_count=2, "
-        "sentinel_16=0x16, sentinel_17=0x17."),
+    ('FUN_080d3d28', 'compare_zone_slot_card_stat_pair_alt',
+        'Compare two u16 zone-record indices using keys from record+0x10. For each record, should_hide_zone_list_card replaces the key with-4; otherwise record+4 values0x16/0x17 replace it with-1/-2. Return second-key minus first-key. Stack-local copies only; no external writes.'),
+    ('FUN_080d3c8c', 'compare_zone_slot_card_stat_pair',
+        'Compare two u16 zone-record indices using keys from record+0x18. For each record, should_hide_zone_list_card replaces the key with-4; otherwise record+4 values0x16/0x17 replace it with-2/-3. Return second-key minus first-key. Stack-local copies only; no external writes.'),
 
     # batch #36 (campaign-36) -----------------------------------------------
-    ("FUN_080d3b6c", "compare_zone_slot_visibility_pair",
-        "Checks visibility relationship of two zone slots and returns a sort key. "
-        "Called by sort_zone_slots_by_stat_insertion (0x080d403c) and "
-        "sort_zone_slots_by_stat_quicksort (0x080d4148) as comparator during sort phase. "
-        "r0, r1 each u16 slot_index (zero-extended via lsls/lsrs #0x10). "
-        "Calls check_zone_slot_attr_visible for slot_a first; if not visible returns 1 (sort last). "
-        "Then checks slot_b; if not visible jumps to LAB_080d3be4 returns -1. "
-        "Both visible: reads card_stats from gDuelCtx (0x02020160) at stride=0x28, "
-        "looks up compare_table (0x09832604) via ldrh, returns difference as compare key. "
-        "Side effects: read-only (gDuelCtx + ROM table). "
-        "Constants: gDuelCtx=0x02020160, card_stats_stride=0x28, compare_table=0x09832604."),
-    ("FUN_080d3bf0", "compare_zone_slot_stat_with_type_alt",
-        "Zone slot comparator with card type correction; returns sort key for zone sort pipeline. "
-        "Called by sort_zone_slots_by_stat_insertion (0x080d403c) and "
-        "sort_zone_slots_by_stat_quicksort (0x080d4148). "
-        "Symmetric with compare_zone_slot_card_stat_pair (0x080d3c8c): push {r4-r7, lr}, "
-        "high-reg save (0x4657/0x464e/0x4645); calls check_zone_slot_attr_visible for each slot; "
-        "both visible: ldmia batch read 24 bytes card_stats; if r1 (slot_b raw)==0x16 returns -2; "
-        "if 0x17 returns -3; else computes difference via card_stats_table. "
-        "Invisible path returns -4 or 0x18. Side effects: read-only (IWRAM gDuelCtx + ROM). "
-        "Constants: gDuelCtx=0x02020160, card_stats_table=PTR@080d3e9c, "
-        "card_type_range=[0x16..0x17], slot_stride=0x28."),
+    ('FUN_080d3b6c', 'compare_zone_slot_visibility_pair',
+        'Compare two u16 zone-record indices. A hidden first card according to should_hide_zone_list_card returns1; a hidden second card returns-1. Otherwise use each record first word and the current language to read u16 keys from0x09832604 and return first-key minus second-key. Read-only.'),
+    ('FUN_080d3bf0', 'compare_zone_slot_stat_with_type_alt',
+        'Compare two u16 zone-record indices using keys from record+0x14. For each record, should_hide_zone_list_card replaces the key with-4; otherwise record+4 values0x16/0x17 replace it with-2/-3. Return second-key minus first-key. Stack-local copies only; no external writes.'),
     ("FUN_080d3e50", "compare_zone_slot_card_stat_with_atk",
         "Zone slot comparator with ATK/DEF value correction; returns sort key. "
         "Called by sort_zone_slots_by_stat_insertion (0x080d403c) and "
