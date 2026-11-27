@@ -1,7 +1,7 @@
 @ ==== 18_pack_card_info.s ====
 @ pack 卡信息帧/淡入步进/ATK 行渲染
 .thumb
-@ 拆包场景卡片信息页图像帧行渲染. 入口保存 r8. 从 pack_ui_state [+0x6fc]/[+0x704] 取卡槽指针和渲染指针, 用 slot_index ([+0x6fa]) 定位当前卡槽描述符. 遍历 [描述符+0x1] bits[3:0] (=slot_count, 0..4) 个卡图: 从卡槽 r7 指针 ldmia 读 card_entry, 提取 bits[19:12] = icid, 调 render_pack_card_frame_to_info_slot(slot_idx, icid). 填完全部卡图后: 计算填充行数 (min(count-1,4))*4+0xa 写入 r8+[+0x6fc] 指向的偏移. 调 render_pack_card_sprite_by_flip_state(1) + render_pack_card_slot_oam(3) + tick_pack_name_scroll_strip_row0(bit6). 最后写 BLDCNT=0x23f + pack_ui_state+0x10=6. 固定返回 1.
+@ Prepare the current opened-pack card-info row. Draw up to five medium card frames from the descriptor card-entry list, derive the row control value from its count, then draw render_pack_card_outline_obj(1), card-slot OAM and the name strip. Install the blend control, set scene step6 and return1.
 render_pack_card_info_frame_row:
     push {r4,r5,r6,r7,lr}                    @ 080d5e84 f0b5
     .hword 0x4647    @ 080d5e86 4746
@@ -58,7 +58,7 @@ LAB_080d5ee2:
     add r1,r8                                @ 080d5ee8 4144
     strh r0,[r1,#0x0]                        @ 080d5eea 0880
     movs r0,#0x1    @ 080d5eec 0120
-    bl render_pack_card_sprite_by_flip_state @ 080d5eee fef7dbfb
+    bl render_pack_card_outline_obj          @ 080d5eee fef7dbfb
     movs r0,#0x3    @ 080d5ef2 0320
     bl render_pack_card_slot_oam             @ 080d5ef4 fff746f9
     movs r0,#0xe3    @ 080d5ef8 e320
@@ -93,7 +93,7 @@ PTR_BLDCNT_080d5f30:
 DAT_080d5f34:
     .word  0x0000023f                     @ 080d5f34 3f020000
 
-@ 拆包场景卡片揭示帧主驱动. 入口保存 r8/r9/r10. 从 pack_ui_state [+0x6fc]/[+0x6fa]/[+0x704] 取卡组指针, slot_index 和渲染指针, 帧计数器 [+0xc] 递减. 用卡槽描述符 bits[11:8] (card_type, [0..5]) 建立 slot_count 限制 (min 5). 对每个 slot [0..slot_count-1] 调度: 若 slot 位置在 scroll_range 内调 fill_pack_card_slot_tiles + BLDALPHA 渐变; 否则调 sync_state + dispatch_pack_aob_by_type_with_state_base + tick_pack_aob_frame_with_state_base; 通过 set_pack_slot_flag_bit 标记已揭示 slot. 完成后: fill_pack_card_slots_up_to_count 填充剩余卡槽; BLDALPHA=0x10; dispatch_pack_aob_frame_loop_by_reset; 清零 sp buffer; render_pack_label_text_by_flags; pack_ui_state+0x10=2. 末尾调 render_pack_card_spin_oam_by_mode + render_pack_card_sprite_by_flip_state + write_pack_obj_card_entry/tick_pack_aob_frame + render_pack_card_slot_oam + tick_pack_name_scroll_strip_row0. 返回 sp[0x40] (0 或 1).
+@ Tick the opened-pack card reveal using per-entry counters, spin scales, slot-fill transitions and descriptor AOB state. Update collected-card flags and owned-count text when their guarded phases complete, then advance the scene step. Draw render_pack_card_outline_obj(1), entry OAM/AOB content, card-slot OAM and the name strip. Return the phase-completion flag.
 tick_pack_card_reveal_frame:
     push {r4,r5,r6,r7,lr}                    @ 080d5f38 f0b5
     .hword 0x4657    @ 080d5f3a 5746
@@ -340,7 +340,7 @@ LAB_080d60f2:
     lsrs r0,r0,#0x19    @ 080d6114 400e
     lsls r1,r1,#0x1e    @ 080d6116 8907
     lsrs r1,r1,#0x1f    @ 080d6118 c90f
-    bl render_pack_owned_count_to_sprite_row @ 080d611a fef795fe
+    bl render_pack_owned_count_to_bg_tile_row @ 080d611a fef795fe
 LAB_080d611e:
     ldr r3, DAT_080d6174                     @ 080d611e 154b
     ldr r5, DAT_080d617c                     @ 080d6120 164d
@@ -465,7 +465,7 @@ LAB_080d6202:
     bl render_pack_card_spin_oam_by_mode     @ 080d620c fff730f9
 LAB_080d6210:
     movs r0,#0x1    @ 080d6210 0120
-    bl render_pack_card_sprite_by_flip_state @ 080d6212 fef749fa
+    bl render_pack_card_outline_obj          @ 080d6212 fef749fa
     movs r6,#0x0    @ 080d6216 0026
     ldr r3,[sp,#0x38]                        @ 080d6218 0e9b
     cmp r6,r3                                @ 080d621a 9e42
@@ -558,7 +558,7 @@ pack_ui_show_all_opened_done:
     movs r0,#0x1    @ 080d62c6 0120
     bl render_pack_card_highlight_sprite     @ 080d62c8 fff780f9  -- FUN_080d55cc(1) -- pack ui helper (TODO: 命名)
     movs r0,#0x1    @ 080d62cc 0120
-    bl render_pack_card_sprite_by_flip_state @ 080d62ce fef7ebf9  -- FUN_080d46a8(1) -- pack ui helper (TODO: 命名)
+    bl render_pack_card_outline_obj          @ 080d62ce fef7ebf9  -- Draw the pack-card outline with OAM priority1 through render_pack_card_outline_obj.
     movs r0,#0x3    @ 080d62d2 0320
     bl render_pack_card_slot_oam             @ 080d62d4 fef756ff  -- FUN_080d5184(3) -- pack ui helper (TODO: 命名)
     ldr r1, DAT_080d6300                     @ 080d62d8 0949
@@ -584,7 +584,7 @@ PTR_game_str_ja_080d62fc:
 DAT_080d6300:
     .word  pack_ui_state                  @ 080d6300 50580003
 
-@ 拆包场景卡片 overlay 开场动画帧驱动. 读取 gPrng+0xa4*2=0x148 halfword 的 bit0 和 bit1: 若 bit0 或 bit1 置位则初始化 overlay: 写 [pack_ui_state+0xc+0x6]=8, BLDCNT=0x3fbf, BLDY=0, state_code=9, r4=1. 随后无条件调 tick_overlay_animation_step(0) 执行 overlay 动画一步. 末尾 render_pack_card_highlight_sprite(1) + render_pack_card_sprite_by_flip_state(1) + render_pack_card_slot_oam(3). 返回 r4 (0 或 1).
+@ Handle confirm/cancel input for the opened-pack overlay intro. Either key initializes an8-frame counter, blend control and step9 and returns1; otherwise return0. Always tick the overlay and draw highlight, render_pack_card_outline_obj(1) and card-slot OAM.
 tick_pack_card_overlay_intro:
     push {r4,lr}                             @ 080d6304 10b5
     ldr r0, DAT_080d6360                     @ 080d6306 1648
@@ -622,7 +622,7 @@ LAB_080d633e:
     movs r0,#0x1    @ 080d6344 0120
     bl render_pack_card_highlight_sprite     @ 080d6346 fff741f9
     movs r0,#0x1    @ 080d634a 0120
-    bl render_pack_card_sprite_by_flip_state @ 080d634c fef7acf9
+    bl render_pack_card_outline_obj          @ 080d634c fef7acf9
     movs r0,#0x3    @ 080d6350 0320
     bl render_pack_card_slot_oam             @ 080d6352 fef717ff
     adds r0,r4,#0x0    @ 080d6356 201c
@@ -807,7 +807,7 @@ LAB_080d64b4:
     movs r0,#0x1    @ 080d64b4 0120
     bl render_pack_card_highlight_sprite     @ 080d64b6 fff789f8
     movs r0,#0x1    @ 080d64ba 0120
-    bl render_pack_card_sprite_by_flip_state @ 080d64bc fef7f4f8
+    bl render_pack_card_outline_obj          @ 080d64bc fef7f4f8
     movs r0,#0x3    @ 080d64c0 0320
     bl render_pack_card_slot_oam             @ 080d64c2 fef75ffe
     adds r0,r6,#0x0    @ 080d64c6 301c
@@ -826,7 +826,7 @@ PTR_BLDY_080d64dc:
 DAT_080d64e0:
     .word  pack_ui_state                  @ 080d64e0 50580003
 
-@ 拆包场景卡片 BLDY 淡出动画帧驱动. 从 pack_ui_state+0xc+0x6 读帧计数器递减; 以 ldrsh 取有符号值计算 BLDY = (counter<<4)/0x10 线性递减; 写 BLDY 寄存器. 当计数器归零时: 写 BLDCNT=0x3f (清除 blend 模式), BLDY=0, state_code=2, r5=1. 末尾无条件调 render_pack_card_highlight_sprite(1) + render_pack_card_spin_oam_by_mode(1,0) + render_pack_card_sprite_by_flip_state(1) + render_pack_card_slot_oam(3). 返回 r5 (0 或 1).
+@ Tick the opened-pack brightness fade-out from the decremented scene counter. Write BLDY from counter*16/16. At zero, restore the blend control, clear BLDY, set step2 and return1. Otherwise return0. Draw highlight/spin, render_pack_card_outline_obj(1), and card-slot OAM every frame.
 tick_pack_card_bldy_fade_out:
     push {r4,r5,lr}                          @ 080d64e4 30b5
     ldr r0, DAT_080d653c                     @ 080d64e6 1548
@@ -861,7 +861,7 @@ LAB_080d651a:
     movs r1,#0x0    @ 080d6522 0021
     bl render_pack_card_spin_oam_by_mode     @ 080d6524 fef7a4ff
     movs r0,#0x1    @ 080d6528 0120
-    bl render_pack_card_sprite_by_flip_state @ 080d652a fef7bdf8
+    bl render_pack_card_outline_obj          @ 080d652a fef7bdf8
     movs r0,#0x3    @ 080d652e 0320
     bl render_pack_card_slot_oam             @ 080d6530 fef728fe
     adds r0,r5,#0x0    @ 080d6534 281c
@@ -989,7 +989,7 @@ DAT_080d6620:
 DAT_080d6624:
     .word  pack_ui_state                  @ 080d6624 50580003
 
-@ 拆包场景卡片卷轴滚动并显示标签和 AOB 动画帧驱动. 入口保存 r8/r9/r10. 调 tick_pack_scroll_interp_step 返回插值完成标志 (sp[4]). 帧计数器 [+0x6] 递减; 计算 BLDY = (4-counter*4/8) 并写 BLDY 寄存器; 计算窗口宽度偏移并写 WIN0H/WIN0V/WIN1H/WIN1V. 当 tick_pack_scroll_interp_step 返回 1 (插值完成) 时: 清 [+0x6]=0, 写 WIN0V/WIN1H/WIN1V 最终值, 调 render_pack_label_text_default_pair + set_pack_scroll_step_mode(2), 清卡片状态 bit7, 更新卡名精灵行 render_pack_card_name_to_sprite_row, 推进 state=0xd. 末尾无条件调 render_pack_card_highlight_sprite(1) + render_pack_card_spin_oam_by_mode(1,0) + render_pack_card_sprite_by_flip_state(1) + tick_pack_aob_frame_loop + render_pack_card_slot_oam(3). 返回 sp[4] (插值步骤结果).
+@ Tick outline-position interpolation while fading the label window and updating WIN0/WIN1 bounds. On interpolation completion, install final window values, render the default label pair, select outline layout2, clear the card-name buffer flag, refresh card-name BG tiles and set step13. Draw outline, spin, descriptor AOB and slot OAM each frame; return interpolation completion.
 tick_pack_card_scroll_label_with_aob:
     push {r4,r5,r6,r7,lr}                    @ 080d6628 f0b5
     .hword 0x4657    @ 080d662a 5746
@@ -1076,7 +1076,7 @@ tick_pack_card_scroll_label_with_aob:
     strh r0,[r6,#0x0]                        @ 080d66d2 3080
     bl render_pack_label_text_default_pair   @ 080d66d4 fef754fa
     movs r0,#0x2    @ 080d66d8 0220
-    bl set_pack_scroll_step_mode             @ 080d66da fef74df9
+    bl set_pack_card_outline_layout          @ 080d66da fef74df9
     ldr r0, DAT_080d6768                     @ 080d66de 2248
     adds r1,r7,r0    @ 080d66e0 3918
     movs r0,#0x7f    @ 080d66e2 7f20
@@ -1090,7 +1090,7 @@ tick_pack_card_scroll_label_with_aob:
     lsls r1,r1,#0x1d    @ 080d66f2 4907
     lsrs r1,r1,#0x1d    @ 080d66f4 490f
     movs r2,#0x0    @ 080d66f6 0022
-    bl render_pack_card_name_to_sprite_row   @ 080d66f8 fef774fb
+    bl render_pack_card_name_to_bg_tile_row  @ 080d66f8 fef774fb
     movs r0,#0xd    @ 080d66fc 0d20
     strh r0,[r4,#0x4]                        @ 080d66fe a080
 LAB_080d6700:
@@ -1100,7 +1100,7 @@ LAB_080d6700:
     movs r1,#0x0    @ 080d6708 0021
     bl render_pack_card_spin_oam_by_mode     @ 080d670a fef7b1fe
     movs r0,#0x1    @ 080d670e 0120
-    bl render_pack_card_sprite_by_flip_state @ 080d6710 fdf7caff
+    bl render_pack_card_outline_obj          @ 080d6710 fdf7caff
     ldr r0, DAT_080d676c                     @ 080d6714 1548
     adds r2,r7,r0    @ 080d6716 3a18
     ldr r1, DAT_080d6770                     @ 080d6718 1549
@@ -1148,7 +1148,7 @@ DAT_080d676c:
 DAT_080d6770:
     .word  0x000006fa                     @ 080d6770 fa060000
 
-@ 拆包场景翻到下一张卡的转场. 先调 init_pack_scroll_animation(0x14, 0x50, 8) 启动横向滚动动画 (起点 0x14, 终点 0x50, 步进 8), 然后读取 pack_ui_state+0x724 状态字节的最高位 (bit7) 作为方向标志, 以 (0,0,方向) 调 render_pack_card_name_to_sprite_row 重绘卡名精灵行, 最后将 pack_ui_state+0xc 区 [+0x6] 滚动计数写为 8 重置动画进度. 供拆包翻页状态机在选择下一卡时调用.
+@ Begin the next opened-card transition. Initialize outline interpolation toward(20,80) over8 frames, use the scene buffer flag to clear the corresponding card-name BG text buffer, and initialize the scene counter to8. Actual movement is performed by the following interpolation ticks.
 open_pack_next_card_with_scroll:
     push {r4,r5,lr}                          @ 080d6774 30b5
     ldr r4, DAT_080d67a0                     @ 080d6776 0a4c
@@ -1164,7 +1164,7 @@ open_pack_next_card_with_scroll:
     lsrs r2,r4,#0x7    @ 080d678c e209
     movs r0,#0x0    @ 080d678e 0020
     movs r1,#0x0    @ 080d6790 0021
-    bl render_pack_card_name_to_sprite_row   @ 080d6792 fef727fb
+    bl render_pack_card_name_to_bg_tile_row  @ 080d6792 fef727fb
     movs r0,#0x8    @ 080d6796 0820
     strh r0,[r5,#0x6]                        @ 080d6798 e880
     pop {r4,r5}                              @ 080d679a 30bc
@@ -1510,7 +1510,7 @@ LAB_080d6a26:
     bl render_pack_card_spin_oam_by_mode     @ 080d6a36 fef71bfd
 LAB_080d6a3a:
     movs r0,#0x1    @ 080d6a3a 0120
-    bl render_pack_card_sprite_by_flip_state @ 080d6a3c fdf734fe
+    bl render_pack_card_outline_obj          @ 080d6a3c fdf734fe
     .hword 0x4650    @ 080d6a40 5046
     cmp r0,#0x1                              @ 080d6a42 0128
     bne LAB_080d6a56                         @ 080d6a44 07d1
@@ -1549,7 +1549,7 @@ DAT_080d6a88:
 PTR_gPrng_080d6a8c:
     .word  gPrng                          @ 080d6a8c 40000003
 
-@ Pack scene card scroll final-step frame driver. Calls tick_pack_scroll_interp_step; when interpolation complete: reads slot_index to compute card_ptr; toggles [+0x724] bit7 direction flag; extracts card_id/display_flag then calls render_pack_card_name_to_sprite_row to update card name sprite row; writes state=0xd to advance scene step. Tail renders highlight/spin/flip/slot OAM + name/hue scroll. Returns 0=interpolation_in_progress, 1=complete. Dispatched by tick_pack_card_info_step jump table.
+@ Tick the final opened-card outline interpolation. On completion, toggle the card-name buffer, render the selected card name to BG tiles and set step13. Draw highlight/spin, render_pack_card_outline_obj(1), descriptor AOB, card-slot OAM, and name/palette strips each frame. Return the interpolation completion flag.
 tick_pack_card_scroll_final_step:
     push {r4,r5,r6,r7,lr}                    @ 080d6a90 f0b5
     .hword 0x4647    @ 080d6a92 4746
@@ -1586,7 +1586,7 @@ tick_pack_card_scroll_final_step:
     lsls r1,r1,#0x1d    @ 080d6ad2 4907
     lsrs r1,r1,#0x1d    @ 080d6ad4 490f
     lsrs r2,r2,#0x7    @ 080d6ad6 d209
-    bl render_pack_card_name_to_sprite_row   @ 080d6ad8 fef784f9
+    bl render_pack_card_name_to_bg_tile_row  @ 080d6ad8 fef784f9
     movs r0,#0xd    @ 080d6adc 0d20
     .hword 0x4641    @ 080d6ade 4146
     strh r0,[r1,#0x4]                        @ 080d6ae0 8880
@@ -1597,7 +1597,7 @@ LAB_080d6ae2:
     movs r1,#0x0    @ 080d6aea 0021
     bl render_pack_card_spin_oam_by_mode     @ 080d6aec fef7c0fc
     movs r0,#0x1    @ 080d6af0 0120
-    bl render_pack_card_sprite_by_flip_state @ 080d6af2 fdf7d9fd
+    bl render_pack_card_outline_obj          @ 080d6af2 fdf7d9fd
     ldr r3, DAT_080d6b48                     @ 080d6af6 144b
     adds r2,r6,r3    @ 080d6af8 f218
     ldr r1, DAT_080d6b4c                     @ 080d6afa 1449
@@ -1640,7 +1640,7 @@ DAT_080d6b48:
 DAT_080d6b4c:
     .word  0x000006fa                     @ 080d6b4c fa060000
 
-@ 拆包场景卡片滚动并填充卡槽 + AOB 帧驱动. 入口保存 r8/r9/r10. 从 pack_ui_state [+0x704]/[+0x6fa] 取渲染指针和 slot_index 定位当前卡槽描述符 r6. 调 tick_pack_scroll_interp_step (sp[0]). 帧计数器 [+0x6] 递减; 计算 BLDY = (counter*4/8) 写 BLDY; 计算窗口偏移写 WIN0H/WIN0V/WIN1H/WIN1V (与 tick_pack_card_scroll_label_with_aob 对称的窗口计算). 当 tick_pack_scroll_interp_step=1 时: 调 render_pack_label_text_by_flags(card_ptr) + set_pack_scroll_step_mode(0) + 清 [+0x18]=0 + get_bios_div_remainder + fill_pack_card_slots_up_to_count + 写 BLDCNT=0x23f + 清 WIN0H/WIN1H/WIN1V + 配置 WININ=0x3f3f + 写 WIN0V=0xa000/WIN1V=0xf0 + 清 DISPCNT window bits + 推进 state=2. 末尾 render_pack_card_highlight_sprite(1) + render_pack_card_spin_oam_by_mode(1,0) + render_pack_card_sprite_by_flip_state(1) + tick_pack_aob_frame_loop + render_pack_card_slot_oam(3). 返回 sp[0] (tick 结果).
+@ Tick opened-card interpolation while fading and resizing the label windows. On completion, refresh descriptor labels, choose outline layout0, fill the slot markers, restore display/blend/window settings and return to step2. Draw highlight/spin, outline, descriptor AOB and card-slot OAM every frame. Return interpolation completion.
 tick_pack_card_scroll_slot_fill_with_aob:
     push {r4,r5,r6,r7,lr}                    @ 080d6b50 f0b5
     .hword 0x4657    @ 080d6b52 5746
@@ -1709,7 +1709,7 @@ tick_pack_card_scroll_slot_fill_with_aob:
     adds r0,r6,#0x0    @ 080d6bd6 301c
     bl render_pack_label_text_by_flags       @ 080d6bd8 fdf7a6ff
     movs r0,#0x0    @ 080d6bdc 0020
-    bl set_pack_scroll_step_mode             @ 080d6bde fdf7cbfe
+    bl set_pack_card_outline_layout          @ 080d6bde fdf7cbfe
     movs r1,#0x0    @ 080d6be2 0021
     strh r1,[r4,#0x18]                       @ 080d6be4 2183
     ldrh r0,[r4,#0x1a]                       @ 080d6be6 608b
@@ -1763,7 +1763,7 @@ LAB_080d6c42:
     movs r1,#0x0    @ 080d6c4a 0021
     bl render_pack_card_spin_oam_by_mode     @ 080d6c4c fef710fc
     movs r0,#0x1    @ 080d6c50 0120
-    bl render_pack_card_sprite_by_flip_state @ 080d6c52 fdf729fd
+    bl render_pack_card_outline_obj          @ 080d6c52 fdf729fd
     ldr r0, PTR_DAT_080d6c8c                 @ 080d6c56 0d48
     ldrh r0,[r0,#0x0]                        @ 080d6c58 0088
     lsls r1,r0,#0x2    @ 080d6c5a 8100
@@ -1885,7 +1885,7 @@ DAT_080d6d28:
 DAT_080d6d2c:
     .word  0x0200af20                     @ 080d6d2c 20af0002
 
-@ 拆包场景卡片详情页初始化帧驱动. 入口保存 r8/r9/r10. 调 tick_card_info_page_by_state 驱动信息页状态机; 若返回非 1 则直接返回 0. 返回 1 后执行完整的详情页加载序列: 清 DISPCNT, 调 load_pack_detail_bg3_tileset + init_pack_scene_bg_and_vram 初始化 BG; 从卡槽描述符读已拥有数+slot count 设置遍历范围; 对每个 slot [-(max-1)..+(max+1)] 调 dispatch_pack_card_image_render_by_state 渲染卡图; 从 pack_banner_obj_palette 复制调色板到 OBJ PAL (0x05000200) 和 (0x05000000 区域); 调 render_pack_name_to_obj_sprite_row + render_pack_card_name_to_sprite_row + render_pack_owned_count_to_sprite_row + render_pack_label_name_to_sprite_row + init_pack_card_aob_display_row + dispatch_pack_aob_frame_loop_by_reset; 复制 BG palette + load tiles; 调 set_pack_scroll_start_pos + set_pack_scroll_step_mode(2) + copy_pack_card_palette_to_obj_pal + render_pack_label_text_default_pair + refresh_overlay_palette_row; 写 pack_ui_state+0x10=0x12 推进状态. 返回 r4 (0 等待/1 初始化完成).
+@ After the card-info subpage reports completion, rebuild the opened-pack scene BG and nearby descriptor groups. Restore pack/card-name and owned-count BG rows, palettes, AOB content and labels; load outline resources and choose layout2 at the selected card position. Set scene step18 and return1; return0 while the subpage remains active.
 tick_pack_card_detail_page_setup:
     push {r4,r5,r6,r7,lr}                    @ 080d6d30 f0b5
     .hword 0x4657    @ 080d6d32 5746
@@ -2011,7 +2011,7 @@ LAB_080d6de4:
     ldrb r2,[r4,#0x0]                        @ 080d6e2a 2278
     lsls r1,r2,#0x19    @ 080d6e2c 5106
     lsrs r1,r1,#0x1f    @ 080d6e2e c90f
-    bl render_pack_name_to_obj_sprite_row    @ 080d6e30 fdf7b2ff
+    bl render_pack_name_to_bg_tile_row       @ 080d6e30 fdf7b2ff
     movs r5,#0xdf    @ 080d6e34 df25
     lsls r5,r5,#0x3    @ 080d6e36 ed00
     add r5,r9                                @ 080d6e38 4d44
@@ -2027,7 +2027,7 @@ LAB_080d6de4:
     lsrs r1,r1,#0x1d    @ 080d6e4c 490f
     ldrb r4,[r4,#0x0]                        @ 080d6e4e 2478
     lsrs r2,r4,#0x7    @ 080d6e50 e209
-    bl render_pack_card_name_to_sprite_row   @ 080d6e52 fdf7c7ff
+    bl render_pack_card_name_to_bg_tile_row  @ 080d6e52 fdf7c7ff
     ldr r0,[r6,#0x0]                         @ 080d6e56 3068
     lsls r0,r0,#0x19    @ 080d6e58 4006
     lsrs r0,r0,#0x19    @ 080d6e5a 400e
@@ -2036,7 +2036,7 @@ LAB_080d6de4:
     ldrb r2,[r4,#0x0]                        @ 080d6e60 2278
     lsls r1,r2,#0x1e    @ 080d6e62 9107
     lsrs r1,r1,#0x1f    @ 080d6e64 c90f
-    bl render_pack_owned_count_to_sprite_row @ 080d6e66 fdf7efff
+    bl render_pack_owned_count_to_bg_tile_row @ 080d6e66 fdf7efff
     ldr r0,[r6,#0x0]                         @ 080d6e6a 3068
     lsls r0,r0,#0x19    @ 080d6e6c 4006
     lsrs r0,r0,#0x19    @ 080d6e6e 400e
@@ -2074,7 +2074,7 @@ LAB_080d6de4:
     str r0,[sp,#0x8]                         @ 080d6eb8 0290
     .hword 0x4668    @ 080d6eba 6846
     movs r1,#0x9    @ 080d6ebc 0921
-    bl load_pack_card_tiles_to_vram          @ 080d6ebe fdf79dfb
+    bl load_pack_card_outline_obj_tiles      @ 080d6ebe fdf79dfb
     .hword 0x4649    @ 080d6ec2 4946
     ldrh r0,[r1,#0x18]                       @ 080d6ec4 088b
     movs r1,#0x5    @ 080d6ec6 0521
@@ -2085,9 +2085,9 @@ LAB_080d6de4:
     adds r0,#0x7    @ 080d6ed2 0730
     lsls r0,r0,#0x3    @ 080d6ed4 c000
     movs r1,#0x50    @ 080d6ed6 5021
-    bl set_pack_scroll_start_pos             @ 080d6ed8 fdf732fd
+    bl set_pack_card_outline_position        @ 080d6ed8 fdf732fd
     movs r0,#0x2    @ 080d6edc 0220
-    bl set_pack_scroll_step_mode             @ 080d6ede fdf74bfd
+    bl set_pack_card_outline_layout          @ 080d6ede fdf74bfd
     movs r0,#0xb    @ 080d6ee2 0b20
     bl copy_pack_card_palette_to_obj_pal     @ 080d6ee4 05f082fb
     bl render_pack_label_text_default_pair   @ 080d6ee8 fdf74afe
@@ -2122,7 +2122,7 @@ DAT_080d6f20:
 DAT_080d6f24:
     .word  pack_ui_state                  @ 080d6f24 50580003
 
-@ 拆包场景卡片详情页混合/窗口寄存器初始化. 无参数入口, 直接写一组 IO 寄存器: BLDCNT=0x2da (全层混合 + BLDY 模式), BLDALPHA+2 (BLDY 偏移) =0x4, BLDALPHA=0x10, WIN0V/WIN1V 设置为 0x3f3f/0x3f1f (窗口区域), WIN0H/WIN1H=0xf0 (全宽), WININ 未使用, WIN1V=0x7090, DISPCNT 写 0xfe<<7=0x7f00 到 0x04000800 偏移 (pack_ui_state+0x10 偏移的 0xfe<<7 写). 调 render_pack_card_highlight_sprite(1) + render_pack_card_spin_oam_by_mode(1,0) + render_pack_card_sprite_by_flip_state(1) + render_pack_card_slot_oam(3). 写 pack_ui_state+0x10=0xd. 固定返回 1.
+@ Install the pack card-detail blend/window register preset. Draw highlight, spin, render_pack_card_outline_obj(1) and card-slot OAM, then set scene step13 and return1. This initializer writes register values and scene state; it does not advance the outline interpolation.
 init_pack_card_detail_blend_regs:
     push {lr}                                @ 080d6f28 00b5
     ldr r1, PTR_BLDCNT_080d6f98              @ 080d6f2a 1b49
@@ -2166,7 +2166,7 @@ init_pack_card_detail_blend_regs:
     movs r1,#0x0    @ 080d6f78 0021
     bl render_pack_card_spin_oam_by_mode     @ 080d6f7a fef779fa
     movs r0,#0x1    @ 080d6f7e 0120
-    bl render_pack_card_sprite_by_flip_state @ 080d6f80 fdf792fb
+    bl render_pack_card_outline_obj          @ 080d6f80 fdf792fb
     movs r0,#0x3    @ 080d6f84 0320
     bl render_pack_card_slot_oam             @ 080d6f86 fef7fdf8
     ldr r1, DAT_080d6fb8                     @ 080d6f8a 0b49
@@ -2330,7 +2330,7 @@ init_pack_card_info_bg_and_vram:
     lsls r4,r4,#0x4    @ 080d708a 2401
     adds r1,r4,#0x0    @ 080d708c 211c
     bl zero_fill_halfword_wrapper            @ 080d708e 1df003ff
-    ldr r0, PTR_DAT_080d70d0                 @ 080d7092 0f48
+    ldr r0, PTR_pack_scene_bg_tiles_080d70d0 @ 080d7092 0f48
     movs r5,#0x80    @ 080d7094 8025
     lsls r5,r5,#0x5    @ 080d7096 6d01
     adds r1,r5,#0x0    @ 080d7098 291c
@@ -2356,7 +2356,7 @@ DAT_080d70c8:
     .word  0x00001e8a                     @ 080d70c8 8a1e0000
 PTR_BG_SCREENBLOCK_28_BASE_080d70cc:
     .word  0x0600e000                     @ 080d70cc 00e00006
-PTR_DAT_080d70d0:
+PTR_pack_scene_bg_tiles_080d70d0:
     .word  0x0600d000                     @ 080d70d0 00d00006
 PTR_BG_SCREENBLOCK_29_BASE_080d70d4:
     .word  0x0600e800                     @ 080d70d4 00e80006
@@ -2782,7 +2782,7 @@ DAT_080d7334:
 DAT_080d7338:
     .word  0x0200af20                     @ 080d7338 20af0002
 
-@ 进入拆包卡片详情画面时一次性建立 BG/OBJ 图层与 VRAM 资源. 读 pack_ui_state+0xc[+0x32] 卡槽索引算出工作结构地址, 依次调 init_pack_card_info_bg_and_vram 与 load_pack_card_info_tiles_and_palette 建立背景与调色板, 再以 load_pack_card_tiles_to_vram 加载卡面图块. 随后用 zero_fill_halfword_wrapper 清零 OBJ VRAM 0x600e000 与字符基区, 经 copy_memory_dma3_with_cpu_fallback 拷贝调色板 (0x50000200/0x500001e0), 用 pack_banner_tile_copy 铺设横幅图块行 (两次, 主屏+副屏), 然后循环 10 次 (icid 0..9) 调 fill_pack_info_card_tiles 填充详情卡图块. 最后若 [+0x1c] bit1 置位则写 pack_ui_state[0x10] 状态 := 2. 供拆包详情画面初始化状态机调用.
+@ Initialize the selected pack card-info detail screen. Configure BG resources, load outline tiles/palette and label graphics, clear character/map areas, copy the selected pack banner and populate ten 4x8 card tile-map slots. Clear scene synchronization flags; advance the scene step when the selected descriptor flag requests it. Return1.
 init_pack_card_info_detail_screen:
     push {r4,r5,r6,r7,lr}                    @ 080d733c f0b5
     .hword 0x4647    @ 080d733e 4746
@@ -2807,7 +2807,7 @@ init_pack_card_info_detail_screen:
     str r0,[sp,#0x8]                         @ 080d7368 0290
     .hword 0x4668    @ 080d736a 6846
     movs r1,#0xd    @ 080d736c 0d21
-    bl load_pack_card_tiles_to_vram          @ 080d736e fdf745f9
+    bl load_pack_card_outline_obj_tiles      @ 080d736e fdf745f9
     movs r0,#0xc    @ 080d7372 0c20
     movs r1,#0xc    @ 080d7374 0c21
     bl load_pack_card_tile_row_to_obj_vram_c @ 080d7376 05f03ff8
@@ -3074,17 +3074,7 @@ LAB_080d7568:
     bx r1                                    @ 080d7574 0847
     .zero  0x2
 
-@ Called by the state machine when the pack card info page enters its initial display phase. Executes in sequence: renders the pack draw counter OBJ sprite (render_pack_draw_counter_to_sprite_vram); writes the pack name OAM tile sequence to OBJ VRAM 0x0600e426 (write_pack_name_oam_tile_sequence, tile count 15); clears AOB status flags bit[2:0] in pack_ui_state[+0x725]; renders card attribute byte sprites (render_pack_stat_byte_to_info_slot); fills the card name tile area (fill_pack_info_card_name_tiles); clears scroll positions [+0x18] and [+0x1a]; computes initial scroll position via bios_div and calls set_pack_scroll_start_pos; finally selects BG mode based on current card slot bit1 (0 = BG0/BG2/BLDCNT mode 1+2; 1 = BG0/BG3/BLDCNT mode 2+3) and writes the corresponding IO registers.
-@ 
-@ Constants:
-@ - OBJ_VRAM_OAM_TILE = 0x0600e426 (DAT_080d762c, pack name OAM tile target)
-@ - TILE_COUNT = 0xf (movs r2,#0xf)
-@ - AOB_FLAG_OFFSET = 0x725 (DAT_080d7630 = 0x725, pack_ui_state[+0x725] AOB flags)
-@ - BG_MASK = 0xfffc (DAT 0x0000fffc, clears low 2 bits of BG register)
-@ - BLDCNT_VAL = 0x1748 (DAT_080d76b0, BG blend control)
-@ - BLDALPHA_EVA = 0x10 (movs r0,#0x10 writes BLDALPHA eva component)
-@ - SCROLL_TIMER_INIT = 0x14 (strh r0,[r6,#0x6] = initial scroll timer)
-@ - BG0CNT = 0x04000008, BG2CNT = 0x0400000c, BG3CNT = 0x0400000e, BLDCNT = 0x04000050
+@ Initialize the pack-card info display phase: draw the pack counter and label sequence, clear current selection/scroll state, render the initial stat/name rows and set the outline position for the first slot. Install the appropriate BG priorities and blend preset, initialize the fade counter to20, and return1.
 init_pack_card_info_display_state:
     push {r4,r5,r6,lr}                       @ 080d7578 70b5
     ldr r4, DAT_080d7628                     @ 080d757a 2b4c
@@ -3129,7 +3119,7 @@ init_pack_card_info_display_state:
     lsls r1,r1,#0x6    @ 080d75d4 8901
     adds r1,#0x20    @ 080d75d6 2031
     adds r0,r4,#0x0    @ 080d75d8 201c
-    bl set_pack_scroll_start_pos             @ 080d75da fdf7b1f9
+    bl set_pack_card_outline_position        @ 080d75da fdf7b1f9
     movs r0,#0x2    @ 080d75de 0220
     ldrb r5,[r5,#0x1c]                       @ 080d75e0 2d7f
     ands r0,r5    @ 080d75e2 2840
@@ -3390,7 +3380,7 @@ LAB_080d77bc:
     pop {r1}                                 @ 080d77c0 02bc
     bx r1                                    @ 080d77c2 0847
 
-@ 拆包信息页卡片选择滚动输入帧驱动 (大型). 检测 gPrng+0x148 的多个 bit 决定滚动方向和步进: bit1 (0x2) 为 "右/下一张"; bit0 (0x1) 为 "确认/翻页"; bit4 (0x10) 为 "内部行前进"; bit5 (0x20) 为 "内部行后退"; bit6 (0x40) 为 "外部行前进"; bit7 (0x80) 为 "外部行后退"; bit9 (0x200) 为 "外层前进". 每个方向路径检查 [+0x1a] (行索引, [0..2]) 和 [+0x18] (列索引, [0..3]) 边界, 若未越界则增/减索引, 计算滚动目标位置 (行*5+列%5)*8+0x28 作为 init_pack_scroll_animation 起点, 并调 sync_state_and_init_sprite + 清卡片状态 bit0-4. 越界时调 sync_state(0x2) + 置 bit5 到 pack_ui_state+0xe3*8. 完成一步后写 pack_ui_state+0xc+0x4=5 或 0xd 或 0x6/0x7/0x8 等推进状态. 末尾调 render_pack_card_sprite_by_flip_state(0) + render_pack_info_card_presence_sprites(0) + render_pack_info_card_highlight_sprite(1). 返回 r5 (0/1).
+@ Handle pack-card info navigation/confirmation keys. Move the selected card or control row, initialize outline-position interpolation and choose the following scene step, with synchronization feedback and boundary guards. Always draw render_pack_card_outline_obj(0), presence sprites and the info highlight. Return whether an input transition was accepted.
 tick_pack_info_card_scroll_input:
     push {r4,r5,r6,lr}                       @ 080d77c4 70b5
     movs r5,#0x0    @ 080d77c6 0025
@@ -3413,7 +3403,7 @@ tick_pack_info_card_scroll_input:
     strh r2,[r6,#0x1a]                       @ 080d77e8 7283
     strh r5,[r6,#0x18]                       @ 080d77ea 3583
     movs r0,#0x1    @ 080d77ec 0120
-    bl set_pack_scroll_step_mode             @ 080d77ee fdf7c3f8
+    bl set_pack_card_outline_layout          @ 080d77ee fdf7c3f8
     ldrh r0,[r6,#0x18]                       @ 080d77f2 308b
     bl get_pack_slot_screen_y                @ 080d77f4 fff774fc
     movs r1,#0x98    @ 080d77f8 9821
@@ -3887,7 +3877,7 @@ LAB_080d7bb4:
     strh r0,[r6,#0x1a]                       @ 080d7bb6 7083
     strh r3,[r6,#0x18]                       @ 080d7bb8 3383
     movs r0,#0x1    @ 080d7bba 0120
-    bl set_pack_scroll_step_mode             @ 080d7bbc fcf7dcfe
+    bl set_pack_card_outline_layout          @ 080d7bbc fcf7dcfe
     ldrh r0,[r6,#0x18]                       @ 080d7bc0 308b
     bl get_pack_slot_screen_y                @ 080d7bc2 fff78dfa
     movs r1,#0x98    @ 080d7bc6 9821
@@ -3974,7 +3964,7 @@ LAB_080d7c54:
     strb r0,[r1,#0x0]                        @ 080d7c62 0870
 LAB_080d7c64:
     movs r0,#0x0    @ 080d7c64 0020
-    bl render_pack_card_sprite_by_flip_state @ 080d7c66 fcf71ffd
+    bl render_pack_card_outline_obj          @ 080d7c66 fcf71ffd
     movs r0,#0x0    @ 080d7c6a 0020
     bl render_pack_info_card_presence_sprites @ 080d7c6c fff70cfb
     movs r0,#0x1    @ 080d7c70 0120
@@ -3989,7 +3979,7 @@ DAT_080d7c80:
 PTR_gPrng_080d7c84:
     .word  gPrng                          @ 080d7c84 40000003
 
-@ 拆包信息页卡片滚动插值步进帧驱动. 从 pack_ui_state+0xc 区读取. 调 tick_pack_scroll_interp_step: 若返回 1 (插值完成) 则检查 [+0x1a] 是否为 2 (已到 row 2); 若是则 set_pack_scroll_step_mode(1); 否则 set_pack_scroll_step_mode(0). 再写 pack_ui_state+0x10=4 推进到步骤 4. 末尾无条件调 render_pack_card_sprite_by_flip_state(0) + render_pack_info_card_presence_sprites(0) + render_pack_info_card_highlight_sprite(1). 返回 r5 = tick_pack_scroll_interp_step 结果 (0=进行中, 1=完成).
+@ Tick the pack-info outline interpolation. Once complete, select layout1 for control row2 or layout0 otherwise and return to step4. Draw render_pack_card_outline_obj(0), presence sprites and the info highlight each frame. Return the interpolation completion flag.
 tick_pack_info_card_scroll_step:
     push {r4,r5,lr}                          @ 080d7c88 30b5
     ldr r0, DAT_080d7ca8                     @ 080d7c8a 0748
@@ -4003,20 +3993,20 @@ tick_pack_info_card_scroll_step:
     cmp r4,#0x2                              @ 080d7c9c 022c
     beq LAB_080d7cac                         @ 080d7c9e 05d0
     movs r0,#0x0    @ 080d7ca0 0020
-    bl set_pack_scroll_step_mode             @ 080d7ca2 fcf769fe
+    bl set_pack_card_outline_layout          @ 080d7ca2 fcf769fe
     b LAB_080d7cb2                           @ 080d7ca6 04e0
 DAT_080d7ca8:
     .word  pack_ui_state                  @ 080d7ca8 50580003
 LAB_080d7cac:
     movs r0,#0x1    @ 080d7cac 0120
-    bl set_pack_scroll_step_mode             @ 080d7cae fcf763fe
+    bl set_pack_card_outline_layout          @ 080d7cae fcf763fe
 LAB_080d7cb2:
     ldr r1, DAT_080d7cd4                     @ 080d7cb2 0849
     movs r0,#0x4    @ 080d7cb4 0420
     strh r0,[r1,#0x10]                       @ 080d7cb6 0882
 LAB_080d7cb8:
     movs r0,#0x0    @ 080d7cb8 0020
-    bl render_pack_card_sprite_by_flip_state @ 080d7cba fcf7f5fc
+    bl render_pack_card_outline_obj          @ 080d7cba fcf7f5fc
     movs r0,#0x0    @ 080d7cbe 0020
     bl render_pack_info_card_presence_sprites @ 080d7cc0 fff7e2fa
     movs r0,#0x1    @ 080d7cc4 0120
@@ -4029,7 +4019,7 @@ LAB_080d7cb8:
 DAT_080d7cd4:
     .word  pack_ui_state                  @ 080d7cd4 50580003
 
-@ 拆包信息页卡片选择切换帧驱动. 从 pack_ui_state+0xc 读取 [+0x1a] (行索引) 和 [+0x18] (列索引) 确定当前 slot r7. 计算 slot_state 结构偏移 ([+0x32]*32+0x44+base) 取 slot_desc r4. 若 [r4+0x14] bit r7 已置: 说明此 slot 已选中, 则 [+0x18]-=1 + decrement_pack_slot_selection_count. 否则: 调 enforce_pack_purchase_limit 检查购买上限; 若允许则 [+0x18]+=1 + increment_pack_slot_selection_count + toggle bit r7 + 更新 pack_ui_state+0x719 byte bit2-3 (render_stat_byte) + fill_pack_info_card_name_tiles + render_pack_card_sprite_by_flip_state + render_pack_info_card_presence_sprites + render_pack_info_card_highlight_sprite + state=4. 若上限禁止且当前 row 需要跳转: set_pack_scroll_step_mode(1) + get_pack_slot_screen_y + init_pack_scroll_animation + tick_scroll_loop + state=0xa. 固定返回 1.
+@ Toggle the focused pack-info card selection with count updates and a purchase-limit check. The normal toggle path alternates stat/name buffers, draws outline/presence/highlight, sets step4 and returns1. If the limit is full, move focus to the control row, choose outline layout1, finish the position interpolation inline and set step10; this branch bypasses the normal refresh/OAM path.
 tick_pack_info_card_select_toggle:
     push {r4,r5,r6,r7,lr}                    @ 080d7cd8 f0b5
     ldr r0, DAT_080d7d10                     @ 080d7cda 0d48
@@ -4078,7 +4068,7 @@ LAB_080d7d30:
     strh r0,[r5,#0x1a]                       @ 080d7d32 6883
     strh r6,[r5,#0x18]                       @ 080d7d34 2e83
     movs r0,#0x1    @ 080d7d36 0120
-    bl set_pack_scroll_step_mode             @ 080d7d38 fcf71efe
+    bl set_pack_card_outline_layout          @ 080d7d38 fcf71efe
     ldrh r0,[r5,#0x18]                       @ 080d7d3c 288b
     bl get_pack_slot_screen_y                @ 080d7d3e fff7cff9
     movs r1,#0x98    @ 080d7d42 9821
@@ -4121,7 +4111,7 @@ LAB_080d7d5c:
     movs r0,#0x0    @ 080d7d8e 0020
     bl fill_pack_info_card_name_tiles        @ 080d7d90 fff714fa
     movs r0,#0x0    @ 080d7d94 0020
-    bl render_pack_card_sprite_by_flip_state @ 080d7d96 fcf787fc
+    bl render_pack_card_outline_obj          @ 080d7d96 fcf787fc
     movs r0,#0x0    @ 080d7d9a 0020
     bl render_pack_info_card_presence_sprites @ 080d7d9c fff774fa
     movs r0,#0x1    @ 080d7da0 0120
@@ -4139,32 +4129,7 @@ DAT_080d7db4:
 DAT_080d7db8:
     .word  pack_ui_state                  @ 080d7db8 50580003
 
-@ Called via step-table dispatch from tick_pack_card_select_step (0x080d8504), step index 8.
-@ Per-frame handler for pack card info page slot selection input. Scans bit-field [+0x14]
-@ to check if a slot is already active: if so, decrements selection count and clears the bit
-@ via decrement_pack_slot_selection_count; otherwise validates each candidate slot with
-@ enforce_pack_purchase_limit, on pass calls increment_pack_slot_selection_count and sets bit.
-@ If purchase limit is full: writes [+0x1a]:=2, [+0x18]:=2, calls set_pack_scroll_step_mode(1),
-@ blocks in tick_pack_scroll_interp_step loop until scroll completes, then writes [+0x10]:=4
-@ to advance the state machine. Unconditionally calls render_pack_stat_byte_to_info_slot,
-@ fill_pack_info_card_name_tiles, render_pack_card_sprite_by_flip_state(0),
-@ render_pack_info_card_presence_sprites(0), render_pack_info_card_highlight_sprite(1).
-@ Returns 1 (Sub-case E pop{r1};bx r1, movs r0,#1 @ 080d7edc fixed).
-@ 
-@ Params: none (r0 immediately clobbered by ldr r0,DAT_080d7e24)
-@ Returns: r0=u8 1 (step-complete flag)
-@ Side effects:
-@   [pack_ui_state+0xc+0x18] := 2 (on limit-full path)
-@   [pack_ui_state+0xc+0x1a] := 2 (on limit-full path)
-@   [slot_entry+0x18] += or -= 1 (per-slot selection count)
-@   [slot_entry+0x14] bit set/clear
-@   [pack_ui_state+0xc+0x10] := 4 (state-machine step, on limit-full path)
-@ Constants:
-@   pack_ui_state = 0x03005850
-@   SCROLL_TARGET_Y = 0x98
-@   SCROLL_MODE = 1
-@   NEXT_STATE = 4
-@   MAX_SLOT_IDX = 9
+@ Update pack-info selected bits and counts, removing existing selections or adding permitted ones. The normal path refreshes stat/name buffers, draws render_pack_card_outline_obj(0), presence/highlight and sets step4. A purchase-limit failure instead moves focus to the control row with layout1, finishes interpolation inline and sets step10, bypassing the normal refresh/OAM path. Return1.
 tick_pack_card_info_selection_input:
     push {r4,r5,r6,r7,lr}                    @ 080d7dbc f0b5
     .hword 0x464f    @ 080d7dbe 4f46
@@ -4259,7 +4224,7 @@ LAB_080d7e64:
     .hword 0x4640    @ 080d7e68 4046
     strh r0,[r7,#0x18]                       @ 080d7e6a 3883
     movs r0,#0x1    @ 080d7e6c 0120
-    bl set_pack_scroll_step_mode             @ 080d7e6e fcf783fd
+    bl set_pack_card_outline_layout          @ 080d7e6e fcf783fd
     ldrh r0,[r7,#0x18]                       @ 080d7e72 388b
     bl get_pack_slot_screen_y                @ 080d7e74 fff734f9
     movs r1,#0x98    @ 080d7e78 9821
@@ -4300,7 +4265,7 @@ LAB_080d7e96:
     movs r0,#0x0    @ 080d7ebe 0020
     bl fill_pack_info_card_name_tiles        @ 080d7ec0 fff77cf9
     movs r0,#0x0    @ 080d7ec4 0020
-    bl render_pack_card_sprite_by_flip_state @ 080d7ec6 fcf7effb
+    bl render_pack_card_outline_obj          @ 080d7ec6 fcf7effb
     movs r0,#0x0    @ 080d7eca 0020
     bl render_pack_info_card_presence_sprites @ 080d7ecc fff7dcf9
     movs r0,#0x1    @ 080d7ed0 0120
@@ -4322,25 +4287,7 @@ DAT_080d7eec:
 DAT_080d7ef0:
     .word  pack_ui_state                  @ 080d7ef0 50580003
 
-@ Called via step-table dispatch from tick_pack_card_select_step (0x080d8504), step index 9.
-@ Calls render_pack_selection_label_to_bg_vram(0x140, 0x180) to render the label string to
-@ BG VRAM. If render completes (returns 1): writes [+0x1a]:=1, [+0x18]:=1, sets next step=9;
-@ otherwise sets next step=0xa. Unconditionally calls render_pack_card_sprite_by_flip_state(0),
-@ render_pack_info_card_presence_sprites(0), render_pack_info_card_highlight_sprite(1).
-@ Returns 1 (Sub-case E pop{r1};bx r1, movs r0,#1 @ 080d7f32 fixed).
-@ 
-@ Params: none (r0 immediately clobbered by ldr r0,DAT_080d7f18)
-@ Returns: r0=u8 1 (step-complete flag)
-@ Side effects:
-@   [pack_ui_state+0xc+0x1a] := 1 (on render-complete path)
-@   [pack_ui_state+0xc+0x18] := 1 (on render-complete path)
-@   [pack_ui_state+0xc+0x4] := 9 or 0xa (step index)
-@ Constants:
-@   pack_ui_state = 0x03005850
-@   LABEL_X = 0x140
-@   LABEL_Y = 0x180
-@   NEXT_STATE_DONE = 9
-@   NEXT_STATE_CONT = 0xa
+@ Render the pack-info selection label into its BG buffers. Choose step9 and reset focus when the label helper returns1; otherwise choose step10. Draw render_pack_card_outline_obj(0), presence sprites and the info highlight, then return1.
 tick_pack_card_info_label_vram:
     push {r4,lr}                             @ 080d7ef4 10b5
     ldr r0, DAT_080d7f18                     @ 080d7ef6 0848
@@ -4366,7 +4313,7 @@ LAB_080d7f1c:
 LAB_080d7f1e:
     strh r0,[r4,#0x4]                        @ 080d7f1e a080
     movs r0,#0x0    @ 080d7f20 0020
-    bl render_pack_card_sprite_by_flip_state @ 080d7f22 fcf7c1fb
+    bl render_pack_card_outline_obj          @ 080d7f22 fcf7c1fb
     movs r0,#0x0    @ 080d7f26 0020
     bl render_pack_info_card_presence_sprites @ 080d7f28 fff7aef9
     movs r0,#0x1    @ 080d7f2c 0120
@@ -4377,31 +4324,7 @@ LAB_080d7f1e:
     bx r1                                    @ 080d7f38 0847
     .zero  0x2
 
-@ Called via step-table dispatch from tick_pack_card_select_step (0x080d8504), step index 0xa.
-@ Per-frame handler for pack card info page input with scroll. Calls tick_overlay_animation_step(0)
-@ to advance the overlay; reads gPrng+0x1d0 scene pointer [+0x1c] to confirm scene type=2.
-@ Then checks gPrng+0x148 input bit-field: if bit1 (down) is set and direction [+0x18]=1,
-@ initializes upward scroll (init_pack_scroll_animation, step=0xb); else sets step=0xc and calls
-@ render_pack_info_label_sprites_and_palette. If bit0, determines scroll parameters based on
-@ [+0x18] and bit5 (flip flag), sets step to 0xb/0xc/0xe/0x11 accordingly. Each branch calls
-@ sync_state_and_init_sprite and clears [+0x724] bit. Unconditionally calls
-@ render_pack_card_sprite_by_flip_state(0), render_pack_info_card_presence_sprites(0),
-@ render_pack_info_card_highlight_sprite(1). Returns r6 (0=animation in progress, 1=advance needed).
-@ 
-@ Params: none (r0 immediately clobbered)
-@ Returns: r0=u8 r6 (0=continue, 1=input handled; Sub-case E adds r0,r6 @ 080d80c4)
-@ Side effects:
-@   [pack_ui_state+0xc+0x4] := 0xb or 0xc or 0xe (step index)
-@   [pack_ui_state+0xc+0x18] := 0 or 1 (direction flag)
-@   [pack_ui_state+0x724] byte: bit5 cleared
-@   [pack_ui_state+0x718] byte: bit5 set or cleared
-@ Constants:
-@   pack_ui_state = 0x03005850
-@   INPUT_FIELD_OFFSET = 0x148
-@   SCENE_TYPE_FIELD_OFFSET = 0x1d0
-@   STATE_FLAGS_OFFSET = 0x724
-@   SPRITE_CTRL_OFFSET = 0x718
-@   SCROLL_Y = 0x98
+@ Handle pack-info control-row input while ticking the overlay. Change focus, initialize outline interpolation or choose the next control step according to key bits and current selection. Issue synchronization feedback and maintain scene flags. Draw render_pack_card_outline_obj(0), presence and highlight each frame; return the input-transition flag.
 tick_pack_card_info_input_with_scroll:
     push {r4,r5,r6,lr}                       @ 080d7f3c 70b5
     ldr r4, DAT_080d7f88                     @ 080d7f3e 124c
@@ -4594,7 +4517,7 @@ LAB_080d80a2:
     strb r0,[r1,#0x0]                        @ 080d80b0 0870
 LAB_080d80b2:
     movs r0,#0x0    @ 080d80b2 0020
-    bl render_pack_card_sprite_by_flip_state @ 080d80b4 fcf7f8fa
+    bl render_pack_card_outline_obj          @ 080d80b4 fcf7f8fa
     movs r0,#0x0    @ 080d80b8 0020
     bl render_pack_info_card_presence_sprites @ 080d80ba fff7e5f8
     movs r0,#0x1    @ 080d80be 0120
@@ -4649,25 +4572,7 @@ LAB_080d8104:
 DAT_080d8118:
     .word  pack_ui_state                  @ 080d8118 50580003
 
-@ Called via step-table dispatch from tick_pack_card_select_step (0x080d8504), step index 0xb.
-@ Per-frame handler that checks confirm-button input and advances the pack info page state.
-@ Reads gPrng+0x1d0 scene pointer [+0x1c] to confirm scene type=2; checks gPrng+0x148 bit0
-@ (confirm key). If confirm key is pressed: calls sync_state_and_init_sprite(0x24), writes
-@ [+0x10]:=0xc to advance state machine, sets r4=1. Unconditionally calls
-@ tick_overlay_animation_step(0), render_pack_card_sprite_by_flip_state(0),
-@ render_pack_info_card_presence_sprites(0), render_pack_info_card_highlight_sprite(1).
-@ Returns r4 (0=waiting for input, 1=confirmed; Sub-case E).
-@ 
-@ Params: none (r4 initialized to 0 internally via movs r4,#0)
-@ Returns: r0=u8 (0=waiting, 1=confirmed; Sub-case E adds r0,r4 @ 080d8166)
-@ Side effects:
-@   [pack_ui_state+0xc+0x10] := 0xc (state-machine step, on confirm-key path)
-@ Constants:
-@   pack_ui_state = 0x03005850
-@   INPUT_FIELD_OFFSET = 0x148
-@   SCENE_TYPE_CHECK = 2
-@   SPRITE_INIT_CODE = 0x24
-@   NEXT_STATE = 0xc
+@ Handle the pack-info confirm key. On acceptance, issue synchronization feedback, advance the scene step and return1; otherwise return0. Always tick the overlay and draw render_pack_card_outline_obj(0), presence sprites and the info highlight.
 tick_pack_card_info_confirm_input:
     push {r4,lr}                             @ 080d811c 10b5
     movs r4,#0x0    @ 080d811e 0024
@@ -4697,7 +4602,7 @@ LAB_080d814e:
     movs r0,#0x0    @ 080d814e 0020
     bl tick_overlay_animation_step           @ 080d8150 05f048fa
     movs r0,#0x0    @ 080d8154 0020
-    bl render_pack_card_sprite_by_flip_state @ 080d8156 fcf7a7fa
+    bl render_pack_card_outline_obj          @ 080d8156 fcf7a7fa
     movs r0,#0x0    @ 080d815a 0020
     bl render_pack_info_card_presence_sprites @ 080d815c fff794f8
     movs r0,#0x1    @ 080d8160 0120
@@ -4712,21 +4617,7 @@ PTR_gPrng_080d8170:
 DAT_080d8174:
     .word  pack_ui_state                  @ 080d8174 50580003
 
-@ Called via step-table dispatch from tick_pack_card_select_step (0x080d8504), step index 0xc.
-@ Per-frame driver for the pack card info page scroll interpolation animation. Calls
-@ tick_pack_scroll_interp_step (r4=return value) to execute one scroll interpolation step;
-@ then calls tick_overlay_animation_step(0) to advance overlay animation; unconditionally calls
-@ render_pack_card_sprite_by_flip_state(0), render_pack_info_card_presence_sprites(0),
-@ render_pack_info_card_highlight_sprite(1). If scroll completes (r4==1): writes
-@ [+0x10]:=9 to advance the state machine. Returns r4 (0=scrolling, 1=complete; Sub-case E).
-@ 
-@ Params: none (no APCS input)
-@ Returns: r0=u8 (0=scrolling, 1=complete; Sub-case E adds r0,r4 @ 080d81a2)
-@ Side effects:
-@   [pack_ui_state+0xc+0x10] := 9 (on scroll-complete path)
-@ Constants:
-@   pack_ui_state = 0x03005850
-@   NEXT_STATE = 9
+@ Tick pack-info outline-position interpolation while maintaining the overlay and drawing render_pack_card_outline_obj(0), presence sprites and highlight. When interpolation completes, advance the scene to its following input step. Return the interpolation completion flag.
 tick_pack_card_info_scroll_interp:
     push {r4,lr}                             @ 080d8178 10b5
     bl tick_pack_scroll_interp_step          @ 080d817a fcf7a5fb
@@ -4734,7 +4625,7 @@ tick_pack_card_info_scroll_interp:
     movs r0,#0x0    @ 080d8180 0020
     bl tick_overlay_animation_step           @ 080d8182 05f02ffa
     movs r0,#0x0    @ 080d8186 0020
-    bl render_pack_card_sprite_by_flip_state @ 080d8188 fcf78efa
+    bl render_pack_card_outline_obj          @ 080d8188 fcf78efa
     movs r0,#0x0    @ 080d818c 0020
     bl render_pack_info_card_presence_sprites @ 080d818e fff77bf8
     movs r0,#0x1    @ 080d8192 0120
@@ -4753,41 +4644,7 @@ LAB_080d81a2:
 DAT_080d81ac:
     .word  pack_ui_state                  @ 080d81ac 50580003
 
-@ Called via step-table dispatch from tick_pack_card_select_step (0x080d8504), step index 0xe.
-@ Executes BG fade-in animation for the pack card info page (variant A: clears BG3 priority,
-@ sets BG0/BG1/BG2 priorities 1/2/3). On first entry (pack_ui_state+0x724 bit1 not set):
-@ clears BG3CNT low 2 bits, sets BG0CNT/BG1CNT/BG2CNT priorities 1/2/3, writes BLDCNT=0x1748,
-@ BLDALPHA:=0x1000, sets frame counter [+0x6]:=0xa, sets bit1. Each frame decrements counter;
-@ while counter>0: interpolates BLDALPHA linearly via bios_div(count*0x10/0xa); when counter<=0:
-@ restores BG layer config, writes BLDCNT=0x3f3f, BLDALPHA=0x1010, syncs [+0x18]:=[+0x1c],
-@ writes [+0x10]:=0xf to advance state machine. Calls render_pack_card_sprite_by_flip_state(1),
-@ render_pack_info_card_presence_sprites(1), render_pack_info_card_highlight_sprite(2).
-@ Returns r7 (0=fading, 1=complete; Sub-case E).
-@ 
-@ Params: none (r0 immediately clobbered by ldr r0,DAT_080d825c)
-@ Returns: r0=u8 (0=fading, 1=complete; Sub-case E adds r0,r7 @ 080d830c)
-@ Side effects:
-@   [BG3CNT] (0x0400000e): cleared & 0xfffc
-@   [BG0CNT] (0x04000008): cleared then |= 1
-@   [BG1CNT] (0x0400000a): cleared then |= 2
-@   [BG2CNT] (0x0400000c): cleared then |= 3
-@   [BLDCNT] (0x04000050): := 0x1748 (init) or 0x3f3f (final)
-@   [BLDALPHA] (0x04000052): linear interpolation each frame, final 0x1010
-@   [DISPCNT] (0x04000000): |= 0x800 (OBJ tile 1D mapping)
-@   [pack_ui_state+0xc+0x6] := 0xa (frame counter)
-@   [pack_ui_state+0x724] |= 0x2 (init bit)
-@   [pack_ui_state+0xc+0x18] := [+0x1c] (sync selected slot, on complete)
-@   [pack_ui_state+0xc+0x10] := 0xf (state machine advance, on complete)
-@   [pack_ui_state+0x718] byte &= ~0x3 (on complete)
-@ Constants:
-@   pack_ui_state = 0x03005850
-@   STATE_FLAGS_OFFSET = 0x724
-@   FADE_FRAMES = 0xa
-@   DISPCNT = 0x04000000, OBJ_TILE_MAP_1D_BIT = 0x800
-@   BG3CNT = 0x0400000e, BG0CNT = 0x04000008
-@   BLDCNT = 0x04000050, BLDCNT_VAL_INIT = 0x1748, BLDCNT_VAL_FINAL = 0x3f3f
-@   BLDALPHA = 0x04000052, BLDALPHA_INIT = 0x1000, BLDALPHA_FINAL = 0x1010
-@   NEXT_STATE = 0xf, PRIORITY_MASK = 0xfffc
+@ Tick pack-info BG fade variant A. Initialize a10-frame blend preset once and decrement the signed counter. Positive values interpolate alpha; nonpositive values install final BG/blend/display registers. Only a negative counter completes the phase: set page mode0, restore saved focus, select step15 and return1. Always draw outline priority1, presence and highlight; no text buffer is rendered here.
 tick_pack_card_info_fadein_bg_a:
     push {r4,r5,r6,r7,lr}                    @ 080d81b0 f0b5
     ldr r0, DAT_080d825c                     @ 080d81b2 2a48
@@ -4959,7 +4816,7 @@ LAB_080d82d8:
     strb r0,[r1,#0x0]                        @ 080d82f8 0870
 LAB_080d82fa:
     movs r0,#0x1    @ 080d82fa 0120
-    bl render_pack_card_sprite_by_flip_state @ 080d82fc fcf7d4f9
+    bl render_pack_card_outline_obj          @ 080d82fc fcf7d4f9
     movs r0,#0x1    @ 080d8300 0120
     bl render_pack_info_card_presence_sprites @ 080d8302 fef7c1ff
     movs r0,#0x2    @ 080d8306 0220
@@ -4983,40 +4840,7 @@ DAT_080d8328:
 DAT_080d832c:
     .word  pack_ui_state                  @ 080d832c 50580003
 
-@ Called via step-table dispatch from tick_pack_card_select_step (0x080d8504), step index 0xf.
-@ Executes BG fade-in animation for the pack card info page (variant B: structurally symmetric
-@ with tick_pack_card_info_fadein_bg_a, but on completion also reads card id from current slot
-@ entry [entry+0x0] and writes it to [+0x20]). On first entry (pack_ui_state+0x724 bit1 not set):
-@ clears BG3CNT low 2 bits, sets BG0CNT/BG1CNT/BG2CNT priorities 1/2/3, writes BLDCNT=0x1748,
-@ BLDALPHA:=0x1000, sets frame counter [+0x6]:=0xa, sets bit1. Each frame decrements counter;
-@ while counter>0: interpolates BLDALPHA linearly via bios_div; when counter<=0: restores BG
-@ config, writes BLDCNT=0x3f3f, BLDALPHA=0x1010. On complete: reads card id from current slot
-@ entry base+[+0x0], writes [+0x20]:=card_id, [+0x2]:=2, [+0x10]:=0xf. Calls
-@ render_pack_card_sprite_by_flip_state(1), render_pack_info_card_presence_sprites(1),
-@ render_pack_info_card_highlight_sprite(2). Returns r7 (Sub-case E).
-@ 
-@ Params: none (r0 immediately clobbered by ldr r0,DAT_080d83dc)
-@ Returns: r0=u8 (0=fading, 1=complete; Sub-case E adds r0,r7 @ 080d8492)
-@ Side effects:
-@   [BG3CNT] (0x0400000e): cleared & 0xfffc
-@   [BG0CNT/BG1CNT/BG2CNT]: cleared then |= 1/2/3
-@   [BLDCNT] (0x04000050): := 0x1748 (init) or 0x3f3f (final)
-@   [BLDALPHA] (0x04000052): linear interpolation each frame, final 0x1010
-@   [DISPCNT] (0x04000000): |= 0x800
-@   [pack_ui_state+0xc+0x6] := 0xa
-@   [pack_ui_state+0x724] |= 0x2
-@   [pack_ui_state+0xc+0x20] := card_id from slot entry (on complete)
-@   [pack_ui_state+0xc+0x2] := 2 (on complete)
-@   [pack_ui_state+0xc+0x10] := 0xf (on complete)
-@   [pack_ui_state+0x718] byte &= ~0xd (on complete)
-@ Constants:
-@   pack_ui_state = 0x03005850
-@   STATE_FLAGS_OFFSET = 0x724
-@   FADE_FRAMES = 0xa
-@   BLDCNT_VAL_INIT = 0x1748, BLDCNT_VAL_FINAL = 0x3f3f
-@   BLDALPHA_INIT = 0x1000, BLDALPHA_FINAL = 0x1010
-@   NEXT_STATE = 0xf
-@   SLOT_ENTRY_STRIDE = 0x20, SLOT_ENTRY_BASE_OFF = 0x44
+@ Tick pack-info BG fade variant B. Initialize a10-frame blend preset once and decrement the signed counter. Positive values interpolate alpha; nonpositive values install final BG/blend/display registers. Only a negative counter completes the phase: store the selected pack ID at page+0x20, set page mode2, select step15 and return1. Always draw outline priority1, presence and highlight; no text buffer is rendered here.
 tick_pack_card_info_fadein_bg_b:
     push {r4,r5,r6,r7,lr}                    @ 080d8330 f0b5
     ldr r0, DAT_080d83dc                     @ 080d8332 2a48
@@ -5191,7 +5015,7 @@ LAB_080d8458:
     strb r0,[r1,#0x0]                        @ 080d847e 0870
 LAB_080d8480:
     movs r0,#0x1    @ 080d8480 0120
-    bl render_pack_card_sprite_by_flip_state @ 080d8482 fcf711f9
+    bl render_pack_card_outline_obj          @ 080d8482 fcf711f9
     movs r0,#0x1    @ 080d8486 0120
     bl render_pack_info_card_presence_sprites @ 080d8488 fef7fefe
     movs r0,#0x2    @ 080d848c 0220
@@ -7802,21 +7626,7 @@ DAT_080d968c:
 DAT_080d9690:
     .word  0x0090fff4                     @ 080d9690 f4ff9000
 
-@ Called on the pack list page initialization path (indeg=0, Sub-type A). Reads pack_ui_state[+0x724] bit0; if 0, jumps directly to scroll reset phase. If set, iterates pack_ui_state[+0x50] slot list (0x20 bytes per slot), searching for a slot where [slot+0]==[+0x20] (match); on hit, computes page row offset via get_bios_div_remainder(slot_idx, 5), writes [+0x18]=scroll_page_pos and [+0x1e]=slot_idx-scroll_page_pos; if no match, both fields are cleared. Then calls set_pack_scroll_step_mode, recompute_pack_selection_totals, and init_overlay_struct_and_palette(pack_ui_state+0x6c4, 0x0200af20, 0, 0xf, 6). Returns fixed 1 (Sub-case E, pop{r1};bx r1).
-@ 
-@ Constants:
-@ - FLAG_OFFSET = 0x724 (DAT_080d96d4 = pack_ui_state+0x724 = init control flag)
-@ - FLAG_BIT0 = 0x1 (ands r0,r1 with #1 = scroll-position flag)
-@ - SLOT_LIST_OFFSET = 0x50 (adds r1,#0x50 = slot list start offset)
-@ - SLOT_STRIDE = 0x20 (adds r1,#0x20 per slot)
-@ - SCROLL_PAGE_SIZE = 5 (get_bios_div_remainder(idx, 5) = 5 slots per page)
-@ - SCROLL_POS_OFFSET = 0x18 (strh [r5,#0x18] = page scroll position)
-@ - SCROLL_IDX_OFFSET = 0x1e (strh [r5,#0x1e] = selected slot relative to page start)
-@ - SCROLL_STEP_OFFSET = 0x1a (strh 0,[r5,#0x1a] = clear scroll step count)
-@ - OVERLAY_PALETTE_BASE = 0x0200af20 (DAT_080d9718 = EWRAM overlay palette)
-@ - OVERLAY_STRUCT_OFFSET = 0x6c4 (DAT_080d9714 = pack_ui_state+0x6c4 = overlay struct)
-@ - OVERLAY_PALETTE_COUNT = 0xf (movs r3,#0xf)
-@ - OVERLAY_PARAM5 = 6 (str r2,[sp,#0] with r2=#6 = 5th argument)
+@ Initialize pack-list selection bookkeeping. When scene flag bit0 is set, find the saved pack ID from page+0x20 in the slot array, storing its five-slot page base and within-page index; reset both to0 if absent. Always reset the control row to0, choose outline layout0, recompute selection totals and initialize overlay state/palette. Return1. No scroll-position update or drawing occurs here.
 init_pack_list_scroll_to_selected_slot:
     push {r4,r5,lr}                          @ 080d9694 30b5
     sub sp,#0x4                              @ 080d9696 81b0
@@ -7867,7 +7677,7 @@ LAB_080d96e0:
 LAB_080d96ec:
     movs r0,#0x0    @ 080d96ec 0020
     strh r0,[r5,#0x1a]                       @ 080d96ee 6883
-    bl set_pack_scroll_step_mode             @ 080d96f0 fbf742f9
+    bl set_pack_card_outline_layout          @ 080d96f0 fbf742f9
     bl recompute_pack_selection_totals       @ 080d96f4 02f028f8
     ldr r1, DAT_080d9714                     @ 080d96f8 0649
     adds r0,r5,r1    @ 080d96fa 6818
@@ -7906,7 +7716,7 @@ pack_list_page_init:
     str r0,[sp,#0x8]                         @ 080d973c 0290
     .hword 0x4668    @ 080d973e 6846
     movs r1,#0xd    @ 080d9740 0d21
-    bl load_pack_card_tiles_to_vram          @ 080d9742 faf75bff
+    bl load_pack_card_outline_obj_tiles      @ 080d9742 faf75bff
     movs r4,#0x0    @ 080d9746 0024
     b LAB_080d9758                           @ 080d9748 06e0
     .zero  0x2
@@ -8361,32 +8171,7 @@ DAT_080d9ae0:
 DAT_080d9ae4:
     .word  0x00000724                     @ 080d9ae4 24070000
 
-@ Called via step-table dispatch from tick_pack_list_scene_step (0x080dae44), step index 4.
-@ Single-frame driver for the pack list scene scroll-start fade-in. First writes DISPCNT=0x1d00
-@ (BG0-BG3+OBJ all enabled). Reads frame counter [+0x6] from pack_ui_state+0xc and decrements;
-@ if count>0 and <=0x13: computes BLDALPHA blend value via bios_div(count*0x10, 0x14) and writes
-@ register. When count<=0: configures BG0CNT (priority 1), BG1CNT (priority 1), BG3CNT (priority 3),
-@ writes BLDCNT=0x3f3f, BLDALPHA=0x1010, sets r4=1. Calls compute_pack_slot_scroll_x([+0x18]),
-@ set_pack_scroll_start_pos(r0, 0x50); based on pack_ui_state+0x718 bit0: calls
-@ render_pack_card_sprite_by_flip_state(0) + write_pack_banner_oam_for_all_slots(0 or 3);
-@ calls render_pack_slot_highlight_oam(1 or 2). Returns r4 (0=animating, 1=complete; Sub-case E).
-@ 
-@ Params: none (r0 immediately clobbered by ldr r0,DAT_080d9b1c)
-@ Returns: r0=u8 (0=fade-in in progress, 1=complete; Sub-case E adds r0,r4 @ 080d9c06)
-@ Side effects:
-@   [DISPCNT] (0x04000000): := 0x1d00
-@   [BLDALPHA] (0x04000052): linear update while count>0, final 0x1010
-@   [BG0CNT] (0x04000008): cleared then |= 1 (on complete)
-@   [BG3CNT] (0x0400000e): cleared then |= 3 (on complete)
-@   [BLDCNT] (0x04000050): final 0x3f3f
-@   [pack_ui_state+0xc+0x6]: -=1 each frame
-@ Constants:
-@   pack_ui_state = 0x03005850
-@   DISPCNT = 0x04000000, DISPCNT_VAL = 0x1d00
-@   BLDALPHA_DIV = 0x14
-@   BG0CNT = 0x04000008, BG3CNT = 0x0400000e
-@   BLDCNT = 0x04000050, BLDCNT_FINAL = 0x3f3f, BLDALPHA_FINAL = 0x1010
-@   SCROLL_Y = 0x50
+@ Tick pack-list scroll-start fade-in. Decrement and clamp its counter to0..20; positive values update alpha, while zero installs final BG priorities/blend values and marks completion. Always set the outline position from compute_pack_slot_scroll_x and Y80, then draw outline, banner OAM and highlight. Return the fade-completion flag; no scene-step field is written.
 tick_pack_list_scroll_fadein:
     push {r4,r5,lr}                          @ 080d9ae8 30b5
     ldr r0, DAT_080d9b1c                     @ 080d9aea 0c48
@@ -8489,7 +8274,7 @@ LAB_080d9ba4:
     ldrh r0,[r5,#0x18]                       @ 080d9ba4 288b
     bl compute_pack_slot_scroll_x            @ 080d9ba6 fff727f9
     movs r1,#0x50    @ 080d9baa 5021
-    bl set_pack_scroll_start_pos             @ 080d9bac faf7c8fe
+    bl set_pack_card_outline_position        @ 080d9bac faf7c8fe
     movs r0,#0xe3    @ 080d9bb0 e320
     lsls r0,r0,#0x3    @ 080d9bb2 c000
     adds r1,r5,r0    @ 080d9bb4 2918
@@ -8499,7 +8284,7 @@ LAB_080d9ba4:
     cmp r0,#0x0                              @ 080d9bbc 0028
     beq LAB_080d9be8                         @ 080d9bbe 13d0
     movs r0,#0x0    @ 080d9bc0 0020
-    bl render_pack_card_sprite_by_flip_state @ 080d9bc2 faf771fd
+    bl render_pack_card_outline_obj          @ 080d9bc2 faf771fd
     movs r0,#0x0    @ 080d9bc6 0020
     bl write_pack_banner_oam_for_all_slots   @ 080d9bc8 fff77cfb
     b LAB_080d9bf4                           @ 080d9bcc 12e0
@@ -8518,7 +8303,7 @@ DAT_080d9be4:
     .word  0x00001010                     @ 080d9be4 10100000
 LAB_080d9be8:
     movs r0,#0x0    @ 080d9be8 0020
-    bl render_pack_card_sprite_by_flip_state @ 080d9bea faf75dfd
+    bl render_pack_card_outline_obj          @ 080d9bea faf75dfd
     movs r0,#0x3    @ 080d9bee 0320
     bl write_pack_banner_oam_for_all_slots   @ 080d9bf0 fff768fb
 LAB_080d9bf4:
@@ -8537,14 +8322,7 @@ LAB_080d9c00:
     bx r1                                    @ 080d9c0c 0847
     .zero  0x2
 
-@ Scrolls the pack-select UI to center the currently selected slot. Sets pack_ui_state+0xc[+0x1a]=1 (scroll_active) and [+0x18]=1 (dir=down). Calls set_pack_scroll_step_mode to configure step size, reads [+0x18] for direction, calls get_pack_icon_y_by_dir to get target Y (=0x78=120), then calls init_pack_scroll_animation(y=0x98, step=4) to start the animation. Called from pack list scene input handler.
-@ 
-@ Constants:
-@ - pack_ui_state=0x03005850
-@ - SCROLL_ACTIVE=1 // [+0x1a] scroll activation flag
-@ - DIR_DOWN=1 // [+0x18] scroll direction: 1=down
-@ - SCROLL_TARGET_Y=0x98 // init_pack_scroll_animation r1 argument
-@ - SCROLL_STEP=4 // init_pack_scroll_animation r2 argument
+@ Begin pack-list control-row scrolling. Set page+0x1a and page+0x18 to1, select outline layout1, and use get_pack_icon_y_by_dir(1) as target X with target Y152. Initialize the outline interpolation for4 frames. This initializer does not perform the subsequent position updates.
 init_pack_slot_scroll_to_center:
     push {r4,lr}                             @ 080d9c10 10b5
     ldr r4, DAT_080d9c34                     @ 080d9c12 084c
@@ -8552,7 +8330,7 @@ init_pack_slot_scroll_to_center:
     movs r0,#0x1    @ 080d9c16 0120
     strh r0,[r4,#0x1a]                       @ 080d9c18 6083
     strh r0,[r4,#0x18]                       @ 080d9c1a 2083
-    bl set_pack_scroll_step_mode             @ 080d9c1c faf7acfe
+    bl set_pack_card_outline_layout          @ 080d9c1c faf7acfe
     ldrh r0,[r4,#0x18]                       @ 080d9c20 208b
     bl get_pack_icon_y_by_dir                @ 080d9c22 fff70bf9
     movs r1,#0x98    @ 080d9c26 9821
@@ -8564,35 +8342,7 @@ init_pack_slot_scroll_to_center:
 DAT_080d9c34:
     .word  pack_ui_state                  @ 080d9c34 50580003
 
-@ Called via step-table dispatch from tick_pack_list_scene_step (0x080dae44), step index 5.
-@ Core input+scroll frame driver for the pack list page (194 lines). Each frame reads
-@ pack_visible_count (r3=total) and gPrng+0x148 input bit-field. Branches on bit1/bit0/bit4/
-@ bit5/bit7/bit6/bit8: bit1=DOWN (next slot/scroll), bit0=UP (prev slot/scroll),
-@ bit4=DOWN_FAST (right fast), bit5=UP_FAST (left fast), bit7=B key (cancel, calls
-@ init_pack_slot_scroll_to_center), bit6=A key (confirm, calls create_pack_name_text_overlay,
-@ sets step:=0x12), bit8=cancel. Each direction branch updates [+0x18] direction/slot, calls
-@ compute_pack_slot_scroll_x or get_pack_icon_y_by_dir + init_pack_scroll_animation +
-@ sync_state_and_init_sprite, clears pack_ui_state+0x724 bit5. On exit: if [+0x1a]=0, refreshes
-@ [+0x20]=current card id + calls tick_pack_scroll_angle_strip + render_pack_icon_oam_entries;
-@ unconditionally calls render_pack_card_sprite_by_flip_state(0), render_pack_slot_arrow_oam(0),
-@ render_pack_card_highlight_pulse_by_mode(0), render_pack_slot_highlight_oam(1),
-@ write_pack_banner_oam_for_all_slots(3). Returns r6 (0=no state change, 1=state changed).
-@ 
-@ Params: none (r0 immediately clobbered by ldr r4,DAT_080d9c90)
-@ Returns: r0=u8 (0=continue, 1=state changed; Sub-case E adds r0,r6 @ 080d9ff0)
-@ Side effects:
-@   [pack_ui_state+0xc+0x18]: updated slot direction/index
-@   [pack_ui_state+0xc+0x1a]: scroll active flag
-@   [pack_ui_state+0xc+0x20]: := current card id (if [+0x1a]=0)
-@   [pack_ui_state+0xc+0x4]: := 0x12 (on A-key confirm)
-@   [pack_ui_state+0x724] byte: bit5 cleared
-@ Constants:
-@   pack_ui_state = 0x03005850
-@   INPUT_FIELD = 0x148
-@   SLOT_ENTRY_STRIDE = 0x20, SLOT_ENTRY_BASE_OFF = 0x44
-@   SCROLL_Y = 0x98, SCROLL_X_BASE = 0x50
-@   STATE_FLAGS_OFFSET = 0x724
-@   NEXT_STATE_A_KEY = 0x12
+@ Handle pack-list navigation/confirmation input, including horizontal slot changes, control-row focus, centered scrolling and name-overlay creation. Update the appropriate scene step, flags and synchronization feedback. Maintain angle-scroll state and draw list icons, render_pack_card_outline_obj(0), arrows, highlight and banner OAM. Return the accepted-transition flag.
 tick_pack_list_navigation:
     push {r4,r5,r6,lr}                       @ 080d9c38 70b5
     ldr r4, DAT_080d9c90                     @ 080d9c3a 154c
@@ -8616,7 +8366,7 @@ tick_pack_list_navigation:
     movs r0,#0x1    @ 080d9c60 0120
     strh r0,[r5,#0x1a]                       @ 080d9c62 6883
     strh r6,[r5,#0x18]                       @ 080d9c64 2e83
-    bl set_pack_scroll_step_mode             @ 080d9c66 faf787fe
+    bl set_pack_card_outline_layout          @ 080d9c66 faf787fe
     ldrh r0,[r5,#0x18]                       @ 080d9c6a 288b
     bl get_pack_icon_y_by_dir                @ 080d9c6c fff7e6f8
     movs r1,#0x98    @ 080d9c70 9821
@@ -9046,7 +8796,7 @@ LAB_080d9fb0:
     bl render_pack_icon_oam_entries          @ 080d9fce fff797fa
 LAB_080d9fd2:
     movs r0,#0x0    @ 080d9fd2 0020
-    bl render_pack_card_sprite_by_flip_state @ 080d9fd4 faf768fb
+    bl render_pack_card_outline_obj          @ 080d9fd4 faf768fb
     movs r0,#0x0    @ 080d9fd8 0020
     bl render_pack_slot_arrow_oam            @ 080d9fda fff7f9fa
     movs r0,#0x0    @ 080d9fde 0020
@@ -9311,7 +9061,7 @@ LAB_080da1c4:
 DAT_080da1d4:
     .word  pack_ui_state                  @ 080da1d4 50580003
 
-@ 拆包卡槽 "展开" 滚动布局帧. 取 pack_visible_count 得可见卡数 (r6). 若 pack_ui_state+0x724 状态字 bit1 未置位 (首次进入), 调 update_pack_slot_scroll_positions 同步, 并为每个可见槽设置插值: 据 [+0x724] bit2 选目标 X (0x110 或 0xffe0 反向展开), Y 目标 0x50, 帧计数 [+0x10] 按槽序号偏置 8, 同时把当前 [+0x6]/[+0x8] 拷为源 [+0xa]/[+0xc]. 之后对各槽递减 [+0x10] 计数并经 bios_div 线性插值更新 [+0x2]/[+0x4], 计数归零时调 sync_state_and_init_sprite(4) 并清 [+0x724] bit0/bit5. 帧计数 [+0x6] 归负时据 bit2 调整选中卡 [+0x18] (加 r6 或减 5), 调 compute_pack_slot_scroll_x 与 set_pack_scroll_start_pos(_, 0x50), 设 [+0x10] 状态 := 6. 透传调 render_pack_slot_highlight_oam(1) 与 write_pack_banner_oam_for_all_slots(3). 供拆包展开滚动状态机帧驱动.
+@ Animate the fanned pack-list layout. Initialize each visible slot start/target position once, then advance staggered8-frame interpolations and draw highlights/banners. On completion, choose the terminal selected slot, set the outline position to its computed X and Y80, clear the layout flag and advance the scene step. Return the completion flag.
 layout_pack_slots_scroll_fanned:
     push {r4,r5,r6,r7,lr}                    @ 080da1d8 f0b5
     .hword 0x464f    @ 080da1da 4f46
@@ -9506,7 +9256,7 @@ LAB_080da342:
     ldrh r0,[r1,#0x18]                       @ 080da344 088b
     bl compute_pack_slot_scroll_x            @ 080da346 fef757fd
     movs r1,#0x50    @ 080da34a 5021
-    bl set_pack_scroll_start_pos             @ 080da34c faf7f8fa
+    bl set_pack_card_outline_position        @ 080da34c faf7f8fa
     movs r1,#0xe3    @ 080da350 e321
     lsls r1,r1,#0x3    @ 080da352 c900
     add r1,r8                                @ 080da354 4144
@@ -9535,25 +9285,7 @@ LAB_080da36a:
 DAT_080da384:
     .word  pack_ui_state                  @ 080da384 50580003
 
-@ Called via step-table dispatch from tick_pack_list_scene_step (0x080dae44), step index 6.
-@ Drives the pack list page selected-slot scroll interpolation animation. Calls
-@ tick_pack_scroll_interp_step (r5=return value); if complete (r5==1): reads [+0x1a]
-@ scroll_active flag, calls set_pack_scroll_step_mode(0) if 0 or set_pack_scroll_step_mode(1)
-@ if 1; loads sentinel slot id=0xffff, calls pack_detail_bg_tile_load + render_pack_banner_tile_row_a
-@ + render_pack_banner_tile_row_b, writes [+0x10]:=6 to advance state machine. Unconditionally
-@ calls render_pack_card_sprite_by_flip_state(0); if [+0x1a]=0 calls render_pack_icon_oam_entries(0);
-@ calls render_pack_slot_arrow_oam(0), render_pack_card_highlight_pulse_by_mode(0),
-@ render_pack_slot_highlight_oam(1), write_pack_banner_oam_for_all_slots(3).
-@ Returns r5 (Sub-case E).
-@ 
-@ Params: none (r0 immediately clobbered by ldr r0,DAT_080da3a8)
-@ Returns: r0=u8 (0=scrolling, 1=complete; Sub-case E adds r0,r5 @ 080da3fe)
-@ Side effects:
-@   [pack_ui_state+0xc+0x10] := 6 (on complete)
-@ Constants:
-@   pack_ui_state = 0x03005850
-@   SENTINEL_SLOT_ID = 0xffff
-@   NEXT_STATE = 6
+@ Tick selected-slot outline interpolation on the pack list. On completion, choose the applicable outline layout, reload the selected banner/name rows and restore list step6. Draw render_pack_card_outline_obj(0), conditional icons, arrows, highlight/pulse and banner OAM every frame. Return interpolation completion.
 tick_pack_list_scroll_interp:
     push {r4,r5,r6,lr}                       @ 080da388 70b5
     ldr r0, DAT_080da3a8                     @ 080da38a 0748
@@ -9574,11 +9306,11 @@ DAT_080da3a8:
     .word  pack_ui_state                  @ 080da3a8 50580003
 LAB_080da3ac:
     movs r0,#0x0    @ 080da3ac 0020
-    bl set_pack_scroll_step_mode             @ 080da3ae faf7e3fa
+    bl set_pack_card_outline_layout          @ 080da3ae faf7e3fa
     b LAB_080da3ba                           @ 080da3b2 02e0
 LAB_080da3b4:
     movs r0,#0x1    @ 080da3b4 0120
-    bl set_pack_scroll_step_mode             @ 080da3b6 faf7dffa
+    bl set_pack_card_outline_layout          @ 080da3b6 faf7dffa
 LAB_080da3ba:
     ldr r4, DAT_080da408                     @ 080da3ba 134c
     adds r0,r4,#0x0    @ 080da3bc 201c
@@ -9592,7 +9324,7 @@ LAB_080da3ba:
     strh r0,[r1,#0x10]                       @ 080da3d2 0882
 LAB_080da3d4:
     movs r0,#0x0    @ 080da3d4 0020
-    bl render_pack_card_sprite_by_flip_state @ 080da3d6 faf767f9
+    bl render_pack_card_outline_obj          @ 080da3d6 faf767f9
     ldrh r0,[r6,#0x1a]                       @ 080da3da 708b
     cmp r0,#0x0                              @ 080da3dc 0028
     bne LAB_080da3e6                         @ 080da3de 02d1
@@ -9617,23 +9349,7 @@ DAT_080da408:
 DAT_080da40c:
     .word  pack_ui_state                  @ 080da40c 50580003
 
-@ Called via step-table dispatch from tick_pack_list_scene_step (0x080dae44), step index 7.
-@ Per-frame renderer for pack list page banner (pack cover) graphics. Reads [+0x1a]
-@ scroll_active; if 0: uses [+0x18] (selected slot index) to call pack_detail_bg_tile_load +
-@ render_pack_banner_tile_row_a + render_pack_banner_tile_row_b to refresh background details,
-@ and calls render_pack_card_sprite_by_flip_state(0). If [+0x1a]=0: calls
-@ render_pack_icon_oam_entries(0). Unconditionally calls render_pack_slot_arrow_oam(0),
-@ render_pack_card_highlight_pulse_by_mode(0), render_pack_slot_highlight_oam(1),
-@ write_pack_banner_oam_for_all_slots(3). Writes [+0x4]:=4 to advance state machine.
-@ Returns fixed 1 (movs r0,#1 @ 080da45e; Sub-case E pop{r1};bx r1).
-@ 
-@ Params: none (r0 immediately clobbered by ldr r0,DAT_080da468)
-@ Returns: r0=u8 1 (step-complete flag)
-@ Side effects:
-@   [pack_ui_state+0xc+0x4] := 4 (state-machine step advance)
-@ Constants:
-@   pack_ui_state = 0x03005850
-@   NEXT_STATE = 4
+@ Reload the current pack-list banner and its text rows when the scene is not scrolling. Draw render_pack_card_outline_obj(0) and icons on that path, then always draw arrows, highlight/pulse and banner OAM. Set the list step to4 and return1.
 tick_pack_list_banner_tiles:
     push {r4,lr}                             @ 080da410 10b5
     ldr r0, DAT_080da468                     @ 080da412 1548
@@ -9649,7 +9365,7 @@ tick_pack_list_banner_tiles:
     ldrh r0,[r4,#0x18]                       @ 080da42a 208b
     bl render_pack_banner_tile_row_b         @ 080da42c fef736fe
     movs r0,#0x0    @ 080da430 0020
-    bl render_pack_card_sprite_by_flip_state @ 080da432 faf739f9
+    bl render_pack_card_outline_obj          @ 080da432 faf739f9
     ldrh r0,[r4,#0x1a]                       @ 080da436 608b
     cmp r0,#0x0                              @ 080da438 0028
     bne LAB_080da442                         @ 080da43a 02d1
@@ -10295,26 +10011,7 @@ DAT_080da91c:
 DAT_080da920:
     .word  pack_ui_state                  @ 080da920 50580003
 
-@ Called via step-table dispatch from tick_pack_list_scene_step (0x080dae44), step index 0xd.
-@ Calls render_pack_selection_label_to_bg_vram(0x350, 0x390) to render the list page selection
-@ label to BG VRAM. If render completes (returns 1): writes [+0x1a]:=1, [+0x18]:=1, sets next
-@ step=0xd; otherwise sets next step=0xe. Unconditionally calls render_pack_card_sprite_by_flip_state(0),
-@ render_pack_slot_arrow_oam(0), render_pack_card_highlight_pulse_by_mode(0),
-@ render_pack_slot_highlight_oam(1), write_pack_banner_oam_for_all_slots(3).
-@ Returns fixed 1 (movs r0,#1 @ 080da96a; Sub-case E pop{r1};bx r1).
-@ 
-@ Params: none (r0 immediately clobbered by ldr r0,DAT_080da944)
-@ Returns: r0=u8 1 (step-complete flag)
-@ Side effects:
-@   [pack_ui_state+0xc+0x1a] := 1 (on render-complete path)
-@   [pack_ui_state+0xc+0x18] := 1 (on render-complete path)
-@   [pack_ui_state+0xc+0x4] := 0xd or 0xe (step index)
-@ Constants:
-@   pack_ui_state = 0x03005850
-@   LABEL_X = 0x350
-@   LABEL_Y = 0x390
-@   NEXT_STATE_DONE = 0xd
-@   NEXT_STATE_CONT = 0xe
+@ Render the pack-list selection label to BG buffers. If the label helper returns1, reset focus and select step13; otherwise select step14. Draw render_pack_card_outline_obj(0), arrows, highlight/pulse and banner OAM. Return1.
 tick_pack_list_label_vram:
     push {r4,lr}                             @ 080da924 10b5
     ldr r0, DAT_080da944                     @ 080da926 0748
@@ -10338,7 +10035,7 @@ LAB_080da948:
 LAB_080da94a:
     strh r0,[r4,#0x4]                        @ 080da94a a080
     movs r0,#0x0    @ 080da94c 0020
-    bl render_pack_card_sprite_by_flip_state @ 080da94e f9f7abfe
+    bl render_pack_card_outline_obj          @ 080da94e f9f7abfe
     movs r0,#0x0    @ 080da952 0020
     bl render_pack_slot_arrow_oam            @ 080da954 fef73cfe
     movs r0,#0x0    @ 080da958 0020
@@ -10353,31 +10050,7 @@ LAB_080da94a:
     bx r1                                    @ 080da970 0847
     .zero  0x2
 
-@ Called via step-table dispatch from tick_pack_list_scene_step (0x080dae44), step index 0xe.
-@ Per-frame handler for vertical (up/down) input on the pack list page. First calls
-@ tick_overlay_animation_step(0) to advance overlay. Reads gPrng+0x1d0 scene type [+0x1c]=2
-@ to confirm; checks gPrng+0x148 bit1 (DOWN): if [+0x18]=1, clears direction and calls
-@ init_pack_scroll_animation(down), sets step=0x10; else sets step=0x10 and calls
-@ render_pack_list_label_sprites_and_palette. Checks bit0 (UP): based on [+0x18] state,
-@ determines upward scroll params or clears [+0x724] bit. Checks bit4/bit5 for fast up/down.
-@ All input branches set r6=1. On exit based on r6: clears [+0x718] bit5; unconditionally calls
-@ render_pack_card_sprite_by_flip_state(0), render_pack_slot_arrow_oam(0),
-@ render_pack_card_highlight_pulse_by_mode(0), render_pack_slot_highlight_oam(1),
-@ write_pack_banner_oam_for_all_slots(3). Returns r6 (Sub-case E).
-@ 
-@ Params: none (r0 immediately clobbered by ldr r4,DAT_080da9d0)
-@ Returns: r0=u8 (0=no input, 1=input handled; Sub-case E adds r0,r6 @ 080dab14)
-@ Side effects:
-@   [pack_ui_state+0xc+0x18]: direction/slot updated
-@   [pack_ui_state+0xc+0x4]: := 0xf or 0x10 or 0x11 (step advance)
-@   [pack_ui_state+0x724] byte: bit5 cleared
-@   [pack_ui_state+0x718] byte: bit5 cleared (r6=0 path)
-@ Constants:
-@   pack_ui_state = 0x03005850
-@   INPUT_FIELD = 0x148
-@   SCROLL_Y = 0x98, SCROLL_STEP = 8
-@   NEXT_STEP_UP = 0xf, NEXT_STEP_DOWN = 0x10, NEXT_STEP_CONFIRM = 0x11
-@   STATE_FLAGS_OFFSET = 0x724, SPRITE_CTRL_OFFSET = 0x718
+@ Handle vertical pack-list control input while ticking the overlay. Move control focus or start outline interpolation, choose the following scene step, update flags and issue synchronization feedback. Draw render_pack_card_outline_obj(0), arrows, highlight/pulse and banner OAM each frame. Return the accepted-transition flag.
 tick_pack_list_input_vertical:
     push {r4,r5,r6,lr}                       @ 080da974 70b5
     ldr r4, DAT_080da9d0                     @ 080da976 164c
@@ -10576,7 +10249,7 @@ LAB_080daae6:
     strb r0,[r1,#0x0]                        @ 080daaf4 0870
 LAB_080daaf6:
     movs r0,#0x0    @ 080daaf6 0020
-    bl render_pack_card_sprite_by_flip_state @ 080daaf8 f9f7d6fd
+    bl render_pack_card_outline_obj          @ 080daaf8 f9f7d6fd
     movs r0,#0x0    @ 080daafc 0020
     bl render_pack_slot_arrow_oam            @ 080daafe fef767fd
     movs r0,#0x0    @ 080dab02 0020
@@ -10594,23 +10267,7 @@ DAT_080dab1c:
 PTR_gPrng_080dab20:
     .word  gPrng                          @ 080dab20 40000003
 
-@ Called via step-table dispatch from tick_pack_list_scene_step (0x080dae44), step index 0xf.
-@ Per-frame handler that checks A-key confirm input and advances the pack list page state.
-@ Reads gPrng+0x1d0 scene type [+0x1c]=2 to confirm; checks gPrng+0x148 bit0 (confirm key).
-@ If confirm key pressed: calls sync_state_and_init_sprite(0x24), writes [+0x10]:=0x10 to
-@ advance state machine, sets r4=1. Unconditionally calls tick_overlay_animation_step(0),
-@ render_pack_card_sprite_by_flip_state(0), render_pack_slot_arrow_oam(0),
-@ render_pack_card_highlight_pulse_by_mode(0), render_pack_slot_highlight_oam(1),
-@ write_pack_banner_oam_for_all_slots(3). Returns r4 (0=waiting, 1=confirmed; Sub-case E).
-@ 
-@ Params: none (r4 initialized internally via movs r4,#0)
-@ Returns: r0=u8 (0=waiting, 1=confirmed; Sub-case E adds r0,r4 @ 080dab7a)
-@ Side effects:
-@   [pack_ui_state+0xc+0x10] := 0x10 (on confirm-key path)
-@ Constants:
-@   pack_ui_state = 0x03005850
-@   NEXT_STATE = 0x10
-@   SPRITE_INIT_CODE = 0x24
+@ Handle pack-list confirm input. The confirm key issues synchronization feedback, advances to step16 and returns1; otherwise return0. Tick the overlay and draw render_pack_card_outline_obj(0), arrows, highlight/pulse and banner OAM on every frame.
 tick_pack_list_confirm_input:
     push {r4,lr}                             @ 080dab24 10b5
     movs r4,#0x0    @ 080dab26 0024
@@ -10640,7 +10297,7 @@ LAB_080dab56:
     movs r0,#0x0    @ 080dab56 0020
     bl tick_overlay_animation_step           @ 080dab58 02f044fd
     movs r0,#0x0    @ 080dab5c 0020
-    bl render_pack_card_sprite_by_flip_state @ 080dab5e f9f7a3fd
+    bl render_pack_card_outline_obj          @ 080dab5e f9f7a3fd
     movs r0,#0x0    @ 080dab62 0020
     bl render_pack_slot_arrow_oam            @ 080dab64 fef734fd
     movs r0,#0x0    @ 080dab68 0020
@@ -10659,21 +10316,7 @@ PTR_gPrng_080dab84:
 DAT_080dab88:
     .word  pack_ui_state                  @ 080dab88 50580003
 
-@ Called via step-table dispatch from tick_pack_list_scene_step (0x080dae44), step index 0x10.
-@ Drives the pack list page vertical scroll interpolation. Calls tick_pack_scroll_interp_step
-@ (r4=return value); calls tick_overlay_animation_step(0); unconditionally calls
-@ render_pack_card_sprite_by_flip_state(0), render_pack_slot_arrow_oam(0),
-@ render_pack_card_highlight_pulse_by_mode(0), render_pack_slot_highlight_oam(1),
-@ write_pack_banner_oam_for_all_slots(3). If scroll complete (r4==1): writes [+0x10]:=0xd
-@ to advance state machine. Returns r4 (Sub-case E).
-@ 
-@ Params: none (no APCS input)
-@ Returns: r0=u8 (0=scrolling, 1=complete; Sub-case E adds r0,r4 @ 080dabc2)
-@ Side effects:
-@   [pack_ui_state+0xc+0x10] := 0xd (on scroll-complete path)
-@ Constants:
-@   pack_ui_state = 0x03005850
-@   NEXT_STATE = 0xd
+@ Tick vertical pack-list outline interpolation and the overlay. Draw render_pack_card_outline_obj(0), arrows, highlight/pulse and banner OAM. When interpolation completes, select step13. Return the interpolation completion flag.
 tick_pack_list_scroll_interp_vertical:
     push {r4,lr}                             @ 080dab8c 10b5
     bl tick_pack_scroll_interp_step          @ 080dab8e f9f79bfe
@@ -10681,7 +10324,7 @@ tick_pack_list_scroll_interp_vertical:
     movs r0,#0x0    @ 080dab94 0020
     bl tick_overlay_animation_step           @ 080dab96 02f025fd
     movs r0,#0x0    @ 080dab9a 0020
-    bl render_pack_card_sprite_by_flip_state @ 080dab9c f9f784fd
+    bl render_pack_card_outline_obj          @ 080dab9c f9f784fd
     movs r0,#0x0    @ 080daba0 0020
     bl render_pack_slot_arrow_oam            @ 080daba2 fef715fd
     movs r0,#0x0    @ 080daba6 0020
@@ -10992,23 +10635,7 @@ DAT_080dada0:
 DAT_080dada4:
     .word  pack_ui_state                  @ 080dada4 50580003
 
-@ Called via step-table dispatch from tick_pack_list_scene_step (0x080dae44), step index 0x13.
-@ Per-frame driver for the pack list page overlay animation. Reads gPrng+0x146 (high byte:
-@ lsrs r1,r0,#8 + bics r0,r1) to derive tick_overlay_animation_step parameter (0 or 1);
-@ if overlay animation completes (returns 1): writes pack_ui_state+0xc[+0x10]:=4 to advance
-@ state machine. Unconditionally calls render_pack_card_sprite_by_flip_state(0),
-@ render_pack_slot_arrow_oam(0), render_pack_card_highlight_pulse_by_mode(0),
-@ render_pack_slot_highlight_oam(1), write_pack_banner_oam_for_all_slots(3).
-@ Returns r4 (Sub-case E).
-@ 
-@ Params: none (r0 loaded internally from PTR_gPrng)
-@ Returns: r0=u8 (0=animating, 1=complete; Sub-case E adds r0,r4 @ 080dade8)
-@ Side effects:
-@   [pack_ui_state+0xc+0x10] := 4 (on overlay-complete path)
-@ Constants:
-@   pack_ui_state = 0x03005850
-@   INPUT_FIELD_HI = 0x146
-@   NEXT_STATE = 4
+@ Tick the pack-list overlay using the scene key mode. Advance to step4 when the overlay helper reports completion. Draw render_pack_card_outline_obj(0), arrows, highlight/pulse and banner OAM each frame, and return the overlay completion flag.
 tick_pack_list_overlay_anim:
     push {r4,lr}                             @ 080dada8 10b5
     ldr r0, PTR_gPrng_080dadf0               @ 080dadaa 1148
@@ -11028,7 +10655,7 @@ tick_pack_list_overlay_anim:
     strh r0,[r1,#0x10]                       @ 080dadc8 0882
 LAB_080dadca:
     movs r0,#0x0    @ 080dadca 0020
-    bl render_pack_card_sprite_by_flip_state @ 080dadcc f9f76cfc
+    bl render_pack_card_outline_obj          @ 080dadcc f9f76cfc
     movs r0,#0x0    @ 080dadd0 0020
     bl render_pack_slot_arrow_oam            @ 080dadd2 fef7fdfb
     movs r0,#0x0    @ 080dadd6 0020
@@ -13222,10 +12849,7 @@ LAB_080dbcd4:
     pop {r0}                                 @ 080dbce8 01bc
     bx r0                                    @ 080dbcea 0047
 
-@ Identical function to zero_fill_pack_obj_vram_region (0x080dbbb0): calls zero_fill_halfword_wrapper(r0, 0xc00) to zero 6 KB of OBJ VRAM. Differs only in caller -- comes from FUN_080d4de4 (pack banner init function) which computes the pack banner OBJ VRAM region target address.
-@ 
-@ Constants:
-@ - ZERO_COUNT=0xc00 // 0xc0<<4: number of halfwords to zero (= 6 KB)
+@ Clear0xc00 bytes at destination r0 through zero_fill_halfword_wrapper. This is a byte count, not0xc00 halfwords. render_pack_card_name_to_bg_tile_row uses this wrapper for its BG character text buffer; the routine also accepts other memory destinations. No OBJ-specific address is selected here.
 zero_fill_pack_obj_vram_region_alt:
     push {lr}                                @ 080dbcec 00b5
     movs r1,#0xc0    @ 080dbcee c021
@@ -13387,20 +13011,7 @@ LAB_080dbe00:
 DAT_080dbe10:
     .word  0x09e49538                     @ 080dbe10 3895e409
 
-@ Writes palette-encoded tile attribute halfwords to a pack shop BG tile row buffer.
-@ r0=VRAM dst, r1=base_attr, r2=packed_extra (high nibble=color_index encoded <<0x1c>>0x10), r3=extra_modifier.
-@ Uses bios_div(0x30=48) to compute row offset; outer loop 0..1 (2 rows), inner loop 0..0x1f (32 cols), strh each entry.
-@ Called by FUN_080d4de4 and FUN_080d4fa4 during pack shop init to fill card slot BG tile row data.
-@ 
-@ Constants:
-@ - COLS=32 // inner loop cmp #0x1f bls -> 0..0x1f
-@ - ROWS=2 // outer loop cmp #0x1 bls -> 0..1
-@ - DIV_MOD=0x30 // bios_div divisor for row spacing offset
-@ - COLOR_SHIFT=0x1c // palette bank encoding left-shift count
-@ 
-@ Inputs: r0=u16* dst_vram, r1=u16 base_attr, r2=u32 packed_extra, r3=u16 extra_modifier
-@ Returns: void (pop {r0}; bx r0)
-@ Side effects: [dst_vram + 0..0x3f] written with tile attribute halfwords (2 rows x 32 cols)
+@ Write a2x32 strip of BG tile-map entries to destination r0. Use start tile r1, palette nibble r2&15, and row offset r3; tile indices wrap within a48-tile source row. Each destination row is contiguous64 bytes. Called by render_pack_card_name_to_bg_tile_row and the pack-label row path. This routine writes map halfwords, not glyph pixels or OBJ attributes.
 fill_pack_bg_tile_row_with_palette:
     push {r4,r5,r6,r7,lr}                    @ 080dbe14 f0b5
     .hword 0x464f    @ 080dbe16 4f46
@@ -13775,23 +13386,7 @@ zero_fill_pack_obj_vram_row_b:
     bx r0                                    @ 080dc094 0047
     .zero  0x2
 
-@ Formats the owned card count percentage for the given pack slot and renders it to the OBJ VRAM sprite line buffer.
-@ r0=VRAM dst addr, r1=pack_index [0..4], r2=selected_count [0..total_count] (owned card count).
-@ Uses game_str_id=0x13ee format string; calls get_pack_total_card_count(r1) to get total_count; computes selected_count/total_count*100 clamped to [1..99] or 100 (full collection).
-@ Calls expand_format_decimal_width_to_buf, then setup_line_buf_pos_and_font + text_render_wrapper twice, finally commit_line_buffer_to_sprite_vram.
-@ Called by FUN_080d4e48 and FUN_080d8e98.
-@ 
-@ Constants:
-@ - GAME_STR_ID=0x13ee // pack card count format string ID
-@ - PCT_MAX=0x64=100 // percentage upper limit
-@ - PCT_MIN=1 // percentage lower limit (at least 1%)
-@ - PCT_FULL=0x64=100 // displayed when all cards owned or total==0
-@ - IWRAM_LANG_FLAG=[0x02000000+0x6c2c] // language selection byte
-@ - FONT_IDX=2
-@ 
-@ Inputs: r0=u16* dst_vram, r1=u8 pack_index [0..4], r2=u16 selected_count [0..total_count]
-@ Returns: void (pop {r0}; bx r0)
-@ Side effects: [OBJ VRAM via commit_line_buffer_to_sprite_vram]; [0x02006ed0+0x8/0x14/0x15] font control bytes
+@ Format the owned-card percentage for pack index r1 and owned count r2, then render it to destination r0. Equal owned/total or zero total gives100; zero owned gives0; other percentages are clamped to1..99. Use a13x2 line buffer, center two text layers and commit its tiles. render_pack_owned_count_to_bg_tile_row supplies BG character memory; the callee is destination-agnostic.
 render_pack_card_count_to_sprite_vram:
     push {r4,r5,r6,r7,lr}                    @ 080dc098 f0b5
     .hword 0x4647    @ 080dc09a 4746

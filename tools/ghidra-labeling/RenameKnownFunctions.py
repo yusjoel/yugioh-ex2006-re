@@ -5943,18 +5943,8 @@ RENAMES = [
         "gPrng+0x400+slot: slot 可用标志 (0x80=满); "
         "DAT_080f6b5c = 0xfffffe00: attr1 X 坐标掩码 (~0x1ff); "
         "DAT_080f6cc8 = 0x401: slot 使用计数偏移; 0xc0<<2 = 0x300: OBJ affine double-size 标志位."),
-    ("FUN_080f68ec", "write_pack_obj_attr_by_dir_split",
-        "根据方向码调整坐标并写入 OBJ sprite OAM 属性 (pack 场景, r3 高低 16 分别处理变体). "
-        "与 write_pack_obj_attr_by_dir (0x080f6adc) 结构相同: prologue / 方向码 dispatch / OAM attr0-2 写入 / affine 子调用. "
-        "关键差异: 本函数将 r3 拆为高 16 (lsrs r5,r3,#0x10 @ 080f6924 -> scale_hi) 和低 16 (r3 直接用), "
-        "0x080f6adc 取 r3 整体. 5 个 caller 均属 pack 场景初始化/状态机: "
-        "FUN_080bd0a8 (display/palette/frame_counter), FUN_080bd3f4 (display/palette/frame_counter), "
-        "FUN_080d46a8 (untag), FUN_080d5470 (palette/scene_pack), FUN_080d933c (palette/pack). "
-        "Constants: gPrng+0x1bc (0xde<<1): OBJ 影子缓冲区基址; "
-        "gPrng+0x400+slot: slot 可用标志 (0x80=满); "
-        "DAT_080f696c = 0xfffffe00: attr1 X 坐标掩码; "
-        "0x4040/0x8000/0x8080/0x80c0: 方向码枚举; "
-        "0x300 (0xc0<<2): OBJ affine double-size 标志位."),
+    ('FUN_080f68ec', 'write_pack_obj_attr_by_dir_split',
+        'Append an affine double-size OBJ from packed XY r0, shape/size r1 and attr2 r2. The high16 bits of r3 give Q8 scale and low16 give angle modulo128 to write_obj_affine_rot_scale. Apply shape-dependent coordinate offsets, write OAM and the affine matrix, and increment their buffer counts; return without writing when OAM count128 or affine count32 is full. Called by render_pack_card_outline_obj when its scale differs from256.'),
     ('FUN_080f6ccc', 'write_pack_obj_attr_by_dir_stacked',
         'Emit one affine OBJ entry from packed X/Y in r0, shape/size attributes in u16(r1), and tile attributes in u16(r2). r1 selects coordinate adjustments; r2 is not a direction code. Split r3 into two halfword affine parameters. Return without writing when the OBJ index is0x80 or affine index0x20; otherwise write the OBJ and affine state and advance both allocation counters.'),
     ('FUN_080bcc6c', 'dispatch_banner_anim_tick_by_state',
@@ -6266,66 +6256,18 @@ RENAMES = [
         'Compare two u16 zone-record indices. A hidden first card according to should_hide_zone_list_card returns1 immediately, including when both are hidden. A hidden second card returns-1. Otherwise read each record first word as cardID and use current language to select one of six u16 card_name_sort_keys; return first key minus second. Read-only.'),
     ('FUN_080d3bf0', 'compare_zone_slot_stat_with_type_alt',
         'Compare two u16 zone-record indices by signed record+0x14 ATK keys. A hidden card uses key-4; otherwise race0x16/0x17 replaces its key with-2/-3. Return second key minus first. Record copies and key arrays are stack-local; no global writes.'),
-    ("FUN_080d3e50", "compare_zone_slot_card_stat_with_atk",
-        "Zone slot comparator with ATK/DEF value correction; returns sort key. "
-        "Called by sort_zone_slots_by_stat_insertion (0x080d403c) and "
-        "sort_zone_slots_by_stat_quicksort (0x080d4148). "
-        "Symmetric with compare_zone_slot_card_stat_pair cluster; difference: uses additional "
-        "ATK/DEF offset tables (0x09e4f310 for type 0x16, 0x09e4f32c for type 0x17, "
-        "0x09e4f2ac fallback). r5 loop_count=0 init; invisible path returns 0x18. "
-        "End: r0=sp[0x2c]-r7[0x4] difference returned. "
-        "Side effects: read-only (IWRAM/ROM). "
-        "Constants: gDuelCtx=0x02020160, card_stats_table=PTR@080d3e9c, "
-        "atk_table_16=0x09e4f310, atk_table_17=0x09e4f32c, fallback=0x09e4f2ac, "
-        "slot_stride=0x28, loop_count=2."),
-    ("FUN_080d3f4c", "compare_zone_slot_card_stat_with_level",
-        "Zone slot comparator with level/position offset correction; returns sort key. "
-        "Called by sort_zone_slots_by_stat_insertion (0x080d403c) and "
-        "sort_zone_slots_by_stat_quicksort (0x080d4148). "
-        "Symmetric with compare_zone_slot_card_stat_with_atk but uses different table pointer "
-        "(PTR_card_stats_table@080d3f94). r3=0 init; invisible path returns 0x27 (sentinel). "
-        "Type [0x16..0x17] paths query 0x09e4f310/0x09e4f32c + sp[0x38] cache; "
-        "0x17 path also reads 0x09e4f2ac[+0x5c] accumulated offset. "
-        "End: r0=sp[0x2c]-r7[0x4] difference. Side effects: read-only. "
-        "Constants: gDuelCtx=0x02020160, card_stats_table=PTR@080d3f94, "
-        "atk_table_16=0x09e4f310, atk_table_17=0x09e4f32c, fallback_table=0x09e4f2ac, "
-        "return_invisible=0x27."),
-    ("FUN_080d403c", "sort_zone_slots_by_stat_insertion",
-        "Insertion sort on zone slot id list; sorts slots by card stat descending. "
-        "Called by sort_zone_slots_by_stat_quicksort (0x080d4148) as base case when count<=6. "
-        "r0=slot_list_ptr (u16* array, 2 bytes/entry), r1=slot_count. "
-        "Standard insertion sort: outer i=0..n-2; inner calls FUN_0810e5d0 (card stat comparator) "
-        "for each pair; on swap: ldrh/strh exchange 2-byte slot ids. "
-        "r9 (high-reg alias for gPrng+0x808 sliding ptr) used for compare table access; "
-        "LAB_080d4100 performs strh swap on two halfwords. "
-        "Side effects: strh writes to [gPrng+0x808+r6*2] and [gPrng+0x808+sp[0x4]] (slot id swap). "
-        "Constants: gDuelCtx=0x02020160, queue_base=0x0201bcc0, queue_offset=0x808, "
-        "swap_size=2, compare_fn=FUN_0810e5d0."),
-    ("FUN_080d4148", "sort_zone_slots_by_stat_quicksort",
-        "Quicksort on zone slot id list; sorts slots by card stat descending. "
-        "Called by setup_zone_slot_sorted_view (0x080d4268); self-recursive. "
-        "r0=slot_list_ptr (u16* array), r1=slot_count saved to sp[0x8]. "
-        "count<=6 delegates to sort_zone_slots_by_stat_insertion (0x080d403c); "
-        "else selects pivot arr[count/2+count%2], swaps with arr[0], partitions via "
-        "FUN_0810e5d0 comparator, then recurses on left/right subarrays. "
-        "High-regs r7/r6/r5/r8/r9/r10 callee-saved via .hword 0x4657/0x464e/0x4645. "
-        "Side effects: strh slot id swaps in-place in slot_list_ptr array. "
-        "Constants: insertion_threshold=6, compare_fn=FUN_0810e5d0."),
+    ('FUN_080d3e50', 'compare_zone_list_card_attributes',
+        'Compare two u16 zone-list record indices by attribute ordering. Hidden records use key24. Visible records read attribute at record+8 and the attribute key table. Spell/trap races0x16/0x17 instead combine fixed attribute bases with card-stats subtype offsets; the trap path also adds7. Return first key minus second. The selection and quicksort callbacks use this signed result.'),
+    ('FUN_080d3f4c', 'compare_zone_list_card_races',
+        'Compare two u16 zone-list record indices by race ordering. Hidden records use key39. Visible records read race at record+4 and the race key table. Spell/trap races0x16/0x17 instead add card-stats subtype offsets to their fixed race bases; the trap path also adds7. Return first key minus second for the zone-list sorting callbacks.'),
+    ('FUN_080d403c', 'sort_zone_slots_by_stat_selection',
+        'Selection-sort a u16 record-index array r0 with signed count r1. For each outer position, scan the remaining entries, retain one best candidate index, then swap it with the outer position. Select the comparator through list style[12:5]-1. List flag bit3 reverses primary-key order; inverse positions at gDuelCtx+0x2c00 break equal keys in their prior order. No insertion or element-shift loop is used.'),
+    ('FUN_080d4148', 'sort_zone_slots_by_stat_quicksort',
+        'Quicksort the u16 record-index array r0, count r1. Use the first element as pivot and the style-selected comparator, with prior inverse positions for ties and flag bit3 for primary-order reversal. Recurse on the smaller partition and iterate over the larger. Partitions of at most6 entries call sort_zone_slots_by_stat_selection. The pivot is not taken from the middle.'),
     ('FUN_080d4268', 'setup_zone_slot_sorted_view',
-        'Prepare sorted zone-card list from DuelCtx. A zero selector at u16+0x2f52 bits12:5 fills original list+0x2800 with ordinal record indices; otherwise quicksort it. Build the inverse-position map at+0x2c00. For a nonzero filter call rebuild_zone_card_list_for_filter; otherwise load up to five original images/icons, clear badge caches and reset window/selection fields, then refresh selected detail. No incoming arguments.'),
-    ("FUN_080d4478", "tick_zone_card_list_state_machine",
-        "Single-frame update of zone card list display state machine. "
-        "Called by tick_zone_card_list_view (0x080d2ef4) in zone main loop. "
-        "Reads gDuelCtx+0x2f4d byte as state and dispatches: "
-        "state=0: checks gPrng+0xa4*2 bit6 flag, calls check_field_scroll_phase_ready if needed, "
-        "then writes gDuelCtx+0x2f54 bits[12:5]=0x60|0x20 and exits; "
-        "state=1: calls setup_zone_slot_sorted_view (0x080d4268); "
-        "state=2: calls setup_zone_slot_sorted_view. "
-        "All paths write gDuelCtx+0x2f4d (state advance) and return 1 fixed. "
-        "Side effects: strb gDuelCtx+0x2f4d (state); strh gDuelCtx+0x2f54 (display bits); "
-        "strb gDuelCtx+0x2f51 bit1 (display enable). "
-        "Constants: gDuelCtx=0x02020160, state_offset=0x2f4d, display_offset=0x2f54, "
-        "gPrng_flag=0xa4*2=0x148, flag_bit6=0x40, flag_bit7=0x80, flag_bit5=0x20."),
+        'Rebuild the zone-list ordering and visible cache. Style0 fills identity indices at gDuelCtx+0x2800; other styles call quicksort. Rebuild inverse positions at+0x2c00. An active filter delegates to rebuild_zone_card_list_for_filter; otherwise reload up to five entry labels/icons and small card images, clear their auxiliary selections, reset packed window/selection fields, and refresh the first record detail.'),
+    ('FUN_080d4478', 'tick_zone_card_list_state_machine',
+        'Tick zone-list sort-selection input using step byte gDuelCtx+0x2f4d. Step0 handles directional and cancel key bits: change the packed control code or cycle style0..7, marking a pending sort. Step1 advances to2; step2 rebuilds the sorted view, clears the pending flag and returns to0. The upward control path consults check_field_scroll_phase_ready. Return1 on every path.'),
     ('FUN_080d2ef4', 'tick_zone_card_list_view',
         'Tick the zone-card list using up to five effective entries. Packed mode4/5/6 delegates field-view/info-page/description transitions; mode1 invokes tick_zone_card_list_filter_and_exit_frame, mode2 ticks the list state machine, and mode3 confirms auxiliary selections. Mode0 handles input, scrolls original/filtered lists, opens card views and edits auxiliary membership. Busy exits return0; normal shared exits return1. No incoming arguments; shared exit stubs unwind this frame.'),
     ('FUN_080cc340', 'invert_zone_tick_result',
@@ -11275,6 +11217,126 @@ RENAMES = [
         'Clear eight duel-display regions by byte count: card-ID cache0x200, field state0x228, UI effect0x1c, font state0xa20, card-slot context0x2c, duel context0x2f5c, banner0x6c and zone display0x5c. Request sound code10, then retain only bit31 of the frame counter at gPrng+0x214. The lengths passed to zero_fill_by_halfword are bytes.'),
     ('FUN_080ccdf4', 'render_duel_field_oam_all',
         'Append duel-field OAM only when field UI-flags bit1 is set. Conditionally draw the field animation, zone-list order and scroll arrows using font/card-context/list-active guards. Call render_aob_zone_slot_oam when the LP-relative phase field is3. Always call the zone-grid and HUD passes on this path. UI bits2/3 gate list order and the active-zone marker. No inputs.'),
+    ('FUN_080d45fc', 'load_pack_card_outline_obj_tiles',
+        'Load three pack-outline OBJ resources using the u32 tile-index array r0 and palette bank r1. Values above0x3ff skip the corresponding copy. Resources0/1/6 are copied as4x8,10x2,4x6 tile rectangles to OBJ base+32*tileIndex with destination row stride0x400. Copy32 palette bytes to OBJ palette base+32*bank. Reset outline X/Y and pulse phase, set scale256 and pulse period40; preserve layout.'),
+    ('FUN_080d46a8', 'render_pack_card_outline_obj',
+        'Draw the pack-card outline with OAM priority r0. Layout0 uses one32x64 OBJ; layout1 uses three32x16 OBJs for an80px-wide resource; layout2 combines32x32 and32x16 OBJs. Use stored tile indices, X/Y and palette bank. Scale256 uses the normal writer; other scales use write_pack_obj_attr_by_dir_split. Advance the pulse phase modulo its period and adjust colors14/15 in the selected bank with a triangular factor. No flip-state argument is consumed.'),
+    ('FUN_080d48c8', 'tick_pack_scroll_interp_step',
+        'Advance the pack-outline X/Y interpolation. If remaining frames are zero, return1. Otherwise decrement them and set each position to target+(start-target)*remaining/total using signed halfwords and BIOS division. When the updated remainder is nonpositive, clear remaining and total and return1; otherwise return0. Animation endpoints and duration are initialized by init_pack_scroll_animation.'),
+    ('FUN_080d4940', 'set_pack_card_outline_position',
+        'Set the current pack-outline X/Y halfwords from the low16 bits of r0/r1 at pack_ui_state+0x6b2/+0x6b4. The outline renderer reads these positions directly; init_pack_scroll_animation snapshots them as its starting coordinates. This setter does not initialize an interpolation duration.'),
+    ('FUN_080d4978', 'set_pack_card_outline_layout',
+        'Store the low16 bits of r0 as the pack-outline layout at pack_ui_state+0x6b0. The outline renderer uses values0/1/2 to select its one-, three-, or two-OBJ layout and corresponding tile-index field. No frame-step or interpolation counter is written.'),
+    ('FUN_080d4988', 'init_pack_scroll_animation',
+        'Initialize pack-outline interpolation toward target X/Y in the low16 bits of r0/r1 for the low16 duration r2. Snapshot current X/Y at+0x6b2/+0x6b4 into start fields+0x6b6/+0x6b8, store targets+0x6ba/+0x6bc, and copy duration to remaining+0x6c0 and total+0x6c2. Position updates occur in tick_pack_scroll_interp_step.'),
+    ('FUN_080d49dc', 'init_pack_scene_bg_and_vram',
+        'Initialize the pack-scene BG configuration. Write BG0CNT0x1c00, BG1CNT0x1d86 and BG2CNT0x1e0d; set display-shadow bit0x200 and reset BG scroll registers/shadows. Clear the scene scroll field,32 bytes at VRAM base,0x800 bytes at screenblock28,0x40 bytes at0x06004000, and0x800 bytes at screenblock29. Fill counts are bytes.'),
+    ('FUN_080d4a5c', 'dispatch_pack_card_image_render_by_state',
+        'Render a pack descriptor group r0: draw its banner, then at most five packed card entries from r2, extracting card IDs from bits15:4. A null card-entry pointer clears all five frame slots. Descriptor bit7 selects filled-slot markers with the descriptor count; otherwise clear them. A null descriptor selects a blank banner initially, but later count/flag reads still use r1, so the whole routine is not a null-safe descriptor wrapper.'),
+    ('FUN_080d4af0', 'fill_pack_card_slots_up_to_count',
+        'Fill the first min(r1,5) card-slot markers in descriptor group r0, then clear all remaining slots through index4. Calls fill_pack_card_slot_tiles and clear_pack_card_slot_tiles with slot index and group index. A zero count clears every slot; values above5 fill all five.'),
+    ('FUN_080d4b28', 'render_pack_label_text_by_flags',
+        'Render the two pack label categories selected by descriptor byte bit7 and pack_ui_state+0x724 bit3. With descriptor bit7 clear, render category1 in row2 and category0 in row1. Otherwise render category5 in row1 and category1 or4 in row2 according to scene flag bit3. Delegate text drawing to dispatch_pack_label_text_render_by_category.'),
+    ('FUN_080d4b80', 'render_pack_label_text_default_pair',
+        'Render the default pack label pair through dispatch_pack_label_text_render_by_category: category3 in row2 followed by category2 in row1. This wrapper has no input arguments or local selection logic.'),
+    ('FUN_080d4b98', 'tick_pack_card_image_scroll_forward',
+        'Advance the pack-card display ring forward. Load the descriptor two records ahead when it exists, advancing through the variable packed card-entry counts; otherwise request a blank group. Rotate the four-group VRAM ring, advance the current descriptor/card-entry pointers, update the adjacent scroll endpoints, start an8-frame transition and increment the scene row index.'),
+    ('FUN_080d4c58', 'tick_pack_card_image_scroll_back',
+        'Advance the pack-card display ring backward. Load the descriptor two records behind when it exists, subtracting the packed card-entry counts; otherwise request a blank group. Rotate the four-group VRAM ring backward, decrement the descriptor/card-entry pointers, update adjacent scroll endpoints, start an8-frame transition and decrement the scene row index.'),
+    ('FUN_080d4d1c', 'load_pack_bg_tiles_and_palette',
+        'Load pack-scene BG resource index3. Decompress LZ77 tiles to0x0600d000 and the LZ77 map to0x0600f000 through the actual SVC0x12 VRAM wrapper, retaining its historical bios_huff_uncomp symbol name. Both ROM headers are0x10. Copy32 palette bytes from resource index3 to BG palette bank13. No Huffman resource is decoded here.'),
+    ('FUN_080d4d5c', 'render_pack_card_frame_to_slot',
+        'Draw or clear one medium card frame in the pack BG image area. Destination is0x06004040+0x600*(slot r0+5*group r1). A nonnegative card ID r2 delegates to copy_card_medium_frame_to_obj_vram with mode arguments0/0; a negative ID clears0x600 bytes. The destination is BG character memory despite the callee historical OBJ wording.'),
+    ('FUN_080d4d98', 'render_pack_name_to_bg_tile_row',
+        'Render a pack name into BG character tiles, selecting tile index1 or246 by r1. Clear its0xc00-byte line-buffer region, render pack index r0, cache the returned tile width and reset its scroll position. Write a two-row screenblock28 tile strip using palette15. The tiles are under0x06000000 and the map under0x0600e000, not OBJ memory.'),
+    ('FUN_080d4de4', 'render_pack_card_name_to_bg_tile_row',
+        'Render a card name into BG character tiles at tile index149 or394 selected by r2. Clear the0xc00-byte region and reset its scroll counter. If card ID r0 is nonzero, render it with mode r1, cache the tile width and populate the two-row map at screenblock28+0x400 using palette10. A zero card ID leaves the cleared character region without a map update.'),
+    ('FUN_080d4e48', 'render_pack_owned_count_to_bg_tile_row',
+        'Render the owned-card percentage for pack index r0 into a BG text buffer. Select tile index97 or342 with r1, count owned cards, clear the buffer and render the formatted count through render_pack_card_count_to_sprite_vram. Populate a13x2 tile map at screenblock28+0x9e using palette15. All supplied character/map destinations are BG memory.'),
+    ('FUN_080d566c', 'init_pack_scene_full_layout',
+        'Initialize the opened-pack display: configure BG/VRAM, load nearby descriptor groups, copy palettes, and render pack-name/owned-count BG rows and labels. Load pack-outline OBJ resources, set its position to(20,80) and layout0, then initialize card AOB/palette state and blend priorities. Start the20-frame fade counter and set scene step1.'),
+    ('FUN_080d5870', 'tick_pack_card_blend_fade_in',
+        'Tick the opened-pack blend fade. Decrement and clamp the fade counter to0..20, derive BLDALPHA while it is positive, then install final BG priorities/blend values and step2 at zero. Draw highlight, render_pack_card_outline_obj(1), and card-slot OAM each frame. Return1 when the fade completes, otherwise0.'),
+    ('FUN_080d5a08', 'tick_pack_card_scroll_with_spin',
+        'Handle opened-pack navigation and spin transitions from key bits and descriptor flags. Choose forward/back ring loading or overlay/blend transitions, update the scene step and synchronization flags, then draw highlight, optional spin, render_pack_card_outline_obj, card-slot OAM and the pack-name strip. Return whether an input transition was accepted.'),
+    ('FUN_080d5cf0', 'tick_pack_card_hue_scroll_interp',
+        'Tick the8-frame pack BG scroll interpolation, updating the scroll byte from stored endpoints and remaining frames. At zero, clear the endpoints, set scene step4 and return1. Otherwise return0. Each frame draws render_pack_card_outline_obj(1), card-slot OAM and the pack-name strip. This function performs no color-channel operation.'),
+    ('FUN_080d5d64', 'render_pack_card_static_frame',
+        'Render the static opened-pack frame. Alternate the pack-name, owned-count and label buffers using scene flag bits; select the descriptor-specific or default label pair. Run descriptor AOB content when enabled, then draw highlight, render_pack_card_outline_obj(1) and card-slot OAM. Select scene step2 or14 from the scene flag and return1.'),
+    ('FUN_080d5e84', 'render_pack_card_info_frame_row',
+        'Prepare the current opened-pack card-info row. Draw up to five medium card frames from the descriptor card-entry list, derive the row control value from its count, then draw render_pack_card_outline_obj(1), card-slot OAM and the name strip. Install the blend control, set scene step6 and return1.'),
+    ('FUN_080d5f38', 'tick_pack_card_reveal_frame',
+        'Tick the opened-pack card reveal using per-entry counters, spin scales, slot-fill transitions and descriptor AOB state. Update collected-card flags and owned-count text when their guarded phases complete, then advance the scene step. Draw render_pack_card_outline_obj(1), entry OAM/AOB content, card-slot OAM and the name strip. Return the phase-completion flag.'),
+    ('FUN_080d6304', 'tick_pack_card_overlay_intro',
+        'Handle confirm/cancel input for the opened-pack overlay intro. Either key initializes an8-frame counter, blend control and step9 and returns1; otherwise return0. Always tick the overlay and draw highlight, render_pack_card_outline_obj(1) and card-slot OAM.'),
+    ('FUN_080d64e4', 'tick_pack_card_bldy_fade_out',
+        'Tick the opened-pack brightness fade-out from the decremented scene counter. Write BLDY from counter*16/16. At zero, restore the blend control, clear BLDY, set step2 and return1. Otherwise return0. Draw highlight/spin, render_pack_card_outline_obj(1), and card-slot OAM every frame.'),
+    ('FUN_080d6628', 'tick_pack_card_scroll_label_with_aob',
+        'Tick outline-position interpolation while fading the label window and updating WIN0/WIN1 bounds. On interpolation completion, install final window values, render the default label pair, select outline layout2, clear the card-name buffer flag, refresh card-name BG tiles and set step13. Draw outline, spin, descriptor AOB and slot OAM each frame; return interpolation completion.'),
+    ('FUN_080d6774', 'open_pack_next_card_with_scroll',
+        'Begin the next opened-card transition. Initialize outline interpolation toward(20,80) over8 frames, use the scene buffer flag to clear the corresponding card-name BG text buffer, and initialize the scene counter to8. Actual movement is performed by the following interpolation ticks.'),
+    ('FUN_080d6a90', 'tick_pack_card_scroll_final_step',
+        'Tick the final opened-card outline interpolation. On completion, toggle the card-name buffer, render the selected card name to BG tiles and set step13. Draw highlight/spin, render_pack_card_outline_obj(1), descriptor AOB, card-slot OAM, and name/palette strips each frame. Return the interpolation completion flag.'),
+    ('FUN_080d6b50', 'tick_pack_card_scroll_slot_fill_with_aob',
+        'Tick opened-card interpolation while fading and resizing the label windows. On completion, refresh descriptor labels, choose outline layout0, fill the slot markers, restore display/blend/window settings and return to step2. Draw highlight/spin, outline, descriptor AOB and card-slot OAM every frame. Return interpolation completion.'),
+    ('FUN_080d6d30', 'tick_pack_card_detail_page_setup',
+        'After the card-info subpage reports completion, rebuild the opened-pack scene BG and nearby descriptor groups. Restore pack/card-name and owned-count BG rows, palettes, AOB content and labels; load outline resources and choose layout2 at the selected card position. Set scene step18 and return1; return0 while the subpage remains active.'),
+    ('FUN_080d6f28', 'init_pack_card_detail_blend_regs',
+        'Install the pack card-detail blend/window register preset. Draw highlight, spin, render_pack_card_outline_obj(1) and card-slot OAM, then set scene step13 and return1. This initializer writes register values and scene state; it does not advance the outline interpolation.'),
+    ('FUN_080d733c', 'init_pack_card_info_detail_screen',
+        'Initialize the selected pack card-info detail screen. Configure BG resources, load outline tiles/palette and label graphics, clear character/map areas, copy the selected pack banner and populate ten 4x8 card tile-map slots. Clear scene synchronization flags; advance the scene step when the selected descriptor flag requests it. Return1.'),
+    ('FUN_080d7578', 'init_pack_card_info_display_state',
+        'Initialize the pack-card info display phase: draw the pack counter and label sequence, clear current selection/scroll state, render the initial stat/name rows and set the outline position for the first slot. Install the appropriate BG priorities and blend preset, initialize the fade counter to20, and return1.'),
+    ('FUN_080d77c4', 'tick_pack_info_card_scroll_input',
+        'Handle pack-card info navigation/confirmation keys. Move the selected card or control row, initialize outline-position interpolation and choose the following scene step, with synchronization feedback and boundary guards. Always draw render_pack_card_outline_obj(0), presence sprites and the info highlight. Return whether an input transition was accepted.'),
+    ('FUN_080d7c88', 'tick_pack_info_card_scroll_step',
+        'Tick the pack-info outline interpolation. Once complete, select layout1 for control row2 or layout0 otherwise and return to step4. Draw render_pack_card_outline_obj(0), presence sprites and the info highlight each frame. Return the interpolation completion flag.'),
+    ('FUN_080d7cd8', 'tick_pack_info_card_select_toggle',
+        'Toggle the focused pack-info card selection with count updates and a purchase-limit check. The normal toggle path alternates stat/name buffers, draws outline/presence/highlight, sets step4 and returns1. If the limit is full, move focus to the control row, choose outline layout1, finish the position interpolation inline and set step10; this branch bypasses the normal refresh/OAM path.'),
+    ('FUN_080d7dbc', 'tick_pack_card_info_selection_input',
+        'Update pack-info selected bits and counts, removing existing selections or adding permitted ones. The normal path refreshes stat/name buffers, draws render_pack_card_outline_obj(0), presence/highlight and sets step4. A purchase-limit failure instead moves focus to the control row with layout1, finishes interpolation inline and sets step10, bypassing the normal refresh/OAM path. Return1.'),
+    ('FUN_080d7ef4', 'tick_pack_card_info_label_vram',
+        'Render the pack-info selection label into its BG buffers. Choose step9 and reset focus when the label helper returns1; otherwise choose step10. Draw render_pack_card_outline_obj(0), presence sprites and the info highlight, then return1.'),
+    ('FUN_080d7f3c', 'tick_pack_card_info_input_with_scroll',
+        'Handle pack-info control-row input while ticking the overlay. Change focus, initialize outline interpolation or choose the next control step according to key bits and current selection. Issue synchronization feedback and maintain scene flags. Draw render_pack_card_outline_obj(0), presence and highlight each frame; return the input-transition flag.'),
+    ('FUN_080d811c', 'tick_pack_card_info_confirm_input',
+        'Handle the pack-info confirm key. On acceptance, issue synchronization feedback, advance the scene step and return1; otherwise return0. Always tick the overlay and draw render_pack_card_outline_obj(0), presence sprites and the info highlight.'),
+    ('FUN_080d8178', 'tick_pack_card_info_scroll_interp',
+        'Tick pack-info outline-position interpolation while maintaining the overlay and drawing render_pack_card_outline_obj(0), presence sprites and highlight. When interpolation completes, advance the scene to its following input step. Return the interpolation completion flag.'),
+    ('FUN_080d81b0', 'tick_pack_card_info_fadein_bg_a',
+        'Tick pack-info BG fade variant A. Initialize a10-frame blend preset once and decrement the signed counter. Positive values interpolate alpha; nonpositive values install final BG/blend/display registers. Only a negative counter completes the phase: set page mode0, restore saved focus, select step15 and return1. Always draw outline priority1, presence and highlight; no text buffer is rendered here.'),
+    ('FUN_080d8330', 'tick_pack_card_info_fadein_bg_b',
+        'Tick pack-info BG fade variant B. Initialize a10-frame blend preset once and decrement the signed counter. Positive values interpolate alpha; nonpositive values install final BG/blend/display registers. Only a negative counter completes the phase: store the selected pack ID at page+0x20, set page mode2, select step15 and return1. Always draw outline priority1, presence and highlight; no text buffer is rendered here.'),
+    ('FUN_080d9694', 'init_pack_list_scroll_to_selected_slot',
+        'Initialize pack-list selection bookkeeping. When scene flag bit0 is set, find the saved pack ID from page+0x20 in the slot array, storing its five-slot page base and within-page index; reset both to0 if absent. Always reset the control row to0, choose outline layout0, recompute selection totals and initialize overlay state/palette. Return1. No scroll-position update or drawing occurs here.'),
+    ('FUN_080d9ae8', 'tick_pack_list_scroll_fadein',
+        'Tick pack-list scroll-start fade-in. Decrement and clamp its counter to0..20; positive values update alpha, while zero installs final BG priorities/blend values and marks completion. Always set the outline position from compute_pack_slot_scroll_x and Y80, then draw outline, banner OAM and highlight. Return the fade-completion flag; no scene-step field is written.'),
+    ('FUN_080d9c10', 'init_pack_slot_scroll_to_center',
+        'Begin pack-list control-row scrolling. Set page+0x1a and page+0x18 to1, select outline layout1, and use get_pack_icon_y_by_dir(1) as target X with target Y152. Initialize the outline interpolation for4 frames. This initializer does not perform the subsequent position updates.'),
+    ('FUN_080d9c38', 'tick_pack_list_navigation',
+        'Handle pack-list navigation/confirmation input, including horizontal slot changes, control-row focus, centered scrolling and name-overlay creation. Update the appropriate scene step, flags and synchronization feedback. Maintain angle-scroll state and draw list icons, render_pack_card_outline_obj(0), arrows, highlight and banner OAM. Return the accepted-transition flag.'),
+    ('FUN_080da1d8', 'layout_pack_slots_scroll_fanned',
+        'Animate the fanned pack-list layout. Initialize each visible slot start/target position once, then advance staggered8-frame interpolations and draw highlights/banners. On completion, choose the terminal selected slot, set the outline position to its computed X and Y80, clear the layout flag and advance the scene step. Return the completion flag.'),
+    ('FUN_080da388', 'tick_pack_list_scroll_interp',
+        'Tick selected-slot outline interpolation on the pack list. On completion, choose the applicable outline layout, reload the selected banner/name rows and restore list step6. Draw render_pack_card_outline_obj(0), conditional icons, arrows, highlight/pulse and banner OAM every frame. Return interpolation completion.'),
+    ('FUN_080da410', 'tick_pack_list_banner_tiles',
+        'Reload the current pack-list banner and its text rows when the scene is not scrolling. Draw render_pack_card_outline_obj(0) and icons on that path, then always draw arrows, highlight/pulse and banner OAM. Set the list step to4 and return1.'),
+    ('FUN_080da924', 'tick_pack_list_label_vram',
+        'Render the pack-list selection label to BG buffers. If the label helper returns1, reset focus and select step13; otherwise select step14. Draw render_pack_card_outline_obj(0), arrows, highlight/pulse and banner OAM. Return1.'),
+    ('FUN_080da974', 'tick_pack_list_input_vertical',
+        'Handle vertical pack-list control input while ticking the overlay. Move control focus or start outline interpolation, choose the following scene step, update flags and issue synchronization feedback. Draw render_pack_card_outline_obj(0), arrows, highlight/pulse and banner OAM each frame. Return the accepted-transition flag.'),
+    ('FUN_080dab24', 'tick_pack_list_confirm_input',
+        'Handle pack-list confirm input. The confirm key issues synchronization feedback, advances to step16 and returns1; otherwise return0. Tick the overlay and draw render_pack_card_outline_obj(0), arrows, highlight/pulse and banner OAM on every frame.'),
+    ('FUN_080dab8c', 'tick_pack_list_scroll_interp_vertical',
+        'Tick vertical pack-list outline interpolation and the overlay. Draw render_pack_card_outline_obj(0), arrows, highlight/pulse and banner OAM. When interpolation completes, select step13. Return the interpolation completion flag.'),
+    ('FUN_080dada8', 'tick_pack_list_overlay_anim',
+        'Tick the pack-list overlay using the scene key mode. Advance to step4 when the overlay helper reports completion. Draw render_pack_card_outline_obj(0), arrows, highlight/pulse and banner OAM each frame, and return the overlay completion flag.'),
+    ('FUN_080dbcec', 'zero_fill_pack_obj_vram_region_alt',
+        'Clear0xc00 bytes at destination r0 through zero_fill_halfword_wrapper. This is a byte count, not0xc00 halfwords. render_pack_card_name_to_bg_tile_row uses this wrapper for its BG character text buffer; the routine also accepts other memory destinations. No OBJ-specific address is selected here.'),
+    ('FUN_080dbe14', 'fill_pack_bg_tile_row_with_palette',
+        'Write a2x32 strip of BG tile-map entries to destination r0. Use start tile r1, palette nibble r2&15, and row offset r3; tile indices wrap within a48-tile source row. Each destination row is contiguous64 bytes. Called by render_pack_card_name_to_bg_tile_row and the pack-label row path. This routine writes map halfwords, not glyph pixels or OBJ attributes.'),
+    ('FUN_080dc098', 'render_pack_card_count_to_sprite_vram',
+        'Format the owned-card percentage for pack index r1 and owned count r2, then render it to destination r0. Equal owned/total or zero total gives100; zero owned gives0; other percentages are clamped to1..99. Use a13x2 line buffer, center two text layers and commit its tiles. render_pack_owned_count_to_bg_tile_row supplies BG character memory; the callee is destination-agnostic.'),
 ]
 
 

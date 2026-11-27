@@ -165,3 +165,8 @@
 .equ zone_card_list_frame_map_footer_dest, 0x0600f3ca
 .equ zone_card_list_entry_name_obj_tiles, 0x06013c00
 .equ zone_card_list_entry_icon_obj_tiles, 0x06013c20
+.equ pack_scene_bg_palette_bank13, 0x050001a0
+.equ pack_outline_palette_colors14_15, 0x0500021c
+.equ pack_card_frames_bg_tiles, 0x06004040
+.equ pack_scene_bg_tiles, 0x0600d000
+.equ pack_owned_count_bg_map, 0x0600e09e

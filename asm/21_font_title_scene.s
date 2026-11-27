@@ -5933,7 +5933,7 @@ DWORD_080f68e4:
 DWORD_080f68e8:
     .word  gPrng                          @ 080f68e8 40000003
 
-@ 根据方向码调整坐标并写入 OBJ sprite OAM 属性 (pack 场景, r3 高低 16 分别处理变体). 与 write_pack_obj_attr_by_dir (0x080f6adc) 结构相同: prologue / 方向码 dispatch / OAM attr0-2 写入 / affine 子调用. 关键差异: 本函数将 r3 拆为高 16 (lsrs r5,r3,#0x10 @ 080f6924 -> scale_hi) 和低 16 (r3 直接用), 0x080f6adc 取 r3 整体. 5 个 caller 均属 pack 场景初始化/状态机: FUN_080bd0a8 (display/palette/frame_counter), FUN_080bd3f4 (display/palette/frame_counter), FUN_080d46a8 (untag), FUN_080d5470 (palette/scene_pack), FUN_080d933c (palette/pack). Constants: gPrng+0x1bc (0xde<<1): OBJ 影子缓冲区基址; gPrng+0x400+slot: slot 可用标志 (0x80=满); DAT_080f696c = 0xfffffe00: attr1 X 坐标掩码; 0x4040/0x8000/0x8080/0x80c0: 方向码枚举; 0x300 (0xc0<<2): OBJ affine double-size 标志位.
+@ Append an affine double-size OBJ from packed XY r0, shape/size r1 and attr2 r2. The high16 bits of r3 give Q8 scale and low16 give angle modulo128 to write_obj_affine_rot_scale. Apply shape-dependent coordinate offsets, write OAM and the affine matrix, and increment their buffer counts; return without writing when OAM count128 or affine count32 is full. Called by render_pack_card_outline_obj when its scale differs from256.
 write_pack_obj_attr_by_dir_split:
     push {r4,r5,r6,r7,lr}                    @ 080f68ec f0b5
     .hword 0x4657    @ 080f68ee 5746
