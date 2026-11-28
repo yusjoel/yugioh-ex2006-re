@@ -5274,7 +5274,7 @@ DAT_080f6448:
 DAT_080f644c:
     .word  0x00000401                     @ 080f644c 01040000
 
-@ OAM write helper (indeg=16) for card_stats render path. r0 low16=sprite_slot, high16=oam_y; r1=tile_y_offset; r2=x_coord (9-bit); r3=attr2 base. Locates entry in gPrng sprite table (offset 0x1bc), writes attr0/attr1/attr2 halfwords, then increments tile count byte. Skips write if tile_y_offset==0x80 (invalid slot). Variant of write_oam_entry_from_packed_args with different arg packing.
+@ Append one8bpp OAM entry unless the shadow count is0x80. r0 supplies X in low16 and Y in high16, masked to9/8 bits. u16(r1) high byte supplies attr0 flags and bits7:1 supply attr1 bits15:9 (bit0 ignored); attr0 bit13 is always set. u16(r2) bits11:10 supply priority and low9 tile bits are shifted left1 into attr2. Read the shadow pointer through gPrng+0x1bc and increment its count at+0x400. No r3 argument is consumed.
 write_oam_entry_with_tile_inc:
     push {r4,r5,r6,r7,lr}                    @ 080f6450 f0b5
     lsls r1,r1,#0x10    @ 080f6452 0904

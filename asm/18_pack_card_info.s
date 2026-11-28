@@ -67,7 +67,7 @@ LAB_080d5ee2:
     ldrb r0,[r0,#0x0]                        @ 080d5efe 0078
     lsls r0,r0,#0x19    @ 080d5f00 4006
     lsrs r0,r0,#0x1f    @ 080d5f02 c00f
-    bl tick_pack_name_scroll_strip_row0      @ 080d5f04 fff71ef8
+    bl tick_pack_name_bg_tile_scroll         @ 080d5f04 fff71ef8
     ldr r1, PTR_BLDCNT_080d5f30              @ 080d5f08 0949
     ldr r2, DAT_080d5f34                     @ 080d5f0a 0a4a
     adds r0,r2,#0x0    @ 080d5f0c 101c
@@ -462,7 +462,7 @@ LAB_080d6202:
     ble LAB_080d6210                         @ 080d6206 03dd
     movs r0,#0x1    @ 080d6208 0120
     adds r1,r2,#0x0    @ 080d620a 111c
-    bl render_pack_card_spin_oam_by_mode     @ 080d620c fff730f9
+    bl render_pack_new_badges_pulse_oam      @ 080d620c fff730f9
 LAB_080d6210:
     movs r0,#0x1    @ 080d6210 0120
     bl render_pack_card_outline_obj          @ 080d6212 fef749fa
@@ -515,7 +515,7 @@ LAB_080d6262:
     ldrb r0,[r0,#0x0]                        @ 080d6270 0078
     lsls r0,r0,#0x19    @ 080d6272 4006
     lsrs r0,r0,#0x1f    @ 080d6274 c00f
-    bl tick_pack_name_scroll_strip_row0      @ 080d6276 fef765fe
+    bl tick_pack_name_bg_tile_scroll         @ 080d6276 fef765fe
     ldr r0,[sp,#0x40]                        @ 080d627a 1098
     add sp,#0x4c                             @ 080d627c 13b0
     pop {r3,r4,r5}                           @ 080d627e 38bc
@@ -556,7 +556,7 @@ pack_ui_show_all_opened_done:
     movs r1,#0x0    @ 080d62c0 0021
     bl text_overlay_create                   @ 080d62c2 07f03bf9  -- text_overlay_create(size, 0, 'Opened all packs.')
     movs r0,#0x1    @ 080d62c6 0120
-    bl render_pack_card_highlight_sprite     @ 080d62c8 fff780f9  -- FUN_080d55cc(1) -- pack ui helper (TODO: 命名)
+    bl render_pack_action_labels_oam         @ 080d62c8 fff780f9  -- Call render_pack_action_labels_oam with OAM priority1.
     movs r0,#0x1    @ 080d62cc 0120
     bl render_pack_card_outline_obj          @ 080d62ce fef7ebf9  -- Draw the pack-card outline with OAM priority1 through render_pack_card_outline_obj.
     movs r0,#0x3    @ 080d62d2 0320
@@ -620,7 +620,7 @@ LAB_080d633e:
     movs r0,#0x0    @ 080d633e 0020
     bl tick_overlay_animation_step           @ 080d6340 07f050f9
     movs r0,#0x1    @ 080d6344 0120
-    bl render_pack_card_highlight_sprite     @ 080d6346 fff741f9
+    bl render_pack_action_labels_oam         @ 080d6346 fff741f9
     movs r0,#0x1    @ 080d634a 0120
     bl render_pack_card_outline_obj          @ 080d634c fef7acf9
     movs r0,#0x3    @ 080d6350 0320
@@ -805,7 +805,7 @@ LAB_080d6498:
     movs r6,#0x1    @ 080d64b2 0126
 LAB_080d64b4:
     movs r0,#0x1    @ 080d64b4 0120
-    bl render_pack_card_highlight_sprite     @ 080d64b6 fff789f8
+    bl render_pack_action_labels_oam         @ 080d64b6 fff789f8
     movs r0,#0x1    @ 080d64ba 0120
     bl render_pack_card_outline_obj          @ 080d64bc fef7f4f8
     movs r0,#0x3    @ 080d64c0 0320
@@ -856,10 +856,10 @@ tick_pack_card_bldy_fade_out:
     movs r5,#0x1    @ 080d6518 0125
 LAB_080d651a:
     movs r0,#0x1    @ 080d651a 0120
-    bl render_pack_card_highlight_sprite     @ 080d651c fff756f8
+    bl render_pack_action_labels_oam         @ 080d651c fff756f8
     movs r0,#0x1    @ 080d6520 0120
     movs r1,#0x0    @ 080d6522 0021
-    bl render_pack_card_spin_oam_by_mode     @ 080d6524 fef7a4ff
+    bl render_pack_new_badges_pulse_oam      @ 080d6524 fef7a4ff
     movs r0,#0x1    @ 080d6528 0120
     bl render_pack_card_outline_obj          @ 080d652a fef7bdf8
     movs r0,#0x3    @ 080d652e 0320
@@ -875,7 +875,7 @@ PTR_BLDY_080d6540:
 PTR_BLDCNT_080d6544:
     .word  BLDCNT                         @ 080d6544 50000004
 
-@ 拆包场景卡片 BLDALPHA 淡入动画帧驱动 (带旋转精灵). 与 tick_pack_card_bldy_fade_out 对称: 从 pack_ui_state+0xc+0x6 读帧计数器 (有符号) 递减; 若 >0 计算 BLDALPHA = ((16-q)|q<<8) 线性淡入权重对 (q=(counter<<4)/16) 写 BLDALPHA. 若计数器 <=0: 配置 BG0CNT/BG1CNT/BG2CNT/BG3CNT priority 字段 (清 0xfffc 后 OR 1/2/3), 写 BLDCNT=0x3f/BLDALPHA=0x1010, 写 DISPCNT-0x52 = 0x80<<4=0x800 (DISPCNT 某字段), 若 r6==1 则推进 pack_ui_state+0x10=0x13. 末尾调 render_pack_card_highlight_sprite(r4) + render_pack_card_spin_oam_by_mode(r4,0) + render_pack_card_slot_oam(r4-1). 返回 r6 (sign bit of counter 初始 = 0 进行中 / 1 负完成).
+@ Decrement the signed fade counter and write complementary BLDALPHA weights while positive. At counter<=0 install final BG priorities, BLDCNT=0x3f, BLDALPHA=0x1010 and DISPCNT=0x800. Only a negative counter selects step19 and returns1; zero still returns0. Draw action labels, pulse badges through render_pack_new_badges_pulse_oam, and card-slot OAM each frame. The existing function name is a historical alias.
 tick_pack_card_bldalpha_fade_in_with_spin:
     push {r4,r5,r6,lr}                       @ 080d6548 70b5
     ldr r0, DAT_080d6584                     @ 080d654a 0e48
@@ -966,10 +966,10 @@ LAB_080d65e8:
 LAB_080d65f2:
     adds r4,r5,#0x1    @ 080d65f2 6c1c
     adds r0,r4,#0x0    @ 080d65f4 201c
-    bl render_pack_card_highlight_sprite     @ 080d65f6 fef7e9ff
+    bl render_pack_action_labels_oam         @ 080d65f6 fef7e9ff
     adds r0,r4,#0x0    @ 080d65fa 201c
     movs r1,#0x0    @ 080d65fc 0021
-    bl render_pack_card_spin_oam_by_mode     @ 080d65fe fef737ff
+    bl render_pack_new_badges_pulse_oam      @ 080d65fe fef737ff
     adds r0,r5,#0x3    @ 080d6602 e81c
     bl render_pack_card_slot_oam             @ 080d6604 fef7befd
     adds r0,r6,#0x0    @ 080d6608 301c
@@ -1095,10 +1095,10 @@ tick_pack_card_scroll_label_with_aob:
     strh r0,[r4,#0x4]                        @ 080d66fe a080
 LAB_080d6700:
     movs r0,#0x1    @ 080d6700 0120
-    bl render_pack_card_highlight_sprite     @ 080d6702 fef763ff
+    bl render_pack_action_labels_oam         @ 080d6702 fef763ff
     movs r0,#0x1    @ 080d6706 0120
     movs r1,#0x0    @ 080d6708 0021
-    bl render_pack_card_spin_oam_by_mode     @ 080d670a fef7b1fe
+    bl render_pack_new_badges_pulse_oam      @ 080d670a fef7b1fe
     movs r0,#0x1    @ 080d670e 0120
     bl render_pack_card_outline_obj          @ 080d6710 fdf7caff
     ldr r0, DAT_080d676c                     @ 080d6714 1548
@@ -1501,13 +1501,13 @@ LAB_080d6a16:
     strb r0,[r1,#0x0]                        @ 080d6a24 0870
 LAB_080d6a26:
     movs r0,#0x1    @ 080d6a26 0120
-    bl render_pack_card_highlight_sprite     @ 080d6a28 fef7d0fd
+    bl render_pack_action_labels_oam         @ 080d6a28 fef7d0fd
     ldr r3,[sp,#0x4]                         @ 080d6a2c 019b
     cmp r3,#0x1                              @ 080d6a2e 012b
     bne LAB_080d6a3a                         @ 080d6a30 03d1
     movs r0,#0x1    @ 080d6a32 0120
     movs r1,#0x0    @ 080d6a34 0021
-    bl render_pack_card_spin_oam_by_mode     @ 080d6a36 fef71bfd
+    bl render_pack_new_badges_pulse_oam      @ 080d6a36 fef71bfd
 LAB_080d6a3a:
     movs r0,#0x1    @ 080d6a3a 0120
     bl render_pack_card_outline_obj          @ 080d6a3c fdf734fe
@@ -1530,7 +1530,7 @@ LAB_080d6a56:
     ldrb r3,[r4,#0x0]                        @ 080d6a62 2378
     lsls r0,r3,#0x19    @ 080d6a64 5806
     lsrs r0,r0,#0x1f    @ 080d6a66 c00f
-    bl tick_pack_name_scroll_strip_row0      @ 080d6a68 fef76cfa
+    bl tick_pack_name_bg_tile_scroll         @ 080d6a68 fef76cfa
     ldrb r4,[r4,#0x0]                        @ 080d6a6c 2478
     lsrs r0,r4,#0x7    @ 080d6a6e e009
     bl tick_pack_bg_palette_hue_scroll       @ 080d6a70 fef798fa
@@ -1592,10 +1592,10 @@ tick_pack_card_scroll_final_step:
     strh r0,[r1,#0x4]                        @ 080d6ae0 8880
 LAB_080d6ae2:
     movs r0,#0x1    @ 080d6ae2 0120
-    bl render_pack_card_highlight_sprite     @ 080d6ae4 fef772fd
+    bl render_pack_action_labels_oam         @ 080d6ae4 fef772fd
     movs r0,#0x1    @ 080d6ae8 0120
     movs r1,#0x0    @ 080d6aea 0021
-    bl render_pack_card_spin_oam_by_mode     @ 080d6aec fef7c0fc
+    bl render_pack_new_badges_pulse_oam      @ 080d6aec fef7c0fc
     movs r0,#0x1    @ 080d6af0 0120
     bl render_pack_card_outline_obj          @ 080d6af2 fdf7d9fd
     ldr r3, DAT_080d6b48                     @ 080d6af6 144b
@@ -1618,7 +1618,7 @@ LAB_080d6ae2:
     ldrb r1,[r4,#0x0]                        @ 080d6b1c 2178
     lsls r0,r1,#0x19    @ 080d6b1e 4806
     lsrs r0,r0,#0x1f    @ 080d6b20 c00f
-    bl tick_pack_name_scroll_strip_row0      @ 080d6b22 fef70ffa
+    bl tick_pack_name_bg_tile_scroll         @ 080d6b22 fef70ffa
     ldrb r4,[r4,#0x0]                        @ 080d6b26 2478
     lsrs r0,r4,#0x7    @ 080d6b28 e009
     bl tick_pack_bg_palette_hue_scroll       @ 080d6b2a fef73bfa
@@ -1758,10 +1758,10 @@ tick_pack_card_scroll_slot_fill_with_aob:
     strh r0,[r4,#0x4]                        @ 080d6c40 a080
 LAB_080d6c42:
     movs r0,#0x1    @ 080d6c42 0120
-    bl render_pack_card_highlight_sprite     @ 080d6c44 fef7c2fc
+    bl render_pack_action_labels_oam         @ 080d6c44 fef7c2fc
     movs r0,#0x1    @ 080d6c48 0120
     movs r1,#0x0    @ 080d6c4a 0021
-    bl render_pack_card_spin_oam_by_mode     @ 080d6c4c fef710fc
+    bl render_pack_new_badges_pulse_oam      @ 080d6c4c fef710fc
     movs r0,#0x1    @ 080d6c50 0120
     bl render_pack_card_outline_obj          @ 080d6c52 fdf729fd
     ldr r0, PTR_DAT_080d6c8c                 @ 080d6c56 0d48
@@ -2043,7 +2043,7 @@ LAB_080d6de4:
     ldrb r4,[r4,#0x0]                        @ 080d6e70 2478
     lsls r1,r4,#0x1f    @ 080d6e72 e107
     lsrs r1,r1,#0x1f    @ 080d6e74 c90f
-    bl render_pack_label_name_to_sprite_row  @ 080d6e76 fef709f8
+    bl render_pack_price_to_bg_tile_row      @ 080d6e76 fef709f8
     bl init_pack_card_aob_display_row        @ 080d6e7a fef733f9
     .hword 0x4650    @ 080d6e7e 5046
     ldrh r0,[r0,#0x0]                        @ 080d6e80 0088
@@ -2161,10 +2161,10 @@ init_pack_card_detail_blend_regs:
     lsls r0,r0,#0x7    @ 080d6f6c c001
     strh r0,[r1,#0x0]                        @ 080d6f6e 0880
     movs r0,#0x1    @ 080d6f70 0120
-    bl render_pack_card_highlight_sprite     @ 080d6f72 fef72bfb
+    bl render_pack_action_labels_oam         @ 080d6f72 fef72bfb
     movs r0,#0x1    @ 080d6f76 0120
     movs r1,#0x0    @ 080d6f78 0021
-    bl render_pack_card_spin_oam_by_mode     @ 080d6f7a fef779fa
+    bl render_pack_new_badges_pulse_oam      @ 080d6f7a fef779fa
     movs r0,#0x1    @ 080d6f7e 0120
     bl render_pack_card_outline_obj          @ 080d6f80 fdf792fb
     movs r0,#0x3    @ 080d6f84 0320
@@ -2243,17 +2243,7 @@ LAB_080d700e:
     pop {r1}                                 @ 080d7010 02bc
     bx r1                                    @ 080d7012 0847
 
-@ Advances pack card info page step state. Reads current step index from pack_ui_state+0xc scroll state [+0x4]; looks up function pointer in ROM table DAT_080d7054 (0x09e493e0). If pointer is non-null calls invoke_r0; if return is non-zero increments step index. If step index is non-zero, writes a scroll param to gPrng+0x1ea. Returns 0 if step done (null fn ptr), 1 if more steps remain. Exits via pop{r1}+bx r1 (Sub-case E).
-@ 
-@ Constants:
-@ - pack_ui_state = 0x03005850 (DAT_080d7050)
-@ - STEP_TABLE_BASE = 0x09e493e0 (DAT_080d7054; ROM jump table)
-@ - gPrng = 0x03000040 (PTR_gPrng_080d7058)
-@ - PRNG_WRITE_OFFSET = 0x1ea (movs r2,#0xf5; lsls r2,r2,#1 -> 0xf5<<1=0x1ea)
-@ 
-@ Inputs: none (entry: ldr r0, pack_ui_state)
-@ Returns: r0=u32 (0=step done, 1=more steps pending) (Sub-case E pop{r1}+bx r1)
-@ Side effects: [pack_ui_state+0xc+0x4] step_index += 1 if fn returns nonzero; [gPrng+0x1ea] strh scroll param
+@ Dispatch pack_card_display_step_callbacks using the u16 scene step at pack_ui_state+0x10. A NULL callback returns1 immediately. A nonzero callback result increments the scene step; active callbacks return0 from this dispatcher. When the resulting step is nonzero, copy the shared scroll Y to gPrng+0x1ea. No local table-index bounds check is applied.
 tick_pack_card_info_step:
     push {r4,lr}                             @ 080d7014 10b5
     ldr r0, DAT_080d7050                     @ 080d7016 0e48
@@ -2289,7 +2279,7 @@ LAB_080d704a:
 DAT_080d7050:
     .word  pack_ui_state                  @ 080d7050 50580003
 DAT_080d7054:
-    .word  0x09e493e0                     @ 080d7054 e093e409
+    .word  pack_card_display_step_callbacks @ 080d7054 e093e409  Opened-pack display step table:21 Thumb callbacks and NULL, indexed by the u16 scene step at pack_ui_state+0x10.
 PTR_gPrng_080d7058:
     .word  gPrng                          @ 080d7058 40000003
 LAB_080d705c:
@@ -13114,7 +13104,7 @@ DAT_080dbeb4:
 DAT_080dbeb8:
     .word  0x00007fff                     @ 080dbeb8 ff7f0000
 
-@ Generates a hue gradient strip for the pack scene cover palette. Writes to the palette buffer (r0, from offset +0x12), iterating 9..12 (4 times). Each iteration uses bios_div to map the index to hue H (uniformly distributed in 0..0xb4), then passes fixed S=0xff/V=0xff to convert_hsv_to_gba_rgb555 to produce a GBA RGB555 halfword. After the loop writes sentinel 0x7fff (white). Then computes a saturation compression factor from r1 (base hue/saturation input [0..0x168]): if r1 <= 0xb3 use forward bios_div, else reflect from 0x168-r1. Calls scale_pixel_saturation_in_buffer to apply per-pixel saturation scaling across the buffer. Called by tick_pack_name_scroll_strip_row0 (0x080d4fa4) on the cover HSV palette refresh path.
+@ Update destination palette colors9..12 with saturated hues separated by45 degrees and offset by hue modulo360. Set color13 from white dimmed by a hue-dependent triangular factor. The historical scale_pixel_saturation_in_buffer helper actually attenuates HSV Value. Used by tick_pack_bg_palette_hue_scroll with BG palette10; destination PALRAM is caller-selected.
 fill_pack_palette_hue_gradient:
     push {r4,r5,r6,lr}                       @ 080dbebc 70b5
     sub sp,#0x4                              @ 080dbebe 81b0
@@ -13185,20 +13175,7 @@ zero_fill_pack_obj_vram_row_a:
     bx r0                                    @ 080dbf3c 0047
     .zero  0x2
 
-@ Formats the pack name string for the given pack slot and renders it to the OBJ VRAM sprite line buffer.
-@ r0=VRAM dst addr, r1=pack_index [0..4]. Uses game_str_id=0x13f9 to look up the pack name string via game_str_pointer_table; reads language flag at [0x02000000+0x6c2c] low 3 bits to select string branch. Reads pack_info_table[r1*16] halfword field as format parameter, calls expand_format_decimal_width_to_buf to format pack name width into stack buffer. Then calls setup_line_buf_pos_and_font + text_render_wrapper twice (two color layers) and finally commit_line_buffer_to_sprite_vram.
-@ Called by FUN_080d4e8c (pack slot init path) and FUN_080d8e98 (pack slot refresh).
-@ 
-@ Constants:
-@ - GAME_STR_ID=0x13f9 // pack name string ID
-@ - PACK_INFO_STRIDE=0x10 // pack_info_table entry size
-@ - IWRAM_LANG_FLAG=[0x02000000+0x6c2c] // language selection byte
-@ - X_RALIGN_BASE=0x66 // right-align base x = 0x66 - pixel_width
-@ - FONT_IDX=2
-@ 
-@ Inputs: r0=u16* dst_vram, r1=u8 pack_index [0..4]
-@ Returns: void (pop {r0}; bx r0)
-@ Side effects: [OBJ VRAM via commit_line_buffer_to_sprite_vram]; [0x02006ed0+0x8/0x14] font control bytes updated
+@ Format pack_info_table[pack_id].price through localized string13f9 (%dDP/pack). Choose a fitting font variant within a13x2 line buffer, center the text, render outline and foreground passes, and commit to destination. Used by render_pack_price_to_bg_tile_row with a BG VRAM destination. The second argument is a pack index, not a pointer; the existing function name is a historical alias.
 render_pack_label_name_to_sprite_vram:
     push {r4,r5,r6,r7,lr}                    @ 080dbf40 f0b5
     .hword 0x4647    @ 080dbf42 4746

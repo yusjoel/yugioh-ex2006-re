@@ -8,10 +8,11 @@
 > `doc/dev/methodology/refine-loop.md`。这是 refine-loop 的**跨文件状态镜像** (类比 analysis-loop 的
 > `eval/PROGRESS.md`)。
 >
-> **当前文件** `17_duelfield_pack_frame.s`（`0x080cbf0c..0x080d5e84`），10段建档和完整边界核验通过。
-> **当前任务** F17-Seg-10 `[0x080d4e8c,0x080d5e84)`，尚未启动；F17已验收9/10。本段单独提交后按地址顺序继续Seg-10及后续模块。
+> **当前文件** `18_pack_card_info.s`（`0x080d5e84..0x080df368`），尚未分段。
+> **当前任务** 文件18建档拆段：建立活动文档并按函数结束边界划分地址段；F17全10/10完成。本段单独提交后按地址顺序继续文件18建档拆段及后续模块，不push。
 > **模块16建档** 10段连续覆盖43716B；独立只读核112个Function完整body，无跨段函数；1580word、1136自动数据名、8个未分类原始块3410B。原始块分布Seg4/5/7，分类由所属段全ROM扫描与消费者证据确定。
-> **本次续接** 持续按地址序推进，F17已验收9/10、剩余自动名104、raw2/56B均已登记§5.1。主序完成17/25模块，历史正引用补漏1项。本段单独提交后按地址顺序继续Seg-10及后续模块。不push。
+> **本次续接** 持续按地址序推进，F17全10/10、自动名0、133Function/1517word；raw2/56B均已登记§5.1。主序完成18/25模块，历史正引用补漏1项。本段单独提交后按地址顺序继续文件18建档拆段及后续模块，不push。
+> **file 17 Seg-10结果** `[0x080d4e8c,0x080d5e84)`4088B、109word：47EQ/15REF_ADD/47PRESERVE，112新USER、6函数改名、29PLATE/111EOL完成。R7完整88B为21fn+1与NULL，仅NULL新DWORD；21既有pointer及DEFAULT引用、两odd派生ID保持。393Fn/1618word/6857state/47825指令属性/21318闭包/2142typed边和全局ID84461通过真实保存后核验。22GNU/380pins/registry6替换23追加1891→1914及11source路径通过。49/49资产、构建及33554432B整ROM逐字节一致，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`，源码门禁`e593d1d05724cee280d38db9af14031af6fdc7bd103fbeb123f7ebc2b609fba5`。F17全10/10、自动名0，raw2/56B继续§5.1；主序18/25、历史正引用补漏1项。下一任务为文件18建档拆段，不push。
 > **file 17 Seg-9结果** `[0x080d3e50,0x080d4e8c)`4156B、106word：52EQ/35REF_ADD/19PRESERVE，121新USER、10函数改名、67PLATE/107EOL完成；两块56B全ROM零引用登记§5.1，无R4/新type/carve。真实完整POST、同Program回滚、唯一保存及Java5后验通过：367Fn/1595word/6461state/46583指令属性/20921闭包/2121typed边；三个派生ID保持，全局ID84457。26GNU/362pins/registry7替换60追加及精确11source路径通过。49/49资产、构建和33554432B整ROM逐字节一致，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`，源码门禁`8f64bcf88855d0b291a659b97d816a14e757955c57240c12fe8b6df1cd6fbe99`。剩余自动名104、raw2/56B均已登记；本段单独提交后按地址顺序继续Seg-10及后续模块。不push。
 > **file 17 Seg-8结果** `[0x080d2ef4,0x080d3e50)`3932B、141word：87EQ/47REF_ADD/7PRESERVE，外部两回调源另增REF/EOL且DEFAULT名保留。145新USER、3函数改名、11PLATE/143EOL完成；R7 32B为7fn+1与NULL，7pointer/oddDEFAULT引用保持、NULL唯一新DWORD，D3DC5派生原ID名同步。完整实际POST、同Program回滚、唯一保存及Java5后验通过：271Fn/1530word/5903state/37121指令属性/20150闭包/2121typed边；全局ID84455。7GNU/349pins/registry11替换及精确11source路径通过。49/49资产、构建和33554432B整ROM逐字节一致，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`，源码门禁`ffa7dee1503e5009461b1ddf94776bc1d1092e95b9fd9d461b2fb44cfb367ad4`。剩余自动名210、raw2/56B；本段单独提交后按地址顺序继续Seg-9及后续段。不push。
 > **file 17 Seg-7结果** `[0x080d1bb4,0x080d2ef4)`4928B、235word：127EQ/82REF_ADD/26PRESERVE，310新USER、6函数改名、10PLATE/235EOL完成。R4五块2662B分解为1057指令2174B、115池字460B、对齐28B；三个父body精确扩展，ABI保持。实际POST、同Program回滚、唯一保存及Java5后验通过：264Fn/1522word/5650state/36549指令属性/19909闭包/2114typed边；全局ID84453。13GNU/341pins/registry10替换及精确12source路径通过，三个body length同步。49/49资产、构建和33554432B整ROM逐字节一致，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`，源码门禁`c660caf9d632360463ca20da10914486e6873949deabd7b56c8ed1a9efd655ac`。剩余自动名351、raw2/56B；本段单独提交后按地址顺序继续Seg-8及后续段。不push。
@@ -168,8 +169,8 @@
 | 14 | equip_ai_scoring | 0x080a78dc..0x080b5348 | Seg-1..10，10/10 完成 | ✅ 全部通过，§5.1 一项 140B | `doc/dev/refine/14_equip_ai_scoring.md` |
 | 15 | equip_target_summon_zoom | 0x080b5348..0x080c1448 | Seg-1..10 全完成 | ✅ 全模块验收通过；自动名/raw 均 0 | `doc/dev/refine/15_equip_target_summon_zoom.md` |
 | 16 | duelfield_zone | 0x080c1448..0x080cbf0c | Seg-1..10 ✅ 全10段完成 | ✅ 自动名/raw均0，整ROM逐字节一致 | `doc/dev/refine/16_duelfield_zone.md` |
-| 17 | duelfield_pack_frame | 0x080cbf0c..0x080d5e84 | 10 | 🟡 Seg-1复核与落地 | [活动文档](refine/17_duelfield_pack_frame.md) |
-| 18 | pack_card_info | 0x080d5e84..0x080df368 | 未拆 | ⬜ | |
+| 17 | duelfield_pack_frame | 0x080cbf0c..0x080d5e84 | Seg-1..10 ✅ 全10段完成 | ✅ 自动名0，§5.1两块56B保留，整ROM逐字节一致 | [活动文档](refine/17_duelfield_pack_frame.md) |
+| 18 | pack_card_info | 0x080d5e84..0x080df368 | 未拆 | 🟡 当前任务：建档拆段 | |
 | 19 | pack_eligibility_anim | 0x080df368..0x080e90a0 | 未拆 | ⬜ | |
 | 20 | anim_jp_tileblit | 0x080e90a0..0x080f413c | 未拆 | ⬜ | |
 | 21 | font_title_scene | 0x080f413c..0x080fdd3c | 未拆 | ⬜ | |

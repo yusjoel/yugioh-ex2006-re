@@ -170,3 +170,11 @@
 .equ pack_card_frames_bg_tiles, 0x06004040
 .equ pack_scene_bg_tiles, 0x0600d000
 .equ pack_owned_count_bg_map, 0x0600e09e
+.equ BG_CONTROL_PRIORITY_CLEAR_U16_MASK, 0x0000fffc
+.equ BLEND_ALPHA_BOTH_FULL, 0x00001010
+.equ PACK_SCROLL_WINDOW_IN_FLAGS, 0x00003f3f
+.equ PACK_SCROLL_WIN0_VERTICAL_BOUNDS, 0x00001010
+.equ PACK_SCROLL_WIN1_VERTICAL_BOUNDS, 0x00009090
+.equ pack_pulse_palette_colors9_15, 0x05000352
+.equ pack_price_bg_map, 0x0600e084
+.equ pack_card_grid_bg_map, 0x0600e80a

@@ -1565,7 +1565,32 @@ equip_mode1_counter_trap_cids:
 	.incbin "roms/2343.gba", 0x1e478ce, 0x2
 	.include "asm/normal_summon_response_tables.inc"
 	.include "asm/equip_activation_response_tables.inc"
-	.incbin "roms/2343.gba", 0x1e491c0, 0xb4c
+	.incbin "roms/2343.gba", 0x1E491C0, 0x220
+.global pack_card_display_step_callbacks
+pack_card_display_step_callbacks:
+    .word init_pack_aob_scroll_state+1
+    .word init_pack_scene_full_layout+1
+    .word tick_pack_card_blend_fade_in+1
+    .word tick_pack_card_scroll_input+1
+    .word tick_pack_card_scroll_y_interp+1
+    .word render_pack_card_static_frame+1
+    .word render_pack_card_info_frame_row+1
+    .word tick_pack_card_reveal_frame+1
+    .word pack_ui_show_all_opened_done+1
+    .word tick_pack_card_overlay_intro+1
+    .word tick_pack_card_reveal_fade_in+1
+    .word tick_pack_card_bldy_fade_out+1
+    .word tick_pack_card_bldalpha_fade_in_with_spin+1
+    .word tick_pack_card_scroll_label_with_aob+1
+    .word tick_pack_card_scroll_by_nav_input+1
+    .word tick_pack_card_scroll_final_step+1
+    .word tick_pack_card_scroll_slot_fill_with_aob+1
+    .word enter_pack_card_info_page+1
+    .word tick_pack_card_detail_page_setup+1
+    .word init_pack_card_detail_blend_regs+1
+    .word tick_pack_slot_selection_list_setup+1
+    .word 0
+	.incbin "roms/2343.gba", 0x1E49438, 0x8D4
 assert_pdst_null:
 	.asciz "(pDst) != NULL"
 	.incbin "roms/2343.gba", 0x1E49D1B, 0x1
