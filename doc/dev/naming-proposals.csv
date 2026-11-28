@@ -3855,9 +3855,9 @@ address,name,proposed_name,score,tags
 0x080d84b8,tick_pack_frame_delay_counter,pack_080d84b8,3,pack
 0x080d8504,tick_pack_card_select_step,pack_080d8504,4,pack
 0x080d853c,build_pack_card_select_slot_data,,,scene_pack;scene_duel_puzzle;card_ids;card_stats
-0x080d8704,shuffle_pack_card_select_slots,,,scene_duel_puzzle;prng
+0x080d8704,sample_pack_card_select_slots,,,scene_duel_puzzle;prng
 0x080d87d0,init_pack_confirm_panel_overlay,duel_puzzle_080d87d0,3,scene_pack;duel_puzzle
-0x080d8804,init_duel_puzzle_result_text_overlay,game_str_080d8804,3,save;duel_puzzle;font_jp;game_str
+0x080d8804,init_pack_saving_text_overlay,game_str_080d8804,3,save;duel_puzzle;font_jp;game_str
 0x080d8868,tick_pack_card_flip_wait,duel_puzzle_080d8868,3,display;duel_puzzle
 0x080d88a8,tick_pack_card_reveal_slot_loop,duel_puzzle_080d88a8,3,scene_duel_puzzle;duel_puzzle;prng
 0x080d8a88,build_pack_card_select_slots_for_pack,duel_puzzle_080d8a88,3,scene_duel_puzzle;card_ids;card_stats;duel_puzzle;prng
