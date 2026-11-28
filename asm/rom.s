@@ -1590,7 +1590,27 @@ pack_card_display_step_callbacks:
     .word init_pack_card_detail_blend_regs+1
     .word tick_pack_slot_selection_list_setup+1
     .word 0
-	.incbin "roms/2343.gba", 0x1E49438, 0x8D4
+.global pack_card_info_step_callbacks
+pack_card_info_step_callbacks:
+    .word init_pack_card_info_overlay_and_selection_cache+1
+    .word init_pack_card_info_detail_screen+1
+    .word tick_pack_card_reveal_animation+1
+    .word init_pack_card_info_display_state+1
+    .word tick_pack_card_info_fade_and_bg_mode+1
+    .word tick_pack_info_card_scroll_input+1
+    .word tick_pack_info_card_scroll_step+1
+    .word tick_pack_info_card_select_toggle+1
+    .word tick_pack_card_info_selection_input+1
+    .word tick_pack_card_info_label_vram+1
+    .word tick_pack_card_info_input_with_scroll+1
+    .word tick_pack_card_info_confirm_input+1
+    .word tick_pack_card_info_scroll_interp+1
+    .word tick_pack_card_info_overlay_scroll+1
+    .word tick_pack_card_info_fadein_bg_a+1
+    .word tick_pack_card_info_fadein_bg_b+1
+    .word tick_pack_frame_delay_counter+1
+    .word 0x00000000
+	.incbin "roms/2343.gba", 0x1E49480, 0x88C
 assert_pdst_null:
 	.asciz "(pDst) != NULL"
 	.incbin "roms/2343.gba", 0x1E49D1B, 0x1

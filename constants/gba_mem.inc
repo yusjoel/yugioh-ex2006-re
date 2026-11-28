@@ -183,3 +183,10 @@
 .equ pack_scene_state, 0x0300585c
 .equ pack_current_record_index, 0x03005f4a
 .equ pack_descriptor_table_ptr, 0x03005f4c
+
+@ F18-Seg-2 reviewed numeric/address constants
+.equ DISPCNT_BG1_CLEAR_U16_MASK, 0x0000fdff
+.equ bg_character_block2_base, 0x06008000
+.equ pack_total_dp_bg_buffer1_base, 0x06000680
+.equ bg_character_block2_tile1_8bpp, 0x06008040
+.equ pack_dp_balance_bg_map, 0x0600e426
