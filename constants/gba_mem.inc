@@ -190,3 +190,14 @@
 .equ pack_total_dp_bg_buffer1_base, 0x06000680
 .equ bg_character_block2_tile1_8bpp, 0x06008040
 .equ pack_dp_balance_bg_map, 0x0600e426
+
+@ F18-Seg-4 reviewed numeric/address constants
+.equ DISPCNT_OBJ_CLEAR_U32_MASK, 0xffffefff
+.equ pack_list_paging_arrow_palette_colors, 0x05000388
+.equ pack_list_new_badge_palette_colors, 0x050003d2
+.equ pack_list_name_bg_tiles, 0x06000240
+.equ pack_price_bg_tiles, 0x06000e40
+.equ pack_total_dp_bg_tiles, 0x060014c0
+.equ pack_total_dp_bg_map, 0x0600e404
+.equ pack_list_detail_label_obj_tiles, 0x06017980
+.equ pack_list_selected_count_obj_tiles, 0x06017ac0

@@ -1,6 +1,6 @@
 # 函数和数据细化计划 · `asm/18_pack_card_info.s`
 
-> 建档, 2026-11-28. 范围 `[0x080d5e84,0x080df368)`, 共38116字节. 前置F17完成提交 `3ec8d71c4c008cff358b2053f4139f1c50fd0572`. 主序已完成18/25模块, 历史正引用补漏1项. 建档与完整边界核验已完成, Seg-3已验收, 当前完成3/10段, 按地址序继续Seg-4.
+> 建档, 2026-11-28. 范围 `[0x080d5e84,0x080df368)`, 共38116字节. 前置F17完成提交 `3ec8d71c4c008cff358b2053f4139f1c50fd0572`. 主序已完成18/25模块, 历史正引用补漏1项. 建档与完整边界核验已完成, Seg-4已验收, 当前完成4/10段, 按地址序继续Seg-5.
 
 ## 一、规则
 
@@ -12,9 +12,9 @@
 
 ## 三、当前进度
 
-Seg-1至Seg-3均已完成独立语义/SourcePlan/模型复核、实际完整POST与同Program回滚、唯一保存及保存后核验, 已验收3/10段. 当前220个原生Function和218个ASM函数声明保持, 两个raw内既有函数仍保护. 990word不变, 源码自动数据名708->621(DAT483/DWORD4/PTR134), 原生自动名形态715->628. 5raw/2574B继续留所属段分类, §5.1新增0. 主序仍18/25模块, 历史正引用补漏1项. 每段验收提交后继续, 不push.
+Seg-1至Seg-4均已完成独立语义/SourcePlan/模型复核、实际完整POST与同Program回滚、唯一保存及保存后核验, 已验收4/10段. 当前220个原生Function和218个ASM函数声明保持, 两个raw内既有函数仍保护. 990word不变, 源码自动数据名621->503(DAT371/DWORD4/PTR128), 原生自动名形态628->510. 5raw/2574B继续留所属段分类, §5.1新增0. 主序仍18/25模块, 历史正引用补漏1项. 每段验收提交后继续, 不push.
 
-当前原生DEFAULT自动名形态符号628个: 621个源码定义, 另有DDDF1/DDE1D两个隐藏odd符号和DE9D0/DEC28/DED74/DEF34/DF078五个raw内入口. 当前621个源码定义中620个对应.word, 另一个为DAT_080de96c raw块标签. 五个switchdata ANALYSIS标签、76个匿名.word和普通LAB均保持, 与自动数据名分栏统计.
+当前原生DEFAULT自动名形态符号510个: 503个源码定义, 另有DDDF1/DDE1D两个隐藏odd符号和DE9D0/DEC28/DED74/DEF34/DF078五个raw内入口. 当前503个源码定义中502个对应.word, 另一个为DAT_080de96c raw块标签. 五个switchdata ANALYSIS标签、76个匿名.word和普通LAB均保持, 与自动数据名分栏统计.
 
 此前F17为跨模块改名完成过必要PLATE订正及完整Function保护, 这些保护不等于所属段已完成R2. 外部88B `pack_card_display_step_callbacks` 已在F17-Seg-10结构化; 后15项F18回调仍按本文件地址序进入各段, 不重复carve且不跳过所属段细化.
 
@@ -66,6 +66,18 @@ Root fresh Main覆盖222个完整Function(本模块220加前后邻接2)、990wor
 
 49/49资产导出、构建及33554432B整ROM逐字节相等, SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`; 源码门禁SHA256 `96cd6e44f59ca5d47e93c1bf57168daf57b744c3e880975f9f2173616dbae2d1`. F18完成3/10, 220Fn/218源码声明/990word保持, 源码auto621(DAT483/DWORD4/PTR134)/原生auto628, raw5/2574B仍未分类, §5.1新增0. 本段单独提交后按地址序继续F18-Seg-4 `[0x080d8a88,0x080d9a00)`, 3960B、31Function、118word和118源码自动名, raw0, 不push.
 
+### 4.04 F18-Seg-4 验收(2026-11-28)
+
+范围 [0x080d8a88,0x080d9a00), 3960B、31Function、118word. 完成45EQ/44REF_ADD/29REF_PRESERVE, 外部080dae70和080db488各增1DATA, 共46新DATA. 新USER131(130DEFAULT替换+1EMPTY), 13函数误名订正、48PLATE与120word EOL共168条ASCII注释. 全532Function body/ABI、70高寄存器操作、94普通LAB和36B零对齐保持; 无R4、新函数、body变化或新增§5.1.
+
+外部[09e494a8,09e4951c)完整116B结构化: 88B回调表为21个fn+1和NULL, 另有6B R按钮tile序列、2B零padding和20B五帧阈值记录. 保留21个既有pointer/DEFAULT odd DATA和周界原型, 仅NULL@09e494fc新增4B DWORD; 09e49500原DWORD4、09e49508原undefined2不改. 旧63个manual word/全部旧表保留. D8D4D和D9695两个DEFAULT odd符号原ID保持, 09e49502的既有DEFAULT data offcut同ID4611686018593363202由DWORD_09e49500+2自动显示为pack_list_r_button_obj_tiles+2. 自动显示投影共3(2Fnodd+1dataoffcut), 原DERIVED_NAME_CHECK动作仍2, 无新增setter或动作; 不制造匿名callback PTR源名; DB488仍保DEFAULT DAT/原ID, 仅补DATA/EOL/表达式.
+
+epoch1实际完整POST捕获09e49502自动显示名漏投影并强制回滚, 保存次数0, 失败日志与DB15/315源码还原证据留档. 精确sidecar独立核验后切换epoch2, 重新完成完整prestate/dry/fullrollback演练, 随后唯一保存、新进程与独立Java后验通过. Main532Fn/2708word/25472slots/25526allstates/440target, Properties55477; Tiny补显式odd观察后为42120rows/2273edge/21659incoming/25473seed. 旧17四字段全保, 已完成Seg1..3除本段批准必要R5注释闭包外metadata和body/ABI保持. 全局static39149/dynamic45314/总84463, 131个新USER按实际非连续ID映射核验. 保存门禁SHA256 e726e7c36899fef033083eb52567b7a5e7bf60fea8aae3bd1f0034b34499fa8c, 全局ID门禁SHA256 ed6b9d49129ea8288b022efdc6bea0c3f912c4db066a4e9c804ab0fb0569b487.
+
+源码120管理表达式分为93nativeExact、2处既有CAMPAIGN_VRAM_BG_TILE_BASE_F别名投影与25数值fallback. 400条旧pin tuple及顺序完整保留, 追加25条真实数值native表达式后共425, 两处别名不加入pin. GNU新增29equate(20numeric+9address)/三文件LF前缀, 另3结构ROM label, 不重复定义06001180既有GNU别名. Registry13REPLACE+35按地址APPEND, 1948->1983; 两CSV各13name cell与TXT13行同步, body length无变化. 11source路径与4ASM完整逆变换通过; source01既有USER/equate/完整表达式不变, LF3与duplicate4原字节保持.
+
+BG缓存/标题、单32x64 8bpp banner、NEW脉冲和分页箭头均据真实消费者和R8资源校核. D9500直接插入priority位不作clamp; Exchange/Return分别使用tile350/390. 49/49资产导出及33554432B整ROM逐字节相等, SHA1 9689337d6aac1ce9699ab60aac73fc2cfdccad9b, 源码门禁SHA256 0f0986666d1cbe6c2599942e2d36f0ef3729606d135ba754310552e53fe10932. 当前F18完成4/10, sourceauto503(DAT371/DWORD4/PTR128)/native510, 220Fn/218声明/990word/raw5 2574B仍留所属段分类. 本段单独提交后继续F18-Seg-5 [0x080d9a00,0x080da924), 3876B/11Function/81word/81auto/raw0, 不push.
+
 ## 五、地址路线图
 
 | 段 | 范围(末端不含) | 字节 | Function | word | 源码自动名 | raw块/字节 | 状态 |
@@ -73,8 +85,8 @@ Root fresh Main覆盖222个完整Function(本模块220加前后邻接2)、990wor
 | F18-Seg-1 | `0x080d5e84..0x080d6d30` | 3756 | 13 | 100 | 100已清除 | 0/0 | ✅ 完成 |
 | F18-Seg-2 | `0x080d6d30..0x080d7c88` | 3928 | 20 | 102 | 102已清除 | 0/0 | ✅ 完成 |
 | F18-Seg-3 | `0x080d7c88..0x080d8a88` | 3584 | 18 | 87 | 87已清除 | 0/0 | ✅ 完成 |
-| F18-Seg-4 | `0x080d8a88..0x080d9a00` | 3960 | 31 | 118 | 118 | 0/0 | 下一任务(未启动) |
-| F18-Seg-5 | `0x080d9a00..0x080da924` | 3876 | 11 | 81 | 81 | 0/0 | 待前段完成 |
+| F18-Seg-4 | `0x080d8a88..0x080d9a00` | 3960 | 31 | 118 | 118已清除 | 0/0 | ✅ 完成 |
+| F18-Seg-5 | `0x080d9a00..0x080da924` | 3876 | 11 | 81 | 81 | 0/0 | 下一任务(未启动) |
 | F18-Seg-6 | `0x080da924..0x080db7c4` | 3744 | 24 | 161 | 99 | 0/0 | 待前段完成 |
 | F18-Seg-7 | `0x080db7c4..0x080dc6bc` | 3832 | 37 | 119 | 119 | 1/16 | 待前段完成 |
 | F18-Seg-8 | `0x080dc6bc..0x080dd5e4` | 3880 | 24 | 110 | 110 | 1/72 | 待前段完成 |
@@ -99,4 +111,4 @@ Root fresh Main覆盖222个完整Function(本模块220加前后邻接2)、990wor
 
 ## 六、下一步
 
-F18-Seg-3已验收, 本段单独提交后按地址序继续F18-Seg-4 `[0x080d8a88,0x080d9a00)`, 3960B、31Function、118word和118个源码自动名, raw0. 下一段建立独立新基线后继续refine-loop, 每段验收并提交, 不push.
+F18-Seg-4已验收, 本段单独提交后按地址序继续F18-Seg-5 [0x080d9a00,0x080da924), 3876B、11Function、81word和81个源码自动名, raw0. 下一段建立独立新基线后继续refine-loop, 每段验收并提交, 不push.

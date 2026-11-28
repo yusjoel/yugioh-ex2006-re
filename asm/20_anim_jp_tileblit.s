@@ -14801,7 +14801,7 @@ DWORD_080f0a84:
     .word  0x02006ed0                     @ 080f0a84 d06e0002
     ROM_INCBIN 0xf0a88, 0x12c
 
-@ 初始化 IWRAM 渲染状态结构体 [0x02006ed0] 中的行缓冲位置字段和字体指针字段, 为随后的字素渲染函数 (render_glyph_jp_dual_layer / blit_glyph_row_to_buffer 等) 准备上下文. r0 传入 X 坐标 (低 8 bit 写入 OAM 位置字), r1 传入行号/Y 坐标, 函数通过多个 mask/orr 操作拼接 OAM 属性字 ([0x02006ed0+0x8]/[+0xa]/[+0xb]/[+0xc]), 最后从 font_jp_base_table 选取字体位图指针写入 [0x02006ed0+0x4]. indeg=57 确认其为所有 JP 字符渲染路径的公共 setup 入口.
+@ Configure the EWRAM line-buffer/font context. Pack the low8 bits of r0/r1 as width/height fields. If its buffer is non-NULL and signed r1 is positive, zero r1 rows of(r0<<6) bytes. Reset text-mode flags, select the language bit from settings, and load the font pointer from font_jp_base_table. Width/height are buffer dimensions, not screen coordinates, OAM attributes or font IDs.
 setup_line_buf_pos_and_font:
     push {r4,r5,r6,lr}                       @ 080f0bb4 70b5
     adds r5,r0,#0x0    @ 080f0bb6 051c
@@ -18907,7 +18907,7 @@ LAB_080f2c58:
 DAT_080f2c88:
     .word  0xffff824f                     @ 080f2c88 4f82ffff
 
-@ Renders unsigned integer r3 as decimal digits right-to-left into JP font line buffer. Per digit: r3 %% 10 via __modsi3, +0x30 -> char code, bl render_glyph_jp_single_layer, r3 /= 10 via __divsi3, x -= width (width: [0x02006ed0+0x8] bit0 == 0 -> 10px JP; 1 -> 5px ASCII). Loop until quotient is 0. r0=u16 x_pos [0..239], r1=u8 y_row [0..31], r2=u16 color_attr, r3=u32 decimal_value. Returns void. Callers: render_duel_field_zone_info, FUN_080d912c, FUN_080dba64, FUN_080de2bc (LP/ATK/DEF numeric field rendering, typically called twice: main color + shadow color). Constants: 0x30=ASCII digit base ('0'); 0x02006ed0+0x8=gSettings character width flag.
+@ Render decimal r3 right-to-left into the configured font line buffer, emitting at least one digit. Obtain each digit and quotient with the signed remainder/division helpers. Pass r2 truncated to u16 as the glyph parameter. After each glyph, decrease X by5 plus context+8 bit1, giving5 or6 pixels. Current selected-count callers render nonnegative quantities twice with outline/foreground parameters.
 render_decimal_digits_jp:
     push {r4,r5,r6,r7,lr}                    @ 080f2c8c f0b5
     adds r5,r0,#0x0    @ 080f2c8e 051c

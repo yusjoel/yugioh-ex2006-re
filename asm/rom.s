@@ -1622,7 +1622,38 @@ pack_card_reveal_step_callbacks:
     .word tick_pack_overlay_fadeout+1
     .word set_pack_card_state_init_flag+1
     .word 0x00000000
-	.incbin "roms/2343.gba", 0x1E494A8, 0x864
+.global pack_list_scene_step_callbacks
+pack_list_scene_step_callbacks:
+    .word init_pack_list_selection_state+1
+    .word pack_list_page_init+1
+    .word render_pack_slots_after_scroll_in+1
+    .word render_pack_card_detail_full_screen+1
+    .word tick_pack_list_scroll_fadein+1
+    .word tick_pack_list_navigation+1
+    .word tick_pack_list_scroll_interp+1
+    .word tick_pack_list_banner_tiles+1
+    .word layout_pack_slots_scroll_collapsed+1
+    .word advance_pack_entry_with_slot_highlight+1
+    .word layout_pack_slots_scroll_fanned+1
+    .word layout_pack_slots_scroll_centered+1
+    .word layout_pack_slots_scroll_out+1
+    .word tick_pack_list_label_vram+1
+    .word tick_pack_list_input_vertical+1
+    .word tick_pack_list_confirm_input+1
+    .word tick_pack_list_scroll_interp_vertical+1
+    .word tick_pack_list_overlay_scroll+1
+    .word tick_pack_list_fadein_bg+1
+    .word tick_pack_list_overlay_anim+1
+    .word tick_pack_entry_reveal_timer+1
+    .word 0x00000000
+.global pack_list_r_button_obj_tiles
+pack_list_r_button_obj_tiles:
+    .hword 0x034e,0x038c,0x038e
+    .zero 0x2
+.global pack_list_r_button_animation_timing
+pack_list_r_button_animation_timing:
+    .hword 0,30,1,36,2,60,1,66,0,90
+	.incbin "roms/2343.gba", 0x1E4951C, 0x7F0
 assert_pdst_null:
 	.asciz "(pDst) != NULL"
 	.incbin "roms/2343.gba", 0x1E49D1B, 0x1

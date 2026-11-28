@@ -731,3 +731,6 @@ gDuelPhaseFlags_criteria_arr_base = 0x0201b850  @ gDuelPhaseFlags+0x5c0: base ad
 
 @ F18-Seg-3 reviewed numeric/address constants
 .equ player_card_inventory_base, 0x02000006
+
+@ F18-Seg-4 reviewed numeric/address constants
+.equ pack_list_text_cache_alignment_seed, 0x02029eb7
