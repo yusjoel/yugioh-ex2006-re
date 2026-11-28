@@ -178,3 +178,8 @@
 .equ pack_pulse_palette_colors9_15, 0x05000352
 .equ pack_price_bg_map, 0x0600e084
 .equ pack_card_grid_bg_map, 0x0600e80a
+.equ DISPCNT_WIN1_CLEAR_U16_MASK, 0x0000bfff
+.equ pack_scene_obj_list_buffer, 0x02035fb0
+.equ pack_scene_state, 0x0300585c
+.equ pack_current_record_index, 0x03005f4a
+.equ pack_descriptor_table_ptr, 0x03005f4c

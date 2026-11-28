@@ -1,16 +1,16 @@
 @ ==== 18_pack_card_info.s ====
 @ pack 卡信息帧/淡入步进/ATK 行渲染
 .thumb
-@ Prepare the current opened-pack card-info row. Draw up to five medium card frames from the descriptor card-entry list, derive the row control value from its count, then draw render_pack_card_outline_obj(1), card-slot OAM and the name strip. Install the blend control, set scene step6 and return1.
+@ Initialize the current descriptor reveal. Draw at most five medium card frames and set the reveal counter at pack_ui_state+0x708 to10+4*min(count-1,4). Draw outline at priority1 and card slots at priority3, update the name-strip scroll, write BLDCNT=0x23f and set display step6. Return1.
 render_pack_card_info_frame_row:
     push {r4,r5,r6,r7,lr}                    @ 080d5e84 f0b5
     .hword 0x4647    @ 080d5e86 4746
     push {r7}                                @ 080d5e88 80b4
-    ldr r1, DAT_080d5f24                     @ 080d5e8a 2649
+    ldr r1, render_pack_card_info_frame_row_pack_ui_state_5f24 @ 080d5e8a 2649
     movs r0,#0xc    @ 080d5e8c 0c20
     adds r0,r0,r1    @ 080d5e8e 4018
     .hword 0x4680    @ 080d5e90 8046
-    ldr r2, DAT_080d5f28                     @ 080d5e92 254a
+    ldr r2, render_pack_card_info_frame_row_descriptor_table_ptr_off_5f28 @ 080d5e92 254a
     adds r3,r1,r2    @ 080d5e94 8b18
     subs r2,#0x2    @ 080d5e96 023a
     adds r0,r1,r2    @ 080d5e98 8818
@@ -18,7 +18,7 @@ render_pack_card_info_frame_row:
     lsls r2,r0,#0x2    @ 080d5e9c 8200
     ldr r0,[r3,#0x0]                         @ 080d5e9e 1868
     adds r6,r0,r2    @ 080d5ea0 8618
-    ldr r0, DAT_080d5f2c                     @ 080d5ea2 2248
+    ldr r0, render_pack_card_info_frame_row_card_entry_list_ptr_off_5f2c @ 080d5ea2 2248
     adds r1,r1,r0    @ 080d5ea4 0918
     ldr r7,[r1,#0x0]                         @ 080d5ea6 0f68
     movs r5,#0x0    @ 080d5ea8 0025
@@ -54,7 +54,7 @@ LAB_080d5ed4:
 LAB_080d5ee2:
     lsls r0,r0,#0x2    @ 080d5ee2 8000
     adds r0,#0xa    @ 080d5ee4 0a30
-    ldr r1, DAT_080d5f28                     @ 080d5ee6 1049
+    ldr r1, render_pack_card_info_frame_row_descriptor_table_ptr_off_5f28 @ 080d5ee6 1049
     add r1,r8                                @ 080d5ee8 4144
     strh r0,[r1,#0x0]                        @ 080d5eea 0880
     movs r0,#0x1    @ 080d5eec 0120
@@ -68,11 +68,11 @@ LAB_080d5ee2:
     lsls r0,r0,#0x19    @ 080d5f00 4006
     lsrs r0,r0,#0x1f    @ 080d5f02 c00f
     bl tick_pack_name_bg_tile_scroll         @ 080d5f04 fff71ef8
-    ldr r1, PTR_BLDCNT_080d5f30              @ 080d5f08 0949
-    ldr r2, DAT_080d5f34                     @ 080d5f0a 0a4a
+    ldr r1, render_pack_card_info_frame_row_bldcnt_5f30 @ 080d5f08 0949
+    ldr r2, render_pack_card_info_frame_row_reveal_blend_control_5f34 @ 080d5f0a 0a4a
     adds r0,r2,#0x0    @ 080d5f0c 101c
     strh r0,[r1,#0x0]                        @ 080d5f0e 0880
-    ldr r1, DAT_080d5f24                     @ 080d5f10 0449
+    ldr r1, render_pack_card_info_frame_row_pack_ui_state_5f24 @ 080d5f10 0449
     movs r0,#0x6    @ 080d5f12 0620
     strh r0,[r1,#0x10]                       @ 080d5f14 0882
     movs r0,#0x1    @ 080d5f16 0120
@@ -82,18 +82,18 @@ LAB_080d5ee2:
     pop {r1}                                 @ 080d5f1e 02bc
     bx r1                                    @ 080d5f20 0847
     .zero  0x2
-DAT_080d5f24:
-    .word  pack_ui_state                  @ 080d5f24 50580003
-DAT_080d5f28:
-    .word  0x000006fc                     @ 080d5f28 fc060000
-DAT_080d5f2c:
-    .word  0x00000704                     @ 080d5f2c 04070000
-PTR_BLDCNT_080d5f30:
-    .word  BLDCNT                         @ 080d5f30 50000004
-DAT_080d5f34:
-    .word  0x0000023f                     @ 080d5f34 3f020000
+render_pack_card_info_frame_row_pack_ui_state_5f24:
+    .word  pack_ui_state                  @ 080d5f24 50580003  Pack UI state base; descriptor/card-entry pointers and scene flags are accessed at the recorded offsets.
+render_pack_card_info_frame_row_descriptor_table_ptr_off_5f28:
+    .word  PACK_DESCRIPTOR_TABLE_PTR_OFF  @ 080d5f28 fc060000  Dual base use: pack_ui_state+0x6fc loads the descriptor table; pack_scene_state+0x6fc stores initial reveal counter10+4*min(count-1,4) at pack_ui_state+0x708.
+render_pack_card_info_frame_row_card_entry_list_ptr_off_5f2c:
+    .word  PACK_CARD_ENTRY_LIST_PTR_OFF   @ 080d5f2c 04070000  Pointer at pack_ui_state+0x704 to current packed card entries; each entry supplies card ID bits15:4 and low3 attribute flags.
+render_pack_card_info_frame_row_bldcnt_5f30:
+    .word  BLDCNT                         @ 080d5f30 50000004  BLDCNT register; derived +2 addresses BLDALPHA and +4 addresses BLDY.
+render_pack_card_info_frame_row_reveal_blend_control_5f34:
+    .word  PACK_REVEAL_BLEND_CONTROL      @ 080d5f34 3f020000  Pack reveal control: first-target layer flags0x3f, effect0, second-targetBG1. Used with semitransparent OBJ/BLDALPHA where configured.
 
-@ Tick the opened-pack card reveal using per-entry counters, spin scales, slot-fill transitions and descriptor AOB state. Update collected-card flags and owned-count text when their guarded phases complete, then advance the scene step. Draw render_pack_card_outline_obj(1), entry OAM/AOB content, card-slot OAM and the name strip. Return the phase-completion flag.
+@ Tick up to five revealed entries using the signed counter at pack_ui_state+0x708 and four-frame stagger. Apply Q8 X-scale and AOB alpha phases. At zero set reveal-bitmap bits for record card IDs and refresh the owned-count text buffer. Past the descriptor-dependent negative threshold, set descriptor bit7, initialize AOB/text and select step2. Update NEW badges, outline, card/AOB and slot OAM and name scroll. Return the completion flag.
 tick_pack_card_reveal_frame:
     push {r4,r5,r6,r7,lr}                    @ 080d5f38 f0b5
     .hword 0x4657    @ 080d5f3a 5746
@@ -101,21 +101,21 @@ tick_pack_card_reveal_frame:
     .hword 0x4645    @ 080d5f3e 4546
     push {r5,r6,r7}                          @ 080d5f40 e0b4
     sub sp,#0x4c                             @ 080d5f42 93b0
-    ldr r0, DAT_080d5f84                     @ 080d5f44 0f48
+    ldr r0, tick_pack_card_reveal_frame_pack_ui_state_5f84 @ 080d5f44 0f48
     movs r1,#0x0    @ 080d5f46 0021
     str r1,[sp,#0x40]                        @ 080d5f48 1091
     movs r2,#0x0    @ 080d5f4a 0022
     str r2,[sp,#0x44]                        @ 080d5f4c 1192
-    ldr r5, DAT_080d5f88                     @ 080d5f4e 0e4d
+    ldr r5, tick_pack_card_reveal_frame_descriptor_table_ptr_off_5f88 @ 080d5f4e 0e4d
     adds r3,r0,r5    @ 080d5f50 4319
-    ldr r2, DAT_080d5f8c                     @ 080d5f52 0e4a
+    ldr r2, tick_pack_card_reveal_frame_current_record_index_off_5f8c @ 080d5f52 0e4a
     adds r1,r0,r2    @ 080d5f54 8118
     ldrh r1,[r1,#0x0]                        @ 080d5f56 0988
     lsls r2,r1,#0x2    @ 080d5f58 8a00
     ldr r1,[r3,#0x0]                         @ 080d5f5a 1968
     adds r1,r1,r2    @ 080d5f5c 8918
     str r1,[sp,#0x34]                        @ 080d5f5e 0d91
-    ldr r3, DAT_080d5f90                     @ 080d5f60 0b4b
+    ldr r3, tick_pack_card_reveal_frame_card_entry_list_ptr_off_5f90 @ 080d5f60 0b4b
     adds r1,r0,r3    @ 080d5f62 c118
     ldr r1,[r1,#0x0]                         @ 080d5f64 0968
     .hword 0x4688    @ 080d5f66 8846
@@ -133,14 +133,14 @@ tick_pack_card_reveal_frame:
     adds r1,r0,#0x0    @ 080d5f7e 011c
     str r1,[sp,#0x38]                        @ 080d5f80 0e91
     b LAB_080d5f98                           @ 080d5f82 09e0
-DAT_080d5f84:
-    .word  pack_ui_state                  @ 080d5f84 50580003
-DAT_080d5f88:
-    .word  0x000006fc                     @ 080d5f88 fc060000
-DAT_080d5f8c:
-    .word  0x000006fa                     @ 080d5f8c fa060000
-DAT_080d5f90:
-    .word  0x00000704                     @ 080d5f90 04070000
+tick_pack_card_reveal_frame_pack_ui_state_5f84:
+    .word  pack_ui_state                  @ 080d5f84 50580003  Pack UI state base; descriptor/card-entry pointers and scene flags are accessed at the recorded offsets.
+tick_pack_card_reveal_frame_descriptor_table_ptr_off_5f88:
+    .word  PACK_DESCRIPTOR_TABLE_PTR_OFF  @ 080d5f88 fc060000  Load descriptor table from pack_ui_state+0x6fc, then add0xc to the offset to decrement reveal counter at pack_ui_state+0x708.
+tick_pack_card_reveal_frame_current_record_index_off_5f8c:
+    .word  PACK_CURRENT_RECORD_INDEX_OFF  @ 080d5f8c fa060000  Current descriptor index halfword at pack_ui_state+0x6fa.
+tick_pack_card_reveal_frame_card_entry_list_ptr_off_5f90:
+    .word  PACK_CARD_ENTRY_LIST_PTR_OFF   @ 080d5f90 04070000  Pointer at pack_ui_state+0x704 to current packed card entries; each entry supplies card ID bits15:4 and low3 attribute flags.
 LAB_080d5f94:
     movs r2,#0x5    @ 080d5f94 0522
     str r2,[sp,#0x38]                        @ 080d5f96 0e92
@@ -155,8 +155,8 @@ LAB_080d5f98:
 LAB_080d5fa6:
     .hword 0x46b2    @ 080d5fa6 b246
 LAB_080d5fa8:
-    ldr r1, DAT_080d6000                     @ 080d5fa8 1549
-    ldr r2, DAT_080d6004                     @ 080d5faa 164a
+    ldr r1, tick_pack_card_reveal_frame_pack_scene_state_6000 @ 080d5fa8 1549
+    ldr r2, tick_pack_card_reveal_frame_reveal_counter_from_scene_off_6004 @ 080d5faa 164a
     adds r0,r1,r2    @ 080d5fac 8818
     movs r3,#0x0    @ 080d5fae 0023
     ldrsh r1,[r0,r3]                         @ 080d5fb0 c15e
@@ -198,12 +198,12 @@ LAB_080d5fa8:
     adds r3,#0x1    @ 080d5ffa 0133
     str r3,[sp,#0x3c]                        @ 080d5ffc 0f93
     b LAB_080d6062                           @ 080d5ffe 30e0
-DAT_080d6000:
-    .word  0x0300585c                     @ 080d6000 5c580003
-DAT_080d6004:
-    .word  0x000006fc                     @ 080d6004 fc060000
+tick_pack_card_reveal_frame_pack_scene_state_6000:
+    .word  pack_scene_state               @ 080d6000 5c580003  Shared pack scene substructure at pack_ui_state+0xc: display step+4, signed frame counter+6, card selection+0x18 and descriptor selection+0x1a.
+tick_pack_card_reveal_frame_reveal_counter_from_scene_off_6004:
+    .word  PACK_REVEAL_COUNTER_FROM_SCENE_OFF @ 080d6004 fc060000  Signed reveal counter from pack_scene_state=pack_ui_state+0xc; actual field at pack_ui_state+0x708.
 LAB_080d6008:
-    ldr r1, DAT_080d6174                     @ 080d6008 5a49
+    ldr r1, tick_pack_card_reveal_frame_pack_scene_state_6174 @ 080d6008 5a49
     ldrh r0,[r1,#0x1a]                       @ 080d600a 488b
     adds r0,#0x1    @ 080d600c 0130
     movs r1,#0x4    @ 080d600e 0421
@@ -237,7 +237,7 @@ LAB_080d6008:
     lsls r0,r0,#0x4    @ 080d604a 0001
     movs r1,#0x47    @ 080d604c 4721
     bl bios_div                              @ 080d604e 38f0d5f9
-    ldr r2, PTR_BLDALPHA_080d6178            @ 080d6052 494a
+    ldr r2, tick_pack_card_reveal_frame_bldalpha_6178 @ 080d6052 494a
     lsls r0,r0,#0x18    @ 080d6054 0006
     lsrs r0,r0,#0x18    @ 080d6056 000e
     movs r3,#0x80    @ 080d6058 8023
@@ -284,8 +284,8 @@ LAB_080d609e:
     bge LAB_080d60ac                         @ 080d60a8 00da
     b LAB_080d5fa8                           @ 080d60aa 7de7
 LAB_080d60ac:
-    ldr r1, DAT_080d6174                     @ 080d60ac 3149
-    ldr r2, DAT_080d617c                     @ 080d60ae 334a
+    ldr r1, tick_pack_card_reveal_frame_pack_scene_state_6174 @ 080d60ac 3149
+    ldr r2, tick_pack_card_reveal_frame_reveal_counter_from_scene_off_617c @ 080d60ae 334a
     adds r0,r1,r2    @ 080d60b0 8818
     movs r3,#0x0    @ 080d60b2 0023
     ldrsh r0,[r0,r3]                         @ 080d60b4 c05e
@@ -320,8 +320,8 @@ LAB_080d60d2:
     cmp r6,r0                                @ 080d60ee 8642
     blt LAB_080d60d2                         @ 080d60f0 efdb
 LAB_080d60f2:
-    ldr r5, DAT_080d6174                     @ 080d60f2 204d
-    ldr r0, DAT_080d6180                     @ 080d60f4 2248
+    ldr r5, tick_pack_card_reveal_frame_pack_scene_state_6174 @ 080d60f2 204d
+    ldr r0, tick_pack_card_reveal_frame_scene_text_flags_from_scroll_off_6180 @ 080d60f4 2248
     adds r4,r5,r0    @ 080d60f6 2c18
     ldrb r3,[r4,#0x0]                        @ 080d60f8 2378
     lsls r0,r3,#0x1e    @ 080d60fa 9807
@@ -342,8 +342,8 @@ LAB_080d60f2:
     lsrs r1,r1,#0x1f    @ 080d6118 c90f
     bl render_pack_owned_count_to_bg_tile_row @ 080d611a fef795fe
 LAB_080d611e:
-    ldr r3, DAT_080d6174                     @ 080d611e 154b
-    ldr r5, DAT_080d617c                     @ 080d6120 164d
+    ldr r3, tick_pack_card_reveal_frame_pack_scene_state_6174 @ 080d611e 154b
+    ldr r5, tick_pack_card_reveal_frame_reveal_counter_from_scene_off_617c @ 080d6120 164d
     adds r0,r3,r5    @ 080d6122 5819
     movs r1,#0x0    @ 080d6124 0021
     ldrsh r0,[r0,r1]                         @ 080d6126 405e
@@ -366,11 +366,11 @@ LAB_080d611e:
     orrs r2,r0    @ 080d6148 0243
     strb r2,[r3,#0x0]                        @ 080d614a 1a70
     movs r6,#0x0    @ 080d614c 0026
-    ldr r0, DAT_080d6174                     @ 080d614e 0948
+    ldr r0, tick_pack_card_reveal_frame_pack_scene_state_6174 @ 080d614e 0948
     ldrh r0,[r0,#0xa]                        @ 080d6150 4089
     cmp r6,r0                                @ 080d6152 8642
     bge LAB_080d61b8                         @ 080d6154 30da
-    ldr r1, DAT_080d6174                     @ 080d6156 0749
+    ldr r1, tick_pack_card_reveal_frame_pack_scene_state_6174 @ 080d6156 0749
     subs r5,#0x28    @ 080d6158 283d
     adds r0,r1,r5    @ 080d615a 4819
     ldr r1,[r0,#0x0]                         @ 080d615c 0168
@@ -385,21 +385,21 @@ LAB_080d611e:
     strb r2,[r3,#0x0]                        @ 080d616e 1a70
     b LAB_080d61b8                           @ 080d6170 22e0
     .zero  0x2
-DAT_080d6174:
-    .word  0x0300585c                     @ 080d6174 5c580003
-PTR_BLDALPHA_080d6178:
-    .word  BLDALPHA                       @ 080d6178 52000004
-DAT_080d617c:
-    .word  0x000006fc                     @ 080d617c fc060000
-DAT_080d6180:
-    .word  0x00000719                     @ 080d6180 19070000
+tick_pack_card_reveal_frame_pack_scene_state_6174:
+    .word  pack_scene_state               @ 080d6174 5c580003  Shared pack scene substructure at pack_ui_state+0xc: display step+4, signed frame counter+6, card selection+0x18 and descriptor selection+0x1a.
+tick_pack_card_reveal_frame_bldalpha_6178:
+    .word  BLDALPHA                       @ 080d6178 52000004  BLDALPHA coefficient register.
+tick_pack_card_reveal_frame_reveal_counter_from_scene_off_617c:
+    .word  PACK_REVEAL_COUNTER_FROM_SCENE_OFF @ 080d617c fc060000  Signed reveal counter from pack_scene_state=pack_ui_state+0xc; actual field at pack_ui_state+0x708.
+tick_pack_card_reveal_frame_scene_text_flags_from_scroll_off_6180:
+    .word  PACK_SCENE_TEXT_FLAGS_FROM_SCROLL_OFF @ 080d6180 19070000  Owned-count text flags from pack_scene_state; +0x719 equals pack_ui_state+0x725, whose bit1 selects the refreshed count buffer.
 LAB_080d6184:
     adds r6,#0x1    @ 080d6184 0136
-    ldr r0, DAT_080d6238                     @ 080d6186 2c48
+    ldr r0, tick_pack_card_reveal_frame_pack_scene_state_6238 @ 080d6186 2c48
     ldrh r0,[r0,#0xa]                        @ 080d6188 4089
     cmp r6,r0                                @ 080d618a 8642
     bge LAB_080d61b8                         @ 080d618c 14da
-    ldr r1, DAT_080d6238                     @ 080d618e 2a49
+    ldr r1, tick_pack_card_reveal_frame_pack_scene_state_6238 @ 080d618e 2a49
     movs r2,#0xde    @ 080d6190 de22
     lsls r2,r2,#0x3    @ 080d6192 d200
     adds r0,r1,r2    @ 080d6194 8818
@@ -411,7 +411,7 @@ LAB_080d6184:
     ands r0,r1    @ 080d61a0 0840
     cmp r0,#0x0                              @ 080d61a2 0028
     bne LAB_080d6184                         @ 080d61a4 eed1
-    ldr r3, DAT_080d6238                     @ 080d61a6 244b
+    ldr r3, tick_pack_card_reveal_frame_pack_scene_state_6238 @ 080d61a6 244b
     movs r5,#0xe3    @ 080d61a8 e325
     lsls r5,r5,#0x3    @ 080d61aa ed00
     adds r1,r3,r5    @ 080d61ac 5919
@@ -421,7 +421,7 @@ LAB_080d6184:
     ands r0,r2    @ 080d61b4 1040
     strb r0,[r1,#0x0]                        @ 080d61b6 0870
 LAB_080d61b8:
-    ldr r3, DAT_080d6238                     @ 080d61b8 1f4b
+    ldr r3, tick_pack_card_reveal_frame_pack_scene_state_6238 @ 080d61b8 1f4b
     ldrh r0,[r3,#0x1a]                       @ 080d61ba 588b
     adds r0,#0x1    @ 080d61bc 0130
     movs r1,#0x4    @ 080d61be 0421
@@ -431,7 +431,7 @@ LAB_080d61b8:
     ldrb r5,[r5,#0x1]                        @ 080d61c8 6d78
     ands r1,r5    @ 080d61ca 2940
     bl fill_pack_card_slots_up_to_count      @ 080d61cc fef790fc
-    ldr r1, PTR_BLDALPHA_080d623c            @ 080d61d0 1a49
+    ldr r1, tick_pack_card_reveal_frame_bldalpha_623c @ 080d61d0 1a49
     movs r0,#0x10    @ 080d61d2 1020
     strh r0,[r1,#0x0]                        @ 080d61d4 0880
     ldr r0,[sp,#0x34]                        @ 080d61d6 0d98
@@ -451,7 +451,7 @@ LAB_080d61ea:
 LAB_080d61f2:
     ldr r0,[sp,#0x34]                        @ 080d61f2 0d98
     bl render_pack_label_text_by_flags       @ 080d61f4 fef798fc
-    ldr r1, DAT_080d6240                     @ 080d61f8 1149
+    ldr r1, tick_pack_card_reveal_frame_pack_ui_state_6240 @ 080d61f8 1149
     movs r0,#0x2    @ 080d61fa 0220
     strh r0,[r1,#0x10]                       @ 080d61fc 0882
     movs r1,#0x1    @ 080d61fe 0121
@@ -483,12 +483,12 @@ LAB_080d6222:
     bl write_pack_obj_card_entry             @ 080d6230 fff718f8
     b LAB_080d6256                           @ 080d6234 0fe0
     .zero  0x2
-DAT_080d6238:
-    .word  0x0300585c                     @ 080d6238 5c580003
-PTR_BLDALPHA_080d623c:
-    .word  BLDALPHA                       @ 080d623c 52000004
-DAT_080d6240:
-    .word  pack_ui_state                  @ 080d6240 50580003
+tick_pack_card_reveal_frame_pack_scene_state_6238:
+    .word  pack_scene_state               @ 080d6238 5c580003  Shared pack scene substructure at pack_ui_state+0xc: display step+4, signed frame counter+6, card selection+0x18 and descriptor selection+0x1a.
+tick_pack_card_reveal_frame_bldalpha_623c:
+    .word  BLDALPHA                       @ 080d623c 52000004  BLDALPHA coefficient register.
+tick_pack_card_reveal_frame_pack_ui_state_6240:
+    .word  pack_ui_state                  @ 080d6240 50580003  Pack UI state base; descriptor/card-entry pointers and scene flags are accessed at the recorded offsets.
 LAB_080d6244:
     add r0,sp,#0x20                          @ 080d6244 08a8
     adds r0,r0,r1    @ 080d6246 4018
@@ -508,7 +508,7 @@ LAB_080d6256:
 LAB_080d6262:
     movs r0,#0x3    @ 080d6262 0320
     bl render_pack_card_slot_oam             @ 080d6264 fef78eff
-    ldr r1, DAT_080d628c                     @ 080d6268 0849
+    ldr r1, tick_pack_card_reveal_frame_pack_scene_state_628c @ 080d6268 0849
     movs r2,#0xe3    @ 080d626a e322
     lsls r2,r2,#0x3    @ 080d626c d200
     adds r0,r1,r2    @ 080d626e 8818
@@ -525,23 +525,23 @@ LAB_080d6262:
     pop {r4,r5,r6,r7}                        @ 080d6286 f0bc
     pop {r1}                                 @ 080d6288 02bc
     bx r1                                    @ 080d628a 0847
-DAT_080d628c:
-    .word  0x0300585c                     @ 080d628c 5c580003
+tick_pack_card_reveal_frame_pack_scene_state_628c:
+    .word  pack_scene_state               @ 080d628c 5c580003  Shared pack scene substructure at pack_ui_state+0xc: display step+4, signed frame counter+6, card selection+0x18 and descriptor selection+0x1a.
 
-@ Pack shop 'Open all' 完成时的终态处理. 通过 game_str_id_to_row(0x13f7) 取 row 1086 = 'Opened all packs.', 调 text_overlay_create 弹模态对话框 (h=10, w=30), 然后切 pack_ui_state[+0x10]=8 把 pack 状态机推到完成态. 返回 1.
-pack_ui_show_all_opened_done:
-    push {r4,lr}                             @ 080d6290 10b5  -- pack_ui_show_all_opened_done: 入口
-    ldr r4, DAT_080d62e8                     @ 080d6292 154c  -- r4 = dialog size = (h=10 << 16) | w=30 = 0x000a001e
-    ldr r0, DAT_080d62ec                     @ 080d6294 1548  -- r0 = logical string id 0x13f7
+@ Show localized logical string0x13f7, Opened all packs., through text_overlay_create((10<<16)|30,0,text). Resolve the master row and language through game_str_pointer_table and game_str_ja. Draw action labels and outline at priority1 and card slots at priority3. Set pack_ui_state+0x10 to8 and return1.
+show_pack_all_opened_dialog:
+    push {r4,lr}                             @ 080d6290 10b5  -- Show the localized all-packs-opened dialog.
+    ldr r4, show_pack_all_opened_dialog_opened_all_dialog_dimensions_62e8 @ 080d6292 154c  -- r4 = dialog size = (h=10 << 16) | w=30 = 0x000a001e
+    ldr r0, show_pack_all_opened_dialog_game_str_opened_all_packs_id_62ec @ 080d6294 1548  -- r0 = logical string id 0x13f7
     bl game_str_id_to_row                    @ 080d6296 1ef0bffd  -- r0 = master_row (= 1086 = 'Opened all packs.')
-    ldr r2, PTR_game_str_pointer_table_080d62f0 @ 080d629a 154a  -- <<< 经典 game_str lookup chain: row -> string addr (lang from gSettings) >>>
+    ldr r2, show_pack_all_opened_dialog_game_str_pointer_table_62f0 @ 080d629a 154a  -- Resolve the master row and language through game_str_pointer_table.
     lsls r0,r0,#0x10    @ 080d629c 0004
     lsrs r0,r0,#0x10    @ 080d629e 000c
     lsls r1,r0,#0x1    @ 080d62a0 4100
     adds r1,r1,r0    @ 080d62a2 0918
     lsls r1,r1,#0x1    @ 080d62a4 4900
-    ldr r0, DAT_080d62f4                     @ 080d62a6 1348
-    ldr r3, DAT_080d62f8                     @ 080d62a8 134b
+    ldr r0, show_pack_all_opened_dialog_ewram_base_62f4 @ 080d62a6 1348
+    ldr r3, show_pack_all_opened_dialog_gsettings_offset_62f8 @ 080d62a8 134b
     adds r0,r0,r3    @ 080d62aa c018
     ldrb r0,[r0,#0x0]                        @ 080d62ac 0078
     lsls r0,r0,#0x1d    @ 080d62ae 4007
@@ -550,9 +550,9 @@ pack_ui_show_all_opened_done:
     lsls r1,r1,#0x2    @ 080d62b4 8900
     adds r1,r1,r2    @ 080d62b6 8918
     ldr r2,[r1,#0x0]                         @ 080d62b8 0a68  -- r2 = master[row].offset[lang]
-    ldr r0, PTR_game_str_ja_080d62fc         @ 080d62ba 1048
-    adds r2,r2,r0    @ 080d62bc 1218  -- r2 = STRING_TABLE_BASE + offset = 'Opened all packs.' 字符串地址
-    adds r0,r4,#0x0    @ 080d62be 201c  -- r0 = size_packed (0x000a001e), r1 = flags (0), r2 = text
+    ldr r0, show_pack_all_opened_dialog_game_str_ja_62fc @ 080d62ba 1048
+    adds r2,r2,r0    @ 080d62bc 1218  -- Add game_str_ja base to the localized text offset.
+    adds r0,r4,#0x0    @ 080d62be 201c  -- Packed overlay dimensions: width30 and height10.
     movs r1,#0x0    @ 080d62c0 0021
     bl text_overlay_create                   @ 080d62c2 07f03bf9  -- text_overlay_create(size, 0, 'Opened all packs.')
     movs r0,#0x1    @ 080d62c6 0120
@@ -560,38 +560,38 @@ pack_ui_show_all_opened_done:
     movs r0,#0x1    @ 080d62cc 0120
     bl render_pack_card_outline_obj          @ 080d62ce fef7ebf9  -- Draw the pack-card outline with OAM priority1 through render_pack_card_outline_obj.
     movs r0,#0x3    @ 080d62d2 0320
-    bl render_pack_card_slot_oam             @ 080d62d4 fef756ff  -- FUN_080d5184(3) -- pack ui helper (TODO: 命名)
-    ldr r1, DAT_080d6300                     @ 080d62d8 0949
+    bl render_pack_card_slot_oam             @ 080d62d4 fef756ff  -- Draw pack-card slots through render_pack_card_slot_oam with OAM priority3.
+    ldr r1, show_pack_all_opened_dialog_pack_ui_state_6300 @ 080d62d8 0949
     movs r0,#0x8    @ 080d62da 0820  -- r0 = 8 (next state)
-    strh r0,[r1,#0x10]                       @ 080d62dc 0882  -- pack_ui_state[+0x10] = 8  (切 pack 状态机到完成态)
+    strh r0,[r1,#0x10]                       @ 080d62dc 0882  -- Set pack_ui_state+0x10 to8; the dispatcher advances it after return1.
     movs r0,#0x1    @ 080d62de 0120  -- r0 = 1 (return value: success)
     pop {r4}                                 @ 080d62e0 10bc
     pop {r1}                                 @ 080d62e2 02bc
     bx r1                                    @ 080d62e4 0847
     .zero  0x2
-DAT_080d62e8:
-    .word  0x000a001e                     @ 080d62e8 1e000a00
-DAT_080d62ec:
-    .word  0x000013f7                     @ 080d62ec f7130000
-PTR_game_str_pointer_table_080d62f0:
-    .word  game_str_pointer_table         @ 080d62f0 400f0008
-DAT_080d62f4:
-    .word  0x02000000                     @ 080d62f4 00000002
-DAT_080d62f8:
-    .word  0x00006c2c                     @ 080d62f8 2c6c0000
-PTR_game_str_ja_080d62fc:
-    .word  game_str_ja                    @ 080d62fc 109cdb09
-DAT_080d6300:
-    .word  pack_ui_state                  @ 080d6300 50580003
+show_pack_all_opened_dialog_opened_all_dialog_dimensions_62e8:
+    .word  PACK_OPENED_ALL_DIALOG_DIMENSIONS @ 080d62e8 1e000a00  Overlay dimensions packed as height10 in high16 and width30 in low16.
+show_pack_all_opened_dialog_game_str_opened_all_packs_id_62ec:
+    .word  GAME_STR_OPENED_ALL_PACKS_ID   @ 080d62ec f7130000  Logical game-string ID remapped to master row1086; English raw text is Opened all packs.
+show_pack_all_opened_dialog_game_str_pointer_table_62f0:
+    .word  game_str_pointer_table         @ 080d62f0 400f0008  Existing structured game-string master pointer table; six relative offsets per remapped row.
+show_pack_all_opened_dialog_ewram_base_62f4:
+    .word  EWRAM_BASE                     @ 080d62f4 00000002  EWRAM base; add GSETTINGS_OFFSET to read low3 language bits.
+show_pack_all_opened_dialog_gsettings_offset_62f8:
+    .word  GSETTINGS_OFFSET               @ 080d62f8 2c6c0000  Offset from EWRAM_BASE to gSettings; low3 language bits select one of six master-row offsets.
+show_pack_all_opened_dialog_game_str_ja_62fc:
+    .word  game_str_ja                    @ 080d62fc 109cdb09  Existing game_str_ja base to which all six language master-row offsets are added.
+show_pack_all_opened_dialog_pack_ui_state_6300:
+    .word  pack_ui_state                  @ 080d6300 50580003  Pack UI state base; descriptor/card-entry pointers and scene flags are accessed at the recorded offsets.
 
-@ Handle confirm/cancel input for the opened-pack overlay intro. Either key initializes an8-frame counter, blend control and step9 and returns1; otherwise return0. Always tick the overlay and draw highlight, render_pack_card_outline_obj(1) and card-slot OAM.
+@ Handle A/B presses from gPrng+0x148 for the all-opened overlay. Either key installs an8-frame counter, BLDCNT=0x3fbf, BLDY=0 and display step9, then returns1; otherwise return0. In every path tick the overlay with argument0 and draw action labels, outline and card-slot OAM.
 tick_pack_card_overlay_intro:
     push {r4,lr}                             @ 080d6304 10b5
-    ldr r0, DAT_080d6360                     @ 080d6306 1648
+    ldr r0, tick_pack_card_overlay_intro_pack_ui_state_6360 @ 080d6306 1648
     adds r2,r0,#0x0    @ 080d6308 021c
     adds r2,#0xc    @ 080d630a 0c32
     movs r4,#0x0    @ 080d630c 0024
-    ldr r0, PTR_gPrng_080d6364               @ 080d630e 1548
+    ldr r0, tick_pack_card_overlay_intro_gprng_6364 @ 080d630e 1548
     movs r1,#0xa4    @ 080d6310 a421
     lsls r1,r1,#0x1    @ 080d6312 4900
     adds r0,r0,r1    @ 080d6314 4018
@@ -607,11 +607,11 @@ tick_pack_card_overlay_intro:
 LAB_080d6328:
     movs r0,#0x8    @ 080d6328 0820
     strh r0,[r2,#0x6]                        @ 080d632a d080
-    ldr r1, PTR_BLDCNT_080d6368              @ 080d632c 0e49
-    ldr r3, DAT_080d636c                     @ 080d632e 0f4b
+    ldr r1, tick_pack_card_overlay_intro_bldcnt_6368 @ 080d632c 0e49
+    ldr r3, tick_pack_card_overlay_intro_overlay_brighten_blend_control_636c @ 080d632e 0f4b
     adds r0,r3,#0x0    @ 080d6330 181c
     strh r0,[r1,#0x0]                        @ 080d6332 0880
-    ldr r0, PTR_BLDY_080d6370                @ 080d6334 0e48
+    ldr r0, tick_pack_card_overlay_intro_bldy_6370 @ 080d6334 0e48
     strh r4,[r0,#0x0]                        @ 080d6336 0480
     movs r0,#0x9    @ 080d6338 0920
     strh r0,[r2,#0x4]                        @ 080d633a 9080
@@ -630,18 +630,18 @@ LAB_080d633e:
     pop {r1}                                 @ 080d635a 02bc
     bx r1                                    @ 080d635c 0847
     .zero  0x2
-DAT_080d6360:
-    .word  pack_ui_state                  @ 080d6360 50580003
-PTR_gPrng_080d6364:
-    .word  gPrng                          @ 080d6364 40000003
-PTR_BLDCNT_080d6368:
-    .word  BLDCNT                         @ 080d6368 50000004
-DAT_080d636c:
-    .word  0x00003fbf                     @ 080d636c bf3f0000
-PTR_BLDY_080d6370:
-    .word  BLDY                           @ 080d6370 54000004
+tick_pack_card_overlay_intro_pack_ui_state_6360:
+    .word  pack_ui_state                  @ 080d6360 50580003  Pack UI state base; descriptor/card-entry pointers and scene flags are accessed at the recorded offsets.
+tick_pack_card_overlay_intro_gprng_6364:
+    .word  gPrng                          @ 080d6364 40000003  gPrng context; halfword at+0x148 supplies A/B key presses.
+tick_pack_card_overlay_intro_bldcnt_6368:
+    .word  BLDCNT                         @ 080d6368 50000004  BLDCNT register; derived +2 addresses BLDALPHA and +4 addresses BLDY.
+tick_pack_card_overlay_intro_overlay_brighten_blend_control_636c:
+    .word  PACK_OVERLAY_BRIGHTEN_BLEND_CONTROL @ 080d636c bf3f0000  BLDCNT: all first-target layers, brightness-increase effect2, all second-target bits retained.
+tick_pack_card_overlay_intro_bldy_6370:
+    .word  BLDY                           @ 080d6370 54000004  BLDY brightness coefficient register.
 
-@ Pack scene card reveal phase frame driver. Decrements pack_ui_state+0xc[+6] frame counter, writes BLDY=(16-counter<<4/8) for linear fade; calls tick_overlay_animation_step(0). When counter reaches zero: iterates card slot list, calls set_pack_slot_flag_bit for slots without bit7; boundary slots use get_bios_div_remainder to trigger fill_pack_card_slots_up_to_count; on completion writes BLDY=0x10, tick_overlay_animation_step(1) loop until done, writes state=0xa. Tail renders highlight/sprite/slot OAM. Returns 0=in_progress, 1=complete.
+@ Decrement the signed scene counter and write BLDY=16-counter*16/8. At zero, mark unprocessed descriptor records and set their card-ID reveal-bitmap bits, refresh nearby slot markers, static frame and labels, then drain overlay updates with argument1 until complete. Install counter16, BLDY16 and display step10. Draw action labels, outline and card slots. Return1 only for this completion path.
 tick_pack_card_reveal_fade_in:
     push {r4,r5,r6,r7,lr}                    @ 080d6374 f0b5
     .hword 0x4657    @ 080d6376 5746
@@ -649,7 +649,7 @@ tick_pack_card_reveal_fade_in:
     .hword 0x4645    @ 080d637a 4546
     push {r5,r6,r7}                          @ 080d637c e0b4
     sub sp,#0x4                              @ 080d637e 81b0
-    ldr r5, DAT_080d6448                     @ 080d6380 314d
+    ldr r5, tick_pack_card_reveal_fade_in_pack_ui_state_6448 @ 080d6380 314d
     movs r0,#0xc    @ 080d6382 0c20
     adds r0,r0,r5    @ 080d6384 4019
     .hword 0x4681    @ 080d6386 8146
@@ -665,7 +665,7 @@ tick_pack_card_reveal_fade_in:
     bl bios_div                              @ 080d639a 38f02ff8
     movs r1,#0x10    @ 080d639e 1021
     subs r1,r1,r0    @ 080d63a0 091a
-    ldr r0, PTR_BLDY_080d644c                @ 080d63a2 2a48
+    ldr r0, tick_pack_card_reveal_fade_in_bldy_644c @ 080d63a2 2a48
     strh r1,[r0,#0x0]                        @ 080d63a4 0180
     movs r0,#0x0    @ 080d63a6 0020
     bl tick_overlay_animation_step           @ 080d63a8 07f01cf9
@@ -676,7 +676,7 @@ tick_pack_card_reveal_fade_in:
     beq LAB_080d63b8                         @ 080d63b4 00d0
     b LAB_080d64b4                           @ 080d63b6 7de0
 LAB_080d63b8:
-    ldr r1, DAT_080d6450                     @ 080d63b8 2549
+    ldr r1, tick_pack_card_reveal_fade_in_descriptor_table_ptr_off_6450 @ 080d63b8 2549
     adds r0,r5,r1    @ 080d63ba 6818
     ldr r4,[r0,#0x0]                         @ 080d63bc 0468
     movs r2,#0xe0    @ 080d63be e022
@@ -748,12 +748,12 @@ LAB_080d6424:
     ands r1,r4    @ 080d6440 2140
     bl fill_pack_card_slots_up_to_count      @ 080d6442 fef755fb
     b LAB_080d6462                           @ 080d6446 0ce0
-DAT_080d6448:
-    .word  pack_ui_state                  @ 080d6448 50580003
-PTR_BLDY_080d644c:
-    .word  BLDY                           @ 080d644c 54000004
-DAT_080d6450:
-    .word  0x000006fc                     @ 080d6450 fc060000
+tick_pack_card_reveal_fade_in_pack_ui_state_6448:
+    .word  pack_ui_state                  @ 080d6448 50580003  Pack UI state base; descriptor/card-entry pointers and scene flags are accessed at the recorded offsets.
+tick_pack_card_reveal_fade_in_bldy_644c:
+    .word  BLDY                           @ 080d644c 54000004  BLDY brightness coefficient register.
+tick_pack_card_reveal_fade_in_descriptor_table_ptr_off_6450:
+    .word  PACK_DESCRIPTOR_TABLE_PTR_OFF  @ 080d6450 fc060000  Descriptor-table pointer at pack_ui_state+0x6fc; records are4-byte headers with card count in byte1 low4 bits.
 LAB_080d6454:
     ldmia r4!,{r0}                           @ 080d6454 01cc
     lsls r0,r0,#0x14    @ 080d6456 0005
@@ -781,7 +781,7 @@ LAB_080d646e:
     movs r2,#0xde    @ 080d6480 de22
     lsls r2,r2,#0x3    @ 080d6482 d200
     add r2,r9                                @ 080d6484 4a44
-    ldr r0, DAT_080d64d8                     @ 080d6486 1448
+    ldr r0, tick_pack_card_reveal_fade_in_scene_record_index_rel_off_64d8 @ 080d6486 1448
     add r0,r9                                @ 080d6488 4844
     ldrh r0,[r0,#0x0]                        @ 080d648a 0088
     lsls r1,r0,#0x2    @ 080d648c 8100
@@ -797,9 +797,9 @@ LAB_080d6498:
     movs r1,#0x10    @ 080d64a2 1021
     .hword 0x4648    @ 080d64a4 4846
     strh r1,[r0,#0x6]                        @ 080d64a6 c180
-    ldr r0, PTR_BLDY_080d64dc                @ 080d64a8 0c48
+    ldr r0, tick_pack_card_reveal_fade_in_bldy_64dc @ 080d64a8 0c48
     strh r1,[r0,#0x0]                        @ 080d64aa 0180
-    ldr r1, DAT_080d64e0                     @ 080d64ac 0c49
+    ldr r1, tick_pack_card_reveal_fade_in_pack_ui_state_64e0 @ 080d64ac 0c49
     movs r0,#0xa    @ 080d64ae 0a20
     strh r0,[r1,#0x10]                       @ 080d64b0 0882
     movs r6,#0x1    @ 080d64b2 0126
@@ -819,17 +819,17 @@ LAB_080d64b4:
     pop {r4,r5,r6,r7}                        @ 080d64d2 f0bc
     pop {r1}                                 @ 080d64d4 02bc
     bx r1                                    @ 080d64d6 0847
-DAT_080d64d8:
-    .word  0x000006ee                     @ 080d64d8 ee060000
-PTR_BLDY_080d64dc:
-    .word  BLDY                           @ 080d64dc 54000004
-DAT_080d64e0:
-    .word  pack_ui_state                  @ 080d64e0 50580003
+tick_pack_card_reveal_fade_in_scene_record_index_rel_off_64d8:
+    .word  PACK_SCENE_RECORD_INDEX_REL_OFF @ 080d64d8 ee060000  Current descriptor index halfword relative to pack_scene_state; pack_scene_state+0x6ee = pack_ui_state+0x6fa.
+tick_pack_card_reveal_fade_in_bldy_64dc:
+    .word  BLDY                           @ 080d64dc 54000004  BLDY brightness coefficient register.
+tick_pack_card_reveal_fade_in_pack_ui_state_64e0:
+    .word  pack_ui_state                  @ 080d64e0 50580003  Pack UI state base; descriptor/card-entry pointers and scene flags are accessed at the recorded offsets.
 
-@ Tick the opened-pack brightness fade-out from the decremented scene counter. Write BLDY from counter*16/16. At zero, restore the blend control, clear BLDY, set step2 and return1. Otherwise return0. Draw highlight/spin, render_pack_card_outline_obj(1), and card-slot OAM every frame.
+@ Decrement the signed scene counter and write BLDY=counter*16/16. At zero restore BLDCNT=0x3f, clear BLDY, select display step2 and return1; otherwise return0. Draw action labels, outline and card-slot OAM and update the NEW-badge palette through the count0 pulse call.
 tick_pack_card_bldy_fade_out:
     push {r4,r5,lr}                          @ 080d64e4 30b5
-    ldr r0, DAT_080d653c                     @ 080d64e6 1548
+    ldr r0, tick_pack_card_bldy_fade_out_pack_ui_state_653c @ 080d64e6 1548
     adds r4,r0,#0x0    @ 080d64e8 041c
     adds r4,#0xc    @ 080d64ea 0c34
     movs r5,#0x0    @ 080d64ec 0025
@@ -841,13 +841,13 @@ tick_pack_card_bldy_fade_out:
     lsls r0,r0,#0x4    @ 080d64f8 0001
     movs r1,#0x10    @ 080d64fa 1021
     bl bios_div                              @ 080d64fc 37f07eff
-    ldr r2, PTR_BLDY_080d6540                @ 080d6500 0f4a
+    ldr r2, tick_pack_card_bldy_fade_out_bldy_6540 @ 080d6500 0f4a
     strh r0,[r2,#0x0]                        @ 080d6502 1080
     movs r1,#0x6    @ 080d6504 0621
     ldrsh r0,[r4,r1]                         @ 080d6506 605e
     cmp r0,#0x0                              @ 080d6508 0028
     bne LAB_080d651a                         @ 080d650a 06d1
-    ldr r0, PTR_BLDCNT_080d6544              @ 080d650c 0d48
+    ldr r0, tick_pack_card_bldy_fade_out_bldcnt_6544 @ 080d650c 0d48
     movs r1,#0x3f    @ 080d650e 3f21
     strh r1,[r0,#0x0]                        @ 080d6510 0180
     strh r5,[r2,#0x0]                        @ 080d6512 1580
@@ -868,17 +868,17 @@ LAB_080d651a:
     pop {r4,r5}                              @ 080d6536 30bc
     pop {r1}                                 @ 080d6538 02bc
     bx r1                                    @ 080d653a 0847
-DAT_080d653c:
-    .word  pack_ui_state                  @ 080d653c 50580003
-PTR_BLDY_080d6540:
-    .word  BLDY                           @ 080d6540 54000004
-PTR_BLDCNT_080d6544:
-    .word  BLDCNT                         @ 080d6544 50000004
+tick_pack_card_bldy_fade_out_pack_ui_state_653c:
+    .word  pack_ui_state                  @ 080d653c 50580003  Pack UI state base; descriptor/card-entry pointers and scene flags are accessed at the recorded offsets.
+tick_pack_card_bldy_fade_out_bldy_6540:
+    .word  BLDY                           @ 080d6540 54000004  BLDY brightness coefficient register.
+tick_pack_card_bldy_fade_out_bldcnt_6544:
+    .word  BLDCNT                         @ 080d6544 50000004  BLDCNT register; derived +2 addresses BLDALPHA and +4 addresses BLDY.
 
-@ Decrement the signed fade counter and write complementary BLDALPHA weights while positive. At counter<=0 install final BG priorities, BLDCNT=0x3f, BLDALPHA=0x1010 and DISPCNT=0x800. Only a negative counter selects step19 and returns1; zero still returns0. Draw action labels, pulse badges through render_pack_new_badges_pulse_oam, and card-slot OAM each frame. The existing function name is a historical alias.
-tick_pack_card_bldalpha_fade_in_with_spin:
+@ Decrement the signed counter. While positive, write complementary BLDALPHA coefficients based on counter*16/16. At zero or below install BG0/1/2/3 priorities0/2/1/3, BLDCNT=0x3f, BLDALPHA=0x1010 and DISPCNT=0x800. Only a negative counter selects step19 and returns1; zero returns0. Draw action labels and card slots and update the NEW-badge palette; no rotation angle is passed.
+tick_pack_card_alpha_crossfade:
     push {r4,r5,r6,lr}                       @ 080d6548 70b5
-    ldr r0, DAT_080d6584                     @ 080d654a 0e48
+    ldr r0, tick_pack_card_alpha_crossfade_pack_ui_state_6584 @ 080d654a 0e48
     adds r1,r0,#0x0    @ 080d654c 011c
     adds r1,#0xc    @ 080d654e 0c31
     movs r5,#0x1    @ 080d6550 0125
@@ -895,7 +895,7 @@ tick_pack_card_bldalpha_fade_in_with_spin:
     lsls r0,r0,#0x4    @ 080d6566 0001
     movs r1,#0x10    @ 080d6568 1021
     bl bios_div                              @ 080d656a 37f047ff
-    ldr r2, PTR_BLDALPHA_080d6588            @ 080d656e 064a
+    ldr r2, tick_pack_card_alpha_crossfade_bldalpha_6588 @ 080d656e 064a
     movs r1,#0x10    @ 080d6570 1021
     subs r1,r1,r0    @ 080d6572 091a
     lsls r1,r1,#0x18    @ 080d6574 0906
@@ -906,20 +906,20 @@ tick_pack_card_bldalpha_fade_in_with_spin:
     strh r1,[r2,#0x0]                        @ 080d657e 1180
     b LAB_080d65e8                           @ 080d6580 32e0
     .zero  0x2
-DAT_080d6584:
-    .word  pack_ui_state                  @ 080d6584 50580003
-PTR_BLDALPHA_080d6588:
-    .word  BLDALPHA                       @ 080d6588 52000004
+tick_pack_card_alpha_crossfade_pack_ui_state_6584:
+    .word  pack_ui_state                  @ 080d6584 50580003  Pack UI state base; descriptor/card-entry pointers and scene flags are accessed at the recorded offsets.
+tick_pack_card_alpha_crossfade_bldalpha_6588:
+    .word  BLDALPHA                       @ 080d6588 52000004  BLDALPHA coefficient register.
 LAB_080d658c:
-    ldr r1, PTR_BG0CNT_080d6610              @ 080d658c 2049
+    ldr r1, tick_pack_card_alpha_crossfade_bg0cnt_6610 @ 080d658c 2049
     ldrh r2,[r1,#0x0]                        @ 080d658e 0a88
-    ldr r3, DAT_080d6614                     @ 080d6590 204b
+    ldr r3, tick_pack_card_alpha_crossfade_bg_control_priority_clear_u16_mask_6614 @ 080d6590 204b
     adds r0,r3,#0x0    @ 080d6592 181c
     ands r0,r2    @ 080d6594 1040
     strh r0,[r1,#0x0]                        @ 080d6596 0880
     ldrh r0,[r1,#0x0]                        @ 080d6598 0888
     strh r0,[r1,#0x0]                        @ 080d659a 0880
-    ldr r2, PTR_BG1CNT_080d6618              @ 080d659c 1e4a
+    ldr r2, tick_pack_card_alpha_crossfade_bg1cnt_6618 @ 080d659c 1e4a
     ldrh r1,[r2,#0x0]                        @ 080d659e 1188
     adds r0,r3,#0x0    @ 080d65a0 181c
     ands r0,r1    @ 080d65a2 0840
@@ -946,11 +946,11 @@ LAB_080d658c:
     orrs r0,r1    @ 080d65cc 0843
     strh r0,[r2,#0x0]                        @ 080d65ce 1080
     movs r5,#0x0    @ 080d65d0 0025
-    ldr r1, PTR_BLDCNT_080d661c              @ 080d65d2 1249
+    ldr r1, tick_pack_card_alpha_crossfade_bldcnt_661c @ 080d65d2 1249
     movs r0,#0x3f    @ 080d65d4 3f20
     strh r0,[r1,#0x0]                        @ 080d65d6 0880
     adds r1,#0x2    @ 080d65d8 0231
-    ldr r2, DAT_080d6620                     @ 080d65da 114a
+    ldr r2, tick_pack_card_alpha_crossfade_blend_alpha_both_full_6620 @ 080d65da 114a
     adds r0,r2,#0x0    @ 080d65dc 101c
     strh r0,[r1,#0x0]                        @ 080d65de 0880
     subs r1,#0x52    @ 080d65e0 5239
@@ -960,7 +960,7 @@ LAB_080d658c:
 LAB_080d65e8:
     cmp r6,#0x1                              @ 080d65e8 012e
     bne LAB_080d65f2                         @ 080d65ea 02d1
-    ldr r1, DAT_080d6624                     @ 080d65ec 0d49
+    ldr r1, tick_pack_card_alpha_crossfade_pack_ui_state_6624 @ 080d65ec 0d49
     movs r0,#0x13    @ 080d65ee 1320
     strh r0,[r1,#0x10]                       @ 080d65f0 0882
 LAB_080d65f2:
@@ -976,20 +976,20 @@ LAB_080d65f2:
     pop {r4,r5,r6}                           @ 080d660a 70bc
     pop {r1}                                 @ 080d660c 02bc
     bx r1                                    @ 080d660e 0847
-PTR_BG0CNT_080d6610:
-    .word  BG0CNT                         @ 080d6610 08000004
-DAT_080d6614:
-    .word  0x0000fffc                     @ 080d6614 fcff0000
-PTR_BG1CNT_080d6618:
-    .word  BG1CNT                         @ 080d6618 0a000004
-PTR_BLDCNT_080d661c:
-    .word  BLDCNT                         @ 080d661c 50000004
-DAT_080d6620:
-    .word  0x00001010                     @ 080d6620 10100000
-DAT_080d6624:
-    .word  pack_ui_state                  @ 080d6624 50580003
+tick_pack_card_alpha_crossfade_bg0cnt_6610:
+    .word  BG0CNT                         @ 080d6610 08000004  BG0 control register; priority bits are updated.
+tick_pack_card_alpha_crossfade_bg_control_priority_clear_u16_mask_6614:
+    .word  BG_CONTROL_PRIORITY_CLEAR_U16_MASK @ 080d6614 fcff0000  Clear BG control priority bits1:0 before installing BG0/1/2/3 priorities0/2/1/3.
+tick_pack_card_alpha_crossfade_bg1cnt_6618:
+    .word  BG1CNT                         @ 080d6618 0a000004  BG1 control register; subsequent +2/+4 accesses address BG2/BG3 control.
+tick_pack_card_alpha_crossfade_bldcnt_661c:
+    .word  BLDCNT                         @ 080d661c 50000004  BLDCNT register; derived +2 addresses BLDALPHA and +4 addresses BLDY.
+tick_pack_card_alpha_crossfade_blend_alpha_both_full_6620:
+    .word  BLEND_ALPHA_BOTH_FULL          @ 080d6620 10100000  BLDALPHA packed EVA16 and EVB16.
+tick_pack_card_alpha_crossfade_pack_ui_state_6624:
+    .word  pack_ui_state                  @ 080d6624 50580003  Pack UI state base; descriptor/card-entry pointers and scene flags are accessed at the recorded offsets.
 
-@ Tick outline-position interpolation while fading the label window and updating WIN0/WIN1 bounds. On interpolation completion, install final window values, render the default label pair, select outline layout2, clear the card-name buffer flag, refresh card-name BG tiles and set step13. Draw outline, spin, descriptor AOB and slot OAM each frame; return interpolation completion.
+@ Tick outline interpolation while fading BLDY and resizing WIN0/WIN1. On completion clear the scene counter, set BLDY4 and final vertical bounds16..48/112..144, render default labels, choose outline layout2, clear name-buffer bit7, render the selected name into buffer0 and select step13. Draw labels, outline, descriptor AOB and card slots and update the NEW-badge palette. Return interpolation completion.
 tick_pack_card_scroll_label_with_aob:
     push {r4,r5,r6,r7,lr}                    @ 080d6628 f0b5
     .hword 0x4657    @ 080d662a 5746
@@ -997,10 +997,10 @@ tick_pack_card_scroll_label_with_aob:
     .hword 0x4645    @ 080d662e 4546
     push {r5,r6,r7}                          @ 080d6630 e0b4
     sub sp,#0x8                              @ 080d6632 82b0
-    ldr r7, DAT_080d6744                     @ 080d6634 434f
+    ldr r7, tick_pack_card_scroll_label_with_aob_pack_ui_state_6744 @ 080d6634 434f
     adds r4,r7,#0x0    @ 080d6636 3c1c
     adds r4,#0xc    @ 080d6638 0c34
-    ldr r1, DAT_080d6748                     @ 080d663a 4349
+    ldr r1, tick_pack_card_scroll_label_with_aob_card_entry_list_ptr_off_6748 @ 080d663a 4349
     adds r0,r7,r1    @ 080d663c 7818
     ldr r0,[r0,#0x0]                         @ 080d663e 0068
     str r0,[sp,#0x0]                         @ 080d6640 0090
@@ -1014,7 +1014,7 @@ tick_pack_card_scroll_label_with_aob:
     lsls r0,r0,#0x2    @ 080d6652 8000
     movs r1,#0x8    @ 080d6654 0821
     bl bios_div                              @ 080d6656 37f0d1fe
-    ldr r5, PTR_BLDY_080d674c                @ 080d665a 3c4d
+    ldr r5, tick_pack_card_scroll_label_with_aob_bldy_674c @ 080d665a 3c4d
     .hword 0x46aa    @ 080d665c aa46
     movs r1,#0x4    @ 080d665e 0421
     .hword 0x4689    @ 080d6660 8946
@@ -1028,11 +1028,11 @@ tick_pack_card_scroll_label_with_aob:
     bl bios_div                              @ 080d6670 37f0c4fe
     movs r2,#0x20    @ 080d6674 2022
     subs r2,r2,r0    @ 080d6676 121a
-    ldr r0, PTR_WIN0H_080d6750               @ 080d6678 3548
+    ldr r0, tick_pack_card_scroll_label_with_aob_win0h_6750 @ 080d6678 3548
     .hword 0x4680    @ 080d667a 8046
     movs r3,#0xf0    @ 080d667c f023
     strh r3,[r0,#0x0]                        @ 080d667e 0380
-    ldr r1, PTR_WIN0V_080d6754               @ 080d6680 3449
+    ldr r1, tick_pack_card_scroll_label_with_aob_win0v_6754 @ 080d6680 3449
     .hword 0x468c    @ 080d6682 8c46
     adds r0,r2,#0x0    @ 080d6684 101c
     adds r0,#0x10    @ 080d6686 1030
@@ -1044,9 +1044,9 @@ tick_pack_card_scroll_label_with_aob:
     orrs r0,r1    @ 080d6692 0843
     .hword 0x4661    @ 080d6694 6146
     strh r0,[r1,#0x0]                        @ 080d6696 0880
-    ldr r5, PTR_WIN1H_080d6758               @ 080d6698 2f4d
+    ldr r5, tick_pack_card_scroll_label_with_aob_win1h_6758 @ 080d6698 2f4d
     strh r3,[r5,#0x0]                        @ 080d669a 2b80
-    ldr r6, PTR_WIN1V_080d675c               @ 080d669c 2f4e
+    ldr r6, tick_pack_card_scroll_label_with_aob_win1v_675c @ 080d669c 2f4e
     movs r1,#0x70    @ 080d669e 7021
     rsbs r1,r1,#0    @ 080d66a0 4942
     adds r0,r1,#0x0    @ 080d66a2 081c
@@ -1066,18 +1066,18 @@ tick_pack_card_scroll_label_with_aob:
     strh r1,[r0,#0x0]                        @ 080d66be 0180
     .hword 0x4642    @ 080d66c0 4246
     strh r3,[r2,#0x0]                        @ 080d66c2 1380
-    ldr r1, DAT_080d6760                     @ 080d66c4 2649
+    ldr r1, tick_pack_card_scroll_label_with_aob_card_name_win0_vertical_bounds_6760 @ 080d66c4 2649
     adds r0,r1,#0x0    @ 080d66c6 081c
     .hword 0x4662    @ 080d66c8 6246
     strh r0,[r2,#0x0]                        @ 080d66ca 1080
     strh r3,[r5,#0x0]                        @ 080d66cc 2b80
-    ldr r5, DAT_080d6764                     @ 080d66ce 254d
+    ldr r5, tick_pack_card_scroll_label_with_aob_card_name_win1_vertical_bounds_6764 @ 080d66ce 254d
     adds r0,r5,#0x0    @ 080d66d0 281c
     strh r0,[r6,#0x0]                        @ 080d66d2 3080
     bl render_pack_label_text_default_pair   @ 080d66d4 fef754fa
     movs r0,#0x2    @ 080d66d8 0220
     bl set_pack_card_outline_layout          @ 080d66da fef74df9
-    ldr r0, DAT_080d6768                     @ 080d66de 2248
+    ldr r0, tick_pack_card_scroll_label_with_aob_scene_flags_off_6768 @ 080d66de 2248
     adds r1,r7,r0    @ 080d66e0 3918
     movs r0,#0x7f    @ 080d66e2 7f20
     ldrb r2,[r1,#0x0]                        @ 080d66e4 0a78
@@ -1101,9 +1101,9 @@ LAB_080d6700:
     bl render_pack_new_badges_pulse_oam      @ 080d670a fef7b1fe
     movs r0,#0x1    @ 080d670e 0120
     bl render_pack_card_outline_obj          @ 080d6710 fdf7caff
-    ldr r0, DAT_080d676c                     @ 080d6714 1548
+    ldr r0, tick_pack_card_scroll_label_with_aob_descriptor_table_ptr_off_676c @ 080d6714 1548
     adds r2,r7,r0    @ 080d6716 3a18
-    ldr r1, DAT_080d6770                     @ 080d6718 1549
+    ldr r1, tick_pack_card_scroll_label_with_aob_current_record_index_off_6770 @ 080d6718 1549
     adds r0,r7,r1    @ 080d671a 7818
     ldrh r0,[r0,#0x0]                        @ 080d671c 0088
     lsls r1,r0,#0x2    @ 080d671e 8100
@@ -1123,42 +1123,42 @@ LAB_080d6700:
     pop {r4,r5,r6,r7}                        @ 080d673e f0bc
     pop {r1}                                 @ 080d6740 02bc
     bx r1                                    @ 080d6742 0847
-DAT_080d6744:
-    .word  pack_ui_state                  @ 080d6744 50580003
-DAT_080d6748:
-    .word  0x00000704                     @ 080d6748 04070000
-PTR_BLDY_080d674c:
-    .word  BLDY                           @ 080d674c 54000004
-PTR_WIN0H_080d6750:
-    .word  WIN0H                          @ 080d6750 40000004
-PTR_WIN0V_080d6754:
-    .word  WIN0V                          @ 080d6754 44000004
-PTR_WIN1H_080d6758:
-    .word  WIN1H                          @ 080d6758 42000004
-PTR_WIN1V_080d675c:
-    .word  WIN1V                          @ 080d675c 46000004
-DAT_080d6760:
-    .word  0x00001030                     @ 080d6760 30100000
-DAT_080d6764:
-    .word  0x00007090                     @ 080d6764 90700000
-DAT_080d6768:
-    .word  0x00000724                     @ 080d6768 24070000
-DAT_080d676c:
-    .word  0x000006fc                     @ 080d676c fc060000
-DAT_080d6770:
-    .word  0x000006fa                     @ 080d6770 fa060000
+tick_pack_card_scroll_label_with_aob_pack_ui_state_6744:
+    .word  pack_ui_state                  @ 080d6744 50580003  Pack UI state base; descriptor/card-entry pointers and scene flags are accessed at the recorded offsets.
+tick_pack_card_scroll_label_with_aob_card_entry_list_ptr_off_6748:
+    .word  PACK_CARD_ENTRY_LIST_PTR_OFF   @ 080d6748 04070000  Pointer at pack_ui_state+0x704 to current packed card entries; each entry supplies card ID bits15:4 and low3 attribute flags.
+tick_pack_card_scroll_label_with_aob_bldy_674c:
+    .word  BLDY                           @ 080d674c 54000004  BLDY brightness coefficient register.
+tick_pack_card_scroll_label_with_aob_win0h_6750:
+    .word  WIN0H                          @ 080d6750 40000004  WIN0 horizontal bounds register.
+tick_pack_card_scroll_label_with_aob_win0v_6754:
+    .word  WIN0V                          @ 080d6754 44000004  WIN0 vertical bounds register.
+tick_pack_card_scroll_label_with_aob_win1h_6758:
+    .word  WIN1H                          @ 080d6758 42000004  WIN1 horizontal bounds register.
+tick_pack_card_scroll_label_with_aob_win1v_675c:
+    .word  WIN1V                          @ 080d675c 46000004  WIN1 vertical bounds register.
+tick_pack_card_scroll_label_with_aob_card_name_win0_vertical_bounds_6760:
+    .word  PACK_CARD_NAME_WIN0_VERTICAL_BOUNDS @ 080d6760 30100000  WIN0 vertical bounds: top16, bottom48.
+tick_pack_card_scroll_label_with_aob_card_name_win1_vertical_bounds_6764:
+    .word  PACK_CARD_NAME_WIN1_VERTICAL_BOUNDS @ 080d6764 90700000  WIN1 vertical bounds: top112, bottom144.
+tick_pack_card_scroll_label_with_aob_scene_flags_off_6768:
+    .word  PACK_SCENE_FLAGS_OFF           @ 080d6768 24070000  Pack scene flags byte at pack_ui_state+0x724; navigation/repeat flags and text-buffer selection bits are consumed per path.
+tick_pack_card_scroll_label_with_aob_descriptor_table_ptr_off_676c:
+    .word  PACK_DESCRIPTOR_TABLE_PTR_OFF  @ 080d676c fc060000  Descriptor-table pointer at pack_ui_state+0x6fc; records are4-byte headers with card count in byte1 low4 bits.
+tick_pack_card_scroll_label_with_aob_current_record_index_off_6770:
+    .word  PACK_CURRENT_RECORD_INDEX_OFF  @ 080d6770 fa060000  Current descriptor index halfword at pack_ui_state+0x6fa.
 
-@ Begin the next opened-card transition. Initialize outline interpolation toward(20,80) over8 frames, use the scene buffer flag to clear the corresponding card-name BG text buffer, and initialize the scene counter to8. Actual movement is performed by the following interpolation ticks.
-open_pack_next_card_with_scroll:
+@ Initialize overview-return outline interpolation toward X20,Y80 over8 frames. Read name-buffer bit7 from pack_ui_state+0x724 and clear that card-name BG buffer using card ID0 and flags0. Set the scene counter to8. This initializer does not advance either selected-card or descriptor index and returns no status.
+init_pack_card_overview_return_scroll:
     push {r4,r5,lr}                          @ 080d6774 30b5
-    ldr r4, DAT_080d67a0                     @ 080d6776 0a4c
+    ldr r4, init_pack_card_overview_return_scroll_pack_ui_state_67a0 @ 080d6776 0a4c
     adds r5,r4,#0x0    @ 080d6778 251c
     adds r5,#0xc    @ 080d677a 0c35
     movs r0,#0x14    @ 080d677c 1420
     movs r1,#0x50    @ 080d677e 5021
     movs r2,#0x8    @ 080d6780 0822
     bl init_pack_scroll_animation            @ 080d6782 fef701f9
-    ldr r0, DAT_080d67a4                     @ 080d6786 0748
+    ldr r0, init_pack_card_overview_return_scroll_scene_flags_off_67a4 @ 080d6786 0748
     adds r4,r4,r0    @ 080d6788 2418
     ldrb r4,[r4,#0x0]                        @ 080d678a 2478
     lsrs r2,r4,#0x7    @ 080d678c e209
@@ -1170,12 +1170,12 @@ open_pack_next_card_with_scroll:
     pop {r4,r5}                              @ 080d679a 30bc
     pop {r0}                                 @ 080d679c 01bc
     bx r0                                    @ 080d679e 0047
-DAT_080d67a0:
-    .word  pack_ui_state                  @ 080d67a0 50580003
-DAT_080d67a4:
-    .word  0x00000724                     @ 080d67a4 24070000
+init_pack_card_overview_return_scroll_pack_ui_state_67a0:
+    .word  pack_ui_state                  @ 080d67a0 50580003  Pack UI state base; descriptor/card-entry pointers and scene flags are accessed at the recorded offsets.
+init_pack_card_overview_return_scroll_scene_flags_off_67a4:
+    .word  PACK_SCENE_FLAGS_OFF           @ 080d67a4 24070000  Pack scene flags byte at pack_ui_state+0x724; navigation/repeat flags and text-buffer selection bits are consumed per path.
 
-@ Pack scene card page-scroll frame driver with nav input dispatch. Reads gPrng+0x148 status_flags. bit1: open_pack_next_card_with_scroll + sync_state; writes step=0xf. bits[7:4]: dispatches 4 paths by direction bit: forward/back/last/new, each calls tick_pack_card_image_scroll_forward/back or init_pack_scroll_animation + sync_state. On end-of-pack or no-more-cards calls sync_state(2) and sets bit. Tail renders highlight/spin/flip/slot OAM + name/hue scroll. Dispatched by tick_pack_card_info_step jump table.
+@ Handle card-view A/B and directional presses from gPrng+0x148. Select return-scroll, detail-page, within-row or adjacent-descriptor transitions after index and descriptor-bit7 checks. Use held directions at+0x146 and scene flag bit5 to gate boundary feedback. Draw labels, outline and card slots, conditionally tick AOB/update the NEW palette, and update name/palette strips. Return1 when a transition was selected; otherwise0.
 tick_pack_card_scroll_by_nav_input:
     push {r4,r5,r6,r7,lr}                    @ 080d67a8 f0b5
     .hword 0x4657    @ 080d67aa 5746
@@ -1183,7 +1183,7 @@ tick_pack_card_scroll_by_nav_input:
     .hword 0x4645    @ 080d67ae 4546
     push {r5,r6,r7}                          @ 080d67b0 e0b4
     sub sp,#0x8                              @ 080d67b2 82b0
-    ldr r4, DAT_080d682c                     @ 080d67b4 1d4c
+    ldr r4, tick_pack_card_scroll_by_nav_input_pack_ui_state_682c @ 080d67b4 1d4c
     adds r5,r4,#0x0    @ 080d67b6 251c
     adds r5,#0xc    @ 080d67b8 0c35
     movs r0,#0x0    @ 080d67ba 0020
@@ -1191,17 +1191,17 @@ tick_pack_card_scroll_by_nav_input:
     movs r1,#0x1    @ 080d67be 0121
     str r1,[sp,#0x4]                         @ 080d67c0 0191
     .hword 0x468a    @ 080d67c2 8a46
-    ldr r2, DAT_080d6830                     @ 080d67c4 1a4a
+    ldr r2, tick_pack_card_scroll_by_nav_input_descriptor_table_ptr_off_6830 @ 080d67c4 1a4a
     adds r2,r2,r4    @ 080d67c6 1219
     .hword 0x4691    @ 080d67c8 9146
-    ldr r3, DAT_080d6834                     @ 080d67ca 1a4b
+    ldr r3, tick_pack_card_scroll_by_nav_input_current_record_index_off_6834 @ 080d67ca 1a4b
     adds r7,r4,r3    @ 080d67cc e718
     ldrh r0,[r7,#0x0]                        @ 080d67ce 3888
     lsls r1,r0,#0x2    @ 080d67d0 8100
     ldr r0,[r2,#0x0]                         @ 080d67d2 1068
     adds r0,r0,r1    @ 080d67d4 4018
     str r0,[sp,#0x0]                         @ 080d67d6 0090
-    ldr r0, PTR_gPrng_080d6838               @ 080d67d8 1748
+    ldr r0, tick_pack_card_scroll_by_nav_input_gprng_6838 @ 080d67d8 1748
     movs r1,#0xa4    @ 080d67da a421
     lsls r1,r1,#0x1    @ 080d67dc 4900
     adds r6,r0,r1    @ 080d67de 4618
@@ -1210,10 +1210,10 @@ tick_pack_card_scroll_by_nav_input:
     ands r0,r2    @ 080d67e4 1040
     cmp r0,#0x0                              @ 080d67e6 0028
     beq LAB_080d680a                         @ 080d67e8 0fd0
-    bl open_pack_next_card_with_scroll       @ 080d67ea fff7c3ff
+    bl init_pack_card_overview_return_scroll @ 080d67ea fff7c3ff
     movs r0,#0x1    @ 080d67ee 0120
     bl sync_state_and_init_sprite            @ 080d67f0 23f060f9
-    ldr r3, DAT_080d683c                     @ 080d67f4 114b
+    ldr r3, tick_pack_card_scroll_by_nav_input_scene_flags_off_683c @ 080d67f4 114b
     adds r0,r4,r3    @ 080d67f6 e018
     movs r1,#0x21    @ 080d67f8 2121
     rsbs r1,r1,#0    @ 080d67fa 4942
@@ -1232,7 +1232,7 @@ LAB_080d680a:
     beq LAB_080d6840                         @ 080d6812 15d0
     movs r0,#0x24    @ 080d6814 2420
     bl sync_state_and_init_sprite            @ 080d6816 23f04df9
-    ldr r1, DAT_080d683c                     @ 080d681a 0849
+    ldr r1, tick_pack_card_scroll_by_nav_input_scene_flags_off_683c @ 080d681a 0849
     adds r0,r4,r1    @ 080d681c 6018
     movs r1,#0x21    @ 080d681e 2121
     rsbs r1,r1,#0    @ 080d6820 4942
@@ -1241,16 +1241,16 @@ LAB_080d680a:
     strb r1,[r0,#0x0]                        @ 080d6826 0170
     movs r0,#0x10    @ 080d6828 1020
     b LAB_080d68f6                           @ 080d682a 64e0
-DAT_080d682c:
-    .word  pack_ui_state                  @ 080d682c 50580003
-DAT_080d6830:
-    .word  0x000006fc                     @ 080d6830 fc060000
-DAT_080d6834:
-    .word  0x000006fa                     @ 080d6834 fa060000
-PTR_gPrng_080d6838:
-    .word  gPrng                          @ 080d6838 40000003
-DAT_080d683c:
-    .word  0x00000724                     @ 080d683c 24070000
+tick_pack_card_scroll_by_nav_input_pack_ui_state_682c:
+    .word  pack_ui_state                  @ 080d682c 50580003  Pack UI state base; descriptor/card-entry pointers and scene flags are accessed at the recorded offsets.
+tick_pack_card_scroll_by_nav_input_descriptor_table_ptr_off_6830:
+    .word  PACK_DESCRIPTOR_TABLE_PTR_OFF  @ 080d6830 fc060000  Descriptor-table pointer at pack_ui_state+0x6fc; records are4-byte headers with card count in byte1 low4 bits.
+tick_pack_card_scroll_by_nav_input_current_record_index_off_6834:
+    .word  PACK_CURRENT_RECORD_INDEX_OFF  @ 080d6834 fa060000  Current descriptor index halfword at pack_ui_state+0x6fa.
+tick_pack_card_scroll_by_nav_input_gprng_6838:
+    .word  gPrng                          @ 080d6838 40000003  gPrng context; halfword at+0x148 supplies A/B/directional key presses.
+tick_pack_card_scroll_by_nav_input_scene_flags_off_683c:
+    .word  PACK_SCENE_FLAGS_OFF           @ 080d683c 24070000  Pack scene flags byte at pack_ui_state+0x724; navigation/repeat flags and text-buffer selection bits are consumed per path.
 LAB_080d6840:
     movs r0,#0xf0    @ 080d6840 f020
     ands r0,r1    @ 080d6842 0840
@@ -1279,12 +1279,12 @@ LAB_080d684a:
     adds r0,#0x1    @ 080d6870 0130
     b LAB_080d689e                           @ 080d6872 14e0
 LAB_080d6874:
-    ldr r3, DAT_080d687c                     @ 080d6874 014b
+    ldr r3, tick_pack_card_scroll_by_nav_input_scene_flags_off_687c @ 080d6874 014b
     adds r4,r4,r3    @ 080d6876 e418
     movs r0,#0x20    @ 080d6878 2020
     b LAB_080d69e8                           @ 080d687a b5e0
-DAT_080d687c:
-    .word  0x00000724                     @ 080d687c 24070000
+tick_pack_card_scroll_by_nav_input_scene_flags_off_687c:
+    .word  PACK_SCENE_FLAGS_OFF           @ 080d687c 24070000  Pack scene flags byte at pack_ui_state+0x724; navigation/repeat flags and text-buffer selection bits are consumed per path.
 LAB_080d6880:
     movs r3,#0x20    @ 080d6880 2023
     adds r0,r3,#0x0    @ 080d6882 181c
@@ -1320,7 +1320,7 @@ LAB_080d689e:
 LAB_080d68c2:
     movs r0,#0x0    @ 080d68c2 0020
     bl sync_state_and_init_sprite            @ 080d68c4 23f0f6f8
-    ldr r0, DAT_080d68d8                     @ 080d68c8 0348
+    ldr r0, tick_pack_card_scroll_by_nav_input_scene_flags_off_68d8 @ 080d68c8 0348
     adds r1,r4,r0    @ 080d68ca 2118
     movs r0,#0x21    @ 080d68cc 2120
     rsbs r0,r0,#0    @ 080d68ce 4042
@@ -1328,13 +1328,13 @@ LAB_080d68c2:
     ands r0,r2    @ 080d68d2 1040
     strb r0,[r1,#0x0]                        @ 080d68d4 0870
     b LAB_080d69fe                           @ 080d68d6 92e0
-DAT_080d68d8:
-    .word  0x00000724                     @ 080d68d8 24070000
+tick_pack_card_scroll_by_nav_input_scene_flags_off_68d8:
+    .word  PACK_SCENE_FLAGS_OFF           @ 080d68d8 24070000  Pack scene flags byte at pack_ui_state+0x724; navigation/repeat flags and text-buffer selection bits are consumed per path.
 LAB_080d68dc:
-    bl open_pack_next_card_with_scroll       @ 080d68dc fff74aff
+    bl init_pack_card_overview_return_scroll @ 080d68dc fff74aff
     movs r0,#0x1    @ 080d68e0 0120
     bl sync_state_and_init_sprite            @ 080d68e2 23f0e7f8
-    ldr r3, DAT_080d6900                     @ 080d68e6 064b
+    ldr r3, tick_pack_card_scroll_by_nav_input_scene_flags_off_6900 @ 080d68e6 064b
     adds r0,r4,r3    @ 080d68e8 e018
     movs r1,#0x21    @ 080d68ea 2121
     rsbs r1,r1,#0    @ 080d68ec 4942
@@ -1348,8 +1348,8 @@ LAB_080d68f6:
     .hword 0x4698    @ 080d68fa 9846
     b LAB_080d69fe                           @ 080d68fc 7fe0
     .zero  0x2
-DAT_080d6900:
-    .word  0x00000724                     @ 080d6900 24070000
+tick_pack_card_scroll_by_nav_input_scene_flags_off_6900:
+    .word  PACK_SCENE_FLAGS_OFF           @ 080d6900 24070000  Pack scene flags byte at pack_ui_state+0x724; navigation/repeat flags and text-buffer selection bits are consumed per path.
 LAB_080d6904:
     movs r2,#0x80    @ 080d6904 8022
     adds r0,r2,#0x0    @ 080d6906 101c
@@ -1429,7 +1429,7 @@ LAB_080d6962:
 LAB_080d699c:
     movs r0,#0x0    @ 080d699c 0020
     bl sync_state_and_init_sprite            @ 080d699e 23f089f8
-    ldr r1, DAT_080d69c0                     @ 080d69a2 0749
+    ldr r1, tick_pack_card_scroll_by_nav_input_scene_flags_off_69c0 @ 080d69a2 0749
     adds r2,r4,r1    @ 080d69a4 6218
     movs r0,#0x21    @ 080d69a6 2120
     rsbs r0,r0,#0    @ 080d69a8 4042
@@ -1444,8 +1444,8 @@ LAB_080d699c:
     .hword 0x4680    @ 080d69ba 8046
     b LAB_080d69fe                           @ 080d69bc 1fe0
     .zero  0x2
-DAT_080d69c0:
-    .word  0x00000724                     @ 080d69c0 24070000
+tick_pack_card_scroll_by_nav_input_scene_flags_off_69c0:
+    .word  PACK_SCENE_FLAGS_OFF           @ 080d69c0 24070000  Pack scene flags byte at pack_ui_state+0x724; navigation/repeat flags and text-buffer selection bits are consumed per path.
 LAB_080d69c4:
     movs r1,#0xe3    @ 080d69c4 e321
     lsls r1,r1,#0x3    @ 080d69c6 c900
@@ -1462,7 +1462,7 @@ LAB_080d69c4:
     orrs r0,r3    @ 080d69de 1843
     b LAB_080d69fc                           @ 080d69e0 0ce0
 LAB_080d69e2:
-    ldr r0, DAT_080d6a88                     @ 080d69e2 2948
+    ldr r0, tick_pack_card_scroll_by_nav_input_scene_flags_off_6a88 @ 080d69e2 2948
     adds r4,r4,r0    @ 080d69e4 2418
     adds r0,r3,#0x0    @ 080d69e6 181c
 LAB_080d69e8:
@@ -1481,7 +1481,7 @@ LAB_080d69fe:
     .hword 0x4643    @ 080d69fe 4346
     cmp r3,#0x1                              @ 080d6a00 012b
     beq LAB_080d6a16                         @ 080d6a02 08d0
-    ldr r0, PTR_gPrng_080d6a8c               @ 080d6a04 2148
+    ldr r0, tick_pack_card_scroll_by_nav_input_gprng_6a8c @ 080d6a04 2148
     movs r2,#0xa3    @ 080d6a06 a322
     lsls r2,r2,#0x1    @ 080d6a08 5200
     adds r1,r0,r2    @ 080d6a0a 8118
@@ -1544,17 +1544,17 @@ LAB_080d6a56:
     pop {r1}                                 @ 080d6a82 02bc
     bx r1                                    @ 080d6a84 0847
     .zero  0x2
-DAT_080d6a88:
-    .word  0x00000724                     @ 080d6a88 24070000
-PTR_gPrng_080d6a8c:
-    .word  gPrng                          @ 080d6a8c 40000003
+tick_pack_card_scroll_by_nav_input_scene_flags_off_6a88:
+    .word  PACK_SCENE_FLAGS_OFF           @ 080d6a88 24070000  Pack scene flags byte at pack_ui_state+0x724; navigation/repeat flags and text-buffer selection bits are consumed per path.
+tick_pack_card_scroll_by_nav_input_gprng_6a8c:
+    .word  gPrng                          @ 080d6a8c 40000003  gPrng context; halfword at+0x146 supplies held directions for boundary-feedback repeat gating.
 
-@ Tick the final opened-card outline interpolation. On completion, toggle the card-name buffer, render the selected card name to BG tiles and set step13. Draw highlight/spin, render_pack_card_outline_obj(1), descriptor AOB, card-slot OAM, and name/palette strips each frame. Return the interpolation completion flag.
+@ Tick final outline interpolation. On completion toggle name-buffer bit7, render the selected packed entry card ID and low3 flags into that buffer and select display step13. Draw action labels, outline, descriptor AOB and card-slot OAM; update the NEW-badge palette and name/palette strips. Return interpolation completion.
 tick_pack_card_scroll_final_step:
     push {r4,r5,r6,r7,lr}                    @ 080d6a90 f0b5
     .hword 0x4647    @ 080d6a92 4746
     push {r7}                                @ 080d6a94 80b4
-    ldr r6, DAT_080d6b3c                     @ 080d6a96 294e
+    ldr r6, tick_pack_card_scroll_final_step_pack_ui_state_6b3c @ 080d6a96 294e
     movs r0,#0xc    @ 080d6a98 0c20
     adds r0,r0,r6    @ 080d6a9a 8019
     .hword 0x4680    @ 080d6a9c 8046
@@ -1562,14 +1562,14 @@ tick_pack_card_scroll_final_step:
     adds r7,r0,#0x0    @ 080d6aa2 071c
     cmp r7,#0x1                              @ 080d6aa4 012f
     bne LAB_080d6ae2                         @ 080d6aa6 1cd1
-    ldr r1, DAT_080d6b40                     @ 080d6aa8 2549
+    ldr r1, tick_pack_card_scroll_final_step_card_entry_list_ptr_off_6b40 @ 080d6aa8 2549
     adds r0,r6,r1    @ 080d6aaa 7018
     .hword 0x4642    @ 080d6aac 4246
     ldrh r2,[r2,#0x18]                       @ 080d6aae 128b
     lsls r1,r2,#0x2    @ 080d6ab0 9100
     ldr r3,[r0,#0x0]                         @ 080d6ab2 0368
     adds r3,r3,r1    @ 080d6ab4 5b18
-    ldr r0, DAT_080d6b44                     @ 080d6ab6 2348
+    ldr r0, tick_pack_card_scroll_final_step_scene_flags_off_6b44 @ 080d6ab6 2348
     adds r5,r6,r0    @ 080d6ab8 3518
     ldrb r4,[r5,#0x0]                        @ 080d6aba 2c78
     lsrs r0,r4,#0x7    @ 080d6abc e009
@@ -1598,22 +1598,22 @@ LAB_080d6ae2:
     bl render_pack_new_badges_pulse_oam      @ 080d6aec fef7c0fc
     movs r0,#0x1    @ 080d6af0 0120
     bl render_pack_card_outline_obj          @ 080d6af2 fdf7d9fd
-    ldr r3, DAT_080d6b48                     @ 080d6af6 144b
+    ldr r3, tick_pack_card_scroll_final_step_descriptor_table_ptr_off_6b48 @ 080d6af6 144b
     adds r2,r6,r3    @ 080d6af8 f218
-    ldr r1, DAT_080d6b4c                     @ 080d6afa 1449
+    ldr r1, tick_pack_card_scroll_final_step_current_record_index_off_6b4c @ 080d6afa 1449
     adds r0,r6,r1    @ 080d6afc 7018
     ldrh r0,[r0,#0x0]                        @ 080d6afe 0088
     lsls r1,r0,#0x2    @ 080d6b00 8100
     ldr r0,[r2,#0x0]                         @ 080d6b02 1068
     adds r0,r0,r1    @ 080d6b04 4018
-    ldr r2, DAT_080d6b40                     @ 080d6b06 0e4a
+    ldr r2, tick_pack_card_scroll_final_step_card_entry_list_ptr_off_6b40 @ 080d6b06 0e4a
     adds r1,r6,r2    @ 080d6b08 b118
     ldr r1,[r1,#0x0]                         @ 080d6b0a 0968
     movs r2,#0x2    @ 080d6b0c 0222
     bl tick_pack_aob_frame_loop              @ 080d6b0e fef72dfc
     movs r0,#0x3    @ 080d6b12 0320
     bl render_pack_card_slot_oam             @ 080d6b14 fef736fb
-    ldr r3, DAT_080d6b44                     @ 080d6b18 0a4b
+    ldr r3, tick_pack_card_scroll_final_step_scene_flags_off_6b44 @ 080d6b18 0a4b
     adds r4,r6,r3    @ 080d6b1a f418
     ldrb r1,[r4,#0x0]                        @ 080d6b1c 2178
     lsls r0,r1,#0x19    @ 080d6b1e 4806
@@ -1629,18 +1629,18 @@ LAB_080d6ae2:
     pop {r1}                                 @ 080d6b36 02bc
     bx r1                                    @ 080d6b38 0847
     .zero  0x2
-DAT_080d6b3c:
-    .word  pack_ui_state                  @ 080d6b3c 50580003
-DAT_080d6b40:
-    .word  0x00000704                     @ 080d6b40 04070000
-DAT_080d6b44:
-    .word  0x00000724                     @ 080d6b44 24070000
-DAT_080d6b48:
-    .word  0x000006fc                     @ 080d6b48 fc060000
-DAT_080d6b4c:
-    .word  0x000006fa                     @ 080d6b4c fa060000
+tick_pack_card_scroll_final_step_pack_ui_state_6b3c:
+    .word  pack_ui_state                  @ 080d6b3c 50580003  Pack UI state base; descriptor/card-entry pointers and scene flags are accessed at the recorded offsets.
+tick_pack_card_scroll_final_step_card_entry_list_ptr_off_6b40:
+    .word  PACK_CARD_ENTRY_LIST_PTR_OFF   @ 080d6b40 04070000  Pointer at pack_ui_state+0x704 to current packed card entries; each entry supplies card ID bits15:4 and low3 attribute flags.
+tick_pack_card_scroll_final_step_scene_flags_off_6b44:
+    .word  PACK_SCENE_FLAGS_OFF           @ 080d6b44 24070000  Pack scene flags byte at pack_ui_state+0x724; navigation/repeat flags and text-buffer selection bits are consumed per path.
+tick_pack_card_scroll_final_step_descriptor_table_ptr_off_6b48:
+    .word  PACK_DESCRIPTOR_TABLE_PTR_OFF  @ 080d6b48 fc060000  Descriptor-table pointer at pack_ui_state+0x6fc; records are4-byte headers with card count in byte1 low4 bits.
+tick_pack_card_scroll_final_step_current_record_index_off_6b4c:
+    .word  PACK_CURRENT_RECORD_INDEX_OFF  @ 080d6b4c fa060000  Current descriptor index halfword at pack_ui_state+0x6fa.
 
-@ Tick opened-card interpolation while fading and resizing the label windows. On completion, refresh descriptor labels, choose outline layout0, fill the slot markers, restore display/blend/window settings and return to step2. Draw highlight/spin, outline, descriptor AOB and card-slot OAM every frame. Return interpolation completion.
+@ Tick outline interpolation while fading BLDY and resizing label windows. On completion refresh descriptor labels, choose layout0, clear selected-card index, fill slot markers and restore BLDCNT0x23f, BLDY0, BLDALPHA0x10, WININ/WINOUT0x3f3f and full-screen bounds; clear DISPCNT window-enable bits and select step2. Draw labels, outline, descriptor AOB and card slots and update the NEW-badge palette. Return interpolation completion.
 tick_pack_card_scroll_slot_fill_with_aob:
     push {r4,r5,r6,r7,lr}                    @ 080d6b50 f0b5
     .hword 0x4657    @ 080d6b52 5746
@@ -1648,13 +1648,13 @@ tick_pack_card_scroll_slot_fill_with_aob:
     .hword 0x4645    @ 080d6b56 4546
     push {r5,r6,r7}                          @ 080d6b58 e0b4
     sub sp,#0x4                              @ 080d6b5a 81b0
-    ldr r7, PTR_pack_ui_state_080d6c88       @ 080d6b5c 4a4f
+    ldr r7, tick_pack_card_scroll_slot_fill_with_aob_pack_ui_state_6c88 @ 080d6b5c 4a4f
     adds r4,r7,#0x0    @ 080d6b5e 3c1c
     adds r4,#0xc    @ 080d6b60 0c34
-    ldr r0, PTR_DAT_080d6c8c                 @ 080d6b62 4a48
+    ldr r0, tick_pack_card_scroll_slot_fill_with_aob_pack_current_record_index_6c8c @ 080d6b62 4a48
     ldrh r0,[r0,#0x0]                        @ 080d6b64 0088
     lsls r1,r0,#0x2    @ 080d6b66 8100
-    ldr r2, PTR_DAT_080d6c90                 @ 080d6b68 494a
+    ldr r2, tick_pack_card_scroll_slot_fill_with_aob_pack_descriptor_table_ptr_6c90 @ 080d6b68 494a
     ldr r0,[r2,#0x0]                         @ 080d6b6a 1068
     adds r6,r0,r1    @ 080d6b6c 4618
     bl tick_pack_scroll_interp_step          @ 080d6b6e fdf7abfe
@@ -1667,7 +1667,7 @@ tick_pack_card_scroll_slot_fill_with_aob:
     lsls r0,r0,#0x2    @ 080d6b7e 8000
     movs r1,#0x8    @ 080d6b80 0821
     bl bios_div                              @ 080d6b82 37f03bfc
-    ldr r1, PTR_BLDY_080d6c94                @ 080d6b86 4349
+    ldr r1, tick_pack_card_scroll_slot_fill_with_aob_bldy_6c94 @ 080d6b86 4349
     .hword 0x468a    @ 080d6b88 8a46
     strh r0,[r1,#0x0]                        @ 080d6b8a 0880
     movs r2,#0x6    @ 080d6b8c 0622
@@ -1676,7 +1676,7 @@ tick_pack_card_scroll_slot_fill_with_aob:
     movs r1,#0x8    @ 080d6b92 0821
     bl bios_div                              @ 080d6b94 37f032fc
     movs r5,#0xf0    @ 080d6b98 f025
-    ldr r3, PTR_WIN0H_080d6c98               @ 080d6b9a 3f4b
+    ldr r3, tick_pack_card_scroll_slot_fill_with_aob_win0h_6c98 @ 080d6b9a 3f4b
     strh r5,[r3,#0x0]                        @ 080d6b9c 1d80
     adds r1,r0,#0x0    @ 080d6b9e 011c
     adds r1,#0x10    @ 080d6ba0 1031
@@ -1686,12 +1686,12 @@ tick_pack_card_scroll_slot_fill_with_aob:
     lsls r3,r3,#0x5    @ 080d6ba8 5b01
     adds r2,r3,#0x0    @ 080d6baa 1a1c
     orrs r1,r2    @ 080d6bac 1143
-    ldr r2, PTR_WIN0V_080d6c9c               @ 080d6bae 3b4a
+    ldr r2, tick_pack_card_scroll_slot_fill_with_aob_win0v_6c9c @ 080d6bae 3b4a
     strh r1,[r2,#0x0]                        @ 080d6bb0 1180
-    ldr r3, PTR_WIN1H_080d6ca0               @ 080d6bb2 3b4b
+    ldr r3, tick_pack_card_scroll_slot_fill_with_aob_win1h_6ca0 @ 080d6bb2 3b4b
     .hword 0x4699    @ 080d6bb4 9946
     strh r5,[r3,#0x0]                        @ 080d6bb6 1d80
-    ldr r1, PTR_WIN1V_080d6ca4               @ 080d6bb8 3a49
+    ldr r1, tick_pack_card_scroll_slot_fill_with_aob_win1v_6ca4 @ 080d6bb8 3a49
     .hword 0x4688    @ 080d6bba 8846
     movs r2,#0x70    @ 080d6bbc 7022
     rsbs r2,r2,#0    @ 080d6bbe 5242
@@ -1720,8 +1720,8 @@ tick_pack_card_scroll_slot_fill_with_aob:
     ldrb r6,[r6,#0x1]                        @ 080d6bf2 7678
     ands r1,r6    @ 080d6bf4 3140
     bl fill_pack_card_slots_up_to_count      @ 080d6bf6 fdf77bff
-    ldr r1, PTR_BLDCNT_080d6ca8              @ 080d6bfa 2b49
-    ldr r2, DAT_080d6cac                     @ 080d6bfc 2b4a
+    ldr r1, tick_pack_card_scroll_slot_fill_with_aob_bldcnt_6ca8 @ 080d6bfa 2b49
+    ldr r2, tick_pack_card_scroll_slot_fill_with_aob_reveal_blend_control_6cac @ 080d6bfc 2b4a
     adds r0,r2,#0x0    @ 080d6bfe 101c
     strh r0,[r1,#0x0]                        @ 080d6c00 0880
     movs r0,#0x0    @ 080d6c02 0020
@@ -1730,16 +1730,16 @@ tick_pack_card_scroll_slot_fill_with_aob:
     adds r1,#0x2    @ 080d6c08 0231
     movs r0,#0x10    @ 080d6c0a 1020
     strh r0,[r1,#0x0]                        @ 080d6c0c 0880
-    ldr r0, PTR_WININ_080d6cb0               @ 080d6c0e 2848
-    ldr r2, DAT_080d6cb4                     @ 080d6c10 284a
+    ldr r0, tick_pack_card_scroll_slot_fill_with_aob_winin_6cb0 @ 080d6c0e 2848
+    ldr r2, tick_pack_card_scroll_slot_fill_with_aob_scroll_window_in_flags_6cb4 @ 080d6c10 284a
     adds r1,r2,#0x0    @ 080d6c12 111c
     strh r1,[r0,#0x0]                        @ 080d6c14 0180
     adds r0,#0x2    @ 080d6c16 0230
     strh r1,[r0,#0x0]                        @ 080d6c18 0180
-    ldr r3, PTR_WIN0H_080d6c98               @ 080d6c1a 1f4b
+    ldr r3, tick_pack_card_scroll_slot_fill_with_aob_win0h_6c98 @ 080d6c1a 1f4b
     strh r5,[r3,#0x0]                        @ 080d6c1c 1d80
     movs r0,#0xa0    @ 080d6c1e a020
-    ldr r1, PTR_WIN0V_080d6c9c               @ 080d6c20 1e49
+    ldr r1, tick_pack_card_scroll_slot_fill_with_aob_win0v_6c9c @ 080d6c20 1e49
     strh r0,[r1,#0x0]                        @ 080d6c22 0880
     .hword 0x464a    @ 080d6c24 4a46
     strh r5,[r2,#0x0]                        @ 080d6c26 1580
@@ -1747,11 +1747,11 @@ tick_pack_card_scroll_slot_fill_with_aob:
     strh r0,[r3,#0x0]                        @ 080d6c2a 1880
     subs r1,#0x44    @ 080d6c2c 4439
     ldrh r2,[r1,#0x0]                        @ 080d6c2e 0a88
-    ldr r0, DAT_080d6cb8                     @ 080d6c30 2148
+    ldr r0, tick_pack_card_scroll_slot_fill_with_aob_dispcnt_win0_clear_mask_6cb8 @ 080d6c30 2148
     ands r0,r2    @ 080d6c32 1040
     strh r0,[r1,#0x0]                        @ 080d6c34 0880
     ldrh r2,[r1,#0x0]                        @ 080d6c36 0a88
-    ldr r0, DAT_080d6cbc                     @ 080d6c38 2048
+    ldr r0, tick_pack_card_scroll_slot_fill_with_aob_dispcnt_win1_clear_u16_mask_6cbc @ 080d6c38 2048
     ands r0,r2    @ 080d6c3a 1040
     strh r0,[r1,#0x0]                        @ 080d6c3c 0880
     movs r0,#0x2    @ 080d6c3e 0220
@@ -1764,13 +1764,13 @@ LAB_080d6c42:
     bl render_pack_new_badges_pulse_oam      @ 080d6c4c fef710fc
     movs r0,#0x1    @ 080d6c50 0120
     bl render_pack_card_outline_obj          @ 080d6c52 fdf729fd
-    ldr r0, PTR_DAT_080d6c8c                 @ 080d6c56 0d48
+    ldr r0, tick_pack_card_scroll_slot_fill_with_aob_pack_current_record_index_6c8c @ 080d6c56 0d48
     ldrh r0,[r0,#0x0]                        @ 080d6c58 0088
     lsls r1,r0,#0x2    @ 080d6c5a 8100
-    ldr r2, PTR_DAT_080d6c90                 @ 080d6c5c 0c4a
+    ldr r2, tick_pack_card_scroll_slot_fill_with_aob_pack_descriptor_table_ptr_6c90 @ 080d6c5c 0c4a
     ldr r0,[r2,#0x0]                         @ 080d6c5e 1068
     adds r0,r0,r1    @ 080d6c60 4018
-    ldr r3, DAT_080d6cc0                     @ 080d6c62 174b
+    ldr r3, tick_pack_card_scroll_slot_fill_with_aob_card_entry_list_ptr_off_6cc0 @ 080d6c62 174b
     adds r1,r7,r3    @ 080d6c64 f918
     ldr r1,[r1,#0x0]                         @ 080d6c66 0968
     movs r2,#0x2    @ 080d6c68 0222
@@ -1787,61 +1787,50 @@ LAB_080d6c42:
     pop {r1}                                 @ 080d6c82 02bc
     bx r1                                    @ 080d6c84 0847
     .zero  0x2
-PTR_pack_ui_state_080d6c88:
-    .word  pack_ui_state                  @ 080d6c88 50580003
-PTR_DAT_080d6c8c:
-    .word  0x03005f4a                     @ 080d6c8c 4a5f0003
-PTR_DAT_080d6c90:
-    .word  0x03005f4c                     @ 080d6c90 4c5f0003
-PTR_BLDY_080d6c94:
-    .word  BLDY                           @ 080d6c94 54000004
-PTR_WIN0H_080d6c98:
-    .word  WIN0H                          @ 080d6c98 40000004
-PTR_WIN0V_080d6c9c:
-    .word  WIN0V                          @ 080d6c9c 44000004
-PTR_WIN1H_080d6ca0:
-    .word  WIN1H                          @ 080d6ca0 42000004
-PTR_WIN1V_080d6ca4:
-    .word  WIN1V                          @ 080d6ca4 46000004
-PTR_BLDCNT_080d6ca8:
-    .word  BLDCNT                         @ 080d6ca8 50000004
-DAT_080d6cac:
-    .word  0x0000023f                     @ 080d6cac 3f020000
-PTR_WININ_080d6cb0:
-    .word  WININ                          @ 080d6cb0 48000004
-DAT_080d6cb4:
-    .word  0x00003f3f                     @ 080d6cb4 3f3f0000
-DAT_080d6cb8:
-    .word  0x0000dfff                     @ 080d6cb8 ffdf0000
-DAT_080d6cbc:
-    .word  0x0000bfff                     @ 080d6cbc ffbf0000
-DAT_080d6cc0:
-    .word  0x00000704                     @ 080d6cc0 04070000
+tick_pack_card_scroll_slot_fill_with_aob_pack_ui_state_6c88:
+    .word  pack_ui_state                  @ 080d6c88 50580003  Pack UI state base; descriptor/card-entry pointers and scene flags are accessed at the recorded offsets.
+tick_pack_card_scroll_slot_fill_with_aob_pack_current_record_index_6c8c:
+    .word  pack_current_record_index      @ 080d6c8c 4a5f0003  Current descriptor index halfword at pack_ui_state+0x6fa.
+tick_pack_card_scroll_slot_fill_with_aob_pack_descriptor_table_ptr_6c90:
+    .word  pack_descriptor_table_ptr      @ 080d6c90 4c5f0003  Pointer field at pack_ui_state+0x6fc to4-byte pack descriptor records.
+tick_pack_card_scroll_slot_fill_with_aob_bldy_6c94:
+    .word  BLDY                           @ 080d6c94 54000004  BLDY brightness coefficient register.
+tick_pack_card_scroll_slot_fill_with_aob_win0h_6c98:
+    .word  WIN0H                          @ 080d6c98 40000004  WIN0 horizontal bounds register.
+tick_pack_card_scroll_slot_fill_with_aob_win0v_6c9c:
+    .word  WIN0V                          @ 080d6c9c 44000004  WIN0 vertical bounds register.
+tick_pack_card_scroll_slot_fill_with_aob_win1h_6ca0:
+    .word  WIN1H                          @ 080d6ca0 42000004  WIN1 horizontal bounds register.
+tick_pack_card_scroll_slot_fill_with_aob_win1v_6ca4:
+    .word  WIN1V                          @ 080d6ca4 46000004  WIN1 vertical bounds register.
+tick_pack_card_scroll_slot_fill_with_aob_bldcnt_6ca8:
+    .word  BLDCNT                         @ 080d6ca8 50000004  BLDCNT register; derived +2 addresses BLDALPHA and +4 addresses BLDY.
+tick_pack_card_scroll_slot_fill_with_aob_reveal_blend_control_6cac:
+    .word  PACK_REVEAL_BLEND_CONTROL      @ 080d6cac 3f020000  Pack reveal control: first-target layer flags0x3f, effect0, second-targetBG1. Used with semitransparent OBJ/BLDALPHA where configured.
+tick_pack_card_scroll_slot_fill_with_aob_winin_6cb0:
+    .word  WININ                          @ 080d6cb0 48000004  WININ region layer/effect enables; +2 accesses WINOUT.
+tick_pack_card_scroll_slot_fill_with_aob_scroll_window_in_flags_6cb4:
+    .word  PACK_SCROLL_WINDOW_IN_FLAGS    @ 080d6cb4 3f3f0000  WININ/WINOUT: both six-bit region layer/effect flag fields enabled (low0x3f, high0x3f).
+tick_pack_card_scroll_slot_fill_with_aob_dispcnt_win0_clear_mask_6cb8:
+    .word  DISPCNT_WIN0_CLEAR_MASK        @ 080d6cb8 ffdf0000  Halfword AND mask clearing DISPCNT bit13 (WIN0 enable).
+tick_pack_card_scroll_slot_fill_with_aob_dispcnt_win1_clear_u16_mask_6cbc:
+    .word  DISPCNT_WIN1_CLEAR_U16_MASK    @ 080d6cbc ffbf0000  Halfword AND mask clearing DISPCNT bit14 (WIN1 enable).
+tick_pack_card_scroll_slot_fill_with_aob_card_entry_list_ptr_off_6cc0:
+    .word  PACK_CARD_ENTRY_LIST_PTR_OFF   @ 080d6cc0 04070000  Pointer at pack_ui_state+0x704 to current packed card entries; each entry supplies card ID bits15:4 and low3 attribute flags.
 
-@ Called when user selects a card in pack list UI, switches to card info detail page. Sets blend registers BLDCNT=0xff (all layer blend source), BLDALPHA=0x10; clears DISPCNT window bits (AND 0xdfff; AND 0xbfff). Reads selected card data pointer from pack_ui_state+0x704 list struct, extracts card_id. Calls card_list_on_select_to_info_page to trigger card detail page load. Writes pack_ui_state+0xc+0x4 := 0x11 (state machine switches to state 0x11). Returns r0=1.
-@ 
-@ Constants:
-@ - pack_ui_state = 0x03005850
-@ - LIST_STRUCT_OFFSET = 0x704 (card list substruct offset)
-@ - +0x18: selected_item_index (halfword)
-@ - BLDCNT = 0x04000050 (blend control register)
-@ - BLDCNT_VAL = 0xff (all layer blend enabled)
-@ - BLDALPHA_VAL = 0x10
-@ - WIN_MASK_A = 0xdfff (clear bit13), WIN_MASK_B = 0xbfff (clear bit14)
-@ - DISPCNT = 0x04000000
-@ - STATE_INFO_PAGE = 0x11 (pack state machine: entered info page)
+@ Enter the selected card detail page. Read the packed entry at pack_ui_state+0x704 using scene selected-card index and extract card ID bits15:4. Write BLDCNT=0xff and BLDY=16, then clear both DISPCNT window-enable bits. Call card_list_on_select_to_info_page(card_id,0,pack_scene_obj_list_buffer,gFsDecompBuf), select display step17 and return1.
 enter_pack_card_info_page:
     push {r4,lr}                             @ 080d6cc4 10b5
-    ldr r0, DAT_080d6d14                     @ 080d6cc6 1348
+    ldr r0, enter_pack_card_info_page_pack_ui_state_6d14 @ 080d6cc6 1348
     adds r4,r0,#0x0    @ 080d6cc8 041c
     adds r4,#0xc    @ 080d6cca 0c34
-    ldr r1, DAT_080d6d18                     @ 080d6ccc 1249
+    ldr r1, enter_pack_card_info_page_card_entry_list_ptr_off_6d18 @ 080d6ccc 1249
     adds r0,r0,r1    @ 080d6cce 4018
     ldrh r2,[r4,#0x18]                       @ 080d6cd0 228b
     lsls r1,r2,#0x2    @ 080d6cd2 9100
     ldr r3,[r0,#0x0]                         @ 080d6cd4 0368
     adds r3,r3,r1    @ 080d6cd6 5b18
-    ldr r1, PTR_BLDCNT_080d6d1c              @ 080d6cd8 1049
+    ldr r1, enter_pack_card_info_page_bldcnt_6d1c @ 080d6cd8 1049
     movs r0,#0xff    @ 080d6cda ff20
     strh r0,[r1,#0x0]                        @ 080d6cdc 0880
     adds r1,#0x4    @ 080d6cde 0431
@@ -1849,18 +1838,18 @@ enter_pack_card_info_page:
     strh r0,[r1,#0x0]                        @ 080d6ce2 0880
     subs r1,#0x54    @ 080d6ce4 5439
     ldrh r2,[r1,#0x0]                        @ 080d6ce6 0a88
-    ldr r0, DAT_080d6d20                     @ 080d6ce8 0d48
+    ldr r0, enter_pack_card_info_page_dispcnt_win0_clear_mask_6d20 @ 080d6ce8 0d48
     ands r0,r2    @ 080d6cea 1040
     strh r0,[r1,#0x0]                        @ 080d6cec 0880
     ldrh r2,[r1,#0x0]                        @ 080d6cee 0a88
-    ldr r0, DAT_080d6d24                     @ 080d6cf0 0c48
+    ldr r0, enter_pack_card_info_page_dispcnt_win1_clear_u16_mask_6d24 @ 080d6cf0 0c48
     ands r0,r2    @ 080d6cf2 1040
     strh r0,[r1,#0x0]                        @ 080d6cf4 0880
     ldr r0,[r3,#0x0]                         @ 080d6cf6 1868
     lsls r0,r0,#0x10    @ 080d6cf8 0004
     lsrs r0,r0,#0x14    @ 080d6cfa 000d
-    ldr r2, DAT_080d6d28                     @ 080d6cfc 0a4a
-    ldr r3, DAT_080d6d2c                     @ 080d6cfe 0b4b
+    ldr r2, enter_pack_card_info_page_pack_scene_obj_list_buffer_6d28 @ 080d6cfc 0a4a
+    ldr r3, enter_pack_card_info_page_gfsdecompbuf_6d2c @ 080d6cfe 0b4b
     movs r1,#0x0    @ 080d6d00 0021
     bl card_list_on_select_to_info_page      @ 080d6d02 47f79dfc
     movs r0,#0x11    @ 080d6d06 1120
@@ -1870,20 +1859,20 @@ enter_pack_card_info_page:
     pop {r1}                                 @ 080d6d0e 02bc
     bx r1                                    @ 080d6d10 0847
     .zero  0x2
-DAT_080d6d14:
-    .word  pack_ui_state                  @ 080d6d14 50580003
-DAT_080d6d18:
-    .word  0x00000704                     @ 080d6d18 04070000
-PTR_BLDCNT_080d6d1c:
-    .word  BLDCNT                         @ 080d6d1c 50000004
-DAT_080d6d20:
-    .word  0x0000dfff                     @ 080d6d20 ffdf0000
-DAT_080d6d24:
-    .word  0x0000bfff                     @ 080d6d24 ffbf0000
-DAT_080d6d28:
-    .word  0x02035fb0                     @ 080d6d28 b05f0302
-DAT_080d6d2c:
-    .word  0x0200af20                     @ 080d6d2c 20af0002
+enter_pack_card_info_page_pack_ui_state_6d14:
+    .word  pack_ui_state                  @ 080d6d14 50580003  Pack UI state base; descriptor/card-entry pointers and scene flags are accessed at the recorded offsets.
+enter_pack_card_info_page_card_entry_list_ptr_off_6d18:
+    .word  PACK_CARD_ENTRY_LIST_PTR_OFF   @ 080d6d18 04070000  Pointer at pack_ui_state+0x704 to current packed card entries; each entry supplies card ID bits15:4 and low3 attribute flags.
+enter_pack_card_info_page_bldcnt_6d1c:
+    .word  BLDCNT                         @ 080d6d1c 50000004  BLDCNT register; derived +2 addresses BLDALPHA and +4 addresses BLDY.
+enter_pack_card_info_page_dispcnt_win0_clear_mask_6d20:
+    .word  DISPCNT_WIN0_CLEAR_MASK        @ 080d6d20 ffdf0000  Halfword AND mask clearing DISPCNT bit13 (WIN0 enable).
+enter_pack_card_info_page_dispcnt_win1_clear_u16_mask_6d24:
+    .word  DISPCNT_WIN1_CLEAR_U16_MASK    @ 080d6d24 ffbf0000  Halfword AND mask clearing DISPCNT bit14 (WIN1 enable).
+enter_pack_card_info_page_pack_scene_obj_list_buffer_6d28:
+    .word  pack_scene_obj_list_buffer     @ 080d6d28 b05f0302  Pack-scene OBJ-list storage: reset_display_and_obj_vram installs this pointer at gPrng+0x1bc; card-info entry saves it for restoration.
+enter_pack_card_info_page_gfsdecompbuf_6d2c:
+    .word  gFsDecompBuf                   @ 080d6d2c 20af0002  Existing shared decompression/work buffer gFsDecompBuf passed unchanged to card-info entry.
 
 @ After the card-info subpage reports completion, rebuild the opened-pack scene BG and nearby descriptor groups. Restore pack/card-name and owned-count BG rows, palettes, AOB content and labels; load outline resources and choose layout2 at the selected card position. Set scene step18 and return1; return0 while the subpage remains active.
 tick_pack_card_detail_page_setup:

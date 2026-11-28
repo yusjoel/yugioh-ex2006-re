@@ -3811,13 +3811,13 @@ address,name,proposed_name,score,tags
 0x080d5d64,render_pack_card_static_frame,pack_080d5d64,2,blend;card_ids;card_stats;font_jp;game_str;pack;settings
 0x080d5e84,render_pack_card_info_frame_row,card_image_080d5e84,2,blend;card_image;pack
 0x080d5f38,tick_pack_card_reveal_frame,pack_080d5f38,2,blend;card_ids;card_stats;font_jp;game_str;pack;settings
-0x080d6290,pack_ui_show_all_opened_done,,,font_jp;game_str;pack
+0x080d6290,show_pack_all_opened_dialog,,,font_jp;game_str;pack
 0x080d6304,tick_pack_card_overlay_intro,pack_080d6304,3,blend;pack
 0x080d6374,tick_pack_card_reveal_fade_in,pack_080d6374,3,blend;card_ids;card_stats;font_jp;game_str;pack;settings
 0x080d64e4,tick_pack_card_bldy_fade_out,pack_080d64e4,3,blend;pack
-0x080d6548,tick_pack_card_bldalpha_fade_in_with_spin,pack_080d6548,3,bg;blend;display;pack
+0x080d6548,tick_pack_card_alpha_crossfade,pack_080d6548,3,bg;blend;display;pack
 0x080d6628,tick_pack_card_scroll_label_with_aob,font_jp_080d6628,2,window;blend;font_jp;game_str;pack
-0x080d6774,open_pack_next_card_with_scroll,font_jp_080d6774,2,font_jp
+0x080d6774,init_pack_card_overview_return_scroll,font_jp_080d6774,2,font_jp
 0x080d67a8,tick_pack_card_scroll_by_nav_input,font_jp_080d67a8,2,card_image;font_jp;pack
 0x080d6a90,tick_pack_card_scroll_final_step,font_jp_080d6a90,2,font_jp;pack
 0x080d6b50,tick_pack_card_scroll_slot_fill_with_aob,game_str_080d6b50,2,window;display;blend;font_jp;game_str;pack

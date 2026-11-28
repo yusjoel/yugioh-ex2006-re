@@ -1576,11 +1576,11 @@ pack_card_display_step_callbacks:
     .word render_pack_card_static_frame+1
     .word render_pack_card_info_frame_row+1
     .word tick_pack_card_reveal_frame+1
-    .word pack_ui_show_all_opened_done+1
+    .word show_pack_all_opened_dialog+1
     .word tick_pack_card_overlay_intro+1
     .word tick_pack_card_reveal_fade_in+1
     .word tick_pack_card_bldy_fade_out+1
-    .word tick_pack_card_bldalpha_fade_in_with_spin+1
+    .word tick_pack_card_alpha_crossfade+1
     .word tick_pack_card_scroll_label_with_aob+1
     .word tick_pack_card_scroll_by_nav_input+1
     .word tick_pack_card_scroll_final_step+1
