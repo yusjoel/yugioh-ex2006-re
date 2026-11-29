@@ -18824,7 +18824,7 @@ load_pack_bg_tiles_and_palette_pack_scene_bg_palette_bank13_4d54:
 load_pack_bg_tiles_and_palette_pack_scene_bg_palette_ptrs_4d58:
     .word  pack_scene_bg_palette_ptrs     @ 080d4d58 c0e2cc09  Four-entry pack BG palette pointer table; current scene copies32 bytes from index3.
 
-@ Draw or clear one medium card frame in the pack BG image area. Destination is0x06004040+0x600*(slot r0+5*group r1). A nonnegative card ID r2 delegates to copy_card_medium_frame_to_obj_vram with mode arguments0/0; a negative ID clears0x600 bytes. The destination is BG character memory despite the callee historical OBJ wording.
+@ Draw or clear one medium card frame in the pack BG image area. Destination is06004040+0x600*(slot r0+5*group r1). A nonnegative card ID r2 delegates to copy_card_medium_frame_tiles with mode arguments0/0; a negative ID clears0x600 bytes. The destination is BG character memory.
 render_pack_card_frame_to_slot:
     push {lr}                                @ 080d4d5c 00b5
     adds r3,r2,#0x0    @ 080d4d5e 131c
@@ -18842,7 +18842,7 @@ render_pack_card_frame_to_slot:
     adds r1,r2,#0x0    @ 080d4d76 111c
     movs r2,#0x0    @ 080d4d78 0022
     movs r3,#0x0    @ 080d4d7a 0023
-    bl copy_card_medium_frame_to_obj_vram    @ 080d4d7c 06f0c8fd
+    bl copy_card_medium_frame_tiles          @ 080d4d7c 06f0c8fd
     b LAB_080d4d92                           @ 080d4d80 07e0
     .zero  0x2
 render_pack_card_frame_to_slot_pack_card_frames_bg_tiles_4d84:
@@ -18875,10 +18875,10 @@ LAB_080d4dae:
     lsls r0,r5,#0x5    @ 080d4db0 6801
     adds r4,r0,r4    @ 080d4db2 0419
     adds r0,r4,#0x0    @ 080d4db4 201c
-    bl zero_fill_pack_obj_vram_region        @ 080d4db6 06f0fbfe
+    bl clear_pack_name_tile_buffer           @ 080d4db6 06f0fbfe
     adds r0,r4,#0x0    @ 080d4dba 201c
     adds r1,r6,#0x0    @ 080d4dbc 311c
-    bl pack_name_text_render                 @ 080d4dbe 06f0fffe
+    bl render_pack_name_tiles                @ 080d4dbe 06f0fffe
     movs r1,#0x0    @ 080d4dc2 0021
     strh r0,[r7,#0x10]                       @ 080d4dc4 3882
     strh r1,[r7,#0x12]                       @ 080d4dc6 7982
@@ -18886,7 +18886,7 @@ LAB_080d4dae:
     adds r1,r5,#0x0    @ 080d4dca 291c
     movs r2,#0xf    @ 080d4dcc 0f22
     movs r3,#0x0    @ 080d4dce 0023
-    bl write_pack_obj_tile_strip             @ 080d4dd0 06f05aff
+    bl write_pack_name_bg_tile_strip         @ 080d4dd0 06f05aff
     pop {r4,r5,r6,r7}                        @ 080d4dd4 f0bc
     pop {r0}                                 @ 080d4dd6 01bc
     bx r0                                    @ 080d4dd8 0047
@@ -18917,7 +18917,7 @@ LAB_080d4e00:
     lsls r0,r5,#0x5    @ 080d4e02 6801
     adds r4,r0,r4    @ 080d4e04 0419
     adds r0,r4,#0x0    @ 080d4e06 201c
-    bl zero_fill_pack_obj_vram_region_alt    @ 080d4e08 06f070ff
+    bl clear_pack_card_name_tile_buffer      @ 080d4e08 06f070ff
     movs r0,#0x0    @ 080d4e0c 0020
     .hword 0x4641    @ 080d4e0e 4146
     strh r0,[r1,#0x16]                       @ 080d4e10 c882
@@ -18926,7 +18926,7 @@ LAB_080d4e00:
     adds r0,r4,#0x0    @ 080d4e16 201c
     adds r1,r6,#0x0    @ 080d4e18 311c
     adds r2,r7,#0x0    @ 080d4e1a 3a1c
-    bl render_pack_card_name_to_sprite       @ 080d4e1c 06f06eff
+    bl render_pack_card_name_tiles           @ 080d4e1c 06f06eff
     .hword 0x4641    @ 080d4e20 4146
     strh r0,[r1,#0x14]                       @ 080d4e22 8882
     movs r0,#0x80    @ 080d4e24 8020
@@ -18948,7 +18948,7 @@ render_pack_card_name_to_bg_tile_row_pack_ui_state_4e40:
 render_pack_card_name_to_bg_tile_row_bg_screenblock_28_base_4e44:
     .word  BG_SCREENBLOCK_28_BASE                     @ 080d4e44 00e00006  BG screenblock28; pack text map destination, with card-name row at base+0x400.
 
-@ Render the owned-card percentage for pack index r0 into a BG text buffer. Select tile index97 or342 with r1, count owned cards, clear the buffer and render the formatted count through render_pack_card_count_to_sprite_vram. Populate a13x2 tile map at screenblock28+0x9e using palette15. All supplied character/map destinations are BG memory.
+@ Render the owned-card percentage for pack index r0 into a BG text buffer. Select tile index97 or342 with r1, count owned cards, clear the buffer and render the formatted percentage through render_pack_owned_percentage_tiles. Populate a13x2 tile map at screenblock28+0x9e using palette15. All supplied character/map destinations are BG memory.
 render_pack_owned_count_to_bg_tile_row:
     push {r4,r5,r6,r7,lr}                    @ 080d4e48 f0b5
     adds r7,r0,#0x0    @ 080d4e4a 071c
@@ -18966,15 +18966,15 @@ LAB_080d4e58:
     bl count_owned_cards_in_pack_slot        @ 080d4e60 06f0ccfb
     adds r4,r0,#0x0    @ 080d4e64 041c
     adds r0,r5,#0x0    @ 080d4e66 281c
-    bl zero_fill_pack_obj_vram_row_b         @ 080d4e68 07f00ef9
+    bl clear_pack_owned_percentage_tile_buffer @ 080d4e68 07f00ef9
     adds r0,r5,#0x0    @ 080d4e6c 281c
     adds r1,r7,#0x0    @ 080d4e6e 391c
     adds r2,r4,#0x0    @ 080d4e70 221c
-    bl render_pack_card_count_to_sprite_vram @ 080d4e72 07f011f9
+    bl render_pack_owned_percentage_tiles    @ 080d4e72 07f011f9
     ldr r0, render_pack_owned_count_to_bg_tile_row_pack_owned_count_bg_map_4e88 @ 080d4e76 0448
     adds r1,r6,#0x0    @ 080d4e78 311c
     movs r2,#0xf    @ 080d4e7a 0f22
-    bl fill_pack_obj_tile_region_13col_b     @ 080d4e7c 07f09cf9
+    bl write_pack_owned_percentage_bg_tile_map @ 080d4e7c 07f09cf9
     pop {r4,r5,r6,r7}                        @ 080d4e80 f0bc
     pop {r0}                                 @ 080d4e82 01bc
     bx r0                                    @ 080d4e84 0047
@@ -18997,14 +18997,14 @@ LAB_080d4e9c:
     lsls r0,r5,#0x5    @ 080d4e9e 6801
     adds r4,r0,r4    @ 080d4ea0 0419
     adds r0,r4,#0x0    @ 080d4ea2 201c
-    bl zero_fill_pack_obj_vram_row_a         @ 080d4ea4 07f044f8
+    bl clear_pack_price_tile_buffer          @ 080d4ea4 07f044f8
     adds r0,r4,#0x0    @ 080d4ea8 201c
     adds r1,r6,#0x0    @ 080d4eaa 311c
-    bl render_pack_label_name_to_sprite_vram @ 080d4eac 07f048f8
+    bl render_pack_price_tiles               @ 080d4eac 07f048f8
     ldr r0, render_pack_price_to_bg_tile_row_pack_price_bg_map_4ec0 @ 080d4eb0 0348
     adds r1,r5,#0x0    @ 080d4eb2 291c
     movs r2,#0xf    @ 080d4eb4 0f22
-    bl fill_pack_obj_tile_region_13col       @ 080d4eb6 07f0cff8
+    bl write_pack_price_bg_tile_map          @ 080d4eb6 07f0cff8
     pop {r4,r5,r6}                           @ 080d4eba 70bc
     pop {r0}                                 @ 080d4ebc 01bc
     bx r0                                    @ 080d4ebe 0047
@@ -19131,7 +19131,7 @@ LAB_080d4f8a:
     ldr r0, tick_pack_name_bg_tile_scroll_bg_screenblock_28_base_4fa0 @ 080d4f8e 0448
     adds r1,r6,#0x0    @ 080d4f90 311c
     movs r2,#0xf    @ 080d4f92 0f22
-    bl write_pack_obj_tile_strip             @ 080d4f94 06f078fe
+    bl write_pack_name_bg_tile_strip         @ 080d4f94 06f078fe
 LAB_080d4f98:
     pop {r4,r5,r6}                           @ 080d4f98 70bc
     pop {r0}                                 @ 080d4f9a 01bc
@@ -19239,7 +19239,7 @@ render_pack_banner_to_slot:
     adds r1,r5,#0x0    @ 080d505c 291c
     movs r2,#0x0    @ 080d505e 0022
     movs r3,#0x1    @ 080d5060 0123
-    bl pack_banner_tile_copy                 @ 080d5062 06f0fdfb
+    bl copy_pack_banner_tiles                @ 080d5062 06f0fdfb
     b LAB_080d5084                           @ 080d5066 0de0
 render_pack_banner_to_slot_obj_tile_vram_base_5068:
     .word  OBJ_TILE_VRAM_BASE                     @ 080d5068 00000106  OBJ tile VRAM base; banner destination adds64*(4*(slot%4)+8*(slot/4)) bytes.
@@ -19262,7 +19262,7 @@ LAB_080d5084:
     bx r0                                    @ 080d5088 0047
     .zero  0x2
 
-@ Render a nonnegative card_id through copy_card_medium_frame_to_obj_vram at06010000+32*(8*(slot&3)+192*(slot>>2)+256), using its strided copy mode. A negative ID clears six256-byte rows at1024-byte destination stride. No local slot or card-ID bounds check is applied.
+@ Render a nonnegative card_id through copy_card_medium_frame_tiles at06010000+32*(8*(slot&3)+192*(slot>>2)+256), using its strided copy mode. A negative ID clears six256-byte rows at1024-byte destination stride. No local slot or card-ID bounds check is applied.
 render_pack_card_frame_to_info_slot:
     push {r4,r5,lr}                          @ 080d508c 30b5
     adds r3,r1,#0x0    @ 080d508e 0b1c
@@ -19286,7 +19286,7 @@ render_pack_card_frame_to_info_slot:
     adds r1,r4,#0x0    @ 080d50b2 211c
     movs r2,#0x0    @ 080d50b4 0022
     movs r3,#0x1    @ 080d50b6 0123
-    bl copy_card_medium_frame_to_obj_vram    @ 080d50b8 06f02afc
+    bl copy_card_medium_frame_tiles          @ 080d50b8 06f02afc
     b LAB_080d50dc                           @ 080d50bc 0ee0
     .zero  0x2
 render_pack_card_frame_to_info_slot_obj_tile_vram_base_50c0:
@@ -19310,7 +19310,7 @@ LAB_080d50dc:
     bx r0                                    @ 080d50e0 0047
     .zero  0x2
 
-@ Load the card AOB graphics at OBJ tile0x1c8 with palette14, then initialize the single AOB context at pack_ui_state+0x70c from the associated PTN resource. The context initializer receives tile0x1c8 and palette14. The emitted loop executes once: its counter changes from0 to1 and the backward branch requires equality to zero.
+@ Load the card AOB graphics at OBJ tile0x1c8 with palette14, then initialize the single context at pack_ui_state+0x70c from the associated pattern resource. The initializer receives first input456 and second input14; its final context tile base is456 and palette nibble8. The emitted loop executes once: the counter changes from0 to1 and the backward branch requires equality to zero.
 init_pack_card_aob_display_row:
     push {r4,r5,lr}                          @ 080d50e4 30b5
     ldr r4, init_pack_card_aob_display_row_pack_ui_state_5114 @ 080d50e6 0b4c
@@ -20195,7 +20195,7 @@ LAB_080d56f4:
     movs r0,#0xe8    @ 080d576c e820
     lsls r0,r0,#0x1    @ 080d576e 4000
     movs r1,#0xa    @ 080d5770 0a21
-    bl load_pack_card_tile_row_to_obj_vram   @ 080d5772 06f001fe
+    bl load_pack_new_badge_obj_tiles         @ 080d5772 06f001fe
     movs r0,#0xee    @ 080d5776 ee20
     lsls r0,r0,#0x1    @ 080d5778 4000
     str r0,[sp,#0x0]                         @ 080d577a 0090

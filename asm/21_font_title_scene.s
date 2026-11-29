@@ -7666,7 +7666,7 @@ LAB_080f7520:
     bx r0                                    @ 080f7524 0047
     .zero  0x2
 
-@ Conditional copy/zero OBJ VRAM rows: src==0 calls zero_fill_by_halfword per row, src!=0 calls copy_bytes_by_halfword. Row stride 0x400 (OBJ 2D mode). r2>>0xb=halfword stride, [sp+0x18]=col offset. Callers: FUN_080c5b78, FUN_080dc4ec.
+@ Copy u16(r3) tile rows from source r1 to destination r0. Each row copies u16(r2)*32 bytes; destination row stride is1024 bytes and source row stride is u16(the fifth argument)*32 bytes. With null source, zero the same row byte count instead. A zero row count performs no writes. The fifth argument is a source stride in tiles, not a column offset.
 write_tile_rows_to_vram_by_mode:
     push {r4,r5,r6,r7,lr}                    @ 080f7528 f0b5
     .hword 0x4647    @ 080f752a 4746

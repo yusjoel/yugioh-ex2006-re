@@ -201,3 +201,8 @@
 .equ pack_total_dp_bg_map, 0x0600e404
 .equ pack_list_detail_label_obj_tiles, 0x06017980
 .equ pack_list_selected_count_obj_tiles, 0x06017ac0
+
+@ F18-Seg-7 reviewed numeric/address constants
+.equ vram_bg_charblock3_base, 0x0600c000
+.equ vram_bg_charblock3_first_data_tile, 0x0600c020
+.equ vram_bg_screenblock31_base, 0x0600f800

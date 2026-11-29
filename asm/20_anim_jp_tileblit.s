@@ -18830,11 +18830,7 @@ render_text_with_u16_width_a:
     bx r1                                    @ 080f2c28 0847
     .zero  0x2
 
-@ Thin wrapper around text_render_wrapper: zero-extends r2 (width/column parameter)
-@ to u16 before calling (lsls r2,r2,#0x10; lsrs r2,r2,#0x10), clearing any sign
-@ extension in the high 16 bits. Ensures text_render_wrapper receives a u16-range
-@ column offset. Used by multiple font render callers including render_text_with_font_type_select
-@ and several duel_field/vram/font_jp scene functions.
+@ Zero-extend r2 from its low16 bits, then delegate to text_render_wrapper with r0, r1 and r3 unchanged. r2 is the packed glyph-render parameter consumed by the delegated glyph loop, not a column width. Return the delegated r0 result, the consumed string byte count. The function name is a historical alias; native ABI is unchanged.
 render_text_with_u16_width:
     push {lr}                                @ 080f2c2c 00b5
     lsls r2,r2,#0x10    @ 080f2c2e 1204

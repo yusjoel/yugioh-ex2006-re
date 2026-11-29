@@ -1662,7 +1662,10 @@ pack_shop_scene_step_callbacks:
     .word tick_pack_fadein_step+1
     .word clear_pack_page_return_state+1
     .word 0
-	.incbin "roms/2343.gba", 0x1E49538, 0x7D4
+.global pack_card_name_color_mask
+pack_card_name_color_mask:
+    .hword 0xbc9a,0xbc9a,0xc9ab,0xc9ab,0x9abc,0x9abc,0xabc9,0xabc9,0xbc9a,0xbc9a,0xc9ab,0xc9ab,0x9abc,0x9abc,0xabc9,0xabc9
+	.incbin "roms/2343.gba", 0x1E49558, 0x7B4
 assert_pdst_null:
 	.asciz "(pDst) != NULL"
 	.incbin "roms/2343.gba", 0x1E49D1B, 0x1

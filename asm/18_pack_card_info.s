@@ -2051,7 +2051,7 @@ LAB_080d6de4:
     movs r0,#0xe8    @ 080d6e9e e820
     lsls r0,r0,#0x1    @ 080d6ea0 4000
     movs r1,#0xa    @ 080d6ea2 0a21
-    bl load_pack_card_tile_row_to_obj_vram   @ 080d6ea4 05f068fa
+    bl load_pack_new_badge_obj_tiles         @ 080d6ea4 05f068fa
     movs r0,#0xee    @ 080d6ea8 ee20
     lsls r0,r0,#0x1    @ 080d6eaa 4000
     str r0,[sp,#0x0]                         @ 080d6eac 0090
@@ -2403,7 +2403,7 @@ render_pack_info_label_sprites_and_palette:
     pop {r0}                                 @ 080d7158 01bc
     bx r0                                    @ 080d715a 0047
 
-@ Select BG text base06000000 when r0==0 or06000680 otherwise, then add0x240. Clear0x440 bytes and render the localized Total prefix, formatted scene+0xc value and DP suffix through render_pack_card_stat_byte_to_sprite. The input selects a text buffer, not a player.
+@ Select BG text base06000000 when r0==0 or06000680 otherwise, then add0x240. Clear0x440 bytes and render the localized Total prefix, formatted u32 at pack_ui_state+0x18 and DP suffix through render_pack_total_dp_tiles. The input selects a text buffer, not a player.
 render_pack_info_total_dp_bg_text:
     push {r4,lr}                             @ 080d715c 10b5
     movs r4,#0xc0    @ 080d715e c024
@@ -2416,9 +2416,9 @@ LAB_080d7168:
     lsls r0,r0,#0x2    @ 080d716a 8000
     adds r4,r4,r0    @ 080d716c 2418
     adds r0,r4,#0x0    @ 080d716e 201c
-    bl zero_fill_pack_info_obj_vram          @ 080d7170 05f03af8  -- Clear0x440 bytes in the selected total-DP BG text buffer.
+    bl clear_pack_total_dp_tile_buffer       @ 080d7170 05f03af8  -- Clear0x440 bytes in the selected total-DP BG text buffer.
     adds r0,r4,#0x0    @ 080d7174 201c
-    bl render_pack_card_stat_byte_to_sprite  @ 080d7176 05f03ff8
+    bl render_pack_total_dp_tiles            @ 080d7176 05f03ff8
     pop {r4}                                 @ 080d717a 10bc
     pop {r0}                                 @ 080d717c 01bc
     bx r0                                    @ 080d717e 0047
@@ -2472,7 +2472,7 @@ LAB_080d71c8:
     ldr r0, fill_pack_info_total_dp_bg_map_total_dp_bg_map_off_71dc @ 080d71cc 0348
     adds r0,r3,r0    @ 080d71ce 1818
     movs r1,#0xf    @ 080d71d0 0f21
-    bl fill_pack_obj_tile_row_17col_leaf     @ 080d71d2 05f0c3f8  -- Clear two17-column BG map rows with palette-bank15 entries.
+    bl clear_pack_total_dp_bg_tile_map       @ 080d71d2 05f0c3f8  -- Clear two17-column BG map rows with palette-bank15 entries.
     b LAB_080d71ec                           @ 080d71d6 09e0
 fill_pack_info_total_dp_bg_map_bg_screenblock_28_base_71d8:
     .word  BG_SCREENBLOCK_28_BASE                     @ 080d71d8 00e00006  BG screenblock28 map base; cleared here or used as base for the total-DP map offset.
@@ -2483,7 +2483,7 @@ LAB_080d71e0:
     adds r0,r3,r0    @ 080d71e2 1818
     adds r1,r2,#0x0    @ 080d71e4 111c
     movs r2,#0xf    @ 080d71e6 0f22
-    bl fill_pack_obj_tile_region_17col       @ 080d71e8 05f0a0f8  -- Map total-DP text tiles18 or70 in two17-column BG map rows.
+    bl write_pack_total_dp_bg_tile_map       @ 080d71e8 05f0a0f8  -- Map total-DP text tiles18 or70 in two17-column BG map rows.
 LAB_080d71ec:
     pop {r0}                                 @ 080d71ec 01bc
     bx r0                                    @ 080d71ee 0047
@@ -2692,7 +2692,7 @@ init_pack_card_info_detail_screen:
     bl load_pack_card_outline_obj_tiles      @ 080d736e fdf745f9
     movs r0,#0xc    @ 080d7372 0c20
     movs r1,#0xc    @ 080d7374 0c21
-    bl load_pack_card_tile_row_to_obj_vram_c @ 080d7376 05f03ff8  -- Load the4x4 OK marker into OBJ tile12 and palette bank12.
+    bl load_pack_ok_marker_obj_tiles         @ 080d7376 05f03ff8  -- Load the4x4 OK marker into OBJ tile12 and palette bank12.
     bl render_pack_info_label_sprites_and_palette @ 080d737a fff7dffe
     movs r0,#0xc0    @ 080d737e c020
     lsls r0,r0,#0x13    @ 080d7380 c004
@@ -2712,7 +2712,7 @@ init_pack_card_info_detail_screen:
     ldr r1, init_pack_card_info_detail_screen_obj_tile_vram_base_7444 @ 080d73a2 2849
     movs r2,#0x0    @ 080d73a4 0022
     movs r3,#0x1    @ 080d73a6 0123
-    bl pack_banner_tile_copy                 @ 080d73a8 04f05afa
+    bl copy_pack_banner_tiles                @ 080d73a8 04f05afa
     ldr r0, init_pack_card_info_detail_screen_obj_palram_base_7448 @ 080d73ac 2648
     ldr r4, init_pack_card_info_detail_screen_pack_banner_obj_palette_744c @ 080d73ae 274c
     movs r5,#0x90    @ 080d73b0 9025
@@ -2724,7 +2724,7 @@ init_pack_card_info_detail_screen:
     ldr r1, init_pack_card_info_detail_screen_bg_character_block2_tile1_8bpp_7450 @ 080d73be 2449
     movs r2,#0x0    @ 080d73c0 0022
     movs r3,#0x0    @ 080d73c2 0023
-    bl pack_banner_tile_copy                 @ 080d73c4 04f04cfa
+    bl copy_pack_banner_tiles                @ 080d73c4 04f04cfa
     movs r0,#0xa0    @ 080d73c8 a020
     lsls r0,r0,#0x13    @ 080d73ca c004
     adds r1,r4,#0x0    @ 080d73cc 211c
@@ -2952,11 +2952,11 @@ init_pack_card_info_display_state:
     lsls r5,r1,#0x5    @ 080d7586 4d01
     adds r5,#0x44    @ 080d7588 4435
     adds r5,r5,r6    @ 080d758a ad19
-    bl render_pack_draw_counter_to_sprite_vram @ 080d758c 04f06afa
+    bl render_pack_dp_balance_tiles          @ 080d758c 04f06afa
     ldr r0, init_pack_card_info_display_state_pack_dp_balance_bg_map_762c @ 080d7590 2648
     movs r1,#0x0    @ 080d7592 0021
     movs r2,#0xf    @ 080d7594 0f22
-    bl write_pack_name_oam_tile_sequence     @ 080d7596 04f0f3fa
+    bl write_pack_dp_bg_tile_map             @ 080d7596 04f0f3fa
     ldr r2, init_pack_card_info_display_state_scene_text_flags_off_7630 @ 080d759a 254a
     adds r4,r4,r2    @ 080d759c a418
     movs r0,#0x5    @ 080d759e 0520
@@ -6260,20 +6260,20 @@ pack_entry_init:
     adds r0,r4,#0x0    @ 080d8eca 201c
     adds r0,#0x8    @ 080d8ecc 0830
     ldrh r1,[r5,#0x0]                        @ 080d8ece 2988
-    bl pack_name_text_render                 @ 080d8ed0 02f076fe
+    bl render_pack_name_tiles                @ 080d8ed0 02f076fe
     strh r0,[r4,#0x0]                        @ 080d8ed4 2080
     ldr r0, pack_list_text_cache_price_off_080d8f04 @ 080d8ed6 0b48
     adds r4,r4,r0    @ 080d8ed8 2418
     ldrh r1,[r5,#0x0]                        @ 080d8eda 2988
     adds r0,r4,#0x0    @ 080d8edc 201c
-    bl render_pack_label_name_to_sprite_vram @ 080d8ede 03f02ff8
+    bl render_pack_price_tiles               @ 080d8ede 03f02ff8
     movs r0,#0xd0    @ 080d8ee2 d020
     lsls r0,r0,#0x2    @ 080d8ee4 8000
     adds r4,r4,r0    @ 080d8ee6 2418
     ldrh r1,[r5,#0x0]                        @ 080d8ee8 2988
     ldrh r2,[r5,#0x1a]                       @ 080d8eea 6a8b
     adds r0,r4,#0x0    @ 080d8eec 201c
-    bl render_pack_card_count_to_sprite_vram @ 080d8eee 03f0d3f8
+    bl render_pack_owned_percentage_tiles    @ 080d8eee 03f0d3f8
     pop {r4,r5,r6}                           @ 080d8ef2 70bc
     pop {r0}                                 @ 080d8ef4 01bc
     bx r0                                    @ 080d8ef6 0047
@@ -6342,7 +6342,7 @@ LAB_080d8f56:
     adds r1,r5,#0x0    @ 080d8f70 291c
     movs r2,#0x0    @ 080d8f72 0022
     movs r3,#0x1    @ 080d8f74 0123
-    bl pack_banner_tile_copy                 @ 080d8f76 02f073fc
+    bl copy_pack_banner_tiles                @ 080d8f76 02f073fc
     pop {r4,r5,r6}                           @ 080d8f7a 70bc
     pop {r0}                                 @ 080d8f7c 01bc
     bx r0                                    @ 080d8f7e 0047
@@ -6360,7 +6360,7 @@ pack_detail_bg_tile_load:
     cmp r2,r0                                @ 080d8f90 8242
     bne LAB_080d8fa8                         @ 080d8f92 09d1
     ldr r0, pack_list_name_bg_tiles_080d8fa4 @ 080d8f94 0348
-    bl zero_fill_pack_obj_vram_region        @ 080d8f96 02f00bfe
+    bl clear_pack_name_tile_buffer           @ 080d8f96 02f00bfe
     b LAB_080d8fd6                           @ 080d8f9a 1ce0
 pack_ui_state_080d8f9c:
     .word  pack_ui_state                  @ 080d8f9c 50580003  Pack UI state base; this consumer derives its scene structure at+0x0c.
@@ -6389,7 +6389,7 @@ LAB_080d8fa8:
     movs r1,#0x12    @ 080d8fcc 1221
     movs r2,#0xf    @ 080d8fce 0f22
     movs r3,#0x0    @ 080d8fd0 0023
-    bl write_pack_obj_tile_strip             @ 080d8fd2 02f059fe
+    bl write_pack_name_bg_tile_strip         @ 080d8fd2 02f059fe
 LAB_080d8fd6:
     pop {r4,r5}                              @ 080d8fd6 30bc
     pop {r0}                                 @ 080d8fd8 01bc
@@ -6442,7 +6442,7 @@ LAB_080d9026:
     ldr r0, bg_screenblock_28_base_080d903c  @ 080d902a 0448
     movs r1,#0x12    @ 080d902c 1221
     movs r2,#0xf    @ 080d902e 0f22
-    bl write_pack_obj_tile_strip             @ 080d9030 02f02afe
+    bl write_pack_name_bg_tile_strip         @ 080d9030 02f02afe
 LAB_080d9034:
     pop {r4,r5}                              @ 080d9034 30bc
     pop {r0}                                 @ 080d9036 01bc
@@ -6459,7 +6459,7 @@ render_pack_list_cached_price_bg_row:
     cmp r2,r0                                @ 080d9046 8242
     bne LAB_080d905c                         @ 080d9048 08d1
     ldr r0, pack_price_bg_tiles_080d9058     @ 080d904a 0348
-    bl zero_fill_pack_obj_vram_row_a         @ 080d904c 02f070ff
+    bl clear_pack_price_tile_buffer          @ 080d904c 02f070ff
     b LAB_080d9082                           @ 080d9050 17e0
     .zero  0x2
 pack_list_text_clear_sentinel_080d9054:
@@ -6483,7 +6483,7 @@ LAB_080d905c:
     ldr r0, pack_price_bg_map_080d9098       @ 080d9078 0748
     movs r1,#0x72    @ 080d907a 7221
     movs r2,#0xf    @ 080d907c 0f22
-    bl fill_pack_obj_tile_region_13col       @ 080d907e 02f0ebff
+    bl write_pack_price_bg_tile_map          @ 080d907e 02f0ebff
 LAB_080d9082:
     pop {r0}                                 @ 080d9082 01bc
     bx r0                                    @ 080d9084 0047
@@ -6507,7 +6507,7 @@ render_pack_list_cached_owned_percentage_bg_row:
     cmp r2,r0                                @ 080d90a2 8242
     bne LAB_080d90b8                         @ 080d90a4 08d1
     ldr r0, pack_list_owned_percentage_bg_tiles_080d90b4 @ 080d90a6 0348
-    bl zero_fill_pack_obj_vram_row_b         @ 080d90a8 02f0eeff
+    bl clear_pack_owned_percentage_tile_buffer @ 080d90a8 02f0eeff
     b LAB_080d90de                           @ 080d90ac 17e0
     .zero  0x2
 pack_list_text_clear_sentinel_080d90b0:
@@ -6531,7 +6531,7 @@ LAB_080d90b8:
     ldr r0, pack_owned_count_bg_map_080d90f4 @ 080d90d4 0748
     movs r1,#0x8c    @ 080d90d6 8c21
     movs r2,#0xf    @ 080d90d8 0f22
-    bl fill_pack_obj_tile_region_13col_b     @ 080d90da 03f06df8
+    bl write_pack_owned_percentage_bg_tile_map @ 080d90da 03f06df8
 LAB_080d90de:
     pop {r0}                                 @ 080d90de 01bc
     bx r0                                    @ 080d90e0 0047
@@ -6554,7 +6554,7 @@ render_pack_list_total_dp_bg_row:
     cmp r0,r1                                @ 080d90fc 8842
     bne LAB_080d9110                         @ 080d90fe 07d1
     ldr r0, pack_total_dp_bg_tiles_080d910c  @ 080d9100 0248
-    bl zero_fill_pack_info_obj_vram          @ 080d9102 03f071f8
+    bl clear_pack_total_dp_tile_buffer       @ 080d9102 03f071f8
     b LAB_080d9120                           @ 080d9106 0be0
 pack_list_text_clear_sentinel_080d9108:
     .word  PACK_LIST_TEXT_CLEAR_SENTINEL  @ 080d9108 ffff0000  Explicit clear request0xffff for the name, price, owned-percentage or Total DP BG text wrapper.
@@ -6562,11 +6562,11 @@ pack_total_dp_bg_tiles_080d910c:
     .word  pack_total_dp_bg_tiles                     @ 080d910c c0140006  BG character destination for the localized Total DP row.
 LAB_080d9110:
     ldr r0, pack_total_dp_bg_tiles_080d9124  @ 080d9110 0448
-    bl render_pack_card_stat_byte_to_sprite  @ 080d9112 03f071f8
+    bl render_pack_total_dp_tiles            @ 080d9112 03f071f8
     ldr r0, pack_total_dp_bg_map_080d9128    @ 080d9116 0448
     movs r1,#0xa6    @ 080d9118 a621
     movs r2,#0xf    @ 080d911a 0f22
-    bl fill_pack_obj_tile_region_17col       @ 080d911c 03f006f9
+    bl write_pack_total_dp_bg_tile_map       @ 080d911c 03f006f9
 LAB_080d9120:
     pop {r0}                                 @ 080d9120 01bc
     bx r0                                    @ 080d9122 0047
@@ -7397,15 +7397,15 @@ LAB_080d9758:
     movs r0,#0xc3    @ 080d9770 c320
     lsls r0,r0,#0x2    @ 080d9772 8000
     movs r1,#0xe    @ 080d9774 0e21
-    bl load_pack_card_tile_row_to_obj_vram   @ 080d9776 02f0fffd
+    bl load_pack_new_badge_obj_tiles         @ 080d9776 02f0fffd
     movs r0,#0xd3    @ 080d977a d320
     lsls r0,r0,#0x2    @ 080d977c 8000
     movs r1,#0xc    @ 080d977e 0c21
-    bl load_pack_card_tile_row_to_obj_vram_b @ 080d9780 02f01afe
+    bl load_pack_paging_arrow_obj_tiles      @ 080d9780 02f01afe
     bl render_pack_list_label_sprites_and_palette @ 080d9784 fff72cfd
     ldr r0, pack_list_r_button_obj_tiles_080d97f4 @ 080d9788 1a48
     movs r1,#0xa    @ 080d978a 0a21
-    bl load_pack_multi_card_tiles_to_obj_vram @ 080d978c 02f054fe
+    bl load_pack_r_button_hint_obj_tiles     @ 080d978c 02f054fe
     ldr r2, gfontjpctx_080d97f8              @ 080d9790 194a
     movs r0,#0x2    @ 080d9792 0220
     rsbs r0,r0,#0    @ 080d9794 4042
@@ -7731,11 +7731,11 @@ init_pack_list_detail_display:
     lsls r4,r4,#0x13    @ 080d9a0a e404
     bl update_pack_slot_scroll_positions     @ 080d9a0c fff71efa
     adds r0,r4,#0x0    @ 080d9a10 201c
-    bl render_pack_draw_counter_to_sprite_vram @ 080d9a12 02f027f8
+    bl render_pack_dp_balance_tiles          @ 080d9a12 02f027f8
     ldr r0, pack_dp_balance_bg_map_080d9ac8  @ 080d9a16 2c48
     movs r1,#0x0    @ 080d9a18 0021
     movs r2,#0xf    @ 080d9a1a 0f22
-    bl write_pack_name_oam_tile_sequence     @ 080d9a1c 02f0b0f8
+    bl write_pack_dp_bg_tile_map             @ 080d9a1c 02f0b0f8
     ldr r4, pack_list_text_clear_sentinel_080d9acc @ 080d9a20 2a4c
     adds r0,r4,#0x0    @ 080d9a22 201c
     bl pack_detail_bg_tile_load              @ 080d9a24 fff7aefa
@@ -11611,20 +11611,14 @@ pack_ui_state_080db7bc:
 pack_info_table_080db7c0:
     .word  pack_info_table                @ 080db7c0 e8e2e509  Existing16-byte pack metadata records: price,+2 cards-per-pack-minus-one,+4 card count,+0x0c card-list pointer.
 
-@ Called when player adjusts pack purchase quantity; validates that new total card count does not exceed limit 0x5fff (24575). Reads pack_info_table[slot*16+2] ratio, computes candidate total = pack_ui_state[0xdf8] + (ratio+1)*r1. If over limit, calls game_str_id_to_row(0x13f5) to find the over-limit warning text and displays it via text_overlay_create; returns 0 (fail). Otherwise returns 1 (allow purchase).
-@ 
-@ Constants:
-@ - LIMIT_MAX=0x5fff // 24575: single purchase total card count limit
-@ - STR_ID=0x13f5 // 5109: purchase limit warning string
-@ - TEXT_POS=0x0010001e // x=16, y=30: warning text position
-@ - LANG_FLAG_OFF=0x6c2c // IWRAM language flag offset
+@ Return1 when UI+0x6f8 plus quantity r1 times(pack_info_table[pack_id].u16_at_2+1) is at most0x5fff; otherwise display localized logical string0x13f5 and return0. Read pack_id from u16(UI+0x50+32*r0). The overlay argument0x0010001e packs width30 and height16. No local entry-index or quantity clamp is applied.
 enforce_pack_purchase_limit:
     push {r4,lr}                             @ 080db7c4 10b5
-    ldr r2, DAT_080db824                     @ 080db7c6 174a
+    ldr r2, enforce_pack_purchase_limit_pack_ui_state_b824 @ 080db7c6 174a
     lsls r0,r0,#0x5    @ 080db7c8 4001
     adds r0,r0,r2    @ 080db7ca 8018
     adds r0,#0x50    @ 080db7cc 5030
-    ldr r3, PTR_pack_info_table_080db828     @ 080db7ce 164b
+    ldr r3, enforce_pack_purchase_limit_pack_info_table_b828 @ 080db7ce 164b
     ldrh r0,[r0,#0x0]                        @ 080db7d0 0088
     lsls r0,r0,#0x4    @ 080db7d2 0001
     adds r0,r0,r3    @ 080db7d4 c018
@@ -11636,20 +11630,20 @@ enforce_pack_purchase_limit:
     muls r0,r1    @ 080db7e0 4843
     ldrh r2,[r2,#0x0]                        @ 080db7e2 1288
     adds r0,r2,r0    @ 080db7e4 1018
-    ldr r1, DAT_080db82c                     @ 080db7e6 1149
+    ldr r1, enforce_pack_purchase_limit_pack_purchase_card_total_limit_b82c @ 080db7e6 1149
     cmp r0,r1                                @ 080db7e8 8842
     bls LAB_080db848                         @ 080db7ea 2dd9
-    ldr r4, DAT_080db830                     @ 080db7ec 104c
-    ldr r0, DAT_080db834                     @ 080db7ee 1148
+    ldr r4, enforce_pack_purchase_limit_pack_saving_text_dimensions_b830 @ 080db7ec 104c
+    ldr r0, enforce_pack_purchase_limit_game_str_pack_exchange_limit_warning_id_b834 @ 080db7ee 1148
     bl game_str_id_to_row                    @ 080db7f0 19f012fb
-    ldr r2, PTR_game_str_pointer_table_080db838 @ 080db7f4 104a
+    ldr r2, enforce_pack_purchase_limit_game_str_pointer_table_b838 @ 080db7f4 104a
     lsls r0,r0,#0x10    @ 080db7f6 0004
     lsrs r0,r0,#0x10    @ 080db7f8 000c
     lsls r1,r0,#0x1    @ 080db7fa 4100
     adds r1,r1,r0    @ 080db7fc 0918
     lsls r1,r1,#0x1    @ 080db7fe 4900
-    ldr r0, DAT_080db83c                     @ 080db800 0e48
-    ldr r3, DAT_080db840                     @ 080db802 0f4b
+    ldr r0, enforce_pack_purchase_limit_ewram_base_b83c @ 080db800 0e48
+    ldr r3, enforce_pack_purchase_limit_gsettings_offset_b840 @ 080db802 0f4b
     adds r0,r0,r3    @ 080db804 c018
     ldrb r0,[r0,#0x0]                        @ 080db806 0078
     lsls r0,r0,#0x1d    @ 080db808 4007
@@ -11658,31 +11652,31 @@ enforce_pack_purchase_limit:
     lsls r1,r1,#0x2    @ 080db80e 8900
     adds r1,r1,r2    @ 080db810 8918
     ldr r2,[r1,#0x0]                         @ 080db812 0a68
-    ldr r0, PTR_game_str_ja_080db844         @ 080db814 0b48
+    ldr r0, enforce_pack_purchase_limit_game_str_ja_b844 @ 080db814 0b48
     adds r2,r2,r0    @ 080db816 1218
     adds r0,r4,#0x0    @ 080db818 201c
     movs r1,#0x0    @ 080db81a 0021
     bl text_overlay_create                   @ 080db81c 01f08efe
     movs r0,#0x0    @ 080db820 0020
     b LAB_080db84a                           @ 080db822 12e0
-DAT_080db824:
-    .word  pack_ui_state                  @ 080db824 50580003
-PTR_pack_info_table_080db828:
-    .word  pack_info_table                @ 080db828 e8e2e509
-DAT_080db82c:
-    .word  0x00005fff                     @ 080db82c ff5f0000
-DAT_080db830:
-    .word  0x0010001e                     @ 080db830 1e001000
-DAT_080db834:
-    .word  0x000013f5                     @ 080db834 f5130000
-PTR_game_str_pointer_table_080db838:
-    .word  game_str_pointer_table         @ 080db838 400f0008
-DAT_080db83c:
-    .word  0x02000000                     @ 080db83c 00000002
-DAT_080db840:
-    .word  0x00006c2c                     @ 080db840 2c6c0000
-PTR_game_str_ja_080db844:
-    .word  game_str_ja                    @ 080db844 109cdb09
+enforce_pack_purchase_limit_pack_ui_state_b824:
+    .word  pack_ui_state                  @ 080db824 50580003  Pack UI scene base; consumer-specific scroll-substructure offsets stay separate.
+enforce_pack_purchase_limit_pack_info_table_b828:
+    .word  pack_info_table                @ 080db828 e8e2e509  Pack metadata records16 bytes each: price at+0, cards-per-pack at+2, pack-name logical ID at+6.
+enforce_pack_purchase_limit_pack_purchase_card_total_limit_b82c:
+    .word  PACK_PURCHASE_CARD_TOTAL_LIMIT @ 080db82c ff5f0000  Unsigned purchase candidate card-count upper bound24575.
+enforce_pack_purchase_limit_pack_saving_text_dimensions_b830:
+    .word  PACK_SAVING_TEXT_DIMENSIONS    @ 080db830 1e001000  text_overlay_create packed dimensions: low16 width30, high16 height16.
+enforce_pack_purchase_limit_game_str_pack_exchange_limit_warning_id_b834:
+    .word  GAME_STR_PACK_EXCHANGE_LIMIT_WARNING_ID @ 080db834 f5130000  Localized logical ID0x13f5: English No more can be exchanged.
+enforce_pack_purchase_limit_game_str_pointer_table_b838:
+    .word  game_str_pointer_table         @ 080db838 400f0008  Six-language relative string offsets indexed by remapped logical ID and language.
+enforce_pack_purchase_limit_ewram_base_b83c:
+    .word  EWRAM_BASE                     @ 080db83c 00000002  EWRAM physical base used with separate settings/DP offsets.
+enforce_pack_purchase_limit_gsettings_offset_b840:
+    .word  GSETTINGS_OFFSET               @ 080db840 2c6c0000  Offset from EWRAM_BASE to settings; first byte low3 bits select text/charset.
+enforce_pack_purchase_limit_game_str_ja_b844:
+    .word  game_str_ja                    @ 080db844 109cdb09  Common base added to relative six-language game-string offsets.
 LAB_080db848:
     movs r0,#0x1    @ 080db848 0120
 LAB_080db84a:
@@ -11690,12 +11684,7 @@ LAB_080db84a:
     pop {r1}                                 @ 080db84c 02bc
     bx r1                                    @ 080db84e 0847
 
-@ Pack scene dual-reset entry point. Calls reset_pack_scene_display to clear pack UI display state, then calls reset_all_bg_scroll_regs_and_shadows to zero all BG scroll registers and shadows. Called by pack_080db418 (pack scene state machine) when a full display layer reset is needed. No parameters, no return value (Pattern B void).
-@ 
-@ Constants: (no non-trivial literals)
-@ 
-@ Params: r0=void
-@ Return: void (pop {r0}; bx r0 = Pattern B VOID)
+@ Call reset_pack_scene_display and reset_all_bg_scroll_regs_and_shadows, clearing the pack display state and all BG scroll registers/shadows. No arguments are consumed and no status is returned.
 reset_pack_scene_and_bg_scroll:
     push {lr}                                @ 080db850 00b5
     bl reset_pack_scene_display              @ 080db852 01f079ff
@@ -11704,8 +11693,8 @@ reset_pack_scene_and_bg_scroll:
     bx r0                                    @ 080db85c 0047
     .zero  0x2
 
-@ pack-banner: ROM 指针表 0x09CCE960[id] → OBJ VRAM, mode 1=2D stride
-pack_banner_tile_copy:
+@ Copy2048 bytes from pack_banner_ptr_table[r0] to destination r1. If r3 is zero, copy contiguously; otherwise copy eight256-byte rows at destination stride1024. When r2 is nonzero, add(r2&255)*0x101 to every nonzero destination halfword, storing the low16 bits. Zero halfwords stay zero. The destination is caller-selected BG or OBJ character memory.
+copy_pack_banner_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080db860 f0b5
     .hword 0x4647    @ 080db862 4746
     push {r7}                                @ 080db864 80b4
@@ -11720,7 +11709,7 @@ pack_banner_tile_copy:
     .hword 0x4641    @ 080db876 4146
     ands r1,r2    @ 080db878 1140
     orrs r6,r1    @ 080db87a 0e43
-    ldr r2, PTR_pack_banner_ptr_table_080db8b4 @ 080db87c 0d4a
+    ldr r2, copy_pack_banner_tiles_pack_banner_ptr_table_b8b4 @ 080db87c 0d4a
     lsls r1,r0,#0x2    @ 080db87e 8100
     adds r1,r1,r2    @ 080db880 8918
     ldr r1,[r1,#0x0]                         @ 080db882 0968
@@ -11735,7 +11724,7 @@ pack_banner_tile_copy:
     beq LAB_080db904                         @ 080db896 35d0
     adds r1,r4,#0x0    @ 080db898 211c
     movs r2,#0x0    @ 080db89a 0022
-    ldr r3, DAT_080db8b8                     @ 080db89c 064b
+    ldr r3, copy_pack_banner_tiles_pack_banner_last_halfword_index_b8b8 @ 080db89c 064b
 LAB_080db89e:
     ldrh r0,[r1,#0x0]                        @ 080db89e 0888
     cmp r0,#0x0                              @ 080db8a0 0028
@@ -11749,10 +11738,10 @@ LAB_080db8a8:
     bls LAB_080db89e                         @ 080db8ae f6d9
     b LAB_080db904                           @ 080db8b0 28e0
     .zero  0x2
-PTR_pack_banner_ptr_table_080db8b4:
-    .word  pack_banner_ptr_table          @ 080db8b4 60e9cc09
-DAT_080db8b8:
-    .word  0x000003ff                     @ 080db8b8 ff030000
+copy_pack_banner_tiles_pack_banner_ptr_table_b8b4:
+    .word  pack_banner_ptr_table          @ 080db8b4 60e9cc09  Pack-banner image pointer table; selected image length2048 bytes.
+copy_pack_banner_tiles_pack_banner_last_halfword_index_b8b8:
+    .word  PACK_BANNER_LAST_HALFWORD_INDEX @ 080db8b8 ff030000  Inclusive last index1023 for the1024-halfword color-add pass over2048 copied banner bytes.
 LAB_080db8bc:
     adds r7,r1,#0x0    @ 080db8bc 0f1c
     movs r5,#0x0    @ 080db8be 0025
@@ -11802,15 +11791,8 @@ LAB_080db904:
     bx r0                                    @ 080db90c 0047
     .zero  0x2
 
-@ Copies the medium card frame graphic for the given card (r0=icid/frame_idx) from ROM to OBJ VRAM destination (r1=VRAM dst ptr). r2=palette byte offset, r3=0 for single DMA+palette fixup; r3!=0 for 6-segment mode, each segment DMA copies 0x100 bytes + palette fixup, advancing vram dst by 0x300 bytes. In JAPAN mode (IWRAM[0x02006c2c] low 3 bits nonzero) uses alternate card_image_index entry. After copy, adds palette offset r2 to nonzero pixels.
-@ 
-@ Constants:
-@ - CARD_IMAGE_INDEX=card_image_index // card image index table (0x095b5c00)
-@ - CARD_FRAME_DATA=card_medium_frame_tile_data // medium frame graphic base (0x08fbc080)
-@ - FRAME_SIZE_SINGLE=0x600 // 0xc0<<3 bytes: single-segment mode size
-@ - FRAME_SEGMENTS=6 // r3!=0: 6 segments, each 0x100 halfwords
-@ - LANG_FLAG=0x02000000+0x6c2c // IWRAM language flag address
-copy_card_medium_frame_to_obj_vram:
+@ Resolve card_image_index[2*r0+variant] and copy its1536-byte medium frame to destination r1. Variant is0 only for ROM region J with language bits2:0 zero, otherwise1. r3==0 copies contiguously; other values copy six256-byte rows at destination stride1024. If r2 is nonzero, add(r2&255)*0x101 to each nonzero halfword. Caller destinations include BG and OBJ character memory.
+copy_card_medium_frame_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080db910 f0b5
     .hword 0x4647    @ 080db912 4746
     push {r7}                                @ 080db914 80b4
@@ -11825,16 +11807,16 @@ copy_card_medium_frame_to_obj_vram:
     .hword 0x4641    @ 080db926 4146
     ands r1,r2    @ 080db928 1140
     orrs r7,r1    @ 080db92a 0f43
-    ldr r6, PTR_card_image_index_080db990    @ 080db92c 184e
+    ldr r6, copy_card_medium_frame_tiles_card_image_index_b990 @ 080db92c 184e
     lsls r2,r0,#0x1    @ 080db92e 4200
     movs r5,#0x0    @ 080db930 0025
-    ldr r0, DAT_080db994                     @ 080db932 1848
+    ldr r0, copy_card_medium_frame_tiles_rom_region_code_addr_b994 @ 080db932 1848
     ldrh r0,[r0,#0x0]                        @ 080db934 0088
     lsrs r0,r0,#0x8    @ 080db936 000a
     cmp r0,#0x4a                             @ 080db938 4a28
     bne LAB_080db94c                         @ 080db93a 07d1
-    ldr r1, DAT_080db998                     @ 080db93c 1649
-    ldr r0, DAT_080db99c                     @ 080db93e 1748
+    ldr r1, copy_card_medium_frame_tiles_ewram_base_b998 @ 080db93c 1649
+    ldr r0, copy_card_medium_frame_tiles_gsettings_offset_b99c @ 080db93e 1748
     adds r1,r1,r0    @ 080db940 0918
     movs r0,#0x7    @ 080db942 0720
     ldrb r1,[r1,#0x0]                        @ 080db944 0978
@@ -11851,7 +11833,7 @@ LAB_080db94e:
     lsls r1,r2,#0x1    @ 080db956 5100
     adds r1,r1,r2    @ 080db958 8918
     lsls r1,r1,#0x9    @ 080db95a 4902
-    ldr r0, PTR_card_medium_frame_tile_data_080db9a0 @ 080db95c 1048
+    ldr r0, copy_card_medium_frame_tiles_card_medium_frame_tile_data_b9a0 @ 080db95c 1048
     adds r1,r1,r0    @ 080db95e 0918
     cmp r3,#0x0                              @ 080db960 002b
     bne LAB_080db9a8                         @ 080db962 21d1
@@ -11864,7 +11846,7 @@ LAB_080db94e:
     beq LAB_080db9f0                         @ 080db972 3dd0
     adds r1,r4,#0x0    @ 080db974 211c
     movs r2,#0x0    @ 080db976 0022
-    ldr r3, DAT_080db9a4                     @ 080db978 0a4b
+    ldr r3, copy_card_medium_frame_tiles_card_medium_frame_last_halfword_index_b9a4 @ 080db978 0a4b
 LAB_080db97a:
     ldrh r0,[r1,#0x0]                        @ 080db97a 0888
     cmp r0,#0x0                              @ 080db97c 0028
@@ -11878,18 +11860,18 @@ LAB_080db984:
     bls LAB_080db97a                         @ 080db98a f6d9
     b LAB_080db9f0                           @ 080db98c 30e0
     .zero  0x2
-PTR_card_image_index_080db990:
-    .word  card_image_index               @ 080db990 005c5b09
-DAT_080db994:
-    .word  0x080000ae                     @ 080db994 ae000008
-DAT_080db998:
-    .word  0x02000000                     @ 080db998 00000002
-DAT_080db99c:
-    .word  0x00006c2c                     @ 080db99c 2c6c0000
-PTR_card_medium_frame_tile_data_080db9a0:
-    .word  card_medium_frame_tile_data    @ 080db9a0 80c0fb08
-DAT_080db9a4:
-    .word  0x000002ff                     @ 080db9a4 ff020000
+copy_card_medium_frame_tiles_card_image_index_b990:
+    .word  card_image_index               @ 080db990 005c5b09  Two u16 image indices per card ID; region/language select the variant.
+copy_card_medium_frame_tiles_rom_region_code_addr_b994:
+    .word  ROM_REGION_CODE_ADDR           @ 080db994 ae000008  ROM header address; byteAF supplies the region character after a u16 read/shift.
+copy_card_medium_frame_tiles_ewram_base_b998:
+    .word  EWRAM_BASE                     @ 080db998 00000002  EWRAM physical base used with separate settings/DP offsets.
+copy_card_medium_frame_tiles_gsettings_offset_b99c:
+    .word  GSETTINGS_OFFSET               @ 080db99c 2c6c0000  Offset from EWRAM_BASE to settings; first byte low3 bits select text/charset.
+copy_card_medium_frame_tiles_card_medium_frame_tile_data_b9a0:
+    .word  card_medium_frame_tile_data    @ 080db9a0 80c0fb08  Medium-frame image base,1536 bytes per selected image index.
+copy_card_medium_frame_tiles_card_medium_frame_last_halfword_index_b9a4:
+    .word  CARD_MEDIUM_FRAME_LAST_HALFWORD_INDEX @ 080db9a4 ff020000  Inclusive last index767 for the768-halfword color-add pass over1536 copied medium-frame bytes.
 LAB_080db9a8:
     adds r6,r1,#0x0    @ 080db9a8 0e1c
     movs r5,#0x0    @ 080db9aa 0025
@@ -11939,70 +11921,63 @@ LAB_080db9f0:
     bx r0                                    @ 080db9f8 0047
     .zero  0x2
 
-@ Called during pack shop detail page init; sets BG3 parameters and decompresses graphic data from ROM. Writes 0x1f0f to BG3CNT (0x0400000e) (priority=3, charbase=block3=0xC000, 16-color, mapbase=block31=0xF800, 256x256). Clears BG3 tilemap (0x0600c000, 32 halfwords). Decompresses ROM[0x09cce2b0]->VRAM[0x0600c020] (tilemap) and ROM[0x09cce2d0]->VRAM[0x0600f800] (tile data) via bios_huff_uncomp. DMA copies palette ROM[0x09cce2c0]->BG palette[0x050001c0] (0x20 halfwords).
-@ 
-@ Constants:
-@ - BG3CNT=0x0400000e // GBA BG3 control register
-@ - BG3CNT_VAL=0x1f0f // priority=3, charbase=3, mapbase=31, 256x256
-@ - TILEMAP_BASE=0x0600c000 // BG3 tilemap VRAM start
-@ - TILE_BASE=0x0600f800 // BG3 tile data VRAM
-@ - PALETTE_DST=0x050001c0 // BG palette destination (slot 14)
+@ Set BG3CNT to0x1f0f. Clear the32-byte blank tile at0600c000, then decompress the first tile/map resources to0600c020 and0600f800 with BIOS SWI0x12(LZ77-to-VRAM; historical bios_huff_uncomp symbol). Copy32 palette bytes to050001c0. Resource tables are pack_scene_bg_tile_ptrs, pack_scene_bg_map_ptrs and pack_scene_bg_palette_ptrs; the map uses palette bank14.
 load_pack_detail_bg3_tileset:
     push {lr}                                @ 080db9fc 00b5
-    ldr r1, PTR_BG3CNT_080dba30              @ 080db9fe 0c49
-    ldr r0, DAT_080dba34                     @ 080dba00 0c48
+    ldr r1, load_pack_detail_bg3_tileset_bg3cnt_ba30 @ 080db9fe 0c49
+    ldr r0, load_pack_detail_bg3_tileset_banlist_pass_bg3cnt_val_ba34 @ 080dba00 0c48
     strh r0,[r1,#0x0]                        @ 080dba02 0880
-    ldr r0, DAT_080dba38                     @ 080dba04 0c48
+    ldr r0, load_pack_detail_bg3_tileset_vram_bg_charblock3_base_ba38 @ 080dba04 0c48
     movs r1,#0x20    @ 080dba06 2021
     bl zero_fill_halfword_wrapper            @ 080dba08 19f046fa
-    ldr r0, DAT_080dba3c                     @ 080dba0c 0b48
+    ldr r0, load_pack_detail_bg3_tileset_pack_scene_bg_tile_ptrs_ba3c @ 080dba0c 0b48
     ldr r0,[r0,#0x0]                         @ 080dba0e 0068
-    ldr r1, DAT_080dba40                     @ 080dba10 0b49
+    ldr r1, load_pack_detail_bg3_tileset_vram_bg_charblock3_first_data_tile_ba40 @ 080dba10 0b49
     bl bios_huff_uncomp                      @ 080dba12 32f001fd
-    ldr r0, DAT_080dba44                     @ 080dba16 0b48
+    ldr r0, load_pack_detail_bg3_tileset_pack_scene_bg_map_ptrs_ba44 @ 080dba16 0b48
     ldr r0,[r0,#0x0]                         @ 080dba18 0068
-    ldr r1, DAT_080dba48                     @ 080dba1a 0b49
+    ldr r1, load_pack_detail_bg3_tileset_vram_bg_screenblock31_base_ba48 @ 080dba1a 0b49
     bl bios_huff_uncomp                      @ 080dba1c 32f0fcfc
-    ldr r0, DAT_080dba4c                     @ 080dba20 0a48
-    ldr r1, DAT_080dba50                     @ 080dba22 0b49
+    ldr r0, load_pack_detail_bg3_tileset_bg_palram_slot14_base_ba4c @ 080dba20 0a48
+    ldr r1, load_pack_detail_bg3_tileset_pack_scene_bg_palette_ptrs_ba50 @ 080dba22 0b49
     ldr r1,[r1,#0x0]                         @ 080dba24 0968
     movs r2,#0x20    @ 080dba26 2022
     bl copy_memory_dma3_with_cpu_fallback    @ 080dba28 19f06efa
     pop {r0}                                 @ 080dba2c 01bc
     bx r0                                    @ 080dba2e 0047
-PTR_BG3CNT_080dba30:
-    .word  BG3CNT                         @ 080dba30 0e000004
-DAT_080dba34:
-    .word  0x00001f0f                     @ 080dba34 0f1f0000
-DAT_080dba38:
-    .word  0x0600c000                     @ 080dba38 00c00006
-DAT_080dba3c:
-    .word  0x09cce2b0                     @ 080dba3c b0e2cc09
-DAT_080dba40:
-    .word  0x0600c020                     @ 080dba40 20c00006
-DAT_080dba44:
-    .word  0x09cce2d0                     @ 080dba44 d0e2cc09
-DAT_080dba48:
-    .word  0x0600f800                     @ 080dba48 00f80006
-DAT_080dba4c:
-    .word  0x050001c0                     @ 080dba4c c0010005
-DAT_080dba50:
-    .word  0x09cce2c0                     @ 080dba50 c0e2cc09
+load_pack_detail_bg3_tileset_bg3cnt_ba30:
+    .word  BG3CNT                         @ 080dba30 0e000004  BG3 control register; adjacent configuration selects charblock3 and screenblock31.
+load_pack_detail_bg3_tileset_banlist_pass_bg3cnt_val_ba34:
+    .word  BANLIST_PASS_BG3CNT_VAL        @ 080dba34 0f1f0000  BG3CNT priority3, charblock3, 4bpp, screenblock31, 256x256; reuse the same register-field-domain equate.
+load_pack_detail_bg3_tileset_vram_bg_charblock3_base_ba38:
+    .word  vram_bg_charblock3_base                     @ 080dba38 00c00006  BG charblock3 base; current loader clears its32-byte blank tile.
+load_pack_detail_bg3_tileset_pack_scene_bg_tile_ptrs_ba3c:
+    .word  pack_scene_bg_tile_ptrs        @ 080dba3c b0e2cc09  BG tile-resource pointer array; this loader reads field0.
+load_pack_detail_bg3_tileset_vram_bg_charblock3_first_data_tile_ba40:
+    .word  vram_bg_charblock3_first_data_tile                     @ 080dba40 20c00006  BG charblock3 tile1, destination of the first decompressed detail tile resource.
+load_pack_detail_bg3_tileset_pack_scene_bg_map_ptrs_ba44:
+    .word  pack_scene_bg_map_ptrs         @ 080dba44 d0e2cc09  BG map-resource pointer array; this loader reads field0.
+load_pack_detail_bg3_tileset_vram_bg_screenblock31_base_ba48:
+    .word  vram_bg_screenblock31_base                     @ 080dba48 00f80006  BG screenblock31 base, selected by BG3CNT=0x1f0f; detail map destination.
+load_pack_detail_bg3_tileset_bg_palram_slot14_base_ba4c:
+    .word  BG_PALRAM_SLOT14_BASE                     @ 080dba4c c0010005  BG palette bank14 destination,32 bytes copied.
+load_pack_detail_bg3_tileset_pack_scene_bg_palette_ptrs_ba50:
+    .word  pack_scene_bg_palette_ptrs     @ 080dba50 c0e2cc09  BG palette-resource pointer array; this loader reads field0.
     .byte  0x00, 0xb5, 0x90, 0x21, 0x89, 0x00, 0x19, 0xf0, 0x1d, 0xfa, 0x01, 0xbc, 0x00, 0x47, 0x00, 0x00
 
-@ Render the current DP balance from EWRAM0x02006c38, clamped to99,999,999, into the caller tile destination r0. Set up a9x2 line buffer, render digit layers and the localized DP label from logical string0x138f, then commit the line buffer with background parameter0. The destination is caller-supplied; the current pack-list caller uses BG tile VRAM0x06000000. This is not a lifetime draw counter.
-render_pack_draw_counter_to_sprite_vram:
+@ Render the current u32 DP balance from EWRAM+0x6c38, capped locally at99,999,999, to caller tile destination r0. Configure a9x2 line buffer, draw outline/foreground decimal digits and localized logical0x138f(DP), then commit with background0. This routine selects no fixed VRAM destination.
+render_pack_dp_balance_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080dba64 f0b5
     .hword 0x4657    @ 080dba66 5746
     .hword 0x464e    @ 080dba68 4e46
     .hword 0x4645    @ 080dba6a 4546
     push {r5,r6,r7}                          @ 080dba6c e0b4
     adds r7,r0,#0x0    @ 080dba6e 071c
-    ldr r5, DAT_080dbb54                     @ 080dba70 384d
-    ldr r1, DAT_080dbb58                     @ 080dba72 3949
+    ldr r5, render_pack_dp_balance_tiles_ewram_base_bb54 @ 080dba70 384d
+    ldr r1, render_pack_dp_balance_tiles_money_dp_ewram_offset_bb58 @ 080dba72 3949
     adds r0,r5,r1    @ 080dba74 6818
     ldr r4,[r0,#0x0]                         @ 080dba76 0468
-    ldr r0, DAT_080dbb5c                     @ 080dba78 3848
+    ldr r0, render_pack_dp_balance_tiles_pack_dp_display_max_bb5c @ 080dba78 3848
     cmp r4,r0                                @ 080dba7a 8442
     bls LAB_080dba80                         @ 080dba7c 00d9
     adds r4,r0,#0x0    @ 080dba7e 041c
@@ -12010,7 +11985,7 @@ LAB_080dba80:
     movs r0,#0x9    @ 080dba80 0920
     movs r1,#0x2    @ 080dba82 0221
     bl setup_line_buf_pos_and_font           @ 080dba84 15f096f8
-    ldr r2, DAT_080dbb60                     @ 080dba88 354a
+    ldr r2, render_pack_dp_balance_tiles_font_jp_ctx_bb60 @ 080dba88 354a
     movs r0,#0x2    @ 080dba8a 0220
     rsbs r0,r0,#0    @ 080dba8c 4042
     ldrb r3,[r2,#0x15]                       @ 080dba8e 537d
@@ -12025,7 +12000,7 @@ LAB_080dba80:
     ldrb r3,[r2,#0x14]                       @ 080dbaa0 137d
     ands r0,r3    @ 080dbaa2 1840
     strb r0,[r2,#0x14]                       @ 080dbaa4 1075
-    ldr r3, PTR_font_jp_base_table_080dbb64  @ 080dbaa6 2f4b
+    ldr r3, render_pack_dp_balance_tiles_font_jp_base_table_bb64 @ 080dbaa6 2f4b
     lsls r0,r1,#0x1e    @ 080dbaa8 8807
     lsrs r0,r0,#0x1f    @ 080dbaaa c00f
     lsls r0,r0,#0x2    @ 080dbaac 8000
@@ -12036,31 +12011,31 @@ LAB_080dba80:
     adds r0,r0,r3    @ 080dbab6 c018
     ldr r0,[r0,#0x0]                         @ 080dbab8 0068
     str r0,[r2,#0x4]                         @ 080dbaba 5060
-    ldr r0, DAT_080dbb68                     @ 080dbabc 2a48
+    ldr r0, render_pack_dp_balance_tiles_pack_text_outline_param_bb68 @ 080dbabc 2a48
     .hword 0x4681    @ 080dbabe 8146
     movs r0,#0x34    @ 080dbac0 3420
     movs r1,#0x3    @ 080dbac2 0321
     .hword 0x464a    @ 080dbac4 4a46
     adds r3,r4,#0x0    @ 080dbac6 231c
     bl render_decimal_digits_jp              @ 080dbac8 17f0e0f8
-    ldr r1, DAT_080dbb6c                     @ 080dbacc 2749
+    ldr r1, render_pack_dp_balance_tiles_pack_text_foreground_param_bb6c @ 080dbacc 2749
     .hword 0x468a    @ 080dbace 8a46
     movs r0,#0x34    @ 080dbad0 3420
     movs r1,#0x3    @ 080dbad2 0321
     .hword 0x4652    @ 080dbad4 5246
     adds r3,r4,#0x0    @ 080dbad6 231c
     bl render_decimal_digits_jp              @ 080dbad8 17f0d8f8
-    ldr r6, DAT_080dbb70                     @ 080dbadc 244e
+    ldr r6, render_pack_dp_balance_tiles_game_str_dp_suffix_id_bb70 @ 080dbadc 244e
     adds r0,r6,#0x0    @ 080dbade 301c
     bl game_str_id_to_row                    @ 080dbae0 19f09af9
-    ldr r2, PTR_game_str_pointer_table_080dbb74 @ 080dbae4 234a
+    ldr r2, render_pack_dp_balance_tiles_game_str_pointer_table_bb74 @ 080dbae4 234a
     .hword 0x4690    @ 080dbae6 9046
     lsls r0,r0,#0x10    @ 080dbae8 0004
     lsrs r0,r0,#0x10    @ 080dbaea 000c
     lsls r1,r0,#0x1    @ 080dbaec 4100
     adds r1,r1,r0    @ 080dbaee 0918
     lsls r1,r1,#0x1    @ 080dbaf0 4900
-    ldr r3, DAT_080dbb78                     @ 080dbaf2 214b
+    ldr r3, render_pack_dp_balance_tiles_gsettings_offset_bb78 @ 080dbaf2 214b
     adds r5,r5,r3    @ 080dbaf4 ed18
     ldrb r2,[r5,#0x0]                        @ 080dbaf6 2a78
     lsls r0,r2,#0x1d    @ 080dbaf8 5007
@@ -12069,7 +12044,7 @@ LAB_080dba80:
     lsls r1,r1,#0x2    @ 080dbafe 8900
     add r1,r8                                @ 080dbb00 4144
     ldr r3,[r1,#0x0]                         @ 080dbb02 0b68
-    ldr r4, PTR_game_str_ja_080dbb7c         @ 080dbb04 1d4c
+    ldr r4, render_pack_dp_balance_tiles_game_str_ja_bb7c @ 080dbb04 1d4c
     adds r3,r3,r4    @ 080dbb06 1b19
     movs r0,#0x3a    @ 080dbb08 3a20
     movs r1,#0x3    @ 080dbb0a 0321
@@ -12105,31 +12080,31 @@ LAB_080dba80:
     pop {r0}                                 @ 080dbb4e 01bc
     bx r0                                    @ 080dbb50 0047
     .zero  0x2
-DAT_080dbb54:
-    .word  0x02000000                     @ 080dbb54 00000002
-DAT_080dbb58:
-    .word  0x00006c38                     @ 080dbb58 386c0000
-DAT_080dbb5c:
-    .word  0x05f5e0ff                     @ 080dbb5c ffe0f505
-DAT_080dbb60:
-    .word  0x02006ed0                     @ 080dbb60 d06e0002
-PTR_font_jp_base_table_080dbb64:
-    .word  font_jp_base_table             @ 080dbb64 54f8e509
-DAT_080dbb68:
-    .word  0x00008108                     @ 080dbb68 08810000
-DAT_080dbb6c:
-    .word  0x00000107                     @ 080dbb6c 07010000
-DAT_080dbb70:
-    .word  0x0000138f                     @ 080dbb70 8f130000
-PTR_game_str_pointer_table_080dbb74:
-    .word  game_str_pointer_table         @ 080dbb74 400f0008
-DAT_080dbb78:
-    .word  0x00006c2c                     @ 080dbb78 2c6c0000
-PTR_game_str_ja_080dbb7c:
-    .word  game_str_ja                    @ 080dbb7c 109cdb09
+render_pack_dp_balance_tiles_ewram_base_bb54:
+    .word  EWRAM_BASE                     @ 080dbb54 00000002  EWRAM physical base used with separate settings/DP offsets.
+render_pack_dp_balance_tiles_money_dp_ewram_offset_bb58:
+    .word  MONEY_DP_EWRAM_OFFSET          @ 080dbb58 386c0000  Offset from EWRAM_BASE to the current u32 DP balance at02006c38.
+render_pack_dp_balance_tiles_pack_dp_display_max_bb5c:
+    .word  PACK_DP_DISPLAY_MAX            @ 080dbb5c ffe0f505  Local display cap99,999,999 before decimal rendering.
+render_pack_dp_balance_tiles_font_jp_ctx_bb60:
+    .word  gFontJpCtx                     @ 080dbb60 d06e0002  Shared font and line-buffer context: dimensions, source and rendering flags.
+render_pack_dp_balance_tiles_font_jp_base_table_bb64:
+    .word  font_jp_base_table             @ 080dbb64 54f8e509  Font-base pointers selected by configured context mode bits.
+render_pack_dp_balance_tiles_pack_text_outline_param_bb68:
+    .word  PACK_TEXT_OUTLINE_PARAM        @ 080dbb68 08810000  Packed glyph parameter0x8108: outline bit15 set and color8; bit8 is kept without assigning an unproved font index.
+render_pack_dp_balance_tiles_pack_text_foreground_param_bb6c:
+    .word  PACK_TEXT_FOREGROUND_PARAM     @ 080dbb6c 07010000  Plain packed glyph parameter0x0107: color7, bit15 clear; keep bit8 without assigning an unproved font-index meaning.
+render_pack_dp_balance_tiles_game_str_dp_suffix_id_bb70:
+    .word  GAME_STR_DP_SUFFIX_ID          @ 080dbb70 8f130000  Localized logical ID0x138f: DP.
+render_pack_dp_balance_tiles_game_str_pointer_table_bb74:
+    .word  game_str_pointer_table         @ 080dbb74 400f0008  Six-language relative string offsets indexed by remapped logical ID and language.
+render_pack_dp_balance_tiles_gsettings_offset_bb78:
+    .word  GSETTINGS_OFFSET               @ 080dbb78 2c6c0000  Offset from EWRAM_BASE to settings; first byte low3 bits select text/charset.
+render_pack_dp_balance_tiles_game_str_ja_bb7c:
+    .word  game_str_ja                    @ 080dbb7c 109cdb09  Common base added to relative six-language game-string offsets.
 
-@ Write a2x9 tile-map sequence to caller destination r0. Starting at tile index r1, store18 halfwords of the incrementing index OR((r2&15)<<12). Advance destination64 bytes between row starts: nine halfword stores plus a46-byte gap. The current caller supplies BG map0x0600e426. These are tile-map halfwords, not OAM entries.
-write_pack_name_oam_tile_sequence:
+@ Write a2x9 BG tile-map sequence to caller destination r0. Starting with tile r1, store18 incrementing halfwords OR((r2&15)<<12). Row starts are64 bytes apart:18 bytes written plus46 skipped. The pack display callers use BG map destinations for the DP balance.
+write_pack_dp_bg_tile_map:
     push {r4,r5,lr}                          @ 080dbb80 30b5
     adds r3,r0,#0x0    @ 080dbb82 031c
     adds r4,r1,#0x0    @ 080dbb84 0c1c
@@ -12157,11 +12132,8 @@ LAB_080dbb90:
     bx r0                                    @ 080dbbac 0047
     .zero  0x2
 
-@ Zeros OBJ VRAM region specified by caller-set r0 via zero_fill_halfword_wrapper. No parameters; r1 is fixed at 0xc0<<4=0xc00 (0xc00 halfwords = 6 KB). Called before pack graphic switch to clear old graphic data and prevent visual artifacts.
-@ 
-@ Constants:
-@ - ZERO_COUNT=0xc00 // 0xc0<<4: number of halfwords to zero (= 6 KB)
-zero_fill_pack_obj_vram_region:
+@ Clear0xc00 bytes at caller destination r0 through zero_fill_halfword_wrapper. This is the48x2 pack-name character buffer size. The byte count is independent of destination memory type; no OBJ address is selected here.
+clear_pack_name_tile_buffer:
     push {lr}                                @ 080dbbb0 00b5
     movs r1,#0xc0    @ 080dbbb2 c021
     lsls r1,r1,#0x4    @ 080dbbb4 0901
@@ -12170,23 +12142,23 @@ zero_fill_pack_obj_vram_region:
     bx r0                                    @ 080dbbbc 0047
     .zero  0x2
 
-@ pack-banner: ROM 0x09E5E2E8 查包名, text_render_wrapper x2
-pack_name_text_render:
+@ Read the pack-name logical string ID from pack_info_table[r1].u16_at_6 and resolve it using language bits2:0. Configure a48x2 line buffer, measure the name, draw color8 outline and color7 foreground at(1,2), then commit to destination r0 with background0. Return(pixel_width+8)>>3.
+render_pack_name_tiles:
     push {r4,r5,r6,lr}                       @ 080dbbc0 70b5
     adds r6,r0,#0x0    @ 080dbbc2 061c
-    ldr r0, PTR_pack_info_table_080dbc64     @ 080dbbc4 2748
+    ldr r0, render_pack_name_tiles_pack_info_table_bc64 @ 080dbbc4 2748
     lsls r1,r1,#0x4    @ 080dbbc6 0901
     adds r1,r1,r0    @ 080dbbc8 0918
     ldrh r0,[r1,#0x6]                        @ 080dbbca c888
     bl game_str_id_to_row                    @ 080dbbcc 19f024f9
-    ldr r2, PTR_game_str_pointer_table_080dbc68 @ 080dbbd0 254a
+    ldr r2, render_pack_name_tiles_game_str_pointer_table_bc68 @ 080dbbd0 254a
     lsls r0,r0,#0x10    @ 080dbbd2 0004
     lsrs r0,r0,#0x10    @ 080dbbd4 000c
     lsls r1,r0,#0x1    @ 080dbbd6 4100
     adds r1,r1,r0    @ 080dbbd8 0918
     lsls r1,r1,#0x1    @ 080dbbda 4900
-    ldr r0, DAT_080dbc6c                     @ 080dbbdc 2348
-    ldr r3, DAT_080dbc70                     @ 080dbbde 244b
+    ldr r0, render_pack_name_tiles_ewram_base_bc6c @ 080dbbdc 2348
+    ldr r3, render_pack_name_tiles_gsettings_offset_bc70 @ 080dbbde 244b
     adds r0,r0,r3    @ 080dbbe0 c018
     ldrb r0,[r0,#0x0]                        @ 080dbbe2 0078
     lsls r0,r0,#0x1d    @ 080dbbe4 4007
@@ -12195,12 +12167,12 @@ pack_name_text_render:
     lsls r1,r1,#0x2    @ 080dbbea 8900
     adds r1,r1,r2    @ 080dbbec 8918
     ldr r5,[r1,#0x0]                         @ 080dbbee 0d68
-    ldr r0, PTR_game_str_ja_080dbc74         @ 080dbbf0 2048
+    ldr r0, render_pack_name_tiles_game_str_ja_bc74 @ 080dbbf0 2048
     adds r5,r5,r0    @ 080dbbf2 2d18
     movs r0,#0x30    @ 080dbbf4 3020
     movs r1,#0x2    @ 080dbbf6 0221
     bl setup_line_buf_pos_and_font           @ 080dbbf8 14f0dcff
-    ldr r2, DAT_080dbc78                     @ 080dbbfc 1e4a
+    ldr r2, render_pack_name_tiles_font_jp_ctx_bc78 @ 080dbbfc 1e4a
     movs r0,#0x2    @ 080dbbfe 0220
     rsbs r0,r0,#0    @ 080dbc00 4042
     ldrb r1,[r2,#0x15]                       @ 080dbc02 517d
@@ -12215,7 +12187,7 @@ pack_name_text_render:
     ldrb r3,[r2,#0x14]                       @ 080dbc14 137d
     ands r0,r3    @ 080dbc16 1840
     strb r0,[r2,#0x14]                       @ 080dbc18 1075
-    ldr r3, PTR_font_jp_base_table_080dbc7c  @ 080dbc1a 184b
+    ldr r3, render_pack_name_tiles_font_jp_base_table_bc7c @ 080dbc1a 184b
     lsls r0,r1,#0x1e    @ 080dbc1c 8807
     lsrs r0,r0,#0x1f    @ 080dbc1e c00f
     lsls r0,r0,#0x2    @ 080dbc20 8000
@@ -12231,12 +12203,12 @@ pack_name_text_render:
     adds r4,r0,#0x0    @ 080dbc36 041c
     adds r4,#0x8    @ 080dbc38 0834
     asrs r4,r4,#0x3    @ 080dbc3a e410
-    ldr r2, DAT_080dbc80                     @ 080dbc3c 104a
+    ldr r2, render_pack_name_tiles_pack_text_outline_param_bc80 @ 080dbc3c 104a
     movs r0,#0x1    @ 080dbc3e 0120
     movs r1,#0x2    @ 080dbc40 0221
     adds r3,r5,#0x0    @ 080dbc42 2b1c
     bl text_render_wrapper                   @ 080dbc44 16f01aff
-    ldr r2, DAT_080dbc84                     @ 080dbc48 0e4a
+    ldr r2, render_pack_name_tiles_pack_text_foreground_param_bc84 @ 080dbc48 0e4a
     movs r0,#0x1    @ 080dbc4a 0120
     movs r1,#0x2    @ 080dbc4c 0221
     adds r3,r5,#0x0    @ 080dbc4e 2b1c
@@ -12248,27 +12220,27 @@ pack_name_text_render:
     pop {r4,r5,r6}                           @ 080dbc5e 70bc
     pop {r1}                                 @ 080dbc60 02bc
     bx r1                                    @ 080dbc62 0847
-PTR_pack_info_table_080dbc64:
-    .word  pack_info_table                @ 080dbc64 e8e2e509
-PTR_game_str_pointer_table_080dbc68:
-    .word  game_str_pointer_table         @ 080dbc68 400f0008
-DAT_080dbc6c:
-    .word  0x02000000                     @ 080dbc6c 00000002
-DAT_080dbc70:
-    .word  0x00006c2c                     @ 080dbc70 2c6c0000
-PTR_game_str_ja_080dbc74:
-    .word  game_str_ja                    @ 080dbc74 109cdb09
-DAT_080dbc78:
-    .word  0x02006ed0                     @ 080dbc78 d06e0002
-PTR_font_jp_base_table_080dbc7c:
-    .word  font_jp_base_table             @ 080dbc7c 54f8e509
-DAT_080dbc80:
-    .word  0x00008108                     @ 080dbc80 08810000
-DAT_080dbc84:
-    .word  0x00000107                     @ 080dbc84 07010000
+render_pack_name_tiles_pack_info_table_bc64:
+    .word  pack_info_table                @ 080dbc64 e8e2e509  Pack metadata records16 bytes each: price at+0, cards-per-pack at+2, pack-name logical ID at+6.
+render_pack_name_tiles_game_str_pointer_table_bc68:
+    .word  game_str_pointer_table         @ 080dbc68 400f0008  Six-language relative string offsets indexed by remapped logical ID and language.
+render_pack_name_tiles_ewram_base_bc6c:
+    .word  EWRAM_BASE                     @ 080dbc6c 00000002  EWRAM physical base used with separate settings/DP offsets.
+render_pack_name_tiles_gsettings_offset_bc70:
+    .word  GSETTINGS_OFFSET               @ 080dbc70 2c6c0000  Offset from EWRAM_BASE to settings; first byte low3 bits select text/charset.
+render_pack_name_tiles_game_str_ja_bc74:
+    .word  game_str_ja                    @ 080dbc74 109cdb09  Common base added to relative six-language game-string offsets.
+render_pack_name_tiles_font_jp_ctx_bc78:
+    .word  gFontJpCtx                     @ 080dbc78 d06e0002  Shared font and line-buffer context: dimensions, source and rendering flags.
+render_pack_name_tiles_font_jp_base_table_bc7c:
+    .word  font_jp_base_table             @ 080dbc7c 54f8e509  Font-base pointers selected by configured context mode bits.
+render_pack_name_tiles_pack_text_outline_param_bc80:
+    .word  PACK_TEXT_OUTLINE_PARAM        @ 080dbc80 08810000  Packed glyph parameter0x8108: outline bit15 set and color8; bit8 is kept without assigning an unproved font index.
+render_pack_name_tiles_pack_text_foreground_param_bc84:
+    .word  PACK_TEXT_FOREGROUND_PARAM     @ 080dbc84 07010000  Plain packed glyph parameter0x0107: color7, bit15 clear; keep bit8 without assigning an unproved font-index meaning.
 
-@ Write two rows of32 BG tile-map entries to r0, with tile base r1, palette bank r2&15 and starting column r3. Each logical source row is48 tiles wide; wrap a column at that row boundary while writing32 entries. The destination rows are contiguous64-byte map rows. This routine writes halfword tile-map attributes, not OBJ graphics or an angle.
-write_pack_obj_tile_strip:
+@ Write two contiguous32-entry BG map rows to r0 using tile base r1, palette(r2&15)<<12 and starting column r3. For each row, start at u16(48*row+r3); increment after each store and subtract48 on reaching that source row's end. Current callers provide a column in0..47. This routine writes tile-map halfwords.
+write_pack_name_bg_tile_strip:
     push {r4,r5,r6,r7,lr}                    @ 080dbc88 f0b5
     .hword 0x464f    @ 080dbc8a 4f46
     .hword 0x4646    @ 080dbc8c 4646
@@ -12322,8 +12294,8 @@ LAB_080dbcd4:
     pop {r0}                                 @ 080dbce8 01bc
     bx r0                                    @ 080dbcea 0047
 
-@ Clear0xc00 bytes at destination r0 through zero_fill_halfword_wrapper. This is a byte count, not0xc00 halfwords. render_pack_card_name_to_bg_tile_row uses this wrapper for its BG character text buffer; the routine also accepts other memory destinations. No OBJ-specific address is selected here.
-zero_fill_pack_obj_vram_region_alt:
+@ Clear0xc00 bytes at caller destination r0 through zero_fill_halfword_wrapper. This is the48x2 card-name character buffer size; the current caller supplies BG character memory. No fixed OBJ destination is selected.
+clear_pack_card_name_tile_buffer:
     push {lr}                                @ 080dbcec 00b5
     movs r1,#0xc0    @ 080dbcee c021
     lsls r1,r1,#0x4    @ 080dbcf0 0901
@@ -12332,14 +12304,8 @@ zero_fill_pack_obj_vram_region_alt:
     bx r0                                    @ 080dbcf8 0047
     .zero  0x2
 
-@ In pack shop card slot display, renders card name string to OBJ VRAM sprite line buffer and returns width in tiles. Caller selects VRAM target slot before calling; r0=VRAM dst, r1=card name string ptr, r2=render_mode. Calls select_charset_then_load_name for the string (charset from IWRAM language flag [0x02000000+0x6c2c]), then setup_line_buf_pos_and_font sets font context. Branches on r4(=r2): mode==0 renders color-0, mode==2 small text, mode==3 large text, mode>3 uses 0x100|r6 attr. Finally text_render_wrapper writes to line buffer, commit_line_buffer_to_sprite_vram flushes to VRAM. Returns r7 = (pixel_width+8)>>3 (tile width).
-@ 
-@ Constants:
-@ - IWRAM_LANG_FLAG=[0x02000000+0x6c2c] // charset/language flag
-@ - FONT_CTX=0x02006ed0 // font context base
-@ - OBJ_ATTR_BASE=0x00008108 // OBJ attribute constant
-@ - TILE_WIDTH_SHIFT=3 // pixel->tile: (w+8)>>3
-render_pack_card_name_to_sprite:
+@ Render the localized card name selected by r1 to tile destination r0 and return(pixel_width+8)>>3. Use a48x2 line buffer. Nonzero style r2 draws color8 outline; foreground is7 normally,13 for style2,9 for3 and15 for unsigned style>3. After commit, style>3 ANDs the32-byte color mask into each written tile in both rows; remaining tiles keep their committed contents.
+render_pack_card_name_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080dbcfc f0b5
     .hword 0x464f    @ 080dbcfe 4f46
     .hword 0x4646    @ 080dbd00 4646
@@ -12348,8 +12314,8 @@ render_pack_card_name_to_sprite:
     adds r0,r1,#0x0    @ 080dbd06 081c
     adds r4,r2,#0x0    @ 080dbd08 141c
     movs r6,#0x7    @ 080dbd0a 0726
-    ldr r1, DAT_080dbd7c                     @ 080dbd0c 1b49
-    ldr r2, DAT_080dbd80                     @ 080dbd0e 1c4a
+    ldr r1, render_pack_card_name_tiles_ewram_base_bd7c @ 080dbd0c 1b49
+    ldr r2, render_pack_card_name_tiles_gsettings_offset_bd80 @ 080dbd0e 1c4a
     adds r1,r1,r2    @ 080dbd10 8918
     ldrb r1,[r1,#0x0]                        @ 080dbd12 0978
     lsls r1,r1,#0x1d    @ 080dbd14 4907
@@ -12359,7 +12325,7 @@ render_pack_card_name_to_sprite:
     movs r0,#0x30    @ 080dbd1e 3020
     movs r1,#0x2    @ 080dbd20 0221
     bl setup_line_buf_pos_and_font           @ 080dbd22 14f047ff
-    ldr r2, DAT_080dbd84                     @ 080dbd26 174a
+    ldr r2, render_pack_card_name_tiles_font_jp_ctx_bd84 @ 080dbd26 174a
     movs r0,#0x2    @ 080dbd28 0220
     rsbs r0,r0,#0    @ 080dbd2a 4042
     ldrb r3,[r2,#0x15]                       @ 080dbd2c 537d
@@ -12374,7 +12340,7 @@ render_pack_card_name_to_sprite:
     ldrb r3,[r2,#0x14]                       @ 080dbd3e 137d
     ands r0,r3    @ 080dbd40 1840
     strb r0,[r2,#0x14]                       @ 080dbd42 1075
-    ldr r3, PTR_font_jp_base_table_080dbd88  @ 080dbd44 104b
+    ldr r3, render_pack_card_name_tiles_font_jp_base_table_bd88 @ 080dbd44 104b
     lsls r0,r1,#0x1e    @ 080dbd46 8807
     lsrs r0,r0,#0x1f    @ 080dbd48 c00f
     lsls r0,r0,#0x2    @ 080dbd4a 8000
@@ -12391,7 +12357,7 @@ render_pack_card_name_to_sprite:
     asrs r7,r0,#0x3    @ 080dbd62 c710
     cmp r4,#0x0                              @ 080dbd64 002c
     beq LAB_080dbd74                         @ 080dbd66 05d0
-    ldr r2, DAT_080dbd8c                     @ 080dbd68 084a
+    ldr r2, render_pack_card_name_tiles_pack_text_outline_param_bd8c @ 080dbd68 084a
     movs r0,#0x1    @ 080dbd6a 0120
     movs r1,#0x2    @ 080dbd6c 0221
     adds r3,r5,#0x0    @ 080dbd6e 2b1c
@@ -12401,16 +12367,16 @@ LAB_080dbd74:
     bne LAB_080dbd90                         @ 080dbd76 0bd1
     movs r6,#0xd    @ 080dbd78 0d26
     b LAB_080dbd9e                           @ 080dbd7a 10e0
-DAT_080dbd7c:
-    .word  0x02000000                     @ 080dbd7c 00000002
-DAT_080dbd80:
-    .word  0x00006c2c                     @ 080dbd80 2c6c0000
-DAT_080dbd84:
-    .word  0x02006ed0                     @ 080dbd84 d06e0002
-PTR_font_jp_base_table_080dbd88:
-    .word  font_jp_base_table             @ 080dbd88 54f8e509
-DAT_080dbd8c:
-    .word  0x00008108                     @ 080dbd8c 08810000
+render_pack_card_name_tiles_ewram_base_bd7c:
+    .word  EWRAM_BASE                     @ 080dbd7c 00000002  EWRAM physical base used with separate settings/DP offsets.
+render_pack_card_name_tiles_gsettings_offset_bd80:
+    .word  GSETTINGS_OFFSET               @ 080dbd80 2c6c0000  Offset from EWRAM_BASE to settings; first byte low3 bits select text/charset.
+render_pack_card_name_tiles_font_jp_ctx_bd84:
+    .word  gFontJpCtx                     @ 080dbd84 d06e0002  Shared font and line-buffer context: dimensions, source and rendering flags.
+render_pack_card_name_tiles_font_jp_base_table_bd88:
+    .word  font_jp_base_table             @ 080dbd88 54f8e509  Font-base pointers selected by configured context mode bits.
+render_pack_card_name_tiles_pack_text_outline_param_bd8c:
+    .word  PACK_TEXT_OUTLINE_PARAM        @ 080dbd8c 08810000  Packed glyph parameter0x8108: outline bit15 set and color8; bit8 is kept without assigning an unproved font index.
 LAB_080dbd90:
     cmp r4,#0x3                              @ 080dbd90 032c
     bne LAB_080dbd98                         @ 080dbd92 01d1
@@ -12441,7 +12407,7 @@ LAB_080dbd9e:
     subs r0,r0,r7    @ 080dbdc4 c01b
     lsls r0,r0,#0x5    @ 080dbdc6 4001
     .hword 0x4684    @ 080dbdc8 8446
-    ldr r3, DAT_080dbe10                     @ 080dbdca 114b
+    ldr r3, render_pack_card_name_tiles_pack_card_name_color_mask_be10 @ 080dbdca 114b
     .hword 0x4698    @ 080dbdcc 9846
 LAB_080dbdce:
     movs r0,#0x0    @ 080dbdce 0020
@@ -12481,10 +12447,10 @@ LAB_080dbe00:
     pop {r1}                                 @ 080dbe0a 02bc
     bx r1                                    @ 080dbe0c 0847
     .zero  0x2
-DAT_080dbe10:
-    .word  0x09e49538                     @ 080dbe10 3895e409
+render_pack_card_name_tiles_pack_card_name_color_mask_be10:
+    .word  pack_card_name_color_mask      @ 080dbe10 3895e409  32-byte indexed4bpp AND mask converting color15 foreground to indices9..12.
 
-@ Write a2x32 strip of BG tile-map entries to destination r0. Use start tile r1, palette nibble r2&15, and row offset r3; tile indices wrap within a48-tile source row. Each destination row is contiguous64 bytes. Called by render_pack_card_name_to_bg_tile_row and the pack-label row path. This routine writes map halfwords, not glyph pixels or OBJ attributes.
+@ Write two contiguous32-entry BG map rows to r0 using tile base r1, palette(r2&15)<<12 and starting column r3. For each row, start at u16(48*row+r3); increment after each store and subtract48 on reaching that source row's end. Current callers provide a column in0..47. This routine writes tile-map halfwords.
 fill_pack_bg_tile_row_with_palette:
     push {r4,r5,r6,r7,lr}                    @ 080dbe14 f0b5
     .hword 0x464f    @ 080dbe16 4f46
@@ -12539,24 +12505,11 @@ LAB_080dbe60:
     pop {r0}                                 @ 080dbe74 01bc
     bx r0                                    @ 080dbe76 0047
 
-@ Copies base palette from ROM 0x09ccd290, then generates 4 GBA RGB555 values at HSV hue steps (hue=0/0x2d/0x5a/0x87, sat=0xff, val=0xff), writing to dst+0x12/+0x14/+0x16/+0x18, then appends white 0x7fff at dst+0x1a. Called by pack_banner_080d566c (pack cover display) when initializing cover HSV gradient palette. Returns palette write end pointer (Sub-case E).
-@ 
-@ Constants:
-@ ROM_PAL_BASE = 0x09ccd290
-@ HUE_STEP_0   = 0x00
-@ HUE_STEP_1   = 0x2d
-@ HUE_STEP_2   = 0x5a
-@ HUE_STEP_3   = 0x87
-@ SAT_FULL     = 0xff
-@ VAL_FULL     = 0xff
-@ WHITE_RGB555 = 0x7fff
-@ 
-@ Params: r0=u16* dst_palette_ptr
-@ Return: r0=u16* end_ptr (Sub-case E passthrough)
+@ Copy32 bytes from name_o_palette_data to destination r0. Replace colors9..12 with RGB555 converted from HSV hues0,45,90,135 at saturation255/value255, then set color13 to0x7fff. The destination is caller-selected. No return value is produced.
 generate_hsv_palette_strip:
     push {r4,r5,lr}                          @ 080dbe78 30b5
     adds r4,r0,#0x0    @ 080dbe7a 041c
-    ldr r1, DAT_080dbeb4                     @ 080dbe7c 0d49
+    ldr r1, generate_hsv_palette_strip_name_o_palette_data_beb4 @ 080dbe7c 0d49
     movs r2,#0x20    @ 080dbe7e 2022
     bl copy_memory_dma3_with_cpu_fallback    @ 080dbe80 19f042f8
     adds r4,#0x12    @ 080dbe84 1234
@@ -12576,18 +12529,18 @@ LAB_080dbe88:
     adds r5,#0x1    @ 080dbea2 0135
     cmp r5,#0xc                              @ 080dbea4 0c2d
     bls LAB_080dbe88                         @ 080dbea6 efd9
-    ldr r1, DAT_080dbeb8                     @ 080dbea8 0349
+    ldr r1, generate_hsv_palette_strip_bgr555_white_beb8 @ 080dbea8 0349
     adds r0,r1,#0x0    @ 080dbeaa 081c
     strh r0,[r4,#0x0]                        @ 080dbeac 2080
     pop {r4,r5}                              @ 080dbeae 30bc
     pop {r0}                                 @ 080dbeb0 01bc
     bx r0                                    @ 080dbeb2 0047
-DAT_080dbeb4:
-    .word  0x09ccd290                     @ 080dbeb4 90d2cc09
-DAT_080dbeb8:
-    .word  0x00007fff                     @ 080dbeb8 ff7f0000
+generate_hsv_palette_strip_name_o_palette_data_beb4:
+    .word  name_o_palette_data            @ 080dbeb4 90d2cc09  Sixteen RGB555 base colors for the shared pack-text palette.
+generate_hsv_palette_strip_bgr555_white_beb8:
+    .word  BGR555_WHITE                   @ 080dbeb8 ff7f0000  RGB555 white for palette color13; not a bit mask in this consumer.
 
-@ Update destination palette colors9..12 with saturated hues separated by45 degrees and offset by hue modulo360. Set color13 from white dimmed by a hue-dependent triangular factor. The historical scale_pixel_saturation_in_buffer helper actually attenuates HSV Value. Used by tick_pack_bg_palette_hue_scroll with BG palette10; destination PALRAM is caller-selected.
+@ Update destination palette colors9..12 with saturated hues separated by45 degrees and offset by hue modulo360. Set color13 from white dimmed by a hue-dependent triangular factor. The historical scale_pixel_saturation_in_buffer helper actually attenuates HSV Value. Destination PALRAM is caller-selected.
 fill_pack_palette_hue_gradient:
     push {r4,r5,r6,lr}                       @ 080dbebc 70b5
     sub sp,#0x4                              @ 080dbebe 81b0
@@ -12614,7 +12567,7 @@ LAB_080dbec8:
     adds r5,#0x1    @ 080dbeec 0135
     cmp r5,#0xc                              @ 080dbeee 0c2d
     bls LAB_080dbec8                         @ 080dbef0 ead9
-    ldr r1, DAT_080dbf08                     @ 080dbef2 0549
+    ldr r1, fill_pack_palette_hue_gradient_bgr555_white_bf08 @ 080dbef2 0549
     .hword 0x4668    @ 080dbef4 6846
     strh r1,[r0,#0x0]                        @ 080dbef6 0180
     cmp r6,#0xb3                             @ 080dbef8 b32e
@@ -12624,8 +12577,8 @@ LAB_080dbec8:
     bl bios_div                              @ 080dbf00 32f07cfa
     b LAB_080dbf1a                           @ 080dbf04 09e0
     .zero  0x2
-DAT_080dbf08:
-    .word  0x00007fff                     @ 080dbf08 ff7f0000
+fill_pack_palette_hue_gradient_bgr555_white_bf08:
+    .word  BGR555_WHITE                   @ 080dbf08 ff7f0000  RGB555 white for palette color13; not a bit mask in this consumer.
 LAB_080dbf0c:
     movs r0,#0xb4    @ 080dbf0c b420
     lsls r0,r0,#0x1    @ 080dbf0e 4000
@@ -12645,8 +12598,8 @@ LAB_080dbf1a:
     pop {r0}                                 @ 080dbf2c 01bc
     bx r0                                    @ 080dbf2e 0047
 
-@ Clear0x340 bytes at destination r0 through zero_fill_halfword_wrapper. The wrapper count is bytes, not halfwords. Current render_pack_list_cached_price_bg_row supplies BG character memory; this leaf does not choose an OBJ-specific address.
-zero_fill_pack_obj_vram_row_a:
+@ Clear0x340 bytes at caller destination r0 through zero_fill_halfword_wrapper. This is the13x2 price-text character buffer size. Current callers supply BG character memory; the leaf selects no OBJ-specific address.
+clear_pack_price_tile_buffer:
     push {lr}                                @ 080dbf30 00b5
     movs r1,#0xd0    @ 080dbf32 d021
     lsls r1,r1,#0x2    @ 080dbf34 8900
@@ -12655,24 +12608,24 @@ zero_fill_pack_obj_vram_row_a:
     bx r0                                    @ 080dbf3c 0047
     .zero  0x2
 
-@ Format pack_info_table[pack_id].price through localized string13f9 (%dDP/pack). Choose a fitting font variant within a13x2 line buffer, center the text, render outline and foreground passes, and commit to destination. Used by render_pack_price_to_bg_tile_row with a BG VRAM destination. The second argument is a pack index, not a pointer; the existing function name is a historical alias.
-render_pack_label_name_to_sprite_vram:
+@ Format pack_info_table[r1].u16_at_0 through localized logical0x13f9(%dDP/pack). Try the wider font, switching to its narrower variant if the centered X within102 pixels is negative. Configure a13x2 line buffer, draw color8 outline and color7 foreground, then commit to caller tile destination r0 with background0.
+render_pack_price_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080dbf40 f0b5
     .hword 0x4647    @ 080dbf42 4746
     push {r7}                                @ 080dbf44 80b4
     sub sp,#0x44                             @ 080dbf46 91b0
     .hword 0x4680    @ 080dbf48 8046
     adds r4,r1,#0x0    @ 080dbf4a 0c1c
-    ldr r0, DAT_080dbf94                     @ 080dbf4c 1148
+    ldr r0, render_pack_price_tiles_game_str_pack_price_format_id_bf94 @ 080dbf4c 1148
     bl game_str_id_to_row                    @ 080dbf4e 18f063ff
-    ldr r2, PTR_game_str_pointer_table_080dbf98 @ 080dbf52 114a
+    ldr r2, render_pack_price_tiles_game_str_pointer_table_bf98 @ 080dbf52 114a
     lsls r0,r0,#0x10    @ 080dbf54 0004
     lsrs r0,r0,#0x10    @ 080dbf56 000c
     lsls r1,r0,#0x1    @ 080dbf58 4100
     adds r1,r1,r0    @ 080dbf5a 0918
     lsls r1,r1,#0x1    @ 080dbf5c 4900
-    ldr r0, DAT_080dbf9c                     @ 080dbf5e 0f48
-    ldr r3, DAT_080dbfa0                     @ 080dbf60 0f4b
+    ldr r0, render_pack_price_tiles_ewram_base_bf9c @ 080dbf5e 0f48
+    ldr r3, render_pack_price_tiles_gsettings_offset_bfa0 @ 080dbf60 0f4b
     adds r0,r0,r3    @ 080dbf62 c018
     ldrb r0,[r0,#0x0]                        @ 080dbf64 0078
     lsls r0,r0,#0x1d    @ 080dbf66 4007
@@ -12681,9 +12634,9 @@ render_pack_label_name_to_sprite_vram:
     lsls r1,r1,#0x2    @ 080dbf6c 8900
     adds r1,r1,r2    @ 080dbf6e 8918
     ldr r1,[r1,#0x0]                         @ 080dbf70 0968
-    ldr r0, PTR_game_str_ja_080dbfa4         @ 080dbf72 0c48
+    ldr r0, render_pack_price_tiles_game_str_ja_bfa4 @ 080dbf72 0c48
     adds r1,r1,r0    @ 080dbf74 0918
-    ldr r0, PTR_pack_info_table_080dbfa8     @ 080dbf76 0c48
+    ldr r0, render_pack_price_tiles_pack_info_table_bfa8 @ 080dbf76 0c48
     lsls r4,r4,#0x4    @ 080dbf78 2401
     adds r4,r4,r0    @ 080dbf7a 2418
     ldrh r2,[r4,#0x0]                        @ 080dbf7c 2288
@@ -12693,26 +12646,26 @@ render_pack_label_name_to_sprite_vram:
     movs r3,#0x0    @ 080dbf84 0023
     bl expand_format_decimal_width_to_buf    @ 080dbf86 19f081f9
     movs r6,#0x0    @ 080dbf8a 0026
-    ldr r5, DAT_080dbfac                     @ 080dbf8c 074d
-    ldr r7, PTR_font_jp_base_table_080dbfb0  @ 080dbf8e 084f
+    ldr r5, render_pack_price_tiles_font_jp_ctx_bfac @ 080dbf8c 074d
+    ldr r7, render_pack_price_tiles_font_jp_base_table_bfb0 @ 080dbf8e 084f
     b LAB_080dbfb8                           @ 080dbf90 12e0
     .zero  0x2
-DAT_080dbf94:
-    .word  0x000013f9                     @ 080dbf94 f9130000
-PTR_game_str_pointer_table_080dbf98:
-    .word  game_str_pointer_table         @ 080dbf98 400f0008
-DAT_080dbf9c:
-    .word  0x02000000                     @ 080dbf9c 00000002
-DAT_080dbfa0:
-    .word  0x00006c2c                     @ 080dbfa0 2c6c0000
-PTR_game_str_ja_080dbfa4:
-    .word  game_str_ja                    @ 080dbfa4 109cdb09
-PTR_pack_info_table_080dbfa8:
-    .word  pack_info_table                @ 080dbfa8 e8e2e509
-DAT_080dbfac:
-    .word  0x02006ed0                     @ 080dbfac d06e0002
-PTR_font_jp_base_table_080dbfb0:
-    .word  font_jp_base_table             @ 080dbfb0 54f8e509
+render_pack_price_tiles_game_str_pack_price_format_id_bf94:
+    .word  GAME_STR_PACK_PRICE_FORMAT_ID  @ 080dbf94 f9130000  Localized logical ID0x13f9: English format %dDP/pack; the direct label wrapper renders its raw template.
+render_pack_price_tiles_game_str_pointer_table_bf98:
+    .word  game_str_pointer_table         @ 080dbf98 400f0008  Six-language relative string offsets indexed by remapped logical ID and language.
+render_pack_price_tiles_ewram_base_bf9c:
+    .word  EWRAM_BASE                     @ 080dbf9c 00000002  EWRAM physical base used with separate settings/DP offsets.
+render_pack_price_tiles_gsettings_offset_bfa0:
+    .word  GSETTINGS_OFFSET               @ 080dbfa0 2c6c0000  Offset from EWRAM_BASE to settings; first byte low3 bits select text/charset.
+render_pack_price_tiles_game_str_ja_bfa4:
+    .word  game_str_ja                    @ 080dbfa4 109cdb09  Common base added to relative six-language game-string offsets.
+render_pack_price_tiles_pack_info_table_bfa8:
+    .word  pack_info_table                @ 080dbfa8 e8e2e509  Pack metadata records16 bytes each: price at+0, cards-per-pack at+2, pack-name logical ID at+6.
+render_pack_price_tiles_font_jp_ctx_bfac:
+    .word  gFontJpCtx                     @ 080dbfac d06e0002  Shared font and line-buffer context: dimensions, source and rendering flags.
+render_pack_price_tiles_font_jp_base_table_bfb0:
+    .word  font_jp_base_table             @ 080dbfb0 54f8e509  Font-base pointers selected by configured context mode bits.
 LAB_080dbfb4:
     cmp r6,#0x0                              @ 080dbfb4 002e
     beq LAB_080dc014                         @ 080dbfb6 2dd0
@@ -12795,8 +12748,8 @@ LAB_080dc014:
     pop {r0}                                 @ 080dc054 01bc
     bx r0                                    @ 080dc056 0047
 
-@ Write two rows of13 BG tile-map halfwords to r0. Start with tile index r1, increment it after every entry, and OR(r2&15)<<12 into each entry. Destination row stride is64 bytes. The current cached price/owned-percentage callers supply BG map addresses; this is not an OBJ tile-data copy.
-fill_pack_obj_tile_region_13col:
+@ Write a2x13 BG tile-map sequence to caller destination r0. Increment tile r1 after every halfword and OR((r2&15)<<12). Row starts are64 bytes apart:26 bytes written plus38 skipped. Current callers map the cached pack-price text.
+write_pack_price_bg_tile_map:
     push {r4,r5,lr}                          @ 080dc058 30b5
     adds r3,r0,#0x0    @ 080dc05a 031c
     adds r4,r1,#0x0    @ 080dc05c 0c1c
@@ -12824,8 +12777,8 @@ LAB_080dc068:
     bx r0                                    @ 080dc084 0047
     .zero  0x2
 
-@ Clear0x340 bytes at destination r0 through zero_fill_halfword_wrapper. The wrapper count is bytes, not halfwords. Current render_pack_list_cached_owned_percentage_bg_row supplies BG character memory; this leaf does not choose an OBJ-specific address.
-zero_fill_pack_obj_vram_row_b:
+@ Clear0x340 bytes at caller destination r0 through zero_fill_halfword_wrapper. This is the13x2 owned-percentage character buffer size. Current callers supply BG character memory; the leaf selects no OBJ-specific address.
+clear_pack_owned_percentage_tile_buffer:
     push {lr}                                @ 080dc088 00b5
     movs r1,#0xd0    @ 080dc08a d021
     lsls r1,r1,#0x2    @ 080dc08c 8900
@@ -12834,8 +12787,8 @@ zero_fill_pack_obj_vram_row_b:
     bx r0                                    @ 080dc094 0047
     .zero  0x2
 
-@ Format the owned-card percentage for pack index r1 and owned count r2, then render it to destination r0. Equal owned/total or zero total gives100; zero owned gives0; other percentages are clamped to1..99. Use a13x2 line buffer, center two text layers and commit its tiles. render_pack_owned_count_to_bg_tile_row supplies BG character memory; the callee is destination-agnostic.
-render_pack_card_count_to_sprite_vram:
+@ Render owned-card percentage for pack r1 and owned count r2 to destination r0. Equal owned/total gives100; otherwise zero owned gives0, zero total gives100, and other percentages are clamped to1..99. Format localized logical0x13ee, center within102 pixels in a13x2 line buffer, draw outline/foreground layers and commit with background0.
+render_pack_owned_percentage_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080dc098 f0b5
     .hword 0x4647    @ 080dc09a 4746
     push {r7}                                @ 080dc09c 80b4
@@ -12843,16 +12796,16 @@ render_pack_card_count_to_sprite_vram:
     .hword 0x4680    @ 080dc0a0 8046
     adds r4,r1,#0x0    @ 080dc0a2 0c1c
     adds r5,r2,#0x0    @ 080dc0a4 151c
-    ldr r0, DAT_080dc0e8                     @ 080dc0a6 1048
+    ldr r0, render_pack_owned_percentage_tiles_game_str_pack_collected_percent_format_id_c0e8 @ 080dc0a6 1048
     bl game_str_id_to_row                    @ 080dc0a8 18f0b6fe
-    ldr r2, PTR_game_str_pointer_table_080dc0ec @ 080dc0ac 0f4a
+    ldr r2, render_pack_owned_percentage_tiles_game_str_pointer_table_c0ec @ 080dc0ac 0f4a
     lsls r0,r0,#0x10    @ 080dc0ae 0004
     lsrs r0,r0,#0x10    @ 080dc0b0 000c
     lsls r1,r0,#0x1    @ 080dc0b2 4100
     adds r1,r1,r0    @ 080dc0b4 0918
     lsls r1,r1,#0x1    @ 080dc0b6 4900
-    ldr r0, DAT_080dc0f0                     @ 080dc0b8 0d48
-    ldr r3, DAT_080dc0f4                     @ 080dc0ba 0e4b
+    ldr r0, render_pack_owned_percentage_tiles_ewram_base_c0f0 @ 080dc0b8 0d48
+    ldr r3, render_pack_owned_percentage_tiles_gsettings_offset_c0f4 @ 080dc0ba 0e4b
     adds r0,r0,r3    @ 080dc0bc c018
     ldrb r0,[r0,#0x0]                        @ 080dc0be 0078
     lsls r0,r0,#0x1d    @ 080dc0c0 4007
@@ -12861,7 +12814,7 @@ render_pack_card_count_to_sprite_vram:
     lsls r1,r1,#0x2    @ 080dc0c6 8900
     adds r1,r1,r2    @ 080dc0c8 8918
     ldr r1,[r1,#0x0]                         @ 080dc0ca 0968
-    ldr r0, PTR_game_str_ja_080dc0f8         @ 080dc0cc 0a48
+    ldr r0, render_pack_owned_percentage_tiles_game_str_ja_c0f8 @ 080dc0cc 0a48
     adds r6,r1,r0    @ 080dc0ce 0e18
     movs r7,#0x1    @ 080dc0d0 0127
     adds r0,r4,#0x0    @ 080dc0d2 201c
@@ -12874,16 +12827,16 @@ render_pack_card_count_to_sprite_vram:
     bne LAB_080dc0fc                         @ 080dc0e2 0bd1
     movs r2,#0x0    @ 080dc0e4 0022
     b LAB_080dc11a                           @ 080dc0e6 18e0
-DAT_080dc0e8:
-    .word  0x000013ee                     @ 080dc0e8 ee130000
-PTR_game_str_pointer_table_080dc0ec:
-    .word  game_str_pointer_table         @ 080dc0ec 400f0008
-DAT_080dc0f0:
-    .word  0x02000000                     @ 080dc0f0 00000002
-DAT_080dc0f4:
-    .word  0x00006c2c                     @ 080dc0f4 2c6c0000
-PTR_game_str_ja_080dc0f8:
-    .word  game_str_ja                    @ 080dc0f8 109cdb09
+render_pack_owned_percentage_tiles_game_str_pack_collected_percent_format_id_c0e8:
+    .word  GAME_STR_PACK_COLLECTED_PERCENT_FORMAT_ID @ 080dc0e8 ee130000  Localized logical ID0x13ee: English format %d% collected; owned-card percentage.
+render_pack_owned_percentage_tiles_game_str_pointer_table_c0ec:
+    .word  game_str_pointer_table         @ 080dc0ec 400f0008  Six-language relative string offsets indexed by remapped logical ID and language.
+render_pack_owned_percentage_tiles_ewram_base_c0f0:
+    .word  EWRAM_BASE                     @ 080dc0f0 00000002  EWRAM physical base used with separate settings/DP offsets.
+render_pack_owned_percentage_tiles_gsettings_offset_c0f4:
+    .word  GSETTINGS_OFFSET               @ 080dc0f4 2c6c0000  Offset from EWRAM_BASE to settings; first byte low3 bits select text/charset.
+render_pack_owned_percentage_tiles_game_str_ja_c0f8:
+    .word  game_str_ja                    @ 080dc0f8 109cdb09  Common base added to relative six-language game-string offsets.
 LAB_080dc0fc:
     cmp r1,#0x0                              @ 080dc0fc 0029
     beq LAB_080dc118                         @ 080dc0fe 0bd0
@@ -12911,7 +12864,7 @@ LAB_080dc11a:
     movs r0,#0xd    @ 080dc128 0d20
     movs r1,#0x2    @ 080dc12a 0221
     bl setup_line_buf_pos_and_font           @ 080dc12c 14f042fd
-    ldr r2, DAT_080dc1b0                     @ 080dc130 1f4a
+    ldr r2, render_pack_owned_percentage_tiles_font_jp_ctx_c1b0 @ 080dc130 1f4a
     movs r0,#0x2    @ 080dc132 0220
     rsbs r0,r0,#0    @ 080dc134 4042
     ldrb r1,[r2,#0x15]                       @ 080dc136 517d
@@ -12929,7 +12882,7 @@ LAB_080dc11a:
     ldrb r3,[r2,#0x14]                       @ 080dc14e 137d
     ands r0,r3    @ 080dc150 1840
     strb r0,[r2,#0x14]                       @ 080dc152 1075
-    ldr r3, PTR_font_jp_base_table_080dc1b4  @ 080dc154 174b
+    ldr r3, render_pack_owned_percentage_tiles_font_jp_base_table_c1b4 @ 080dc154 174b
     lsls r0,r1,#0x1e    @ 080dc156 8807
     lsrs r0,r0,#0x1f    @ 080dc158 c00f
     lsls r0,r0,#0x2    @ 080dc15a 8000
@@ -12971,13 +12924,13 @@ LAB_080dc11a:
     pop {r4,r5,r6,r7}                        @ 080dc1aa f0bc
     pop {r0}                                 @ 080dc1ac 01bc
     bx r0                                    @ 080dc1ae 0047
-DAT_080dc1b0:
-    .word  0x02006ed0                     @ 080dc1b0 d06e0002
-PTR_font_jp_base_table_080dc1b4:
-    .word  font_jp_base_table             @ 080dc1b4 54f8e509
+render_pack_owned_percentage_tiles_font_jp_ctx_c1b0:
+    .word  gFontJpCtx                     @ 080dc1b0 d06e0002  Shared font and line-buffer context: dimensions, source and rendering flags.
+render_pack_owned_percentage_tiles_font_jp_base_table_c1b4:
+    .word  font_jp_base_table             @ 080dc1b4 54f8e509  Font-base pointers selected by configured context mode bits.
 
-@ Write two rows of13 tile-map halfwords to r0. Start at tile index r1, increment after each halfword, and OR(r2&15)<<12 into each value. Each destination row starts64 bytes after the previous row:26 bytes written plus38 skipped. Current render_pack_list_cached_owned_percentage_bg_row supplies BG map0x0600e09e, tile0x8c and palette15. This leaf does not choose an OBJ-specific destination.
-fill_pack_obj_tile_region_13col_b:
+@ Write a2x13 BG tile-map sequence to caller destination r0. Increment tile r1 after every halfword and OR((r2&15)<<12). Row starts are64 bytes apart:26 bytes written plus38 skipped. Current callers map the cached owned-percentage text.
+write_pack_owned_percentage_bg_tile_map:
     push {r4,r5,lr}                          @ 080dc1b8 30b5
     adds r3,r0,#0x0    @ 080dc1ba 031c
     adds r4,r1,#0x0    @ 080dc1bc 0c1c
@@ -13005,8 +12958,8 @@ LAB_080dc1c8:
     bx r0                                    @ 080dc1e4 0047
     .zero  0x2
 
-@ Clear0x440 bytes beginning at destination r0 through zero_fill_halfword_wrapper. The helper counts bytes. The pack-info caller supplies one of two BG text destinations, so this operation is not restricted to OBJ VRAM.
-zero_fill_pack_info_obj_vram:
+@ Clear0x440 bytes at caller destination r0 through zero_fill_halfword_wrapper. This is the17x2 total-DP character buffer size. Current callers supply BG text destinations; the wrapper selects no fixed VRAM area.
+clear_pack_total_dp_tile_buffer:
     push {lr}                                @ 080dc1e8 00b5
     movs r1,#0x88    @ 080dc1ea 8821
     lsls r1,r1,#0x3    @ 080dc1ec c900
@@ -13015,8 +12968,8 @@ zero_fill_pack_info_obj_vram:
     bx r0                                    @ 080dc1f4 0047
     .zero  0x2
 
-@ Render localized Total, the decimal value at scene+0xc, and the DP suffix in a17x2 line buffer. Draw outline/foreground text and right-align the amount at X130 minus measured width. Commit the line buffer to tile destination r0; the pack-info caller uses BG VRAM.
-render_pack_card_stat_byte_to_sprite:
+@ Render localized logical0x13ef(Total), the decimal u32 at pack_ui_state+0x18(03005868), and logical0x138f(DP). Configure a17x2 line buffer. Draw outline/foreground layers for the Total prefix at(2,3), then the amount plus DP at X130 minus its measured width. Commit to caller tile destination r0 with background0.
+render_pack_total_dp_tiles:
     push {r4,r5,r6,lr}                       @ 080dc1f8 70b5
     .hword 0x4656    @ 080dc1fa 5646
     .hword 0x464d    @ 080dc1fc 4d46
@@ -13024,19 +12977,19 @@ render_pack_card_stat_byte_to_sprite:
     push {r4,r5,r6}                          @ 080dc200 70b4
     sub sp,#0x60                             @ 080dc202 98b0
     .hword 0x4682    @ 080dc204 8246
-    ldr r5, DAT_080dc300                     @ 080dc206 3e4d
+    ldr r5, render_pack_total_dp_tiles_pack_ui_state_c300 @ 080dc206 3e4d
     adds r5,#0xc    @ 080dc208 0c35
-    ldr r0, DAT_080dc304                     @ 080dc20a 3e48
+    ldr r0, render_pack_total_dp_tiles_game_str_total_label_id_c304 @ 080dc20a 3e48
     bl game_str_id_to_row                    @ 080dc20c 18f004fe
-    ldr r1, PTR_game_str_pointer_table_080dc308 @ 080dc210 3d49
+    ldr r1, render_pack_total_dp_tiles_game_str_pointer_table_c308 @ 080dc210 3d49
     .hword 0x4689    @ 080dc212 8946
     lsls r0,r0,#0x10    @ 080dc214 0004
     lsrs r0,r0,#0x10    @ 080dc216 000c
     lsls r1,r0,#0x1    @ 080dc218 4100
     adds r1,r1,r0    @ 080dc21a 0918
     lsls r1,r1,#0x1    @ 080dc21c 4900
-    ldr r4, DAT_080dc30c                     @ 080dc21e 3b4c
-    ldr r2, DAT_080dc310                     @ 080dc220 3b4a
+    ldr r4, render_pack_total_dp_tiles_ewram_base_c30c @ 080dc21e 3b4c
+    ldr r2, render_pack_total_dp_tiles_gsettings_offset_c310 @ 080dc220 3b4a
     adds r4,r4,r2    @ 080dc222 a418
     ldrb r3,[r4,#0x0]                        @ 080dc224 2378
     lsls r0,r3,#0x1d    @ 080dc226 5807
@@ -13046,9 +12999,9 @@ render_pack_card_stat_byte_to_sprite:
     add r1,r9                                @ 080dc22e 4944
     ldr r1,[r1,#0x0]                         @ 080dc230 0968
     .hword 0x4688    @ 080dc232 8846
-    ldr r6, PTR_game_str_ja_080dc314         @ 080dc234 374e
+    ldr r6, render_pack_total_dp_tiles_game_str_ja_c314 @ 080dc234 374e
     add r8,r6                                @ 080dc236 b044
-    ldr r0, DAT_080dc318                     @ 080dc238 3748
+    ldr r0, render_pack_total_dp_tiles_game_str_dp_suffix_id_c318 @ 080dc238 3748
     bl game_str_id_to_row                    @ 080dc23a 18f0edfd
     lsls r0,r0,#0x10    @ 080dc23e 0004
     lsrs r0,r0,#0x10    @ 080dc240 000c
@@ -13075,7 +13028,7 @@ render_pack_card_stat_byte_to_sprite:
     movs r0,#0x11    @ 080dc26e 1120
     movs r1,#0x2    @ 080dc270 0221
     bl setup_line_buf_pos_and_font           @ 080dc272 14f09ffc
-    ldr r2, DAT_080dc31c                     @ 080dc276 294a
+    ldr r2, render_pack_total_dp_tiles_font_jp_ctx_c31c @ 080dc276 294a
     movs r0,#0x2    @ 080dc278 0220
     rsbs r0,r0,#0    @ 080dc27a 4042
     ldrb r1,[r2,#0x15]                       @ 080dc27c 517d
@@ -13090,7 +13043,7 @@ render_pack_card_stat_byte_to_sprite:
     ldrb r3,[r2,#0x14]                       @ 080dc28e 137d
     ands r0,r3    @ 080dc290 1840
     strb r0,[r2,#0x14]                       @ 080dc292 1075
-    ldr r3, PTR_font_jp_base_table_080dc320  @ 080dc294 224b
+    ldr r3, render_pack_total_dp_tiles_font_jp_base_table_c320 @ 080dc294 224b
     lsls r0,r1,#0x1e    @ 080dc296 8807
     lsrs r0,r0,#0x1f    @ 080dc298 c00f
     lsls r0,r0,#0x2    @ 080dc29a 8000
@@ -13101,13 +13054,13 @@ render_pack_card_stat_byte_to_sprite:
     adds r0,r0,r3    @ 080dc2a4 c018
     ldr r0,[r0,#0x0]                         @ 080dc2a6 0068
     str r0,[r2,#0x4]                         @ 080dc2a8 5060
-    ldr r6, DAT_080dc324                     @ 080dc2aa 1e4e
+    ldr r6, render_pack_total_dp_tiles_pack_text_outline_param_c324 @ 080dc2aa 1e4e
     movs r0,#0x2    @ 080dc2ac 0220
     movs r1,#0x3    @ 080dc2ae 0321
     adds r2,r6,#0x0    @ 080dc2b0 321c
     .hword 0x4643    @ 080dc2b2 4346
     bl text_render_wrapper                   @ 080dc2b4 16f0e2fb
-    ldr r5, DAT_080dc328                     @ 080dc2b8 1b4d
+    ldr r5, render_pack_total_dp_tiles_pack_text_foreground_param_c328 @ 080dc2b8 1b4d
     movs r0,#0x2    @ 080dc2ba 0220
     movs r1,#0x3    @ 080dc2bc 0321
     adds r2,r5,#0x0    @ 080dc2be 2a1c
@@ -13138,31 +13091,31 @@ render_pack_card_stat_byte_to_sprite:
     pop {r4,r5,r6}                           @ 080dc2fa 70bc
     pop {r0}                                 @ 080dc2fc 01bc
     bx r0                                    @ 080dc2fe 0047
-DAT_080dc300:
-    .word  pack_ui_state                  @ 080dc300 50580003
-DAT_080dc304:
-    .word  0x000013ef                     @ 080dc304 ef130000
-PTR_game_str_pointer_table_080dc308:
-    .word  game_str_pointer_table         @ 080dc308 400f0008
-DAT_080dc30c:
-    .word  0x02000000                     @ 080dc30c 00000002
-DAT_080dc310:
-    .word  0x00006c2c                     @ 080dc310 2c6c0000
-PTR_game_str_ja_080dc314:
-    .word  game_str_ja                    @ 080dc314 109cdb09
-DAT_080dc318:
-    .word  0x0000138f                     @ 080dc318 8f130000
-DAT_080dc31c:
-    .word  0x02006ed0                     @ 080dc31c d06e0002
-PTR_font_jp_base_table_080dc320:
-    .word  font_jp_base_table             @ 080dc320 54f8e509
-DAT_080dc324:
-    .word  0x00008108                     @ 080dc324 08810000
-DAT_080dc328:
-    .word  0x00000107                     @ 080dc328 07010000
+render_pack_total_dp_tiles_pack_ui_state_c300:
+    .word  pack_ui_state                  @ 080dc300 50580003  Pack UI scene base; consumer-specific scroll-substructure offsets stay separate.
+render_pack_total_dp_tiles_game_str_total_label_id_c304:
+    .word  GAME_STR_TOTAL_LABEL_ID        @ 080dc304 ef130000  Localized logical ID0x13ef: English raw text Total followed by two spaces.
+render_pack_total_dp_tiles_game_str_pointer_table_c308:
+    .word  game_str_pointer_table         @ 080dc308 400f0008  Six-language relative string offsets indexed by remapped logical ID and language.
+render_pack_total_dp_tiles_ewram_base_c30c:
+    .word  EWRAM_BASE                     @ 080dc30c 00000002  EWRAM physical base used with separate settings/DP offsets.
+render_pack_total_dp_tiles_gsettings_offset_c310:
+    .word  GSETTINGS_OFFSET               @ 080dc310 2c6c0000  Offset from EWRAM_BASE to settings; first byte low3 bits select text/charset.
+render_pack_total_dp_tiles_game_str_ja_c314:
+    .word  game_str_ja                    @ 080dc314 109cdb09  Common base added to relative six-language game-string offsets.
+render_pack_total_dp_tiles_game_str_dp_suffix_id_c318:
+    .word  GAME_STR_DP_SUFFIX_ID          @ 080dc318 8f130000  Localized logical ID0x138f: DP.
+render_pack_total_dp_tiles_font_jp_ctx_c31c:
+    .word  gFontJpCtx                     @ 080dc31c d06e0002  Shared font and line-buffer context: dimensions, source and rendering flags.
+render_pack_total_dp_tiles_font_jp_base_table_c320:
+    .word  font_jp_base_table             @ 080dc320 54f8e509  Font-base pointers selected by configured context mode bits.
+render_pack_total_dp_tiles_pack_text_outline_param_c324:
+    .word  PACK_TEXT_OUTLINE_PARAM        @ 080dc324 08810000  Packed glyph parameter0x8108: outline bit15 set and color8; bit8 is kept without assigning an unproved font index.
+render_pack_total_dp_tiles_pack_text_foreground_param_c328:
+    .word  PACK_TEXT_FOREGROUND_PARAM     @ 080dc328 07010000  Plain packed glyph parameter0x0107: color7, bit15 clear; keep bit8 without assigning an unproved font-index meaning.
 
-@ Write two rows of17 sequential BG tile-map entries to r0, starting at tile r1 and ORing(r2&15)<<12 as the palette bank. Destination rows are64 bytes apart. Called by fill_pack_info_total_dp_bg_map for total-DP text; this is tile-map data, not OBJ attributes.
-fill_pack_obj_tile_region_17col:
+@ Write a2x17 BG tile-map sequence to caller destination r0. Increment tile r1 after every halfword and OR((r2&15)<<12). Row starts are64 bytes apart:34 bytes written plus30 skipped. Current callers map total-DP text.
+write_pack_total_dp_bg_tile_map:
     push {r4,r5,lr}                          @ 080dc32c 30b5
     adds r3,r0,#0x0    @ 080dc32e 031c
     adds r4,r1,#0x0    @ 080dc330 0c1c
@@ -13190,8 +13143,8 @@ LAB_080dc33c:
     bx r0                                    @ 080dc358 0047
     .zero  0x2
 
-@ Fill two rows of17 BG tile-map entries at r0 with(r1&15)<<12. Destination rows are64 bytes apart; no tile index is added. Called by fill_pack_info_total_dp_bg_map for its clear branch. No r2 argument is consumed.
-fill_pack_obj_tile_row_17col_leaf:
+@ Fill a2x17 BG tile-map area at r0 with(r1&15)<<12. Row starts are64 bytes apart:34 bytes written plus30 skipped. No tile index is added and r2 is not consumed. Used by the total-DP map clear path.
+clear_pack_total_dp_bg_tile_map:
     lsls r1,r1,#0x1c    @ 080dc35c 0907
     lsrs r1,r1,#0x10    @ 080dc35e 090c
     movs r3,#0x0    @ 080dc360 0023
@@ -13209,21 +13162,14 @@ LAB_080dc366:
     bls LAB_080dc362                         @ 080dc374 f5d9
     bx lr                                    @ 080dc376 7047
 
-@ Copies card tile row data from ROM to pack shop OBJ VRAM at specified slot, and optionally copies the palette. r0=card_slot_index (VRAM offset r0<<5, written to 0x06010000+r0*32), r1=pal_slot_index. Calls tile_2d_row_copy (4x2 tiles) with tile ptr from ROM_TILE_TABLE[+0x8]; if r1<=0xf, DMA copies ROM palette [0x09ce824c+0x8] (0x20 bytes) to 0x05000200+r1*0x20.
-@ 
-@ Constants:
-@ - OBJ_VRAM_BASE=0x06010000 // OBJ tile VRAM base
-@ - ROM_TILE_TABLE=0x09ce822c // ROM card tile pointer table
-@ - ROM_PAL_TABLE=0x09ce824c // ROM card palette table
-@ - OBJ_PAL_BASE=0x05000200 // OBJ palette VRAM base
-@ - PAL_LIMIT=0xf // r1 > 0xf skips palette copy
-load_pack_card_tile_row_to_obj_vram:
+@ Load the32x16 NEW badge from tile-resource field2 as4x2 tiles to OBJ_TILE_VRAM_BASE+32*r0. When unsigned r1<=15, copy its32-byte field2 palette to OBJ_PALRAM_BASE+32*r1; larger values skip only the palette copy.
+load_pack_new_badge_obj_tiles:
     push {r4,lr}                             @ 080dc378 10b5
     adds r4,r1,#0x0    @ 080dc37a 0c1c
     lsls r0,r0,#0x5    @ 080dc37c 4001
-    ldr r1, DAT_080dc3a8                     @ 080dc37e 0a49
+    ldr r1, load_pack_new_badge_obj_tiles_obj_tile_vram_base_c3a8 @ 080dc37e 0a49
     adds r0,r0,r1    @ 080dc380 4018
-    ldr r1, DAT_080dc3ac                     @ 080dc382 0a49
+    ldr r1, load_pack_new_badge_obj_tiles_pack_ui_obj_tile_resource_ptrs_c3ac @ 080dc382 0a49
     ldr r1,[r1,#0x8]                         @ 080dc384 8968
     movs r2,#0x4    @ 080dc386 0422
     movs r3,#0x2    @ 080dc388 0223
@@ -13231,9 +13177,9 @@ load_pack_card_tile_row_to_obj_vram:
     cmp r4,#0xf                              @ 080dc38e 0f2c
     bhi LAB_080dc3a2                         @ 080dc390 07d8
     lsls r0,r4,#0x5    @ 080dc392 6001
-    ldr r1, DAT_080dc3b0                     @ 080dc394 0649
+    ldr r1, load_pack_new_badge_obj_tiles_obj_palram_base_c3b0 @ 080dc394 0649
     adds r0,r0,r1    @ 080dc396 4018
-    ldr r1, DAT_080dc3b4                     @ 080dc398 0649
+    ldr r1, load_pack_new_badge_obj_tiles_pack_ui_obj_palette_resource_ptrs_c3b4 @ 080dc398 0649
     ldr r1,[r1,#0x8]                         @ 080dc39a 8968
     movs r2,#0x20    @ 080dc39c 2022
     bl copy_memory_dma3_with_cpu_fallback    @ 080dc39e 18f0b3fd
@@ -13241,30 +13187,23 @@ LAB_080dc3a2:
     pop {r4}                                 @ 080dc3a2 10bc
     pop {r0}                                 @ 080dc3a4 01bc
     bx r0                                    @ 080dc3a6 0047
-DAT_080dc3a8:
-    .word  0x06010000                     @ 080dc3a8 00000106
-DAT_080dc3ac:
-    .word  0x09ce822c                     @ 080dc3ac 2c82ce09
-DAT_080dc3b0:
-    .word  0x05000200                     @ 080dc3b0 00020005
-DAT_080dc3b4:
-    .word  0x09ce824c                     @ 080dc3b4 4c82ce09
+load_pack_new_badge_obj_tiles_obj_tile_vram_base_c3a8:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080dc3a8 00000106  OBJ character base; tile index multiplied by32 with no local range clamp.
+load_pack_new_badge_obj_tiles_pack_ui_obj_tile_resource_ptrs_c3ac:
+    .word  pack_ui_obj_tile_resource_ptrs @ 080dc3ac 2c82ce09  Shared OBJ tile-resource pointer array; current loaders use fields2/3/4/5/7.
+load_pack_new_badge_obj_tiles_obj_palram_base_c3b0:
+    .word  OBJ_PALRAM_BASE                     @ 080dc3b0 00020005  OBJ palette base; valid bank index multiplied by32 bytes.
+load_pack_new_badge_obj_tiles_pack_ui_obj_palette_resource_ptrs_c3b4:
+    .word  pack_ui_obj_palette_resource_ptrs @ 080dc3b4 4c82ce09  Shared OBJ palette-resource pointer array; current loaders use fields2/3/4/5/7.
 
-@ Copies card tile row data (second field offset) from ROM to pack shop OBJ VRAM slot, optionally copying palette. Only caller pack_list_page_init (0x080d971c). Structure fully symmetric to load_pack_card_tile_row_to_obj_vram (0x080dc378); differs only in ROM pointer table offset [r1,#0x10] (vs #0x8), and tile_2d_row_copy parameters 2x2 (vs 4x2).
-@ 
-@ Constants:
-@ - OBJ_VRAM_BASE=0x06010000
-@ - ROM_TILE_TABLE=0x09ce822c // offset +0x10 = second field
-@ - ROM_PAL_TABLE=0x09ce824c // offset +0x10
-@ - OBJ_PAL_BASE=0x05000200
-@ - PAL_LIMIT=0xf
-load_pack_card_tile_row_to_obj_vram_b:
+@ Load the16x16 paging arrow from tile-resource field4 as2x2 tiles to OBJ_TILE_VRAM_BASE+32*r0. When unsigned r1<=15, copy its32-byte field4 palette to OBJ_PALRAM_BASE+32*r1; larger values skip only the palette copy.
+load_pack_paging_arrow_obj_tiles:
     push {r4,lr}                             @ 080dc3b8 10b5
     adds r4,r1,#0x0    @ 080dc3ba 0c1c
     lsls r0,r0,#0x5    @ 080dc3bc 4001
-    ldr r1, DAT_080dc3e8                     @ 080dc3be 0a49
+    ldr r1, load_pack_paging_arrow_obj_tiles_obj_tile_vram_base_c3e8 @ 080dc3be 0a49
     adds r0,r0,r1    @ 080dc3c0 4018
-    ldr r1, DAT_080dc3ec                     @ 080dc3c2 0a49
+    ldr r1, load_pack_paging_arrow_obj_tiles_pack_ui_obj_tile_resource_ptrs_c3ec @ 080dc3c2 0a49
     ldr r1,[r1,#0x10]                        @ 080dc3c4 0969
     movs r2,#0x2    @ 080dc3c6 0222
     movs r3,#0x2    @ 080dc3c8 0223
@@ -13272,9 +13211,9 @@ load_pack_card_tile_row_to_obj_vram_b:
     cmp r4,#0xf                              @ 080dc3ce 0f2c
     bhi LAB_080dc3e2                         @ 080dc3d0 07d8
     lsls r0,r4,#0x5    @ 080dc3d2 6001
-    ldr r1, DAT_080dc3f0                     @ 080dc3d4 0649
+    ldr r1, load_pack_paging_arrow_obj_tiles_obj_palram_base_c3f0 @ 080dc3d4 0649
     adds r0,r0,r1    @ 080dc3d6 4018
-    ldr r1, DAT_080dc3f4                     @ 080dc3d8 0649
+    ldr r1, load_pack_paging_arrow_obj_tiles_pack_ui_obj_palette_resource_ptrs_c3f4 @ 080dc3d8 0649
     ldr r1,[r1,#0x10]                        @ 080dc3da 0969
     movs r2,#0x20    @ 080dc3dc 2022
     bl copy_memory_dma3_with_cpu_fallback    @ 080dc3de 18f093fd
@@ -13282,30 +13221,23 @@ LAB_080dc3e2:
     pop {r4}                                 @ 080dc3e2 10bc
     pop {r0}                                 @ 080dc3e4 01bc
     bx r0                                    @ 080dc3e6 0047
-DAT_080dc3e8:
-    .word  0x06010000                     @ 080dc3e8 00000106
-DAT_080dc3ec:
-    .word  0x09ce822c                     @ 080dc3ec 2c82ce09
-DAT_080dc3f0:
-    .word  0x05000200                     @ 080dc3f0 00020005
-DAT_080dc3f4:
-    .word  0x09ce824c                     @ 080dc3f4 4c82ce09
+load_pack_paging_arrow_obj_tiles_obj_tile_vram_base_c3e8:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080dc3e8 00000106  OBJ character base; tile index multiplied by32 with no local range clamp.
+load_pack_paging_arrow_obj_tiles_pack_ui_obj_tile_resource_ptrs_c3ec:
+    .word  pack_ui_obj_tile_resource_ptrs @ 080dc3ec 2c82ce09  Shared OBJ tile-resource pointer array; current loaders use fields2/3/4/5/7.
+load_pack_paging_arrow_obj_tiles_obj_palram_base_c3f0:
+    .word  OBJ_PALRAM_BASE                     @ 080dc3f0 00020005  OBJ palette base; valid bank index multiplied by32 bytes.
+load_pack_paging_arrow_obj_tiles_pack_ui_obj_palette_resource_ptrs_c3f4:
+    .word  pack_ui_obj_palette_resource_ptrs @ 080dc3f4 4c82ce09  Shared OBJ palette-resource pointer array; current loaders use fields2/3/4/5/7.
 
-@ Copies card tile row data (third field offset) from ROM to pack shop OBJ VRAM slot, optionally copying palette. Only caller FUN_080d733c (pack banner page render). Structure symmetric to siblings; reads offset [r1,#0xc] (third field), tile_2d_row_copy parameters 4x4 tiles.
-@ 
-@ Constants:
-@ - OBJ_VRAM_BASE=0x06010000
-@ - ROM_TILE_TABLE=0x09ce822c // offset +0xc = third field
-@ - ROM_PAL_TABLE=0x09ce824c // offset +0xc
-@ - OBJ_PAL_BASE=0x05000200
-@ - PAL_LIMIT=0xf
-load_pack_card_tile_row_to_obj_vram_c:
+@ Load the32x32 OK marker from tile-resource field3 as4x4 tiles to OBJ_TILE_VRAM_BASE+32*r0. When unsigned r1<=15, copy its32-byte field3 palette to OBJ_PALRAM_BASE+32*r1; larger values skip only the palette copy.
+load_pack_ok_marker_obj_tiles:
     push {r4,lr}                             @ 080dc3f8 10b5
     adds r4,r1,#0x0    @ 080dc3fa 0c1c
     lsls r0,r0,#0x5    @ 080dc3fc 4001
-    ldr r1, DAT_080dc428                     @ 080dc3fe 0a49
+    ldr r1, load_pack_ok_marker_obj_tiles_obj_tile_vram_base_c428 @ 080dc3fe 0a49
     adds r0,r0,r1    @ 080dc400 4018
-    ldr r1, DAT_080dc42c                     @ 080dc402 0a49
+    ldr r1, load_pack_ok_marker_obj_tiles_pack_ui_obj_tile_resource_ptrs_c42c @ 080dc402 0a49
     ldr r1,[r1,#0xc]                         @ 080dc404 c968
     movs r2,#0x4    @ 080dc406 0422
     movs r3,#0x4    @ 080dc408 0423
@@ -13313,9 +13245,9 @@ load_pack_card_tile_row_to_obj_vram_c:
     cmp r4,#0xf                              @ 080dc40e 0f2c
     bhi LAB_080dc422                         @ 080dc410 07d8
     lsls r0,r4,#0x5    @ 080dc412 6001
-    ldr r1, DAT_080dc430                     @ 080dc414 0649
+    ldr r1, load_pack_ok_marker_obj_tiles_obj_palram_base_c430 @ 080dc414 0649
     adds r0,r0,r1    @ 080dc416 4018
-    ldr r1, DAT_080dc434                     @ 080dc418 0649
+    ldr r1, load_pack_ok_marker_obj_tiles_pack_ui_obj_palette_resource_ptrs_c434 @ 080dc418 0649
     ldr r1,[r1,#0xc]                         @ 080dc41a c968
     movs r2,#0x20    @ 080dc41c 2022
     bl copy_memory_dma3_with_cpu_fallback    @ 080dc41e 18f073fd
@@ -13323,34 +13255,26 @@ LAB_080dc422:
     pop {r4}                                 @ 080dc422 10bc
     pop {r0}                                 @ 080dc424 01bc
     bx r0                                    @ 080dc426 0047
-DAT_080dc428:
-    .word  0x06010000                     @ 080dc428 00000106
-DAT_080dc42c:
-    .word  0x09ce822c                     @ 080dc42c 2c82ce09
-DAT_080dc430:
-    .word  0x05000200                     @ 080dc430 00020005
-DAT_080dc434:
-    .word  0x09ce824c                     @ 080dc434 4c82ce09
+load_pack_ok_marker_obj_tiles_obj_tile_vram_base_c428:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080dc428 00000106  OBJ character base; tile index multiplied by32 with no local range clamp.
+load_pack_ok_marker_obj_tiles_pack_ui_obj_tile_resource_ptrs_c42c:
+    .word  pack_ui_obj_tile_resource_ptrs @ 080dc42c 2c82ce09  Shared OBJ tile-resource pointer array; current loaders use fields2/3/4/5/7.
+load_pack_ok_marker_obj_tiles_obj_palram_base_c430:
+    .word  OBJ_PALRAM_BASE                     @ 080dc430 00020005  OBJ palette base; valid bank index multiplied by32 bytes.
+load_pack_ok_marker_obj_tiles_pack_ui_obj_palette_resource_ptrs_c434:
+    .word  pack_ui_obj_palette_resource_ptrs @ 080dc434 4c82ce09  Shared OBJ palette-resource pointer array; current loaders use fields2/3/4/5/7.
 
-@ Batch copies tile data for 3 cards from ROM to OBJ VRAM, optionally copying palette. Only caller pack_list_page_init (0x080d971c); r0=ptr to array of 3 OBJ attr halfwords, r1=sprite_col_index. Loops 3 times (r5 0..2): reads OBJ attr halfword, *0x20 for VRAM offset, fetches ROM tile ptr from [0x09ce822c+0x14]+r5*0x80, calls tile_2d_row_copy(2x2). After loop, if r6<=0xf DMA copies palette from [0x09ce824c+0x14] to 0x05000200+r6*0x20.
-@ 
-@ Constants:
-@ - ROM_TILE_TABLE=0x09ce822c // offset +0x14 = fourth field
-@ - ROM_PAL_TABLE=0x09ce824c // offset +0x14
-@ - OBJ_VRAM_BASE=0x06010000
-@ - OBJ_PAL_BASE=0x05000200
-@ - CARD_COUNT=3 // loop cmp r5,#2 bls -> [0..2]
-@ - TILE_SLOT_STRIDE=0x80 // per-card tile slot interval
-load_pack_multi_card_tiles_to_obj_vram:
+@ Load three16x16 R-button hint frames from tile-resource field5 into OBJ_TILE_VRAM_BASE+32*index for the three u16 indices at r0. Frames are2x2 tiles and128 bytes apart. When unsigned r1<=15, copy the32-byte field5 palette to OBJ_PALRAM_BASE+32*r1; larger values skip only that palette copy.
+load_pack_r_button_hint_obj_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080dc438 f0b5
     adds r6,r1,#0x0    @ 080dc43a 0e1c
     movs r5,#0x0    @ 080dc43c 0025
-    ldr r7, DAT_080dc47c                     @ 080dc43e 0f4f
+    ldr r7, load_pack_r_button_hint_obj_tiles_pack_ui_obj_tile_resource_ptrs_c47c @ 080dc43e 0f4f
     adds r4,r0,#0x0    @ 080dc440 041c
 LAB_080dc442:
     ldrh r1,[r4,#0x0]                        @ 080dc442 2188
     lsls r0,r1,#0x5    @ 080dc444 4801
-    ldr r1, DAT_080dc480                     @ 080dc446 0e49
+    ldr r1, load_pack_r_button_hint_obj_tiles_obj_tile_vram_base_c480 @ 080dc446 0e49
     adds r0,r0,r1    @ 080dc448 4018
     lsls r2,r5,#0x7    @ 080dc44a ea01
     ldr r1,[r7,#0x14]                        @ 080dc44c 7969
@@ -13365,9 +13289,9 @@ LAB_080dc442:
     cmp r6,#0xf                              @ 080dc460 0f2e
     bhi LAB_080dc474                         @ 080dc462 07d8
     lsls r0,r6,#0x5    @ 080dc464 7001
-    ldr r1, DAT_080dc484                     @ 080dc466 0749
+    ldr r1, load_pack_r_button_hint_obj_tiles_obj_palram_base_c484 @ 080dc466 0749
     adds r0,r0,r1    @ 080dc468 4018
-    ldr r1, DAT_080dc488                     @ 080dc46a 0749
+    ldr r1, load_pack_r_button_hint_obj_tiles_pack_ui_obj_palette_resource_ptrs_c488 @ 080dc46a 0749
     ldr r1,[r1,#0x14]                        @ 080dc46c 4969
     movs r2,#0x20    @ 080dc46e 2022
     bl copy_memory_dma3_with_cpu_fallback    @ 080dc470 18f04afd
@@ -13376,22 +13300,16 @@ LAB_080dc474:
     pop {r0}                                 @ 080dc476 01bc
     bx r0                                    @ 080dc478 0047
     .zero  0x2
-DAT_080dc47c:
-    .word  0x09ce822c                     @ 080dc47c 2c82ce09
-DAT_080dc480:
-    .word  0x06010000                     @ 080dc480 00000106
-DAT_080dc484:
-    .word  0x05000200                     @ 080dc484 00020005
-DAT_080dc488:
-    .word  0x09ce824c                     @ 080dc488 4c82ce09
+load_pack_r_button_hint_obj_tiles_pack_ui_obj_tile_resource_ptrs_c47c:
+    .word  pack_ui_obj_tile_resource_ptrs @ 080dc47c 2c82ce09  Shared OBJ tile-resource pointer array; current loaders use fields2/3/4/5/7.
+load_pack_r_button_hint_obj_tiles_obj_tile_vram_base_c480:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080dc480 00000106  OBJ character base; tile index multiplied by32 with no local range clamp.
+load_pack_r_button_hint_obj_tiles_obj_palram_base_c484:
+    .word  OBJ_PALRAM_BASE                     @ 080dc484 00020005  OBJ palette base; valid bank index multiplied by32 bytes.
+load_pack_r_button_hint_obj_tiles_pack_ui_obj_palette_resource_ptrs_c488:
+    .word  pack_ui_obj_palette_resource_ptrs @ 080dc488 4c82ce09  Shared OBJ palette-resource pointer array; current loaders use fields2/3/4/5/7.
 
-@ Maps card animation type code to pack_ui_state AOB (animation object) context variant and initializes it. Only caller FUN_080d5318 (scene_pack) on card slot anim init; r0=type_code (1/2/other), r1=aob_ctx_ptr (from pack_ui_state+0x70c), r2=anm_entry_id. Maps type_code to anm_variant (0 for type=1, 1 for type=2, 2 for other), then calls init_aob_ctx_with_anm_entry(r0=aob_ctx_ptr, r1=anm_variant, r2=0).
-@ 
-@ Constants:
-@ - TYPE_1->anm_variant=0
-@ - TYPE_2->anm_variant=1
-@ - TYPE_OTHER->anm_variant=2
-@ - PACK_UI_STATE_AOB_OFFSET=0x70c // pack_ui_state AOB ctx offset
+@ Choose animation variant0 for type r0==1,1 for type2, or2 for every other type. Call init_aob_ctx_with_anm_entry with context r1, that variant and flags0. No third input argument is consumed, and the context address is caller-supplied.
 dispatch_pack_card_aob_by_type:
     push {lr}                                @ 080dc48c 00b5
     adds r2,r1,#0x0    @ 080dc48e 0a1c
@@ -13414,17 +13332,12 @@ LAB_080dc4a2:
     bx r0                                    @ 080dc4ac 0047
     .zero  0x2
 
-@ Initializes pack shop card slot AOB (animation object) context from ROM pattern section data and sets attribute flags. Only caller FUN_080d50e4 (scene_pack) on pack home init; r0=sprite_id (u16, written to AOB ctx +0x10), r1=anm_variant, r2=aob_ctx_ptr. Fetches ROM ptnsect ptr from 0x09ce826c+0x1c, calls init_aob_ctx_from_ptnsect; then clears bits[2:1] of [aob_ctx_ptr+0x13] and sets bit1 (mode=1), writes sprite_id to [aob_ctx_ptr+0x10].
-@ 
-@ Constants:
-@ - ROM_PTNSECT_TABLE=0x09ce826c // offset +0x1c = AOB ptnsect ptr
-@ - ATTR_CLEAR_MASK=~0x6 // clear bits[2:1]
-@ - ATTR_MODE_BIT=0x2 // bit1 = mode flag
+@ Initialize context r2 from pattern resource field7. Pass u16(r0)|(r1<<16) and flag1 to init_aob_ctx_from_ptnsect. That helper sets the context palette from r0&15 and initially takes its tile base from u16(r1); afterward this wrapper overwrites ctx+0x10 with u16(r0). Set ctx+0x13 bit0 and bits2:1 to1. No animation variant is selected here.
 init_pack_card_slot_aob_from_ptn:
     push {r4,r5,lr}                          @ 080dc4b0 30b5
     adds r5,r0,#0x0    @ 080dc4b2 051c
     adds r4,r2,#0x0    @ 080dc4b4 141c
-    ldr r0, DAT_080dc4e8                     @ 080dc4b6 0c48
+    ldr r0, init_pack_card_slot_aob_from_ptn_pack_ui_obj_pattern_resource_ptrs_c4e8 @ 080dc4b6 0c48
     ldr r3,[r0,#0x1c]                        @ 080dc4b8 c369
     lsls r2,r5,#0x10    @ 080dc4ba 2a04
     lsrs r2,r2,#0x10    @ 080dc4bc 120c
@@ -13448,26 +13361,18 @@ init_pack_card_slot_aob_from_ptn:
     pop {r0}                                 @ 080dc4e2 01bc
     bx r0                                    @ 080dc4e4 0047
     .zero  0x2
-DAT_080dc4e8:
-    .word  0x09ce826c                     @ 080dc4e8 6c82ce09
+init_pack_card_slot_aob_from_ptn_pack_ui_obj_pattern_resource_ptrs_c4e8:
+    .word  pack_ui_obj_pattern_resource_ptrs @ 080dc4e8 6c82ce09  Eight fields: seven zero values and field7 pointing to PTN/ANM resource09ceb210; label only the base.
 
-@ Writes pack card tile row data (fifth field, extended) in multi-row mode to OBJ VRAM, optionally copies palette. Only caller FUN_080d50e4 (scene_pack) on pack home init. r0=card_slot_index (VRAM offset slot*32), r1=palette slot. Fetches ROM tile ptr from 0x09ce822c+0x1c (fifth field), calls write_tile_rows_to_vram_by_mode(r0=VRAM_dst, r1=tile_ptr, r2=8_cols, r3=6_rows, [sp]=0x10_rows). If r1<=0xf DMA copies palette.
-@ 
-@ Constants:
-@ - OBJ_VRAM_BASE=0x06010000
-@ - ROM_TILE_TABLE=0x09ce822c // offset +0x1c = fifth field
-@ - ROM_PAL_TABLE=0x09ce824c // offset +0x1c
-@ - OBJ_PAL_BASE=0x05000200
-@ - MODE_ROWS_SP=0x10 // stack parameter row_count_mode
-@ - TILE_COLS=8; TILE_ROWS=6
+@ Copy field7 tile data to OBJ_TILE_VRAM_BASE+32*r0 as eight tiles per row for six rows. write_tile_rows_to_vram_by_mode advances destination rows1024 bytes and source rows16 tiles(512 bytes). When unsigned r1<=15, copy32 bytes from palette resource field7 to OBJ_PALRAM_BASE+32*r1.
 write_pack_card_tile_rows_to_obj_vram:
     push {r4,lr}                             @ 080dc4ec 10b5
     sub sp,#0x4                              @ 080dc4ee 81b0
     adds r4,r1,#0x0    @ 080dc4f0 0c1c
     lsls r0,r0,#0x5    @ 080dc4f2 4001
-    ldr r1, DAT_080dc524                     @ 080dc4f4 0b49
+    ldr r1, write_pack_card_tile_rows_to_obj_vram_obj_tile_vram_base_c524 @ 080dc4f4 0b49
     adds r0,r0,r1    @ 080dc4f6 4018
-    ldr r1, DAT_080dc528                     @ 080dc4f8 0b49
+    ldr r1, write_pack_card_tile_rows_to_obj_vram_pack_ui_obj_tile_resource_ptrs_c528 @ 080dc4f8 0b49
     ldr r1,[r1,#0x1c]                        @ 080dc4fa c969
     movs r2,#0x10    @ 080dc4fc 1022
     str r2,[sp,#0x0]                         @ 080dc4fe 0092
@@ -13477,9 +13382,9 @@ write_pack_card_tile_rows_to_obj_vram:
     cmp r4,#0xf                              @ 080dc508 0f2c
     bhi LAB_080dc51c                         @ 080dc50a 07d8
     lsls r0,r4,#0x5    @ 080dc50c 6001
-    ldr r1, DAT_080dc52c                     @ 080dc50e 0749
+    ldr r1, write_pack_card_tile_rows_to_obj_vram_obj_palram_base_c52c @ 080dc50e 0749
     adds r0,r0,r1    @ 080dc510 4018
-    ldr r1, DAT_080dc530                     @ 080dc512 0749
+    ldr r1, write_pack_card_tile_rows_to_obj_vram_pack_ui_obj_palette_resource_ptrs_c530 @ 080dc512 0749
     ldr r1,[r1,#0x1c]                        @ 080dc514 c969
     movs r2,#0x20    @ 080dc516 2022
     bl copy_memory_dma3_with_cpu_fallback    @ 080dc518 18f0f6fc
@@ -13488,16 +13393,16 @@ LAB_080dc51c:
     pop {r4}                                 @ 080dc51e 10bc
     pop {r0}                                 @ 080dc520 01bc
     bx r0                                    @ 080dc522 0047
-DAT_080dc524:
-    .word  0x06010000                     @ 080dc524 00000106
-DAT_080dc528:
-    .word  0x09ce822c                     @ 080dc528 2c82ce09
-DAT_080dc52c:
-    .word  0x05000200                     @ 080dc52c 00020005
-DAT_080dc530:
-    .word  0x09ce824c                     @ 080dc530 4c82ce09
+write_pack_card_tile_rows_to_obj_vram_obj_tile_vram_base_c524:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080dc524 00000106  OBJ character base; tile index multiplied by32 with no local range clamp.
+write_pack_card_tile_rows_to_obj_vram_pack_ui_obj_tile_resource_ptrs_c528:
+    .word  pack_ui_obj_tile_resource_ptrs @ 080dc528 2c82ce09  Shared OBJ tile-resource pointer array; current loaders use fields2/3/4/5/7.
+write_pack_card_tile_rows_to_obj_vram_obj_palram_base_c52c:
+    .word  OBJ_PALRAM_BASE                     @ 080dc52c 00020005  OBJ palette base; valid bank index multiplied by32 bytes.
+write_pack_card_tile_rows_to_obj_vram_pack_ui_obj_palette_resource_ptrs_c530:
+    .word  pack_ui_obj_palette_resource_ptrs @ 080dc530 4c82ce09  Shared OBJ palette-resource pointer array; current loaders use fields2/3/4/5/7.
 
-@ Advances pack card AOB (animation object) one frame and renders to OAM. Only caller FUN_080d5334 (scene_pack) in pack anim tick; r0=oam_dest_ptr, r1=y_attr (u8 [0..255]), r2=aob_ctx_ptr. Calls tick_aob_frame_counter(aob_ctx_ptr) to advance frame, extracts r1 low 8 bits as y_coord, calls render_aob_frame_to_oam(aob_ctx_ptr, oam_dest_ptr, 0, y_coord) to write current frame data to OAM shadow.
+@ Advance AOB context r2 with tick_aob_frame_counter, then render its current pattern through render_aob_frame_to_oam. Forward r0 as packed X(low16)/Y(high16), pass0 for the callee's third argument and u8(r1) for its fourth argument, which is shifted10 into attr2. This wrapper does not take an OAM destination pointer or Y-only input and returns no status.
 tick_pack_card_aob_frame:
     push {r4,r5,r6,lr}                       @ 080dc534 70b5
     adds r4,r0,#0x0    @ 080dc536 041c
@@ -13516,14 +13421,8 @@ tick_pack_card_aob_frame:
     pop {r0}                                 @ 080dc554 01bc
     bx r0                                    @ 080dc556 0047
 
-@ Zeros two adjacent OBJ line buffer slots in pack shop BG tile VRAM, then renders label text to BG tile VRAM. Called by 11 callers during pack sub-scene init (banner/info/list); r0=bg_tile_dest, r1=text_str_ptr (may be NULL). Zeros r0 and r0+0x400 slots (0x1a0 halfwords each) via zero_fill_halfword_wrapper; if r1==0 skips text render; otherwise setup_line_buf_pos_and_font + measure_string_pixel_width + centered text_render_wrapper + write_line_buf_to_bg_tile_vram renders the label.
-@ 
-@ Constants:
-@ - FILL_COUNT=0xd0<<1=0x1a0 // halfwords per slot zero fill
-@ - SLOT_STRIDE=0x80<<3=0x400 // two-slot gap
-@ - X_CENTER_BASE=0x68 // centering: (0x68-width)/2
-@ - RENDER_ATTR=0x107 // text render color attr
-render_pack_label_to_bg_tile_vram:
+@ Clear416 bytes at destination r0 and r0+1024. If string r1 is null, return after clearing. Otherwise configure a13x2 line buffer, center the string at X=(104-pixel_width)/2 and Y3 with glyph parameter0x0107, then write the tiles with background0. The destination is caller-selected; current label wrappers supply OBJ character memory.
+render_pack_centered_label_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080dc558 f0b5
     adds r7,r0,#0x0    @ 080dc55a 071c
     adds r6,r1,#0x0    @ 080dc55c 0e1c
@@ -13545,7 +13444,7 @@ LAB_080dc562:
     movs r0,#0xd    @ 080dc57c 0d20
     movs r1,#0x2    @ 080dc57e 0221
     bl setup_line_buf_pos_and_font           @ 080dc580 14f018fb
-    ldr r2, DAT_080dc5e0                     @ 080dc584 164a
+    ldr r2, render_pack_centered_label_tiles_font_jp_ctx_c5e0 @ 080dc584 164a
     movs r0,#0x2    @ 080dc586 0220
     rsbs r0,r0,#0    @ 080dc588 4042
     ldrb r1,[r2,#0x15]                       @ 080dc58a 517d
@@ -13560,7 +13459,7 @@ LAB_080dc562:
     ldrb r3,[r2,#0x14]                       @ 080dc59c 137d
     ands r0,r3    @ 080dc59e 1840
     strb r0,[r2,#0x14]                       @ 080dc5a0 1075
-    ldr r3, PTR_font_jp_base_table_080dc5e4  @ 080dc5a2 104b
+    ldr r3, render_pack_centered_label_tiles_font_jp_base_table_c5e4 @ 080dc5a2 104b
     lsls r0,r1,#0x1e    @ 080dc5a4 8807
     lsrs r0,r0,#0x1f    @ 080dc5a6 c00f
     lsls r0,r0,#0x2    @ 080dc5a8 8000
@@ -13577,7 +13476,7 @@ LAB_080dc562:
     movs r0,#0x68    @ 080dc5c0 6820
     subs r0,r0,r1    @ 080dc5c2 401a
     lsrs r0,r0,#0x1    @ 080dc5c4 4008
-    ldr r2, DAT_080dc5e8                     @ 080dc5c6 084a
+    ldr r2, render_pack_centered_label_tiles_pack_text_foreground_param_c5e8 @ 080dc5c6 084a
     movs r1,#0x3    @ 080dc5c8 0321
     adds r3,r6,#0x0    @ 080dc5ca 331c
     bl text_render_wrapper                   @ 080dc5cc 16f056fa
@@ -13589,68 +13488,49 @@ LAB_080dc5d8:
     pop {r0}                                 @ 080dc5da 01bc
     bx r0                                    @ 080dc5dc 0047
     .zero  0x2
-DAT_080dc5e0:
-    .word  0x02006ed0                     @ 080dc5e0 d06e0002
-PTR_font_jp_base_table_080dc5e4:
-    .word  font_jp_base_table             @ 080dc5e4 54f8e509
-DAT_080dc5e8:
-    .word  0x00000107                     @ 080dc5e8 07010000
+render_pack_centered_label_tiles_font_jp_ctx_c5e0:
+    .word  gFontJpCtx                     @ 080dc5e0 d06e0002  Shared font and line-buffer context: dimensions, source and rendering flags.
+render_pack_centered_label_tiles_font_jp_base_table_c5e4:
+    .word  font_jp_base_table             @ 080dc5e4 54f8e509  Font-base pointers selected by configured context mode bits.
+render_pack_centered_label_tiles_pack_text_foreground_param_c5e8:
+    .word  PACK_TEXT_FOREGROUND_PARAM     @ 080dc5e8 07010000  Plain packed glyph parameter0x0107: color7, bit15 clear; keep bit8 without assigning an unproved font-index meaning.
 
-@ Copies ROM pack card palette data to OBJ palette VRAM at specified slot. 4 callers (pack shop init/page switch paths); r0=pal_slot_index ([0..0xf]). If r0>0xf skips. Computes 0x05000200+r0*0x20 as OBJ palette destination, copies 0x20 bytes (16-color palette) from ROM table 0x09ccd290 via copy_memory_dma3_with_cpu_fallback.
-@ 
-@ Constants:
-@ - OBJ_PAL_BASE=0x05000200 // OBJ palette VRAM base
-@ - ROM_PAL_DATA=0x09ccd290 // ROM palette data
-@ - PAL_SIZE=0x20 // 32 bytes = 16 colors
-@ - PAL_LIMIT=0xf // valid slot range [0..15]
+@ When unsigned r0<=15, copy the32-byte name_o_palette_data palette to OBJ_PALRAM_BASE+32*r0. Values above15 skip the copy. This function consumes a palette-bank index and returns no value.
 copy_pack_card_palette_to_obj_pal:
     push {lr}                                @ 080dc5ec 00b5
     cmp r0,#0xf                              @ 080dc5ee 0f28
     bhi LAB_080dc600                         @ 080dc5f0 06d8
     lsls r0,r0,#0x5    @ 080dc5f2 4001
-    ldr r1, DAT_080dc604                     @ 080dc5f4 0349
+    ldr r1, copy_pack_card_palette_to_obj_pal_obj_palram_base_c604 @ 080dc5f4 0349
     adds r0,r0,r1    @ 080dc5f6 4018
-    ldr r1, DAT_080dc608                     @ 080dc5f8 0349
+    ldr r1, copy_pack_card_palette_to_obj_pal_name_o_palette_data_c608 @ 080dc5f8 0349
     movs r2,#0x20    @ 080dc5fa 2022
     bl copy_memory_dma3_with_cpu_fallback    @ 080dc5fc 18f084fc
 LAB_080dc600:
     pop {r0}                                 @ 080dc600 01bc
     bx r0                                    @ 080dc602 0047
-DAT_080dc604:
-    .word  0x05000200                     @ 080dc604 00020005
-DAT_080dc608:
-    .word  0x09ccd290                     @ 080dc608 90d2cc09
+copy_pack_card_palette_to_obj_pal_obj_palram_base_c604:
+    .word  OBJ_PALRAM_BASE                     @ 080dc604 00020005  OBJ palette base; valid bank index multiplied by32 bytes.
+copy_pack_card_palette_to_obj_pal_name_o_palette_data_c608:
+    .word  name_o_palette_data            @ 080dc608 90d2cc09  Sixteen RGB555 base colors for the shared pack-text palette.
 
-@ Renders the pack label string A (game_str_id=0x13f8) to BG VRAM at the tile row for the given pack slot.
-@ r0=pack_index [0..4]; internally computes VRAM dst = 0x06010000 + r0*0x20.
-@ Looks up game_str_id=0x13f8 in game_str_pointer_table using language flag at [0x02000000+0x6c2c] low 3 bits; calls render_pack_label_to_bg_tile_vram(dst, str_ptr).
-@ indeg=0 (dead code / unreferenced; grep ".word 0x080dc60d" -> 0 hits). Sibling of render_pack_label_text_b_to_bg_vram (0x080dc664).
-@ 
-@ Constants:
-@ - VRAM_BASE=0x06010000 // BG VRAM tile destination base
-@ - PACK_ENTRY_STRIDE=0x20 // per-pack tile stride (r0<<5)
-@ - GAME_STR_ID=0x13f8 // pack label string A ID
-@ - IWRAM_LANG_FLAG=[0x02000000+0x6c2c] // language byte
-@ 
-@ Inputs: r0=u8 pack_index [0..4]
-@ Returns: void (pop {r0}; bx r0)
-@ Side effects: [0x06010000 + pack_index*0x20 via render_pack_label_to_bg_tile_vram] tile data written
-render_pack_label_text_a_to_bg_vram:
+@ Resolve localized logical0x13f8(Pack details) using language bits2:0, then call render_pack_centered_label_tiles at OBJ_TILE_VRAM_BASE+32*r0. The input is a tile index, with no local clamp or u8 truncation. Return no value.
+render_pack_details_label_obj_tiles:
     push {r4,lr}                             @ 080dc60c 10b5
     adds r4,r0,#0x0    @ 080dc60e 041c
     lsls r4,r4,#0x5    @ 080dc610 6401
-    ldr r0, DAT_080dc64c                     @ 080dc612 0e48
+    ldr r0, render_pack_details_label_obj_tiles_obj_tile_vram_base_c64c @ 080dc612 0e48
     adds r4,r4,r0    @ 080dc614 2418
-    ldr r0, DAT_080dc650                     @ 080dc616 0e48
+    ldr r0, render_pack_details_label_obj_tiles_game_str_pack_details_id_c650 @ 080dc616 0e48
     bl game_str_id_to_row                    @ 080dc618 18f0fefb
-    ldr r2, PTR_game_str_pointer_table_080dc654 @ 080dc61c 0d4a
+    ldr r2, render_pack_details_label_obj_tiles_game_str_pointer_table_c654 @ 080dc61c 0d4a
     lsls r0,r0,#0x10    @ 080dc61e 0004
     lsrs r0,r0,#0x10    @ 080dc620 000c
     lsls r1,r0,#0x1    @ 080dc622 4100
     adds r1,r1,r0    @ 080dc624 0918
     lsls r1,r1,#0x1    @ 080dc626 4900
-    ldr r0, DAT_080dc658                     @ 080dc628 0b48
-    ldr r3, DAT_080dc65c                     @ 080dc62a 0c4b
+    ldr r0, render_pack_details_label_obj_tiles_ewram_base_c658 @ 080dc628 0b48
+    ldr r3, render_pack_details_label_obj_tiles_gsettings_offset_c65c @ 080dc62a 0c4b
     adds r0,r0,r3    @ 080dc62c c018
     ldrb r0,[r0,#0x0]                        @ 080dc62e 0078
     lsls r0,r0,#0x1d    @ 080dc630 4007
@@ -13659,57 +13539,43 @@ render_pack_label_text_a_to_bg_vram:
     lsls r1,r1,#0x2    @ 080dc636 8900
     adds r1,r1,r2    @ 080dc638 8918
     ldr r1,[r1,#0x0]                         @ 080dc63a 0968
-    ldr r0, PTR_game_str_ja_080dc660         @ 080dc63c 0848
+    ldr r0, render_pack_details_label_obj_tiles_game_str_ja_c660 @ 080dc63c 0848
     adds r1,r1,r0    @ 080dc63e 0918
     adds r0,r4,#0x0    @ 080dc640 201c
-    bl render_pack_label_to_bg_tile_vram     @ 080dc642 fff789ff
+    bl render_pack_centered_label_tiles      @ 080dc642 fff789ff
     pop {r4}                                 @ 080dc646 10bc
     pop {r0}                                 @ 080dc648 01bc
     bx r0                                    @ 080dc64a 0047
-DAT_080dc64c:
-    .word  0x06010000                     @ 080dc64c 00000106
-DAT_080dc650:
-    .word  0x000013f8                     @ 080dc650 f8130000
-PTR_game_str_pointer_table_080dc654:
-    .word  game_str_pointer_table         @ 080dc654 400f0008
-DAT_080dc658:
-    .word  0x02000000                     @ 080dc658 00000002
-DAT_080dc65c:
-    .word  0x00006c2c                     @ 080dc65c 2c6c0000
-PTR_game_str_ja_080dc660:
-    .word  game_str_ja                    @ 080dc660 109cdb09
+render_pack_details_label_obj_tiles_obj_tile_vram_base_c64c:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080dc64c 00000106  OBJ character base; tile index multiplied by32 with no local range clamp.
+render_pack_details_label_obj_tiles_game_str_pack_details_id_c650:
+    .word  GAME_STR_PACK_DETAILS_ID       @ 080dc650 f8130000  Localized logical ID0x13f8: Pack details; existing string-domain equate.
+render_pack_details_label_obj_tiles_game_str_pointer_table_c654:
+    .word  game_str_pointer_table         @ 080dc654 400f0008  Six-language relative string offsets indexed by remapped logical ID and language.
+render_pack_details_label_obj_tiles_ewram_base_c658:
+    .word  EWRAM_BASE                     @ 080dc658 00000002  EWRAM physical base used with separate settings/DP offsets.
+render_pack_details_label_obj_tiles_gsettings_offset_c65c:
+    .word  GSETTINGS_OFFSET               @ 080dc65c 2c6c0000  Offset from EWRAM_BASE to settings; first byte low3 bits select text/charset.
+render_pack_details_label_obj_tiles_game_str_ja_c660:
+    .word  game_str_ja                    @ 080dc660 109cdb09  Common base added to relative six-language game-string offsets.
 
-@ Renders the pack label string B (game_str_id=0x13f9) to BG VRAM at the tile row for the given pack slot.
-@ r0=pack_index [0..4]; internally computes VRAM dst = 0x06010000 + r0*0x20.
-@ Looks up game_str_id=0x13f9 in game_str_pointer_table using language flag; calls render_pack_label_to_bg_tile_vram(dst, str_ptr).
-@ Structurally symmetric to render_pack_label_text_a_to_bg_vram (0x080dc60c); differs only in game_str_id (0x13f9 vs 0x13f8).
-@ indeg=0 (dead code; grep ".word 0x080dc665" -> 0 hits).
-@ 
-@ Constants:
-@ - VRAM_BASE=0x06010000 // BG VRAM tile destination base
-@ - PACK_ENTRY_STRIDE=0x20 // per-pack tile stride
-@ - GAME_STR_ID=0x13f9 // pack label string B ID
-@ - IWRAM_LANG_FLAG=[0x02000000+0x6c2c] // language byte
-@ 
-@ Inputs: r0=u8 pack_index [0..4]
-@ Returns: void (pop {r0}; bx r0)
-@ Side effects: [0x06010000 + pack_index*0x20 via render_pack_label_to_bg_tile_vram] tile data written
-render_pack_label_text_b_to_bg_vram:
+@ Resolve localized logical0x13f9(%dDP/pack) using language bits2:0, then call render_pack_centered_label_tiles at OBJ_TILE_VRAM_BASE+32*r0. This wrapper renders the unexpanded localized format template without supplying a numeric expansion argument. The tile-index input has no local clamp or u8 truncation. Return no value.
+render_pack_price_label_obj_tiles:
     push {r4,lr}                             @ 080dc664 10b5
     adds r4,r0,#0x0    @ 080dc666 041c
     lsls r4,r4,#0x5    @ 080dc668 6401
-    ldr r0, DAT_080dc6a4                     @ 080dc66a 0e48
+    ldr r0, render_pack_price_label_obj_tiles_obj_tile_vram_base_c6a4 @ 080dc66a 0e48
     adds r4,r4,r0    @ 080dc66c 2418
-    ldr r0, DAT_080dc6a8                     @ 080dc66e 0e48
+    ldr r0, render_pack_price_label_obj_tiles_game_str_pack_price_format_id_c6a8 @ 080dc66e 0e48
     bl game_str_id_to_row                    @ 080dc670 18f0d2fb
-    ldr r2, PTR_game_str_pointer_table_080dc6ac @ 080dc674 0d4a
+    ldr r2, render_pack_price_label_obj_tiles_game_str_pointer_table_c6ac @ 080dc674 0d4a
     lsls r0,r0,#0x10    @ 080dc676 0004
     lsrs r0,r0,#0x10    @ 080dc678 000c
     lsls r1,r0,#0x1    @ 080dc67a 4100
     adds r1,r1,r0    @ 080dc67c 0918
     lsls r1,r1,#0x1    @ 080dc67e 4900
-    ldr r0, DAT_080dc6b0                     @ 080dc680 0b48
-    ldr r3, DAT_080dc6b4                     @ 080dc682 0c4b
+    ldr r0, render_pack_price_label_obj_tiles_ewram_base_c6b0 @ 080dc680 0b48
+    ldr r3, render_pack_price_label_obj_tiles_gsettings_offset_c6b4 @ 080dc682 0c4b
     adds r0,r0,r3    @ 080dc684 c018
     ldrb r0,[r0,#0x0]                        @ 080dc686 0078
     lsls r0,r0,#0x1d    @ 080dc688 4007
@@ -13718,25 +13584,25 @@ render_pack_label_text_b_to_bg_vram:
     lsls r1,r1,#0x2    @ 080dc68e 8900
     adds r1,r1,r2    @ 080dc690 8918
     ldr r1,[r1,#0x0]                         @ 080dc692 0968
-    ldr r0, PTR_game_str_ja_080dc6b8         @ 080dc694 0848
+    ldr r0, render_pack_price_label_obj_tiles_game_str_ja_c6b8 @ 080dc694 0848
     adds r1,r1,r0    @ 080dc696 0918
     adds r0,r4,#0x0    @ 080dc698 201c
-    bl render_pack_label_to_bg_tile_vram     @ 080dc69a fff75dff
+    bl render_pack_centered_label_tiles      @ 080dc69a fff75dff
     pop {r4}                                 @ 080dc69e 10bc
     pop {r0}                                 @ 080dc6a0 01bc
     bx r0                                    @ 080dc6a2 0047
-DAT_080dc6a4:
-    .word  0x06010000                     @ 080dc6a4 00000106
-DAT_080dc6a8:
-    .word  0x000013f9                     @ 080dc6a8 f9130000
-PTR_game_str_pointer_table_080dc6ac:
-    .word  game_str_pointer_table         @ 080dc6ac 400f0008
-DAT_080dc6b0:
-    .word  0x02000000                     @ 080dc6b0 00000002
-DAT_080dc6b4:
-    .word  0x00006c2c                     @ 080dc6b4 2c6c0000
-PTR_game_str_ja_080dc6b8:
-    .word  game_str_ja                    @ 080dc6b8 109cdb09
+render_pack_price_label_obj_tiles_obj_tile_vram_base_c6a4:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080dc6a4 00000106  OBJ character base; tile index multiplied by32 with no local range clamp.
+render_pack_price_label_obj_tiles_game_str_pack_price_format_id_c6a8:
+    .word  GAME_STR_PACK_PRICE_FORMAT_ID  @ 080dc6a8 f9130000  Localized logical ID0x13f9: English format %dDP/pack; the direct label wrapper renders its raw template.
+render_pack_price_label_obj_tiles_game_str_pointer_table_c6ac:
+    .word  game_str_pointer_table         @ 080dc6ac 400f0008  Six-language relative string offsets indexed by remapped logical ID and language.
+render_pack_price_label_obj_tiles_ewram_base_c6b0:
+    .word  EWRAM_BASE                     @ 080dc6b0 00000002  EWRAM physical base used with separate settings/DP offsets.
+render_pack_price_label_obj_tiles_gsettings_offset_c6b4:
+    .word  GSETTINGS_OFFSET               @ 080dc6b4 2c6c0000  Offset from EWRAM_BASE to settings; first byte low3 bits select text/charset.
+render_pack_price_label_obj_tiles_game_str_ja_c6b8:
+    .word  game_str_ja                    @ 080dc6b8 109cdb09  Common base added to relative six-language game-string offsets.
 
 @ Recompute selection totals. With no packs selected show string0x13f4. If balance u32[EWRAM+0x6c38] is below scene cost+0xc, show0x13f2; otherwise show0x13f3 and return1. Every path calls text_overlay_create with30x16 dimensions. Only the affordable selected path renders YES/NO at OBJ VRAM0x06010000 plus each input tile index r0/r1 shifted5. Return0 on empty or insufficient selection. Called by tick_pack_card_info_label_vram.
 render_pack_selection_label_to_bg_vram:
@@ -13872,7 +13738,7 @@ LAB_080dc786:
     ldr r5, DAT_080dc824                     @ 080dc7c2 184d
     adds r0,r0,r5    @ 080dc7c4 4019
     adds r1,r2,#0x0    @ 080dc7c6 111c
-    bl render_pack_label_to_bg_tile_vram     @ 080dc7c8 fff7c6fe
+    bl render_pack_centered_label_tiles      @ 080dc7c8 fff7c6fe
     ldr r0, DAT_080dc828                     @ 080dc7cc 1648
     bl game_str_id_to_row                    @ 080dc7ce 18f023fb
     lsls r0,r0,#0x10    @ 080dc7d2 0004
@@ -13892,7 +13758,7 @@ LAB_080dc786:
     lsls r0,r3,#0x5    @ 080dc7ee 5801
     adds r0,r0,r5    @ 080dc7f0 4019
     adds r1,r2,#0x0    @ 080dc7f2 111c
-    bl render_pack_label_to_bg_tile_vram     @ 080dc7f4 fff7b0fe
+    bl render_pack_centered_label_tiles      @ 080dc7f4 fff7b0fe
 LAB_080dc7f8:
     adds r0,r7,#0x0    @ 080dc7f8 381c
     pop {r3,r4,r5}                           @ 080dc7fa 38bc
@@ -13997,44 +13863,21 @@ LAB_080dc8b2:
     pop {r1}                                 @ 080dc8b4 02bc
     bx r1                                    @ 080dc8b6 0847
 
-@ Renders the default (null) pack label to BG tile VRAM for the given pack index.
-@ r0=pack_index [0..4] (constrained by FUN_080d511c cmp r1,#0x4); computes VRAM dst = 0x06010000 + r0*0x20; passes r1=0 (null str_ptr) to render_pack_label_to_bg_tile_vram.
-@ Serves as the default case handler of the FUN_080d511c switch dispatcher (case > 4).
-@ Body is minimal: lsls #5 + ldr base + adds + bl + pop {r0};bx r0.
-@ 
-@ Constants:
-@ - VRAM_BASE=0x06010000 // BG VRAM tile destination base
-@ - PACK_STRIDE=0x20 // per-pack tile stride (r0<<5)
-@ 
-@ Inputs: r0=u8 pack_index [0..4]
-@ Returns: void (pop {r0}; bx r0)
-@ Side effects: [0x06010000 + pack_index*0x20 via render_pack_label_to_bg_tile_vram] default (null) label tile written
+@ Call render_pack_centered_label_tiles at OBJ_TILE_VRAM_BASE+32*r0 with a null string. The delegated routine only clears two416-byte spans with1024-byte row stride. The input is a tile index; no local range clamp or u8 truncation is applied. This wrapper selects OBJ character memory and returns no value.
 render_pack_label_default_to_bg_vram:
     push {lr}                                @ 080dc8b8 00b5
     lsls r0,r0,#0x5    @ 080dc8ba 4001
     ldr r1, DAT_080dc8cc                     @ 080dc8bc 0349
     adds r0,r0,r1    @ 080dc8be 4018
     movs r1,#0x0    @ 080dc8c0 0021
-    bl render_pack_label_to_bg_tile_vram     @ 080dc8c2 fff749fe
+    bl render_pack_centered_label_tiles      @ 080dc8c2 fff749fe
     pop {r0}                                 @ 080dc8c6 01bc
     bx r0                                    @ 080dc8c8 0047
     .zero  0x2
 DAT_080dc8cc:
     .word  0x06010000                     @ 080dc8cc 00000106
 
-@ Renders the pack label string for game_str_id=0x13f1 to BG VRAM at the tile row specified by tile_row_base.
-@ r0=tile_row_base [0..848]; internally computes VRAM dst = 0x06010000 + r0*0x20.
-@ Looks up game_str_id=0x13f1 in game_str_pointer_table using language flag at [0x02000000+0x6c2c] low 3 bits; calls render_pack_label_to_bg_tile_vram.
-@ Called by FUN_080d713c (pack info page render; passes r0=0x140=320) and FUN_080d91e0 (pack info render; passes r0=0x350=848). Paired with render_pack_label_str1390_to_bg_vram (0x080dc928) in both callers.
-@ 
-@ Constants:
-@ - VRAM_BASE=0x06010000 // BG VRAM base
-@ - PACK_STRIDE=0x20 // tile stride
-@ - GAME_STR_ID=0x13f1 // pack label string ID
-@ 
-@ Inputs: r0=u16 tile_row_base [0..848] (observed: 0x140=320 from FUN_080d713c, 0x350=848 from FUN_080d91e0)
-@ Returns: void (pop {r0}; bx r0)
-@ Side effects: [0x06010000 + tile_row_base*0x20 via render_pack_label_to_bg_tile_vram] tile data written
+@ Resolve localized logical string0x13f1 using the language flag low3 bits. Call render_pack_centered_label_tiles with the string and destination OBJ_TILE_VRAM_BASE+32*r0. The input is a tile index; no local range clamp or u16 truncation is applied. This wrapper returns no value and does not choose BG memory.
 render_pack_label_str13f1_to_bg_vram:
     push {r4,lr}                             @ 080dc8d0 10b5
     adds r4,r0,#0x0    @ 080dc8d2 041c
@@ -14062,7 +13905,7 @@ render_pack_label_str13f1_to_bg_vram:
     ldr r0, PTR_game_str_ja_080dc924         @ 080dc900 0848
     adds r1,r1,r0    @ 080dc902 0918
     adds r0,r4,#0x0    @ 080dc904 201c
-    bl render_pack_label_to_bg_tile_vram     @ 080dc906 fff727fe
+    bl render_pack_centered_label_tiles      @ 080dc906 fff727fe
     pop {r4}                                 @ 080dc90a 10bc
     pop {r0}                                 @ 080dc90c 01bc
     bx r0                                    @ 080dc90e 0047
@@ -14079,20 +13922,7 @@ DAT_080dc920:
 PTR_game_str_ja_080dc924:
     .word  game_str_ja                    @ 080dc924 109cdb09
 
-@ Renders the pack label string for game_str_id=0x1390 to BG VRAM at the tile row specified by tile_row_base.
-@ r0=tile_row_base [0..912]; VRAM dst = 0x06010000 + r0*0x20.
-@ Looks up game_str_id=0x1390 in game_str_pointer_table using language flag; calls render_pack_label_to_bg_tile_vram.
-@ Called by FUN_080d511c (case 3), FUN_080d713c (pack info render; passes r0=0x180=384), and FUN_080d91e0 (pack info render; passes r0=0x390=912).
-@ Paired with render_pack_label_str13f1_to_bg_vram (0x080dc8d0) in FUN_080d713c and FUN_080d91e0.
-@ 
-@ Constants:
-@ - VRAM_BASE=0x06010000 // BG VRAM base
-@ - PACK_STRIDE=0x20 // tile stride
-@ - GAME_STR_ID=0x1390 // pack label string ID
-@ 
-@ Inputs: r0=u16 tile_row_base [0..912] (observed: 0x180=384 from FUN_080d713c, 0x390=912 from FUN_080d91e0, 0x280=640/0x28d=653 from FUN_080d511c)
-@ Returns: void (pop {r0}; bx r0)
-@ Side effects: [0x06010000 + tile_row_base*0x20 via render_pack_label_to_bg_tile_vram] tile data written
+@ Resolve localized logical string0x1390 using the language flag low3 bits. Call render_pack_centered_label_tiles with the string and destination OBJ_TILE_VRAM_BASE+32*r0. The input is a tile index; no local range clamp or u16 truncation is applied. This wrapper returns no value and does not choose BG memory.
 render_pack_label_str1390_to_bg_vram:
     push {r4,lr}                             @ 080dc928 10b5
     adds r4,r0,#0x0    @ 080dc92a 041c
@@ -14120,7 +13950,7 @@ render_pack_label_str1390_to_bg_vram:
     ldr r0, PTR_game_str_ja_080dc97c         @ 080dc958 0848
     adds r1,r1,r0    @ 080dc95a 0918
     adds r0,r4,#0x0    @ 080dc95c 201c
-    bl render_pack_label_to_bg_tile_vram     @ 080dc95e fff7fbfd
+    bl render_pack_centered_label_tiles      @ 080dc95e fff7fbfd
     pop {r4}                                 @ 080dc962 10bc
     pop {r0}                                 @ 080dc964 01bc
     bx r0                                    @ 080dc966 0047
@@ -14137,18 +13967,7 @@ DAT_080dc978:
 PTR_game_str_ja_080dc97c:
     .word  game_str_ja                    @ 080dc97c 109cdb09
 
-@ Renders the pack label string for game_str_id=0x13fa to BG VRAM at the tile row specified by tile_row_base.
-@ r0=tile_row_base [0..653]; VRAM dst = 0x06010000 + r0*0x20.
-@ Dispatched by FUN_080d511c switch dispatcher (case 0). Structurally symmetric to all siblings in the switch-case pack label render cluster.
-@ 
-@ Constants:
-@ - VRAM_BASE=0x06010000 // BG VRAM base
-@ - PACK_STRIDE=0x20 // tile stride
-@ - GAME_STR_ID=0x13fa // pack label string ID
-@ 
-@ Inputs: r0=u16 tile_row_base [0..653] (FUN_080d511c passes r2=0x28d=653 or 0x280=640; caller-set fixed value)
-@ Returns: void (pop {r0}; bx r0)
-@ Side effects: [0x06010000 + tile_row_base*0x20 via render_pack_label_to_bg_tile_vram] tile data written
+@ Resolve localized logical string0x13fa using the language flag low3 bits. Call render_pack_centered_label_tiles with the string and destination OBJ_TILE_VRAM_BASE+32*r0. The input is a tile index; no local range clamp or u16 truncation is applied. This wrapper returns no value and does not choose BG memory.
 render_pack_label_str13fa_to_bg_vram:
     push {r4,lr}                             @ 080dc980 10b5
     adds r4,r0,#0x0    @ 080dc982 041c
@@ -14176,7 +13995,7 @@ render_pack_label_str13fa_to_bg_vram:
     ldr r0, PTR_game_str_ja_080dc9d4         @ 080dc9b0 0848
     adds r1,r1,r0    @ 080dc9b2 0918
     adds r0,r4,#0x0    @ 080dc9b4 201c
-    bl render_pack_label_to_bg_tile_vram     @ 080dc9b6 fff7cffd
+    bl render_pack_centered_label_tiles      @ 080dc9b6 fff7cffd
     pop {r4}                                 @ 080dc9ba 10bc
     pop {r0}                                 @ 080dc9bc 01bc
     bx r0                                    @ 080dc9be 0047
@@ -14193,18 +14012,7 @@ DAT_080dc9d0:
 PTR_game_str_ja_080dc9d4:
     .word  game_str_ja                    @ 080dc9d4 109cdb09
 
-@ Renders the pack label string for game_str_id=0x13fb to BG VRAM at the tile row specified by tile_row_base.
-@ r0=tile_row_base [0..653]; VRAM dst = 0x06010000 + r0*0x20.
-@ Dispatched by FUN_080d511c switch dispatcher (case 1). Structurally symmetric to all siblings in the switch-case pack label render cluster.
-@ 
-@ Constants:
-@ - VRAM_BASE=0x06010000 // BG VRAM base
-@ - PACK_STRIDE=0x20 // tile stride
-@ - GAME_STR_ID=0x13fb // pack label string ID
-@ 
-@ Inputs: r0=u16 tile_row_base [0..653] (FUN_080d511c passes r2=0x28d=653 or 0x280=640; caller-set fixed value)
-@ Returns: void (pop {r0}; bx r0)
-@ Side effects: [0x06010000 + tile_row_base*0x20 via render_pack_label_to_bg_tile_vram] tile data written
+@ Resolve localized logical string0x13fb using the language flag low3 bits. Call render_pack_centered_label_tiles with the string and destination OBJ_TILE_VRAM_BASE+32*r0. The input is a tile index; no local range clamp or u16 truncation is applied. This wrapper returns no value and does not choose BG memory.
 render_pack_label_str13fb_to_bg_vram:
     push {r4,lr}                             @ 080dc9d8 10b5
     adds r4,r0,#0x0    @ 080dc9da 041c
@@ -14232,7 +14040,7 @@ render_pack_label_str13fb_to_bg_vram:
     ldr r0, PTR_game_str_ja_080dca2c         @ 080dca08 0848
     adds r1,r1,r0    @ 080dca0a 0918
     adds r0,r4,#0x0    @ 080dca0c 201c
-    bl render_pack_label_to_bg_tile_vram     @ 080dca0e fff7a3fd
+    bl render_pack_centered_label_tiles      @ 080dca0e fff7a3fd
     pop {r4}                                 @ 080dca12 10bc
     pop {r0}                                 @ 080dca14 01bc
     bx r0                                    @ 080dca16 0047
@@ -14249,18 +14057,7 @@ DAT_080dca28:
 PTR_game_str_ja_080dca2c:
     .word  game_str_ja                    @ 080dca2c 109cdb09
 
-@ Renders the pack label string for game_str_id=0x7ee to BG VRAM at the tile row specified by tile_row_base.
-@ r0=tile_row_base [0..653]; VRAM dst = 0x06010000 + r0*0x20.
-@ Dispatched by FUN_080d511c switch dispatcher (case 2). Structurally symmetric to all siblings; differs only in game_str_id=0x7ee (lower ID range compared to 0x13xx series).
-@ 
-@ Constants:
-@ - VRAM_BASE=0x06010000 // BG VRAM base
-@ - PACK_STRIDE=0x20 // tile stride
-@ - GAME_STR_ID=0x7ee // pack label string ID (low-range string segment)
-@ 
-@ Inputs: r0=u16 tile_row_base [0..653] (FUN_080d511c passes r2=0x28d=653 or 0x280=640; caller-set fixed value)
-@ Returns: void (pop {r0}; bx r0)
-@ Side effects: [0x06010000 + tile_row_base*0x20 via render_pack_label_to_bg_tile_vram] tile data written
+@ Resolve localized logical string0x7ee using the language flag low3 bits. Call render_pack_centered_label_tiles with the string and destination OBJ_TILE_VRAM_BASE+32*r0. The input is a tile index; no local range clamp or u16 truncation is applied. This wrapper returns no value and does not choose BG memory.
 render_pack_label_str7ee_to_bg_vram:
     push {r4,lr}                             @ 080dca30 10b5
     adds r4,r0,#0x0    @ 080dca32 041c
@@ -14288,7 +14085,7 @@ render_pack_label_str7ee_to_bg_vram:
     ldr r0, PTR_game_str_ja_080dca84         @ 080dca60 0848
     adds r1,r1,r0    @ 080dca62 0918
     adds r0,r4,#0x0    @ 080dca64 201c
-    bl render_pack_label_to_bg_tile_vram     @ 080dca66 fff777fd
+    bl render_pack_centered_label_tiles      @ 080dca66 fff777fd
     pop {r4}                                 @ 080dca6a 10bc
     pop {r0}                                 @ 080dca6c 01bc
     bx r0                                    @ 080dca6e 0047
@@ -14305,18 +14102,7 @@ DAT_080dca80:
 PTR_game_str_ja_080dca84:
     .word  game_str_ja                    @ 080dca84 109cdb09
 
-@ Renders the pack label string for game_str_id=0x7ef to BG VRAM at the tile row specified by tile_row_base.
-@ r0=tile_row_base [0..653]; VRAM dst = 0x06010000 + r0*0x20.
-@ Dispatched by FUN_080d511c switch dispatcher (case 4). Forms a 0x7ee/0x7ef string pair with render_pack_label_str7ee_to_bg_vram (0x080dca30).
-@ 
-@ Constants:
-@ - VRAM_BASE=0x06010000 // BG VRAM base
-@ - PACK_STRIDE=0x20 // tile stride
-@ - GAME_STR_ID=0x7ef // pack label string ID (low-range string, paired with 0x7ee)
-@ 
-@ Inputs: r0=u16 tile_row_base [0..653] (FUN_080d511c passes r2=0x28d=653 or 0x280=640; caller-set fixed value)
-@ Returns: void (pop {r0}; bx r0)
-@ Side effects: [0x06010000 + tile_row_base*0x20 via render_pack_label_to_bg_tile_vram] tile data written
+@ Resolve localized logical string0x7ef using the language flag low3 bits. Call render_pack_centered_label_tiles with the string and destination OBJ_TILE_VRAM_BASE+32*r0. The input is a tile index; no local range clamp or u16 truncation is applied. This wrapper returns no value and does not choose BG memory.
 render_pack_label_str7ef_to_bg_vram:
     push {r4,lr}                             @ 080dca88 10b5
     adds r4,r0,#0x0    @ 080dca8a 041c
@@ -14344,7 +14130,7 @@ render_pack_label_str7ef_to_bg_vram:
     ldr r0, PTR_game_str_ja_080dcadc         @ 080dcab8 0848
     adds r1,r1,r0    @ 080dcaba 0918
     adds r0,r4,#0x0    @ 080dcabc 201c
-    bl render_pack_label_to_bg_tile_vram     @ 080dcabe fff74bfd
+    bl render_pack_centered_label_tiles      @ 080dcabe fff74bfd
     pop {r4}                                 @ 080dcac2 10bc
     pop {r0}                                 @ 080dcac4 01bc
     bx r0                                    @ 080dcac6 0047
