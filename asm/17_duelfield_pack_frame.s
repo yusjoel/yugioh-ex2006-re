@@ -19372,27 +19372,27 @@ dispatch_pack_label_text_render_by_category_exit_case_pointer_514c:
     .word  switchD_080d5132__caseD_4                     @ 080d514c 70510d08  Action4 EXIT case target080d5170; preserve the even pointer value and DEFAULT DATA reference.
 switchD_080d5132__caseD_0:
     adds r0,r2,#0x0    @ 080d5150 101c
-    bl render_pack_label_str13fa_to_bg_vram  @ 080d5152 07f015fc
+    bl render_pack_open_label_obj_tiles      @ 080d5152 07f015fc
     b LAB_080d517e                           @ 080d5156 12e0
 switchD_080d5132__caseD_1:
     adds r0,r2,#0x0    @ 080d5158 101c
-    bl render_pack_label_str13fb_to_bg_vram  @ 080d515a 07f03dfc
+    bl render_pack_open_all_label_obj_tiles  @ 080d515a 07f03dfc
     b LAB_080d517e                           @ 080d515e 0ee0
 switchD_080d5132__caseD_3:
     adds r0,r2,#0x0    @ 080d5160 101c
-    bl render_pack_label_str1390_to_bg_vram  @ 080d5162 07f0e1fb
+    bl render_pack_return_label_obj_tiles    @ 080d5162 07f0e1fb
     b LAB_080d517e                           @ 080d5166 0ae0
 switchD_080d5132__caseD_2:
     adds r0,r2,#0x0    @ 080d5168 101c
-    bl render_pack_label_str7ee_to_bg_vram   @ 080d516a 07f061fc
+    bl render_pack_detail_label_obj_tiles    @ 080d516a 07f061fc
     b LAB_080d517e                           @ 080d516e 06e0
 switchD_080d5132__caseD_4:
     adds r0,r2,#0x0    @ 080d5170 101c
-    bl render_pack_label_str7ef_to_bg_vram   @ 080d5172 07f089fc
+    bl render_pack_exit_label_obj_tiles      @ 080d5172 07f089fc
     b LAB_080d517e                           @ 080d5176 02e0
 switchD_080d5132__default:
     adds r0,r2,#0x0    @ 080d5178 101c
-    bl render_pack_label_default_to_bg_vram  @ 080d517a 07f09dfb
+    bl clear_pack_action_label_obj_tiles     @ 080d517a 07f09dfb
 LAB_080d517e:
     pop {r0}                                 @ 080d517e 01bc
     bx r0                                    @ 080d5180 0047

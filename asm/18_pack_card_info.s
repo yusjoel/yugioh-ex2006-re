@@ -311,7 +311,7 @@ LAB_080d60d2:
     ldmia r2!,{r0}                           @ 080d60da 01ca
     lsls r0,r0,#0x10    @ 080d60dc 0004
     lsrs r0,r0,#0x14    @ 080d60de 000d
-    bl set_pack_slot_flag_bit                @ 080d60e0 06f0fefc
+    bl set_card_owned_presence_bit           @ 080d60e0 06f0fefc
     adds r6,#0x1    @ 080d60e4 0136
     movs r0,#0xf    @ 080d60e6 0f20
     ldr r3,[sp,#0x34]                        @ 080d60e8 0d9b
@@ -723,7 +723,7 @@ LAB_080d6402:
     lsls r0,r0,#0x10    @ 080d640c 0004
     lsrs r0,r0,#0x14    @ 080d640e 000d
     str r3,[sp,#0x0]                         @ 080d6410 0093
-    bl set_pack_slot_flag_bit                @ 080d6412 06f065fb
+    bl set_card_owned_presence_bit           @ 080d6412 06f065fb
     adds r5,#0x1    @ 080d6416 0135
     movs r0,#0xf    @ 080d6418 0f20
     ldrb r1,[r4,#0x1]                        @ 080d641a 6178
@@ -2393,10 +2393,10 @@ render_pack_info_label_sprites_and_palette:
     movs r4,#0xa0    @ 080d713e a024
     lsls r4,r4,#0x1    @ 080d7140 6400
     adds r0,r4,#0x0    @ 080d7142 201c
-    bl render_pack_label_str13f1_to_bg_vram  @ 080d7144 05f0c4fb
+    bl render_pack_exchange_label_obj_tiles  @ 080d7144 05f0c4fb
     adds r4,#0x40    @ 080d7148 4034
     adds r0,r4,#0x0    @ 080d714a 201c
-    bl render_pack_label_str1390_to_bg_vram  @ 080d714c 05f0ecfb
+    bl render_pack_return_label_obj_tiles    @ 080d714c 05f0ecfb
     movs r0,#0xb    @ 080d7150 0b20
     bl copy_pack_card_palette_to_obj_pal     @ 080d7152 05f04bfa
     pop {r4}                                 @ 080d7156 10bc
@@ -4154,7 +4154,7 @@ tick_pack_card_info_label_vram:
     lsls r0,r0,#0x1    @ 080d7efe 4000
     movs r1,#0xc0    @ 080d7f00 c021
     lsls r1,r1,#0x1    @ 080d7f02 4900
-    bl render_pack_selection_label_to_bg_vram @ 080d7f04 04f0dafb
+    bl create_pack_selection_dialog          @ 080d7f04 04f0dafb
     adds r1,r0,#0x0    @ 080d7f08 011c
     cmp r1,#0x1                              @ 080d7f0a 0129
     bne LAB_080d7f1c                         @ 080d7f0c 06d1
@@ -5460,7 +5460,7 @@ LAB_080d88d2:
     .hword 0x4654    @ 080d88d6 5446
     adds r6,r4,r0    @ 080d88d8 2618
     ldrh r0,[r6,#0x0]                        @ 080d88da 3088
-    bl get_pack_info_attr2                   @ 080d88dc 04f032f9
+    bl get_pack_cards_per_pack               @ 080d88dc 04f032f9
     adds r1,r0,#0x0    @ 080d88e0 011c
     ldrh r0,[r6,#0x18]                       @ 080d88e2 308b
     adds r2,r7,#0x1    @ 080d88e4 7a1c
@@ -5610,7 +5610,7 @@ LAB_080d89ea:
     .hword 0x464a    @ 080d89f8 4a46
     strb r0,[r2,#0x0]                        @ 080d89fa 1070
     ldrh r0,[r6,#0x0]                        @ 080d89fc 3088
-    bl get_pack_info_attr2                   @ 080d89fe 04f0a1f8
+    bl get_pack_cards_per_pack               @ 080d89fe 04f0a1f8
     movs r1,#0xf    @ 080d8a02 0f21
     ands r0,r1    @ 080d8a04 0840
     movs r3,#0x10    @ 080d8a06 1023
@@ -5703,7 +5703,7 @@ build_pack_card_select_slots_for_pack:
     ldr r0,[r7,#0x0]                         @ 080d8aac 3868
     lsls r0,r0,#0x19    @ 080d8aae 4006
     lsrs r0,r0,#0x19    @ 080d8ab0 400e
-    bl get_pack_info_attr2                   @ 080d8ab2 04f047f8
+    bl get_pack_cards_per_pack               @ 080d8ab2 04f047f8
     adds r5,r0,#0x0    @ 080d8ab6 051c
     cmp r5,#0x0                              @ 080d8ab8 002d
     beq LAB_080d8b4a                         @ 080d8aba 46d0
@@ -5783,7 +5783,7 @@ LAB_080d8b4a:
     ldr r0,[r7,#0x0]                         @ 080d8b4a 3868
     lsls r0,r0,#0x19    @ 080d8b4c 4006
     lsrs r0,r0,#0x19    @ 080d8b4e 400e
-    bl get_pack_info_attr2                   @ 080d8b50 03f0f8ff
+    bl get_pack_cards_per_pack               @ 080d8b50 03f0f8ff
     adds r5,r0,#0x0    @ 080d8b54 051c
     cmp r5,#0x0                              @ 080d8b56 002d
     beq LAB_080d8b9e                         @ 080d8b58 21d0
@@ -5918,7 +5918,7 @@ LAB_080d8c52:
     ldr r0,[r5,#0x0]                         @ 080d8c52 2868
     lsls r0,r0,#0x19    @ 080d8c54 4006
     lsrs r0,r0,#0x19    @ 080d8c56 400e
-    bl get_pack_info_attr2                   @ 080d8c58 03f074ff
+    bl get_pack_cards_per_pack               @ 080d8c58 03f074ff
     cmp r6,r0                                @ 080d8c5c 8642
     bcc LAB_080d8c20                         @ 080d8c5e dfd3
     .hword 0x4645    @ 080d8c60 4546
@@ -6670,10 +6670,10 @@ render_pack_list_label_sprites_and_palette:
     movs r4,#0xd4    @ 080d91e2 d424
     lsls r4,r4,#0x2    @ 080d91e4 a400
     adds r0,r4,#0x0    @ 080d91e6 201c
-    bl render_pack_label_str13f1_to_bg_vram  @ 080d91e8 03f072fb
+    bl render_pack_exchange_label_obj_tiles  @ 080d91e8 03f072fb
     adds r4,#0x40    @ 080d91ec 4034
     adds r0,r4,#0x0    @ 080d91ee 201c
-    bl render_pack_label_str1390_to_bg_vram  @ 080d91f0 03f09afb
+    bl render_pack_return_label_obj_tiles    @ 080d91f0 03f09afb
     movs r0,#0xb    @ 080d91f4 0b20
     bl copy_pack_card_palette_to_obj_pal     @ 080d91f6 03f0f9f9
     pop {r4}                                 @ 080d91fa 10bc
@@ -9674,7 +9674,7 @@ tick_pack_list_label_vram:
     lsls r0,r0,#0x2    @ 080da92e 8000
     movs r1,#0xe4    @ 080da930 e421
     lsls r1,r1,#0x2    @ 080da932 8900
-    bl render_pack_selection_label_to_bg_vram @ 080da934 01f0c2fe
+    bl create_pack_selection_dialog          @ 080da934 01f0c2fe
     cmp r0,#0x1                              @ 080da938 0128
     bne LAB_080da948                         @ 080da93a 05d1
     strh r0,[r4,#0x1a]                       @ 080da93c 6083
@@ -13604,8 +13604,8 @@ render_pack_price_label_obj_tiles_gsettings_offset_c6b4:
 render_pack_price_label_obj_tiles_game_str_ja_c6b8:
     .word  game_str_ja                    @ 080dc6b8 109cdb09  Common base added to relative six-language game-string offsets.
 
-@ Recompute selection totals. With no packs selected show string0x13f4. If balance u32[EWRAM+0x6c38] is below scene cost+0xc, show0x13f2; otherwise show0x13f3 and return1. Every path calls text_overlay_create with30x16 dimensions. Only the affordable selected path renders YES/NO at OBJ VRAM0x06010000 plus each input tile index r0/r1 shifted5. Return0 on empty or insufficient selection. Called by tick_pack_card_info_label_vram.
-render_pack_selection_label_to_bg_vram:
+@ Recompute selection totals and create a localized dialog: no selection uses string0x13f4; balance below pack_ui_state+0x18 uses0x13f2; otherwise use0x13f3. Each path calls text_overlay_create with packed30x16 dimensions and variant0. The affordable path also renders YES/NO at OBJ_TILE_VRAM_BASE plus input tile indices r0/r1 shifted5 and returns1. Other paths return0. Tile indices are not locally clamped or truncated.
+create_pack_selection_dialog:
     push {r4,r5,r6,r7,lr}                    @ 080dc6bc f0b5
     .hword 0x4657    @ 080dc6be 5746
     .hword 0x464e    @ 080dc6c0 4e46
@@ -13613,7 +13613,7 @@ render_pack_selection_label_to_bg_vram:
     push {r5,r6,r7}                          @ 080dc6c4 e0b4
     .hword 0x4681    @ 080dc6c6 8146
     .hword 0x468a    @ 080dc6c8 8a46
-    ldr r0, DAT_080dc6f8                     @ 080dc6ca 0b48
+    ldr r0, create_pack_selection_dialog_ui_state_080dc6f8 @ 080dc6ca 0b48
     adds r5,r0,#0x0    @ 080dc6cc 051c
     adds r5,#0xc    @ 080dc6ce 0c35
     movs r7,#0x0    @ 080dc6d0 0027
@@ -13621,46 +13621,46 @@ render_pack_selection_label_to_bg_vram:
     ldrh r0,[r5,#0xa]                        @ 080dc6d6 6889
     cmp r0,#0x0                              @ 080dc6d8 0028
     bne LAB_080dc70c                         @ 080dc6da 17d1
-    ldr r0, DAT_080dc6fc                     @ 080dc6dc 0748
+    ldr r0, create_pack_selection_dialog_no_selection_string_id_080dc6fc @ 080dc6dc 0748
     bl game_str_id_to_row                    @ 080dc6de 18f09bfb
-    ldr r2, PTR_game_str_pointer_table_080dc700 @ 080dc6e2 074a
+    ldr r2, create_pack_selection_dialog_string_pointer_table_080dc700 @ 080dc6e2 074a
     lsls r0,r0,#0x10    @ 080dc6e4 0004
     lsrs r0,r0,#0x10    @ 080dc6e6 000c
     lsls r1,r0,#0x1    @ 080dc6e8 4100
     adds r1,r1,r0    @ 080dc6ea 0918
     lsls r1,r1,#0x1    @ 080dc6ec 4900
-    ldr r0, DAT_080dc704                     @ 080dc6ee 0548
-    ldr r3, DAT_080dc708                     @ 080dc6f0 054b
+    ldr r0, create_pack_selection_dialog_ewram_base_080dc704 @ 080dc6ee 0548
+    ldr r3, create_pack_selection_dialog_settings_offset_080dc708 @ 080dc6f0 054b
     adds r0,r0,r3    @ 080dc6f2 c018
     b LAB_080dc730                           @ 080dc6f4 1ce0
     .zero  0x2
-DAT_080dc6f8:
-    .word  pack_ui_state                  @ 080dc6f8 50580003
-DAT_080dc6fc:
-    .word  0x000013f4                     @ 080dc6fc f4130000
-PTR_game_str_pointer_table_080dc700:
-    .word  game_str_pointer_table         @ 080dc700 400f0008
-DAT_080dc704:
-    .word  0x02000000                     @ 080dc704 00000002
-DAT_080dc708:
-    .word  0x00006c2c                     @ 080dc708 2c6c0000
+create_pack_selection_dialog_ui_state_080dc6f8:
+    .word  pack_ui_state                  @ 080dc6f8 50580003  pack_ui_state: selection/page state; field semantics follow the actual consumer.
+create_pack_selection_dialog_no_selection_string_id_080dc6fc:
+    .word  PACK_DIALOG_NO_SELECTION_STRING_ID @ 080dc6fc f4130000  Logical string0x13f4: no pack selected.
+create_pack_selection_dialog_string_pointer_table_080dc700:
+    .word  game_str_pointer_table         @ 080dc700 400f0008  Six-language master string-pointer rows after logical-ID remapping.
+create_pack_selection_dialog_ewram_base_080dc704:
+    .word  EWRAM_BASE                     @ 080dc704 00000002  EWRAM base for settings or DP field offset in this consumer.
+create_pack_selection_dialog_settings_offset_080dc708:
+    .word  GSETTINGS_OFFSET               @ 080dc708 2c6c0000  EWRAM offset of language/settings flags; low3 bits select language.
 LAB_080dc70c:
-    ldr r4, DAT_080dc744                     @ 080dc70c 0d4c
-    ldr r1, DAT_080dc748                     @ 080dc70e 0e49
+    ldr r4, create_pack_selection_dialog_ewram_base_080dc744 @ 080dc70c 0d4c
+    ldr r1, create_pack_selection_dialog_dp_balance_offset_080dc748 @ 080dc70e 0e49
     adds r0,r4,r1    @ 080dc710 6018
     ldr r1,[r0,#0x0]                         @ 080dc712 0168
     ldr r0,[r5,#0xc]                         @ 080dc714 e868
     cmp r1,r0                                @ 080dc716 8142
     bcs LAB_080dc75c                         @ 080dc718 20d2
-    ldr r0, DAT_080dc74c                     @ 080dc71a 0c48
+    ldr r0, create_pack_selection_dialog_insufficient_dp_string_id_080dc74c @ 080dc71a 0c48
     bl game_str_id_to_row                    @ 080dc71c 18f07cfb
-    ldr r2, PTR_game_str_pointer_table_080dc750 @ 080dc720 0b4a
+    ldr r2, create_pack_selection_dialog_string_pointer_table_080dc750 @ 080dc720 0b4a
     lsls r0,r0,#0x10    @ 080dc722 0004
     lsrs r0,r0,#0x10    @ 080dc724 000c
     lsls r1,r0,#0x1    @ 080dc726 4100
     adds r1,r1,r0    @ 080dc728 0918
     lsls r1,r1,#0x1    @ 080dc72a 4900
-    ldr r3, DAT_080dc754                     @ 080dc72c 094b
+    ldr r3, create_pack_selection_dialog_settings_offset_080dc754 @ 080dc72c 094b
     adds r0,r4,r3    @ 080dc72e e018
 LAB_080dc730:
     ldrb r0,[r0,#0x0]                        @ 080dc730 0078
@@ -13670,31 +13670,31 @@ LAB_080dc730:
     lsls r1,r1,#0x2    @ 080dc738 8900
     adds r1,r1,r2    @ 080dc73a 8918
     ldr r1,[r1,#0x0]                         @ 080dc73c 0968
-    ldr r0, PTR_game_str_ja_080dc758         @ 080dc73e 0648
+    ldr r0, create_pack_selection_dialog_string_blob_base_080dc758 @ 080dc73e 0648
     adds r2,r1,r0    @ 080dc740 0a18
     b LAB_080dc786                           @ 080dc742 20e0
-DAT_080dc744:
-    .word  0x02000000                     @ 080dc744 00000002
-DAT_080dc748:
-    .word  0x00006c38                     @ 080dc748 386c0000
-DAT_080dc74c:
-    .word  0x000013f2                     @ 080dc74c f2130000
-PTR_game_str_pointer_table_080dc750:
-    .word  game_str_pointer_table         @ 080dc750 400f0008
-DAT_080dc754:
-    .word  0x00006c2c                     @ 080dc754 2c6c0000
-PTR_game_str_ja_080dc758:
-    .word  game_str_ja                    @ 080dc758 109cdb09
+create_pack_selection_dialog_ewram_base_080dc744:
+    .word  EWRAM_BASE                     @ 080dc744 00000002  EWRAM base for settings or DP field offset in this consumer.
+create_pack_selection_dialog_dp_balance_offset_080dc748:
+    .word  MONEY_DP_EWRAM_OFFSET          @ 080dc748 386c0000  EWRAM offset of the current u32 DP balance.
+create_pack_selection_dialog_insufficient_dp_string_id_080dc74c:
+    .word  PACK_DIALOG_INSUFFICIENT_DP_STRING_ID @ 080dc74c f2130000  Logical string0x13f2: insufficient DP; EN raw has two trailing spaces.
+create_pack_selection_dialog_string_pointer_table_080dc750:
+    .word  game_str_pointer_table         @ 080dc750 400f0008  Six-language master string-pointer rows after logical-ID remapping.
+create_pack_selection_dialog_settings_offset_080dc754:
+    .word  GSETTINGS_OFFSET               @ 080dc754 2c6c0000  EWRAM offset of language/settings flags; low3 bits select language.
+create_pack_selection_dialog_string_blob_base_080dc758:
+    .word  game_str_ja                    @ 080dc758 109cdb09  Base added to the selected language string offset.
 LAB_080dc75c:
-    ldr r0, DAT_080dc808                     @ 080dc75c 2a48
+    ldr r0, create_pack_selection_dialog_confirm_exchange_string_id_080dc808 @ 080dc75c 2a48
     bl game_str_id_to_row                    @ 080dc75e 18f05bfb
-    ldr r2, PTR_game_str_pointer_table_080dc80c @ 080dc762 2a4a
+    ldr r2, create_pack_selection_dialog_string_pointer_table_080dc80c @ 080dc762 2a4a
     lsls r0,r0,#0x10    @ 080dc764 0004
     lsrs r0,r0,#0x10    @ 080dc766 000c
     lsls r1,r0,#0x1    @ 080dc768 4100
     adds r1,r1,r0    @ 080dc76a 0918
     lsls r1,r1,#0x1    @ 080dc76c 4900
-    ldr r3, DAT_080dc810                     @ 080dc76e 284b
+    ldr r3, create_pack_selection_dialog_settings_offset_080dc810 @ 080dc76e 284b
     adds r0,r4,r3    @ 080dc770 e018
     ldrb r0,[r0,#0x0]                        @ 080dc772 0078
     lsls r0,r0,#0x1d    @ 080dc774 4007
@@ -13703,26 +13703,26 @@ LAB_080dc75c:
     lsls r1,r1,#0x2    @ 080dc77a 8900
     adds r1,r1,r2    @ 080dc77c 8918
     ldr r1,[r1,#0x0]                         @ 080dc77e 0968
-    ldr r0, PTR_game_str_ja_080dc814         @ 080dc780 2448
+    ldr r0, create_pack_selection_dialog_string_blob_base_080dc814 @ 080dc780 2448
     adds r2,r1,r0    @ 080dc782 0a18
     movs r7,#0x1    @ 080dc784 0127
 LAB_080dc786:
-    ldr r0, DAT_080dc818                     @ 080dc786 2448
+    ldr r0, create_pack_selection_dialog_text_dimensions_080dc818 @ 080dc786 2448
     movs r1,#0x0    @ 080dc788 0021
     bl text_overlay_create                   @ 080dc78a 00f0d7fe
     cmp r7,#0x1                              @ 080dc78e 012f
     bne LAB_080dc7f8                         @ 080dc790 32d1
-    ldr r0, DAT_080dc81c                     @ 080dc792 2248
+    ldr r0, create_pack_selection_dialog_yes_string_id_080dc81c @ 080dc792 2248
     bl game_str_id_to_row                    @ 080dc794 18f040fb
-    ldr r1, PTR_game_str_pointer_table_080dc80c @ 080dc798 1c49
+    ldr r1, create_pack_selection_dialog_string_pointer_table_080dc80c @ 080dc798 1c49
     .hword 0x4688    @ 080dc79a 8846
     lsls r0,r0,#0x10    @ 080dc79c 0004
     lsrs r0,r0,#0x10    @ 080dc79e 000c
     lsls r1,r0,#0x1    @ 080dc7a0 4100
     adds r1,r1,r0    @ 080dc7a2 0918
     lsls r1,r1,#0x1    @ 080dc7a4 4900
-    ldr r4, DAT_080dc820                     @ 080dc7a6 1e4c
-    ldr r2, DAT_080dc810                     @ 080dc7a8 194a
+    ldr r4, create_pack_selection_dialog_ewram_base_080dc820 @ 080dc7a6 1e4c
+    ldr r2, create_pack_selection_dialog_settings_offset_080dc810 @ 080dc7a8 194a
     adds r4,r4,r2    @ 080dc7aa a418
     ldrb r3,[r4,#0x0]                        @ 080dc7ac 2378
     lsls r0,r3,#0x1d    @ 080dc7ae 5807
@@ -13731,15 +13731,15 @@ LAB_080dc786:
     lsls r1,r1,#0x2    @ 080dc7b4 8900
     add r1,r8                                @ 080dc7b6 4144
     ldr r0,[r1,#0x0]                         @ 080dc7b8 0868
-    ldr r6, PTR_game_str_ja_080dc814         @ 080dc7ba 164e
+    ldr r6, create_pack_selection_dialog_string_blob_base_080dc814 @ 080dc7ba 164e
     adds r2,r0,r6    @ 080dc7bc 8219
     .hword 0x4649    @ 080dc7be 4946
     lsls r0,r1,#0x5    @ 080dc7c0 4801
-    ldr r5, DAT_080dc824                     @ 080dc7c2 184d
+    ldr r5, create_pack_selection_dialog_obj_tile_vram_base_080dc824 @ 080dc7c2 184d
     adds r0,r0,r5    @ 080dc7c4 4019
     adds r1,r2,#0x0    @ 080dc7c6 111c
     bl render_pack_centered_label_tiles      @ 080dc7c8 fff7c6fe
-    ldr r0, DAT_080dc828                     @ 080dc7cc 1648
+    ldr r0, create_pack_selection_dialog_no_string_id_080dc828 @ 080dc7cc 1648
     bl game_str_id_to_row                    @ 080dc7ce 18f023fb
     lsls r0,r0,#0x10    @ 080dc7d2 0004
     lsrs r0,r0,#0x10    @ 080dc7d4 000c
@@ -13768,41 +13768,41 @@ LAB_080dc7f8:
     pop {r4,r5,r6,r7}                        @ 080dc802 f0bc
     pop {r1}                                 @ 080dc804 02bc
     bx r1                                    @ 080dc806 0847
-DAT_080dc808:
-    .word  0x000013f3                     @ 080dc808 f3130000
-PTR_game_str_pointer_table_080dc80c:
-    .word  game_str_pointer_table         @ 080dc80c 400f0008
-DAT_080dc810:
-    .word  0x00006c2c                     @ 080dc810 2c6c0000
-PTR_game_str_ja_080dc814:
-    .word  game_str_ja                    @ 080dc814 109cdb09
-DAT_080dc818:
-    .word  0x0010001e                     @ 080dc818 1e001000
-DAT_080dc81c:
-    .word  0x000007d2                     @ 080dc81c d2070000
-DAT_080dc820:
-    .word  0x02000000                     @ 080dc820 00000002
-DAT_080dc824:
-    .word  0x06010000                     @ 080dc824 00000106
-DAT_080dc828:
-    .word  0x000007d3                     @ 080dc828 d3070000
+create_pack_selection_dialog_confirm_exchange_string_id_080dc808:
+    .word  PACK_DIALOG_CONFIRM_EXCHANGE_STRING_ID @ 080dc808 f3130000  Logical string0x13f3: confirm exchange and save.
+create_pack_selection_dialog_string_pointer_table_080dc80c:
+    .word  game_str_pointer_table         @ 080dc80c 400f0008  Six-language master string-pointer rows after logical-ID remapping.
+create_pack_selection_dialog_settings_offset_080dc810:
+    .word  GSETTINGS_OFFSET               @ 080dc810 2c6c0000  EWRAM offset of language/settings flags; low3 bits select language.
+create_pack_selection_dialog_string_blob_base_080dc814:
+    .word  game_str_ja                    @ 080dc814 109cdb09  Base added to the selected language string offset.
+create_pack_selection_dialog_text_dimensions_080dc818:
+    .word  PACK_SAVING_TEXT_DIMENSIONS    @ 080dc818 1e001000  Packed tile dimensions: low16 width30, high16 height16.
+create_pack_selection_dialog_yes_string_id_080dc81c:
+    .word  PACK_DIALOG_YES_STRING_ID      @ 080dc81c d2070000  Logical YES string0x7d2 for the affordable-selection dialog.
+create_pack_selection_dialog_ewram_base_080dc820:
+    .word  EWRAM_BASE                     @ 080dc820 00000002  EWRAM base for settings or DP field offset in this consumer.
+create_pack_selection_dialog_obj_tile_vram_base_080dc824:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080dc824 00000106  OBJ character-memory base; tile-index offset is shifted5.
+create_pack_selection_dialog_no_string_id_080dc828:
+    .word  PACK_DIALOG_NO_STRING_ID       @ 080dc828 d3070000  Logical NO string0x7d3 for the affordable-selection dialog.
 
 @ Create a localized pack-name text overlay for pack ID r0. Read the logical string ID from pack_info_table[r0*16+8], remap it and select the current language pointer. Call text_overlay_create with packed width30,height16, parameter r1=0 and the localized text in r2. No VRAM destination argument is supplied.
 create_pack_name_text_overlay:
     push {lr}                                @ 080dc82c 00b5
-    ldr r1, PTR_pack_info_table_080dc86c     @ 080dc82e 0f49
+    ldr r1, create_pack_name_text_overlay_pack_info_table_080dc86c @ 080dc82e 0f49
     lsls r0,r0,#0x4    @ 080dc830 0001
     adds r0,r0,r1    @ 080dc832 4018
     ldrh r0,[r0,#0x8]                        @ 080dc834 0089
     bl game_str_id_to_row                    @ 080dc836 18f0effa
-    ldr r2, PTR_game_str_pointer_table_080dc870 @ 080dc83a 0d4a
+    ldr r2, create_pack_name_text_overlay_string_pointer_table_080dc870 @ 080dc83a 0d4a
     lsls r0,r0,#0x10    @ 080dc83c 0004
     lsrs r0,r0,#0x10    @ 080dc83e 000c
     lsls r1,r0,#0x1    @ 080dc840 4100
     adds r1,r1,r0    @ 080dc842 0918
     lsls r1,r1,#0x1    @ 080dc844 4900
-    ldr r0, DAT_080dc874                     @ 080dc846 0b48
-    ldr r3, DAT_080dc878                     @ 080dc848 0b4b
+    ldr r0, create_pack_name_text_overlay_ewram_base_080dc874 @ 080dc846 0b48
+    ldr r3, create_pack_name_text_overlay_settings_offset_080dc878 @ 080dc848 0b4b
     adds r0,r0,r3    @ 080dc84a c018
     ldrb r0,[r0,#0x0]                        @ 080dc84c 0078
     lsls r0,r0,#0x1d    @ 080dc84e 4007
@@ -13811,32 +13811,32 @@ create_pack_name_text_overlay:
     lsls r1,r1,#0x2    @ 080dc854 8900
     adds r1,r1,r2    @ 080dc856 8918
     ldr r2,[r1,#0x0]                         @ 080dc858 0a68
-    ldr r0, PTR_game_str_ja_080dc87c         @ 080dc85a 0848
+    ldr r0, create_pack_name_text_overlay_string_blob_base_080dc87c @ 080dc85a 0848
     adds r2,r2,r0    @ 080dc85c 1218
-    ldr r0, DAT_080dc880                     @ 080dc85e 0848
+    ldr r0, create_pack_name_text_overlay_text_dimensions_080dc880 @ 080dc85e 0848
     movs r1,#0x0    @ 080dc860 0021
     bl text_overlay_create                   @ 080dc862 00f06bfe
     pop {r0}                                 @ 080dc866 01bc
     bx r0                                    @ 080dc868 0047
     .zero  0x2
-PTR_pack_info_table_080dc86c:
-    .word  pack_info_table                @ 080dc86c e8e2e509
-PTR_game_str_pointer_table_080dc870:
-    .word  game_str_pointer_table         @ 080dc870 400f0008
-DAT_080dc874:
-    .word  0x02000000                     @ 080dc874 00000002
-DAT_080dc878:
-    .word  0x00006c2c                     @ 080dc878 2c6c0000
-PTR_game_str_ja_080dc87c:
-    .word  game_str_ja                    @ 080dc87c 109cdb09
-DAT_080dc880:
-    .word  0x0010001e                     @ 080dc880 1e001000
+create_pack_name_text_overlay_pack_info_table_080dc86c:
+    .word  pack_info_table                @ 080dc86c e8e2e509  51 pack records with16-byte stride; this consumer selects its documented field.
+create_pack_name_text_overlay_string_pointer_table_080dc870:
+    .word  game_str_pointer_table         @ 080dc870 400f0008  Six-language master string-pointer rows after logical-ID remapping.
+create_pack_name_text_overlay_ewram_base_080dc874:
+    .word  EWRAM_BASE                     @ 080dc874 00000002  EWRAM base for settings or DP field offset in this consumer.
+create_pack_name_text_overlay_settings_offset_080dc878:
+    .word  GSETTINGS_OFFSET               @ 080dc878 2c6c0000  EWRAM offset of language/settings flags; low3 bits select language.
+create_pack_name_text_overlay_string_blob_base_080dc87c:
+    .word  game_str_ja                    @ 080dc87c 109cdb09  Base added to the selected language string offset.
+create_pack_name_text_overlay_text_dimensions_080dc880:
+    .word  PACK_SAVING_TEXT_DIMENSIONS    @ 080dc880 1e001000  Packed tile dimensions: low16 width30, high16 height16.
 
 @ Dispatch the current pack_shop_scene_step_callbacks entry using the u16 index at pack_ui_state+4. If the current pointer is NULL, return1. Otherwise invoke it, increment that index when the callback returns nonzero, and return0 for this call, including the call that advances onto NULL. No bounds check.
-tick_pack_animation_step:
+tick_pack_shop_scene_step:
     push {r4,lr}                             @ 080dc884 10b5
-    ldr r4, DAT_080dc8a8                     @ 080dc886 084c
-    ldr r1, DAT_080dc8ac                     @ 080dc888 0849
+    ldr r4, tick_pack_shop_scene_step_ui_state_080dc8a8 @ 080dc886 084c
+    ldr r1, tick_pack_shop_scene_step_shop_step_callbacks_080dc8ac @ 080dc888 0849
     ldrh r2,[r4,#0x4]                        @ 080dc88a a288
     lsls r0,r2,#0x2    @ 080dc88c 9000
     adds r0,r0,r1    @ 080dc88e 4018
@@ -13852,10 +13852,10 @@ tick_pack_animation_step:
 LAB_080dc8a4:
     movs r0,#0x0    @ 080dc8a4 0020
     b LAB_080dc8b2                           @ 080dc8a6 04e0
-DAT_080dc8a8:
-    .word  pack_ui_state                  @ 080dc8a8 50580003
-DAT_080dc8ac:
-    .word  pack_shop_scene_step_callbacks @ 080dc8ac 1c95e409  Existing six-callback pack-shop scene-step table plus NULL; current index is the u16 at pack_ui_state+4.
+tick_pack_shop_scene_step_ui_state_080dc8a8:
+    .word  pack_ui_state                  @ 080dc8a8 50580003  pack_ui_state: selection/page state; field semantics follow the actual consumer.
+tick_pack_shop_scene_step_shop_step_callbacks_080dc8ac:
+    .word  pack_shop_scene_step_callbacks @ 080dc8ac 1c95e409  Previously carved shop-step callback table; structure/type/reference bags stay intact.
 LAB_080dc8b0:
     movs r0,#0x1    @ 080dc8b0 0120
 LAB_080dc8b2:
@@ -13864,36 +13864,36 @@ LAB_080dc8b2:
     bx r1                                    @ 080dc8b6 0847
 
 @ Call render_pack_centered_label_tiles at OBJ_TILE_VRAM_BASE+32*r0 with a null string. The delegated routine only clears two416-byte spans with1024-byte row stride. The input is a tile index; no local range clamp or u8 truncation is applied. This wrapper selects OBJ character memory and returns no value.
-render_pack_label_default_to_bg_vram:
+clear_pack_action_label_obj_tiles:
     push {lr}                                @ 080dc8b8 00b5
     lsls r0,r0,#0x5    @ 080dc8ba 4001
-    ldr r1, DAT_080dc8cc                     @ 080dc8bc 0349
+    ldr r1, clear_pack_action_label_obj_tiles_obj_tile_vram_base_080dc8cc @ 080dc8bc 0349
     adds r0,r0,r1    @ 080dc8be 4018
     movs r1,#0x0    @ 080dc8c0 0021
     bl render_pack_centered_label_tiles      @ 080dc8c2 fff749fe
     pop {r0}                                 @ 080dc8c6 01bc
     bx r0                                    @ 080dc8c8 0047
     .zero  0x2
-DAT_080dc8cc:
-    .word  0x06010000                     @ 080dc8cc 00000106
+clear_pack_action_label_obj_tiles_obj_tile_vram_base_080dc8cc:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080dc8cc 00000106  OBJ character-memory base; tile-index offset is shifted5.
 
 @ Resolve localized logical string0x13f1 using the language flag low3 bits. Call render_pack_centered_label_tiles with the string and destination OBJ_TILE_VRAM_BASE+32*r0. The input is a tile index; no local range clamp or u16 truncation is applied. This wrapper returns no value and does not choose BG memory.
-render_pack_label_str13f1_to_bg_vram:
+render_pack_exchange_label_obj_tiles:
     push {r4,lr}                             @ 080dc8d0 10b5
     adds r4,r0,#0x0    @ 080dc8d2 041c
     lsls r4,r4,#0x5    @ 080dc8d4 6401
-    ldr r0, DAT_080dc910                     @ 080dc8d6 0e48
+    ldr r0, render_pack_exchange_label_obj_tiles_obj_tile_vram_base_080dc910 @ 080dc8d6 0e48
     adds r4,r4,r0    @ 080dc8d8 2418
-    ldr r0, DAT_080dc914                     @ 080dc8da 0e48
+    ldr r0, render_pack_exchange_label_obj_tiles_exchange_string_id_080dc914 @ 080dc8da 0e48
     bl game_str_id_to_row                    @ 080dc8dc 18f09cfa
-    ldr r2, PTR_game_str_pointer_table_080dc918 @ 080dc8e0 0d4a
+    ldr r2, render_pack_exchange_label_obj_tiles_string_pointer_table_080dc918 @ 080dc8e0 0d4a
     lsls r0,r0,#0x10    @ 080dc8e2 0004
     lsrs r0,r0,#0x10    @ 080dc8e4 000c
     lsls r1,r0,#0x1    @ 080dc8e6 4100
     adds r1,r1,r0    @ 080dc8e8 0918
     lsls r1,r1,#0x1    @ 080dc8ea 4900
-    ldr r0, DAT_080dc91c                     @ 080dc8ec 0b48
-    ldr r3, DAT_080dc920                     @ 080dc8ee 0c4b
+    ldr r0, render_pack_exchange_label_obj_tiles_ewram_base_080dc91c @ 080dc8ec 0b48
+    ldr r3, render_pack_exchange_label_obj_tiles_settings_offset_080dc920 @ 080dc8ee 0c4b
     adds r0,r0,r3    @ 080dc8f0 c018
     ldrb r0,[r0,#0x0]                        @ 080dc8f2 0078
     lsls r0,r0,#0x1d    @ 080dc8f4 4007
@@ -13902,43 +13902,43 @@ render_pack_label_str13f1_to_bg_vram:
     lsls r1,r1,#0x2    @ 080dc8fa 8900
     adds r1,r1,r2    @ 080dc8fc 8918
     ldr r1,[r1,#0x0]                         @ 080dc8fe 0968
-    ldr r0, PTR_game_str_ja_080dc924         @ 080dc900 0848
+    ldr r0, render_pack_exchange_label_obj_tiles_string_blob_base_080dc924 @ 080dc900 0848
     adds r1,r1,r0    @ 080dc902 0918
     adds r0,r4,#0x0    @ 080dc904 201c
     bl render_pack_centered_label_tiles      @ 080dc906 fff727fe
     pop {r4}                                 @ 080dc90a 10bc
     pop {r0}                                 @ 080dc90c 01bc
     bx r0                                    @ 080dc90e 0047
-DAT_080dc910:
-    .word  0x06010000                     @ 080dc910 00000106
-DAT_080dc914:
-    .word  0x000013f1                     @ 080dc914 f1130000
-PTR_game_str_pointer_table_080dc918:
-    .word  game_str_pointer_table         @ 080dc918 400f0008
-DAT_080dc91c:
-    .word  0x02000000                     @ 080dc91c 00000002
-DAT_080dc920:
-    .word  0x00006c2c                     @ 080dc920 2c6c0000
-PTR_game_str_ja_080dc924:
-    .word  game_str_ja                    @ 080dc924 109cdb09
+render_pack_exchange_label_obj_tiles_obj_tile_vram_base_080dc910:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080dc910 00000106  OBJ character-memory base; tile-index offset is shifted5.
+render_pack_exchange_label_obj_tiles_exchange_string_id_080dc914:
+    .word  PACK_ACTION_EXCHANGE_STRING_ID @ 080dc914 f1130000  Logical Exchange action-label string0x13f1.
+render_pack_exchange_label_obj_tiles_string_pointer_table_080dc918:
+    .word  game_str_pointer_table         @ 080dc918 400f0008  Six-language master string-pointer rows after logical-ID remapping.
+render_pack_exchange_label_obj_tiles_ewram_base_080dc91c:
+    .word  EWRAM_BASE                     @ 080dc91c 00000002  EWRAM base for settings or DP field offset in this consumer.
+render_pack_exchange_label_obj_tiles_settings_offset_080dc920:
+    .word  GSETTINGS_OFFSET               @ 080dc920 2c6c0000  EWRAM offset of language/settings flags; low3 bits select language.
+render_pack_exchange_label_obj_tiles_string_blob_base_080dc924:
+    .word  game_str_ja                    @ 080dc924 109cdb09  Base added to the selected language string offset.
 
 @ Resolve localized logical string0x1390 using the language flag low3 bits. Call render_pack_centered_label_tiles with the string and destination OBJ_TILE_VRAM_BASE+32*r0. The input is a tile index; no local range clamp or u16 truncation is applied. This wrapper returns no value and does not choose BG memory.
-render_pack_label_str1390_to_bg_vram:
+render_pack_return_label_obj_tiles:
     push {r4,lr}                             @ 080dc928 10b5
     adds r4,r0,#0x0    @ 080dc92a 041c
     lsls r4,r4,#0x5    @ 080dc92c 6401
-    ldr r0, DAT_080dc968                     @ 080dc92e 0e48
+    ldr r0, render_pack_return_label_obj_tiles_obj_tile_vram_base_080dc968 @ 080dc92e 0e48
     adds r4,r4,r0    @ 080dc930 2418
-    ldr r0, DAT_080dc96c                     @ 080dc932 0e48
+    ldr r0, render_pack_return_label_obj_tiles_return_string_id_080dc96c @ 080dc932 0e48
     bl game_str_id_to_row                    @ 080dc934 18f070fa
-    ldr r2, PTR_game_str_pointer_table_080dc970 @ 080dc938 0d4a
+    ldr r2, render_pack_return_label_obj_tiles_string_pointer_table_080dc970 @ 080dc938 0d4a
     lsls r0,r0,#0x10    @ 080dc93a 0004
     lsrs r0,r0,#0x10    @ 080dc93c 000c
     lsls r1,r0,#0x1    @ 080dc93e 4100
     adds r1,r1,r0    @ 080dc940 0918
     lsls r1,r1,#0x1    @ 080dc942 4900
-    ldr r0, DAT_080dc974                     @ 080dc944 0b48
-    ldr r3, DAT_080dc978                     @ 080dc946 0c4b
+    ldr r0, render_pack_return_label_obj_tiles_ewram_base_080dc974 @ 080dc944 0b48
+    ldr r3, render_pack_return_label_obj_tiles_settings_offset_080dc978 @ 080dc946 0c4b
     adds r0,r0,r3    @ 080dc948 c018
     ldrb r0,[r0,#0x0]                        @ 080dc94a 0078
     lsls r0,r0,#0x1d    @ 080dc94c 4007
@@ -13947,43 +13947,43 @@ render_pack_label_str1390_to_bg_vram:
     lsls r1,r1,#0x2    @ 080dc952 8900
     adds r1,r1,r2    @ 080dc954 8918
     ldr r1,[r1,#0x0]                         @ 080dc956 0968
-    ldr r0, PTR_game_str_ja_080dc97c         @ 080dc958 0848
+    ldr r0, render_pack_return_label_obj_tiles_string_blob_base_080dc97c @ 080dc958 0848
     adds r1,r1,r0    @ 080dc95a 0918
     adds r0,r4,#0x0    @ 080dc95c 201c
     bl render_pack_centered_label_tiles      @ 080dc95e fff7fbfd
     pop {r4}                                 @ 080dc962 10bc
     pop {r0}                                 @ 080dc964 01bc
     bx r0                                    @ 080dc966 0047
-DAT_080dc968:
-    .word  0x06010000                     @ 080dc968 00000106
-DAT_080dc96c:
-    .word  0x00001390                     @ 080dc96c 90130000
-PTR_game_str_pointer_table_080dc970:
-    .word  game_str_pointer_table         @ 080dc970 400f0008
-DAT_080dc974:
-    .word  0x02000000                     @ 080dc974 00000002
-DAT_080dc978:
-    .word  0x00006c2c                     @ 080dc978 2c6c0000
-PTR_game_str_ja_080dc97c:
-    .word  game_str_ja                    @ 080dc97c 109cdb09
+render_pack_return_label_obj_tiles_obj_tile_vram_base_080dc968:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080dc968 00000106  OBJ character-memory base; tile-index offset is shifted5.
+render_pack_return_label_obj_tiles_return_string_id_080dc96c:
+    .word  PACK_ACTION_RETURN_STRING_ID   @ 080dc96c 90130000  Logical Return action-label string0x1390.
+render_pack_return_label_obj_tiles_string_pointer_table_080dc970:
+    .word  game_str_pointer_table         @ 080dc970 400f0008  Six-language master string-pointer rows after logical-ID remapping.
+render_pack_return_label_obj_tiles_ewram_base_080dc974:
+    .word  EWRAM_BASE                     @ 080dc974 00000002  EWRAM base for settings or DP field offset in this consumer.
+render_pack_return_label_obj_tiles_settings_offset_080dc978:
+    .word  GSETTINGS_OFFSET               @ 080dc978 2c6c0000  EWRAM offset of language/settings flags; low3 bits select language.
+render_pack_return_label_obj_tiles_string_blob_base_080dc97c:
+    .word  game_str_ja                    @ 080dc97c 109cdb09  Base added to the selected language string offset.
 
 @ Resolve localized logical string0x13fa using the language flag low3 bits. Call render_pack_centered_label_tiles with the string and destination OBJ_TILE_VRAM_BASE+32*r0. The input is a tile index; no local range clamp or u16 truncation is applied. This wrapper returns no value and does not choose BG memory.
-render_pack_label_str13fa_to_bg_vram:
+render_pack_open_label_obj_tiles:
     push {r4,lr}                             @ 080dc980 10b5
     adds r4,r0,#0x0    @ 080dc982 041c
     lsls r4,r4,#0x5    @ 080dc984 6401
-    ldr r0, DAT_080dc9c0                     @ 080dc986 0e48
+    ldr r0, render_pack_open_label_obj_tiles_obj_tile_vram_base_080dc9c0 @ 080dc986 0e48
     adds r4,r4,r0    @ 080dc988 2418
-    ldr r0, DAT_080dc9c4                     @ 080dc98a 0e48
+    ldr r0, render_pack_open_label_obj_tiles_open_string_id_080dc9c4 @ 080dc98a 0e48
     bl game_str_id_to_row                    @ 080dc98c 18f044fa
-    ldr r2, PTR_game_str_pointer_table_080dc9c8 @ 080dc990 0d4a
+    ldr r2, render_pack_open_label_obj_tiles_string_pointer_table_080dc9c8 @ 080dc990 0d4a
     lsls r0,r0,#0x10    @ 080dc992 0004
     lsrs r0,r0,#0x10    @ 080dc994 000c
     lsls r1,r0,#0x1    @ 080dc996 4100
     adds r1,r1,r0    @ 080dc998 0918
     lsls r1,r1,#0x1    @ 080dc99a 4900
-    ldr r0, DAT_080dc9cc                     @ 080dc99c 0b48
-    ldr r3, DAT_080dc9d0                     @ 080dc99e 0c4b
+    ldr r0, render_pack_open_label_obj_tiles_ewram_base_080dc9cc @ 080dc99c 0b48
+    ldr r3, render_pack_open_label_obj_tiles_settings_offset_080dc9d0 @ 080dc99e 0c4b
     adds r0,r0,r3    @ 080dc9a0 c018
     ldrb r0,[r0,#0x0]                        @ 080dc9a2 0078
     lsls r0,r0,#0x1d    @ 080dc9a4 4007
@@ -13992,43 +13992,43 @@ render_pack_label_str13fa_to_bg_vram:
     lsls r1,r1,#0x2    @ 080dc9aa 8900
     adds r1,r1,r2    @ 080dc9ac 8918
     ldr r1,[r1,#0x0]                         @ 080dc9ae 0968
-    ldr r0, PTR_game_str_ja_080dc9d4         @ 080dc9b0 0848
+    ldr r0, render_pack_open_label_obj_tiles_string_blob_base_080dc9d4 @ 080dc9b0 0848
     adds r1,r1,r0    @ 080dc9b2 0918
     adds r0,r4,#0x0    @ 080dc9b4 201c
     bl render_pack_centered_label_tiles      @ 080dc9b6 fff7cffd
     pop {r4}                                 @ 080dc9ba 10bc
     pop {r0}                                 @ 080dc9bc 01bc
     bx r0                                    @ 080dc9be 0047
-DAT_080dc9c0:
-    .word  0x06010000                     @ 080dc9c0 00000106
-DAT_080dc9c4:
-    .word  0x000013fa                     @ 080dc9c4 fa130000
-PTR_game_str_pointer_table_080dc9c8:
-    .word  game_str_pointer_table         @ 080dc9c8 400f0008
-DAT_080dc9cc:
-    .word  0x02000000                     @ 080dc9cc 00000002
-DAT_080dc9d0:
-    .word  0x00006c2c                     @ 080dc9d0 2c6c0000
-PTR_game_str_ja_080dc9d4:
-    .word  game_str_ja                    @ 080dc9d4 109cdb09
+render_pack_open_label_obj_tiles_obj_tile_vram_base_080dc9c0:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080dc9c0 00000106  OBJ character-memory base; tile-index offset is shifted5.
+render_pack_open_label_obj_tiles_open_string_id_080dc9c4:
+    .word  PACK_ACTION_OPEN_STRING_ID     @ 080dc9c4 fa130000  Logical Open action-label string0x13fa; EN raw ends with a space.
+render_pack_open_label_obj_tiles_string_pointer_table_080dc9c8:
+    .word  game_str_pointer_table         @ 080dc9c8 400f0008  Six-language master string-pointer rows after logical-ID remapping.
+render_pack_open_label_obj_tiles_ewram_base_080dc9cc:
+    .word  EWRAM_BASE                     @ 080dc9cc 00000002  EWRAM base for settings or DP field offset in this consumer.
+render_pack_open_label_obj_tiles_settings_offset_080dc9d0:
+    .word  GSETTINGS_OFFSET               @ 080dc9d0 2c6c0000  EWRAM offset of language/settings flags; low3 bits select language.
+render_pack_open_label_obj_tiles_string_blob_base_080dc9d4:
+    .word  game_str_ja                    @ 080dc9d4 109cdb09  Base added to the selected language string offset.
 
 @ Resolve localized logical string0x13fb using the language flag low3 bits. Call render_pack_centered_label_tiles with the string and destination OBJ_TILE_VRAM_BASE+32*r0. The input is a tile index; no local range clamp or u16 truncation is applied. This wrapper returns no value and does not choose BG memory.
-render_pack_label_str13fb_to_bg_vram:
+render_pack_open_all_label_obj_tiles:
     push {r4,lr}                             @ 080dc9d8 10b5
     adds r4,r0,#0x0    @ 080dc9da 041c
     lsls r4,r4,#0x5    @ 080dc9dc 6401
-    ldr r0, DAT_080dca18                     @ 080dc9de 0e48
+    ldr r0, render_pack_open_all_label_obj_tiles_obj_tile_vram_base_080dca18 @ 080dc9de 0e48
     adds r4,r4,r0    @ 080dc9e0 2418
-    ldr r0, DAT_080dca1c                     @ 080dc9e2 0e48
+    ldr r0, render_pack_open_all_label_obj_tiles_open_all_string_id_080dca1c @ 080dc9e2 0e48
     bl game_str_id_to_row                    @ 080dc9e4 18f018fa
-    ldr r2, PTR_game_str_pointer_table_080dca20 @ 080dc9e8 0d4a
+    ldr r2, render_pack_open_all_label_obj_tiles_string_pointer_table_080dca20 @ 080dc9e8 0d4a
     lsls r0,r0,#0x10    @ 080dc9ea 0004
     lsrs r0,r0,#0x10    @ 080dc9ec 000c
     lsls r1,r0,#0x1    @ 080dc9ee 4100
     adds r1,r1,r0    @ 080dc9f0 0918
     lsls r1,r1,#0x1    @ 080dc9f2 4900
-    ldr r0, DAT_080dca24                     @ 080dc9f4 0b48
-    ldr r3, DAT_080dca28                     @ 080dc9f6 0c4b
+    ldr r0, render_pack_open_all_label_obj_tiles_ewram_base_080dca24 @ 080dc9f4 0b48
+    ldr r3, render_pack_open_all_label_obj_tiles_settings_offset_080dca28 @ 080dc9f6 0c4b
     adds r0,r0,r3    @ 080dc9f8 c018
     ldrb r0,[r0,#0x0]                        @ 080dc9fa 0078
     lsls r0,r0,#0x1d    @ 080dc9fc 4007
@@ -14037,43 +14037,43 @@ render_pack_label_str13fb_to_bg_vram:
     lsls r1,r1,#0x2    @ 080dca02 8900
     adds r1,r1,r2    @ 080dca04 8918
     ldr r1,[r1,#0x0]                         @ 080dca06 0968
-    ldr r0, PTR_game_str_ja_080dca2c         @ 080dca08 0848
+    ldr r0, render_pack_open_all_label_obj_tiles_string_blob_base_080dca2c @ 080dca08 0848
     adds r1,r1,r0    @ 080dca0a 0918
     adds r0,r4,#0x0    @ 080dca0c 201c
     bl render_pack_centered_label_tiles      @ 080dca0e fff7a3fd
     pop {r4}                                 @ 080dca12 10bc
     pop {r0}                                 @ 080dca14 01bc
     bx r0                                    @ 080dca16 0047
-DAT_080dca18:
-    .word  0x06010000                     @ 080dca18 00000106
-DAT_080dca1c:
-    .word  0x000013fb                     @ 080dca1c fb130000
-PTR_game_str_pointer_table_080dca20:
-    .word  game_str_pointer_table         @ 080dca20 400f0008
-DAT_080dca24:
-    .word  0x02000000                     @ 080dca24 00000002
-DAT_080dca28:
-    .word  0x00006c2c                     @ 080dca28 2c6c0000
-PTR_game_str_ja_080dca2c:
-    .word  game_str_ja                    @ 080dca2c 109cdb09
+render_pack_open_all_label_obj_tiles_obj_tile_vram_base_080dca18:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080dca18 00000106  OBJ character-memory base; tile-index offset is shifted5.
+render_pack_open_all_label_obj_tiles_open_all_string_id_080dca1c:
+    .word  PACK_ACTION_OPEN_ALL_STRING_ID @ 080dca1c fb130000  Logical Open all action-label string0x13fb.
+render_pack_open_all_label_obj_tiles_string_pointer_table_080dca20:
+    .word  game_str_pointer_table         @ 080dca20 400f0008  Six-language master string-pointer rows after logical-ID remapping.
+render_pack_open_all_label_obj_tiles_ewram_base_080dca24:
+    .word  EWRAM_BASE                     @ 080dca24 00000002  EWRAM base for settings or DP field offset in this consumer.
+render_pack_open_all_label_obj_tiles_settings_offset_080dca28:
+    .word  GSETTINGS_OFFSET               @ 080dca28 2c6c0000  EWRAM offset of language/settings flags; low3 bits select language.
+render_pack_open_all_label_obj_tiles_string_blob_base_080dca2c:
+    .word  game_str_ja                    @ 080dca2c 109cdb09  Base added to the selected language string offset.
 
 @ Resolve localized logical string0x7ee using the language flag low3 bits. Call render_pack_centered_label_tiles with the string and destination OBJ_TILE_VRAM_BASE+32*r0. The input is a tile index; no local range clamp or u16 truncation is applied. This wrapper returns no value and does not choose BG memory.
-render_pack_label_str7ee_to_bg_vram:
+render_pack_detail_label_obj_tiles:
     push {r4,lr}                             @ 080dca30 10b5
     adds r4,r0,#0x0    @ 080dca32 041c
     lsls r4,r4,#0x5    @ 080dca34 6401
-    ldr r0, DAT_080dca70                     @ 080dca36 0e48
+    ldr r0, render_pack_detail_label_obj_tiles_obj_tile_vram_base_080dca70 @ 080dca36 0e48
     adds r4,r4,r0    @ 080dca38 2418
-    ldr r0, DAT_080dca74                     @ 080dca3a 0e48
+    ldr r0, render_pack_detail_label_obj_tiles_detail_string_id_080dca74 @ 080dca3a 0e48
     bl game_str_id_to_row                    @ 080dca3c 18f0ecf9
-    ldr r2, PTR_game_str_pointer_table_080dca78 @ 080dca40 0d4a
+    ldr r2, render_pack_detail_label_obj_tiles_string_pointer_table_080dca78 @ 080dca40 0d4a
     lsls r0,r0,#0x10    @ 080dca42 0004
     lsrs r0,r0,#0x10    @ 080dca44 000c
     lsls r1,r0,#0x1    @ 080dca46 4100
     adds r1,r1,r0    @ 080dca48 0918
     lsls r1,r1,#0x1    @ 080dca4a 4900
-    ldr r0, DAT_080dca7c                     @ 080dca4c 0b48
-    ldr r3, DAT_080dca80                     @ 080dca4e 0c4b
+    ldr r0, render_pack_detail_label_obj_tiles_ewram_base_080dca7c @ 080dca4c 0b48
+    ldr r3, render_pack_detail_label_obj_tiles_settings_offset_080dca80 @ 080dca4e 0c4b
     adds r0,r0,r3    @ 080dca50 c018
     ldrb r0,[r0,#0x0]                        @ 080dca52 0078
     lsls r0,r0,#0x1d    @ 080dca54 4007
@@ -14082,43 +14082,43 @@ render_pack_label_str7ee_to_bg_vram:
     lsls r1,r1,#0x2    @ 080dca5a 8900
     adds r1,r1,r2    @ 080dca5c 8918
     ldr r1,[r1,#0x0]                         @ 080dca5e 0968
-    ldr r0, PTR_game_str_ja_080dca84         @ 080dca60 0848
+    ldr r0, render_pack_detail_label_obj_tiles_string_blob_base_080dca84 @ 080dca60 0848
     adds r1,r1,r0    @ 080dca62 0918
     adds r0,r4,#0x0    @ 080dca64 201c
     bl render_pack_centered_label_tiles      @ 080dca66 fff777fd
     pop {r4}                                 @ 080dca6a 10bc
     pop {r0}                                 @ 080dca6c 01bc
     bx r0                                    @ 080dca6e 0047
-DAT_080dca70:
-    .word  0x06010000                     @ 080dca70 00000106
-DAT_080dca74:
-    .word  0x000007ee                     @ 080dca74 ee070000
-PTR_game_str_pointer_table_080dca78:
-    .word  game_str_pointer_table         @ 080dca78 400f0008
-DAT_080dca7c:
-    .word  0x02000000                     @ 080dca7c 00000002
-DAT_080dca80:
-    .word  0x00006c2c                     @ 080dca80 2c6c0000
-PTR_game_str_ja_080dca84:
-    .word  game_str_ja                    @ 080dca84 109cdb09
+render_pack_detail_label_obj_tiles_obj_tile_vram_base_080dca70:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080dca70 00000106  OBJ character-memory base; tile-index offset is shifted5.
+render_pack_detail_label_obj_tiles_detail_string_id_080dca74:
+    .word  PACK_ACTION_DETAIL_STRING_ID   @ 080dca74 ee070000  Logical DETAIL action-label string0x7ee.
+render_pack_detail_label_obj_tiles_string_pointer_table_080dca78:
+    .word  game_str_pointer_table         @ 080dca78 400f0008  Six-language master string-pointer rows after logical-ID remapping.
+render_pack_detail_label_obj_tiles_ewram_base_080dca7c:
+    .word  EWRAM_BASE                     @ 080dca7c 00000002  EWRAM base for settings or DP field offset in this consumer.
+render_pack_detail_label_obj_tiles_settings_offset_080dca80:
+    .word  GSETTINGS_OFFSET               @ 080dca80 2c6c0000  EWRAM offset of language/settings flags; low3 bits select language.
+render_pack_detail_label_obj_tiles_string_blob_base_080dca84:
+    .word  game_str_ja                    @ 080dca84 109cdb09  Base added to the selected language string offset.
 
 @ Resolve localized logical string0x7ef using the language flag low3 bits. Call render_pack_centered_label_tiles with the string and destination OBJ_TILE_VRAM_BASE+32*r0. The input is a tile index; no local range clamp or u16 truncation is applied. This wrapper returns no value and does not choose BG memory.
-render_pack_label_str7ef_to_bg_vram:
+render_pack_exit_label_obj_tiles:
     push {r4,lr}                             @ 080dca88 10b5
     adds r4,r0,#0x0    @ 080dca8a 041c
     lsls r4,r4,#0x5    @ 080dca8c 6401
-    ldr r0, DAT_080dcac8                     @ 080dca8e 0e48
+    ldr r0, render_pack_exit_label_obj_tiles_obj_tile_vram_base_080dcac8 @ 080dca8e 0e48
     adds r4,r4,r0    @ 080dca90 2418
-    ldr r0, DAT_080dcacc                     @ 080dca92 0e48
+    ldr r0, render_pack_exit_label_obj_tiles_exit_string_id_080dcacc @ 080dca92 0e48
     bl game_str_id_to_row                    @ 080dca94 18f0c0f9
-    ldr r2, PTR_game_str_pointer_table_080dcad0 @ 080dca98 0d4a
+    ldr r2, render_pack_exit_label_obj_tiles_string_pointer_table_080dcad0 @ 080dca98 0d4a
     lsls r0,r0,#0x10    @ 080dca9a 0004
     lsrs r0,r0,#0x10    @ 080dca9c 000c
     lsls r1,r0,#0x1    @ 080dca9e 4100
     adds r1,r1,r0    @ 080dcaa0 0918
     lsls r1,r1,#0x1    @ 080dcaa2 4900
-    ldr r0, DAT_080dcad4                     @ 080dcaa4 0b48
-    ldr r3, DAT_080dcad8                     @ 080dcaa6 0c4b
+    ldr r0, render_pack_exit_label_obj_tiles_ewram_base_080dcad4 @ 080dcaa4 0b48
+    ldr r3, render_pack_exit_label_obj_tiles_settings_offset_080dcad8 @ 080dcaa6 0c4b
     adds r0,r0,r3    @ 080dcaa8 c018
     ldrb r0,[r0,#0x0]                        @ 080dcaaa 0078
     lsls r0,r0,#0x1d    @ 080dcaac 4007
@@ -14127,29 +14127,29 @@ render_pack_label_str7ef_to_bg_vram:
     lsls r1,r1,#0x2    @ 080dcab2 8900
     adds r1,r1,r2    @ 080dcab4 8918
     ldr r1,[r1,#0x0]                         @ 080dcab6 0968
-    ldr r0, PTR_game_str_ja_080dcadc         @ 080dcab8 0848
+    ldr r0, render_pack_exit_label_obj_tiles_string_blob_base_080dcadc @ 080dcab8 0848
     adds r1,r1,r0    @ 080dcaba 0918
     adds r0,r4,#0x0    @ 080dcabc 201c
     bl render_pack_centered_label_tiles      @ 080dcabe fff74bfd
     pop {r4}                                 @ 080dcac2 10bc
     pop {r0}                                 @ 080dcac4 01bc
     bx r0                                    @ 080dcac6 0047
-DAT_080dcac8:
-    .word  0x06010000                     @ 080dcac8 00000106
-DAT_080dcacc:
-    .word  0x000007ef                     @ 080dcacc ef070000
-PTR_game_str_pointer_table_080dcad0:
-    .word  game_str_pointer_table         @ 080dcad0 400f0008
-DAT_080dcad4:
-    .word  0x02000000                     @ 080dcad4 00000002
-DAT_080dcad8:
-    .word  0x00006c2c                     @ 080dcad8 2c6c0000
-PTR_game_str_ja_080dcadc:
-    .word  game_str_ja                    @ 080dcadc 109cdb09
+render_pack_exit_label_obj_tiles_obj_tile_vram_base_080dcac8:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080dcac8 00000106  OBJ character-memory base; tile-index offset is shifted5.
+render_pack_exit_label_obj_tiles_exit_string_id_080dcacc:
+    .word  PACK_ACTION_EXIT_STRING_ID     @ 080dcacc ef070000  Logical EXIT action-label string0x7ef.
+render_pack_exit_label_obj_tiles_string_pointer_table_080dcad0:
+    .word  game_str_pointer_table         @ 080dcad0 400f0008  Six-language master string-pointer rows after logical-ID remapping.
+render_pack_exit_label_obj_tiles_ewram_base_080dcad4:
+    .word  EWRAM_BASE                     @ 080dcad4 00000002  EWRAM base for settings or DP field offset in this consumer.
+render_pack_exit_label_obj_tiles_settings_offset_080dcad8:
+    .word  GSETTINGS_OFFSET               @ 080dcad8 2c6c0000  EWRAM offset of language/settings flags; low3 bits select language.
+render_pack_exit_label_obj_tiles_string_blob_base_080dcadc:
+    .word  game_str_ja                    @ 080dcadc 109cdb09  Base added to the selected language string offset.
 
 @ Set the presence bit for full card identifier r0 in the EWRAM card_owned_presence_bitmap. Use the u16 at base+2*(r0>>4) and mask1<<(r0&15), preserving every other bit. The index is not limited to the high nibble of an8-bit input. Return the updated bitmap halfword in r0; no bounds check.
-set_pack_slot_flag_bit:
-    ldr r1, DAT_080dcaf8                     @ 080dcae0 0549
+set_card_owned_presence_bit:
+    ldr r1, set_card_owned_presence_bit_owned_presence_bitmap_080dcaf8 @ 080dcae0 0549
     lsrs r2,r0,#0x4    @ 080dcae2 0209
     lsls r2,r2,#0x1    @ 080dcae4 5200
     adds r2,r2,r1    @ 080dcae6 5218
@@ -14161,33 +14161,22 @@ set_pack_slot_flag_bit:
     orrs r0,r1    @ 080dcaf2 0843
     strh r0,[r2,#0x0]                        @ 080dcaf4 1080
     bx lr                                    @ 080dcaf6 7047
-DAT_080dcaf8:
-    .word  0x020363c0                     @ 080dcaf8 c0630302
+set_card_owned_presence_bit_owned_presence_bitmap_080dcaf8:
+    .word  card_owned_presence_bitmap     @ 080dcaf8 c0630302  Owned-card presence bitmap: u16 entry indexed by full card ID>>4.
     ROM_INCBIN 0xdcafc, 0x48
 
-@ Reads halfword field at offset +0x2 from the specified pack_info_table entry. r0=pack_index; function shifts by *16 to get entry offset, loads halfword at +0x2 and returns it. Callers use the result as a bitfield: one caller compares to 5 (random path), another extracts low 4 bits as a sub-field.
-@ 
-@ Constants:
-@ - pack_info_table: pack info table base (ROM 0x09e5e2e8)
-@ - 0x10: pack_info entry size (16 bytes)
-@ - +0x2: halfword field offset within entry
-get_pack_info_attr2:
-    ldr r1, PTR_pack_info_table_080dcb50     @ 080dcb44 0249
+@ Return the u16 cards-per-pack count at pack_info_table[r0*16+2], without masking or clamping r0 or the field. The51 records contain counts3 or5. Sampling callers use this count as the number of card results and advance their output cursor by count*4 bytes. This field is not a packed attribute bitfield.
+get_pack_cards_per_pack:
+    ldr r1, get_pack_cards_per_pack_pack_info_table_080dcb50 @ 080dcb44 0249
     lsls r0,r0,#0x4    @ 080dcb46 0001
     adds r0,r0,r1    @ 080dcb48 4018
     ldrh r0,[r0,#0x2]                        @ 080dcb4a 4088
     bx lr                                    @ 080dcb4c 7047
     .zero  0x2
-PTR_pack_info_table_080dcb50:
-    .word  pack_info_table                @ 080dcb50 e8e2e509
+get_pack_cards_per_pack_pack_info_table_080dcb50:
+    .word  pack_info_table                @ 080dcb50 e8e2e509  51 pack records with16-byte stride; this consumer selects its documented field.
 
-@ Copies text overlay dialog BG tile data from ROM to VRAM and configures BG display parameters. r0=(height<<16)|width defines dialog size; fetches current overlay object ptr from gPrng+0x1d0; reads BG field and BGxCNT register to determine tile/map base; calls copy_memory_dma3_with_cpu_fallback multiple times to write tile rows to VRAM; finally zero_fill_halfword_wrapper clears boundary. Called by text_overlay_create and FUN_080dd464 as BG init phase.
-@ 
-@ Constants:
-@ - gPrng+0x1d0: current overlay object ptr (IWRAM overlay struct ptr)
-@ - 0x09cede5c: overlay BG tile source data table base (ROM)
-@ - BG0CNT=0x04000008: BG0 control register
-@ - 0x000003ff: tilemap entry count (1023 tiles)
+@ Build the current text overlay BG frame for packed tile width/height r0. Return if the overlay at gPrng+0x1d0 is NULL. Select the tile resource by the cached variant at overlay+8; derive character and screen bases from the selected BGxCNT, and tile/map offsets from the overlay. Copy the center and border tiles, clear the blank tile, and write the frame tilemap with palette and flip attributes. The0x3ff mask selects the10-bit tile index.
 load_overlay_bg_tiles_to_vram:
     push {r4,r5,r6,r7,lr}                    @ 080dcb54 f0b5
     .hword 0x4657    @ 080dcb56 5746
@@ -14196,7 +14185,7 @@ load_overlay_bg_tiles_to_vram:
     push {r5,r6,r7}                          @ 080dcb5c e0b4
     sub sp,#0x20                             @ 080dcb5e 88b0
     adds r5,r0,#0x0    @ 080dcb60 051c
-    ldr r0, PTR_gPrng_080dcd6c               @ 080dcb62 8248
+    ldr r0, load_overlay_bg_tiles_to_vram_globals_base_080dcd6c @ 080dcb62 8248
     movs r1,#0xe8    @ 080dcb64 e821
     lsls r1,r1,#0x1    @ 080dcb66 4900
     adds r0,r0,r1    @ 080dcb68 4018
@@ -14206,7 +14195,7 @@ load_overlay_bg_tiles_to_vram:
     bne LAB_080dcb74                         @ 080dcb70 00d1
     b LAB_080dcd5a                           @ 080dcb72 f2e0
 LAB_080dcb74:
-    ldr r1, DAT_080dcd70                     @ 080dcb74 7e49
+    ldr r1, load_overlay_bg_tiles_to_vram_frame_tile_resources_080dcd70 @ 080dcb74 7e49
     ldrh r2,[r0,#0x8]                        @ 080dcb76 0289
     lsls r0,r2,#0x2    @ 080dcb78 9000
     adds r0,r0,r1    @ 080dcb7a 4018
@@ -14217,7 +14206,7 @@ LAB_080dcb74:
     lsls r1,r3,#0x18    @ 080dcb84 1906
     lsrs r0,r1,#0x1e    @ 080dcb86 880f
     lsls r0,r0,#0x1    @ 080dcb88 4000
-    ldr r4, PTR_BG0CNT_080dcd74              @ 080dcb8a 7a4c
+    ldr r4, load_overlay_bg_tiles_to_vram_bg_control_base_080dcd74 @ 080dcb8a 7a4c
     adds r0,r0,r4    @ 080dcb8c 0019
     ldrh r0,[r0,#0x0]                        @ 080dcb8e 0088
     movs r4,#0xc    @ 080dcb90 0c24
@@ -14233,7 +14222,7 @@ LAB_080dcb74:
     adds r4,r4,r0    @ 080dcba4 2418
     lsrs r1,r1,#0x1e    @ 080dcba6 890f
     lsls r1,r1,#0x1    @ 080dcba8 4900
-    ldr r3, PTR_BG0CNT_080dcd74              @ 080dcbaa 724b
+    ldr r3, load_overlay_bg_tiles_to_vram_bg_control_base_080dcd74 @ 080dcbaa 724b
     adds r1,r1,r3    @ 080dcbac c918
     ldrh r0,[r1,#0x0]                        @ 080dcbae 0888
     movs r1,#0xf8    @ 080dcbb0 f821
@@ -14305,7 +14294,7 @@ LAB_080dcb74:
     ldrb r3,[r3,#0x3]                        @ 080dcc3e db78
     lsrs r0,r3,#0x6    @ 080dcc40 9809
     lsls r0,r0,#0x1    @ 080dcc42 4000
-    ldr r4, PTR_BG0CNT_080dcd74              @ 080dcc44 4b4c
+    ldr r4, load_overlay_bg_tiles_to_vram_bg_control_base_080dcd74 @ 080dcc44 4b4c
     adds r0,r0,r4    @ 080dcc46 0019
     ldrh r0,[r0,#0x0]                        @ 080dcc48 0088
     movs r5,#0xf8    @ 080dcc4a f825
@@ -14316,7 +14305,7 @@ LAB_080dcb74:
     lsls r0,r0,#0x13    @ 080dcc54 c004
     adds r1,r6,r0    @ 080dcc56 3118
     movs r3,#0x0    @ 080dcc58 0023
-    ldr r4, DAT_080dcd78                     @ 080dcc5a 474c
+    ldr r4, load_overlay_bg_tiles_to_vram_bg_tile_index_mask_080dcd78 @ 080dcc5a 474c
     ldr r5,[sp,#0x0]                         @ 080dcc5c 009d
     .hword 0x46aa    @ 080dcc5e aa46
     ldr r5,[sp,#0x4]                         @ 080dcc60 019d
@@ -14463,31 +14452,24 @@ LAB_080dcd5a:
     pop {r0}                                 @ 080dcd66 01bc
     bx r0                                    @ 080dcd68 0047
     .zero  0x2
-PTR_gPrng_080dcd6c:
-    .word  gPrng                          @ 080dcd6c 40000003
-DAT_080dcd70:
-    .word  0x09cede5c                     @ 080dcd70 5cdece09
-PTR_BG0CNT_080dcd74:
-    .word  BG0CNT                         @ 080dcd74 08000004
-DAT_080dcd78:
-    .word  0x000003ff                     @ 080dcd78 ff030000
+load_overlay_bg_tiles_to_vram_globals_base_080dcd6c:
+    .word  gPrng                          @ 080dcd6c 40000003  gPrng base; current overlay is at+0x1d0 and OAM buffer at+0x1bc.
+load_overlay_bg_tiles_to_vram_frame_tile_resources_080dcd70:
+    .word  text_overlay_frame_tile_resource_ptrs @ 080dcd70 5cdece09  Pointer-header base indexed by the cached overlay variant at+8.
+load_overlay_bg_tiles_to_vram_bg_control_base_080dcd74:
+    .word  BG0CNT                         @ 080dcd74 08000004  BG0CNT base; selected BG control register uses2-byte index stride.
+load_overlay_bg_tiles_to_vram_bg_tile_index_mask_080dcd78:
+    .word  CARD_FRAME_TILE_INDEX_MASK     @ 080dcd78 ff030000  BG tilemap entry10-bit tile-index field.
 
-@ Variant of load_overlay_bg_tiles_to_vram: writes overlay dialog BG tile data to a different group of VRAM addresses. Fetches overlay object ptr from gPrng+0x1d0; if NULL returns immediately; uses fixed destinations 0x06010000/0x06010020/0x06010040, copies multiple 0x20-byte tile rows. Called by text_overlay_create (BG mode=0 branch) and FUN_080dd464; forms _alt pair with load_overlay_bg_tiles_to_vram (0x080dcb54).
-@ 
-@ Constants:
-@ - gPrng+0x1d0: overlay struct ptr
-@ - 0x09cede5c: overlay tile source data table (ROM)
-@ - 0x06010000: VRAM OBJ tile slot 0 (32 bytes)
-@ - 0x06010020: VRAM OBJ tile slot 1 (32 bytes)
-@ - 0x06010040: VRAM OBJ tile slot 2 (32 bytes)
-load_overlay_bg_tiles_to_vram_alt:
+@ Load the current text overlay OBJ frame tiles for packed tile width/height r0, selecting the resource by the cached variant at overlay+8. Return if the overlay at gPrng+0x1d0 is NULL. Copy the selected resource tiles into OBJ_TILE_VRAM_BASE plus the overlay tile-base offset, using fixed slot offsets0x20,0x40 and0x60 for frame pieces. This path writes OBJ character memory rather than BG character memory.
+load_text_overlay_obj_frame_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080dcd7c f0b5
     .hword 0x4657    @ 080dcd7e 5746
     .hword 0x464e    @ 080dcd80 4e46
     .hword 0x4645    @ 080dcd82 4546
     push {r5,r6,r7}                          @ 080dcd84 e0b4
     .hword 0x4682    @ 080dcd86 8246
-    ldr r0, PTR_gPrng_080dcebc               @ 080dcd88 4c48
+    ldr r0, load_text_overlay_obj_frame_tiles_globals_base_080dcebc @ 080dcd88 4c48
     movs r1,#0xe8    @ 080dcd8a e821
     lsls r1,r1,#0x1    @ 080dcd8c 4900
     adds r0,r0,r1    @ 080dcd8e 4018
@@ -14496,7 +14478,7 @@ load_overlay_bg_tiles_to_vram_alt:
     bne LAB_080dcd98                         @ 080dcd94 00d1
     b LAB_080dceac                           @ 080dcd96 89e0
 LAB_080dcd98:
-    ldr r1, DAT_080dcec0                     @ 080dcd98 4949
+    ldr r1, load_text_overlay_obj_frame_tiles_frame_tile_resources_080dcec0 @ 080dcd98 4949
     ldrh r3,[r2,#0x8]                        @ 080dcd9a 1389
     lsls r0,r3,#0x2    @ 080dcd9c 9800
     adds r0,r0,r1    @ 080dcd9e 4018
@@ -14504,20 +14486,20 @@ LAB_080dcd98:
     ldrh r2,[r2,#0x2]                        @ 080dcda2 5288
     lsls r4,r2,#0x12    @ 080dcda4 9404
     lsrs r4,r4,#0xd    @ 080dcda6 640b
-    ldr r0, DAT_080dcec4                     @ 080dcda8 4648
+    ldr r0, load_text_overlay_obj_frame_tiles_obj_tile_vram_base_080dcec4 @ 080dcda8 4648
     adds r7,r4,r0    @ 080dcdaa 2718
     adds r0,r7,#0x0    @ 080dcdac 381c
     adds r1,r6,#0x0    @ 080dcdae 311c
     movs r2,#0x20    @ 080dcdb0 2022
     bl copy_memory_dma3_with_cpu_fallback    @ 080dcdb2 18f0a9f8
     adds r6,#0x20    @ 080dcdb6 2036
-    ldr r1, DAT_080dcec8                     @ 080dcdb8 4349
+    ldr r1, load_text_overlay_obj_frame_tiles_obj_frame_tile_slot1_080dcec8 @ 080dcdb8 4349
     adds r7,r4,r1    @ 080dcdba 6718
     adds r0,r7,#0x0    @ 080dcdbc 381c
     adds r1,r6,#0x0    @ 080dcdbe 311c
     movs r2,#0x20    @ 080dcdc0 2022
     bl copy_memory_dma3_with_cpu_fallback    @ 080dcdc2 18f0a1f8
-    ldr r3, DAT_080dcecc                     @ 080dcdc6 414b
+    ldr r3, load_text_overlay_obj_frame_tiles_obj_frame_tile_slot2_080dcecc @ 080dcdc6 414b
     adds r4,r4,r3    @ 080dcdc8 e418
     .hword 0x4650    @ 080dcdca 5046
     lsls r0,r0,#0x10    @ 080dcdcc 0004
@@ -14632,34 +14614,19 @@ LAB_080dceac:
     pop {r0}                                 @ 080dceb6 01bc
     bx r0                                    @ 080dceb8 0047
     .zero  0x2
-PTR_gPrng_080dcebc:
-    .word  gPrng                          @ 080dcebc 40000003
-DAT_080dcec0:
-    .word  0x09cede5c                     @ 080dcec0 5cdece09
-DAT_080dcec4:
-    .word  0x06010000                     @ 080dcec4 00000106
-DAT_080dcec8:
-    .word  0x06010020                     @ 080dcec8 20000106
-DAT_080dcecc:
-    .word  0x06010040                     @ 080dcecc 40000106
+load_text_overlay_obj_frame_tiles_globals_base_080dcebc:
+    .word  gPrng                          @ 080dcebc 40000003  gPrng base; current overlay is at+0x1d0 and OAM buffer at+0x1bc.
+load_text_overlay_obj_frame_tiles_frame_tile_resources_080dcec0:
+    .word  text_overlay_frame_tile_resource_ptrs @ 080dcec0 5cdece09  Pointer-header base indexed by the cached overlay variant at+8.
+load_text_overlay_obj_frame_tiles_obj_tile_vram_base_080dcec4:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080dcec4 00000106  OBJ character-memory base; tile-index offset is shifted5.
+load_text_overlay_obj_frame_tiles_obj_frame_tile_slot1_080dcec8:
+    .word  CARD_FRAME_OBJ_TILE_SLOT1      @ 080dcec8 20000106  OBJ character-memory tile slot1 at base+0x20; reuse existing data-equate.
+load_text_overlay_obj_frame_tiles_obj_frame_tile_slot2_080dcecc:
+    .word  CARD_DESC_OBJ_TILE_BASE                     @ 080dcecc 40000106  Existing CARD_DESC_OBJ_TILE_BASE at OBJ character slot2; physical address reused.
 
-@ Renders a JP text string to the BG VRAM area of the current text overlay layer.
-@ Reads overlay_ptr from gPrng+0x1d0; returns void if null or if overlay[+0x18] is null.
-@ Determines font width modifier (2 or 4) from overlay[+0x14] flags bit1; reads overlay[+0xe/+0x10] as content area width/height (each minus 2); calls setup_line_buf_font_with_align_and_slot.
-@ Manipulates 0x02006ed0 font control bytes (bit0..2 orrs/ands). Calls render_jp_string_nowrap_with_offset for the JP string; uses return width for horizontal centering. Calls text_render_wrapper twice. Updates overlay scroll field at overlay[+0xa]. Finally calls blit_tile_nibble_row_msb or blit_tile_nibble_row_lsb based on flags bit0 to write to BG tile VRAM.
-@ Called by FUN_080dd4ac (overlay size update) and text_overlay_create.
-@ 
-@ Constants:
-@ - gPrng+0x1d0: overlay struct pointer (gPrng+0xe8*2)
-@ - 0x02006ed0: line buffer font control struct base
-@ - 0x06010420: blit_tile_nibble_row_lsb default target base (DAT_080dd06c)
-@ - 0x000003ff: tile index mask (DAT_080dd040)
-@ - 0xfffff003: tile clear mask (DAT_080dd044)
-@ 
-@ Inputs: r0=const char* str_ptr (stored at [sp+0x4])
-@ Returns: void (pop {r0}; bx r0)
-@ Side effects: [0x02006ed0+0x8/0x14/0x15] font control bytes; [overlay+0xa] tile index scroll field; [BG tile VRAM via blit_tile_nibble_row_msb/lsb]
-render_overlay_text_to_bg_vram:
+@ Render string r0 into the current text overlay glyph tiles. Return if the overlay or work buffer+0x18 is NULL. Configure the font from content dimensions and flags; measure for alignment, draw color8 outline and color7 foreground, and restore the10-bit font X limit. Flags bit0 selects BG character memory via blit_tile_nibble_row_msb; otherwise use OBJ VRAM0x06010420 plus tile offset via blit_tile_nibble_row_lsb. No return value.
+render_text_overlay_glyph_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080dced0 f0b5
     .hword 0x4657    @ 080dced2 5746
     .hword 0x464e    @ 080dced4 4e46
@@ -14667,7 +14634,7 @@ render_overlay_text_to_bg_vram:
     push {r5,r6,r7}                          @ 080dced8 e0b4
     sub sp,#0x8                              @ 080dceda 82b0
     str r0,[sp,#0x4]                         @ 080dcedc 0190
-    ldr r0, PTR_gPrng_080dd034               @ 080dcede 5548
+    ldr r0, render_text_overlay_glyph_tiles_globals_base_080dd034 @ 080dcede 5548
     movs r1,#0xe8    @ 080dcee0 e821
     lsls r1,r1,#0x1    @ 080dcee2 4900
     adds r0,r0,r1    @ 080dcee4 4018
@@ -14699,7 +14666,7 @@ LAB_080dcf0a:
     movs r2,#0x1    @ 080dcf12 0122
     adds r3,r5,#0x0    @ 080dcf14 2b1c
     bl setup_line_buf_font_with_align_and_slot @ 080dcf16 13f01bff
-    ldr r6, DAT_080dd038                     @ 080dcf1a 474e
+    ldr r6, render_text_overlay_glyph_tiles_font_context_080dd038 @ 080dcf1a 474e
     movs r1,#0x1    @ 080dcf1c 0121
     ldrb r0,[r6,#0x15]                       @ 080dcf1e 707d
     orrs r0,r1    @ 080dcf20 0843
@@ -14720,7 +14687,7 @@ LAB_080dcf0a:
     ands r0,r3    @ 080dcf3e 1840
     orrs r0,r2    @ 080dcf40 1043
     strb r0,[r6,#0x14]                       @ 080dcf42 3075
-    ldr r2, PTR_font_jp_base_table_080dd03c  @ 080dcf44 3d4a
+    ldr r2, render_text_overlay_glyph_tiles_font_base_table_080dd03c @ 080dcf44 3d4a
     lsls r0,r1,#0x1e    @ 080dcf46 8807
     lsrs r0,r0,#0x1f    @ 080dcf48 c00f
     lsls r0,r0,#0x2    @ 080dcf4a 8000
@@ -14780,10 +14747,10 @@ LAB_080dcf0a:
     lsls r1,r2,#0x14    @ 080dcfba 1105
     lsrs r1,r1,#0x16    @ 080dcfbc 890d
     subs r1,#0x1    @ 080dcfbe 0139
-    ldr r3, DAT_080dd040                     @ 080dcfc0 1f4b
+    ldr r3, render_text_overlay_glyph_tiles_font_x_limit_mask_080dd040 @ 080dcfc0 1f4b
     ands r1,r3    @ 080dcfc2 1940
     lsls r1,r1,#0x2    @ 080dcfc4 8900
-    ldr r4, DAT_080dd044                     @ 080dcfc6 1f4c
+    ldr r4, render_text_overlay_glyph_tiles_font_x_limit_clear_mask_080dd044 @ 080dcfc6 1f4c
     adds r0,r4,#0x0    @ 080dcfc8 201c
     ands r0,r2    @ 080dcfca 1040
     orrs r0,r1    @ 080dcfcc 0843
@@ -14801,7 +14768,7 @@ LAB_080dcf0a:
     lsls r0,r1,#0x14    @ 080dcfe6 0805
     lsrs r0,r0,#0x16    @ 080dcfe8 800d
     adds r0,#0x1    @ 080dcfea 0130
-    ldr r2, DAT_080dd040                     @ 080dcfec 144a
+    ldr r2, render_text_overlay_glyph_tiles_font_x_limit_mask_080dd040 @ 080dcfec 144a
     ands r0,r2    @ 080dcfee 1040
     lsls r0,r0,#0x2    @ 080dcff0 8000
     ands r4,r1    @ 080dcff2 0c40
@@ -14819,7 +14786,7 @@ LAB_080dcf0a:
     ldrb r2,[r7,#0x3]                        @ 080dd00a fa78
     lsrs r0,r2,#0x6    @ 080dd00c 9009
     lsls r0,r0,#0x1    @ 080dd00e 4000
-    ldr r1, PTR_BG0CNT_080dd048              @ 080dd010 0d49
+    ldr r1, render_text_overlay_glyph_tiles_bg_control_base_080dd048 @ 080dd010 0d49
     adds r0,r0,r1    @ 080dd012 4018
     ldrh r1,[r0,#0x0]                        @ 080dd014 0188
     movs r0,#0xc    @ 080dd016 0c20
@@ -14836,23 +14803,23 @@ LAB_080dcf0a:
     bl blit_tile_nibble_row_msb              @ 080dd02c 16f056fa
     b LAB_080dd05c                           @ 080dd030 14e0
     .zero  0x2
-PTR_gPrng_080dd034:
-    .word  gPrng                          @ 080dd034 40000003
-DAT_080dd038:
-    .word  0x02006ed0                     @ 080dd038 d06e0002
-PTR_font_jp_base_table_080dd03c:
-    .word  font_jp_base_table             @ 080dd03c 54f8e509
-DAT_080dd040:
-    .word  0x000003ff                     @ 080dd040 ff030000
-DAT_080dd044:
-    .word  0xfffff003                     @ 080dd044 03f0ffff
-PTR_BG0CNT_080dd048:
-    .word  BG0CNT                         @ 080dd048 08000004
+render_text_overlay_glyph_tiles_globals_base_080dd034:
+    .word  gPrng                          @ 080dd034 40000003  gPrng base; current overlay is at+0x1d0 and OAM buffer at+0x1bc.
+render_text_overlay_glyph_tiles_font_context_080dd038:
+    .word  gFontJpCtx                     @ 080dd038 d06e0002  gFontJpCtx, including packed10-bit X limit in halfword+0xa.
+render_text_overlay_glyph_tiles_font_base_table_080dd03c:
+    .word  font_jp_base_table             @ 080dd03c 54f8e509  Existing JP font-source pointer table, selected by context mode bits.
+render_text_overlay_glyph_tiles_font_x_limit_mask_080dd040:
+    .word  FONT_JP_X_LIMIT_MASK           @ 080dd040 ff030000  Keep the10-bit pixel X limit extracted from gFontJpCtx+0xa bits11:2.
+render_text_overlay_glyph_tiles_font_x_limit_clear_mask_080dd044:
+    .word  FONT_JP_X_LIMIT_CLEAR_MASK     @ 080dd044 03f0ffff  Clear packed gFontJpCtx+0xa X-limit bits11:2, preserving other bits.
+render_text_overlay_glyph_tiles_bg_control_base_080dd048:
+    .word  BG0CNT                         @ 080dd048 08000004  BG0CNT base; selected BG control register uses2-byte index stride.
 LAB_080dd04c:
     ldrh r7,[r7,#0x2]                        @ 080dd04c 7f88
     lsls r0,r7,#0x12    @ 080dd04e b804
     lsrs r0,r0,#0xd    @ 080dd050 400b
-    ldr r3, DAT_080dd06c                     @ 080dd052 064b
+    ldr r3, render_text_overlay_glyph_tiles_obj_glyph_tile_base_080dd06c @ 080dd052 064b
     adds r0,r0,r3    @ 080dd054 c018
     movs r1,#0x0    @ 080dd056 0021
     bl blit_tile_nibble_row_lsb              @ 080dd058 16f048ff
@@ -14865,29 +14832,17 @@ LAB_080dd05c:
     pop {r4,r5,r6,r7}                        @ 080dd066 f0bc
     pop {r0}                                 @ 080dd068 01bc
     bx r0                                    @ 080dd06a 0047
-DAT_080dd06c:
-    .word  0x06010420                     @ 080dd06c 20040106
+render_text_overlay_glyph_tiles_obj_glyph_tile_base_080dd06c:
+    .word  vram_obj_tile_base_10420                     @ 080dd06c 20040106  OBJ glyph destination base, with overlay tile index multiplied by32.
 
-@ Measures the pixel width and height of a JP string under the current overlay font and returns the result packed.
-@ Reads overlay_ptr from gPrng+0x1d0; returns 0 if null. Reads overlay[+0x14] flags bit1 to determine font width (2 or 4). Uses r1=text_area_width and r2=text_area_height (each minus 2) to call setup_line_buf_font_with_align_and_slot. Manipulates 0x02006ed0 font control bytes. Updates overlay[+0xa] tile index field. Calls render_jp_string_nowrap to render the JP string and get pixel dimensions. Converts pixel width to tile count via (px+8)>>3, height likewise, returns (tile_h+2) | ((tile_w+2)<<16).
-@ Called exclusively by text_overlay_create (FUN_080dd53c) which passes: r1=overlay[+0xa]=text_area_width (low16 of packed size), r2=overlay[+0xc]=text_area_height (high16 of packed size).
-@ 
-@ Constants:
-@ - gPrng+0x1d0: overlay struct pointer
-@ - 0x02006ed0: line buffer font control base
-@ - 0x000003ff: tile index mask (DAT_080dd15c)
-@ - 0xfffff003: tile clear mask (DAT_080dd160)
-@ 
-@ Inputs: r0=u32 packed_xy (scroll position, callee-save via mov r8,r0), r1=u16 text_area_width [0..30] (tiles, from overlay[+0xa]), r2=u16 text_area_height [0..16] (tiles, from overlay[+0xc])
-@ Returns: r0=u32 packed (tile_height+2) | ((tile_width+2)<<16); 0 if overlay is null (pop {r1}; bx r1, Sub-case E)
-@ Side effects: [0x02006ed0+0x8/0x14/0x15] font control bytes; [overlay+0xa] tile index field (two strh updates)
+@ Measure string r0 for the current overlay using maximum tile width r1 and height r2, each reduced by2 for the content area. Return0 if the overlay is NULL. Configure the font and mode, reduce its10-bit X limit by1 for delegated nowrap measurement, then restore it. Convert each returned16-bit pixel extent p to ((p+8)>>3)+2; return tile width in low16 and height in high16. This configures the line-buffer context without writing VRAM.
 measure_overlay_text_dimensions:
     push {r4,r5,r6,r7,lr}                    @ 080dd070 f0b5
     .hword 0x4647    @ 080dd072 4746
     push {r7}                                @ 080dd074 80b4
     .hword 0x4680    @ 080dd076 8046
     adds r3,r1,#0x0    @ 080dd078 0b1c
-    ldr r0, PTR_gPrng_080dd08c               @ 080dd07a 0448
+    ldr r0, measure_overlay_text_dimensions_globals_base_080dd08c @ 080dd07a 0448
     movs r1,#0xe8    @ 080dd07c e821
     lsls r1,r1,#0x1    @ 080dd07e 4900
     adds r0,r0,r1    @ 080dd080 4018
@@ -14896,8 +14851,8 @@ measure_overlay_text_dimensions:
     bne LAB_080dd090                         @ 080dd086 03d1
     movs r0,#0x0    @ 080dd088 0020
     b LAB_080dd148                           @ 080dd08a 5de0
-PTR_gPrng_080dd08c:
-    .word  gPrng                          @ 080dd08c 40000003
+measure_overlay_text_dimensions_globals_base_080dd08c:
+    .word  gPrng                          @ 080dd08c 40000003  gPrng base; current overlay is at+0x1d0 and OAM buffer at+0x1bc.
 LAB_080dd090:
     ldr r0,[r0,#0x14]                        @ 080dd090 4069
     lsrs r7,r0,#0x1    @ 080dd092 4708
@@ -14915,7 +14870,7 @@ LAB_080dd0a4:
     movs r2,#0x1    @ 080dd0a8 0122
     adds r3,r4,#0x0    @ 080dd0aa 231c
     bl setup_line_buf_font_with_align_and_slot @ 080dd0ac 13f050fe
-    ldr r5, DAT_080dd154                     @ 080dd0b0 284d
+    ldr r5, measure_overlay_text_dimensions_font_context_080dd154 @ 080dd0b0 284d
     movs r1,#0x1    @ 080dd0b2 0121
     ldrb r0,[r5,#0x15]                       @ 080dd0b4 687d
     orrs r0,r1    @ 080dd0b6 0843
@@ -14936,7 +14891,7 @@ LAB_080dd0a4:
     ands r0,r3    @ 080dd0d4 1840
     orrs r0,r2    @ 080dd0d6 1043
     strb r0,[r5,#0x14]                       @ 080dd0d8 2875
-    ldr r2, PTR_font_jp_base_table_080dd158  @ 080dd0da 1f4a
+    ldr r2, measure_overlay_text_dimensions_font_base_table_080dd158 @ 080dd0da 1f4a
     lsls r0,r1,#0x1e    @ 080dd0dc 8807
     lsrs r0,r0,#0x1f    @ 080dd0de c00f
     lsls r0,r0,#0x2    @ 080dd0e0 8000
@@ -14951,11 +14906,11 @@ LAB_080dd0a4:
     lsls r1,r2,#0x14    @ 080dd0f2 1105
     lsrs r1,r1,#0x16    @ 080dd0f4 890d
     subs r1,#0x1    @ 080dd0f6 0139
-    ldr r0, DAT_080dd15c                     @ 080dd0f8 1848
+    ldr r0, measure_overlay_text_dimensions_font_x_limit_mask_080dd15c @ 080dd0f8 1848
     adds r6,r0,#0x0    @ 080dd0fa 061c
     ands r1,r6    @ 080dd0fc 3140
     lsls r1,r1,#0x2    @ 080dd0fe 8900
-    ldr r4, DAT_080dd160                     @ 080dd100 174c
+    ldr r4, measure_overlay_text_dimensions_font_x_limit_clear_mask_080dd160 @ 080dd100 174c
     adds r0,r4,#0x0    @ 080dd102 201c
     ands r0,r2    @ 080dd104 1040
     orrs r0,r1    @ 080dd106 0843
@@ -14997,23 +14952,17 @@ LAB_080dd148:
     pop {r1}                                 @ 080dd14e 02bc
     bx r1                                    @ 080dd150 0847
     .zero  0x2
-DAT_080dd154:
-    .word  0x02006ed0                     @ 080dd154 d06e0002
-PTR_font_jp_base_table_080dd158:
-    .word  font_jp_base_table             @ 080dd158 54f8e509
-DAT_080dd15c:
-    .word  0x000003ff                     @ 080dd15c ff030000
-DAT_080dd160:
-    .word  0xfffff003                     @ 080dd160 03f0ffff
+measure_overlay_text_dimensions_font_context_080dd154:
+    .word  gFontJpCtx                     @ 080dd154 d06e0002  gFontJpCtx, including packed10-bit X limit in halfword+0xa.
+measure_overlay_text_dimensions_font_base_table_080dd158:
+    .word  font_jp_base_table             @ 080dd158 54f8e509  Existing JP font-source pointer table, selected by context mode bits.
+measure_overlay_text_dimensions_font_x_limit_mask_080dd15c:
+    .word  FONT_JP_X_LIMIT_MASK           @ 080dd15c ff030000  Keep the10-bit pixel X limit extracted from gFontJpCtx+0xa bits11:2.
+measure_overlay_text_dimensions_font_x_limit_clear_mask_080dd160:
+    .word  FONT_JP_X_LIMIT_CLEAR_MASK     @ 080dd160 03f0ffff  Clear packed gFontJpCtx+0xa X-limit bits11:2, preserving other bits.
 
-@ Renders overlay object as a stretched OAM sprite sequence. r0=scroll_x_offset, r1=scroll_y_offset. Fetches overlay object from gPrng+0x1d0; validates [+0x18] reference; computes OAM column distribution via binary search for POT level from [+0x10] width field; calls write_oam_entry_from_packed_args per column to write OAM attributes. Returns immediately if overlay uninitialized or has no data. Called by FUN_080dd748 when BG mode=0.
-@ 
-@ Constants:
-@ - gPrng+0x1d0: overlay struct ptr
-@ - gPrng+0x1bc: overlay active flag
-@ - 0x09e49558: overlay tile/frame data table (ROM)
-@ - 0x0000ffff: empty tile marker
-render_overlay_oam_sprite_stretched:
+@ Render the current text overlay as ordinary OAM pieces centered at r0/r1 plus signed byte offsets from overlay+0x26. Require the overlay and global OAM buffer at gPrng+0x1bc. Split tile dimensions+0xe/+0x10 into legal power-of-two shapes using obj_shape_size_flags_by_log2_tile_dims;0xffff rejects unsupported shapes. Clip vertically to0..159 and call write_oam_entry_from_packed_args per piece. No affine transform or horizontal clipping.
+render_text_overlay_oam:
     push {r4,r5,r6,r7,lr}                    @ 080dd164 f0b5
     .hword 0x4657    @ 080dd166 5746
     .hword 0x464e    @ 080dd168 4e46
@@ -15021,7 +14970,7 @@ render_overlay_oam_sprite_stretched:
     push {r5,r6,r7}                          @ 080dd16c e0b4
     sub sp,#0x10                             @ 080dd16e 84b0
     str r0,[sp,#0x0]                         @ 080dd170 0090
-    ldr r2, PTR_gPrng_080dd21c               @ 080dd172 2a4a
+    ldr r2, render_text_overlay_oam_globals_base_080dd21c @ 080dd172 2a4a
     movs r3,#0xe8    @ 080dd174 e823
     lsls r3,r3,#0x1    @ 080dd176 5b00
     adds r0,r2,r3    @ 080dd178 d018
@@ -15098,8 +15047,8 @@ LAB_080dd1f2:
     cmp r5,r0                                @ 080dd1f8 8542
     blt LAB_080dd1f2                         @ 080dd1fa fadb
 LAB_080dd1fc:
-    ldr r4, DAT_080dd220                     @ 080dd1fc 084c
-    ldr r3, DAT_080dd224                     @ 080dd1fe 094b
+    ldr r4, render_text_overlay_oam_shape_size_flags_080dd220 @ 080dd1fc 084c
+    ldr r3, render_text_overlay_oam_unsupported_shape_size_080dd224 @ 080dd1fe 094b
     .hword 0x4640    @ 080dd200 4046
     lsls r2,r0,#0x2    @ 080dd202 8200
 LAB_080dd204:
@@ -15115,12 +15064,12 @@ LAB_080dd204:
     subs r6,#0x1    @ 080dd216 013e
     b LAB_080dd204                           @ 080dd218 f4e7
     .zero  0x2
-PTR_gPrng_080dd21c:
-    .word  gPrng                          @ 080dd21c 40000003
-DAT_080dd220:
-    .word  0x09e49558                     @ 080dd220 5895e409
-DAT_080dd224:
-    .word  0x0000ffff                     @ 080dd224 ffff0000
+render_text_overlay_oam_globals_base_080dd21c:
+    .word  gPrng                          @ 080dd21c 40000003  gPrng base; current overlay is at+0x1d0 and OAM buffer at+0x1bc.
+render_text_overlay_oam_shape_size_flags_080dd220:
+    .word  obj_shape_size_flags_by_log2_tile_dims @ 080dd220 5895e409  Packed OAM shape/size matrix indexed by tile-height exponent and tile-width exponent.
+render_text_overlay_oam_unsupported_shape_size_080dd224:
+    .word  OAM_SHAPE_SIZE_UNSUPPORTED     @ 080dd224 ffff0000  Unsupported OAM shape/size matrix entry, not a tile ID.
 LAB_080dd228:
     .hword 0x4642    @ 080dd228 4246
     cmp r2,#0x1                              @ 080dd22a 012a
@@ -15150,7 +15099,7 @@ LAB_080dd23e:
     .hword 0x4652    @ 080dd258 5246
     adds r1,r2,r6    @ 080dd25a 9119
     lsls r1,r1,#0x1    @ 080dd25c 4900
-    ldr r3, DAT_080dd2cc                     @ 080dd25e 1b4b
+    ldr r3, render_text_overlay_oam_shape_size_flags_080dd2cc @ 080dd25e 1b4b
     adds r1,r1,r3    @ 080dd260 c918
     ldrh r1,[r1,#0x0]                        @ 080dd262 0988
     ldrh r4,[r7,#0x4]                        @ 080dd264 bc88
@@ -15207,23 +15156,15 @@ LAB_080dd2bc:
     pop {r4,r5,r6,r7}                        @ 080dd2c6 f0bc
     pop {r0}                                 @ 080dd2c8 01bc
     bx r0                                    @ 080dd2ca 0047
-DAT_080dd2cc:
-    .word  0x09e49558                     @ 080dd2cc 5895e409
+render_text_overlay_oam_shape_size_flags_080dd2cc:
+    .word  obj_shape_size_flags_by_log2_tile_dims @ 080dd2cc 5895e409  Packed OAM shape/size matrix indexed by tile-height exponent and tile-width exponent.
 
-@ Sets BG horizontal/vertical scroll register offsets for overlay object. r0=scroll_x, r1=scroll_y. Fetches overlay ptr from gPrng+0x1d0; reads BG index from overlay flags bits[7:6]; computes BGxHOFS/BGxVOFS register offsets; writes computed scroll values; also reads BGxCNT tile/map base and writes back modified BGxCNT, sets DISPCNT BG bit. Called by FUN_080dd748 when BG mode != 0.
-@ 
-@ Constants:
-@ - gPrng+0x1d0: overlay struct ptr
-@ - BG0HOFS=0x04000010: BG0 horizontal scroll
-@ - BG0VOFS=0x04000012: BG0 vertical scroll
-@ - BG0CNT=0x04000008: BG0 control
-@ - DISPCNT=0x04000000: display control
-@ - 0x0000fffc: BGxCNT mask (clear tile base bits)
+@ Apply scroll X r0 and Y r1 to the BG selected by the current overlay. Return if the overlay is NULL. Use its BG index for BGxHOFS/BGxVOFS and compute scroll from tile dimensions and signed offsets. Clear BGxCNT priority bits1:0 with0xfffc, OR the overlay control halfword, and enable that BG in DISPCNT. The mask preserves the character-base bits.
 apply_overlay_bg_scroll_offset:
     push {r4,r5,r6,lr}                       @ 080dd2d0 70b5
     adds r3,r0,#0x0    @ 080dd2d2 031c
     adds r5,r1,#0x0    @ 080dd2d4 0d1c
-    ldr r0, PTR_gPrng_080dd364               @ 080dd2d6 2348
+    ldr r0, apply_overlay_bg_scroll_offset_globals_base_080dd364 @ 080dd2d6 2348
     movs r1,#0xe8    @ 080dd2d8 e821
     lsls r1,r1,#0x1    @ 080dd2da 4900
     adds r0,r0,r1    @ 080dd2dc 4018
@@ -15233,7 +15174,7 @@ apply_overlay_bg_scroll_offset:
     ldrb r6,[r4,#0x3]                        @ 080dd2e4 e678
     lsrs r2,r6,#0x6    @ 080dd2e6 b209
     lsls r2,r2,#0x2    @ 080dd2e8 9200
-    ldr r0, PTR_BG0HOFS_080dd368             @ 080dd2ea 1f48
+    ldr r0, apply_overlay_bg_scroll_offset_bg_horizontal_scroll_base_080dd368 @ 080dd2ea 1f48
     adds r2,r2,r0    @ 080dd2ec 1218
     ldrh r0,[r4,#0xe]                        @ 080dd2ee e089
     lsls r1,r0,#0x2    @ 080dd2f0 8100
@@ -15246,7 +15187,7 @@ apply_overlay_bg_scroll_offset:
     ldrb r0,[r4,#0x3]                        @ 080dd2fe e078
     lsrs r2,r0,#0x6    @ 080dd300 8209
     lsls r2,r2,#0x2    @ 080dd302 9200
-    ldr r0, PTR_BG0VOFS_080dd36c             @ 080dd304 1948
+    ldr r0, apply_overlay_bg_scroll_offset_bg_vertical_scroll_base_080dd36c @ 080dd304 1948
     adds r2,r2,r0    @ 080dd306 1218
     ldrh r3,[r4,#0x10]                       @ 080dd308 238a
     lsls r1,r3,#0x2    @ 080dd30a 9900
@@ -15260,13 +15201,13 @@ apply_overlay_bg_scroll_offset:
     lsls r0,r1,#0x18    @ 080dd31a 0806
     lsrs r1,r0,#0x1e    @ 080dd31c 810f
     lsls r1,r1,#0x1    @ 080dd31e 4900
-    ldr r3, PTR_BG0CNT_080dd370              @ 080dd320 134b
+    ldr r3, apply_overlay_bg_scroll_offset_bg_control_base_080dd370 @ 080dd320 134b
     adds r1,r1,r3    @ 080dd322 c918
     lsrs r0,r0,#0x1e    @ 080dd324 800f
     lsls r0,r0,#0x1    @ 080dd326 4000
     adds r0,r0,r3    @ 080dd328 c018
     ldrh r2,[r0,#0x0]                        @ 080dd32a 0288
-    ldr r0, DAT_080dd374                     @ 080dd32c 1148
+    ldr r0, apply_overlay_bg_scroll_offset_bg_priority_clear_mask_080dd374 @ 080dd32c 1148
     ands r0,r2    @ 080dd32e 1040
     strh r0,[r1,#0x0]                        @ 080dd330 0880
     ldrb r2,[r4,#0x3]                        @ 080dd332 e278
@@ -15295,29 +15236,23 @@ LAB_080dd35e:
     pop {r4,r5,r6}                           @ 080dd35e 70bc
     pop {r0}                                 @ 080dd360 01bc
     bx r0                                    @ 080dd362 0047
-PTR_gPrng_080dd364:
-    .word  gPrng                          @ 080dd364 40000003
-PTR_BG0HOFS_080dd368:
-    .word  BG0HOFS                        @ 080dd368 10000004
-PTR_BG0VOFS_080dd36c:
-    .word  BG0VOFS                        @ 080dd36c 12000004
-PTR_BG0CNT_080dd370:
-    .word  BG0CNT                         @ 080dd370 08000004
-DAT_080dd374:
-    .word  0x0000fffc                     @ 080dd374 fcff0000
+apply_overlay_bg_scroll_offset_globals_base_080dd364:
+    .word  gPrng                          @ 080dd364 40000003  gPrng base; current overlay is at+0x1d0 and OAM buffer at+0x1bc.
+apply_overlay_bg_scroll_offset_bg_horizontal_scroll_base_080dd368:
+    .word  BG0HOFS                        @ 080dd368 10000004  BG0HOFS base, selected BG uses4-byte register-pair stride.
+apply_overlay_bg_scroll_offset_bg_vertical_scroll_base_080dd36c:
+    .word  BG0VOFS                        @ 080dd36c 12000004  BG0VOFS base, selected BG uses4-byte register-pair stride.
+apply_overlay_bg_scroll_offset_bg_control_base_080dd370:
+    .word  BG0CNT                         @ 080dd370 08000004  BG0CNT base; selected BG control register uses2-byte index stride.
+apply_overlay_bg_scroll_offset_bg_priority_clear_mask_080dd374:
+    .word  BG_CONTROL_PRIORITY_CLEAR_U16_MASK @ 080dd374 fcff0000  Clear BGxCNT priority bits1:0; preserve character-base bits.
 
-@ Copies overlay tile row data to destination address and appends palette data. r0=dst VRAM addr, r1=tile_row_index. Multiplies row index by 4 to get offset, looks up 0x09cede60 ROM table to fetch source tile row ptr, calls copy_bytes_by_halfword to copy 0x20 bytes of tile data; then appends 0x10 bytes from 0x09ccd292 palette data via copy_memory_dma3_with_cpu_fallback. Called by text_overlay_create and multiple overlay display functions.
-@ 
-@ Constants:
-@ - 0x09cede60: overlay tile row pointer table (ROM), 4 bytes per ptr
-@ - 0x09ccd292: overlay palette/attribute data (ROM)
-@ - 0x20: tile row data size (32 bytes)
-@ - 0x10: palette/attribute block size (16 bytes)
-copy_overlay_tile_row_to_palette:
+@ Load palette variant u16(r1) into destination r0. Read its pointer from text_overlay_frame_palette_resource_ptrs, copy32 bytes, then overwrite destination colors1..8 with16 bytes from name_o_palette_data+2. The caller supplies the destination and selects BG or OBJ PALRAM. This copies palette colors rather than tile rows; no destination memory class is imposed by this routine.
+load_text_overlay_palette_variant:
     push {r4,lr}                             @ 080dd378 10b5
     adds r4,r0,#0x0    @ 080dd37a 041c
     lsls r1,r1,#0x10    @ 080dd37c 0904
-    ldr r0, DAT_080dd3a0                     @ 080dd37e 0848
+    ldr r0, load_text_overlay_palette_variant_frame_palette_resources_080dd3a0 @ 080dd37e 0848
     lsrs r1,r1,#0xe    @ 080dd380 890b
     adds r1,r1,r0    @ 080dd382 0918
     ldr r1,[r1,#0x0]                         @ 080dd384 0968
@@ -15325,26 +15260,26 @@ copy_overlay_tile_row_to_palette:
     movs r2,#0x20    @ 080dd388 2022
     bl copy_bytes_by_halfword                @ 080dd38a 17f08bfd
     adds r4,#0x2    @ 080dd38e 0234
-    ldr r1, DAT_080dd3a4                     @ 080dd390 0449
+    ldr r1, load_text_overlay_palette_variant_shared_palette_colors_080dd3a4 @ 080dd390 0449
     adds r0,r4,#0x0    @ 080dd392 201c
     movs r2,#0x10    @ 080dd394 1022
     bl copy_memory_dma3_with_cpu_fallback    @ 080dd396 17f0b7fd
     pop {r4}                                 @ 080dd39a 10bc
     pop {r0}                                 @ 080dd39c 01bc
     bx r0                                    @ 080dd39e 0047
-DAT_080dd3a0:
-    .word  0x09cede60                     @ 080dd3a0 60dece09
-DAT_080dd3a4:
-    .word  0x09ccd292                     @ 080dd3a4 92d2cc09
+load_text_overlay_palette_variant_frame_palette_resources_080dd3a0:
+    .word  text_overlay_frame_palette_resource_ptrs @ 080dd3a0 60dece09  Variant palette pointer-header base; palette colors copied, not tile bytes.
+load_text_overlay_palette_variant_shared_palette_colors_080dd3a4:
+    .word  name_o_palette_data+2                     @ 080dd3a4 92d2cc09  Existing name_o_palette_data+2,16 bytes copied to destination colors1..8; preserve independent DEFAULT identity.
 
-@ Install overlay r0 at gPrng+0x1d0 and clear0x28 bytes. Store the low14 tile-attribute bits from r2 and palette row from u16(r3). Snapshot that row from BG PALRAM when the fifth flags argument has bit0 set, otherwise from OBJ PALRAM. Store work-buffer r1 and flags, and configure the text context when r1 is non-NULL. Called by init_pack_card_info_overlay_and_selection_cache.
+@ Install overlay r0 at gPrng+0x1d0 and clear0x28 bytes. Store r2 low14 tile-attribute bits, u16(r3) palette row, work buffer r1 and the fifth flags argument. Load resource variant0 to BG PALRAM when flags bit0 is set, otherwise OBJ PALRAM. Destination arithmetic uses full r3 shifted5; only the stored row field truncates to16 bits. Configure the text context when r1 is non-NULL. No palette readback or return value.
 init_overlay_struct_and_palette:
     push {r4,r5,r6,r7,lr}                    @ 080dd3a8 f0b5
     adds r5,r0,#0x0    @ 080dd3aa 051c
     adds r7,r1,#0x0    @ 080dd3ac 0f1c
     adds r4,r2,#0x0    @ 080dd3ae 141c
     adds r6,r3,#0x0    @ 080dd3b0 1e1c
-    ldr r0, PTR_gPrng_080dd3fc               @ 080dd3b2 1248
+    ldr r0, init_overlay_struct_and_palette_globals_base_080dd3fc @ 080dd3b2 1248
     movs r1,#0xe8    @ 080dd3b4 e821
     lsls r1,r1,#0x1    @ 080dd3b6 4900
     adds r0,r0,r1    @ 080dd3b8 4018
@@ -15356,9 +15291,9 @@ init_overlay_struct_and_palette:
     ldrb r2,[r5,#0x3]                        @ 080dd3c6 ea78
     ands r0,r2    @ 080dd3c8 1040
     strb r0,[r5,#0x3]                        @ 080dd3ca e870
-    ldr r1, DAT_080dd400                     @ 080dd3cc 0c49
+    ldr r1, init_overlay_struct_and_palette_tile_attribute_mask_080dd400 @ 080dd3cc 0c49
     ands r1,r4    @ 080dd3ce 2140
-    ldr r0, DAT_080dd404                     @ 080dd3d0 0c48
+    ldr r0, init_overlay_struct_and_palette_tile_attribute_clear_mask_080dd404 @ 080dd3d0 0c48
     ldrh r2,[r5,#0x2]                        @ 080dd3d2 6a88
     ands r0,r2    @ 080dd3d4 1040
     orrs r0,r1    @ 080dd3d6 0843
@@ -15376,21 +15311,21 @@ init_overlay_struct_and_palette:
     lsls r2,r2,#0x13    @ 080dd3ee d204
     adds r0,r0,r2    @ 080dd3f0 8018
     movs r1,#0x0    @ 080dd3f2 0021
-    bl copy_overlay_tile_row_to_palette      @ 080dd3f4 fff7c0ff
+    bl load_text_overlay_palette_variant     @ 080dd3f4 fff7c0ff
     b LAB_080dd414                           @ 080dd3f8 0ce0
     .zero  0x2
-PTR_gPrng_080dd3fc:
-    .word  gPrng                          @ 080dd3fc 40000003
-DAT_080dd400:
-    .word  0x00003fff                     @ 080dd400 ff3f0000
-DAT_080dd404:
-    .word  0xffffc000                     @ 080dd404 00c0ffff
+init_overlay_struct_and_palette_globals_base_080dd3fc:
+    .word  gPrng                          @ 080dd3fc 40000003  gPrng base; current overlay is at+0x1d0 and OAM buffer at+0x1bc.
+init_overlay_struct_and_palette_tile_attribute_mask_080dd400:
+    .word  TEXT_OVERLAY_TILE_ATTRIBUTE_MASK @ 080dd400 ff3f0000  Keep overlay+2 low14 tile-attribute bits; high bits15:14 contain the BG index.
+init_overlay_struct_and_palette_tile_attribute_clear_mask_080dd404:
+    .word  TEXT_OVERLAY_TILE_ATTRIBUTE_CLEAR_MASK @ 080dd404 00c0ffff  Clear overlay+2 low14 tile-attribute bits, preserving the BG-index bits15:14.
 LAB_080dd408:
     lsls r0,r6,#0x5    @ 080dd408 7001
-    ldr r1, DAT_080dd42c                     @ 080dd40a 0849
+    ldr r1, init_overlay_struct_and_palette_obj_palette_base_080dd42c @ 080dd40a 0849
     adds r0,r0,r1    @ 080dd40c 4018
     movs r1,#0x0    @ 080dd40e 0021
-    bl copy_overlay_tile_row_to_palette      @ 080dd410 fff7b2ff
+    bl load_text_overlay_palette_variant     @ 080dd410 fff7b2ff
 LAB_080dd414:
     str r7,[r5,#0x18]                        @ 080dd414 af61
     cmp r7,#0x0                              @ 080dd416 002f
@@ -15404,29 +15339,17 @@ LAB_080dd420:
     pop {r0}                                 @ 080dd426 01bc
     bx r0                                    @ 080dd428 0047
     .zero  0x2
-DAT_080dd42c:
-    .word  0x05000200                     @ 080dd42c 00020005
+init_overlay_struct_and_palette_obj_palette_base_080dd42c:
+    .word  OBJ_PALRAM_BASE                     @ 080dd42c 00020005  OBJ PALRAM base; palette-row offset is32 bytes.
 
-@ Updates the scroll/direction bits and tile attribute extra field of the current text overlay struct.
-@ r0=packed_flags (low 2 bits written to [overlay+0x3] bits[7:6]), r1=packed_attr_extra (low 16 bits written to [overlay+0x6]).
-@ Reads overlay_ptr from gPrng+0x1d0; if null returns void. Otherwise: clears [overlay+0x3] bits[7:6] using mask 0x3f, ORs in r0 low 2 bits shifted left 6; stores r1 low 16 bits to [overlay+0x6].
-@ indeg=0 (dead code; grep ".word 0x080dd431" -> 0 hits).
-@ 
-@ Constants:
-@ - gPrng+0x1d0: global overlay pointer slot
-@ - 0x3f: [overlay+0x3] bits[7:6] clear mask
-@ - DIR_BITS_SHIFT=6 // r0 low 2 bits shifted to bits[7:6]
-@ 
-@ Inputs: r0=u16 packed_flags (low 2 bits = scroll dir/mode), r1=u16 packed_attr_extra (written to [overlay+0x6])
-@ Returns: void (pop {r0}; bx r0)
-@ Side effects: [overlay+0x3] bits[7:6] := r0 low 2 bits; [overlay+0x6] := r1 low 16 bits
-update_overlay_scroll_and_attr:
+@ Set the current text overlay BG index and tilemap offset. Return if the overlay at gPrng+0x1d0 is NULL. Store r0 bits1:0 in overlay byte+3 bits7:6 while preserving other bits, and store u16(r1) at+6. This updates the overlay configuration without writing BG scroll or control registers. No return value.
+set_text_overlay_bg_and_map_offset:
     push {r4,lr}                             @ 080dd430 10b5
     lsls r0,r0,#0x10    @ 080dd432 0004
     lsrs r3,r0,#0x10    @ 080dd434 030c
     lsls r1,r1,#0x10    @ 080dd436 0904
     lsrs r4,r1,#0x10    @ 080dd438 0c0c
-    ldr r0, DWORD_080dd460                   @ 080dd43a 0948
+    ldr r0, set_text_overlay_bg_and_map_offset_globals_base_080dd460 @ 080dd43a 0948
     movs r1,#0xe8    @ 080dd43c e821
     lsls r1,r1,#0x1    @ 080dd43e 4900
     adds r0,r0,r1    @ 080dd440 4018
@@ -15446,23 +15369,13 @@ LAB_080dd45a:
     pop {r4}                                 @ 080dd45a 10bc
     pop {r0}                                 @ 080dd45c 01bc
     bx r0                                    @ 080dd45e 0047
-DWORD_080dd460:
-    .word  gPrng                          @ 080dd460 40000003
+set_text_overlay_bg_and_map_offset_globals_base_080dd460:
+    .word  gPrng                          @ 080dd460 40000003  gPrng base; current overlay is at+0x1d0 and OAM buffer at+0x1bc.
 
-@ Refreshes the current text overlay palette row data to OBJ palette VRAM.
-@ Reads overlay_ptr from gPrng+0x1d0; returns void if null. Reads [overlay+0x14] flags bit0: if bit0=1 copies from OBJ palette VRAM at 0x05000200 + tile_row_idx*0x20; if bit0=0 copies from BG/OBJ palette base 0x05000200 (DAT_080dd4a8). Both paths read [overlay+0x4] as tile_row_idx and compute the palette row address. Called exclusively by FUN_080d6d30 (pack frame driver) each frame.
-@ 
-@ Constants:
-@ - gPrng+0x1d0: global overlay struct pointer
-@ - 0x05000200: OBJ palette base + 0x200 (DAT_080dd4a8); python: 0xa0<<19=0x5000000+0x200=0x5000200
-@ - PALETTE_STRIDE=0x20 // tile_row_idx*0x20 = palette row byte offset
-@ 
-@ Inputs: void (no params; ldr r0, gPrng loaded internally)
-@ Returns: void (pop {r0}; bx r0)
-@ Side effects: [OBJ palette 0x05000200 + tile_row_idx*0x20 via copy_overlay_tile_row_to_palette] palette row written
+@ Refresh palette variant0 for the current text overlay. Return if the overlay at gPrng+0x1d0 is NULL. Select BG PALRAM0x05000000 when flags bit0 is set, otherwise OBJ_PALRAM_BASE; add32 times palette-row field+4 and call load_text_overlay_palette_variant. This writes the selected row and does not snapshot palette memory. No return value.
 refresh_overlay_palette_row:
     push {lr}                                @ 080dd464 00b5
-    ldr r0, PTR_gPrng_080dd490               @ 080dd466 0a48
+    ldr r0, refresh_overlay_palette_row_globals_base_080dd490 @ 080dd466 0a48
     movs r1,#0xe8    @ 080dd468 e821
     lsls r1,r1,#0x1    @ 080dd46a 4900
     adds r0,r0,r1    @ 080dd46c 4018
@@ -15480,44 +15393,31 @@ refresh_overlay_palette_row:
     lsls r1,r1,#0x13    @ 080dd484 c904
     adds r0,r0,r1    @ 080dd486 4018
     movs r1,#0x0    @ 080dd488 0021
-    bl copy_overlay_tile_row_to_palette      @ 080dd48a fff775ff
+    bl load_text_overlay_palette_variant     @ 080dd48a fff775ff
     b LAB_080dd4a2                           @ 080dd48e 08e0
-PTR_gPrng_080dd490:
-    .word  gPrng                          @ 080dd490 40000003
+refresh_overlay_palette_row_globals_base_080dd490:
+    .word  gPrng                          @ 080dd490 40000003  gPrng base; current overlay is at+0x1d0 and OAM buffer at+0x1bc.
 LAB_080dd494:
     ldrh r2,[r2,#0x4]                        @ 080dd494 9288
     lsls r0,r2,#0x5    @ 080dd496 5001
-    ldr r1, DAT_080dd4a8                     @ 080dd498 0349
+    ldr r1, refresh_overlay_palette_row_obj_palette_base_080dd4a8 @ 080dd498 0349
     adds r0,r0,r1    @ 080dd49a 4018
     movs r1,#0x0    @ 080dd49c 0021
-    bl copy_overlay_tile_row_to_palette      @ 080dd49e fff76bff
+    bl load_text_overlay_palette_variant     @ 080dd49e fff76bff
 LAB_080dd4a2:
     pop {r0}                                 @ 080dd4a2 01bc
     bx r0                                    @ 080dd4a4 0047
     .zero  0x2
-DAT_080dd4a8:
-    .word  0x05000200                     @ 080dd4a8 00020005
+refresh_overlay_palette_row_obj_palette_base_080dd4a8:
+    .word  OBJ_PALRAM_BASE                     @ 080dd4a8 00020005  OBJ PALRAM base; palette-row offset is32 bytes.
 
-@ Overlay frame render entry. Reads overlay state struct pointer from gPrng+0x1d0; if non-null writes frame size fields ([+0xe]/[+0xa]=r0 low16, [+0x10]/[+0xc]=r0 high16), selects normal or alt tile path based on [+0x14] bit0. Each path: palette row update (copy_overlay_tile_row_to_palette), BG tile load (load_overlay_bg_tiles_to_vram or _alt), overlay text render (render_overlay_text_to_bg_vram). Finally zeroes [+0x1c] and calls tick_overlay_animation_step.
-@ 
-@ Constants:
-@ OVERLAY_PTR_OFF = 0x1d0
-@ FRAME_W_OFF     = 0xa
-@ FRAME_H_OFF     = 0xc
-@ FRAME_WE_OFF    = 0xe
-@ FRAME_HE_OFF    = 0x10
-@ MODE_FLAG_OFF   = 0x14
-@ PAL_ROW_OFF     = 0x8
-@ ANIM_FLAG_OFF   = 0x1c
-@ 
-@ Params: r0=u32 packed_size (bits[31:16]=height, bits[15:0]=width); r1=u16 palette_row_index; r2=const char* text_ptr
-@ Return: r0=u32 tick_result (Sub-case E passthrough of tick_overlay_animation_step return)
+@ Render an explicit-size text overlay: r0 packs tile width/height, r1 selects the palette variant, and r2 points to text. Return if the current overlay is NULL. Store dimensions; reload the palette only when its cached variant differs. Flags bit0 selects the BG frame path or load_text_overlay_obj_frame_tiles. Draw text with render_text_overlay_glyph_tiles, reset animation step+0x1c and call tick_overlay_animation_step. The epilogue does not preserve its return value.
 render_overlay_frame_with_palette_and_text:
     push {r4,r5,r6,r7,lr}                    @ 080dd4ac f0b5
     adds r6,r0,#0x0    @ 080dd4ae 061c
     adds r5,r1,#0x0    @ 080dd4b0 0d1c
     adds r7,r2,#0x0    @ 080dd4b2 171c
-    ldr r0, PTR_gPrng_080dd500               @ 080dd4b4 1248
+    ldr r0, render_overlay_frame_with_palette_and_text_globals_base_080dd500 @ 080dd4b4 1248
     movs r1,#0xe8    @ 080dd4b6 e821
     lsls r1,r1,#0x1    @ 080dd4b8 4900
     adds r0,r0,r1    @ 080dd4ba 4018
@@ -15544,34 +15444,34 @@ render_overlay_frame_with_palette_and_text:
     adds r0,r0,r1    @ 080dd4e4 4018
     lsls r1,r5,#0x10    @ 080dd4e6 2904
     lsrs r1,r1,#0x10    @ 080dd4e8 090c
-    bl copy_overlay_tile_row_to_palette      @ 080dd4ea fff745ff
+    bl load_text_overlay_palette_variant     @ 080dd4ea fff745ff
     strh r5,[r4,#0x8]                        @ 080dd4ee 2581
 LAB_080dd4f0:
     adds r0,r6,#0x0    @ 080dd4f0 301c
     bl load_overlay_bg_tiles_to_vram         @ 080dd4f2 fff72ffb
     adds r0,r7,#0x0    @ 080dd4f6 381c
-    bl render_overlay_text_to_bg_vram        @ 080dd4f8 fff7eafc
+    bl render_text_overlay_glyph_tiles       @ 080dd4f8 fff7eafc
     b LAB_080dd528                           @ 080dd4fc 14e0
     .zero  0x2
-PTR_gPrng_080dd500:
-    .word  gPrng                          @ 080dd500 40000003
+render_overlay_frame_with_palette_and_text_globals_base_080dd500:
+    .word  gPrng                          @ 080dd500 40000003  gPrng base; current overlay is at+0x1d0 and OAM buffer at+0x1bc.
 LAB_080dd504:
     ldrh r0,[r4,#0x8]                        @ 080dd504 2089
     cmp r5,r0                                @ 080dd506 8542
     beq LAB_080dd51c                         @ 080dd508 08d0
     ldrh r1,[r4,#0x4]                        @ 080dd50a a188
     lsls r0,r1,#0x5    @ 080dd50c 4801
-    ldr r1, DAT_080dd538                     @ 080dd50e 0a49
+    ldr r1, render_overlay_frame_with_palette_and_text_obj_palette_base_080dd538 @ 080dd50e 0a49
     adds r0,r0,r1    @ 080dd510 4018
     lsls r1,r5,#0x10    @ 080dd512 2904
     lsrs r1,r1,#0x10    @ 080dd514 090c
-    bl copy_overlay_tile_row_to_palette      @ 080dd516 fff72fff
+    bl load_text_overlay_palette_variant     @ 080dd516 fff72fff
     strh r5,[r4,#0x8]                        @ 080dd51a 2581
 LAB_080dd51c:
     adds r0,r6,#0x0    @ 080dd51c 301c
-    bl load_overlay_bg_tiles_to_vram_alt     @ 080dd51e fff72dfc
+    bl load_text_overlay_obj_frame_tiles     @ 080dd51e fff72dfc
     adds r0,r7,#0x0    @ 080dd522 381c
-    bl render_overlay_text_to_bg_vram        @ 080dd524 fff7d4fc
+    bl render_text_overlay_glyph_tiles       @ 080dd524 fff7d4fc
 LAB_080dd528:
     movs r0,#0x0    @ 080dd528 0020
     strh r0,[r4,#0x1c]                       @ 080dd52a a083
@@ -15581,10 +15481,10 @@ LAB_080dd530:
     pop {r0}                                 @ 080dd532 01bc
     bx r0                                    @ 080dd534 0047
     .zero  0x2
-DAT_080dd538:
-    .word  0x05000200                     @ 080dd538 00020005
+render_overlay_frame_with_palette_and_text_obj_palette_base_080dd538:
+    .word  OBJ_PALRAM_BASE                     @ 080dd538 00020005  OBJ PALRAM base; palette-row offset is32 bytes.
 
-@ 通用模态文本对话框/提示创建. 入参: r0 = (height<<16) | width, r1 = flags, r2 = char *text. 把 size split 写进内部 struct 的 [+0xa]/[+0xc], 再调 FUN_080dd070 计算并存 [+0xe]/[+0x10], 最后 FUN_080dcb54/FUN_080dced0 完成绘制. 被 13+ pack/save/dialog game_str 函数共用.
+@ Create a fitted text overlay using maximum tile dimensions r0, palette variant r1 and text r2. Return if the current overlay is NULL. Store the limits, measure text and install the resulting frame dimensions. Reload the palette when its cached variant differs; flags bit0 selects BG or OBJ frame tiles. Render glyph tiles, reset animation step+0x1c and tick the animation. The epilogue does not preserve the tick result; r1 is not the overlay flags word.
 text_overlay_create:
     push {r4,r5,r6,r7,lr}                    @ 080dd53c f0b5
     .hword 0x4647    @ 080dd53e 4746
@@ -15592,7 +15492,7 @@ text_overlay_create:
     adds r6,r0,#0x0    @ 080dd542 061c
     adds r7,r1,#0x0    @ 080dd544 0f1c
     .hword 0x4690    @ 080dd546 9046
-    ldr r0, PTR_gPrng_080dd5a4               @ 080dd548 1648
+    ldr r0, text_overlay_create_globals_base_080dd5a4 @ 080dd548 1648
     movs r1,#0xe8    @ 080dd54a e821
     lsls r1,r1,#0x1    @ 080dd54c 4900
     adds r0,r0,r1    @ 080dd54e 4018
@@ -15626,34 +15526,34 @@ text_overlay_create:
     adds r0,r0,r1    @ 080dd588 4018
     lsls r1,r7,#0x10    @ 080dd58a 3904
     lsrs r1,r1,#0x10    @ 080dd58c 090c
-    bl copy_overlay_tile_row_to_palette      @ 080dd58e fff7f3fe
+    bl load_text_overlay_palette_variant     @ 080dd58e fff7f3fe
     strh r7,[r4,#0x8]                        @ 080dd592 2781
 LAB_080dd594:
     adds r0,r5,#0x0    @ 080dd594 281c
     bl load_overlay_bg_tiles_to_vram         @ 080dd596 fff7ddfa
     .hword 0x4640    @ 080dd59a 4046
-    bl render_overlay_text_to_bg_vram        @ 080dd59c fff798fc
+    bl render_text_overlay_glyph_tiles       @ 080dd59c fff798fc
     b LAB_080dd5cc                           @ 080dd5a0 14e0
     .zero  0x2
-PTR_gPrng_080dd5a4:
-    .word  gPrng                          @ 080dd5a4 40000003
+text_overlay_create_globals_base_080dd5a4:
+    .word  gPrng                          @ 080dd5a4 40000003  gPrng base; current overlay is at+0x1d0 and OAM buffer at+0x1bc.
 LAB_080dd5a8:
     ldrh r0,[r4,#0x8]                        @ 080dd5a8 2089
     cmp r7,r0                                @ 080dd5aa 8742
     beq LAB_080dd5c0                         @ 080dd5ac 08d0
     ldrh r1,[r4,#0x4]                        @ 080dd5ae a188
     lsls r0,r1,#0x5    @ 080dd5b0 4801
-    ldr r1, DAT_080dd5e0                     @ 080dd5b2 0b49
+    ldr r1, text_overlay_create_obj_palette_base_080dd5e0 @ 080dd5b2 0b49
     adds r0,r0,r1    @ 080dd5b4 4018
     lsls r1,r7,#0x10    @ 080dd5b6 3904
     lsrs r1,r1,#0x10    @ 080dd5b8 090c
-    bl copy_overlay_tile_row_to_palette      @ 080dd5ba fff7ddfe
+    bl load_text_overlay_palette_variant     @ 080dd5ba fff7ddfe
     strh r7,[r4,#0x8]                        @ 080dd5be 2781
 LAB_080dd5c0:
     adds r0,r6,#0x0    @ 080dd5c0 301c
-    bl load_overlay_bg_tiles_to_vram_alt     @ 080dd5c2 fff7dbfb
+    bl load_text_overlay_obj_frame_tiles     @ 080dd5c2 fff7dbfb
     .hword 0x4640    @ 080dd5c6 4046
-    bl render_overlay_text_to_bg_vram        @ 080dd5c8 fff782fc
+    bl render_text_overlay_glyph_tiles       @ 080dd5c8 fff782fc
 LAB_080dd5cc:
     movs r0,#0x0    @ 080dd5cc 0020
     strh r0,[r4,#0x1c]                       @ 080dd5ce a083
@@ -15665,29 +15565,10 @@ LAB_080dd5d4:
     pop {r0}                                 @ 080dd5da 01bc
     bx r0                                    @ 080dd5dc 0047
     .zero  0x2
-DAT_080dd5e0:
-    .word  0x05000200                     @ 080dd5e0 00020005
+text_overlay_create_obj_palette_base_080dd5e0:
+    .word  OBJ_PALRAM_BASE                     @ 080dd5e0 00020005  OBJ PALRAM base; palette-row offset is32 bytes.
 
-@ Advances the current text overlay animation state machine by one step.
-@ Reads overlay_ptr from gPrng+0x1d0; returns 1 if null. Dispatches via switch([overlay+0x1c] step_counter [0..4]):
-@ - case 0 (enter): writes 0x78 frames to [+0x20], computes initial x position to [+0x22] (flags bit3 determines indent range 0..0xf or 1)
-@ - case 1 (fade-in): decrements [+0x1e] frame countdown; interpolates x position to [+0x22] using bios_div
-@ - case 2 (wait/condition): checks flags bits and frame markers to decide next action
-@ - case 3 (fade-out): decrements [+0x1e]; reverse-interpolates x position
-@ - case 4 (done): clears [+0x1c], returns 1
-@ - default path: based on [overlay+0x14] bit0 calls apply_overlay_bg_scroll_offset or render_overlay_oam_sprite_stretched; returns 0
-@ r0=update_flag [0..1]: if 1 sets [overlay+0x24] bit0 in default path.
-@ Called by 28+ pack/overlay frame driver functions; central hub for overlay animation progression.
-@ 
-@ Constants:
-@ - gPrng+0x1d0: overlay struct pointer
-@ - ANIM_DURATION=0x78=120 // initial frame count written at case 0
-@ - INTERP_STEPS=0xf=15 // interpolation divisor for bios_div
-@ - STEP_BASE=0x50 // x interpolation base offset (case 1: lsls r0,r1,#0x2; adds #0x50)
-@ 
-@ Inputs: r0=u8 update_flag [0..1]
-@ Returns: r0=u8 (0=animation in progress, 1=animation complete or overlay null) via pop {r1}; bx r1 (Sub-case E)
-@ Side effects: [overlay+0x1c] step_counter; [overlay+0x1e] frame_countdown; [overlay+0x20] anim_duration; [overlay+0x22] x_pos; [overlay+0x24] bit0/bit1; [BG scroll/OAM via apply_overlay_bg_scroll_offset/render_overlay_oam_sprite_stretched]
+@ Advance the current overlay animation; return1 if the overlay is NULL or step4 completes, otherwise0. Steps0..3 initialize, interpolate, wait for input/flags, then interpolate out. Maintain step+0x1c, countdown+0x1e, X+0x20, Y+0x22 and status+0x24. The common draw path sets status bit0 only when the full input r0 equals1. Flags bit0 selects apply_overlay_bg_scroll_offset or render_text_overlay_oam, passing signed X/Y from+0x20/+0x22.
 tick_overlay_animation_step:
     push {r4,r5,lr}                          @ 080dd5e4 30b5
     adds r5,r0,#0x0    @ 080dd5e6 051c
@@ -15870,7 +15751,7 @@ LAB_080dd732:
     ldrsh r0,[r4,r1]                         @ 080dd734 605e
     movs r2,#0x22    @ 080dd736 2222
     ldrsh r1,[r4,r2]                         @ 080dd738 a15e
-    bl render_overlay_oam_sprite_stretched   @ 080dd73a fff713fd
+    bl render_text_overlay_oam               @ 080dd73a fff713fd
 LAB_080dd73e:
     movs r0,#0x0    @ 080dd73e 0020
 LAB_080dd740:
@@ -16011,7 +15892,7 @@ LAB_080dd81a:
     subs r4,#0x1    @ 080dd82c 013c
     b LAB_080dd81a                           @ 080dd82e f4e7
 DAT_080dd830:
-    .word  0x09e49558                     @ 080dd830 5895e409
+    .word  obj_shape_size_flags_by_log2_tile_dims @ 080dd830 5895e409  Shared OAM shape/size matrix, index(height_exp<<2)+width_exp.
 DAT_080dd834:
     .word  0x0000ffff                     @ 080dd834 ffff0000
 LAB_080dd838:
@@ -16078,7 +15959,7 @@ LAB_080dd89e:
     pop {r1}                                 @ 080dd8ac 02bc
     bx r1                                    @ 080dd8ae 0847
 DAT_080dd8b0:
-    .word  0x09e49558                     @ 080dd8b0 5895e409
+    .word  obj_shape_size_flags_by_log2_tile_dims @ 080dd8b0 5895e409  Shared OAM shape/size matrix supplying packed attr0/attr1 flags.
 
 @ Decomposes a packed GBA 15-bit color value into R/G/B channels and computes channel max/mid values. r0=packed color (GBA RGB555: bit[4:0]=R, bit[9:5]=G, bit[14:10]=B). Extracts three channels, finds max, uses bios_div to compute interpolation ratio if two channels are equal; writes results to r2/r3 output slots. Called by color interpolation functions for overlay fade effects.
 @ 
@@ -16787,7 +16668,7 @@ dispatch_pack_page_state:
 DAT_080ddd8c:
     .word  pack_ui_state                  @ 080ddd8c 50580003
 DAT_080ddd90:
-    .word  0x09e495a8                     @ 080ddd90 a895e409
+    .word  pack_page_state_callbacks      @ 080ddd90 a895e409  Page-state callback table: three Fn+1 words and NULL; u16 UI+2 index.
 LAB_080ddd94:
     ldrh r0,[r4,#0x6]                        @ 080ddd94 e088
     strh r0,[r4,#0x2]                        @ 080ddd96 6080

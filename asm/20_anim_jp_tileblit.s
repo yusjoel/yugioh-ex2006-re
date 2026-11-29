@@ -18553,10 +18553,7 @@ LAB_080f2a2c:
 DAT_080f2a40:
     .word  0x02006ed0                     @ 080f2a40 d06e0002
 
-@ Thin wrapper of render_jp_string_glyph_loop passing wrap_flag=0 and extra_offset=0. Allocates 8 bytes on sp, sets [sp+0]=0 (no-wrap), [sp+4]=0 (no-extra-offset), zero-extends r2 via lsls/lsrs #0x10 to clear high 16 bits, then calls render_jp_string_glyph_loop. Called by font_jp scenes (0x080dd070 font_jp tags, 0x080e1f00) when automatic line wrapping is not needed for Japanese string rendering.
-@ 
-@ Side effects:
-@ - Inherits all render_jp_string_glyph_loop side effects (writes [0x02006ed0] context fields + tile buffer)
+@ Render through render_jp_string_glyph_loop with wrapping disabled and extra offset0. Forward r0/r1/r3, zero-extend the packed glyph parameter from r2 low16, and pass two zero stack arguments. Return the delegated packed pixel extent. The shared glyph loop updates gFontJpCtx and its line buffer; this wrapper does not choose a VRAM destination.
 render_jp_string_nowrap:
     push {r4,lr}                             @ 080f2a44 10b5
     sub sp,#0x8                              @ 080f2a46 82b0
@@ -18572,10 +18569,7 @@ render_jp_string_nowrap:
     bx r1                                    @ 080f2a5c 0847
     .zero  0x2
 
-@ Thin wrapper of render_jp_string_glyph_loop: wrap_flag=0 but extra_offset comes from the caller's 5th stack argument (sp+0x14 before push). Adds a render offset on top of the x base, used for character spacing or scroll offset. Distinguished from render_jp_string_nowrap (0x080f2a44) by passing extra_offset=sp[5th_arg] instead of 0. Called by FUN_080dced0 (vram,bg,font_jp) for BG tile character area rendering with offset.
-@ 
-@ Side effects:
-@ - Inherits render_jp_string_glyph_loop side effects
+@ Render through render_jp_string_glyph_loop with wrapping disabled. Forward r0/r1/r3 and zero-extend the packed glyph parameter from r2 low16. Pass the caller fifth argument at originalSP as the delegated extra offset, with wrap flag0; the local frame reads it at sp+0x14. Return the delegated packed pixel extent. Used by render_text_overlay_glyph_tiles; destination selection occurs in that caller.
 render_jp_string_nowrap_with_offset:
     push {r4,r5,lr}                          @ 080f2a60 30b5
     sub sp,#0x8                              @ 080f2a62 82b0

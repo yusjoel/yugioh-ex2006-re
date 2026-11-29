@@ -206,3 +206,6 @@
 .equ vram_bg_charblock3_base, 0x0600c000
 .equ vram_bg_charblock3_first_data_tile, 0x0600c020
 .equ vram_bg_screenblock31_base, 0x0600f800
+
+@ F18-Seg-8 reviewed numeric/address constants
+.equ vram_obj_tile_base_10420, 0x06010420
