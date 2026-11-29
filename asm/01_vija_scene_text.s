@@ -16019,13 +16019,7 @@ LAB_0802489e:
     pop {r1}                                 @ 080248a0 02bc
     bx r1                                    @ 080248a2 0847
 
-@ Called by FUN_080dafc4 (scene_pack/duel_puzzle/opp_wins), FUN_080e1020 (scene_duel_puzzle/opp_wins), FUN_080e328c (card_ids/duel_puzzle/opp_wins) to compute total challenge clear rate for percentage display. Sequentially calls get_expert_challenge_count (-> r4), get_duel_puzzle_count (-> r5), get_standard_challenge_count (-> r0); sums to total. If total is zero jumps to LAB_080248dc (r6=0, computes percentage directly). Otherwise iterates [0x02006c3c] entry array (4 bytes each, total_count entries): extracts bits[1:0] of each entry, counts entries equal to 1 (cleared) into r6. Finally computes r6*100/__divsi3(total_count) and returns r0 = clear percentage [0..100].
-@ 
-@ Constants:
-@ ENTRY_ARRAY_BASE = 0x02006c3c (EWRAM challenge entry array base)
-@ ENTRY_STRIDE = 4 (bytes per entry)
-@ CLEARED_BIT_MASK = 0x3 (bits[1:0], value 1 => cleared)
-@ PERCENT_SCALE = 100 (multiplier before integer division)
+@ Return the integer challenge-clear percentage used by collect_pack_unlock_progress and other callers. Sum the expert, duel-puzzle and standard challenge counts; scan that many four-byte records from EWRAM+0x6c3c and count byte0 low2bits equal to1. Return100*cleared/total through __divsi3. The historical function name is retained; no Function ABI or body change.
 get_total_challenge_cleared_count:
     push {r4,r5,r6,lr}                       @ 080248a4 70b5
     movs r6,#0x0    @ 080248a6 0026

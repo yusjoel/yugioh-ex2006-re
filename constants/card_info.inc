@@ -2403,3 +2403,8 @@
 
 @ F18-Seg-5 reviewed offscreen coordinate
 .equ PACK_LIST_OFFSCREEN_LEFT_X_U16, 0x0000ffe0
+
+@ F18-Seg-6 reviewed numeric/address constants
+.equ PACK_SELECTED_CARD_TOTAL_FROM_SCENE_OFF, 0x000006ec
+.equ PACK_SCENE_STATE_CLEAR_BYTES, 0x0000071c
+.equ PACK_UNLOCK_COUNTER_EWRAM_OFF, 0x00006e34

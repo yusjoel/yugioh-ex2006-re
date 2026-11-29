@@ -1638,9 +1638,9 @@ pack_list_scene_step_callbacks:
     .word tick_pack_list_selected_pack_focus+1
     .word tick_pack_list_exit_collapse+1
     .word tick_pack_list_label_vram+1
-    .word tick_pack_list_input_vertical+1
+    .word tick_pack_list_control_input+1
     .word tick_pack_list_confirm_input+1
-    .word tick_pack_list_scroll_interp_vertical+1
+    .word tick_pack_list_control_outline_interp+1
     .word tick_pack_list_overlay_scroll+1
     .word tick_pack_list_fadein_bg+1
     .word tick_pack_list_overlay_anim+1
@@ -1653,7 +1653,16 @@ pack_list_r_button_obj_tiles:
 .global pack_list_r_button_animation_timing
 pack_list_r_button_animation_timing:
     .hword 0,30,1,36,2,60,1,66,0,90
-	.incbin "roms/2343.gba", 0x1E4951C, 0x7F0
+.global pack_shop_scene_step_callbacks
+pack_shop_scene_step_callbacks:
+    .word init_pack_scene_selection_state+1
+    .word init_pack_card_detail_view+1
+    .word tick_pack_fadeout_step+1
+    .word dispatch_pack_shop_scene_by_state+1
+    .word tick_pack_fadein_step+1
+    .word clear_pack_page_return_state+1
+    .word 0
+	.incbin "roms/2343.gba", 0x1E49538, 0x7D4
 assert_pdst_null:
 	.asciz "(pDst) != NULL"
 	.incbin "roms/2343.gba", 0x1E49D1B, 0x1

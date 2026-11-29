@@ -9664,10 +9664,10 @@ blend_alpha_both_full_080da91c:
 pack_ui_state_080da920:
     .word  pack_ui_state                  @ 080da920 50580003  Pack UI state base; scene fields use base+0x0c and transition flags use base+0x724.
 
-@ Render the pack-list selection label to BG buffers. If the label helper returns1, reset focus and select step13; otherwise select step14. Draw render_pack_card_outline_obj(0), arrows, highlight/pulse and banner OAM. Return1.
+@ Render the pack-list selection label to BG buffers. If the label helper returns1, set both scene control selectors to1 and choose step13; otherwise choose step14. Draw the outline, selected count, pulsing NEW badges/arrows, action labels and banners. Return1.
 tick_pack_list_label_vram:
     push {r4,lr}                             @ 080da924 10b5
-    ldr r0, DAT_080da944                     @ 080da926 0748
+    ldr r0, pack_ui_state_080da944           @ 080da926 0748
     adds r4,r0,#0x0    @ 080da928 041c
     adds r4,#0xc    @ 080da92a 0c34
     movs r0,#0xd4    @ 080da92c d420
@@ -9681,8 +9681,8 @@ tick_pack_list_label_vram:
     strh r0,[r4,#0x18]                       @ 080da93e 2083
     movs r0,#0xd    @ 080da940 0d20
     b LAB_080da94a                           @ 080da942 02e0
-DAT_080da944:
-    .word  pack_ui_state                  @ 080da944 50580003
+pack_ui_state_080da944:
+    .word  pack_ui_state                  @ 080da944 50580003  Shared Pack UI context base; current scene fields start at base+0x0c.
 LAB_080da948:
     movs r0,#0xe    @ 080da948 0e20
 LAB_080da94a:
@@ -9703,16 +9703,16 @@ LAB_080da94a:
     bx r1                                    @ 080da970 0847
     .zero  0x2
 
-@ Handle vertical pack-list control input while ticking the overlay. Move control focus or start outline interpolation, choose the following scene step, update flags and issue synchronization feedback. Draw render_pack_card_outline_obj(0), arrows, highlight/pulse and banner OAM each frame. Return the accepted-transition flag.
-tick_pack_list_input_vertical:
+@ Handle pack-list control input while ticking the overlay. In input mode2, process masks2/1/0x10/0x20, change the two control choices or scene step, and start outline interpolation toward control X with Y152. Update transition flags and synchronization feedback. Draw the outline, count, NEW badges/arrows, action labels and banners. Return the accepted-transition flag.
+tick_pack_list_control_input:
     push {r4,r5,r6,lr}                       @ 080da974 70b5
-    ldr r4, DAT_080da9d0                     @ 080da976 164c
+    ldr r4, pack_ui_state_080da9d0           @ 080da976 164c
     adds r5,r4,#0x0    @ 080da978 251c
     adds r5,#0xc    @ 080da97a 0c35
     movs r6,#0x0    @ 080da97c 0026
     movs r0,#0x0    @ 080da97e 0020
     bl tick_overlay_animation_step           @ 080da980 02f030fe
-    ldr r2, PTR_gPrng_080da9d4               @ 080da984 134a
+    ldr r2, gprng_080da9d4                   @ 080da984 134a
     movs r1,#0xe8    @ 080da986 e821
     lsls r1,r1,#0x1    @ 080da988 4900
     adds r0,r2,r1    @ 080da98a 5018
@@ -9740,7 +9740,7 @@ LAB_080da996:
     bl init_pack_scroll_animation            @ 080da9b6 f9f7e7ff
     movs r0,#0x1    @ 080da9ba 0120
     bl sync_state_and_init_sprite            @ 080da9bc 1ff07af8
-    ldr r2, DAT_080da9d8                     @ 080da9c0 054a
+    ldr r2, pack_scene_flags_off_080da9d8    @ 080da9c0 054a
     adds r1,r4,r2    @ 080da9c2 a118
     movs r0,#0x21    @ 080da9c4 2120
     rsbs r0,r0,#0    @ 080da9c6 4042
@@ -9748,12 +9748,12 @@ LAB_080da996:
     ands r0,r3    @ 080da9ca 1840
     b LAB_080daaa4                           @ 080da9cc 6ae0
     .zero  0x2
-DAT_080da9d0:
-    .word  pack_ui_state                  @ 080da9d0 50580003
-PTR_gPrng_080da9d4:
-    .word  gPrng                          @ 080da9d4 40000003
-DAT_080da9d8:
-    .word  0x00000724                     @ 080da9d8 24070000
+pack_ui_state_080da9d0:
+    .word  pack_ui_state                  @ 080da9d0 50580003  Shared Pack UI context base; current scene fields start at base+0x0c.
+gprng_080da9d4:
+    .word  gPrng                          @ 080da9d4 40000003  Shared game/PRNG context; use the input-state pointer and key fields in this function.
+pack_scene_flags_off_080da9d8:
+    .word  PACK_SCENE_FLAGS_OFF           @ 080da9d8 24070000  Pack UI transition flags byte offset; bit1 initializes the current fade/timer and bit5 tracks control input.
 LAB_080da9dc:
     movs r0,#0x10    @ 080da9dc 1020
     strh r0,[r5,#0x4]                        @ 080da9de a880
@@ -9762,11 +9762,11 @@ LAB_080da9dc:
     bl render_pack_list_label_sprites_and_palette @ 080da9e4 fef7fcfb
     movs r0,#0x1    @ 080da9e8 0120
     bl sync_state_and_init_sprite            @ 080da9ea 1ff063f8
-    ldr r0, DAT_080da9f4                     @ 080da9ee 0148
+    ldr r0, pack_scene_flags_off_080da9f4    @ 080da9ee 0148
     adds r1,r4,r0    @ 080da9f0 2118
     b LAB_080daa1c                           @ 080da9f2 13e0
-DAT_080da9f4:
-    .word  0x00000724                     @ 080da9f4 24070000
+pack_scene_flags_off_080da9f4:
+    .word  PACK_SCENE_FLAGS_OFF           @ 080da9f4 24070000  Pack UI transition flags byte offset; bit1 initializes the current fade/timer and bit5 tracks control input.
 LAB_080da9f8:
     movs r1,#0x1    @ 080da9f8 0121
     adds r0,r1,#0x0    @ 080da9fa 081c
@@ -9782,7 +9782,7 @@ LAB_080da9f8:
     bl render_pack_list_label_sprites_and_palette @ 080daa0e fef7e7fb
     movs r0,#0x1    @ 080daa12 0120
     bl sync_state_and_init_sprite            @ 080daa14 1ff04ef8
-    ldr r3, DAT_080daa2c                     @ 080daa18 044b
+    ldr r3, pack_scene_flags_off_080daa2c    @ 080daa18 044b
     adds r1,r4,r3    @ 080daa1a e118
 LAB_080daa1c:
     movs r0,#0x21    @ 080daa1c 2120
@@ -9793,14 +9793,14 @@ LAB_080daa1c:
     movs r6,#0x1    @ 080daa26 0126
     b LAB_080daad0                           @ 080daa28 52e0
     .zero  0x2
-DAT_080daa2c:
-    .word  0x00000724                     @ 080daa2c 24070000
+pack_scene_flags_off_080daa2c:
+    .word  PACK_SCENE_FLAGS_OFF           @ 080daa2c 24070000  Pack UI transition flags byte offset; bit1 initializes the current fade/timer and bit5 tracks control input.
 LAB_080daa30:
     cmp r0,#0x1                              @ 080daa30 0128
     bne LAB_080daad0                         @ 080daa32 4dd1
     movs r0,#0x24    @ 080daa34 2420
     bl sync_state_and_init_sprite            @ 080daa36 1ff03df8
-    ldr r3, DAT_080daa4c                     @ 080daa3a 044b
+    ldr r3, pack_scene_flags_off_080daa4c    @ 080daa3a 044b
     adds r0,r4,r3    @ 080daa3c e018
     movs r1,#0x21    @ 080daa3e 2121
     rsbs r1,r1,#0    @ 080daa40 4942
@@ -9809,8 +9809,8 @@ LAB_080daa30:
     strb r1,[r0,#0x0]                        @ 080daa46 0170
     movs r0,#0x11    @ 080daa48 1120
     b LAB_080daaa8                           @ 080daa4a 2de0
-DAT_080daa4c:
-    .word  0x00000724                     @ 080daa4c 24070000
+pack_scene_flags_off_080daa4c:
+    .word  PACK_SCENE_FLAGS_OFF           @ 080daa4c 24070000  Pack UI transition flags byte offset; bit1 initializes the current fade/timer and bit5 tracks control input.
 LAB_080daa50:
     movs r0,#0x10    @ 080daa50 1020
     ands r0,r2    @ 080daa52 1040
@@ -9822,13 +9822,13 @@ LAB_080daa50:
     adds r0,#0x1    @ 080daa5e 0130
     b LAB_080daa82                           @ 080daa60 0fe0
 LAB_080daa62:
-    ldr r3, DAT_080daa6c                     @ 080daa62 024b
+    ldr r3, pack_scene_flags_off_080daa6c    @ 080daa62 024b
     adds r4,r4,r3    @ 080daa64 e418
     movs r0,#0x20    @ 080daa66 2020
     b LAB_080daaba                           @ 080daa68 27e0
     .zero  0x2
-DAT_080daa6c:
-    .word  0x00000724                     @ 080daa6c 24070000
+pack_scene_flags_off_080daa6c:
+    .word  PACK_SCENE_FLAGS_OFF           @ 080daa6c 24070000  Pack UI transition flags byte offset; bit1 initializes the current fade/timer and bit5 tracks control input.
 LAB_080daa70:
     movs r1,#0x20    @ 080daa70 2021
     adds r0,r1,#0x0    @ 080daa72 081c
@@ -9848,7 +9848,7 @@ LAB_080daa82:
     bl init_pack_scroll_animation            @ 080daa8e f9f77bff
     movs r0,#0x0    @ 080daa92 0020
     bl sync_state_and_init_sprite            @ 080daa94 1ff00ef8
-    ldr r3, DAT_080daab0                     @ 080daa98 054b
+    ldr r3, pack_scene_flags_off_080daab0    @ 080daa98 054b
     adds r1,r4,r3    @ 080daa9a e118
     movs r0,#0x21    @ 080daa9c 2120
     rsbs r0,r0,#0    @ 080daa9e 4042
@@ -9862,10 +9862,10 @@ LAB_080daaa8:
     movs r6,#0x1    @ 080daaaa 0126
     b LAB_080daad0                           @ 080daaac 10e0
     .zero  0x2
-DAT_080daab0:
-    .word  0x00000724                     @ 080daab0 24070000
+pack_scene_flags_off_080daab0:
+    .word  PACK_SCENE_FLAGS_OFF           @ 080daab0 24070000  Pack UI transition flags byte offset; bit1 initializes the current fade/timer and bit5 tracks control input.
 LAB_080daab4:
-    ldr r3, DAT_080dab1c                     @ 080daab4 194b
+    ldr r3, pack_scene_flags_off_080dab1c    @ 080daab4 194b
     adds r4,r4,r3    @ 080daab6 e418
     adds r0,r1,#0x0    @ 080daab8 081c
 LAB_080daaba:
@@ -9882,7 +9882,7 @@ LAB_080daaba:
 LAB_080daad0:
     cmp r6,#0x1                              @ 080daad0 012e
     beq LAB_080daae6                         @ 080daad2 08d0
-    ldr r0, PTR_gPrng_080dab20               @ 080daad4 1248
+    ldr r0, gprng_080dab20                   @ 080daad4 1248
     movs r3,#0xa3    @ 080daad6 a323
     lsls r3,r3,#0x1    @ 080daad8 5b00
     adds r1,r0,r3    @ 080daada c118
@@ -9915,16 +9915,16 @@ LAB_080daaf6:
     pop {r4,r5,r6}                           @ 080dab16 70bc
     pop {r1}                                 @ 080dab18 02bc
     bx r1                                    @ 080dab1a 0847
-DAT_080dab1c:
-    .word  0x00000724                     @ 080dab1c 24070000
-PTR_gPrng_080dab20:
-    .word  gPrng                          @ 080dab20 40000003
+pack_scene_flags_off_080dab1c:
+    .word  PACK_SCENE_FLAGS_OFF           @ 080dab1c 24070000  Pack UI transition flags byte offset; bit1 initializes the current fade/timer and bit5 tracks control input.
+gprng_080dab20:
+    .word  gPrng                          @ 080dab20 40000003  Shared game/PRNG context; use the input-state pointer and key fields in this function.
 
-@ Handle pack-list confirm input. The confirm key issues synchronization feedback, advances to step16 and returns1; otherwise return0. Tick the overlay and draw render_pack_card_outline_obj(0), arrows, highlight/pulse and banner OAM on every frame.
+@ Handle pack-list confirm input. In input mode2, mask1 issues synchronization feedback, selects display step16 and returns1; otherwise return0. Tick the overlay and draw the outline, count, pulsing NEW badges/arrows, action labels and banners every frame.
 tick_pack_list_confirm_input:
     push {r4,lr}                             @ 080dab24 10b5
     movs r4,#0x0    @ 080dab26 0024
-    ldr r1, PTR_gPrng_080dab84               @ 080dab28 1649
+    ldr r1, gprng_080dab84                   @ 080dab28 1649
     movs r2,#0xe8    @ 080dab2a e822
     lsls r2,r2,#0x1    @ 080dab2c 5200
     adds r0,r1,r2    @ 080dab2e 8818
@@ -9942,7 +9942,7 @@ tick_pack_list_confirm_input:
     beq LAB_080dab56                         @ 080dab46 06d0
     movs r0,#0x24    @ 080dab48 2420
     bl sync_state_and_init_sprite            @ 080dab4a 1ef0b3ff
-    ldr r1, DAT_080dab88                     @ 080dab4e 0e49
+    ldr r1, pack_ui_state_080dab88           @ 080dab4e 0e49
     movs r0,#0x10    @ 080dab50 1020
     strh r0,[r1,#0x10]                       @ 080dab52 0882
     movs r4,#0x1    @ 080dab54 0124
@@ -9964,13 +9964,13 @@ LAB_080dab56:
     pop {r1}                                 @ 080dab7e 02bc
     bx r1                                    @ 080dab80 0847
     .zero  0x2
-PTR_gPrng_080dab84:
-    .word  gPrng                          @ 080dab84 40000003
-DAT_080dab88:
-    .word  pack_ui_state                  @ 080dab88 50580003
+gprng_080dab84:
+    .word  gPrng                          @ 080dab84 40000003  Shared game/PRNG context; use the input-state pointer and key fields in this function.
+pack_ui_state_080dab88:
+    .word  pack_ui_state                  @ 080dab88 50580003  Shared Pack UI context base; current scene fields start at base+0x0c.
 
-@ Tick vertical pack-list outline interpolation and the overlay. Draw render_pack_card_outline_obj(0), arrows, highlight/pulse and banner OAM. When interpolation completes, select step13. Return the interpolation completion flag.
-tick_pack_list_scroll_interp_vertical:
+@ Tick pack-list control-outline interpolation and the overlay. Draw the outline, selected count, pulsing NEW badges/arrows, action labels and banners. If interpolation returns1, select display step13. Return the interpolation result. The preceding initializer supplies target X with fixed Y152; this is not vertical scrolling.
+tick_pack_list_control_outline_interp:
     push {r4,lr}                             @ 080dab8c 10b5
     bl tick_pack_scroll_interp_step          @ 080dab8e f9f79bfe
     adds r4,r0,#0x0    @ 080dab92 041c
@@ -9988,7 +9988,7 @@ tick_pack_list_scroll_interp_vertical:
     bl write_pack_banner_oam_for_all_slots   @ 080dabb4 fef786fb
     cmp r4,#0x1                              @ 080dabb8 012c
     bne LAB_080dabc2                         @ 080dabba 02d1
-    ldr r1, DAT_080dabcc                     @ 080dabbc 0349
+    ldr r1, pack_ui_state_080dabcc           @ 080dabbc 0349
     movs r0,#0xd    @ 080dabbe 0d20
     strh r0,[r1,#0x10]                       @ 080dabc0 0882
 LAB_080dabc2:
@@ -9997,13 +9997,13 @@ LAB_080dabc2:
     pop {r1}                                 @ 080dabc6 02bc
     bx r1                                    @ 080dabc8 0847
     .zero  0x2
-DAT_080dabcc:
-    .word  pack_ui_state                  @ 080dabcc 50580003
+pack_ui_state_080dabcc:
+    .word  pack_ui_state                  @ 080dabcc 50580003  Shared Pack UI context base; current scene fields start at base+0x0c.
 
-@ Tick overlay mode1. When its result equals1, initialize a one-frame outline movement to the current control X,Y152, tick that interpolation until completion and set display step4. Always draw selected-count sprites, pulsing NEW badges/paging arrows, action labels and banners with their respective priorities0/0/1/3. Return the overlay result.
+@ Tick overlay mode1. When its result is1, initialize one-frame outline movement to the current control X,Y152, synchronously tick that interpolation until completion and select display step4. Draw selected count, pulsing NEW badges/arrows, action labels and banners at priorities0/0/1/3. Return the overlay result.
 tick_pack_list_overlay_scroll:
     push {r4,r5,lr}                          @ 080dabd0 30b5
-    ldr r0, DAT_080dac20                     @ 080dabd2 1348
+    ldr r0, pack_ui_state_080dac20           @ 080dabd2 1348
     adds r4,r0,#0x0    @ 080dabd4 041c
     adds r4,#0xc    @ 080dabd6 0c34
     movs r0,#0x1    @ 080dabd8 0120
@@ -10020,7 +10020,7 @@ LAB_080dabf2:
     bl tick_pack_scroll_interp_step          @ 080dabf2 f9f769fe
     cmp r0,#0x0                              @ 080dabf6 0028
     beq LAB_080dabf2                         @ 080dabf8 fbd0
-    ldr r1, DAT_080dac20                     @ 080dabfa 0949
+    ldr r1, pack_ui_state_080dac20           @ 080dabfa 0949
     movs r0,#0x4    @ 080dabfc 0420
     strh r0,[r1,#0x10]                       @ 080dabfe 0882
 LAB_080dac00:
@@ -10036,36 +10036,36 @@ LAB_080dac00:
     pop {r4,r5}                              @ 080dac1a 30bc
     pop {r1}                                 @ 080dac1c 02bc
     bx r1                                    @ 080dac1e 0847
-DAT_080dac20:
-    .word  pack_ui_state                  @ 080dac20 50580003
+pack_ui_state_080dac20:
+    .word  pack_ui_state                  @ 080dac20 50580003  Shared Pack UI context base; current scene fields start at base+0x0c.
 
-@ Fade the pack-list BG composition through a10-frame BLDALPHA sequence. Initialize transition registers once, then restore final BG priorities/blending when the counter is nonpositive. Once its signed value is negative, set scene mode2, clear the transition flag and set display step19. Draw action labels, NEW badges/paging arrows and banners with the appropriate priorities for the current phase. Return the negative-counter completion flag.
+@ Run a ten-frame BLDALPHA transition for the pack-list BG composition. Initialize priorities/blending once. For a nonpositive signed decremented counter, restore final BG priorities and blend registers. Only after that counter becomes negative, request scene2, clear initialization bit1 and select display step19. Draw action labels, NEW badges/arrows and banners with phase-dependent priorities. Return the negative-counter flag.
 tick_pack_list_fadein_bg:
     push {r4,r5,r6,r7,lr}                    @ 080dac24 f0b5
     .hword 0x4647    @ 080dac26 4746
     push {r7}                                @ 080dac28 80b4
-    ldr r0, DAT_080dacd8                     @ 080dac2a 2b48
+    ldr r0, pack_ui_state_080dacd8           @ 080dac2a 2b48
     adds r5,r0,#0x0    @ 080dac2c 051c
     adds r5,#0xc    @ 080dac2e 0c35
     movs r1,#0x0    @ 080dac30 0021
     .hword 0x4688    @ 080dac32 8846
     movs r6,#0x1    @ 080dac34 0126
-    ldr r2, DAT_080dacdc                     @ 080dac36 294a
+    ldr r2, pack_scene_flags_off_080dacdc    @ 080dac36 294a
     adds r7,r0,r2    @ 080dac38 8718
     ldrb r4,[r7,#0x0]                        @ 080dac3a 3c78
     movs r0,#0x2    @ 080dac3c 0220
     ands r0,r4    @ 080dac3e 2040
     cmp r0,#0x0                              @ 080dac40 0028
     bne LAB_080daca2                         @ 080dac42 2ed1
-    ldr r1, PTR_BG3CNT_080dace0              @ 080dac44 2649
+    ldr r1, bg3cnt_080dace0                  @ 080dac44 2649
     ldrh r2,[r1,#0x0]                        @ 080dac46 0a88
-    ldr r3, DAT_080dace4                     @ 080dac48 264b
+    ldr r3, bg_control_priority_clear_u16_mask_080dace4 @ 080dac48 264b
     adds r0,r3,#0x0    @ 080dac4a 181c
     ands r0,r2    @ 080dac4c 1040
     strh r0,[r1,#0x0]                        @ 080dac4e 0880
     ldrh r0,[r1,#0x0]                        @ 080dac50 0888
     strh r0,[r1,#0x0]                        @ 080dac52 0880
-    ldr r2, PTR_BG0CNT_080dace8              @ 080dac54 244a
+    ldr r2, bg0cnt_080dace8                  @ 080dac54 244a
     ldrh r1,[r2,#0x0]                        @ 080dac56 1188
     adds r0,r3,#0x0    @ 080dac58 181c
     ands r0,r1    @ 080dac5a 0840
@@ -10074,7 +10074,7 @@ tick_pack_list_fadein_bg:
     movs r1,#0x1    @ 080dac60 0121
     orrs r0,r1    @ 080dac62 0843
     strh r0,[r2,#0x0]                        @ 080dac64 1080
-    ldr r1, PTR_BG1CNT_080dacec              @ 080dac66 2149
+    ldr r1, bg1cnt_080dacec                  @ 080dac66 2149
     ldrh r2,[r1,#0x0]                        @ 080dac68 0a88
     adds r0,r3,#0x0    @ 080dac6a 181c
     ands r0,r2    @ 080dac6c 1040
@@ -10091,7 +10091,7 @@ tick_pack_list_fadein_bg:
     orrs r0,r2    @ 080dac82 1043
     strh r0,[r1,#0x0]                        @ 080dac84 0880
     adds r1,#0x44    @ 080dac86 4431
-    ldr r2, DAT_080dacf0                     @ 080dac88 194a
+    ldr r2, pack_opening_blend_control_080dacf0 @ 080dac88 194a
     adds r0,r2,#0x0    @ 080dac8a 101c
     strh r0,[r1,#0x0]                        @ 080dac8c 0880
     adds r1,#0x2    @ 080dac8e 0231
@@ -10122,7 +10122,7 @@ LAB_080dacb4:
     lsls r0,r0,#0x4    @ 080dacbc 0001
     movs r1,#0xa    @ 080dacbe 0a21
     bl bios_div                              @ 080dacc0 33f09cfb
-    ldr r2, PTR_BLDALPHA_080dacf4            @ 080dacc4 0b4a
+    ldr r2, bldalpha_080dacf4                @ 080dacc4 0b4a
     movs r1,#0x10    @ 080dacc6 1021
     subs r1,r1,r0    @ 080dacc8 091a
     lsls r1,r1,#0x18    @ 080dacca 0906
@@ -10132,26 +10132,26 @@ LAB_080dacb4:
     orrs r1,r0    @ 080dacd2 0143
     strh r1,[r2,#0x0]                        @ 080dacd4 1180
     b LAB_080dad52                           @ 080dacd6 3ce0
-DAT_080dacd8:
-    .word  pack_ui_state                  @ 080dacd8 50580003
-DAT_080dacdc:
-    .word  0x00000724                     @ 080dacdc 24070000
-PTR_BG3CNT_080dace0:
-    .word  BG3CNT                         @ 080dace0 0e000004
-DAT_080dace4:
-    .word  0x0000fffc                     @ 080dace4 fcff0000
-PTR_BG0CNT_080dace8:
-    .word  BG0CNT                         @ 080dace8 08000004
-PTR_BG1CNT_080dacec:
-    .word  BG1CNT                         @ 080dacec 0a000004
-DAT_080dacf0:
-    .word  0x00001748                     @ 080dacf0 48170000
-PTR_BLDALPHA_080dacf4:
-    .word  BLDALPHA                       @ 080dacf4 52000004
+pack_ui_state_080dacd8:
+    .word  pack_ui_state                  @ 080dacd8 50580003  Shared Pack UI context base; current scene fields start at base+0x0c.
+pack_scene_flags_off_080dacdc:
+    .word  PACK_SCENE_FLAGS_OFF           @ 080dacdc 24070000  Pack UI transition flags byte offset; bit1 initializes the current fade/timer and bit5 tracks control input.
+bg3cnt_080dace0:
+    .word  BG3CNT                         @ 080dace0 0e000004  BG3 control register, including the low two priority bits.
+bg_control_priority_clear_u16_mask_080dace4:
+    .word  BG_CONTROL_PRIORITY_CLEAR_U16_MASK @ 080dace4 fcff0000  Clear BG control priority bits1:0 while preserving the other u16 register fields.
+bg0cnt_080dace8:
+    .word  BG0CNT                         @ 080dace8 08000004  BG0 control register, including the low two priority bits.
+bg1cnt_080dacec:
+    .word  BG1CNT                         @ 080dacec 0a000004  BG1 control register, including the low two priority bits.
+pack_opening_blend_control_080dacf0:
+    .word  PACK_OPENING_BLEND_CONTROL     @ 080dacf0 48170000  BLDCNT alpha blend0x1748: first target BG3; second targets BG0/BG1/BG2/OBJ.
+bldalpha_080dacf4:
+    .word  BLDALPHA                       @ 080dacf4 52000004  GBA alpha-blend coefficients register.
 LAB_080dacf8:
-    ldr r1, PTR_BG0CNT_080dad90              @ 080dacf8 2549
+    ldr r1, bg0cnt_080dad90                  @ 080dacf8 2549
     ldrh r2,[r1,#0x0]                        @ 080dacfa 0a88
-    ldr r3, DAT_080dad94                     @ 080dacfc 254b
+    ldr r3, bg_control_priority_clear_u16_mask_080dad94 @ 080dacfc 254b
     adds r0,r3,#0x0    @ 080dacfe 181c
     ands r0,r2    @ 080dad00 1040
     strh r0,[r1,#0x0]                        @ 080dad02 0880
@@ -10174,7 +10174,7 @@ LAB_080dacf8:
     ldrh r0,[r1,#0x0]                        @ 080dad24 0888
     orrs r0,r4    @ 080dad26 2043
     strh r0,[r1,#0x0]                        @ 080dad28 0880
-    ldr r2, PTR_BG3CNT_080dad98              @ 080dad2a 1b4a
+    ldr r2, bg3cnt_080dad98                  @ 080dad2a 1b4a
     ldrh r0,[r2,#0x0]                        @ 080dad2c 1088
     ands r3,r0    @ 080dad2e 0340
     strh r3,[r2,#0x0]                        @ 080dad30 1380
@@ -10183,11 +10183,11 @@ LAB_080dacf8:
     orrs r0,r1    @ 080dad36 0843
     strh r0,[r2,#0x0]                        @ 080dad38 1080
     movs r6,#0x0    @ 080dad3a 0026
-    ldr r1, PTR_BLDCNT_080dad9c              @ 080dad3c 1749
+    ldr r1, bldcnt_080dad9c                  @ 080dad3c 1749
     movs r0,#0x3f    @ 080dad3e 3f20
     strh r0,[r1,#0x0]                        @ 080dad40 0880
     adds r1,#0x2    @ 080dad42 0231
-    ldr r2, DAT_080dada0                     @ 080dad44 164a
+    ldr r2, blend_alpha_both_full_080dada0   @ 080dad44 164a
     adds r0,r2,#0x0    @ 080dad46 101c
     strh r0,[r1,#0x0]                        @ 080dad48 0880
     subs r1,#0x52    @ 080dad4a 5239
@@ -10207,7 +10207,7 @@ LAB_080dad52:
     ldrb r2,[r1,#0x0]                        @ 080dad64 0a78
     ands r0,r2    @ 080dad66 1040
     strb r0,[r1,#0x0]                        @ 080dad68 0870
-    ldr r1, DAT_080dada4                     @ 080dad6a 0e49
+    ldr r1, pack_ui_state_080dada4           @ 080dad6a 0e49
     movs r0,#0x13    @ 080dad6c 1320
     strh r0,[r1,#0x10]                       @ 080dad6e 0882
 LAB_080dad70:
@@ -10224,23 +10224,23 @@ LAB_080dad70:
     pop {r1}                                 @ 080dad8a 02bc
     bx r1                                    @ 080dad8c 0847
     .zero  0x2
-PTR_BG0CNT_080dad90:
-    .word  BG0CNT                         @ 080dad90 08000004
-DAT_080dad94:
-    .word  0x0000fffc                     @ 080dad94 fcff0000
-PTR_BG3CNT_080dad98:
-    .word  BG3CNT                         @ 080dad98 0e000004
-PTR_BLDCNT_080dad9c:
-    .word  BLDCNT                         @ 080dad9c 50000004
-DAT_080dada0:
-    .word  0x00001010                     @ 080dada0 10100000
-DAT_080dada4:
-    .word  pack_ui_state                  @ 080dada4 50580003
+bg0cnt_080dad90:
+    .word  BG0CNT                         @ 080dad90 08000004  BG0 control register, including the low two priority bits.
+bg_control_priority_clear_u16_mask_080dad94:
+    .word  BG_CONTROL_PRIORITY_CLEAR_U16_MASK @ 080dad94 fcff0000  Clear BG control priority bits1:0 while preserving the other u16 register fields.
+bg3cnt_080dad98:
+    .word  BG3CNT                         @ 080dad98 0e000004  BG3 control register, including the low two priority bits.
+bldcnt_080dad9c:
+    .word  BLDCNT                         @ 080dad9c 50000004  GBA blend-control register.
+blend_alpha_both_full_080dada0:
+    .word  BLEND_ALPHA_BOTH_FULL          @ 080dada0 10100000  BLDALPHA coefficients EVA=16 and EVB=16.
+pack_ui_state_080dada4:
+    .word  pack_ui_state                  @ 080dada4 50580003  Shared Pack UI context base; current scene fields start at base+0x0c.
 
-@ Tick the pack-list overlay using the scene key mode. Advance to step4 when the overlay helper reports completion. Draw render_pack_card_outline_obj(0), arrows, highlight/pulse and banner OAM each frame, and return the overlay completion flag.
+@ Tick the overlay with mode1 when input bit8 at the shared context+0x146 is clear, or mode0 when set. If the overlay returns1, select display step4. Draw the outline, selected count, pulsing NEW badges/arrows, action labels and banners every frame. Return the overlay result.
 tick_pack_list_overlay_anim:
     push {r4,lr}                             @ 080dada8 10b5
-    ldr r0, PTR_gPrng_080dadf0               @ 080dadaa 1148
+    ldr r0, gprng_080dadf0                   @ 080dadaa 1148
     movs r1,#0xa3    @ 080dadac a321
     lsls r1,r1,#0x1    @ 080dadae 4900
     adds r0,r0,r1    @ 080dadb0 4018
@@ -10252,7 +10252,7 @@ tick_pack_list_overlay_anim:
     adds r4,r0,#0x0    @ 080dadbe 041c
     cmp r4,#0x1                              @ 080dadc0 012c
     bne LAB_080dadca                         @ 080dadc2 02d1
-    ldr r1, DAT_080dadf4                     @ 080dadc4 0b49
+    ldr r1, pack_ui_state_080dadf4           @ 080dadc4 0b49
     movs r0,#0x4    @ 080dadc6 0420
     strh r0,[r1,#0x10]                       @ 080dadc8 0882
 LAB_080dadca:
@@ -10270,26 +10270,19 @@ LAB_080dadca:
     pop {r4}                                 @ 080dadea 10bc
     pop {r1}                                 @ 080dadec 02bc
     bx r1                                    @ 080dadee 0847
-PTR_gPrng_080dadf0:
-    .word  gPrng                          @ 080dadf0 40000003
-DAT_080dadf4:
-    .word  pack_ui_state                  @ 080dadf4 50580003
+gprng_080dadf0:
+    .word  gPrng                          @ 080dadf0 40000003  Shared game/PRNG context; use the input-state pointer and key fields in this function.
+pack_ui_state_080dadf4:
+    .word  pack_ui_state                  @ 080dadf4 50580003  Shared Pack UI context base; current scene fields start at base+0x0c.
 
-@ Called every frame in pack shop page; manages countdown timer for pack entry reveal animation. If pack_ui_state[0x724] bit1 (activated flag) is 0, initializes countdown to 5 and sets bit1; each frame decrements [+0xc+0x6] counter by 1; when it reaches 0, clears bits[1:0] and returns 1 (animation done), otherwise returns 0 (still counting).
-@ 
-@ Constants:
-@ - FLAG_OFFSET=0x724 // pack_ui_state flag byte offset (bit1 = activated)
-@ - TIMER_FIELD=0x6 // counter field offset within pack_ui_state+0xc
-@ - INIT_COUNT=5 // reveal animation frame countdown init value
-@ - BIT_ACTIVE=0x02 // activated flag bit1
-@ - BIT_PAIR=0x03 // mask to clear bits[1:0]
+@ Tick a five-frame pack-entry delay. If initialization bit1 at pack_ui_state+0x724 is clear, set scene+6 to5 and set that bit. Decrement/store the u16 counter each call. When its low16 bits interpreted as signed are nonpositive, clear transition bits1:0 and return1; otherwise return0.
 tick_pack_entry_reveal_timer:
     push {r4,lr}                             @ 080dadf8 10b5
-    ldr r0, DAT_080dae3c                     @ 080dadfa 1048
+    ldr r0, pack_ui_state_080dae3c           @ 080dadfa 1048
     adds r2,r0,#0x0    @ 080dadfc 021c
     adds r2,#0xc    @ 080dadfe 0c32
     movs r4,#0x0    @ 080dae00 0024
-    ldr r1, DAT_080dae40                     @ 080dae02 0f49
+    ldr r1, pack_scene_flags_off_080dae40    @ 080dae02 0f49
     adds r3,r0,r1    @ 080dae04 4318
     ldrb r1,[r3,#0x0]                        @ 080dae06 1978
     movs r0,#0x2    @ 080dae08 0220
@@ -10320,18 +10313,18 @@ LAB_080dae32:
     pop {r1}                                 @ 080dae36 02bc
     bx r1                                    @ 080dae38 0847
     .zero  0x2
-DAT_080dae3c:
-    .word  pack_ui_state                  @ 080dae3c 50580003
-DAT_080dae40:
-    .word  0x00000724                     @ 080dae40 24070000
+pack_ui_state_080dae3c:
+    .word  pack_ui_state                  @ 080dae3c 50580003  Shared Pack UI context base; current scene fields start at base+0x0c.
+pack_scene_flags_off_080dae40:
+    .word  PACK_SCENE_FLAGS_OFF           @ 080dae40 24070000  Pack UI transition flags byte offset; bit1 initializes the current fade/timer and bit5 tracks control input.
 
-@ Dispatch the21 pack-list callbacks plus NULL from pack_list_scene_step_callbacks, indexed by the u16 step at pack_ui_state+0x10. For a non-NULL callback, invoke it, increment the step when its result is nonzero, and return0. Return1 for the NULL terminator. No bounds check or callback-body rewrite is performed.
+@ Dispatch the current entry of pack_list_scene_step_callbacks using the u16 index at pack_ui_state+0x10. For a non-NULL callback, invoke it, increment the index if its result is nonzero, and return0. Return1 when the current entry is NULL. The existing21-callback table and terminator remain unchanged.
 tick_pack_list_scene_step:
     push {r4,lr}                             @ 080dae44 10b5
-    ldr r0, DAT_080dae6c                     @ 080dae46 0948
+    ldr r0, pack_ui_state_080dae6c           @ 080dae46 0948
     adds r4,r0,#0x0    @ 080dae48 041c
     adds r4,#0xc    @ 080dae4a 0c34
-    ldr r1, DAT_080dae70                     @ 080dae4c 0849
+    ldr r1, pack_list_scene_step_callbacks_080dae70 @ 080dae4c 0849
     ldrh r2,[r4,#0x4]                        @ 080dae4e a288
     lsls r0,r2,#0x2    @ 080dae50 9000
     adds r0,r0,r1    @ 080dae52 4018
@@ -10347,10 +10340,10 @@ tick_pack_list_scene_step:
 LAB_080dae68:
     movs r0,#0x0    @ 080dae68 0020
     b LAB_080dae76                           @ 080dae6a 04e0
-DAT_080dae6c:
-    .word  pack_ui_state                  @ 080dae6c 50580003
-DAT_080dae70:
-    .word  pack_list_scene_step_callbacks @ 080dae70 a894e409  Twenty-one Thumb pack-list callbacks plus NULL; indexed by the u16 step at pack_ui_state+0x10.
+pack_ui_state_080dae6c:
+    .word  pack_ui_state                  @ 080dae6c 50580003  Shared Pack UI context base; current scene fields start at base+0x0c.
+pack_list_scene_step_callbacks_080dae70:
+    .word  pack_list_scene_step_callbacks @ 080dae70 a894e409  Existing21-callback pack-list step table plus NULL; preserve its previously carved structure.
 LAB_080dae74:
     movs r0,#0x1    @ 080dae74 0120
 LAB_080dae76:
@@ -10358,16 +10351,10 @@ LAB_080dae76:
     pop {r1}                                 @ 080dae78 02bc
     bx r1                                    @ 080dae7a 0847
 
-@ Returns total card count for the given pack slot ID r0. For r0 in [0x2d..0x32] (45..50) reads from pack_ui_state+0xc internal fields ([+0x26]..[+0x30]); outside this range reads pack_info_table[r0*16+4] standard count. Input r0 is clamped to [0..50]. Used as base data for pack list scroll and OAM layout calculations.
-@ 
-@ Constants:
-@ - PACK_ID_MAX=0x32 // 50: max pack ID (clamp)
-@ - CASE_MIN=0x2d // 45: special pack ID lower bound
-@ - UI_FIELD_BASE=0x26 // pack_ui_state+0xc first special count field offset
-@ - PACK_INFO_CARD_COUNT_OFF=4 // card count field offset in pack_info_table entry
+@ Return the card count for pack identifier r0. Clamp unsigned values above50 to50. For IDs45..50, return scene halfwords+0x26/+0x28/+0x2a/+0x2c/+0x2e/+0x30, respectively. Other IDs read u16 at pack_info_table+16*ID+4. The existing six-entry MOV-PC table uses even case addresses.
 get_pack_total_card_count:
     adds r1,r0,#0x0    @ 080dae7c 011c
-    ldr r0, DAT_080dae9c                     @ 080dae7e 0748
+    ldr r0, pack_ui_state_080dae9c           @ 080dae7e 0748
     adds r2,r0,#0x0    @ 080dae80 021c
     adds r2,#0xc    @ 080dae82 0c32
     cmp r1,#0x32                             @ 080dae84 3229
@@ -10379,32 +10366,32 @@ LAB_080dae8a:
     cmp r0,#0x5                              @ 080dae8e 0528
     bhi switchD_080dae9a__default            @ 080dae90 14d8
     lsls r0,r0,#0x2    @ 080dae92 8000
-    ldr r1, DAT_080daea0                     @ 080dae94 0249
+    ldr r1, pack_card_count_switch_table_080daea0 @ 080dae94 0249
     adds r0,r0,r1    @ 080dae96 4018
     ldr r0,[r0,#0x0]                         @ 080dae98 0068
 switchD_080dae9a__switchD:
     .hword 0x4687    @ 080dae9a 8746
-DAT_080dae9c:
-    .word  pack_ui_state                  @ 080dae9c 50580003
-DAT_080daea0:
-    .word  0x080daea4                     @ 080daea0 a4ae0d08
+pack_ui_state_080dae9c:
+    .word  pack_ui_state                  @ 080dae9c 50580003  Shared Pack UI context base; current scene fields start at base+0x0c.
+pack_card_count_switch_table_080daea0:
+    .word  switchD_080dae9a__switchdataD_080daea4                     @ 080daea0 a4ae0d08  Existing ANALYSIS switch-table base; words are even MOV-PC targets, not THUMB call pointers. Preserve every table/case identity.
 switchD_080dae9a__switchdataD_080daea4:
-    .word  0x080daecc                     @ 080daea4 ccae0d08
-    .word  0x080daed0                     @ 080daea8 d0ae0d08
-    .word  0x080daed4                     @ 080daeac d4ae0d08
-    .word  0x080daed8                     @ 080daeb0 d8ae0d08
-    .word  0x080daedc                     @ 080daeb4 dcae0d08
-PTR_caseD_32_080daeb8:
-    .word  0x080daee0                     @ 080daeb8 e0ae0d08
+    .word  switchD_080dae9a__caseD_2d                     @ 080daea4 ccae0d08  Even MOV-PC switch target for pack ID45; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080dae9a__caseD_2e                     @ 080daea8 d0ae0d08  Even MOV-PC switch target for pack ID46; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080dae9a__caseD_2f                     @ 080daeac d4ae0d08  Even MOV-PC switch target for pack ID47; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080dae9a__caseD_30                     @ 080daeb0 d8ae0d08  Even MOV-PC switch target for pack ID48; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080dae9a__caseD_31                     @ 080daeb4 dcae0d08  Even MOV-PC switch target for pack ID49; preserve the existing pointer cell, case-label namespace and DATA reference.
+pack_card_count_case_50_target_080daeb8:
+    .word  switchD_080dae9a__caseD_32                     @ 080daeb8 e0ae0d08  Even MOV-PC switch target for pack ID50; preserve the existing pointer cell, case-label namespace and DATA reference.
 switchD_080dae9a__default:
-    ldr r0, PTR_pack_info_table_080daec8     @ 080daebc 0248
+    ldr r0, pack_info_table_080daec8         @ 080daebc 0248
     lsls r1,r1,#0x4    @ 080daebe 0901
     adds r1,r1,r0    @ 080daec0 0918
     ldrh r0,[r1,#0x4]                        @ 080daec2 8888
     b LAB_080daee2                           @ 080daec4 0de0
     .zero  0x2
-PTR_pack_info_table_080daec8:
-    .word  pack_info_table                @ 080daec8 e8e2e509
+pack_info_table_080daec8:
+    .word  pack_info_table                @ 080daec8 e8e2e509  Existing16-byte pack metadata records: price,+2 cards-per-pack-minus-one,+4 card count,+0x0c card-list pointer.
 switchD_080dae9a__caseD_2d:
     ldrh r0,[r2,#0x26]                       @ 080daecc d08c
     b LAB_080daee2                           @ 080daece 08e0
@@ -10425,16 +10412,7 @@ switchD_080dae9a__caseD_32:
 LAB_080daee2:
     bx lr                                    @ 080daee2 7047
 
-@ Given pack ID r1 and card internal ID r0 (icid), checks if the card matches the filter type for pack_ui_state filter r1. Dispatches via switch(r1-0x2d): case 0x2d/0x2e checks card_stats_table[icid] attribute field for 0 or 1 (attribute filter); case 0x2f checks card type enum (==3 returns 1); case 0x30/0x31 checks race field (==0x17 or 0x16 returns 1); case 0x32 unconditionally returns 1. Default returns 0. Used by callers iterating pack cards to count matching cards.
-@ 
-@ Constants:
-@ - FILTER_BASE=0x2d // 45: minimum filter pack_id
-@ - ATTR_DARK=0 // case 0x2d: card attribute == 0 (DARK)
-@ - ATTR_LIGHT=1 // case 0x2e: card attribute == 1 (LIGHT)
-@ - TYPE_RITUAL=3 // case 0x2f: card type == 3 (Ritual)
-@ - RACE_AQUA=0x17 // case 0x30: card race == 0x17 (Aqua, =23)
-@ - RACE_WARRIOR=0x16 // case 0x31: card race == 0x16 (Warrior, =22)
-@ - CARD_STATS_STRIDE=0xb // card_stats_table entry stride (11 halfwords)
+@ Test card identifier r0 against special pack identifier r1. IDs45/46 require subtype0/1;47 requires subtype-category3 (fusion or effect fusion);48/49 require race23/22 (trap/spell);50 always matches. Return0 for every other pack ID. Read subtype at card_stats_table+22*cardID+16 and race at+12. Return a boolean; no ownership check is performed.
 check_pack_card_slot_filter:
     push {r4,lr}                             @ 080daee4 10b5
     adds r3,r0,#0x0    @ 080daee6 031c
@@ -10443,27 +10421,27 @@ check_pack_card_slot_filter:
     cmp r0,#0x5                              @ 080daeec 0528
     bhi switchD_080daef8__default            @ 080daeee 13d8
     lsls r0,r0,#0x2    @ 080daef0 8000
-    ldr r1, DAT_080daefc                     @ 080daef2 0249
+    ldr r1, pack_card_filter_switch_table_080daefc @ 080daef2 0249
     adds r0,r0,r1    @ 080daef4 4018
     ldr r0,[r0,#0x0]                         @ 080daef6 0068
 switchD_080daef8__switchD:
     .hword 0x4687    @ 080daef8 8746
     .zero  0x2
-DAT_080daefc:
-    .word  0x080daf00                     @ 080daefc 00af0d08
+pack_card_filter_switch_table_080daefc:
+    .word  switchD_080daef8__switchdataD_080daf00                     @ 080daefc 00af0d08  Existing ANALYSIS switch-table base; words are even MOV-PC targets, not THUMB call pointers. Preserve every table/case identity.
 switchD_080daef8__switchdataD_080daf00:
-    .word  0x080daf1c                     @ 080daf00 1caf0d08
-    .word  0x080daf38                     @ 080daf04 38af0d08
-    .word  0x080daf54                     @ 080daf08 54af0d08
-    .word  0x080daf80                     @ 080daf0c 80af0d08
-    .word  0x080daf9c                     @ 080daf10 9caf0d08
-    .word  0x080dafbc                     @ 080daf14 bcaf0d08
+    .word  switchD_080daef8__caseD_2d                     @ 080daf00 1caf0d08  Even MOV-PC switch target for pack ID45; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080daef8__caseD_2e                     @ 080daf04 38af0d08  Even MOV-PC switch target for pack ID46; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080daef8__caseD_2f                     @ 080daf08 54af0d08  Even MOV-PC switch target for pack ID47; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080daef8__caseD_30                     @ 080daf0c 80af0d08  Even MOV-PC switch target for pack ID48; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080daef8__caseD_31                     @ 080daf10 9caf0d08  Even MOV-PC switch target for pack ID49; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080daef8__caseD_32                     @ 080daf14 bcaf0d08  Even MOV-PC switch target for pack ID50; preserve the existing pointer cell, case-label namespace and DATA reference.
 switchD_080daef8__default:
     movs r0,#0x0    @ 080daf18 0020
     b LAB_080dafbe                           @ 080daf1a 50e0
 switchD_080daef8__caseD_2d:
     movs r2,#0x0    @ 080daf1c 0022
-    ldr r1, PTR_card_stats_table_080daf34    @ 080daf1e 0549
+    ldr r1, card_stats_table_080daf34        @ 080daf1e 0549
     movs r0,#0xb    @ 080daf20 0b20
     muls r0,r3    @ 080daf22 5843
     adds r0,#0x8    @ 080daf24 0830
@@ -10474,11 +10452,11 @@ switchD_080daef8__caseD_2d:
     bne LAB_080dafb2                         @ 080daf2e 40d1
     b LAB_080dafb0                           @ 080daf30 3ee0
     .zero  0x2
-PTR_card_stats_table_080daf34:
-    .word  card_stats_table               @ 080daf34 b8698109
+card_stats_table_080daf34:
+    .word  card_stats_table               @ 080daf34 b8698109  Runtime card-stat base:22-byte identifier stride, race at+12 and subtype at+16.
 switchD_080daef8__caseD_2e:
     movs r2,#0x0    @ 080daf38 0022
-    ldr r1, PTR_card_stats_table_080daf50    @ 080daf3a 0549
+    ldr r1, card_stats_table_080daf50        @ 080daf3a 0549
     movs r0,#0xb    @ 080daf3c 0b20
     muls r0,r3    @ 080daf3e 5843
     adds r0,#0x8    @ 080daf40 0830
@@ -10489,12 +10467,12 @@ switchD_080daef8__caseD_2e:
     bne LAB_080dafb2                         @ 080daf4a 32d1
     b LAB_080dafb0                           @ 080daf4c 30e0
     .zero  0x2
-PTR_card_stats_table_080daf50:
-    .word  card_stats_table               @ 080daf50 b8698109
+card_stats_table_080daf50:
+    .word  card_stats_table               @ 080daf50 b8698109  Runtime card-stat base:22-byte identifier stride, race at+12 and subtype at+16.
 switchD_080daef8__caseD_2f:
     movs r4,#0x0    @ 080daf54 0024
-    ldr r2, DAT_080daf78                     @ 080daf56 084a
-    ldr r1, PTR_card_stats_table_080daf7c    @ 080daf58 0849
+    ldr r2, card_subtype_category_table_080daf78 @ 080daf56 084a
+    ldr r1, card_stats_table_080daf7c        @ 080daf58 0849
     movs r0,#0xb    @ 080daf5a 0b20
     muls r0,r3    @ 080daf5c 5843
     adds r0,#0x8    @ 080daf5e 0830
@@ -10511,13 +10489,13 @@ LAB_080daf72:
     adds r0,r4,#0x0    @ 080daf72 201c
     b LAB_080dafbe                           @ 080daf74 23e0
     .zero  0x2
-DAT_080daf78:
-    .word  0x09e4f1c4                     @ 080daf78 c4f1e409
-PTR_card_stats_table_080daf7c:
-    .word  card_stats_table               @ 080daf7c b8698109
+card_subtype_category_table_080daf78:
+    .word  card_subtype_category_table    @ 080daf78 c4f1e409  Existing card-subtype category lookup; category3 groups fusion and effect-fusion subtypes.
+card_stats_table_080daf7c:
+    .word  card_stats_table               @ 080daf7c b8698109  Runtime card-stat base:22-byte identifier stride, race at+12 and subtype at+16.
 switchD_080daef8__caseD_30:
     movs r2,#0x0    @ 080daf80 0022
-    ldr r1, PTR_card_stats_table_080daf98    @ 080daf82 0549
+    ldr r1, card_stats_table_080daf98        @ 080daf82 0549
     movs r0,#0xb    @ 080daf84 0b20
     muls r0,r3    @ 080daf86 5843
     adds r0,#0x6    @ 080daf88 0630
@@ -10528,11 +10506,11 @@ switchD_080daef8__caseD_30:
     bne LAB_080dafb2                         @ 080daf92 0ed1
     b LAB_080dafb0                           @ 080daf94 0ce0
     .zero  0x2
-PTR_card_stats_table_080daf98:
-    .word  card_stats_table               @ 080daf98 b8698109
+card_stats_table_080daf98:
+    .word  card_stats_table               @ 080daf98 b8698109  Runtime card-stat base:22-byte identifier stride, race at+12 and subtype at+16.
 switchD_080daef8__caseD_31:
     movs r2,#0x0    @ 080daf9c 0022
-    ldr r1, PTR_card_stats_table_080dafb8    @ 080daf9e 0649
+    ldr r1, card_stats_table_080dafb8        @ 080daf9e 0649
     movs r0,#0xb    @ 080dafa0 0b20
     muls r0,r3    @ 080dafa2 5843
     adds r0,#0x6    @ 080dafa4 0630
@@ -10547,8 +10525,8 @@ LAB_080dafb2:
     adds r0,r2,#0x0    @ 080dafb2 101c
     b LAB_080dafbe                           @ 080dafb4 03e0
     .zero  0x2
-PTR_card_stats_table_080dafb8:
-    .word  card_stats_table               @ 080dafb8 b8698109
+card_stats_table_080dafb8:
+    .word  card_stats_table               @ 080dafb8 b8698109  Runtime card-stat base:22-byte identifier stride, race at+12 and subtype at+16.
 switchD_080daef8__caseD_32:
     movs r0,#0x1    @ 080dafbc 0120
 LAB_080dafbe:
@@ -10556,25 +10534,18 @@ LAB_080dafbe:
     pop {r1}                                 @ 080dafc0 02bc
     bx r1                                    @ 080dafc2 0847
 
-@ Reads challenge clear stats from EWRAM [0x02000000+0x6e34..0x6eb8], takes pairwise max, aggregates into output struct. Calls get_total_challenge_cleared_count for total, then writes 5 halfword stat fields (+0,+2,+4,+6,+8) into r5 output struct. Called by pack_080db4f4 when presenting clear stat summary. Side effects limited to output struct writes; EWRAM source fields unchanged.
-@ 
-@ Constants:
-@ CHALLENGE_STATS_BASE = 0x02000000+0x6e34
-@ CHALLENGE_STATS_END  = 0x02000000+0x6eb8
-@ 
-@ Params: r0=challenge_stats_out* out_ptr
-@ Return: r0=u16 max_stat_value (Sub-case E passthrough; last max value, written to [r5+0xe] before exit)
-aggregate_challenge_clear_stats:
+@ Write a16-byte pack-unlock progress summary to r0: u32 at+0 is the u16 saved counter from EWRAM+0x6e34; u16 at+4 is the challenge-clear percentage. Write low12-bit opponent-win minima for consecutive groups of5,5,5,5,3 records from EWRAM+0x6e60 to halfwords+6/+8/+0xa/+0xc/+0xe. The minima, not maxima, feed pack unlock checks. No semantic return value.
+collect_pack_unlock_progress:
     push {r4,r5,lr}                          @ 080dafc4 30b5
     adds r5,r0,#0x0    @ 080dafc6 051c
-    ldr r4, DAT_080db158                     @ 080dafc8 634c
-    ldr r1, DAT_080db15c                     @ 080dafca 6449
+    ldr r4, ewram_base_080db158              @ 080dafc8 634c
+    ldr r1, pack_unlock_counter_ewram_off_080db15c @ 080dafca 6449
     adds r0,r4,r1    @ 080dafcc 6018
     ldrh r0,[r0,#0x0]                        @ 080dafce 0088
     str r0,[r5,#0x0]                         @ 080dafd0 2860
     bl get_total_challenge_cleared_count     @ 080dafd2 49f767fc
     strh r0,[r5,#0x4]                        @ 080dafd6 a880
-    ldr r2, DAT_080db160                     @ 080dafd8 614a
+    ldr r2, gwins_base_offset_080db160       @ 080dafd8 614a
     adds r0,r4,r2    @ 080dafda a018
     ldrh r0,[r0,#0x0]                        @ 080dafdc 0088
     lsls r0,r0,#0x14    @ 080dafde 0005
@@ -10589,7 +10560,7 @@ aggregate_challenge_clear_stats:
     adds r0,r1,#0x0    @ 080daff0 081c
 LAB_080daff2:
     adds r1,r0,#0x0    @ 080daff2 011c
-    ldr r2, DAT_080db164                     @ 080daff4 5b4a
+    ldr r2, gwins_skull_servant_offset_080db164 @ 080daff4 5b4a
     adds r0,r4,r2    @ 080daff6 a018
     ldrh r0,[r0,#0x0]                        @ 080daff8 0088
     lsls r0,r0,#0x14    @ 080daffa 0005
@@ -10599,7 +10570,7 @@ LAB_080daff2:
     adds r0,r1,#0x0    @ 080db002 081c
 LAB_080db004:
     adds r1,r0,#0x0    @ 080db004 011c
-    ldr r2, DAT_080db168                     @ 080db006 584a
+    ldr r2, gwins_watapon_offset_080db168    @ 080db006 584a
     adds r0,r4,r2    @ 080db008 a018
     ldrh r0,[r0,#0x0]                        @ 080db00a 0088
     lsls r0,r0,#0x14    @ 080db00c 0005
@@ -10609,7 +10580,7 @@ LAB_080db004:
     adds r0,r1,#0x0    @ 080db014 081c
 LAB_080db016:
     adds r1,r0,#0x0    @ 080db016 011c
-    ldr r2, DAT_080db16c                     @ 080db018 544a
+    ldr r2, gwins_white_magician_pikeru_offset_080db16c @ 080db018 544a
     adds r0,r4,r2    @ 080db01a a018
     ldrh r0,[r0,#0x0]                        @ 080db01c 0088
     lsls r0,r0,#0x14    @ 080db01e 0005
@@ -10619,12 +10590,12 @@ LAB_080db016:
     adds r0,r1,#0x0    @ 080db026 081c
 LAB_080db028:
     strh r0,[r5,#0x6]                        @ 080db028 e880
-    ldr r1, DAT_080db170                     @ 080db02a 5149
+    ldr r1, gwins_batteryman_c_offset_080db170 @ 080db02a 5149
     adds r0,r4,r1    @ 080db02c 6018
     ldrh r0,[r0,#0x0]                        @ 080db02e 0088
     lsls r0,r0,#0x14    @ 080db030 0005
     lsrs r1,r0,#0x14    @ 080db032 010d
-    ldr r2, DAT_080db174                     @ 080db034 4f4a
+    ldr r2, gwins_ojama_yellow_offset_080db174 @ 080db034 4f4a
     adds r0,r4,r2    @ 080db036 a018
     ldrh r0,[r0,#0x0]                        @ 080db038 0088
     lsls r0,r0,#0x14    @ 080db03a 0005
@@ -10634,7 +10605,7 @@ LAB_080db028:
     adds r0,r1,#0x0    @ 080db042 081c
 LAB_080db044:
     adds r1,r0,#0x0    @ 080db044 011c
-    ldr r2, DAT_080db178                     @ 080db046 4c4a
+    ldr r2, gwins_goblin_king_offset_080db178 @ 080db046 4c4a
     adds r0,r4,r2    @ 080db048 a018
     ldrh r0,[r0,#0x0]                        @ 080db04a 0088
     lsls r0,r0,#0x14    @ 080db04c 0005
@@ -10655,7 +10626,7 @@ LAB_080db056:
     adds r0,r1,#0x0    @ 080db068 081c
 LAB_080db06a:
     adds r1,r0,#0x0    @ 080db06a 011c
-    ldr r2, DAT_080db17c                     @ 080db06c 434a
+    ldr r2, gwins_water_dragon_offset_080db17c @ 080db06c 434a
     adds r0,r4,r2    @ 080db06e a018
     ldrh r0,[r0,#0x0]                        @ 080db070 0088
     lsls r0,r0,#0x14    @ 080db072 0005
@@ -10665,12 +10636,12 @@ LAB_080db06a:
     adds r0,r1,#0x0    @ 080db07a 081c
 LAB_080db07c:
     strh r0,[r5,#0x8]                        @ 080db07c 2881
-    ldr r1, DAT_080db180                     @ 080db07e 4049
+    ldr r1, gwins_red_eyes_darkness_dragon_offset_080db180 @ 080db07e 4049
     adds r0,r4,r1    @ 080db080 6018
     ldrh r0,[r0,#0x0]                        @ 080db082 0088
     lsls r0,r0,#0x14    @ 080db084 0005
     lsrs r1,r0,#0x14    @ 080db086 010d
-    ldr r2, DAT_080db184                     @ 080db088 3e4a
+    ldr r2, gwins_vampire_genesis_offset_080db184 @ 080db088 3e4a
     adds r0,r4,r2    @ 080db08a a018
     ldrh r0,[r0,#0x0]                        @ 080db08c 0088
     lsls r0,r0,#0x14    @ 080db08e 0005
@@ -10680,7 +10651,7 @@ LAB_080db07c:
     adds r0,r1,#0x0    @ 080db096 081c
 LAB_080db098:
     adds r1,r0,#0x0    @ 080db098 011c
-    ldr r2, DAT_080db188                     @ 080db09a 3b4a
+    ldr r2, gwins_infernal_flame_emperor_offset_080db188 @ 080db09a 3b4a
     adds r0,r4,r2    @ 080db09c a018
     ldrh r0,[r0,#0x0]                        @ 080db09e 0088
     lsls r0,r0,#0x14    @ 080db0a0 0005
@@ -10690,7 +10661,7 @@ LAB_080db098:
     adds r0,r1,#0x0    @ 080db0a8 081c
 LAB_080db0aa:
     adds r1,r0,#0x0    @ 080db0aa 011c
-    ldr r2, DAT_080db18c                     @ 080db0ac 374a
+    ldr r2, gwins_ocean_dragon_lord_offset_080db18c @ 080db0ac 374a
     adds r0,r4,r2    @ 080db0ae a018
     ldrh r0,[r0,#0x0]                        @ 080db0b0 0088
     lsls r0,r0,#0x14    @ 080db0b2 0005
@@ -10700,7 +10671,7 @@ LAB_080db0aa:
     adds r0,r1,#0x0    @ 080db0ba 081c
 LAB_080db0bc:
     adds r1,r0,#0x0    @ 080db0bc 011c
-    ldr r2, DAT_080db190                     @ 080db0be 344a
+    ldr r2, gwins_helios_duo_megiste_offset_080db190 @ 080db0be 344a
     adds r0,r4,r2    @ 080db0c0 a018
     ldrh r0,[r0,#0x0]                        @ 080db0c2 0088
     lsls r0,r0,#0x14    @ 080db0c4 0005
@@ -10710,12 +10681,12 @@ LAB_080db0bc:
     adds r0,r1,#0x0    @ 080db0cc 081c
 LAB_080db0ce:
     strh r0,[r5,#0xa]                        @ 080db0ce 6881
-    ldr r1, DAT_080db194                     @ 080db0d0 3049
+    ldr r1, gwins_gilford_the_legend_offset_080db194 @ 080db0d0 3049
     adds r0,r4,r1    @ 080db0d2 6018
     ldrh r0,[r0,#0x0]                        @ 080db0d4 0088
     lsls r0,r0,#0x14    @ 080db0d6 0005
     lsrs r1,r0,#0x14    @ 080db0d8 010d
-    ldr r2, DAT_080db198                     @ 080db0da 2f4a
+    ldr r2, gwins_dark_eradicator_warlock_offset_080db198 @ 080db0da 2f4a
     adds r0,r4,r2    @ 080db0dc a018
     ldrh r0,[r0,#0x0]                        @ 080db0de 0088
     lsls r0,r0,#0x14    @ 080db0e0 0005
@@ -10725,7 +10696,7 @@ LAB_080db0ce:
     adds r0,r1,#0x0    @ 080db0e8 081c
 LAB_080db0ea:
     adds r1,r0,#0x0    @ 080db0ea 011c
-    ldr r2, DAT_080db19c                     @ 080db0ec 2b4a
+    ldr r2, gwins_guardian_exode_offset_080db19c @ 080db0ec 2b4a
     adds r0,r4,r2    @ 080db0ee a018
     ldrh r0,[r0,#0x0]                        @ 080db0f0 0088
     lsls r0,r0,#0x14    @ 080db0f2 0005
@@ -10735,7 +10706,7 @@ LAB_080db0ea:
     adds r0,r1,#0x0    @ 080db0fa 081c
 LAB_080db0fc:
     adds r1,r0,#0x0    @ 080db0fc 011c
-    ldr r2, DAT_080db1a0                     @ 080db0fe 284a
+    ldr r2, gwins_goldd_offset_080db1a0      @ 080db0fe 284a
     adds r0,r4,r2    @ 080db100 a018
     ldrh r0,[r0,#0x0]                        @ 080db102 0088
     lsls r0,r0,#0x14    @ 080db104 0005
@@ -10745,7 +10716,7 @@ LAB_080db0fc:
     adds r0,r1,#0x0    @ 080db10c 081c
 LAB_080db10e:
     adds r1,r0,#0x0    @ 080db10e 011c
-    ldr r2, DAT_080db1a4                     @ 080db110 244a
+    ldr r2, gwins_elemental_hero_erikshieler_offset_080db1a4 @ 080db110 244a
     adds r0,r4,r2    @ 080db112 a018
     ldrh r0,[r0,#0x0]                        @ 080db114 0088
     lsls r0,r0,#0x14    @ 080db116 0005
@@ -10755,12 +10726,12 @@ LAB_080db10e:
     adds r0,r1,#0x0    @ 080db11e 081c
 LAB_080db120:
     strh r0,[r5,#0xc]                        @ 080db120 a881
-    ldr r1, DAT_080db1a8                     @ 080db122 2149
+    ldr r1, gwins_raviel_lord_of_phantasms_offset_080db1a8 @ 080db122 2149
     adds r0,r4,r1    @ 080db124 6018
     ldrh r0,[r0,#0x0]                        @ 080db126 0088
     lsls r0,r0,#0x14    @ 080db128 0005
     lsrs r1,r0,#0x14    @ 080db12a 010d
-    ldr r2, DAT_080db1ac                     @ 080db12c 1f4a
+    ldr r2, gwins_horus_lv8_offset_080db1ac  @ 080db12c 1f4a
     adds r0,r4,r2    @ 080db12e a018
     ldrh r0,[r0,#0x0]                        @ 080db130 0088
     lsls r0,r0,#0x14    @ 080db132 0005
@@ -10770,7 +10741,7 @@ LAB_080db120:
     adds r0,r1,#0x0    @ 080db13a 081c
 LAB_080db13c:
     adds r1,r0,#0x0    @ 080db13c 011c
-    ldr r2, DAT_080db1b0                     @ 080db13e 1c4a
+    ldr r2, gwins_stronghold_offset_080db1b0 @ 080db13e 1c4a
     adds r0,r4,r2    @ 080db140 a018
     ldrh r0,[r0,#0x0]                        @ 080db142 0088
     lsls r0,r0,#0x14    @ 080db144 0005
@@ -10784,59 +10755,54 @@ LAB_080db14e:
     pop {r0}                                 @ 080db152 01bc
     bx r0                                    @ 080db154 0047
     .zero  0x2
-DAT_080db158:
-    .word  0x02000000                     @ 080db158 00000002
-DAT_080db15c:
-    .word  0x00006e34                     @ 080db15c 346e0000
-DAT_080db160:
-    .word  0x00006e60                     @ 080db160 606e0000
-DAT_080db164:
-    .word  0x00006e68                     @ 080db164 686e0000
-DAT_080db168:
-    .word  0x00006e6c                     @ 080db168 6c6e0000
-DAT_080db16c:
-    .word  0x00006e70                     @ 080db16c 706e0000
-DAT_080db170:
-    .word  0x00006e74                     @ 080db170 746e0000
-DAT_080db174:
-    .word  0x00006e78                     @ 080db174 786e0000
-DAT_080db178:
-    .word  0x00006e7c                     @ 080db178 7c6e0000
-DAT_080db17c:
-    .word  0x00006e84                     @ 080db17c 846e0000
-DAT_080db180:
-    .word  0x00006e88                     @ 080db180 886e0000
-DAT_080db184:
-    .word  0x00006e8c                     @ 080db184 8c6e0000
-DAT_080db188:
-    .word  0x00006e90                     @ 080db188 906e0000
-DAT_080db18c:
-    .word  0x00006e94                     @ 080db18c 946e0000
-DAT_080db190:
-    .word  0x00006e98                     @ 080db190 986e0000
-DAT_080db194:
-    .word  0x00006e9c                     @ 080db194 9c6e0000
-DAT_080db198:
-    .word  0x00006ea0                     @ 080db198 a06e0000
-DAT_080db19c:
-    .word  0x00006ea4                     @ 080db19c a46e0000
-DAT_080db1a0:
-    .word  0x00006ea8                     @ 080db1a0 a86e0000
-DAT_080db1a4:
-    .word  0x00006eac                     @ 080db1a4 ac6e0000
-DAT_080db1a8:
-    .word  0x00006eb0                     @ 080db1a8 b06e0000
-DAT_080db1ac:
-    .word  0x00006eb4                     @ 080db1ac b46e0000
-DAT_080db1b0:
-    .word  0x00006eb8                     @ 080db1b0 b86e0000
+ewram_base_080db158:
+    .word  EWRAM_BASE                     @ 080db158 00000002  EWRAM base; read saved progress counters using separate literal offsets.
+pack_unlock_counter_ewram_off_080db15c:
+    .word  PACK_UNLOCK_COUNTER_EWRAM_OFF  @ 080db15c 346e0000  EWRAM-relative saved counter read as u16 and stored as the u32 first pack-unlock summary field.
+gwins_base_offset_080db160:
+    .word  GWINS_BASE_OFFSET              @ 080db160 606e0000  EWRAM-relative first opponent-win record; low12 bits enter the first five-opponent minimum.
+gwins_skull_servant_offset_080db164:
+    .word  GWINS_SKULL_SERVANT_OFFSET     @ 080db164 686e0000  EWRAM-relative opponent-win record0x6e68; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_watapon_offset_080db168:
+    .word  GWINS_WATAPON_OFFSET           @ 080db168 6c6e0000  EWRAM-relative opponent-win record0x6e6c; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_white_magician_pikeru_offset_080db16c:
+    .word  GWINS_WHITE_MAGICIAN_PIKERU_OFFSET @ 080db16c 706e0000  EWRAM-relative opponent-win record0x6e70; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_batteryman_c_offset_080db170:
+    .word  GWINS_BATTERYMAN_C_OFFSET      @ 080db170 746e0000  EWRAM-relative opponent-win record0x6e74; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_ojama_yellow_offset_080db174:
+    .word  GWINS_OJAMA_YELLOW_OFFSET      @ 080db174 786e0000  EWRAM-relative opponent-win record0x6e78; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_goblin_king_offset_080db178:
+    .word  GWINS_GOBLIN_KING_OFFSET       @ 080db178 7c6e0000  EWRAM-relative opponent-win record0x6e7c; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_water_dragon_offset_080db17c:
+    .word  GWINS_WATER_DRAGON_OFFSET      @ 080db17c 846e0000  EWRAM-relative opponent-win record0x6e84; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_red_eyes_darkness_dragon_offset_080db180:
+    .word  GWINS_RED_EYES_DARKNESS_DRAGON_OFFSET @ 080db180 886e0000  EWRAM-relative opponent-win record0x6e88; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_vampire_genesis_offset_080db184:
+    .word  GWINS_VAMPIRE_GENESIS_OFFSET   @ 080db184 8c6e0000  EWRAM-relative opponent-win record0x6e8c; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_infernal_flame_emperor_offset_080db188:
+    .word  GWINS_INFERNAL_FLAME_EMPEROR_OFFSET @ 080db188 906e0000  EWRAM-relative opponent-win record0x6e90; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_ocean_dragon_lord_offset_080db18c:
+    .word  GWINS_OCEAN_DRAGON_LORD_OFFSET @ 080db18c 946e0000  EWRAM-relative opponent-win record0x6e94; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_helios_duo_megiste_offset_080db190:
+    .word  GWINS_HELIOS_DUO_MEGISTE_OFFSET @ 080db190 986e0000  EWRAM-relative opponent-win record0x6e98; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_gilford_the_legend_offset_080db194:
+    .word  GWINS_GILFORD_THE_LEGEND_OFFSET @ 080db194 9c6e0000  EWRAM-relative opponent-win record0x6e9c; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_dark_eradicator_warlock_offset_080db198:
+    .word  GWINS_DARK_ERADICATOR_WARLOCK_OFFSET @ 080db198 a06e0000  EWRAM-relative opponent-win record0x6ea0; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_guardian_exode_offset_080db19c:
+    .word  GWINS_GUARDIAN_EXODE_OFFSET    @ 080db19c a46e0000  EWRAM-relative opponent-win record0x6ea4; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_goldd_offset_080db1a0:
+    .word  GWINS_GOLDD_OFFSET             @ 080db1a0 a86e0000  EWRAM-relative opponent-win record0x6ea8; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_elemental_hero_erikshieler_offset_080db1a4:
+    .word  GWINS_ELEMENTAL_HERO_ERIKSHIELER_OFFSET @ 080db1a4 ac6e0000  EWRAM-relative opponent-win record0x6eac; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_raviel_lord_of_phantasms_offset_080db1a8:
+    .word  GWINS_RAVIEL_LORD_OF_PHANTASMS_OFFSET @ 080db1a8 b06e0000  EWRAM-relative opponent-win record0x6eb0; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_horus_lv8_offset_080db1ac:
+    .word  GWINS_HORUS_LV8_OFFSET         @ 080db1ac b46e0000  EWRAM-relative opponent-win record0x6eb4; use its low12-bit count in the corresponding pack-unlock group minimum.
+gwins_stronghold_offset_080db1b0:
+    .word  GWINS_STRONGHOLD_OFFSET        @ 080db1b0 b86e0000  EWRAM-relative opponent-win record0x6eb8; use its low12-bit count in the corresponding pack-unlock group minimum.
 
-@ Checks whether the player meets the purchase prerequisites for a given pack slot. r0=pack_id [0..50], r1=ptr to player stats struct. Uses a switch table (0x50 entries at 0x080db1d0) indexed by pack_id: early packs (case 0..0xa) are always purchasable (r4=1); specific packs check player stats fields (win count, card count, etc.) against thresholds. Finally calls test_card_flag_bit__080f9a60 for card-flag check. Returns 1 if eligible, 0 otherwise.
-@ 
-@ Constants:
-@ - PACK_ID_MAX=0x32 // maximum valid pack ID (50)
-@ - THRESHOLD_B=0x2 // case_b: player_stats[+6] > 2
-@ - THRESHOLD_C=0 // case_c: player_stats[+8] > 0
+@ Test whether pack identifier r0 is eligible for the selection list. For IDs0..50, use the existing51-entry even-address MOV-PC table to test the progress summary at r1; IDs0..10 are unconditional. Then also accept an already-set bit in the flag array at EWRAM+0x6e40, indexed by arithmetic r0>>4 and r0&15. Return a boolean. Out-of-range IDs skip the progress dispatch but still test that bit. No DP balance check.
 check_pack_slot_purchase_eligible:
     push {r4,lr}                             @ 080db1b4 10b5
     adds r3,r0,#0x0    @ 080db1b6 031c
@@ -10847,65 +10813,65 @@ check_pack_slot_purchase_eligible:
     b switchD_080db1ca__default              @ 080db1c0 c8e0
 LAB_080db1c2:
     lsls r0,r3,#0x2    @ 080db1c2 9800
-    ldr r1, DAT_080db1cc                     @ 080db1c4 0149
+    ldr r1, pack_unlock_switch_table_080db1cc @ 080db1c4 0149
     adds r0,r0,r1    @ 080db1c6 4018
     ldr r0,[r0,#0x0]                         @ 080db1c8 0068
 switchD_080db1ca__switchD:
     .hword 0x4687    @ 080db1ca 8746
-DAT_080db1cc:
-    .word  0x080db1d0                     @ 080db1cc d0b10d08
+pack_unlock_switch_table_080db1cc:
+    .word  switchD_080db1ca__switchdataD_080db1d0                     @ 080db1cc d0b10d08  Existing ANALYSIS switch-table base; words are even MOV-PC targets, not THUMB call pointers. Preserve every table/case identity.
 switchD_080db1ca__switchdataD_080db1d0:
-    .word  0x080db352                     @ 080db1d0 52b30d08
-    .word  0x080db352                     @ 080db1d4 52b30d08
-    .word  0x080db352                     @ 080db1d8 52b30d08
-    .word  0x080db352                     @ 080db1dc 52b30d08
-    .word  0x080db352                     @ 080db1e0 52b30d08
-    .word  0x080db352                     @ 080db1e4 52b30d08
-    .word  0x080db352                     @ 080db1e8 52b30d08
-    .word  0x080db352                     @ 080db1ec 52b30d08
-    .word  0x080db352                     @ 080db1f0 52b30d08
-    .word  0x080db352                     @ 080db1f4 52b30d08
-    .word  0x080db352                     @ 080db1f8 52b30d08
-    .word  0x080db29c                     @ 080db1fc 9cb20d08
-    .word  0x080db2a4                     @ 080db200 a4b20d08
-    .word  0x080db2ac                     @ 080db204 acb20d08
-    .word  0x080db2b4                     @ 080db208 b4b20d08
-    .word  0x080db2bc                     @ 080db20c bcb20d08
-    .word  0x080db2c4                     @ 080db210 c4b20d08
-    .word  0x080db2cc                     @ 080db214 ccb20d08
-    .word  0x080db2d4                     @ 080db218 d4b20d08
-    .word  0x080db2dc                     @ 080db21c dcb20d08
-    .word  0x080db2e4                     @ 080db220 e4b20d08
-    .word  0x080db2e4                     @ 080db224 e4b20d08
-    .word  0x080db2a4                     @ 080db228 a4b20d08
-    .word  0x080db2ec                     @ 080db22c ecb20d08
-    .word  0x080db29c                     @ 080db230 9cb20d08
-    .word  0x080db2f4                     @ 080db234 f4b20d08
-    .word  0x080db29c                     @ 080db238 9cb20d08
-    .word  0x080db2f4                     @ 080db23c f4b20d08
-    .word  0x080db2a4                     @ 080db240 a4b20d08
-    .word  0x080db2ec                     @ 080db244 ecb20d08
-    .word  0x080db2ec                     @ 080db248 ecb20d08
-    .word  0x080db29c                     @ 080db24c 9cb20d08
-    .word  0x080db2f4                     @ 080db250 f4b20d08
-    .word  0x080db2fc                     @ 080db254 fcb20d08
-    .word  0x080db304                     @ 080db258 04b30d08
-    .word  0x080db29c                     @ 080db25c 9cb20d08
-    .word  0x080db2cc                     @ 080db260 ccb20d08
-    .word  0x080db30c                     @ 080db264 0cb30d08
-    .word  0x080db314                     @ 080db268 14b30d08
-    .word  0x080db314                     @ 080db26c 14b30d08
-    .word  0x080db31c                     @ 080db270 1cb30d08
-    .word  0x080db2dc                     @ 080db274 dcb20d08
-    .word  0x080db31c                     @ 080db278 1cb30d08
-    .word  0x080db2d4                     @ 080db27c d4b20d08
-    .word  0x080db324                     @ 080db280 24b30d08
-    .word  0x080db32c                     @ 080db284 2cb30d08
-    .word  0x080db334                     @ 080db288 34b30d08
-    .word  0x080db334                     @ 080db28c 34b30d08
-    .word  0x080db33c                     @ 080db290 3cb30d08
-    .word  0x080db344                     @ 080db294 44b30d08
-    .word  0x080db34c                     @ 080db298 4cb30d08
+    .word  switchD_080db1ca__caseD_0                     @ 080db1d0 52b30d08  Even MOV-PC switch target for pack ID0; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_0                     @ 080db1d4 52b30d08  Even MOV-PC switch target for pack ID1; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_0                     @ 080db1d8 52b30d08  Even MOV-PC switch target for pack ID2; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_0                     @ 080db1dc 52b30d08  Even MOV-PC switch target for pack ID3; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_0                     @ 080db1e0 52b30d08  Even MOV-PC switch target for pack ID4; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_0                     @ 080db1e4 52b30d08  Even MOV-PC switch target for pack ID5; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_0                     @ 080db1e8 52b30d08  Even MOV-PC switch target for pack ID6; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_0                     @ 080db1ec 52b30d08  Even MOV-PC switch target for pack ID7; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_0                     @ 080db1f0 52b30d08  Even MOV-PC switch target for pack ID8; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_0                     @ 080db1f4 52b30d08  Even MOV-PC switch target for pack ID9; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_0                     @ 080db1f8 52b30d08  Even MOV-PC switch target for pack ID10; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_b                     @ 080db1fc 9cb20d08  Even MOV-PC switch target for pack ID11; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_c                     @ 080db200 a4b20d08  Even MOV-PC switch target for pack ID12; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_d                     @ 080db204 acb20d08  Even MOV-PC switch target for pack ID13; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_e                     @ 080db208 b4b20d08  Even MOV-PC switch target for pack ID14; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_f                     @ 080db20c bcb20d08  Even MOV-PC switch target for pack ID15; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_10                     @ 080db210 c4b20d08  Even MOV-PC switch target for pack ID16; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_11                     @ 080db214 ccb20d08  Even MOV-PC switch target for pack ID17; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_12                     @ 080db218 d4b20d08  Even MOV-PC switch target for pack ID18; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_13                     @ 080db21c dcb20d08  Even MOV-PC switch target for pack ID19; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_14                     @ 080db220 e4b20d08  Even MOV-PC switch target for pack ID20; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_14                     @ 080db224 e4b20d08  Even MOV-PC switch target for pack ID21; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_c                     @ 080db228 a4b20d08  Even MOV-PC switch target for pack ID22; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_17                     @ 080db22c ecb20d08  Even MOV-PC switch target for pack ID23; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_b                     @ 080db230 9cb20d08  Even MOV-PC switch target for pack ID24; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_19                     @ 080db234 f4b20d08  Even MOV-PC switch target for pack ID25; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_b                     @ 080db238 9cb20d08  Even MOV-PC switch target for pack ID26; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_19                     @ 080db23c f4b20d08  Even MOV-PC switch target for pack ID27; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_c                     @ 080db240 a4b20d08  Even MOV-PC switch target for pack ID28; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_17                     @ 080db244 ecb20d08  Even MOV-PC switch target for pack ID29; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_17                     @ 080db248 ecb20d08  Even MOV-PC switch target for pack ID30; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_b                     @ 080db24c 9cb20d08  Even MOV-PC switch target for pack ID31; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_19                     @ 080db250 f4b20d08  Even MOV-PC switch target for pack ID32; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_21                     @ 080db254 fcb20d08  Even MOV-PC switch target for pack ID33; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_22                     @ 080db258 04b30d08  Even MOV-PC switch target for pack ID34; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_b                     @ 080db25c 9cb20d08  Even MOV-PC switch target for pack ID35; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_11                     @ 080db260 ccb20d08  Even MOV-PC switch target for pack ID36; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_25                     @ 080db264 0cb30d08  Even MOV-PC switch target for pack ID37; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_26                     @ 080db268 14b30d08  Even MOV-PC switch target for pack ID38; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_26                     @ 080db26c 14b30d08  Even MOV-PC switch target for pack ID39; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_28                     @ 080db270 1cb30d08  Even MOV-PC switch target for pack ID40; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_13                     @ 080db274 dcb20d08  Even MOV-PC switch target for pack ID41; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_28                     @ 080db278 1cb30d08  Even MOV-PC switch target for pack ID42; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_12                     @ 080db27c d4b20d08  Even MOV-PC switch target for pack ID43; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_2c                     @ 080db280 24b30d08  Even MOV-PC switch target for pack ID44; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_2d                     @ 080db284 2cb30d08  Even MOV-PC switch target for pack ID45; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_2e                     @ 080db288 34b30d08  Even MOV-PC switch target for pack ID46; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_2e                     @ 080db28c 34b30d08  Even MOV-PC switch target for pack ID47; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_30                     @ 080db290 3cb30d08  Even MOV-PC switch target for pack ID48; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_31                     @ 080db294 44b30d08  Even MOV-PC switch target for pack ID49; preserve the existing pointer cell, case-label namespace and DATA reference.
+    .word  switchD_080db1ca__caseD_32                     @ 080db298 4cb30d08  Even MOV-PC switch target for pack ID50; preserve the existing pointer cell, case-label namespace and DATA reference.
 switchD_080db1ca__caseD_b:
     ldrh r2,[r2,#0x6]                        @ 080db29c d288
     cmp r2,#0x2                              @ 080db29e 022a
@@ -11034,50 +11000,22 @@ LAB_080db360:
     pop {r1}                                 @ 080db364 02bc
     bx r1                                    @ 080db366 0847
 
-@ Called via step-table dispatch from tick_pack_animation_step (0x080dc884), step index 0.
-@ Executes selection state initialization when entering the pack scene. First calls
-@ zero_fill_halfword_wrapper(pack_ui_state+0xc, 0x71c) to clear the first 0x71c/2 halfwords
-@ of the struct. Then iterates over all enabled cards in card_stats_table to classify by type:
-@ card type 0x16 (spell) -> [+0x2e]++; 0x17 (trap) -> [+0x2c]++; if pack_type_table[pack<<2]=3
-@ (ritual) -> [+0x2a]++; if monster_type=1 -> [+0x28]++; else -> [+0x26]++. After loop reads
-@ 0x095b7cca[0] (owned card count) and writes to [+0x30]. Calls build_pack_slot_selection_list
-@ to build slot selection list, then reset_pack_scene_display to reset display state.
-@ Returns fixed 1 (movs r0,#1 @ 080db40c; Sub-case E pop{r1};bx r1).
-@ 
-@ Params: none (r0 immediately clobbered by ldr r0,DAT_080db3a4)
-@ Returns: r0=u8 1 (step-complete flag)
-@ Side effects:
-@   [pack_ui_state+0xc .. +0xc+0x71c]: zero-filled
-@   [pack_ui_state+0xc+0x2e] += 1 per spell card
-@   [pack_ui_state+0xc+0x2c] += 1 per trap card
-@   [pack_ui_state+0xc+0x2a] += 1 per ritual-pack card
-@   [pack_ui_state+0xc+0x28] += 1 per monster-type-1 card
-@   [pack_ui_state+0xc+0x26] += 1 per other card
-@   [pack_ui_state+0xc+0x30] := owned_card_count
-@ Constants:
-@   pack_ui_state = 0x03005850
-@   ZERO_FILL_SIZE = 0x71c
-@   CARD_COUNT_PTR = 0x095b7cca
-@   card_stats_table = 0x098169b8
-@   pack_type_table = 0x09e4f1c4
-@   CARD_TYPE_SPELL = 0x16
-@   CARD_TYPE_TRAP = 0x17
-@   PACK_TYPE_RITUAL = 3
+@ Clear0x71c bytes starting at pack_ui_state+0x0c. Scan catalog card IDs and count spells, traps, fusion-category cards, subtype1 and subtype0 into scene+0x2e/+0x2c/+0x2a/+0x28/+0x26. Store the catalog last ID at scene+0x30, not an owned-card count. Build the pack selection list and reset the scene display. Return1.
 init_pack_scene_selection_state:
     push {r4,r5,r6,lr}                       @ 080db368 70b5
-    ldr r0, DAT_080db3a4                     @ 080db36a 0e48
+    ldr r0, pack_ui_state_080db3a4           @ 080db36a 0e48
     adds r4,r0,#0x0    @ 080db36c 041c
     adds r4,#0xc    @ 080db36e 0c34
-    ldr r1, DAT_080db3a8                     @ 080db370 0d49
+    ldr r1, pack_scene_state_clear_bytes_080db3a8 @ 080db370 0d49
     adds r0,r4,#0x0    @ 080db372 201c
     bl zero_fill_halfword_wrapper            @ 080db374 19f090fd
     movs r2,#0x1    @ 080db378 0122
-    ldr r0, DAT_080db3ac                     @ 080db37a 0c48
+    ldr r0, card_catalog_last_id_u16_080db3ac @ 080db37a 0c48
     ldrh r0,[r0,#0x0]                        @ 080db37c 0088
     cmp r2,r0                                @ 080db37e 8242
     bhi LAB_080db3fe                         @ 080db380 3dd8
-    ldr r3, PTR_card_stats_table_080db3b0    @ 080db382 0b4b
-    ldr r6, DAT_080db3b4                     @ 080db384 0b4e
+    ldr r3, card_stats_table_080db3b0        @ 080db382 0b4b
+    ldr r6, card_subtype_category_table_080db3b4 @ 080db384 0b4e
     adds r5,r0,#0x0    @ 080db386 051c
 LAB_080db388:
     movs r0,#0xb    @ 080db388 0b20
@@ -11094,16 +11032,16 @@ LAB_080db388:
     strh r0,[r4,#0x2e]                       @ 080db39e e085
     b LAB_080db3f8                           @ 080db3a0 2ae0
     .zero  0x2
-DAT_080db3a4:
-    .word  pack_ui_state                  @ 080db3a4 50580003
-DAT_080db3a8:
-    .word  0x0000071c                     @ 080db3a8 1c070000
-DAT_080db3ac:
-    .word  0x095b7cca                     @ 080db3ac ca7c5b09
-PTR_card_stats_table_080db3b0:
-    .word  card_stats_table               @ 080db3b0 b8698109
-DAT_080db3b4:
-    .word  0x09e4f1c4                     @ 080db3b4 c4f1e409
+pack_ui_state_080db3a4:
+    .word  pack_ui_state                  @ 080db3a4 50580003  Shared Pack UI context base; current scene fields start at base+0x0c.
+pack_scene_state_clear_bytes_080db3a8:
+    .word  PACK_SCENE_STATE_CLEAR_BYTES   @ 080db3a8 1c070000  Bytes cleared from pack_ui_state+0x0c during pack-scene initialization.
+card_catalog_last_id_u16_080db3ac:
+    .word  card_catalog_last_id_u16       @ 080db3ac ca7c5b09  Existing catalog final card identifier u16; an inclusive scan bound, not an owned-card count.
+card_stats_table_080db3b0:
+    .word  card_stats_table               @ 080db3b0 b8698109  Runtime card-stat base:22-byte identifier stride, race at+12 and subtype at+16.
+card_subtype_category_table_080db3b4:
+    .word  card_subtype_category_table    @ 080db3b4 c4f1e409  Existing card-subtype category lookup; category3 groups fusion and effect-fusion subtypes.
 LAB_080db3b8:
     cmp r0,#0x17                             @ 080db3b8 1728
     bne LAB_080db3c4                         @ 080db3ba 03d1
@@ -11145,7 +11083,7 @@ LAB_080db3f8:
     cmp r2,r5                                @ 080db3fa aa42
     bls LAB_080db388                         @ 080db3fc c4d9
 LAB_080db3fe:
-    ldr r0, DAT_080db414                     @ 080db3fe 0548
+    ldr r0, card_catalog_last_id_u16_080db414 @ 080db3fe 0548
     ldrh r0,[r0,#0x0]                        @ 080db400 0088
     strh r0,[r4,#0x30]                       @ 080db402 2086
     bl build_pack_slot_selection_list        @ 080db404 00f076f8
@@ -11154,10 +11092,10 @@ LAB_080db3fe:
     pop {r4,r5,r6}                           @ 080db40e 70bc
     pop {r1}                                 @ 080db410 02bc
     bx r1                                    @ 080db412 0847
-DAT_080db414:
-    .word  0x095b7cca                     @ 080db414 ca7c5b09
+card_catalog_last_id_u16_080db414:
+    .word  card_catalog_last_id_u16       @ 080db414 ca7c5b09  Existing catalog final card identifier u16; an inclusive scan bound, not an owned-card count.
 
-@ Init entry for the pack card detail view when the pack scene transitions to the card detail display layer. Calls reset_pack_scene_and_bg_scroll to clear the unpack UI display state and zero all BG scroll shadow registers, then calls load_pack_detail_bg3_tileset to load the card detail background tileset into BG3. Returns fixed 1 to notify the caller that the step is complete. Used as a step handler function by the pack scene state machine when switching to the card detail display layer.
+@ Reset the pack scene and BG scroll state, then load the detail BG3 tileset/map/palette resources. Return1. This is the second callback in the pack-shop scene-step table.
 init_pack_card_detail_view:
     push {lr}                                @ 080db418 00b5
     bl reset_pack_scene_and_bg_scroll        @ 080db41a 00f019fa
@@ -11166,12 +11104,7 @@ init_pack_card_detail_view:
     pop {r1}                                 @ 080db424 02bc
     bx r1                                    @ 080db426 0847
 
-@ Single-frame driver for pack shop fadeout animation on exit. Writes 0x0800 to DISPCNT (0x04000000) to keep only BG3 visible, then calls tick_blend_step_by_delta with delta=4 to advance blend fadeout by one frame. Returns 1 if fadeout complete; otherwise 0.
-@ 
-@ Constants:
-@ - DISPCNT=0x04000000 // GBA display control register
-@ - DISPCNT_BG3_ONLY=0x0800 // bit11=BG3 enable, all other bits clear
-@ - BLEND_DELTA=4 // blend step per frame
+@ Write DISPCNT=0x0800 so only BG3 is enabled, then tick the blend fadeout with delta4. Return1 exactly when the blend helper returns1; otherwise return0.
 tick_pack_fadeout_step:
     push {lr}                                @ 080db428 00b5
     movs r0,#0x80    @ 080db42a 8020
@@ -11191,10 +11124,10 @@ LAB_080db444:
     pop {r1}                                 @ 080db444 02bc
     bx r1                                    @ 080db446 0847
 
-@ Dispatch the pack-shop scene selected by pack_ui_state+0x0c: states0/1/2/3 choose their current handlers, with state2 using tick_pack_card_reveal_step. If the chosen handler returns nonzero, copy the requested next scene into the active scene field, set next-scene4 and reset its step to0. Return1 exactly when the resulting active scene is4, including input4 with no handler; return0 for every other resulting active scene.
+@ Dispatch the pack-shop scene selected by scene+0. States0/1/2/3 use the list/select/reveal/info drivers. If a chosen driver returns nonzero, copy requested scene+2 to active scene+0, set requested scene4 and clear scene step+4. Return1 exactly when the resulting active scene is4; otherwise return0. The callback invocation passes through invoke_r1.
 dispatch_pack_shop_scene_by_state:
     push {r4,r5,lr}                          @ 080db448 30b5
-    ldr r0, DAT_080db464                     @ 080db44a 0648
+    ldr r0, pack_ui_state_080db464           @ 080db44a 0648
     adds r4,r0,#0x0    @ 080db44c 041c
     adds r4,#0xc    @ 080db44e 0c34
     movs r1,#0x0    @ 080db450 0021
@@ -11207,8 +11140,8 @@ dispatch_pack_shop_scene_by_state:
     cmp r0,#0x0                              @ 080db45e 0028
     beq LAB_080db472                         @ 080db460 07d0
     b LAB_080db48e                           @ 080db462 14e0
-DAT_080db464:
-    .word  pack_ui_state                  @ 080db464 50580003
+pack_ui_state_080db464:
+    .word  pack_ui_state                  @ 080db464 50580003  Shared Pack UI context base; current scene fields start at base+0x0c.
 LAB_080db468:
     cmp r0,#0x2                              @ 080db468 0228
     beq LAB_080db484                         @ 080db46a 0bd0
@@ -11216,23 +11149,23 @@ LAB_080db468:
     beq LAB_080db48c                         @ 080db46e 0dd0
     b LAB_080db48e                           @ 080db470 0de0
 LAB_080db472:
-    ldr r1, DAT_080db478                     @ 080db472 0149
+    ldr r1, tick_pack_list_scene_step_thumb_080db478 @ 080db472 0149
     b LAB_080db48e                           @ 080db474 0be0
     .zero  0x2
-DAT_080db478:
-    .word  0x080dae45                     @ 080db478 45ae0d08
+tick_pack_list_scene_step_thumb_080db478:
+    .word  tick_pack_list_scene_step+1                     @ 080db478 45ae0d08  THUMB callback pointer to tick_pack_list_scene_step; preserve Function body and ABI.
 LAB_080db47c:
-    ldr r1, DAT_080db480                     @ 080db47c 0049
+    ldr r1, tick_pack_card_select_step_thumb_080db480 @ 080db47c 0049
     b LAB_080db48e                           @ 080db47e 06e0
-DAT_080db480:
-    .word  0x080d8505                     @ 080db480 05850d08
+tick_pack_card_select_step_thumb_080db480:
+    .word  tick_pack_card_select_step+1                     @ 080db480 05850d08  THUMB callback pointer to tick_pack_card_select_step; preserve Function body and ABI.
 LAB_080db484:
-    ldr r1, DAT_080db488                     @ 080db484 0049
+    ldr r1, tick_pack_card_reveal_step_thumb_080db488 @ 080db484 0049
     b LAB_080db48e                           @ 080db486 02e0
-DAT_080db488:
-    .word  tick_pack_card_reveal_step+1                     @ 080db488 4d8d0d08  Thumb pointer to tick_pack_card_reveal_step, selected for pack-shop scene2.
+tick_pack_card_reveal_step_thumb_080db488:
+    .word  tick_pack_card_reveal_step+1                     @ 080db488 4d8d0d08  THUMB callback pointer to tick_pack_card_reveal_step; preserve Function body and ABI.
 LAB_080db48c:
-    ldr r1, DAT_080db4b8                     @ 080db48c 0a49
+    ldr r1, tick_pack_card_info_step_thumb_080db4b8 @ 080db48c 0a49
 LAB_080db48e:
     cmp r1,#0x0                              @ 080db48e 0029
     beq LAB_080db4a6                         @ 080db490 09d0
@@ -11256,15 +11189,10 @@ LAB_080db4ae:
     pop {r1}                                 @ 080db4b2 02bc
     bx r1                                    @ 080db4b4 0847
     .zero  0x2
-DAT_080db4b8:
-    .word  0x080d7015                     @ 080db4b8 15700d08
+tick_pack_card_info_step_thumb_080db4b8:
+    .word  tick_pack_card_info_step+1                     @ 080db4b8 15700d08  THUMB callback pointer to tick_pack_card_info_step; preserve Function body and ABI.
 
-@ Single-frame driver for pack shop scene fadein animation on entry. Writes 0x0800 to DISPCNT (0x04000000) to keep only BG3 visible, then calls start_blend_fadein_with_target with delta=4 to advance fadein by one frame. When fadein completes (returns 1), clears DISPCNT to 0 and returns 1; otherwise returns 0. Symmetric counterpart to tick_pack_fadeout_step (0x080db428).
-@ 
-@ Constants:
-@ - DISPCNT=0x04000000 // GBA display control register
-@ - DISPCNT_BG3_ONLY=0x0800 // bit11=BG3 enable
-@ - BLEND_DELTA=4 // blend step per frame
+@ Write DISPCNT=0x0800 so only BG3 is enabled, then tick blend fadein with delta4. If the blend helper returns1, clear DISPCNT and return1; otherwise return0.
 tick_pack_fadein_step:
     push {r4,lr}                             @ 080db4bc 10b5
     movs r4,#0x80    @ 080db4be 8024
@@ -11288,37 +11216,33 @@ LAB_080db4dc:
     bx r1                                    @ 080db4e0 0847
     .zero  0x2
 
-@ Clears pack_ui_state[+0x6] (step counter reset), returns 1. Leaf function, two effective instructions. Called via indirect_table by the pack shop scene state machine (same hub as dispatch_pack_shop_scene_by_state) as a scene init/reset action.
-@ 
-@ Constants:
-@ - pack_ui_state=0x03005850
-@ - STEP_FIELD_OFF=0x6 // pack_ui_state[+0x6] := 0
-clear_pack_shop_scene_step:
-    ldr r1, DAT_080db4f0                     @ 080db4e4 0249
+@ Set the u16 page return-state field at pack_ui_state+6 to0 and return1. The enclosing page dispatcher copies this field to the active page at+2 on normal completion. This is distinct from the animation-step index at pack_ui_state+4.
+clear_pack_page_return_state:
+    ldr r1, pack_ui_state_080db4f0           @ 080db4e4 0249
     movs r0,#0x0    @ 080db4e6 0020
     strh r0,[r1,#0x6]                        @ 080db4e8 c880
     movs r0,#0x1    @ 080db4ea 0120
     bx lr                                    @ 080db4ec 7047
     .zero  0x2
-DAT_080db4f0:
-    .word  pack_ui_state                  @ 080db4f0 50580003
+pack_ui_state_080db4f0:
+    .word  pack_ui_state                  @ 080db4f0 50580003  Shared Pack UI context base; current scene fields start at base+0x0c.
 
-@ Builds the pack slot selection list state. Iterates all pack slots (index 1..total_card_count, upper bound from 0x095b7cca[0] total card count field), for each slot passing check_pack_slot_purchase_eligible, reads get_pack_total_card_count to verify non-zero card count, calls test_card_flag_bit to check unlock status, and writes slot ID/owned count/unlock flag into the pack_ui_state+0xc selection list array (0x20 bytes per entry). Calls aggregate_challenge_clear_stats to aggregate challenge clear stats, then writes list length and two ROM function pointers to fixed offsets after the loop. Called by the pack card info page scene (enter_pack_card_info_page 0x080d6fbc / check_pack_slot_purchase_eligible 0x080db368).
+@ Cache nonzero inventory-count nibbles for catalog IDs into card_owned_presence_bitmap. Collect the pack-unlock summary, then scan pack IDs0..50. For eligible nonempty packs, append a32-byte scene entry with pack ID, zero quantity, owned count and inverse-unlocked bit0. Clear list totals, initialize rarity-stream base/end to the shared work buffer, and set transition bit0. No semantic return value.
 build_pack_slot_selection_list:
     push {r4,r5,r6,r7,lr}                    @ 080db4f4 f0b5
     sub sp,#0x10                             @ 080db4f6 84b0
-    ldr r0, DAT_080db534                     @ 080db4f8 0e48
+    ldr r0, pack_ui_state_080db534           @ 080db4f8 0e48
     adds r6,r0,#0x0    @ 080db4fa 061c
     adds r6,#0xc    @ 080db4fc 0c36
     movs r4,#0x1    @ 080db4fe 0124
-    ldr r3, DAT_080db538                     @ 080db500 0d4b
-    ldr r0, DAT_080db53c                     @ 080db502 0e48
+    ldr r3, card_owned_presence_bitmap_080db538 @ 080db500 0d4b
+    ldr r0, card_catalog_last_id_u16_080db53c @ 080db502 0e48
     adds r7,r0,#0x0    @ 080db504 071c
     ldrh r0,[r7,#0x0]                        @ 080db506 3888
     cmp r4,r0                                @ 080db508 8442
     bhi LAB_080db55c                         @ 080db50a 27d8
     movs r5,#0xf    @ 080db50c 0f25
-    ldr r1, DAT_080db540                     @ 080db50e 0c49
+    ldr r1, player_card_inventory_base_080db540 @ 080db50e 0c49
     .hword 0x468c    @ 080db510 8c46
 LAB_080db512:
     adds r1,r4,#0x0    @ 080db512 211c
@@ -11338,14 +11262,14 @@ LAB_080db512:
     ldrh r2,[r3,#0x0]                        @ 080db52e 1a88
     orrs r0,r2    @ 080db530 1043
     b LAB_080db548                           @ 080db532 09e0
-DAT_080db534:
-    .word  pack_ui_state                  @ 080db534 50580003
-DAT_080db538:
-    .word  0x020363c0                     @ 080db538 c0630302
-DAT_080db53c:
-    .word  0x095b7cca                     @ 080db53c ca7c5b09
-DAT_080db540:
-    .word  0x02000006                     @ 080db540 06000002
+pack_ui_state_080db534:
+    .word  pack_ui_state                  @ 080db534 50580003  Shared Pack UI context base; current scene fields start at base+0x0c.
+card_owned_presence_bitmap_080db538:
+    .word  card_owned_presence_bitmap     @ 080db538 c0630302  Card-ID presence bitmap cached from nonzero inventory count nibbles; one bit per identifier in u16 groups of16.
+card_catalog_last_id_u16_080db53c:
+    .word  card_catalog_last_id_u16       @ 080db53c ca7c5b09  Existing catalog final card identifier u16; an inclusive scan bound, not an owned-card count.
+player_card_inventory_base_080db540:
+    .word  player_card_inventory_base     @ 080db540 06000002  Existing player card inventory base; read the low-nibble count in each two-byte identifier record.
 LAB_080db544:
     ldrh r0,[r3,#0x0]                        @ 080db544 1888
     bics r0,r2    @ 080db546 9043
@@ -11369,7 +11293,7 @@ LAB_080db55c:
     strh r0,[r6,#0xa]                        @ 080db564 7081
     str r0,[r6,#0xc]                         @ 080db566 f060
     .hword 0x4668    @ 080db568 6846
-    bl aggregate_challenge_clear_stats       @ 080db56a fff72bfd
+    bl collect_pack_unlock_progress          @ 080db56a fff72bfd
     movs r5,#0x0    @ 080db56e 0025
 LAB_080db570:
     adds r0,r5,#0x0    @ 080db570 281c
@@ -11411,16 +11335,16 @@ LAB_080db5bc:
     adds r5,#0x1    @ 080db5bc 0135
     cmp r5,#0x32                             @ 080db5be 322d
     bls LAB_080db570                         @ 080db5c0 d6d9
-    ldr r0, DAT_080db5f0                     @ 080db5c2 0b48
+    ldr r0, pack_selected_card_total_from_scene_off_080db5f0 @ 080db5c2 0b48
     adds r1,r6,r0    @ 080db5c4 3118
     movs r0,#0x0    @ 080db5c6 0020
     strh r0,[r1,#0x0]                        @ 080db5c8 0880
     movs r1,#0xde    @ 080db5ca de21
     lsls r1,r1,#0x3    @ 080db5cc c900
     adds r0,r6,r1    @ 080db5ce 7018
-    ldr r1, DAT_080db5f4                     @ 080db5d0 0849
+    ldr r1, gvijastate_080db5f4              @ 080db5d0 0849
     str r1,[r0,#0x0]                         @ 080db5d2 0160
-    ldr r2, DAT_080db5f8                     @ 080db5d4 084a
+    ldr r2, pack_rarity_stream_end_from_scene_off_080db5f8 @ 080db5d4 084a
     adds r0,r6,r2    @ 080db5d6 b018
     str r1,[r0,#0x0]                         @ 080db5d8 0160
     movs r0,#0xe3    @ 080db5da e320
@@ -11434,41 +11358,35 @@ LAB_080db5bc:
     pop {r4,r5,r6,r7}                        @ 080db5ea f0bc
     pop {r0}                                 @ 080db5ec 01bc
     bx r0                                    @ 080db5ee 0047
-DAT_080db5f0:
-    .word  0x000006ec                     @ 080db5f0 ec060000
-DAT_080db5f4:
-    .word  0x02029eb0                     @ 080db5f4 b09e0202
-DAT_080db5f8:
-    .word  0x000006f4                     @ 080db5f8 f4060000
+pack_selected_card_total_from_scene_off_080db5f0:
+    .word  PACK_SELECTED_CARD_TOTAL_FROM_SCENE_OFF @ 080db5f0 ec060000  Scene-relative selected-card total; scene+0x6ec equals pack_ui_state+0x6f8.
+gvijastate_080db5f4:
+    .word  gVijaState                     @ 080db5f4 b09e0202  Existing shared EWRAM work buffer; initialize scene+0x6f0/+0x6f4 stream pointers to this address.
+pack_rarity_stream_end_from_scene_off_080db5f8:
+    .word  PACK_RARITY_STREAM_END_FROM_SCENE_OFF @ 080db5f8 f4060000  Scene-relative rarity-stream end pointer; initialize it to the same work-buffer pointer as scene+0x6f0.
 
-@ Counts how many cards in the specified pack slot (r0=pack_id [0..50]) the player currently owns. If pack has a fixed card list (pack_info_table[r0*16+0xc] != 0), iterates each card entry, calls internal_card_id_to_card_id, checks the card-ownership bitmap at 0x020363c0. If list is empty (filter pack), iterates all cards using check_pack_card_slot_filter and does the same bitmap check. Returns r0 = owned card count.
-@ 
-@ Constants:
-@ - pack_info_table=0x09e5e2e8 // pack info table base
-@ - CARD_OWN_BITMAP=0x020363c0 // EWRAM card ownership bitmap base
-@ - CARD_OWN_BIT_STRIDE=0x10 // 16 cards per group (lsrs r0,r5,#4 + lsls*2 = word index)
-@ - OWN_BIT_MASK=0x1 // ownership flag bit
+@ Count owned card entries in pack identifier r0. For a fixed pack list, convert each internal card ID, add the low two variation bits in the next halfword, and test its cached presence bit. For a filter pack with a NULL list pointer, scan catalog IDs and test both the special-pack filter and cached presence. Return the number of matching present entries, not summed inventory quantities.
 count_owned_cards_in_pack_slot:
     push {r4,r5,r6,r7,lr}                    @ 080db5fc f0b5
     .hword 0x4647    @ 080db5fe 4746
     push {r7}                                @ 080db600 80b4
     adds r7,r0,#0x0    @ 080db602 071c
     lsls r0,r7,#0x4    @ 080db604 3801
-    ldr r1, PTR_pack_info_table_080db61c     @ 080db606 0549
+    ldr r1, pack_info_table_080db61c         @ 080db606 0549
     adds r0,r0,r1    @ 080db608 4018
     ldr r4,[r0,#0xc]                         @ 080db60a c468
     movs r6,#0x0    @ 080db60c 0026
     cmp r4,#0x0                              @ 080db60e 002c
     beq LAB_080db664                         @ 080db610 28d0
     movs r5,#0x0    @ 080db612 0025
-    ldr r0, DAT_080db620                     @ 080db614 0248
+    ldr r0, card_owned_presence_bitmap_080db620 @ 080db614 0248
     .hword 0x4680    @ 080db616 8046
     b LAB_080db654                           @ 080db618 1ce0
     .zero  0x2
-PTR_pack_info_table_080db61c:
-    .word  pack_info_table                @ 080db61c e8e2e509
-DAT_080db620:
-    .word  0x020363c0                     @ 080db620 c0630302
+pack_info_table_080db61c:
+    .word  pack_info_table                @ 080db61c e8e2e509  Existing16-byte pack metadata records: price,+2 cards-per-pack-minus-one,+4 card count,+0x0c card-list pointer.
+card_owned_presence_bitmap_080db620:
+    .word  card_owned_presence_bitmap     @ 080db620 c0630302  Card-ID presence bitmap cached from nonzero inventory count nibbles; one bit per identifier in u16 groups of16.
 LAB_080db624:
     ldrh r0,[r4,#0x0]                        @ 080db624 2088
     bl internal_card_id_to_card_id           @ 080db626 13f0a1f8
@@ -11504,11 +11422,11 @@ LAB_080db654:
     b LAB_080db6a4                           @ 080db662 1fe0
 LAB_080db664:
     movs r5,#0x1    @ 080db664 0125
-    ldr r0, DAT_080db6b0                     @ 080db666 1248
+    ldr r0, card_catalog_last_id_u16_080db6b0 @ 080db666 1248
     ldrh r0,[r0,#0x0]                        @ 080db668 0088
     cmp r5,r0                                @ 080db66a 8542
     bhi LAB_080db6a4                         @ 080db66c 1ad8
-    ldr r4, DAT_080db6b4                     @ 080db66e 114c
+    ldr r4, card_owned_presence_bitmap_080db6b4 @ 080db66e 114c
 LAB_080db670:
     adds r0,r5,#0x0    @ 080db670 281c
     adds r1,r7,#0x0    @ 080db672 391c
@@ -11532,7 +11450,7 @@ LAB_080db670:
     adds r6,#0x1    @ 080db698 0136
 LAB_080db69a:
     adds r5,#0x1    @ 080db69a 0135
-    ldr r0, DAT_080db6b0                     @ 080db69c 0448
+    ldr r0, card_catalog_last_id_u16_080db6b0 @ 080db69c 0448
     ldrh r0,[r0,#0x0]                        @ 080db69e 0088
     cmp r5,r0                                @ 080db6a0 8542
     bls LAB_080db670                         @ 080db6a2 e5d9
@@ -11543,27 +11461,21 @@ LAB_080db6a4:
     pop {r4,r5,r6,r7}                        @ 080db6aa f0bc
     pop {r1}                                 @ 080db6ac 02bc
     bx r1                                    @ 080db6ae 0847
-DAT_080db6b0:
-    .word  0x095b7cca                     @ 080db6b0 ca7c5b09
-DAT_080db6b4:
-    .word  0x020363c0                     @ 080db6b4 c0630302
+card_catalog_last_id_u16_080db6b0:
+    .word  card_catalog_last_id_u16       @ 080db6b0 ca7c5b09  Existing catalog final card identifier u16; an inclusive scan bound, not an owned-card count.
+card_owned_presence_bitmap_080db6b4:
+    .word  card_owned_presence_bitmap     @ 080db6b4 c0630302  Card-ID presence bitmap cached from nonzero inventory count nibbles; one bit per identifier in u16 groups of16.
 
-@ Called when player increases purchase quantity for a pack slot. r0=slot_index, r1=delta. Reads pack_info_table[slot_id*16] for unit price (r2) and ratio (r3). Adds r1 to pack_ui_state[+0xc+0xa] (selected count), adds price*delta to [+0xc+0xc] (selected total price), and adds (ratio+1)*delta to pack_ui_state[0xdf8] (global selected card count). Symmetric counterpart to decrement_pack_slot_selection_count (0x080db700).
-@ 
-@ Constants:
-@ - PACK_INFO_STRIDE=0x10 // pack_info_table entry stride (16 bytes)
-@ - UI_COUNT_OFF=0xa // selected count field in pack_ui_state+0xc (halfword)
-@ - UI_PRICE_OFF=0xc // selected total price field (word)
-@ - TOTAL_CARD_OFF=0xdf8 // global selected card count field (halfword)
+@ Increase selection totals for list-entry index r0 by delta r1. Read its pack metadata price and cards-per-pack-minus-one. Add delta to scene+0x0a, price*delta to scene+0x0c, and (metadata+2+1)*delta to the u16 total at pack_ui_state+0x6f8. No bounds or saturation check. No semantic return value.
 increment_pack_slot_selection_count:
     push {r4,r5,r6,lr}                       @ 080db6b8 70b5
-    ldr r5, DAT_080db6f8                     @ 080db6ba 0f4d
+    ldr r5, pack_ui_state_080db6f8           @ 080db6ba 0f4d
     adds r4,r5,#0x0    @ 080db6bc 2c1c
     adds r4,#0xc    @ 080db6be 0c34
     lsls r0,r0,#0x5    @ 080db6c0 4001
     adds r0,#0x44    @ 080db6c2 4430
     adds r0,r0,r4    @ 080db6c4 0019
-    ldr r2, PTR_pack_info_table_080db6fc     @ 080db6c6 0d4a
+    ldr r2, pack_info_table_080db6fc         @ 080db6c6 0d4a
     ldrh r0,[r0,#0x0]                        @ 080db6c8 0088
     lsls r0,r0,#0x4    @ 080db6ca 0001
     adds r0,r0,r2    @ 080db6cc 8018
@@ -11588,27 +11500,21 @@ increment_pack_slot_selection_count:
     pop {r4,r5,r6}                           @ 080db6f2 70bc
     pop {r0}                                 @ 080db6f4 01bc
     bx r0                                    @ 080db6f6 0047
-DAT_080db6f8:
-    .word  pack_ui_state                  @ 080db6f8 50580003
-PTR_pack_info_table_080db6fc:
-    .word  pack_info_table                @ 080db6fc e8e2e509
+pack_ui_state_080db6f8:
+    .word  pack_ui_state                  @ 080db6f8 50580003  Shared Pack UI context base; current scene fields start at base+0x0c.
+pack_info_table_080db6fc:
+    .word  pack_info_table                @ 080db6fc e8e2e509  Existing16-byte pack metadata records: price,+2 cards-per-pack-minus-one,+4 card count,+0x0c card-list pointer.
 
-@ Called when player decreases purchase quantity for a pack slot. r0=slot_index, r1=delta. Reads pack_info_table[slot_id*16] for unit price (r2) and ratio (r3). Subtracts r1 from pack_ui_state[+0xc+0xa] (selected count), subtracts price*delta from [+0xc+0xc] (selected total price), subtracts (ratio+1)*delta from pack_ui_state[0xdf8] (global card count). Symmetric counterpart to increment_pack_slot_selection_count (0x080db6b8).
-@ 
-@ Constants:
-@ - PACK_INFO_STRIDE=0x10 // pack_info_table entry stride (16 bytes)
-@ - UI_COUNT_OFF=0xa // selected count field
-@ - UI_PRICE_OFF=0xc // selected total price field
-@ - TOTAL_CARD_OFF=0xdf8 // global selected card count field
+@ Decrease selection totals for list-entry index r0 by delta r1. Subtract delta from scene+0x0a, price*delta from scene+0x0c, and (pack metadata+2+1)*delta from the u16 total at pack_ui_state+0x6f8. No underflow check. No semantic return value.
 decrement_pack_slot_selection_count:
     push {r4,r5,r6,lr}                       @ 080db700 70b5
-    ldr r5, DAT_080db740                     @ 080db702 0f4d
+    ldr r5, pack_ui_state_080db740           @ 080db702 0f4d
     adds r4,r5,#0x0    @ 080db704 2c1c
     adds r4,#0xc    @ 080db706 0c34
     lsls r0,r0,#0x5    @ 080db708 4001
     adds r0,#0x44    @ 080db70a 4430
     adds r0,r0,r4    @ 080db70c 0019
-    ldr r2, PTR_pack_info_table_080db744     @ 080db70e 0d4a
+    ldr r2, pack_info_table_080db744         @ 080db70e 0d4a
     ldrh r0,[r0,#0x0]                        @ 080db710 0088
     lsls r0,r0,#0x4    @ 080db712 0001
     adds r0,r0,r2    @ 080db714 8018
@@ -11633,23 +11539,17 @@ decrement_pack_slot_selection_count:
     pop {r4,r5,r6}                           @ 080db73a 70bc
     pop {r0}                                 @ 080db73c 01bc
     bx r0                                    @ 080db73e 0047
-DAT_080db740:
-    .word  pack_ui_state                  @ 080db740 50580003
-PTR_pack_info_table_080db744:
-    .word  pack_info_table                @ 080db744 e8e2e509
+pack_ui_state_080db740:
+    .word  pack_ui_state                  @ 080db740 50580003  Shared Pack UI context base; current scene fields start at base+0x0c.
+pack_info_table_080db744:
+    .word  pack_info_table                @ 080db744 e8e2e509  Existing16-byte pack metadata records: price,+2 cards-per-pack-minus-one,+4 card count,+0x0c card-list pointer.
 
-@ Recomputes all three pack selection totals from scratch. Zeroes pack_ui_state[+0xc+0xa] (total selected count), [+0xc+0xc] (total price), and [+0x6f8] (global card count), then iterates over [+8] slots, reads pack_info_table for price and ratio, and re-accumulates all three fields. Called after external modification of purchase quantities to restore field consistency.
-@ 
-@ Constants:
-@ - UI_COUNT_OFF=0xa // selected count field (halfword)
-@ - UI_PRICE_OFF=0xc // selected total price field (word)
-@ - TOTAL_CARD_OFF=0x6f8 // global selected card count (halfword; 0xdf<<3=0x6f8)
-@ - PACK_INFO_STRIDE=0x10 // pack_info_table entry stride (16 bytes)
+@ Recompute selection totals from all scene entries. Zero the selected-pack count at scene+0x0a, total price at scene+0x0c and selected-card total at pack_ui_state+0x6f8. For each32-byte entry, use its quantity at+0x18 with metadata price and cards-per-pack-minus-one to accumulate those totals. No semantic return value.
 recompute_pack_selection_totals:
     push {r4,r5,r6,r7,lr}                    @ 080db748 f0b5
     .hword 0x4647    @ 080db74a 4746
     push {r7}                                @ 080db74c 80b4
-    ldr r2, DAT_080db7bc                     @ 080db74e 1b4a
+    ldr r2, pack_ui_state_080db7bc           @ 080db74e 1b4a
     adds r3,r2,#0x0    @ 080db750 131c
     adds r3,#0xc    @ 080db752 0c33
     adds r4,r2,#0x0    @ 080db754 141c
@@ -11665,7 +11565,7 @@ recompute_pack_selection_totals:
     ldrh r7,[r3,#0x8]                        @ 080db768 1f89
     cmp r6,r7                                @ 080db76a be42
     bcs LAB_080db7b0                         @ 080db76c 20d2
-    ldr r0, PTR_pack_info_table_080db7c0     @ 080db76e 1448
+    ldr r0, pack_info_table_080db7c0         @ 080db76e 1448
     .hword 0x4684    @ 080db770 8446
     adds r1,r5,#0x0    @ 080db772 291c
     adds r1,r1,r2    @ 080db774 8918
@@ -11706,10 +11606,10 @@ LAB_080db7b0:
     pop {r0}                                 @ 080db7b6 01bc
     bx r0                                    @ 080db7b8 0047
     .zero  0x2
-DAT_080db7bc:
-    .word  pack_ui_state                  @ 080db7bc 50580003
-PTR_pack_info_table_080db7c0:
-    .word  pack_info_table                @ 080db7c0 e8e2e509
+pack_ui_state_080db7bc:
+    .word  pack_ui_state                  @ 080db7bc 50580003  Shared Pack UI context base; current scene fields start at base+0x0c.
+pack_info_table_080db7c0:
+    .word  pack_info_table                @ 080db7c0 e8e2e509  Existing16-byte pack metadata records: price,+2 cards-per-pack-minus-one,+4 card count,+0x0c card-list pointer.
 
 @ Called when player adjusts pack purchase quantity; validates that new total card count does not exceed limit 0x5fff (24575). Reads pack_info_table[slot*16+2] ratio, computes candidate total = pack_ui_state[0xdf8] + (ratio+1)*r1. If over limit, calls game_str_id_to_row(0x13f5) to find the over-limit warning text and displays it via text_overlay_create; returns 0 (fail). Otherwise returns 1 (allow purchase).
 @ 
@@ -14066,18 +13966,7 @@ PTR_game_str_ja_080dc87c:
 DAT_080dc880:
     .word  0x0010001e                     @ 080dc880 1e001000
 
-@ Advances one step of the pack animation/display sequence.
-@ Reads the current animation frame index from pack_ui_state+0x4; dispatches to the current frame handler via indirect function table at 0x09e4951c (4 bytes per entry) using invoke_r0. If the handler returns non-zero (frame complete), increments the frame index. If the next function pointer is NULL (sequence end, ldrh==0 -> LAB_080dc8b0), returns 1 (sequence finished); otherwise returns 0 (in progress).
-@ Called exclusively by FUN_080ddd5c (pack display state machine main loop) each frame.
-@ 
-@ Constants:
-@ - PACK_UI_STATE=0x03005850 // pack_ui_state base
-@ - ANIM_STEP_IDX_OFFSET=0x4 // current animation frame index (halfword)
-@ - FUNC_TABLE=0x09e4951c // indirect function table (ROM)
-@ 
-@ Inputs: void (no APCS params; ldr r4, pack_ui_state loaded internally)
-@ Returns: r0=u8 (0=animation in progress, 1=sequence ended or table empty)
-@ Side effects: [pack_ui_state+0x4] += 1 when frame completes
+@ Dispatch the current pack_shop_scene_step_callbacks entry using the u16 index at pack_ui_state+4. If the current pointer is NULL, return1. Otherwise invoke it, increment that index when the callback returns nonzero, and return0 for this call, including the call that advances onto NULL. No bounds check.
 tick_pack_animation_step:
     push {r4,lr}                             @ 080dc884 10b5
     ldr r4, DAT_080dc8a8                     @ 080dc886 084c
@@ -14100,7 +13989,7 @@ LAB_080dc8a4:
 DAT_080dc8a8:
     .word  pack_ui_state                  @ 080dc8a8 50580003
 DAT_080dc8ac:
-    .word  0x09e4951c                     @ 080dc8ac 1c95e409
+    .word  pack_shop_scene_step_callbacks @ 080dc8ac 1c95e409  Existing six-callback pack-shop scene-step table plus NULL; current index is the u16 at pack_ui_state+4.
 LAB_080dc8b0:
     movs r0,#0x1    @ 080dc8b0 0120
 LAB_080dc8b2:
@@ -14472,11 +14361,7 @@ DAT_080dcad8:
 PTR_game_str_ja_080dcadc:
     .word  game_str_ja                    @ 080dcadc 109cdb09
 
-@ Sets bit in pack slot bitmap (base=0x020363c0) for the given slot code. r0 high 4 bits = slot index, low 4 bits = bit offset within halfword. Loads halfword at bitmap_base + slot_index*2, ORs in (1 << bit_index), writes back. Called by pack scene render loop to mark revealed/selected card slots.
-@ 
-@ Constants:
-@ - 0x020363c0: pack slot bitmap base (IWRAM)
-@ - 0xf: low nibble mask (bit index within halfword, [0..15])
+@ Set the presence bit for full card identifier r0 in the EWRAM card_owned_presence_bitmap. Use the u16 at base+2*(r0>>4) and mask1<<(r0&15), preserving every other bit. The index is not limited to the high nibble of an8-bit input. Return the updated bitmap halfword in r0; no bounds check.
 set_pack_slot_flag_bit:
     ldr r1, DAT_080dcaf8                     @ 080dcae0 0549
     lsrs r2,r0,#0x4    @ 080dcae2 0209
