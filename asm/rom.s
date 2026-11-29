@@ -1627,16 +1627,16 @@ pack_list_scene_step_callbacks:
     .word init_pack_list_selection_state+1
     .word pack_list_page_init+1
     .word render_pack_slots_after_scroll_in+1
-    .word render_pack_card_detail_full_screen+1
-    .word tick_pack_list_scroll_fadein+1
+    .word init_pack_list_detail_display+1
+    .word tick_pack_list_entry_fade_in+1
     .word tick_pack_list_navigation+1
     .word tick_pack_list_scroll_interp+1
-    .word tick_pack_list_banner_tiles+1
-    .word layout_pack_slots_scroll_collapsed+1
-    .word advance_pack_entry_with_slot_highlight+1
-    .word layout_pack_slots_scroll_fanned+1
-    .word layout_pack_slots_scroll_centered+1
-    .word layout_pack_slots_scroll_out+1
+    .word refresh_pack_list_selection_display+1
+    .word tick_pack_list_page_slide_out+1
+    .word init_next_pack_list_visible_entry+1
+    .word tick_pack_list_page_slide_in+1
+    .word tick_pack_list_selected_pack_focus+1
+    .word tick_pack_list_exit_collapse+1
     .word tick_pack_list_label_vram+1
     .word tick_pack_list_input_vertical+1
     .word tick_pack_list_confirm_input+1
