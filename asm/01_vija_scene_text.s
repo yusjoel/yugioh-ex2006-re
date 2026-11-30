@@ -5391,7 +5391,7 @@ return_one_leaf:
     movs r0,#0x1    @ 0801f3e4 0120
     bx lr                                    @ 0801f3e6 7047
 
-@ Search deck_record_table using32-byte stride and compare each first u16 with incoming r0. Test indices0..120 inclusive; return the first matching index or-1. Used by tick_limited_duel_page, tick_duel_puzzle_page, enter_theme_duel_page and card-tile upload callers. This function does not truncate the incoming key.
+@ Search deck_record_table using32-byte stride and compare each first u16 with incoming r0. Test indices0..120 inclusive; return the first matching index or-1. Used by tick_limited_duel_page, tick_duel_puzzle_page, tick_theme_duel_page and card-tile upload callers. This function does not truncate the incoming key.
 find_deck_record_index_by_key:
     adds r3,r0,#0x0    @ 0801f3e8 031c
     movs r1,#0x0    @ 0801f3ea 0021
@@ -6514,7 +6514,7 @@ LAB_0801fc28:
     bl get_standard_challenge_count          @ 0801fc6c c1f0bef9
     adds r1,r0,#0x0    @ 0801fc70 011c
     adds r0,r4,#0x0    @ 0801fc72 201c
-    bl count_cleared_puzzle_stages           @ 0801fc74 c4f0dcf8
+    bl count_cleared_challenge_records           @ 0801fc74 c4f0dcf8
     adds r4,r0,#0x0    @ 0801fc78 041c
     bl get_standard_challenge_count          @ 0801fc7a c1f0b7f9
     subs r0,#0x1    @ 0801fc7e 0138
@@ -6827,26 +6827,7 @@ LAB_0801feb0:
     pop {r1}                                 @ 0801febc 02bc
     bx r1                                    @ 0801febe 0847
 
-@ @ Entry: gMenuState+0x234 fn-ptr (ROM[0x080e1c88]=0x0801fec1 THUMB+1), called each frame
-@ @ by scene dispatcher. Reads gPrng+0x202 halfword bits[13:6] (9-case step index [0..8]):
-@ @ case 0: init (zero_duel_scene_display_buffers, fs_load puzzle deck,
-@ @          init_duel_puzzle_scene_state, init_duel_field_vram_layout, set LP flags);
-@ @ case 1: tick_duel_field_fadeout_step;
-@ @ case 2: tick_duel_field_main_frame (main duel frame);
-@ @ case 3: tick_duel_field_fadein_step, write gPrng+0x23f flags;
-@ @ case 4: render_puzzle_lp_digit_sprites, count_cleared_puzzle_stages,
-@ @         accrue_money_with_cap, find_expert_challenge_slot_by_id,
-@ @         render_card_name_centered_to_sprite_vram, dispatch_puzzle_display_mode;
-@ @ case 5: tick_lp_display_and_blend_step;
-@ @ case 6: dispatch_puzzle_display_mode (render card name by encoding mode);
-@ @ case 7: render_puzzle_lp_digit_sprites, update step field in gPrng+0x202;
-@ @ case 8: tick_lp_display_and_fadein_check, accrue_money_with_cap,
-@ @         init_puzzle_wram_then_copy.
-@ @ All cases share exit LAB_080202ec (movs r0,#0x80; lsls r0,#1 = 0x100) or
-@ @ LAB_080202d4 (movs r0,#0).
-@ @ Step table: switchD_0801fee8__switchdataD_0801fef8.
-@ @ Constants: gPrng=0x03000040; STEP_IDX_OFF=0x202; MAX_STEP=8;
-@ @ STEP_TABLE=0x0801fef8.
+@ Tick nine scene steps selected from gPrng+202 bits13:6. Initialize the puzzle deck and duel field, run fade/main-duel/display steps, call count_cleared_challenge_records, update DP and call save helpers. Shared exits return0 or0x100. Preserve the existing scene Function name, Native ABI and body.
 run_duel_puzzle_scene_state_machine:
     push {r4,r5,r6,r7,lr}                    @ 0801fec0 f0b5
     .hword 0x4657    @ 0801fec2 5746
@@ -7099,7 +7080,7 @@ LAB_0802008c:
     bl get_expert_challenge_count            @ 080200c4 c1f060fb
     adds r1,r0,#0x0    @ 080200c8 011c
     movs r0,#0x0    @ 080200ca 0020
-    bl count_cleared_puzzle_stages           @ 080200cc c3f0b0fe
+    bl count_cleared_challenge_records           @ 080200cc c3f0b0fe
     adds r4,r0,#0x0    @ 080200d0 041c
     bl get_expert_challenge_count            @ 080200d2 c1f059fb
     subs r0,#0x1    @ 080200d6 0138
@@ -12509,7 +12490,7 @@ DWORD_08022d36:
     lsls r4,r4,#0x2    @ 08022d46 a400
     adds r0,r0,r4    @ 08022d48 0019
     ldrh r0,[r0,#0x0]                        @ 08022d4a 0088
-    bl find_puzzle_slot_by_id                @ 08022d4c c0f086fa
+    bl find_theme_duel_slot_by_id                @ 08022d4c c0f086fa
     adds r4,r0,#0x0    @ 08022d50 041c
     ldr r5, DWORD_08022ddc                   @ 08022d52 224d
     adds r0,#0x4c    @ 08022d54 4c30
@@ -12522,7 +12503,7 @@ DWORD_08022d36:
     lsrs r0,r0,#0x1e    @ 08022d62 800f
     cmp r0,#0x1                              @ 08022d64 0128
     beq DWORD_08022e14                       @ 08022d66 55d0
-    bl get_duel_puzzle_count                 @ 08022d68 c0f076fa
+    bl get_theme_duel_count                 @ 08022d68 c0f076fa
     adds r1,r0,#0x0    @ 08022d6c 011c
     lsls r0,r4,#0x2    @ 08022d6e a000
     adds r0,r0,r4    @ 08022d70 0019
@@ -12537,12 +12518,12 @@ DWORD_08022d36:
     adds r4,r0,#0x0    @ 08022d86 041c
     bl get_standard_challenge_count          @ 08022d88 bef030f9
     adds r4,r4,r0    @ 08022d8c 2418
-    bl get_duel_puzzle_count                 @ 08022d8e c0f063fa
+    bl get_theme_duel_count                 @ 08022d8e c0f063fa
     adds r1,r0,#0x0    @ 08022d92 011c
     adds r0,r4,#0x0    @ 08022d94 201c
-    bl count_cleared_puzzle_stages           @ 08022d96 c1f04bf8
+    bl count_cleared_challenge_records           @ 08022d96 c1f04bf8
     adds r4,r0,#0x0    @ 08022d9a 041c
-    bl get_duel_puzzle_count                 @ 08022d9c c0f05cfa
+    bl get_theme_duel_count                 @ 08022d9c c0f05cfa
     subs r0,#0x1    @ 08022da0 0138
     cmp r4,r0                                @ 08022da2 8442
     bne DWORD_08022daa                       @ 08022da4 01d1
@@ -13391,7 +13372,7 @@ DWORD_0802341a:
     bl load_card_fs_entry_to_struct          @ 080234cc fbf77ef9
     bl init_duel_puzzle_field_and_hand_display @ 080234d0 70f0c6f8
     bl init_duel_field_vram_layout           @ 080234d4 a9f016fa
-    bl get_duel_puzzle_count                 @ 080234d8 bff0befe
+    bl get_theme_duel_count                 @ 080234d8 bff0befe
     adds r1,r0,#0x0    @ 080234dc 011c
     ldr r2, DWORD_08023548                   @ 080234de 1a4a
     adds r2,#0x2f    @ 080234e0 2f32
@@ -16020,7 +16001,7 @@ get_total_challenge_cleared_count:
     movs r6,#0x0    @ 080248a6 0026
     bl get_expert_challenge_count            @ 080248a8 bcf06eff
     adds r4,r0,#0x0    @ 080248ac 041c
-    bl get_duel_puzzle_count                 @ 080248ae bef0d3fc
+    bl get_theme_duel_count                 @ 080248ae bef0d3fc
     adds r5,r0,#0x0    @ 080248b2 051c
     bl get_standard_challenge_count          @ 080248b4 bcf09afb
     adds r4,r4,r5    @ 080248b8 6419
@@ -24162,7 +24143,7 @@ LAB_0802834c:
 LAB_0802837a:
     cmp r5,#0x4b                             @ 0802837a 4b2d
     ble LAB_080283d2                         @ 0802837c 29dd
-    bl get_duel_puzzle_count                 @ 0802837e baf06bff
+    bl get_theme_duel_count                 @ 0802837e baf06bff
     adds r0,#0x4c    @ 08028382 4c30
     cmp r5,r0                                @ 08028384 8542
     bge LAB_080283d2                         @ 08028386 24da

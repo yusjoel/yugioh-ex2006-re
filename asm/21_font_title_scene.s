@@ -651,20 +651,7 @@ DAT_080f455c:
 DAT_080f4560:
     .word  0x000053f0                     @ 080f4560 f0530000
 
-@ Called by FUN_080f46dc (duel puzzle scene init sequence) immediately after init_starter_deck_display_state; rebuilds all challenge and puzzle unlock flags from scratch.
-@ First zeroes gDuelPuzzleProgress (0x02006c3c) region by 0xfc*2 bytes.
-@ Three loop rounds: (1) iterates all expert challenges, calls check_expert_challenge_unlock_condition and sets bits[1:0]=3 plus 0xe0fc bit-field in EWRAM record on pass; (2) iterates all standard challenges, calls check_standard_challenge_unlock_condition similarly; (3) iterates all duel puzzles, calls check_duel_puzzle_unlock_condition_by_index and writes different bit-fields by type (0x4/0x7).
-@ After execution each satisfied challenge/puzzle in gDuelPuzzleProgress is marked unlocked.
-@ 
-@ Constants:
-@   PUZZLE_PROGRESS_BASE = 0x02006c3c (PTR_gDuelPuzzleProgress_080f4578)
-@   CLEAR_SIZE = 0xfc*2 (zero_fill_by_halfword clear byte count = 0x1f8)
-@   EXPERT_CHALLENGE_TABLE = 0x09e5e80c (DAT_080f457c)
-@   STANDARD_CHALLENGE_TABLE_OFF = 0x6cc8 (DAT_080f45e0; EWRAM standard challenge table offset)
-@   UNLOCK_BITS = 0x3 (bits[1:0]: fully unlocked flag)
-@   PROGRESS_MASK = 0xe0fc (composite field mask for level update)
-@   PUZZLE_TYPE_BRONZE = 0x4 (keep only bits[1:0])
-@   PUZZLE_TYPE_GOLD = 0x7 (apply 0xe0fc mask update)
+@ Clear504 bytes from gDuelPuzzleProgress and rebuild Expert, Limited and Theme groups using their count functions and rule checks. Passing records receive low2 status3 and the prescribed packed seed. Theme rules read row+0; row+8 is subtype: new subtype4 records become3, while the subtype7 branch constructs0x0034BB13. The current50 Theme records contain no subtype7. Preserve the existing Function name and ABI.
 rebuild_all_challenge_unlock_flags:
     push {r4,r5,r6,r7,lr}                    @ 080f4564 f0b5
     ldr r0, PTR_gDuelPuzzleProgress_080f4578 @ 080f4566 0448
@@ -769,7 +756,7 @@ DAT_080f4628:
     .word  0x09e5e9cc                     @ 080f4628 cce9e509
 LAB_080f462c:
     ldrh r0,[r4,#0x0]                        @ 080f462c 2088
-    bl check_duel_puzzle_unlock_condition_by_index @ 080f462e eef72dfe
+    bl check_theme_duel_rule_unlock_condition @ 080f462e eef72dfe
     cmp r0,#0x0                              @ 080f4632 0028
     beq LAB_080f4688                         @ 080f4634 28d0
     ldr r0, DAT_080f4658                     @ 080f4636 0848
@@ -819,7 +806,7 @@ LAB_080f4688:
     adds r4,#0xc    @ 080f4688 0c34
     adds r5,#0x1    @ 080f468a 0135
 LAB_080f468c:
-    bl get_duel_puzzle_count                 @ 080f468c eef7e4fd
+    bl get_theme_duel_count                 @ 080f468c eef7e4fd
     cmp r5,r0                                @ 080f4690 8542
     blt LAB_080f462c                         @ 080f4692 cbdb
 LAB_080f4694:
@@ -11424,12 +11411,7 @@ DAT_080f8f14:
 DAT_080f8f18:
     .word  0x00269ec3                     @ 080f8f18 c39e2600
 
-@ Adds r0 amount to player coin total at [0x02006c38], capped at 0x05f5e0ff (99999999). Called by run_campaign_step33_duel_reward_and_fadein_tick (0x080278c0), FUN_0801fec0 (duel_puzzle main loop), FUN_080283e8, and enter_theme_duel_page (4 callers total). Reads current coins from [0x02000000+0x6c38], adds r0; if sum <= 0x05f5e0fe (99999998) writes sum back; if over cap writes 0x05f5e0ff (99999999). Always calls init_puzzle_wram_and_checksum to update WRAM checksum.
-@ 
-@ Constants:
-@ - money_addr=0x02000000+0x6c38=0x02006c38
-@ - cap_normal=0x05f5e0fe=99999998
-@ - cap_max=0x05f5e0ff=99999999
+@ Add incoming r0 to saved DP at EWRAM+6C38 using32-bit arithmetic. Write the sum when it is at most99999998; otherwise write99999999. Always call init_puzzle_wram_and_checksum afterward. Used by duel-reward paths including tick_theme_duel_page. Preserve the existing Function name and native return behavior.
 accrue_money_with_cap:
     push {lr}                                @ 080f8f1c 00b5
     ldr r1, DAT_080f8f34                     @ 080f8f1e 0549
@@ -13075,28 +13057,7 @@ compute_promille_ratio:
     bx r1                                    @ 080f9940 0847
     .zero  0x2
 
-@ Computes the player's total rank from save record data. Parameter r0=save_data_ptr. Steps: (1) call get_expert_challenge_count / get_standard_challenge_count / get_duel_puzzle_count for total counts; (2) call count_entries_with_flag_set with flag bits 0x00/0x23/0x4c to count expert/standard/puzzle completions into r8/r10/r9; (3) read gPrng+0x6e34 halfword (r7 extra record value); (4) sum all completions, multiply by 100, divide by total count to get percentage r4; (5) priority check: if r8==all expert AND r10==all standard AND r9==all puzzle AND r7>0x1d -> rank=0xb; else check r4 thresholds 0x59/0x54/0x4f/0x45/0x3b with r7 auxiliary conditions for ranks [0xa..0x6]; low-rank fallback calls count_duel_puzzle_victories with thresholds 0x81/0x63/0x59/0x3b/0x1d for ranks [0x5..0x0]. indeg=0; no fn-ptr references.
-@ 
-@ Constants:
-@ - EXTRA_RECORD_ADDR = 0x02006e34 (gPrng+0x6e34 halfword)
-@ - EXPERT_FLAG_BIT = 0x00
-@ - STANDARD_FLAG_BIT = 0x23
-@ - PUZZLE_FLAG_BIT = 0x4c
-@ - PCT_RANK_10 = 0x59 (89 decimal)
-@ - PCT_RANK_9 = 0x54 (84 decimal)
-@ - PCT_RANK_8 = 0x4f (79 decimal)
-@ - PCT_RANK_7 = 0x45 (69 decimal)
-@ - PCT_RANK_6 = 0x3b (59 decimal)
-@ - PUZZLE_RANK_5 = 0x81 (129 decimal)
-@ - PUZZLE_RANK_4 = 0x63 (99 decimal)
-@ - PUZZLE_RANK_3 = 0x59 (89 decimal)
-@ - PUZZLE_RANK_2 = 0x3b (59 decimal)
-@ - PUZZLE_RANK_1 = 0x1d (29 decimal)
-@ - EXTRA_THRESHOLD_11 = 0x1d
-@ - EXTRA_THRESHOLD_10 = 0x13
-@ - EXTRA_THRESHOLD_9 = 0x9
-@ 
-@ Params: r0=ptr save_data_ptr. Returns: r0=u8 player_rank [0..0xb] (0=beginner, 0xb=master) (Sub-case E).
+@ Compute player rank0..11. Count completion records in the caller-supplied save base at group offsets0,35 and76 using Expert, Limited and Theme counts; form the integer completion percentage. Read the separate u16 at EWRAM+6E34. Test completion/percentage/extra-record thresholds, then use sum_duelist_result_counters(1) thresholds for lower ranks. Preserve the existing Function name and native ABI.
 compute_player_rank_from_records:
     push {r4,r5,r6,r7,lr}                    @ 080f9944 f0b5
     .hword 0x4657    @ 080f9946 5746
@@ -13116,7 +13077,7 @@ compute_player_rank_from_records:
     movs r1,#0x23    @ 080f9968 2321
     bl count_entries_with_flag_set           @ 080f996a fff7c5ff
     .hword 0x4682    @ 080f996e 8246
-    bl get_duel_puzzle_count                 @ 080f9970 e9f772fc
+    bl get_theme_duel_count                 @ 080f9970 e9f772fc
     adds r2,r0,#0x0    @ 080f9974 021c
     adds r0,r4,#0x0    @ 080f9976 201c
     movs r1,#0x4c    @ 080f9978 4c21
@@ -13133,7 +13094,7 @@ compute_player_rank_from_records:
     adds r4,r0,#0x0    @ 080f9992 041c
     bl get_standard_challenge_count          @ 080f9994 e7f72afb
     adds r6,r0,#0x0    @ 080f9998 061c
-    bl get_duel_puzzle_count                 @ 080f999a e9f75dfc
+    bl get_theme_duel_count                 @ 080f999a e9f75dfc
     adds r4,r4,r6    @ 080f999e a419
     adds r4,r4,r0    @ 080f99a0 2418
     movs r0,#0x64    @ 080f99a2 6420
@@ -13147,7 +13108,7 @@ compute_player_rank_from_records:
     bl get_standard_challenge_count          @ 080f99b6 e7f719fb
     cmp r10,r0                               @ 080f99ba 8245
     bne LAB_080f99d8                         @ 080f99bc 0cd1
-    bl get_duel_puzzle_count                 @ 080f99be e9f74bfc
+    bl get_theme_duel_count                 @ 080f99be e9f74bfc
     cmp r9,r0                                @ 080f99c2 8145
     bne LAB_080f99d8                         @ 080f99c4 08d1
     cmp r7,#0x1d                             @ 080f99c6 1d2f
@@ -13190,35 +13151,35 @@ LAB_080f9a00:
     b LAB_080f9a50                           @ 080f9a06 23e0
 LAB_080f9a08:
     movs r0,#0x1    @ 080f9a08 0120
-    bl count_duel_puzzle_victories           @ 080f9a0a eaf7edf9
+    bl sum_duelist_result_counters           @ 080f9a0a eaf7edf9
     cmp r0,#0x81                             @ 080f9a0e 8128
     ble LAB_080f9a16                         @ 080f9a10 01dd
     movs r0,#0x5    @ 080f9a12 0520
     b LAB_080f9a50                           @ 080f9a14 1ce0
 LAB_080f9a16:
     movs r0,#0x1    @ 080f9a16 0120
-    bl count_duel_puzzle_victories           @ 080f9a18 eaf7e6f9
+    bl sum_duelist_result_counters           @ 080f9a18 eaf7e6f9
     cmp r0,#0x63                             @ 080f9a1c 6328
     ble LAB_080f9a24                         @ 080f9a1e 01dd
     movs r0,#0x4    @ 080f9a20 0420
     b LAB_080f9a50                           @ 080f9a22 15e0
 LAB_080f9a24:
     movs r0,#0x0    @ 080f9a24 0020
-    bl count_duel_puzzle_victories           @ 080f9a26 eaf7dff9
+    bl sum_duelist_result_counters           @ 080f9a26 eaf7dff9
     cmp r0,#0x59                             @ 080f9a2a 5928
     ble LAB_080f9a32                         @ 080f9a2c 01dd
     movs r0,#0x3    @ 080f9a2e 0320
     b LAB_080f9a50                           @ 080f9a30 0ee0
 LAB_080f9a32:
     movs r0,#0x0    @ 080f9a32 0020
-    bl count_duel_puzzle_victories           @ 080f9a34 eaf7d8f9
+    bl sum_duelist_result_counters           @ 080f9a34 eaf7d8f9
     cmp r0,#0x3b                             @ 080f9a38 3b28
     ble LAB_080f9a40                         @ 080f9a3a 01dd
     movs r0,#0x2    @ 080f9a3c 0220
     b LAB_080f9a50                           @ 080f9a3e 07e0
 LAB_080f9a40:
     movs r0,#0x0    @ 080f9a40 0020
-    bl count_duel_puzzle_victories           @ 080f9a42 eaf7d1f9
+    bl sum_duelist_result_counters           @ 080f9a42 eaf7d1f9
     cmp r0,#0x1d                             @ 080f9a46 1d28
     bgt LAB_080f9a4e                         @ 080f9a48 01dc
     movs r0,#0x0    @ 080f9a4a 0020
@@ -13585,7 +13546,7 @@ DAT_080f9c80:
 DAT_080f9c84:
     .word  0x00006ecc                     @ 080f9c84 cc6e0000
 
-@ Call init_puzzle_wram_and_checksum, then copy_with_waitcnt_and_verify_loop with source02000000, destination0E000000 and byte count0x6ED0. Used by tick_duel_puzzle_page, tick_limited_duel_page and enter_theme_duel_page. Preserve its existing save-memory transfer and return behavior.
+@ Call init_puzzle_wram_and_checksum, then copy_with_waitcnt_and_verify_loop with source02000000, destination0E000000 and byte count0x6ED0. Used by tick_duel_puzzle_page, tick_limited_duel_page and tick_theme_duel_page. Preserve its existing save-memory transfer and return behavior.
 init_puzzle_wram_then_copy:
     push {lr}                                @ 080f9c88 00b5
     bl init_puzzle_wram_and_checksum         @ 080f9c8a fff7edff

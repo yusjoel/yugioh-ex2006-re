@@ -2358,9 +2358,9 @@ survival_page_slide_y_positions:
 .global survival_icon_scroll_steps
 survival_icon_scroll_steps:
     .hword 1, 2, 3, 4, 6, 8
-puzzle_challenge_record_array:                      @ 0x09e5e9cc: 49 challenge records
-	.incbin "roms/2343.gba", 0x1E5E9CC, 0x24C       @ 49 x 12B = 0x24C
-	.incbin "roms/2343.gba", 0x1E5EC18, 0xBC        @ remainder (0x1E5E618+0x6BC=0x1E5ECD4)
+puzzle_challenge_record_array:                      @ 0x09e5e9cc: 50 Theme Duel records; existing legacy label kept
+	.incbin "roms/2343.gba", 0x1E5E9CC, 0x258       @ 50 x 12B = 0x258
+	.incbin "roms/2343.gba", 0x1E5EC24, 0xB0        @ unchanged remainder through 0x1E5ECD4
 
 @ 主菜单 page table + sub-row 数组（ROM偏移 0x1E5ECD4 - 0x1E5EE13, 0x140 字节）
 @ 6 子页 + sub-rows 结构化数据

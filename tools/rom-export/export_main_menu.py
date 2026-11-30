@@ -75,7 +75,7 @@ INIT_FN_LABEL = {
     0x080e1390: "tick_limited_duel_page",
     0x080e1a50: "tick_duel_puzzle_page",
     0x080e2c34: "tick_survival_duel_page",
-    0x080e3904: "enter_theme_duel_page",
+    0x080e3904: "tick_theme_duel_page",
     0x080e7994: "enter_campaign_page",
     0x080e7a18: "enter_link_duel_page",
     0x080ebfb8: "enter_language_selection_page",

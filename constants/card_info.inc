@@ -2598,3 +2598,20 @@
 .equ survival_duel_continue_it, 0x09def116
 .equ survival_duel_finish_it, 0x09def120
 .equ survival_duel_lp_win_format_it, 0x09def148
+
+@ F19-Seg-5: exact card/rule constants and localized Theme Duel resources.
+.equ CARD_REQUIREMENT_ES_FROM_JP_OFF, 0x0003ab4e
+.equ HUGE_REVOLUTION_CID, 0x000015ef
+.equ THEME_DUEL_SCORES_EWRAM_OFF, 0x00006d6c
+.equ THEME_DUEL_TITLE_ES_FROM_JP_OFF, 0x0003ab34
+.equ card_requirement_message_de, 0x09dd6804
+.equ card_requirement_message_en, 0x09dcae7a
+.equ card_requirement_message_fr, 0x09de2b74
+.equ card_requirement_message_it, 0x09def018
+.equ card_requirement_message_jp, 0x09dc0094
+.equ theme_duel_bg_preview_resource_base, 0x09d6b1b4
+.equ theme_duel_title_de, 0x09dd672c
+.equ theme_duel_title_en, 0x09dcaddc
+.equ theme_duel_title_fr, 0x09de2aba
+.equ theme_duel_title_it, 0x09deef64
+.equ theme_duel_title_jp, 0x09dbfff6

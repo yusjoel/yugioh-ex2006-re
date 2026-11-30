@@ -1027,7 +1027,7 @@ LAB_0802c9f4:
     .hword 0x4688    @ 0802ca22 8846
     ldr r4, switchD_2730_puzzle_slot_tbl     @ 0802ca24 0a4c
     .hword 0x4648    @ 0802ca26 4846
-    bl find_puzzle_slot_by_id                @ 0802ca28 b6f018fc
+    bl find_theme_duel_slot_by_id                @ 0802ca28 b6f018fc
     lsls r1,r0,#0x1    @ 0802ca2c 4100
     adds r1,r1,r0    @ 0802ca2e 0918
     lsls r1,r1,#0x2    @ 0802ca30 8900
