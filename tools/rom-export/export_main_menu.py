@@ -72,8 +72,8 @@ STR_TEXT = {
 INIT_FN_LABEL = {
     0x080dddc4: "tick_pack_list_entry_sequence",
     0x080dddd4: "tick_pack_shop_entry_sequence",
-    0x080e1390: "enter_limited_duel_page",
-    0x080e1a50: "enter_duel_puzzle_page",
+    0x080e1390: "tick_limited_duel_page",
+    0x080e1a50: "tick_duel_puzzle_page",
     0x080e2c34: "enter_survival_duel_page",
     0x080e3904: "enter_theme_duel_page",
     0x080e7994: "enter_campaign_page",

@@ -233,3 +233,6 @@
 
 @ F19-Seg-2 reviewed numeric/address constants
 .equ password_message_text_buffer, 0x02035eb0
+
+@ F19-Seg-3 reviewed numeric/address constants
+.equ vram_obj_tile_base_16200, 0x06016200

@@ -4097,35 +4097,22 @@ LAB_080e130a:
     pop {r1}                                 @ 080e130c 02bc
     bx r1                                    @ 080e130e 0847
 
-@ Called via fn-ptr table entry (.word 0x080e1311 at 0x080e14a0) as standard challenge scene init callback.
-@ Receives standard challenge scene-local index r0; reads unlock flag byte at EWRAM challenge progress table [0x02006c3c+(r0+0x23)*4]; skips if bits[1:0] already set.
-@ Otherwise reads challenge ID from standard challenge data table (0x09e5e620) and passes to check_standard_challenge_unlock_condition; if returns 1, sets bits[1:0] to 0x3 (unlocked).
-@ If challenge type field (entry+8 halfword) equals 0x7, additionally applies 0xe0fc mask to perform composite bit-field update on progress word. Returns current unlock level bits[1:0].
-@ 
-@ Constants:
-@   EWRAM_BASE = 0x02000000
-@   CHALLENGE_RECORD_OFFSET = 0x6c3c (gDuelPuzzleProgress base offset)
-@   STANDARD_CHALLENGE_TABLE = 0x09e5e620 (challenge data table base)
-@   CHALLENGE_STRIDE = 0x0c (entry stride: 12 bytes)
-@   CHALLENGE_RECORD_STRIDE = 4 (bytes per unlock record in EWRAM)
-@   STANDARD_OFFSET = 0x23 (35; base offset for standard challenges in combined record table)
-@   UNLOCK_BITS = 0x3 (bits[1:0]: set = fully unlocked)
-@   PROGRESS_FIELD_MASK = 0xe0fc (bits[1:0] preserved + composite field mask for type-7 update)
-apply_standard_challenge_unlock_by_id:
+@ Take local standard-challenge index r0, not an external ID. Inspect low2 progress bits at EWRAM+6C3C+4*(r0+35). If zero, read the ID from the12-byte standard record and call check_standard_challenge_unlock_condition. Any nonzero result sets the low bits to3; record type7 also rebuilds the upper progress field from seed0xE0FC. Return the final low2 bits. No index bounds check is performed.
+apply_standard_challenge_unlock_at_index:
     push {r4,r5,r6,lr}                       @ 080e1310 70b5
     adds r6,r0,#0x0    @ 080e1312 061c
-    ldr r0, DAT_080e1380                     @ 080e1314 1a48
+    ldr r0, apply_standard_challenge_unlock_at_index_ewram_base_slot_080e1380                     @ 080e1314 1a48
     adds r1,r6,#0x0    @ 080e1316 311c
     adds r1,#0x23    @ 080e1318 2331
     lsls r1,r1,#0x2    @ 080e131a 8900
     adds r1,r1,r0    @ 080e131c 0918
-    ldr r0, DAT_080e1384                     @ 080e131e 1948
+    ldr r0, apply_standard_challenge_unlock_at_index_gprng_challenge_entry_off_slot_080e1384                     @ 080e131e 1948
     adds r4,r1,r0    @ 080e1320 0c18
     ldrb r1,[r4,#0x0]                        @ 080e1322 2178
     lsls r0,r1,#0x1e    @ 080e1324 8807
     cmp r0,#0x0                              @ 080e1326 0028
     bne LAB_080e1364                         @ 080e1328 1cd1
-    ldr r1, DAT_080e1388                     @ 080e132a 1749
+    ldr r1, apply_standard_challenge_unlock_at_index_standard_challenge_record_array_slot_080e1388                     @ 080e132a 1749
     lsls r0,r6,#0x1    @ 080e132c 7000
     adds r0,r0,r6    @ 080e132e 8019
     lsls r0,r0,#0x2    @ 080e1330 8000
@@ -4144,7 +4131,7 @@ apply_standard_challenge_unlock_by_id:
     ldr r3,[r4,#0x0]                         @ 080e134c 2368
     movs r0,#0x3    @ 080e134e 0320
     ands r3,r0    @ 080e1350 0340
-    ldr r1, DAT_080e138c                     @ 080e1352 0e49
+    ldr r1, apply_standard_challenge_unlock_at_index_challenge_unlock_progress_seed_slot_080e138c                     @ 080e1352 0e49
     orrs r3,r1    @ 080e1354 0b43
     lsrs r2,r3,#0x2    @ 080e1356 9a08
     lsls r1,r2,#0x4    @ 080e1358 1101
@@ -4154,12 +4141,12 @@ apply_standard_challenge_unlock_by_id:
     orrs r0,r1    @ 080e1360 0843
     str r0,[r4,#0x0]                         @ 080e1362 2060
 LAB_080e1364:
-    ldr r0, DAT_080e1380                     @ 080e1364 0648
+    ldr r0, apply_standard_challenge_unlock_at_index_ewram_base_slot_080e1380                     @ 080e1364 0648
     adds r1,r6,#0x0    @ 080e1366 311c
     adds r1,#0x23    @ 080e1368 2331
     lsls r1,r1,#0x2    @ 080e136a 8900
     adds r1,r1,r0    @ 080e136c 0918
-    ldr r0, DAT_080e1384                     @ 080e136e 0548
+    ldr r0, apply_standard_challenge_unlock_at_index_gprng_challenge_entry_off_slot_080e1384                     @ 080e136e 0548
     adds r1,r1,r0    @ 080e1370 0918
     ldrb r1,[r1,#0x0]                        @ 080e1372 0978
     lsls r0,r1,#0x1e    @ 080e1374 8807
@@ -4168,20 +4155,20 @@ LAB_080e1364:
     pop {r1}                                 @ 080e137a 02bc
     bx r1                                    @ 080e137c 0847
     .zero  0x2
-DAT_080e1380:
-    .word  0x02000000                     @ 080e1380 00000002
-DAT_080e1384:
-    .word  0x00006c3c                     @ 080e1384 3c6c0000
-DAT_080e1388:
-    .word  0x09e5e620                     @ 080e1388 20e6e509
-DAT_080e138c:
-    .word  0x0000e0fc                     @ 080e138c fce00000
+apply_standard_challenge_unlock_at_index_ewram_base_slot_080e1380:
+    .word  EWRAM_BASE                     @ 080e1380 00000002  Existing USER EWRAM_BASE at02000000; retain complete target identity, dtype and reference cores.
+apply_standard_challenge_unlock_at_index_gprng_challenge_entry_off_slot_080e1384:
+    .word  GPRNG_CHALLENGE_ENTRY_OFF      @ 080e1384 3c6c0000  Offset0x6C3C from EWRAM_BASE to4-byte challenge progress records.
+apply_standard_challenge_unlock_at_index_standard_challenge_record_array_slot_080e1388:
+    .word  standard_challenge_record_array @ 080e1388 20e6e509  Existing USER standard_challenge_record_array at09e5e620; retain complete target identity, dtype and reference cores.
+apply_standard_challenge_unlock_at_index_challenge_unlock_progress_seed_slot_080e138c:
+    .word  CHALLENGE_UNLOCK_PROGRESS_SEED @ 080e138c fce00000  Progress rebuild seed0xE0FC: OR with low2 unlock bits, shift right2 and multiply by240. This is not an AND mask.
 
-@ Challenge! 子菜单 'Limited Duel' (0x0bc3) 入口. challenge_rows row[1] init_fn. 待 runtime 验证.
-enter_limited_duel_page:
+@ Tick the Limited Duel page using bits21:14 at gPrng+0x200 and eight even MOV-PC cases. Initialize the localized title and41 standard records, run the shared selector/display transitions, launch callback0801F444+1 after selection, and update progress at EWRAM+6C3C+4*(35+selection). Return0 during active states; the terminal/default state forwards tick_pack_fadein.
+tick_limited_duel_page:
     push {r4,r5,r6,r7,lr}                    @ 080e1390 f0b5
     sub sp,#0x8                              @ 080e1392 82b0
-    ldr r0, PTR_gPrng_080e13b4               @ 080e1394 0748
+    ldr r0, tick_limited_duel_page_gprng_slot_080e13b4               @ 080e1394 0748
     movs r1,#0x80    @ 080e1396 8021
     lsls r1,r1,#0x2    @ 080e1398 8900
     adds r0,r0,r1    @ 080e139a 4018
@@ -4193,30 +4180,30 @@ enter_limited_duel_page:
     b switchD_080e13b0__caseD_3              @ 080e13a6 e9e1
 LAB_080e13a8:
     lsls r0,r0,#0x2    @ 080e13a8 8000
-    ldr r1, DAT_080e13b8                     @ 080e13aa 0349
+    ldr r1, tick_limited_duel_page_switch_table_slot_080e13b8                     @ 080e13aa 0349
     adds r0,r0,r1    @ 080e13ac 4018
     ldr r0,[r0,#0x0]                         @ 080e13ae 0068
 switchD_080e13b0__switchD:
     .hword 0x4687    @ 080e13b0 8746
     .zero  0x2
-PTR_gPrng_080e13b4:
-    .word  gPrng                          @ 080e13b4 40000003
-DAT_080e13b8:
-    .word  0x080e13bc                     @ 080e13b8 bc130e08
+tick_limited_duel_page_gprng_slot_080e13b4:
+    .word  gPrng                          @ 080e13b4 40000003  Existing USER gPrng at03000040; retain complete target identity, dtype and reference cores.
+tick_limited_duel_page_switch_table_slot_080e13b8:
+    .word  switchD_080e13b0__switchdataD_080e13bc                     @ 080e13b8 bc130e08  Preserve even ANALYSIS target, value, dtype and outgoing refs; only this base literal receives its approved source USER label.
 switchD_080e13b0__switchdataD_080e13bc:
-    .word  0x080e13dc                     @ 080e13bc dc130e08
-    .word  0x080e146c                     @ 080e13c0 6c140e08
-    .word  0x080e14ac                     @ 080e13c4 ac140e08
-    .word  0x080e177c                     @ 080e13c8 7c170e08
-    .word  0x080e177c                     @ 080e13cc 7c170e08
-    .word  0x080e1504                     @ 080e13d0 04150e08
-    .word  0x080e15fc                     @ 080e13d4 fc150e08
-    .word  0x080e1734                     @ 080e13d8 34170e08
+    .word  switchD_080e13b0__caseD_0                     @ 080e13bc dc130e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e13b0__caseD_1                     @ 080e13c0 6c140e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e13b0__caseD_2                     @ 080e13c4 ac140e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e13b0__caseD_3                     @ 080e13c8 7c170e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e13b0__caseD_3                     @ 080e13cc 7c170e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e13b0__caseD_5                     @ 080e13d0 04150e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e13b0__caseD_6                     @ 080e13d4 fc150e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e13b0__caseD_7                     @ 080e13d8 34170e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
 switchD_080e13b0__caseD_0:
     bl get_standard_challenge_count          @ 080e13dc fff706fe
     adds r3,r0,#0x0    @ 080e13e0 031c
-    ldr r0, DAT_080e140c                     @ 080e13e2 0a48
-    ldr r2, DAT_080e1410                     @ 080e13e4 0a4a
+    ldr r0, tick_limited_duel_page_ewram_base_slot_080e140c                     @ 080e13e2 0a48
+    ldr r2, tick_limited_duel_page_gsettings_offset_slot_080e1410                     @ 080e13e4 0a4a
     adds r0,r0,r2    @ 080e13e6 8018
     movs r1,#0x7    @ 080e13e8 0721
     ldrb r0,[r0,#0x0]                        @ 080e13ea 0078
@@ -4229,50 +4216,50 @@ switchD_080e13b0__caseD_0:
     beq LAB_080e1424                         @ 080e13f8 14d0
     cmp r1,#0x4                              @ 080e13fa 0429
     beq LAB_080e141c                         @ 080e13fc 0ed0
-    ldr r4, DAT_080e1414                     @ 080e13fe 054c
+    ldr r4, tick_limited_duel_page_limited_duel_title_jp_slot_080e1414                     @ 080e13fe 054c
     cmp r1,#0x5                              @ 080e1400 0529
     bne LAB_080e1436                         @ 080e1402 18d1
-    ldr r7, DAT_080e1418                     @ 080e1404 044f
+    ldr r7, tick_limited_duel_page_challenge_title_es_from_jp_off_slot_080e1418                     @ 080e1404 044f
     adds r4,r4,r7    @ 080e1406 e419
     b LAB_080e1436                           @ 080e1408 15e0
     .zero  0x2
-DAT_080e140c:
-    .word  0x02000000                     @ 080e140c 00000002
-DAT_080e1410:
-    .word  0x00006c2c                     @ 080e1410 2c6c0000
-DAT_080e1414:
-    .word  0x09dbffe8                     @ 080e1414 e8ffdb09
-DAT_080e1418:
-    .word  0x0003ab32                     @ 080e1418 32ab0300
+tick_limited_duel_page_ewram_base_slot_080e140c:
+    .word  EWRAM_BASE                     @ 080e140c 00000002  Existing USER EWRAM_BASE at02000000; retain complete target identity, dtype and reference cores.
+tick_limited_duel_page_gsettings_offset_slot_080e1410:
+    .word  GSETTINGS_OFFSET               @ 080e1410 2c6c0000  Offset0x6C2C from EWRAM_BASE to gSettings; language selection uses low3 bits.
+tick_limited_duel_page_limited_duel_title_jp_slot_080e1414:
+    .word  limited_duel_title_jp          @ 080e1414 e8ffdb09  Localized limited duel title jp.
+tick_limited_duel_page_challenge_title_es_from_jp_off_slot_080e1418:
+    .word  CHALLENGE_TITLE_ES_FROM_JP_OFF @ 080e1418 32ab0300  Spanish challenge title pointer minus its Japanese base; retain the base-plus-offset form.
 LAB_080e141c:
-    ldr r4, DAT_080e1420                     @ 080e141c 004c
+    ldr r4, tick_limited_duel_page_limited_duel_title_it_slot_080e1420                     @ 080e141c 004c
     b LAB_080e1436                           @ 080e141e 0ae0
-DAT_080e1420:
-    .word  0x09deef54                     @ 080e1420 54efde09
+tick_limited_duel_page_limited_duel_title_it_slot_080e1420:
+    .word  limited_duel_title_it          @ 080e1420 54efde09  Localized limited duel title it.
 LAB_080e1424:
-    ldr r4, DAT_080e1428                     @ 080e1424 004c
+    ldr r4, tick_limited_duel_page_limited_duel_title_fr_slot_080e1428                     @ 080e1424 004c
     b LAB_080e1436                           @ 080e1426 06e0
-DAT_080e1428:
-    .word  0x09de2aae                     @ 080e1428 ae2ade09
+tick_limited_duel_page_limited_duel_title_fr_slot_080e1428:
+    .word  limited_duel_title_fr          @ 080e1428 ae2ade09  Localized limited duel title fr.
 LAB_080e142c:
-    ldr r4, DAT_080e1430                     @ 080e142c 004c
+    ldr r4, tick_limited_duel_page_limited_duel_title_de_slot_080e1430                     @ 080e142c 004c
     b LAB_080e1436                           @ 080e142e 02e0
-DAT_080e1430:
-    .word  0x09dd671a                     @ 080e1430 1a67dd09
+tick_limited_duel_page_limited_duel_title_de_slot_080e1430:
+    .word  limited_duel_title_de          @ 080e1430 1a67dd09  Localized limited duel title de.
 LAB_080e1434:
-    ldr r4, DAT_080e1494                     @ 080e1434 174c
+    ldr r4, tick_limited_duel_page_limited_duel_title_en_slot_080e1494                     @ 080e1434 174c
 LAB_080e1436:
-    ldr r1, DAT_080e1498                     @ 080e1436 1849
-    ldr r2, DAT_080e149c                     @ 080e1438 184a
+    ldr r1, tick_limited_duel_page_limited_duel_challenge_image_blob_slot_080e1498                     @ 080e1436 1849
+    ldr r2, tick_limited_duel_page_standard_challenge_record_array_slot_080e149c                     @ 080e1438 184a
     movs r0,#0x23    @ 080e143a 2320
     str r0,[sp,#0x0]                         @ 080e143c 0090
-    ldr r0, DAT_080e14a0                     @ 080e143e 1848
+    ldr r0, tick_limited_duel_page_apply_standard_challenge_unlock_at_index_thumb_slot_080e14a0                     @ 080e143e 1848
     str r0,[sp,#0x4]                         @ 080e1440 0190
     adds r0,r4,#0x0    @ 080e1442 201c
     bl init_pack_scene_card_list_fields      @ 080e1444 05f026ff
     movs r0,#0x1    @ 080e1448 0120
     bl reset_pack_nav_state_fields           @ 080e144a 05f055ff
-    ldr r2, PTR_gPrng_080e14a4               @ 080e144e 154a
+    ldr r2, tick_limited_duel_page_gprng_slot_080e14a4               @ 080e144e 154a
     movs r0,#0x80    @ 080e1450 8020
     lsls r0,r0,#0x2    @ 080e1452 8000
     adds r2,r2,r0    @ 080e1454 1218
@@ -4283,7 +4270,7 @@ LAB_080e1436:
     movs r0,#0xff    @ 080e145e ff20
     ands r1,r0    @ 080e1460 0140
     lsls r1,r1,#0xe    @ 080e1462 8903
-    ldr r0, DAT_080e14a8                     @ 080e1464 1048
+    ldr r0, tick_limited_duel_page_challenge_page_step_clear_mask_slot_080e14a8                     @ 080e1464 1048
     ands r0,r3    @ 080e1466 1840
     orrs r0,r1    @ 080e1468 0843
     str r0,[r2,#0x0]                         @ 080e146a 1060
@@ -4291,7 +4278,7 @@ switchD_080e13b0__caseD_1:
     bl init_pack_scene_display               @ 080e146c 05f080ff
     cmp r0,#0x0                              @ 080e1470 0028
     beq LAB_080e14b8                         @ 080e1472 21d0
-    ldr r2, PTR_gPrng_080e14a4               @ 080e1474 0b4a
+    ldr r2, tick_limited_duel_page_gprng_slot_080e14a4               @ 080e1474 0b4a
     movs r1,#0x80    @ 080e1476 8021
     lsls r1,r1,#0x2    @ 080e1478 8900
     adds r2,r2,r1    @ 080e147a 5218
@@ -4302,23 +4289,23 @@ switchD_080e13b0__caseD_1:
     movs r0,#0xff    @ 080e1484 ff20
     ands r1,r0    @ 080e1486 0140
     lsls r1,r1,#0xe    @ 080e1488 8903
-    ldr r0, DAT_080e14a8                     @ 080e148a 0748
+    ldr r0, tick_limited_duel_page_challenge_page_step_clear_mask_slot_080e14a8                     @ 080e148a 0748
     ands r0,r3    @ 080e148c 1840
     orrs r0,r1    @ 080e148e 0843
     str r0,[r2,#0x0]                         @ 080e1490 1060
     b LAB_080e14b8                           @ 080e1492 11e0
-DAT_080e1494:
-    .word  0x09dcadce                     @ 080e1494 ceaddc09
-DAT_080e1498:
-    .word  0x09d33a7c                     @ 080e1498 7c3ad309
-DAT_080e149c:
-    .word  0x09e5e620                     @ 080e149c 20e6e509
-DAT_080e14a0:
-    .word  0x080e1311                     @ 080e14a0 11130e08
-PTR_gPrng_080e14a4:
-    .word  gPrng                          @ 080e14a4 40000003
-DAT_080e14a8:
-    .word  0xffc03fff                     @ 080e14a8 ff3fc0ff
+tick_limited_duel_page_limited_duel_title_en_slot_080e1494:
+    .word  limited_duel_title_en          @ 080e1494 ceaddc09  Localized limited duel title en.
+tick_limited_duel_page_limited_duel_challenge_image_blob_slot_080e1498:
+    .word  limited_duel_challenge_image_blob @ 080e1498 7c3ad309  Image bundle base plus record+4 offset is passed to upload_pack_sprite_tiles_by_parity.
+tick_limited_duel_page_standard_challenge_record_array_slot_080e149c:
+    .word  standard_challenge_record_array @ 080e149c 20e6e509  Existing USER standard_challenge_record_array at09e5e620; retain complete target identity, dtype and reference cores.
+tick_limited_duel_page_apply_standard_challenge_unlock_at_index_thumb_slot_080e14a0:
+    .word  apply_standard_challenge_unlock_at_index+1                     @ 080e14a0 11130e08  Existing THUMB Function callback; preserve odd DEFAULT identity, type and flags; no new target USER/DEFAULT.
+tick_limited_duel_page_gprng_slot_080e14a4:
+    .word  gPrng                          @ 080e14a4 40000003  Existing USER gPrng at03000040; retain complete target identity, dtype and reference cores.
+tick_limited_duel_page_challenge_page_step_clear_mask_slot_080e14a8:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e14a8 ff3fc0ff  Clear bits21:14 of the u32 page-state word at gPrng+0x200, preserving other bits.
 switchD_080e13b0__caseD_2:
     bl tick_duel_card_select_page            @ 080e14ac 05f082ff
     cmp r0,#0x1                              @ 080e14b0 0128
@@ -4331,7 +4318,7 @@ LAB_080e14b8:
 LAB_080e14bc:
     movs r0,#0x1    @ 080e14bc 0120
     bl sync_state_and_init_sprite            @ 080e14be 18f0f9fa
-    ldr r2, PTR_gPrng_080e14e0               @ 080e14c2 074a
+    ldr r2, tick_limited_duel_page_gprng_slot_080e14e0               @ 080e14c2 074a
     movs r3,#0x80    @ 080e14c4 8023
     lsls r3,r3,#0x2    @ 080e14c6 9b00
     adds r2,r2,r3    @ 080e14c8 d218
@@ -4342,47 +4329,47 @@ LAB_080e14bc:
     movs r0,#0xff    @ 080e14d2 ff20
     ands r1,r0    @ 080e14d4 0140
     lsls r1,r1,#0xe    @ 080e14d6 8903
-    ldr r0, DAT_080e14e4                     @ 080e14d8 0248
+    ldr r0, tick_limited_duel_page_challenge_page_step_clear_mask_slot_080e14e4                     @ 080e14d8 0248
     ands r0,r3    @ 080e14da 1840
     b LAB_080e176a                           @ 080e14dc 45e1
     .zero  0x2
-PTR_gPrng_080e14e0:
-    .word  gPrng                          @ 080e14e0 40000003
-DAT_080e14e4:
-    .word  0xffc03fff                     @ 080e14e4 ff3fc0ff
+tick_limited_duel_page_gprng_slot_080e14e0:
+    .word  gPrng                          @ 080e14e0 40000003  Existing USER gPrng at03000040; retain complete target identity, dtype and reference cores.
+tick_limited_duel_page_challenge_page_step_clear_mask_slot_080e14e4:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e14e4 ff3fc0ff  Clear bits21:14 of the u32 page-state word at gPrng+0x200, preserving other bits.
 LAB_080e14e8:
-    ldr r2, PTR_gPrng_080e14fc               @ 080e14e8 044a
+    ldr r2, tick_limited_duel_page_gprng_slot_080e14fc               @ 080e14e8 044a
     movs r7,#0x80    @ 080e14ea 8027
     lsls r7,r7,#0x2    @ 080e14ec bf00
     adds r2,r2,r7    @ 080e14ee d219
     ldr r0,[r2,#0x0]                         @ 080e14f0 1068
-    ldr r1, DAT_080e1500                     @ 080e14f2 0349
+    ldr r1, tick_limited_duel_page_challenge_page_step_clear_mask_slot_080e1500                     @ 080e14f2 0349
     ands r0,r1    @ 080e14f4 0840
     movs r1,#0xa0    @ 080e14f6 a021
     lsls r1,r1,#0x9    @ 080e14f8 4902
     b LAB_080e176a                           @ 080e14fa 36e1
-PTR_gPrng_080e14fc:
-    .word  gPrng                          @ 080e14fc 40000003
-DAT_080e1500:
-    .word  0xffc03fff                     @ 080e1500 ff3fc0ff
+tick_limited_duel_page_gprng_slot_080e14fc:
+    .word  gPrng                          @ 080e14fc 40000003  Existing USER gPrng at03000040; retain complete target identity, dtype and reference cores.
+tick_limited_duel_page_challenge_page_step_clear_mask_slot_080e1500:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e1500 ff3fc0ff  Clear bits21:14 of the u32 page-state word at gPrng+0x200, preserving other bits.
 switchD_080e13b0__caseD_5:
     bl tick_pack_fadein                      @ 080e1504 06f00efa
     cmp r0,#0x0                              @ 080e1508 0028
     beq LAB_080e14b8                         @ 080e150a d5d0
-    ldr r6, DAT_080e15d4                     @ 080e150c 314e
+    ldr r6, tick_limited_duel_page_gmenustate_slot_080e15d4                     @ 080e150c 314e
     movs r0,#0x8d    @ 080e150e 8d20
     lsls r0,r0,#0x2    @ 080e1510 8000
     adds r1,r6,r0    @ 080e1512 3118
-    ldr r0, DAT_080e15d8                     @ 080e1514 3048
+    ldr r0, tick_limited_duel_page_tick_duel_puzzle_scene_step_thumb_slot_080e15d8                     @ 080e1514 3048
     str r0,[r1,#0x0]                         @ 080e1516 0860
-    ldr r4, PTR_gPrng_080e15dc               @ 080e1518 304c
-    ldr r2, DAT_080e15e0                     @ 080e151a 314a
+    ldr r4, tick_limited_duel_page_gprng_slot_080e15dc               @ 080e1518 304c
+    ldr r2, tick_limited_duel_page_gprng_step_idx_off_slot_080e15e0                     @ 080e151a 314a
     adds r1,r4,r2    @ 080e151c a118
-    ldr r0, DAT_080e15e4                     @ 080e151e 3148
+    ldr r0, tick_limited_duel_page_gprng_step_ctr_mask_slot_080e15e4                     @ 080e151e 3148
     ldrh r3,[r1,#0x0]                        @ 080e1520 0b88
     ands r0,r3    @ 080e1522 1840
     strh r0,[r1,#0x0]                        @ 080e1524 0880
-    ldr r7, DAT_080e15e8                     @ 080e1526 304f
+    ldr r7, tick_limited_duel_page_gprng_frame_ctrl_off_203_slot_080e15e8                     @ 080e1526 304f
     adds r1,r4,r7    @ 080e1528 e119
     movs r0,#0x3f    @ 080e152a 3f20
     ldrb r2,[r1,#0x0]                        @ 080e152c 0a78
@@ -4396,7 +4383,7 @@ switchD_080e13b0__caseD_5:
     ldrb r7,[r1,#0x0]                        @ 080e153c 0f78
     ands r0,r7    @ 080e153e 3840
     strb r0,[r1,#0x0]                        @ 080e1540 0870
-    ldr r3, DAT_080e15ec                     @ 080e1542 2a4b
+    ldr r3, tick_limited_duel_page_standard_challenge_record_array_slot_080e15ec                     @ 080e1542 2a4b
     adds r5,r6,#0x0    @ 080e1544 351c
     adds r5,#0x28    @ 080e1546 2835
     ldrb r0,[r5,#0x0]                        @ 080e1548 2878
@@ -4418,7 +4405,7 @@ switchD_080e13b0__caseD_5:
     adds r0,r0,r3    @ 080e1568 c018
     ldrh r0,[r0,#0x0]                        @ 080e156a 0088
     bl find_deck_record_index_by_key         @ 080e156c 3df73cff
-    ldr r2, DAT_080e15f0                     @ 080e1570 1f4a
+    ldr r2, tick_limited_duel_page_gprng_pack_frame_off_23e_slot_080e15f0                     @ 080e1570 1f4a
     adds r1,r4,r2    @ 080e1572 a118
     strb r0,[r1,#0x0]                        @ 080e1574 0870
     movs r3,#0x8e    @ 080e1576 8e23
@@ -4447,7 +4434,7 @@ switchD_080e13b0__caseD_5:
     lsls r1,r1,#0x18    @ 080e15a4 0906
     ands r0,r1    @ 080e15a6 0840
     str r0,[r2,#0x0]                         @ 080e15a8 1060
-    ldr r2, DAT_080e15f4                     @ 080e15aa 124a
+    ldr r2, tick_limited_duel_page_gprng_prng_state_off213_slot_080e15f4                     @ 080e15aa 124a
     adds r1,r4,r2    @ 080e15ac a118
     movs r0,#0x80    @ 080e15ae 8020
     ldrb r3,[r1,#0x0]                        @ 080e15b0 0b78
@@ -4463,45 +4450,45 @@ switchD_080e13b0__caseD_5:
     movs r0,#0xff    @ 080e15c4 ff20
     ands r1,r0    @ 080e15c6 0140
     lsls r1,r1,#0xe    @ 080e15c8 8903
-    ldr r0, DAT_080e15f8                     @ 080e15ca 0b48
+    ldr r0, tick_limited_duel_page_challenge_page_step_clear_mask_slot_080e15f8                     @ 080e15ca 0b48
     ands r0,r2    @ 080e15cc 1040
     orrs r0,r1    @ 080e15ce 0843
     str r0,[r4,#0x0]                         @ 080e15d0 2060
     b LAB_080e14b8                           @ 080e15d2 71e7
-DAT_080e15d4:
-    .word  gMenuState                     @ 080e15d4 90950202
-DAT_080e15d8:
-    .word  0x0801f445                     @ 080e15d8 45f40108
-PTR_gPrng_080e15dc:
-    .word  gPrng                          @ 080e15dc 40000003
-DAT_080e15e0:
-    .word  0x00000202                     @ 080e15e0 02020000
-DAT_080e15e4:
-    .word  0xffffc03f                     @ 080e15e4 3fc0ffff
-DAT_080e15e8:
-    .word  0x00000203                     @ 080e15e8 03020000
-DAT_080e15ec:
-    .word  0x09e5e620                     @ 080e15ec 20e6e509
-DAT_080e15f0:
-    .word  0x0000023e                     @ 080e15f0 3e020000
-DAT_080e15f4:
-    .word  0x00000213                     @ 080e15f4 13020000
-DAT_080e15f8:
-    .word  0xffc03fff                     @ 080e15f8 ff3fc0ff
+tick_limited_duel_page_gmenustate_slot_080e15d4:
+    .word  gMenuState                     @ 080e15d4 90950202  Existing USER gMenuState at02029590; retain complete target identity, dtype and reference cores.
+tick_limited_duel_page_tick_duel_puzzle_scene_step_thumb_slot_080e15d8:
+    .word  tick_duel_puzzle_scene_step+1                     @ 080e15d8 45f40108  Existing THUMB Function callback; preserve odd DEFAULT identity, type and flags; no new target USER/DEFAULT.
+tick_limited_duel_page_gprng_slot_080e15dc:
+    .word  gPrng                          @ 080e15dc 40000003  Existing USER gPrng at03000040; retain complete target identity, dtype and reference cores.
+tick_limited_duel_page_gprng_step_idx_off_slot_080e15e0:
+    .word  GPRNG_STEP_IDX_OFF             @ 080e15e0 02020000  Offset0x202 from gPrng: the packed frame-step field is bits13:6 of the u16.
+tick_limited_duel_page_gprng_step_ctr_mask_slot_080e15e4:
+    .word  GPRNG_STEP_CTR_MASK            @ 080e15e4 3fc0ffff  Clear bits13:6 of u16 at gPrng+0x202, preserving other bits.
+tick_limited_duel_page_gprng_frame_ctrl_off_203_slot_080e15e8:
+    .word  GPRNG_FRAME_CTRL_OFF_203       @ 080e15e8 03020000  Offset0x203 from gPrng: preserve the low6 control bits during scene launch.
+tick_limited_duel_page_standard_challenge_record_array_slot_080e15ec:
+    .word  standard_challenge_record_array @ 080e15ec 20e6e509  Existing USER standard_challenge_record_array at09e5e620; retain complete target identity, dtype and reference cores.
+tick_limited_duel_page_gprng_pack_frame_off_23e_slot_080e15f0:
+    .word  GPRNG_PACK_FRAME_OFF_23E       @ 080e15f0 3e020000  Offset0x23E from gPrng: store the deck-record lookup index as u8.
+tick_limited_duel_page_gprng_prng_state_off213_slot_080e15f4:
+    .word  GPRNG_PRNG_STATE_OFF213        @ 080e15f4 13020000  Offset0x213 from gPrng: set or clear bit7 in existing scene flags.
+tick_limited_duel_page_challenge_page_step_clear_mask_slot_080e15f8:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e15f8 ff3fc0ff  Clear bits21:14 of the u32 page-state word at gPrng+0x200, preserving other bits.
 switchD_080e13b0__caseD_6:
     bl invoke_pack_scene_frame_callback      @ 080e15fc 06f0aaf9
     cmp r0,#0x0                              @ 080e1600 0028
     bne LAB_080e1606                         @ 080e1602 00d1
     b LAB_080e14b8                           @ 080e1604 58e7
 LAB_080e1606:
-    ldr r6, PTR_gPrng_080e1680               @ 080e1606 1e4e
-    ldr r0, DAT_080e1684                     @ 080e1608 1e48
+    ldr r6, tick_limited_duel_page_gprng_slot_080e1680               @ 080e1606 1e4e
+    ldr r0, tick_limited_duel_page_gprng_prng_state_off213_slot_080e1684                     @ 080e1608 1e48
     adds r1,r6,r0    @ 080e160a 3118
     movs r0,#0x7f    @ 080e160c 7f20
     ldrb r2,[r1,#0x0]                        @ 080e160e 0a78
     ands r0,r2    @ 080e1610 1040
     strb r0,[r1,#0x0]                        @ 080e1612 0870
-    ldr r4, DAT_080e1688                     @ 080e1614 1c4c
+    ldr r4, tick_limited_duel_page_gmenustate_slot_080e1688                     @ 080e1614 1c4c
     movs r3,#0x8f    @ 080e1616 8f23
     lsls r3,r3,#0x2    @ 080e1618 9b00
     adds r0,r4,r3    @ 080e161a e018
@@ -4511,20 +4498,20 @@ LAB_080e1606:
     ands r0,r1    @ 080e1622 0840
     cmp r0,#0x0                              @ 080e1624 0028
     bne LAB_080e16c4                         @ 080e1626 4dd1
-    ldr r0, DAT_080e168c                     @ 080e1628 1848
+    ldr r0, tick_limited_duel_page_gduelcardctxbase_slot_080e168c                     @ 080e1628 1848
     movs r7,#0x89    @ 080e162a 8927
     lsls r7,r7,#0x2    @ 080e162c bf00
     adds r0,r0,r7    @ 080e162e c019
     ldr r0,[r0,#0x0]                         @ 080e1630 0068
     cmp r0,#0x1                              @ 080e1632 0128
     bne LAB_080e1698                         @ 080e1634 30d1
-    ldr r5, DAT_080e1690                     @ 080e1636 164d
+    ldr r5, tick_limited_duel_page_ewram_base_slot_080e1690                     @ 080e1636 164d
     adds r4,#0x2f    @ 080e1638 2f34
     ldrb r0,[r4,#0x0]                        @ 080e163a 2078
     adds r0,#0x23    @ 080e163c 2330
     lsls r0,r0,#0x2    @ 080e163e 8000
     adds r0,r0,r5    @ 080e1640 4019
-    ldr r3, DAT_080e1694                     @ 080e1642 144b
+    ldr r3, tick_limited_duel_page_gprng_challenge_entry_off_slot_080e1694                     @ 080e1642 144b
     adds r0,r0,r3    @ 080e1644 c018
     movs r1,#0x4    @ 080e1646 0421
     rsbs r1,r1,#0    @ 080e1648 4942
@@ -4555,27 +4542,27 @@ LAB_080e1606:
     str r0,[r4,#0x0]                         @ 080e167a 2060
     b LAB_080e16c0                           @ 080e167c 20e0
     .zero  0x2
-PTR_gPrng_080e1680:
-    .word  gPrng                          @ 080e1680 40000003
-DAT_080e1684:
-    .word  0x00000213                     @ 080e1684 13020000
-DAT_080e1688:
-    .word  gMenuState                     @ 080e1688 90950202
-DAT_080e168c:
-    .word  0x0201e2a0                     @ 080e168c a0e20102
-DAT_080e1690:
-    .word  0x02000000                     @ 080e1690 00000002
-DAT_080e1694:
-    .word  0x00006c3c                     @ 080e1694 3c6c0000
+tick_limited_duel_page_gprng_slot_080e1680:
+    .word  gPrng                          @ 080e1680 40000003  Existing USER gPrng at03000040; retain complete target identity, dtype and reference cores.
+tick_limited_duel_page_gprng_prng_state_off213_slot_080e1684:
+    .word  GPRNG_PRNG_STATE_OFF213        @ 080e1684 13020000  Offset0x213 from gPrng: set or clear bit7 in existing scene flags.
+tick_limited_duel_page_gmenustate_slot_080e1688:
+    .word  gMenuState                     @ 080e1688 90950202  Existing USER gMenuState at02029590; retain complete target identity, dtype and reference cores.
+tick_limited_duel_page_gduelcardctxbase_slot_080e168c:
+    .word  gDuelCardCtxBase               @ 080e168c a0e20102  Existing USER gDuelCardCtxBase at0201e2a0; retain complete target identity, dtype and reference cores.
+tick_limited_duel_page_ewram_base_slot_080e1690:
+    .word  EWRAM_BASE                     @ 080e1690 00000002  Existing USER EWRAM_BASE at02000000; retain complete target identity, dtype and reference cores.
+tick_limited_duel_page_gprng_challenge_entry_off_slot_080e1694:
+    .word  GPRNG_CHALLENGE_ENTRY_OFF      @ 080e1694 3c6c0000  Offset0x6C3C from EWRAM_BASE to4-byte challenge progress records.
 LAB_080e1698:
-    ldr r1, DAT_080e171c                     @ 080e1698 2049
+    ldr r1, tick_limited_duel_page_ewram_base_slot_080e171c                     @ 080e1698 2049
     adds r0,r4,#0x0    @ 080e169a 201c
     adds r0,#0x2f    @ 080e169c 2f30
     ldrb r0,[r0,#0x0]                        @ 080e169e 0078
     adds r0,#0x23    @ 080e16a0 2330
     lsls r0,r0,#0x2    @ 080e16a2 8000
     adds r0,r0,r1    @ 080e16a4 4018
-    ldr r7, DAT_080e1720                     @ 080e16a6 1e4f
+    ldr r7, tick_limited_duel_page_gprng_challenge_entry_off_slot_080e1720                     @ 080e16a6 1e4f
     adds r4,r0,r7    @ 080e16a8 c419
     ldrb r1,[r4,#0x0]                        @ 080e16aa 2178
     lsls r0,r1,#0x1e    @ 080e16ac 8807
@@ -4591,7 +4578,7 @@ LAB_080e1698:
 LAB_080e16c0:
     bl init_puzzle_wram_then_copy            @ 080e16c0 18f0e2fa
 LAB_080e16c4:
-    ldr r1, DAT_080e1724                     @ 080e16c4 1749
+    ldr r1, tick_limited_duel_page_gmenustate_slot_080e1724                     @ 080e16c4 1749
     adds r2,r1,#0x0    @ 080e16c6 0a1c
     adds r2,#0x2a    @ 080e16c8 2a32
     movs r0,#0x5    @ 080e16ca 0520
@@ -4599,7 +4586,7 @@ LAB_080e16c4:
     ldrb r3,[r2,#0x0]                        @ 080e16ce 1378
     ands r0,r3    @ 080e16d0 1840
     strb r0,[r2,#0x0]                        @ 080e16d2 1070
-    ldr r0, DAT_080e1728                     @ 080e16d4 1448
+    ldr r0, tick_limited_duel_page_challenge_list_mode_clear_mask_slot_080e1728                     @ 080e16d4 1448
     ldrh r7,[r1,#0x2a]                       @ 080e16d6 4f8d
     ands r0,r7    @ 080e16d8 3840
     strh r0,[r1,#0x2a]                       @ 080e16da 4885
@@ -4616,7 +4603,7 @@ LAB_080e16c4:
     ldrb r2,[r1,#0x0]                        @ 080e16f0 0a78
     ands r0,r2    @ 080e16f2 1040
     strb r0,[r1,#0x0]                        @ 080e16f4 0870
-    ldr r2, PTR_gPrng_080e172c               @ 080e16f6 0d4a
+    ldr r2, tick_limited_duel_page_gprng_slot_080e172c               @ 080e16f6 0d4a
     movs r3,#0x80    @ 080e16f8 8023
     lsls r3,r3,#0x2    @ 080e16fa 9b00
     adds r2,r2,r3    @ 080e16fc d218
@@ -4627,27 +4614,27 @@ LAB_080e16c4:
     movs r0,#0xff    @ 080e1706 ff20
     ands r1,r0    @ 080e1708 0140
     lsls r1,r1,#0xe    @ 080e170a 8903
-    ldr r0, DAT_080e1730                     @ 080e170c 0848
+    ldr r0, tick_limited_duel_page_challenge_page_step_clear_mask_slot_080e1730                     @ 080e170c 0848
     ands r0,r3    @ 080e170e 1840
     orrs r0,r1    @ 080e1710 0843
     str r0,[r2,#0x0]                         @ 080e1712 1060
     movs r0,#0x4    @ 080e1714 0420
     bl set_channel_if_changed                @ 080e1716 18f0e1f9
     b LAB_080e14b8                           @ 080e171a cde6
-DAT_080e171c:
-    .word  0x02000000                     @ 080e171c 00000002
-DAT_080e1720:
-    .word  0x00006c3c                     @ 080e1720 3c6c0000
-DAT_080e1724:
-    .word  gMenuState                     @ 080e1724 90950202
-DAT_080e1728:
-    .word  0xfffffc3f                     @ 080e1728 3ffcffff
-PTR_gPrng_080e172c:
-    .word  gPrng                          @ 080e172c 40000003
-DAT_080e1730:
-    .word  0xffc03fff                     @ 080e1730 ff3fc0ff
+tick_limited_duel_page_ewram_base_slot_080e171c:
+    .word  EWRAM_BASE                     @ 080e171c 00000002  Existing USER EWRAM_BASE at02000000; retain complete target identity, dtype and reference cores.
+tick_limited_duel_page_gprng_challenge_entry_off_slot_080e1720:
+    .word  GPRNG_CHALLENGE_ENTRY_OFF      @ 080e1720 3c6c0000  Offset0x6C3C from EWRAM_BASE to4-byte challenge progress records.
+tick_limited_duel_page_gmenustate_slot_080e1724:
+    .word  gMenuState                     @ 080e1724 90950202  Existing USER gMenuState at02029590; retain complete target identity, dtype and reference cores.
+tick_limited_duel_page_challenge_list_mode_clear_mask_slot_080e1728:
+    .word  CHALLENGE_LIST_MODE_CLEAR_MASK @ 080e1728 3ffcffff  Clear bits9:6 of gMenuState+0x2A u16, preserving other bits.
+tick_limited_duel_page_gprng_slot_080e172c:
+    .word  gPrng                          @ 080e172c 40000003  Existing USER gPrng at03000040; retain complete target identity, dtype and reference cores.
+tick_limited_duel_page_challenge_page_step_clear_mask_slot_080e1730:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e1730 ff3fc0ff  Clear bits21:14 of the u32 page-state word at gPrng+0x200, preserving other bits.
 switchD_080e13b0__caseD_7:
-    ldr r2, DAT_080e1770                     @ 080e1734 0e4a
+    ldr r2, tick_limited_duel_page_gmenustate_slot_080e1770                     @ 080e1734 0e4a
     adds r0,r2,#0x0    @ 080e1736 101c
     adds r0,#0x2f    @ 080e1738 2f30
     adds r2,#0x28    @ 080e173a 2832
@@ -4665,12 +4652,12 @@ switchD_080e13b0__caseD_7:
     bne LAB_080e1758                         @ 080e1754 00d1
     b LAB_080e14b8                           @ 080e1756 afe6
 LAB_080e1758:
-    ldr r2, PTR_gPrng_080e1774               @ 080e1758 064a
+    ldr r2, tick_limited_duel_page_gprng_slot_080e1774               @ 080e1758 064a
     movs r0,#0x80    @ 080e175a 8020
     lsls r0,r0,#0x2    @ 080e175c 8000
     adds r2,r2,r0    @ 080e175e 1218
     ldr r0,[r2,#0x0]                         @ 080e1760 1068
-    ldr r1, DAT_080e1778                     @ 080e1762 0549
+    ldr r1, tick_limited_duel_page_challenge_page_step_clear_mask_slot_080e1778                     @ 080e1762 0549
     ands r0,r1    @ 080e1764 0840
     movs r1,#0x80    @ 080e1766 8021
     lsls r1,r1,#0x8    @ 080e1768 0902
@@ -4678,12 +4665,12 @@ LAB_080e176a:
     orrs r0,r1    @ 080e176a 0843
     str r0,[r2,#0x0]                         @ 080e176c 1060
     b LAB_080e14b8                           @ 080e176e a3e6
-DAT_080e1770:
-    .word  gMenuState                     @ 080e1770 90950202
-PTR_gPrng_080e1774:
-    .word  gPrng                          @ 080e1774 40000003
-DAT_080e1778:
-    .word  0xffc03fff                     @ 080e1778 ff3fc0ff
+tick_limited_duel_page_gmenustate_slot_080e1770:
+    .word  gMenuState                     @ 080e1770 90950202  Existing USER gMenuState at02029590; retain complete target identity, dtype and reference cores.
+tick_limited_duel_page_gprng_slot_080e1774:
+    .word  gPrng                          @ 080e1774 40000003  Existing USER gPrng at03000040; retain complete target identity, dtype and reference cores.
+tick_limited_duel_page_challenge_page_step_clear_mask_slot_080e1778:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e1778 ff3fc0ff  Clear bits21:14 of the u32 page-state word at gPrng+0x200, preserving other bits.
 switchD_080e13b0__caseD_3:
     bl tick_pack_fadein                      @ 080e177c 06f0d2f8
 LAB_080e1780:
@@ -4692,41 +4679,21 @@ LAB_080e1780:
     pop {r1}                                 @ 080e1784 02bc
     bx r1                                    @ 080e1786 0847
 
-@ Returns the total count of Expert Challenge duel records (35).
-@ Function body: movs r0,#0x23; bx lr.
-@ Used as loop upper bound in FUN_080e178c searching ROM table 0x09e5e80c (0xc bytes/entry, 35 entries).
-@ Also used as validity bound in switch dispatcher 080e17bc case comparisons.
-@ Sibling pair with get_standard_challenge_count (0x29=41) for two challenge record tables.
-@ 
-@ Constants:
-@ - EXPERT_CHALLENGE_COUNT = 0x23 = 35
+@ Return35, the number of12-byte records in expert_challenge_record_array.
 get_expert_challenge_count:
     movs r0,#0x23    @ 080e1788 2320
     bx lr                                    @ 080e178a 7047
 
-@ Searches expert challenge record table (ROM 0x09e5e80c) for entry matching id (r0).
-@ Loops up to get_expert_challenge_count() (=35) entries; compares ldrh[r5] with r6(id).
-@ On match: returns slot index r4 [0..34].
-@ On no match: rsbs r0,#1,#0 returns -1.
-@ Symmetric sibling of find_puzzle_slot_by_id (0x080e325c), same translation unit.
-@ 
-@ Constants:
-@   EXPERT_TABLE_BASE = 0x09e5e80c  (expert challenge record array base)
-@   ENTRY_STRIDE      = 0xc         (12 bytes per record)
-@   NOT_FOUND         = -1          (rsbs r0,r0,#0)
-@ 
-@ Inputs: r0=u16 challenge_id [0..0x22].
-@ Returns: r0=s32 (0..34=found slot index; -1=not found).
-@ Side effects: none (read-only ROM table scan).
+@ Scan35 records at expert_challenge_record_array, advancing12 bytes per record. Compare the first u16 with the full incoming r0; return the zero-based matching slot or-1. The incoming ID is not truncated to u16 by this routine.
 find_expert_challenge_slot_by_id:
     push {r4,r5,r6,lr}                       @ 080e178c 70b5
     adds r6,r0,#0x0    @ 080e178e 061c
     movs r4,#0x0    @ 080e1790 0024
-    ldr r5, DAT_080e1798                     @ 080e1792 014d
+    ldr r5, find_expert_challenge_slot_by_id_expert_challenge_record_array_slot_080e1798                     @ 080e1792 014d
     b LAB_080e17aa                           @ 080e1794 09e0
     .zero  0x2
-DAT_080e1798:
-    .word  0x09e5e80c                     @ 080e1798 0ce8e509
+find_expert_challenge_slot_by_id_expert_challenge_record_array_slot_080e1798:
+    .word  expert_challenge_record_array  @ 080e1798 0ce8e509  Existing USER expert_challenge_record_array at09e5e80c; retain complete target identity, dtype and reference cores.
 LAB_080e179c:
     ldrh r0,[r5,#0x0]                        @ 080e179c 2888
     cmp r0,r6                                @ 080e179e b042
@@ -4747,23 +4714,7 @@ LAB_080e17b6:
     pop {r1}                                 @ 080e17b8 02bc
     bx r1                                    @ 080e17ba 0847
 
-@ Expert challenge unlock condition dispatcher (symmetric to check_standard_challenge_unlock_condition). Calls find_expert_challenge_slot_by_id(r0) to map external challenge_id to internal slot index [0..0x22]; out-of-range returns 0. 35 cases: case 0..9 return 1 unconditionally; case 0xa..0x22 call count_duel_puzzle_victories and compare to incrementing thresholds 0x4..0xc7. Returns 1=unlocked, 0=not satisfied. Called by duel_puzzle_080e19e0 and card_ids_080f4564.
-@ 
-@ Constants:
-@ CASE_ALWAYS_UNLOCK_MAX  = 9
-@ CASE_THRESHOLD_START    = 0xa
-@ THRESHOLD_0x4           = 0x4
-@ THRESHOLD_0x9           = 0x9
-@ THRESHOLD_0xe           = 0xe
-@ THRESHOLD_0x13          = 0x13
-@ THRESHOLD_0x18          = 0x18
-@ THRESHOLD_0x1d          = 0x1d
-@ THRESHOLD_0x22          = 0x22
-@ THRESHOLD_0xc7          = 0xc7
-@ SLOT_MAX                = 0x22
-@ 
-@ Params: r0=u16 expert_challenge_id
-@ Return: r0=1 if condition met; r0=0 if not met or invalid ID (Sub-case E)
+@ Map external ID r0 with find_expert_challenge_slot_by_id; return0 if the result is outside0..34. Slots0..9 return1. Slots10..19 require count_duel_puzzle_victories(0)>4,9,...,49; slots20..34 require it>59,69,...,199. Comparisons are signed and strictly greater. Return1 when the selected threshold is met, otherwise0.
 check_expert_challenge_unlock_condition:
     push {lr}                                @ 080e17bc 00b5
     bl find_expert_challenge_slot_by_id      @ 080e17be fff7e5ff
@@ -4776,49 +4727,49 @@ LAB_080e17c8:
     b switchD_080e17d6__default              @ 080e17cc 05e1
 LAB_080e17ce:
     lsls r0,r0,#0x2    @ 080e17ce 8000
-    ldr r1, DAT_080e17d8                     @ 080e17d0 0149
+    ldr r1, check_expert_challenge_unlock_condition_switch_table_slot_080e17d8                     @ 080e17d0 0149
     adds r0,r0,r1    @ 080e17d2 4018
     ldr r0,[r0,#0x0]                         @ 080e17d4 0068
 switchD_080e17d6__switchD:
     .hword 0x4687    @ 080e17d6 8746
-DAT_080e17d8:
-    .word  0x080e17dc                     @ 080e17d8 dc170e08
+check_expert_challenge_unlock_condition_switch_table_slot_080e17d8:
+    .word  switchD_080e17d6__switchdataD_080e17dc                     @ 080e17d8 dc170e08  Preserve even ANALYSIS target, value, dtype and outgoing refs; only this base literal receives its approved source USER label.
 switchD_080e17d6__switchdataD_080e17dc:
-    .word  0x080e1868                     @ 080e17dc 68180e08
-    .word  0x080e1868                     @ 080e17e0 68180e08
-    .word  0x080e1868                     @ 080e17e4 68180e08
-    .word  0x080e1868                     @ 080e17e8 68180e08
-    .word  0x080e1868                     @ 080e17ec 68180e08
-    .word  0x080e1868                     @ 080e17f0 68180e08
-    .word  0x080e1868                     @ 080e17f4 68180e08
-    .word  0x080e1868                     @ 080e17f8 68180e08
-    .word  0x080e1868                     @ 080e17fc 68180e08
-    .word  0x080e1868                     @ 080e1800 68180e08
-    .word  0x080e186c                     @ 080e1804 6c180e08
-    .word  0x080e187c                     @ 080e1808 7c180e08
-    .word  0x080e188c                     @ 080e180c 8c180e08
-    .word  0x080e189c                     @ 080e1810 9c180e08
-    .word  0x080e18ac                     @ 080e1814 ac180e08
-    .word  0x080e18bc                     @ 080e1818 bc180e08
-    .word  0x080e18cc                     @ 080e181c cc180e08
-    .word  0x080e18da                     @ 080e1820 da180e08
-    .word  0x080e18e8                     @ 080e1824 e8180e08
-    .word  0x080e18f6                     @ 080e1828 f6180e08
-    .word  0x080e1904                     @ 080e182c 04190e08
-    .word  0x080e1912                     @ 080e1830 12190e08
-    .word  0x080e1920                     @ 080e1834 20190e08
-    .word  0x080e192e                     @ 080e1838 2e190e08
-    .word  0x080e193c                     @ 080e183c 3c190e08
-    .word  0x080e194a                     @ 080e1840 4a190e08
-    .word  0x080e1958                     @ 080e1844 58190e08
-    .word  0x080e1966                     @ 080e1848 66190e08
-    .word  0x080e1974                     @ 080e184c 74190e08
-    .word  0x080e1982                     @ 080e1850 82190e08
-    .word  0x080e1990                     @ 080e1854 90190e08
-    .word  0x080e199e                     @ 080e1858 9e190e08
-    .word  0x080e19ac                     @ 080e185c ac190e08
-    .word  0x080e19ba                     @ 080e1860 ba190e08
-    .word  0x080e19c8                     @ 080e1864 c8190e08
+    .word  switchD_080e17d6__caseD_0                     @ 080e17dc 68180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_0                     @ 080e17e0 68180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_0                     @ 080e17e4 68180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_0                     @ 080e17e8 68180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_0                     @ 080e17ec 68180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_0                     @ 080e17f0 68180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_0                     @ 080e17f4 68180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_0                     @ 080e17f8 68180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_0                     @ 080e17fc 68180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_0                     @ 080e1800 68180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_a                     @ 080e1804 6c180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_b                     @ 080e1808 7c180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_c                     @ 080e180c 8c180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_d                     @ 080e1810 9c180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_e                     @ 080e1814 ac180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_f                     @ 080e1818 bc180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_10                     @ 080e181c cc180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_11                     @ 080e1820 da180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_12                     @ 080e1824 e8180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_13                     @ 080e1828 f6180e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_14                     @ 080e182c 04190e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_15                     @ 080e1830 12190e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_16                     @ 080e1834 20190e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_17                     @ 080e1838 2e190e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_18                     @ 080e183c 3c190e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_19                     @ 080e1840 4a190e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_1a                     @ 080e1844 58190e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_1b                     @ 080e1848 66190e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_1c                     @ 080e184c 74190e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_1d                     @ 080e1850 82190e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_1e                     @ 080e1854 90190e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_1f                     @ 080e1858 9e190e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_20                     @ 080e185c ac190e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_21                     @ 080e1860 ba190e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e17d6__caseD_22                     @ 080e1864 c8190e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
 switchD_080e17d6__caseD_0:
     movs r0,#0x1    @ 080e1868 0120
     b LAB_080e19dc                           @ 080e186a b7e0
@@ -5019,30 +4970,20 @@ LAB_080e19dc:
     pop {r1}                                 @ 080e19dc 02bc
     bx r1                                    @ 080e19de 0847
 
-@ Called via fn-ptr table entry (.word 0x080e19e1 at 0x080e1b60) as expert challenge scene init callback.
-@ Receives expert challenge scene-local index r0; reads unlock flag byte at EWRAM challenge progress table [0x02006c3c+r0*4]; skips if bits[1:0] already set.
-@ Otherwise reads challenge ID from expert challenge data table (0x09e5e80c) and passes to check_expert_challenge_unlock_condition; if returns 1, sets bits[1:0] to 0x3 and applies 0xe0fc mask to update progress bit-field. Returns current unlock level bits[1:0].
-@ 
-@ Constants:
-@   EWRAM_BASE = 0x02000000
-@   CHALLENGE_RECORD_OFFSET = 0x6c3c (gDuelPuzzleProgress base offset)
-@   EXPERT_CHALLENGE_TABLE = 0x09e5e80c (expert challenge data table base)
-@   EXPERT_RECORD_STRIDE = 4 (bytes per unlock record: r0*4 direct index)
-@   UNLOCK_BITS = 0x3 (bits[1:0]: set = fully unlocked)
-@   PROGRESS_FIELD_MASK = 0xe0fc (composite field mask for progress update)
-apply_expert_challenge_unlock_by_id:
+@ Take local expert-challenge index r0, not an external ID. Inspect low2 progress bits at EWRAM+6C3C+4*r0. If zero, load the ID from the12-byte expert record and call check_expert_challenge_unlock_condition. Any nonzero result sets the low bits to3 and rebuilds the upper progress field from seed0xE0FC. Return the final low2 bits; no index bounds check is performed.
+apply_expert_challenge_unlock_at_index:
     push {r4,r5,lr}                          @ 080e19e0 30b5
     adds r5,r0,#0x0    @ 080e19e2 051c
-    ldr r0, DAT_080e1a40                     @ 080e19e4 1648
+    ldr r0, apply_expert_challenge_unlock_at_index_ewram_base_slot_080e1a40                     @ 080e19e4 1648
     lsls r1,r5,#0x2    @ 080e19e6 a900
     adds r1,r1,r0    @ 080e19e8 0918
-    ldr r0, DAT_080e1a44                     @ 080e19ea 1648
+    ldr r0, apply_expert_challenge_unlock_at_index_gprng_challenge_entry_off_slot_080e1a44                     @ 080e19ea 1648
     adds r4,r1,r0    @ 080e19ec 0c18
     ldrb r1,[r4,#0x0]                        @ 080e19ee 2178
     lsls r0,r1,#0x1e    @ 080e19f0 8807
     cmp r0,#0x0                              @ 080e19f2 0028
     bne LAB_080e1a2a                         @ 080e19f4 19d1
-    ldr r1, DAT_080e1a48                     @ 080e19f6 1449
+    ldr r1, apply_expert_challenge_unlock_at_index_expert_challenge_record_array_slot_080e1a48                     @ 080e19f6 1449
     lsls r0,r5,#0x1    @ 080e19f8 6800
     adds r0,r0,r5    @ 080e19fa 4019
     lsls r0,r0,#0x2    @ 080e19fc 8000
@@ -5058,7 +4999,7 @@ apply_expert_challenge_unlock_by_id:
     ldr r3,[r4,#0x0]                         @ 080e1a12 2368
     movs r0,#0x3    @ 080e1a14 0320
     ands r3,r0    @ 080e1a16 0340
-    ldr r1, DAT_080e1a4c                     @ 080e1a18 0c49
+    ldr r1, apply_expert_challenge_unlock_at_index_challenge_unlock_progress_seed_slot_080e1a4c                     @ 080e1a18 0c49
     orrs r3,r1    @ 080e1a1a 0b43
     lsrs r2,r3,#0x2    @ 080e1a1c 9a08
     lsls r1,r2,#0x4    @ 080e1a1e 1101
@@ -5068,10 +5009,10 @@ apply_expert_challenge_unlock_by_id:
     orrs r0,r1    @ 080e1a26 0843
     str r0,[r4,#0x0]                         @ 080e1a28 2060
 LAB_080e1a2a:
-    ldr r0, DAT_080e1a40                     @ 080e1a2a 0548
+    ldr r0, apply_expert_challenge_unlock_at_index_ewram_base_slot_080e1a40                     @ 080e1a2a 0548
     lsls r1,r5,#0x2    @ 080e1a2c a900
     adds r1,r1,r0    @ 080e1a2e 0918
-    ldr r0, DAT_080e1a44                     @ 080e1a30 0448
+    ldr r0, apply_expert_challenge_unlock_at_index_gprng_challenge_entry_off_slot_080e1a44                     @ 080e1a30 0448
     adds r1,r1,r0    @ 080e1a32 0918
     ldrb r1,[r1,#0x0]                        @ 080e1a34 0978
     lsls r0,r1,#0x1e    @ 080e1a36 8807
@@ -5079,20 +5020,20 @@ LAB_080e1a2a:
     pop {r4,r5}                              @ 080e1a3a 30bc
     pop {r1}                                 @ 080e1a3c 02bc
     bx r1                                    @ 080e1a3e 0847
-DAT_080e1a40:
-    .word  0x02000000                     @ 080e1a40 00000002
-DAT_080e1a44:
-    .word  0x00006c3c                     @ 080e1a44 3c6c0000
-DAT_080e1a48:
-    .word  0x09e5e80c                     @ 080e1a48 0ce8e509
-DAT_080e1a4c:
-    .word  0x0000e0fc                     @ 080e1a4c fce00000
+apply_expert_challenge_unlock_at_index_ewram_base_slot_080e1a40:
+    .word  EWRAM_BASE                     @ 080e1a40 00000002  Existing USER EWRAM_BASE at02000000; retain complete target identity, dtype and reference cores.
+apply_expert_challenge_unlock_at_index_gprng_challenge_entry_off_slot_080e1a44:
+    .word  GPRNG_CHALLENGE_ENTRY_OFF      @ 080e1a44 3c6c0000  Offset0x6C3C from EWRAM_BASE to4-byte challenge progress records.
+apply_expert_challenge_unlock_at_index_expert_challenge_record_array_slot_080e1a48:
+    .word  expert_challenge_record_array  @ 080e1a48 0ce8e509  Existing USER expert_challenge_record_array at09e5e80c; retain complete target identity, dtype and reference cores.
+apply_expert_challenge_unlock_at_index_challenge_unlock_progress_seed_slot_080e1a4c:
+    .word  CHALLENGE_UNLOCK_PROGRESS_SEED @ 080e1a4c fce00000  Progress rebuild seed0xE0FC: OR with low2 unlock bits, shift right2 and multiply by240. This is not an AND mask.
 
-@ Challenge! 子菜单 'Duel Puzzle' (0x0bc2) 入口. challenge_rows row[0] init_fn. 待 runtime 验证.
-enter_duel_puzzle_page:
+@ Tick the Duel Puzzle page using bits21:14 at gPrng+0x200 and eight even MOV-PC cases. Initialize the localized Duel Puzzle title and35 expert-table records, run the shared selector/display transitions, and launch callback0801FEC0+1 after selection. Update progress at EWRAM+6C3C+4*selection. Return0 during active states; the terminal/default state forwards tick_pack_fadein.
+tick_duel_puzzle_page:
     push {r4,r5,r6,r7,lr}                    @ 080e1a50 f0b5
     sub sp,#0x8                              @ 080e1a52 82b0
-    ldr r0, PTR_gPrng_080e1a74               @ 080e1a54 0748
+    ldr r0, tick_duel_puzzle_page_gprng_slot_080e1a74               @ 080e1a54 0748
     movs r1,#0x80    @ 080e1a56 8021
     lsls r1,r1,#0x2    @ 080e1a58 8900
     adds r0,r0,r1    @ 080e1a5a 4018
@@ -5104,30 +5045,30 @@ enter_duel_puzzle_page:
     b switchD_080e1a70__caseD_3              @ 080e1a66 cbe1
 LAB_080e1a68:
     lsls r0,r0,#0x2    @ 080e1a68 8000
-    ldr r1, DAT_080e1a78                     @ 080e1a6a 0349
+    ldr r1, tick_duel_puzzle_page_switch_table_slot_080e1a78                     @ 080e1a6a 0349
     adds r0,r0,r1    @ 080e1a6c 4018
     ldr r0,[r0,#0x0]                         @ 080e1a6e 0068
 switchD_080e1a70__switchD:
     .hword 0x4687    @ 080e1a70 8746
     .zero  0x2
-PTR_gPrng_080e1a74:
-    .word  gPrng                          @ 080e1a74 40000003
-DAT_080e1a78:
-    .word  0x080e1a7c                     @ 080e1a78 7c1a0e08
+tick_duel_puzzle_page_gprng_slot_080e1a74:
+    .word  gPrng                          @ 080e1a74 40000003  Existing USER gPrng at03000040; retain complete target identity, dtype and reference cores.
+tick_duel_puzzle_page_switch_table_slot_080e1a78:
+    .word  switchD_080e1a70__switchdataD_080e1a7c                     @ 080e1a78 7c1a0e08  Preserve even ANALYSIS target, value, dtype and outgoing refs; only this base literal receives its approved source USER label.
 switchD_080e1a70__switchdataD_080e1a7c:
-    .word  0x080e1a9c                     @ 080e1a7c 9c1a0e08
-    .word  0x080e1b2c                     @ 080e1a80 2c1b0e08
-    .word  0x080e1b6c                     @ 080e1a84 6c1b0e08
-    .word  0x080e1e00                     @ 080e1a88 001e0e08
-    .word  0x080e1e00                     @ 080e1a8c 001e0e08
-    .word  0x080e1bc4                     @ 080e1a90 c41b0e08
-    .word  0x080e1cac                     @ 080e1a94 ac1c0e08
-    .word  0x080e1dd4                     @ 080e1a98 d41d0e08
+    .word  switchD_080e1a70__caseD_0                     @ 080e1a7c 9c1a0e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e1a70__caseD_1                     @ 080e1a80 2c1b0e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e1a70__caseD_2                     @ 080e1a84 6c1b0e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e1a70__caseD_3                     @ 080e1a88 001e0e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e1a70__caseD_3                     @ 080e1a8c 001e0e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e1a70__caseD_5                     @ 080e1a90 c41b0e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e1a70__caseD_6                     @ 080e1a94 ac1c0e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
+    .word  switchD_080e1a70__caseD_7                     @ 080e1a98 d41d0e08  Preserve original ANALYSIS/anonymous source bag, even value, dtype and outgoing refs; existing case label is Source-only.
 switchD_080e1a70__caseD_0:
     bl get_expert_challenge_count            @ 080e1a9c fff774fe
     adds r3,r0,#0x0    @ 080e1aa0 031c
-    ldr r0, DAT_080e1acc                     @ 080e1aa2 0a48
-    ldr r2, DAT_080e1ad0                     @ 080e1aa4 0a4a
+    ldr r0, tick_duel_puzzle_page_ewram_base_slot_080e1acc                     @ 080e1aa2 0a48
+    ldr r2, tick_duel_puzzle_page_gsettings_offset_slot_080e1ad0                     @ 080e1aa4 0a4a
     adds r0,r0,r2    @ 080e1aa6 8018
     movs r1,#0x7    @ 080e1aa8 0721
     ldrb r0,[r0,#0x0]                        @ 080e1aaa 0078
@@ -5140,50 +5081,50 @@ switchD_080e1a70__caseD_0:
     beq LAB_080e1ae4                         @ 080e1ab8 14d0
     cmp r1,#0x4                              @ 080e1aba 0429
     beq LAB_080e1adc                         @ 080e1abc 0ed0
-    ldr r4, DAT_080e1ad4                     @ 080e1abe 054c
+    ldr r4, tick_duel_puzzle_page_duel_puzzle_title_jp_slot_080e1ad4                     @ 080e1abe 054c
     cmp r1,#0x5                              @ 080e1ac0 0529
     bne LAB_080e1af6                         @ 080e1ac2 18d1
-    ldr r0, DAT_080e1ad8                     @ 080e1ac4 0448
+    ldr r0, tick_duel_puzzle_page_duel_puzzle_title_es_from_jp_off_slot_080e1ad8                     @ 080e1ac4 0448
     adds r4,r4,r0    @ 080e1ac6 2418
     b LAB_080e1af6                           @ 080e1ac8 15e0
     .zero  0x2
-DAT_080e1acc:
-    .word  0x02000000                     @ 080e1acc 00000002
-DAT_080e1ad0:
-    .word  0x00006c2c                     @ 080e1ad0 2c6c0000
-DAT_080e1ad4:
-    .word  0x09dbffda                     @ 080e1ad4 daffdb09
-DAT_080e1ad8:
-    .word  0x0003ab30                     @ 080e1ad8 30ab0300
+tick_duel_puzzle_page_ewram_base_slot_080e1acc:
+    .word  EWRAM_BASE                     @ 080e1acc 00000002  Existing USER EWRAM_BASE at02000000; retain complete target identity, dtype and reference cores.
+tick_duel_puzzle_page_gsettings_offset_slot_080e1ad0:
+    .word  GSETTINGS_OFFSET               @ 080e1ad0 2c6c0000  Offset0x6C2C from EWRAM_BASE to gSettings; language selection uses low3 bits.
+tick_duel_puzzle_page_duel_puzzle_title_jp_slot_080e1ad4:
+    .word  duel_puzzle_title_jp           @ 080e1ad4 daffdb09  Localized duel puzzle title jp.
+tick_duel_puzzle_page_duel_puzzle_title_es_from_jp_off_slot_080e1ad8:
+    .word  DUEL_PUZZLE_TITLE_ES_FROM_JP_OFF @ 080e1ad8 30ab0300  Spanish Duel Puzzle title pointer minus its Japanese base; retain the base-plus-offset form.
 LAB_080e1adc:
-    ldr r4, DAT_080e1ae0                     @ 080e1adc 004c
+    ldr r4, tick_duel_puzzle_page_duel_puzzle_title_it_slot_080e1ae0                     @ 080e1adc 004c
     b LAB_080e1af6                           @ 080e1ade 0ae0
-DAT_080e1ae0:
-    .word  0x09deef46                     @ 080e1ae0 46efde09
+tick_duel_puzzle_page_duel_puzzle_title_it_slot_080e1ae0:
+    .word  duel_puzzle_title_it           @ 080e1ae0 46efde09  Localized duel puzzle title it.
 LAB_080e1ae4:
-    ldr r4, DAT_080e1ae8                     @ 080e1ae4 004c
+    ldr r4, tick_duel_puzzle_page_duel_puzzle_title_fr_slot_080e1ae8                     @ 080e1ae4 004c
     b LAB_080e1af6                           @ 080e1ae6 06e0
-DAT_080e1ae8:
-    .word  0x09de2aa2                     @ 080e1ae8 a22ade09
+tick_duel_puzzle_page_duel_puzzle_title_fr_slot_080e1ae8:
+    .word  duel_puzzle_title_fr           @ 080e1ae8 a22ade09  Localized duel puzzle title fr.
 LAB_080e1aec:
-    ldr r4, DAT_080e1af0                     @ 080e1aec 004c
+    ldr r4, tick_duel_puzzle_page_duel_puzzle_title_de_slot_080e1af0                     @ 080e1aec 004c
     b LAB_080e1af6                           @ 080e1aee 02e0
-DAT_080e1af0:
-    .word  0x09dd670e                     @ 080e1af0 0e67dd09
+tick_duel_puzzle_page_duel_puzzle_title_de_slot_080e1af0:
+    .word  duel_puzzle_title_de           @ 080e1af0 0e67dd09  Localized duel puzzle title de.
 LAB_080e1af4:
-    ldr r4, DAT_080e1b54                     @ 080e1af4 174c
+    ldr r4, tick_duel_puzzle_page_duel_puzzle_title_en_slot_080e1b54                     @ 080e1af4 174c
 LAB_080e1af6:
-    ldr r1, DAT_080e1b58                     @ 080e1af6 1849
-    ldr r2, DAT_080e1b5c                     @ 080e1af8 184a
+    ldr r1, tick_duel_puzzle_page_duel_puzzle_challenge_image_blob_slot_080e1b58                     @ 080e1af6 1849
+    ldr r2, tick_duel_puzzle_page_expert_challenge_record_array_slot_080e1b5c                     @ 080e1af8 184a
     movs r0,#0x0    @ 080e1afa 0020
     str r0,[sp,#0x0]                         @ 080e1afc 0090
-    ldr r0, DAT_080e1b60                     @ 080e1afe 1848
+    ldr r0, tick_duel_puzzle_page_apply_expert_challenge_unlock_at_index_thumb_slot_080e1b60                     @ 080e1afe 1848
     str r0,[sp,#0x4]                         @ 080e1b00 0190
     adds r0,r4,#0x0    @ 080e1b02 201c
     bl init_pack_scene_card_list_fields      @ 080e1b04 05f0c6fb
     movs r0,#0x0    @ 080e1b08 0020
     bl reset_pack_nav_state_fields           @ 080e1b0a 05f0f5fb
-    ldr r2, PTR_gPrng_080e1b64               @ 080e1b0e 154a
+    ldr r2, tick_duel_puzzle_page_gprng_slot_080e1b64               @ 080e1b0e 154a
     movs r1,#0x80    @ 080e1b10 8021
     lsls r1,r1,#0x2    @ 080e1b12 8900
     adds r2,r2,r1    @ 080e1b14 5218
@@ -5194,7 +5135,7 @@ LAB_080e1af6:
     movs r0,#0xff    @ 080e1b1e ff20
     ands r1,r0    @ 080e1b20 0140
     lsls r1,r1,#0xe    @ 080e1b22 8903
-    ldr r0, DAT_080e1b68                     @ 080e1b24 1048
+    ldr r0, tick_duel_puzzle_page_challenge_page_step_clear_mask_slot_080e1b68                     @ 080e1b24 1048
     ands r0,r3    @ 080e1b26 1840
     orrs r0,r1    @ 080e1b28 0843
     str r0,[r2,#0x0]                         @ 080e1b2a 1060
@@ -5202,7 +5143,7 @@ switchD_080e1a70__caseD_1:
     bl init_pack_scene_display               @ 080e1b2c 05f020fc
     cmp r0,#0x0                              @ 080e1b30 0028
     beq LAB_080e1b78                         @ 080e1b32 21d0
-    ldr r2, PTR_gPrng_080e1b64               @ 080e1b34 0b4a
+    ldr r2, tick_duel_puzzle_page_gprng_slot_080e1b64               @ 080e1b34 0b4a
     movs r3,#0x80    @ 080e1b36 8023
     lsls r3,r3,#0x2    @ 080e1b38 9b00
     adds r2,r2,r3    @ 080e1b3a d218
@@ -5213,23 +5154,23 @@ switchD_080e1a70__caseD_1:
     movs r0,#0xff    @ 080e1b44 ff20
     ands r1,r0    @ 080e1b46 0140
     lsls r1,r1,#0xe    @ 080e1b48 8903
-    ldr r0, DAT_080e1b68                     @ 080e1b4a 0748
+    ldr r0, tick_duel_puzzle_page_challenge_page_step_clear_mask_slot_080e1b68                     @ 080e1b4a 0748
     ands r0,r3    @ 080e1b4c 1840
     orrs r0,r1    @ 080e1b4e 0843
     str r0,[r2,#0x0]                         @ 080e1b50 1060
     b LAB_080e1b78                           @ 080e1b52 11e0
-DAT_080e1b54:
-    .word  0x09dcadc2                     @ 080e1b54 c2addc09
-DAT_080e1b58:
-    .word  0x09d04894                     @ 080e1b58 9448d009
-DAT_080e1b5c:
-    .word  0x09e5e80c                     @ 080e1b5c 0ce8e509
-DAT_080e1b60:
-    .word  0x080e19e1                     @ 080e1b60 e1190e08
-PTR_gPrng_080e1b64:
-    .word  gPrng                          @ 080e1b64 40000003
-DAT_080e1b68:
-    .word  0xffc03fff                     @ 080e1b68 ff3fc0ff
+tick_duel_puzzle_page_duel_puzzle_title_en_slot_080e1b54:
+    .word  duel_puzzle_title_en           @ 080e1b54 c2addc09  Localized duel puzzle title en.
+tick_duel_puzzle_page_duel_puzzle_challenge_image_blob_slot_080e1b58:
+    .word  duel_puzzle_challenge_image_blob @ 080e1b58 9448d009  Image bundle base plus record+4 offset is passed to upload_pack_sprite_tiles_by_parity.
+tick_duel_puzzle_page_expert_challenge_record_array_slot_080e1b5c:
+    .word  expert_challenge_record_array  @ 080e1b5c 0ce8e509  Existing USER expert_challenge_record_array at09e5e80c; retain complete target identity, dtype and reference cores.
+tick_duel_puzzle_page_apply_expert_challenge_unlock_at_index_thumb_slot_080e1b60:
+    .word  apply_expert_challenge_unlock_at_index+1                     @ 080e1b60 e1190e08  Existing THUMB Function callback; preserve odd DEFAULT identity, type and flags; no new target USER/DEFAULT.
+tick_duel_puzzle_page_gprng_slot_080e1b64:
+    .word  gPrng                          @ 080e1b64 40000003  Existing USER gPrng at03000040; retain complete target identity, dtype and reference cores.
+tick_duel_puzzle_page_challenge_page_step_clear_mask_slot_080e1b68:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e1b68 ff3fc0ff  Clear bits21:14 of the u32 page-state word at gPrng+0x200, preserving other bits.
 switchD_080e1a70__caseD_2:
     bl tick_duel_card_select_page            @ 080e1b6c 05f022fc
     cmp r0,#0x1                              @ 080e1b70 0128
@@ -5242,7 +5183,7 @@ LAB_080e1b78:
 LAB_080e1b7c:
     movs r0,#0x1    @ 080e1b7c 0120
     bl sync_state_and_init_sprite            @ 080e1b7e 17f099ff
-    ldr r2, PTR_gPrng_080e1ba0               @ 080e1b82 074a
+    ldr r2, tick_duel_puzzle_page_gprng_slot_080e1ba0               @ 080e1b82 074a
     movs r4,#0x80    @ 080e1b84 8024
     lsls r4,r4,#0x2    @ 080e1b86 a400
     adds r2,r2,r4    @ 080e1b88 1219
@@ -5253,43 +5194,43 @@ LAB_080e1b7c:
     movs r0,#0xff    @ 080e1b92 ff20
     ands r1,r0    @ 080e1b94 0140
     lsls r1,r1,#0xe    @ 080e1b96 8903
-    ldr r0, DAT_080e1ba4                     @ 080e1b98 0248
+    ldr r0, tick_duel_puzzle_page_challenge_page_step_clear_mask_slot_080e1ba4                     @ 080e1b98 0248
     ands r0,r3    @ 080e1b9a 1840
     b LAB_080e1df0                           @ 080e1b9c 28e1
     .zero  0x2
-PTR_gPrng_080e1ba0:
-    .word  gPrng                          @ 080e1ba0 40000003
-DAT_080e1ba4:
-    .word  0xffc03fff                     @ 080e1ba4 ff3fc0ff
+tick_duel_puzzle_page_gprng_slot_080e1ba0:
+    .word  gPrng                          @ 080e1ba0 40000003  Existing USER gPrng at03000040; retain complete target identity, dtype and reference cores.
+tick_duel_puzzle_page_challenge_page_step_clear_mask_slot_080e1ba4:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e1ba4 ff3fc0ff  Clear bits21:14 of the u32 page-state word at gPrng+0x200, preserving other bits.
 LAB_080e1ba8:
-    ldr r2, PTR_gPrng_080e1bbc               @ 080e1ba8 044a
+    ldr r2, tick_duel_puzzle_page_gprng_slot_080e1bbc               @ 080e1ba8 044a
     movs r0,#0x80    @ 080e1baa 8020
     lsls r0,r0,#0x2    @ 080e1bac 8000
     adds r2,r2,r0    @ 080e1bae 1218
     ldr r0,[r2,#0x0]                         @ 080e1bb0 1068
-    ldr r1, DAT_080e1bc0                     @ 080e1bb2 0349
+    ldr r1, tick_duel_puzzle_page_challenge_page_step_clear_mask_slot_080e1bc0                     @ 080e1bb2 0349
     ands r0,r1    @ 080e1bb4 0840
     movs r1,#0xa0    @ 080e1bb6 a021
     lsls r1,r1,#0x9    @ 080e1bb8 4902
     b LAB_080e1df0                           @ 080e1bba 19e1
-PTR_gPrng_080e1bbc:
-    .word  gPrng                          @ 080e1bbc 40000003
-DAT_080e1bc0:
-    .word  0xffc03fff                     @ 080e1bc0 ff3fc0ff
+tick_duel_puzzle_page_gprng_slot_080e1bbc:
+    .word  gPrng                          @ 080e1bbc 40000003  Existing USER gPrng at03000040; retain complete target identity, dtype and reference cores.
+tick_duel_puzzle_page_challenge_page_step_clear_mask_slot_080e1bc0:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e1bc0 ff3fc0ff  Clear bits21:14 of the u32 page-state word at gPrng+0x200, preserving other bits.
 switchD_080e1a70__caseD_5:
     bl tick_pack_fadein                      @ 080e1bc4 05f0aefe
     cmp r0,#0x0                              @ 080e1bc8 0028
     beq LAB_080e1b78                         @ 080e1bca d5d0
-    ldr r7, DAT_080e1c84                     @ 080e1bcc 2d4f
+    ldr r7, tick_duel_puzzle_page_gmenustate_slot_080e1c84                     @ 080e1bcc 2d4f
     movs r2,#0x8d    @ 080e1bce 8d22
     lsls r2,r2,#0x2    @ 080e1bd0 9200
     adds r1,r7,r2    @ 080e1bd2 b918
-    ldr r0, DAT_080e1c88                     @ 080e1bd4 2c48
+    ldr r0, tick_duel_puzzle_page_run_duel_puzzle_scene_state_machine_thumb_slot_080e1c88                     @ 080e1bd4 2c48
     str r0,[r1,#0x0]                         @ 080e1bd6 0860
-    ldr r4, PTR_gPrng_080e1c8c               @ 080e1bd8 2c4c
-    ldr r3, DAT_080e1c90                     @ 080e1bda 2d4b
+    ldr r4, tick_duel_puzzle_page_gprng_slot_080e1c8c               @ 080e1bd8 2c4c
+    ldr r3, tick_duel_puzzle_page_gprng_step_idx_off_slot_080e1c90                     @ 080e1bda 2d4b
     adds r1,r4,r3    @ 080e1bdc e118
-    ldr r0, DAT_080e1c94                     @ 080e1bde 2d48
+    ldr r0, tick_duel_puzzle_page_gprng_step_ctr_mask_slot_080e1c94                     @ 080e1bde 2d48
     ldrh r2,[r1,#0x0]                        @ 080e1be0 0a88
     ands r0,r2    @ 080e1be2 1040
     strh r0,[r1,#0x0]                        @ 080e1be4 0880
@@ -5306,7 +5247,7 @@ switchD_080e1a70__caseD_5:
     ldrb r2,[r1,#0x0]                        @ 080e1bfa 0a78
     ands r0,r2    @ 080e1bfc 1040
     strb r0,[r1,#0x0]                        @ 080e1bfe 0870
-    ldr r6, DAT_080e1c98                     @ 080e1c00 254e
+    ldr r6, tick_duel_puzzle_page_expert_challenge_record_array_slot_080e1c98                     @ 080e1c00 254e
     adds r5,r7,#0x0    @ 080e1c02 3d1c
     adds r5,#0x28    @ 080e1c04 2835
     ldrb r3,[r5,#0x0]                        @ 080e1c06 2b78
@@ -5321,9 +5262,9 @@ switchD_080e1a70__caseD_5:
     lsls r2,r2,#0x2    @ 080e1c18 9200
     adds r0,r4,r2    @ 080e1c1a a018
     strh r1,[r0,#0x0]                        @ 080e1c1c 0180
-    ldr r0, DAT_080e1c9c                     @ 080e1c1e 1f48
+    ldr r0, tick_duel_puzzle_page_expert_challenge_id_base_slot_080e1c9c                     @ 080e1c1e 1f48
     bl find_deck_record_index_by_key         @ 080e1c20 3df7e2fb
-    ldr r3, DAT_080e1ca0                     @ 080e1c24 1e4b
+    ldr r3, tick_duel_puzzle_page_gprng_pack_frame_off_23e_slot_080e1ca0                     @ 080e1c24 1e4b
     adds r1,r4,r3    @ 080e1c26 e118
     strb r0,[r1,#0x0]                        @ 080e1c28 0870
     movs r0,#0x8e    @ 080e1c2a 8e20
@@ -5350,7 +5291,7 @@ switchD_080e1a70__caseD_5:
     lsls r1,r1,#0x18    @ 080e1c54 0906
     ands r0,r1    @ 080e1c56 0840
     str r0,[r2,#0x0]                         @ 080e1c58 1060
-    ldr r2, DAT_080e1ca4                     @ 080e1c5a 124a
+    ldr r2, tick_duel_puzzle_page_gprng_prng_state_off213_slot_080e1ca4                     @ 080e1c5a 124a
     adds r1,r4,r2    @ 080e1c5c a118
     movs r0,#0x80    @ 080e1c5e 8020
     ldrb r3,[r1,#0x0]                        @ 080e1c60 0b78
@@ -5366,58 +5307,58 @@ switchD_080e1a70__caseD_5:
     movs r0,#0xff    @ 080e1c74 ff20
     ands r1,r0    @ 080e1c76 0140
     lsls r1,r1,#0xe    @ 080e1c78 8903
-    ldr r0, DAT_080e1ca8                     @ 080e1c7a 0b48
+    ldr r0, tick_duel_puzzle_page_challenge_page_step_clear_mask_slot_080e1ca8                     @ 080e1c7a 0b48
     ands r0,r2    @ 080e1c7c 1040
     orrs r0,r1    @ 080e1c7e 0843
     str r0,[r4,#0x0]                         @ 080e1c80 2060
     b LAB_080e1b78                           @ 080e1c82 79e7
-DAT_080e1c84:
-    .word  gMenuState                     @ 080e1c84 90950202
-DAT_080e1c88:
-    .word  0x0801fec1                     @ 080e1c88 c1fe0108
-PTR_gPrng_080e1c8c:
-    .word  gPrng                          @ 080e1c8c 40000003
-DAT_080e1c90:
-    .word  0x00000202                     @ 080e1c90 02020000
-DAT_080e1c94:
-    .word  0xffffc03f                     @ 080e1c94 3fc0ffff
-DAT_080e1c98:
-    .word  0x09e5e80c                     @ 080e1c98 0ce8e509
-DAT_080e1c9c:
-    .word  0x00007530                     @ 080e1c9c 30750000
-DAT_080e1ca0:
-    .word  0x0000023e                     @ 080e1ca0 3e020000
-DAT_080e1ca4:
-    .word  0x00000213                     @ 080e1ca4 13020000
-DAT_080e1ca8:
-    .word  0xffc03fff                     @ 080e1ca8 ff3fc0ff
+tick_duel_puzzle_page_gmenustate_slot_080e1c84:
+    .word  gMenuState                     @ 080e1c84 90950202  Existing USER gMenuState at02029590; retain complete target identity, dtype and reference cores.
+tick_duel_puzzle_page_run_duel_puzzle_scene_state_machine_thumb_slot_080e1c88:
+    .word  run_duel_puzzle_scene_state_machine+1                     @ 080e1c88 c1fe0108  Existing THUMB Function callback; preserve odd DEFAULT identity, type and flags; no new target USER/DEFAULT.
+tick_duel_puzzle_page_gprng_slot_080e1c8c:
+    .word  gPrng                          @ 080e1c8c 40000003  Existing USER gPrng at03000040; retain complete target identity, dtype and reference cores.
+tick_duel_puzzle_page_gprng_step_idx_off_slot_080e1c90:
+    .word  GPRNG_STEP_IDX_OFF             @ 080e1c90 02020000  Offset0x202 from gPrng: the packed frame-step field is bits13:6 of the u16.
+tick_duel_puzzle_page_gprng_step_ctr_mask_slot_080e1c94:
+    .word  GPRNG_STEP_CTR_MASK            @ 080e1c94 3fc0ffff  Clear bits13:6 of u16 at gPrng+0x202, preserving other bits.
+tick_duel_puzzle_page_expert_challenge_record_array_slot_080e1c98:
+    .word  expert_challenge_record_array  @ 080e1c98 0ce8e509  Existing USER expert_challenge_record_array at09e5e80c; retain complete target identity, dtype and reference cores.
+tick_duel_puzzle_page_expert_challenge_id_base_slot_080e1c9c:
+    .word  EXPERT_CHALLENGE_ID_BASE       @ 080e1c9c 30750000  External expert-record ID base30000; subtract it from the selected ID to obtain the stage index.
+tick_duel_puzzle_page_gprng_pack_frame_off_23e_slot_080e1ca0:
+    .word  GPRNG_PACK_FRAME_OFF_23E       @ 080e1ca0 3e020000  Offset0x23E from gPrng: store the deck-record lookup index as u8.
+tick_duel_puzzle_page_gprng_prng_state_off213_slot_080e1ca4:
+    .word  GPRNG_PRNG_STATE_OFF213        @ 080e1ca4 13020000  Offset0x213 from gPrng: set or clear bit7 in existing scene flags.
+tick_duel_puzzle_page_challenge_page_step_clear_mask_slot_080e1ca8:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e1ca8 ff3fc0ff  Clear bits21:14 of the u32 page-state word at gPrng+0x200, preserving other bits.
 switchD_080e1a70__caseD_6:
     bl invoke_pack_scene_frame_callback      @ 080e1cac 05f052fe
     cmp r0,#0x0                              @ 080e1cb0 0028
     bne LAB_080e1cb6                         @ 080e1cb2 00d1
     b LAB_080e1b78                           @ 080e1cb4 60e7
 LAB_080e1cb6:
-    ldr r6, PTR_gPrng_080e1d18               @ 080e1cb6 184e
-    ldr r2, DAT_080e1d1c                     @ 080e1cb8 184a
+    ldr r6, tick_duel_puzzle_page_gprng_slot_080e1d18               @ 080e1cb6 184e
+    ldr r2, tick_duel_puzzle_page_gprng_prng_state_off213_slot_080e1d1c                     @ 080e1cb8 184a
     adds r1,r6,r2    @ 080e1cba b118
     movs r0,#0x7f    @ 080e1cbc 7f20
     ldrb r3,[r1,#0x0]                        @ 080e1cbe 0b78
     ands r0,r3    @ 080e1cc0 1840
     strb r0,[r1,#0x0]                        @ 080e1cc2 0870
-    ldr r0, DAT_080e1d20                     @ 080e1cc4 1648
+    ldr r0, tick_duel_puzzle_page_gduelcardctxbase_slot_080e1d20                     @ 080e1cc4 1648
     movs r4,#0x89    @ 080e1cc6 8924
     lsls r4,r4,#0x2    @ 080e1cc8 a400
     adds r0,r0,r4    @ 080e1cca 0019
     ldr r0,[r0,#0x0]                         @ 080e1ccc 0068
     cmp r0,#0x1                              @ 080e1cce 0128
     bne LAB_080e1d30                         @ 080e1cd0 2ed1
-    ldr r5, DAT_080e1d24                     @ 080e1cd2 144d
-    ldr r3, DAT_080e1d28                     @ 080e1cd4 144b
+    ldr r5, tick_duel_puzzle_page_ewram_base_slot_080e1d24                     @ 080e1cd2 144d
+    ldr r3, tick_duel_puzzle_page_gmenustate_slot_080e1d28                     @ 080e1cd4 144b
     adds r3,#0x2f    @ 080e1cd6 2f33
     ldrb r0,[r3,#0x0]                        @ 080e1cd8 1878
     lsls r2,r0,#0x2    @ 080e1cda 8200
     adds r2,r2,r5    @ 080e1cdc 5219
-    ldr r4, DAT_080e1d2c                     @ 080e1cde 134c
+    ldr r4, tick_duel_puzzle_page_gprng_challenge_entry_off_slot_080e1d2c                     @ 080e1cde 134c
     adds r2,r2,r4    @ 080e1ce0 1219
     movs r0,#0x4    @ 080e1ce2 0420
     rsbs r0,r0,#0    @ 080e1ce4 4042
@@ -5446,26 +5387,26 @@ LAB_080e1cb6:
     orrs r0,r1    @ 080e1d12 0843
     str r0,[r3,#0x0]                         @ 080e1d14 1860
     b LAB_080e1d56                           @ 080e1d16 1ee0
-PTR_gPrng_080e1d18:
-    .word  gPrng                          @ 080e1d18 40000003
-DAT_080e1d1c:
-    .word  0x00000213                     @ 080e1d1c 13020000
-DAT_080e1d20:
-    .word  0x0201e2a0                     @ 080e1d20 a0e20102
-DAT_080e1d24:
-    .word  0x02000000                     @ 080e1d24 00000002
-DAT_080e1d28:
-    .word  gMenuState                     @ 080e1d28 90950202
-DAT_080e1d2c:
-    .word  0x00006c3c                     @ 080e1d2c 3c6c0000
+tick_duel_puzzle_page_gprng_slot_080e1d18:
+    .word  gPrng                          @ 080e1d18 40000003  Existing USER gPrng at03000040; retain complete target identity, dtype and reference cores.
+tick_duel_puzzle_page_gprng_prng_state_off213_slot_080e1d1c:
+    .word  GPRNG_PRNG_STATE_OFF213        @ 080e1d1c 13020000  Offset0x213 from gPrng: set or clear bit7 in existing scene flags.
+tick_duel_puzzle_page_gduelcardctxbase_slot_080e1d20:
+    .word  gDuelCardCtxBase               @ 080e1d20 a0e20102  Existing USER gDuelCardCtxBase at0201e2a0; retain complete target identity, dtype and reference cores.
+tick_duel_puzzle_page_ewram_base_slot_080e1d24:
+    .word  EWRAM_BASE                     @ 080e1d24 00000002  Existing USER EWRAM_BASE at02000000; retain complete target identity, dtype and reference cores.
+tick_duel_puzzle_page_gmenustate_slot_080e1d28:
+    .word  gMenuState                     @ 080e1d28 90950202  Existing USER gMenuState at02029590; retain complete target identity, dtype and reference cores.
+tick_duel_puzzle_page_gprng_challenge_entry_off_slot_080e1d2c:
+    .word  GPRNG_CHALLENGE_ENTRY_OFF      @ 080e1d2c 3c6c0000  Offset0x6C3C from EWRAM_BASE to4-byte challenge progress records.
 LAB_080e1d30:
-    ldr r1, DAT_080e1dbc                     @ 080e1d30 2249
-    ldr r0, DAT_080e1dc0                     @ 080e1d32 2348
+    ldr r1, tick_duel_puzzle_page_ewram_base_slot_080e1dbc                     @ 080e1d30 2249
+    ldr r0, tick_duel_puzzle_page_gmenustate_slot_080e1dc0                     @ 080e1d32 2348
     adds r0,#0x2f    @ 080e1d34 2f30
     ldrb r0,[r0,#0x0]                        @ 080e1d36 0078
     lsls r0,r0,#0x2    @ 080e1d38 8000
     adds r0,r0,r1    @ 080e1d3a 4018
-    ldr r1, DAT_080e1dc4                     @ 080e1d3c 2149
+    ldr r1, tick_duel_puzzle_page_gprng_challenge_entry_off_slot_080e1dc4                     @ 080e1d3c 2149
     adds r2,r0,r1    @ 080e1d3e 4218
     ldrb r1,[r2,#0x0]                        @ 080e1d40 1178
     lsls r0,r1,#0x1e    @ 080e1d42 8807
@@ -5480,7 +5421,7 @@ LAB_080e1d30:
     strb r0,[r2,#0x0]                        @ 080e1d54 1070
 LAB_080e1d56:
     bl init_puzzle_wram_then_copy            @ 080e1d56 17f097ff
-    ldr r2, DAT_080e1dc0                     @ 080e1d5a 194a
+    ldr r2, tick_duel_puzzle_page_gmenustate_slot_080e1dc0                     @ 080e1d5a 194a
     adds r1,r2,#0x0    @ 080e1d5c 111c
     adds r1,#0x24    @ 080e1d5e 2431
     movs r0,#0x2    @ 080e1d60 0220
@@ -5494,7 +5435,7 @@ LAB_080e1d56:
     ldrb r4,[r1,#0x0]                        @ 080e1d70 0c78
     ands r0,r4    @ 080e1d72 2040
     strb r0,[r1,#0x0]                        @ 080e1d74 0870
-    ldr r0, DAT_080e1dc8                     @ 080e1d76 1448
+    ldr r0, tick_duel_puzzle_page_challenge_list_mode_clear_mask_slot_080e1dc8                     @ 080e1d76 1448
     ldrh r1,[r2,#0x2a]                       @ 080e1d78 518d
     ands r0,r1    @ 080e1d7a 0840
     strh r0,[r2,#0x2a]                       @ 080e1d7c 5085
@@ -5510,7 +5451,7 @@ LAB_080e1d56:
     ands r0,r3    @ 080e1d90 1840
     orrs r0,r1    @ 080e1d92 0843
     strb r0,[r2,#0x0]                        @ 080e1d94 1070
-    ldr r2, PTR_gPrng_080e1dcc               @ 080e1d96 0d4a
+    ldr r2, tick_duel_puzzle_page_gprng_slot_080e1dcc               @ 080e1d96 0d4a
     movs r4,#0x80    @ 080e1d98 8024
     lsls r4,r4,#0x2    @ 080e1d9a a400
     adds r2,r2,r4    @ 080e1d9c 1219
@@ -5521,37 +5462,37 @@ LAB_080e1d56:
     movs r0,#0xff    @ 080e1da6 ff20
     ands r1,r0    @ 080e1da8 0140
     lsls r1,r1,#0xe    @ 080e1daa 8903
-    ldr r0, DAT_080e1dd0                     @ 080e1dac 0848
+    ldr r0, tick_duel_puzzle_page_challenge_page_step_clear_mask_slot_080e1dd0                     @ 080e1dac 0848
     ands r0,r3    @ 080e1dae 1840
     orrs r0,r1    @ 080e1db0 0843
     str r0,[r2,#0x0]                         @ 080e1db2 1060
     movs r0,#0x4    @ 080e1db4 0420
     bl set_channel_if_changed                @ 080e1db6 17f091fe
     b LAB_080e1b78                           @ 080e1dba dde6
-DAT_080e1dbc:
-    .word  0x02000000                     @ 080e1dbc 00000002
-DAT_080e1dc0:
-    .word  gMenuState                     @ 080e1dc0 90950202
-DAT_080e1dc4:
-    .word  0x00006c3c                     @ 080e1dc4 3c6c0000
-DAT_080e1dc8:
-    .word  0xfffffc3f                     @ 080e1dc8 3ffcffff
-PTR_gPrng_080e1dcc:
-    .word  gPrng                          @ 080e1dcc 40000003
-DAT_080e1dd0:
-    .word  0xffc03fff                     @ 080e1dd0 ff3fc0ff
+tick_duel_puzzle_page_ewram_base_slot_080e1dbc:
+    .word  EWRAM_BASE                     @ 080e1dbc 00000002  Existing USER EWRAM_BASE at02000000; retain complete target identity, dtype and reference cores.
+tick_duel_puzzle_page_gmenustate_slot_080e1dc0:
+    .word  gMenuState                     @ 080e1dc0 90950202  Existing USER gMenuState at02029590; retain complete target identity, dtype and reference cores.
+tick_duel_puzzle_page_gprng_challenge_entry_off_slot_080e1dc4:
+    .word  GPRNG_CHALLENGE_ENTRY_OFF      @ 080e1dc4 3c6c0000  Offset0x6C3C from EWRAM_BASE to4-byte challenge progress records.
+tick_duel_puzzle_page_challenge_list_mode_clear_mask_slot_080e1dc8:
+    .word  CHALLENGE_LIST_MODE_CLEAR_MASK @ 080e1dc8 3ffcffff  Clear bits9:6 of gMenuState+0x2A u16, preserving other bits.
+tick_duel_puzzle_page_gprng_slot_080e1dcc:
+    .word  gPrng                          @ 080e1dcc 40000003  Existing USER gPrng at03000040; retain complete target identity, dtype and reference cores.
+tick_duel_puzzle_page_challenge_page_step_clear_mask_slot_080e1dd0:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e1dd0 ff3fc0ff  Clear bits21:14 of the u32 page-state word at gPrng+0x200, preserving other bits.
 switchD_080e1a70__caseD_7:
     bl init_pack_scene_display               @ 080e1dd4 05f0ccfa
     cmp r0,#0x0                              @ 080e1dd8 0028
     bne LAB_080e1dde                         @ 080e1dda 00d1
     b LAB_080e1b78                           @ 080e1ddc cce6
 LAB_080e1dde:
-    ldr r2, PTR_gPrng_080e1df8               @ 080e1dde 064a
+    ldr r2, tick_duel_puzzle_page_gprng_slot_080e1df8               @ 080e1dde 064a
     movs r0,#0x80    @ 080e1de0 8020
     lsls r0,r0,#0x2    @ 080e1de2 8000
     adds r2,r2,r0    @ 080e1de4 1218
     ldr r0,[r2,#0x0]                         @ 080e1de6 1068
-    ldr r1, DAT_080e1dfc                     @ 080e1de8 0449
+    ldr r1, tick_duel_puzzle_page_challenge_page_step_clear_mask_slot_080e1dfc                     @ 080e1de8 0449
     ands r0,r1    @ 080e1dea 0840
     movs r1,#0x80    @ 080e1dec 8021
     lsls r1,r1,#0x8    @ 080e1dee 0902
@@ -5560,10 +5501,10 @@ LAB_080e1df0:
     str r0,[r2,#0x0]                         @ 080e1df2 1060
     b LAB_080e1b78                           @ 080e1df4 c0e6
     .zero  0x2
-PTR_gPrng_080e1df8:
-    .word  gPrng                          @ 080e1df8 40000003
-DAT_080e1dfc:
-    .word  0xffc03fff                     @ 080e1dfc ff3fc0ff
+tick_duel_puzzle_page_gprng_slot_080e1df8:
+    .word  gPrng                          @ 080e1df8 40000003  Existing USER gPrng at03000040; retain complete target identity, dtype and reference cores.
+tick_duel_puzzle_page_challenge_page_step_clear_mask_slot_080e1dfc:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e1dfc ff3fc0ff  Clear bits21:14 of the u32 page-state word at gPrng+0x200, preserving other bits.
 switchD_080e1a70__caseD_3:
     bl tick_pack_fadein                      @ 080e1e00 05f090fd
 LAB_080e1e04:
@@ -5572,22 +5513,8 @@ LAB_080e1e04:
     pop {r1}                                 @ 080e1e08 02bc
     bx r1                                    @ 080e1e0a 0847
 
-@ Copies BG tile data from the descriptor block at r0 into VRAM.
-@ Reads [r0] halfword as tile count; computes tile_bytes = count*2.
-@ First copy_bytes_by_halfword: dest=0x06000000 (BG tile VRAM), src=[r0+4..], size=count*width.
-@ Second copy_bytes_by_halfword: dest=0x05000000 (palette VRAM), src=[r0+4], size=tile_bytes.
-@ Called by FUN_080e1e3c during scene initialization after BG reset.
-@ 
-@ Constants:
-@   VRAM_TILE_BASE = 0xc0<<0x13 = 0x06000000  (BG tile VRAM)
-@   PAL_BASE       = 0xa0<<0x13 = 0x05000000  (palette VRAM)
-@   COUNT_OFFSET   = 0x0                       ([r0]: tile count halfword)
-@   DATA_OFFSET    = 0x4                       ([r0+4]: tile pixel data start)
-@ 
-@ Inputs: r0=ptr tile_desc_block ([+0]=u16 tile_count, [+4..]=tile pixel data).
-@ Returns: void (pop {r0}; bx r0).
-@ Side effects: writes to BG tile VRAM 0x06000000 and palette VRAM 0x05000000.
-copy_bg_tile_data_to_vram:
+@ Copy the indexed bitmap descriptor in r0. Read palette_count=u16[r0], palette=r0+4, then width/height at palette+2*palette_count. Copy width*height pixel bytes after that size header to06000000, then palette_count*2 bytes to05000000. The current descriptor is240x1608bpp with255 BGR555 colors. Sizes passed to copy_bytes_by_halfword are bytes, not halfwords.
+copy_indexed_bitmap_and_palette_to_vram:
     push {r4,r5,r6,r7,lr}                    @ 080e1e0c f0b5
     adds r4,r0,#0x4    @ 080e1e0e 041d
     ldrh r0,[r0,#0x0]                        @ 080e1e10 0088
@@ -5611,27 +5538,10 @@ copy_bg_tile_data_to_vram:
     pop {r0}                                 @ 080e1e38 01bc
     bx r0                                    @ 080e1e3a 0047
 
-@ Duel puzzle scene VRAM initialization. Writes gPrng+0x174:=1 (scene active flag), writes DISPCNT-related reg (0x80<<0x13=0x4000000):=4 (BG mode), calls reset_display_and_obj_vram, calls store_ewram_ctx_ptr_and_clear_mode_flags(0x02029eb0) to bind duel_puzzle EWRAM context. Writes BG2CNT (0x0400000c):=1. Loads BG tile/map data from ROM: copy_bg_tile_data_to_vram(0x09dae9a4), zero_fill(0x06014000, 0x4000 halfwords), multiple copy_bytes_by_halfword and tile_2d_row_copy calls for palette/tile VRAM. indeg=0, no caller.
-@ 
-@ Constants:
-@ PRNG_SCENE_FLAG_OFF  = 0x174
-@ DISPCNT_RELATED      = 0x4000000
-@ BG2CNT               = 0x0400000c
-@ EWRAM_CTX            = 0x02029eb0
-@ BG_TILE_DST          = 0x06014000
-@ ZERO_FILL_COUNT      = 0x4000
-@ ROM_TILE_SRC         = 0x09dae9a4
-@ PAL_SRC_1            = 0x09db81ac
-@ PAL_DST_1            = 0x05000200
-@ PAL_SRC_2            = 0x09db81cc
-@ PAL_SRC_3            = 0x09db89cc
-@ PAL_DST_3            = 0x05000220
-@ 
-@ Params: r0=void
-@ Return: r0=void (Sub-case E passthrough of last callee)
-init_duel_puzzle_scene_vram:
+@ Load shared challenge bitmap/OBJ resources: set gPrng+0x174=1, write DISPCNT=4, reset display state, bind context02029EB0 and set BG2CNT=1. Copy the240x160 indexed bitmap descriptor at09DAE9A4, clear0x4000 bytes at06014000, then load three16-color OBJ palettes and tile blocks at06014000/06016000/06016200. The row copies use1024-byte destination stride.
+load_challenge_bitmap_and_obj_resources:
     push {r4,lr}                             @ 080e1e3c 10b5
-    ldr r0, DWORD_080e1ebc                   @ 080e1e3e 1f48
+    ldr r0, load_challenge_bitmap_and_obj_resources_gprng_slot_080e1ebc                   @ 080e1e3e 1f48
     movs r1,#0xba    @ 080e1e40 ba21
     lsls r1,r1,#0x1    @ 080e1e42 4900
     adds r0,r0,r1    @ 080e1e44 4018
@@ -5641,105 +5551,86 @@ init_duel_puzzle_scene_vram:
     lsls r1,r1,#0x13    @ 080e1e4c c904
     movs r0,#0x4    @ 080e1e4e 0420
     strh r0,[r1,#0x0]                        @ 080e1e50 0880
-    ldr r0, DWORD_080e1ec0                   @ 080e1e52 1b48
+    ldr r0, load_challenge_bitmap_and_obj_resources_gsceneworkarea_slot_080e1ec0                   @ 080e1e52 1b48
     bl reset_display_and_obj_vram            @ 080e1e54 15f00efc
-    ldr r0, DWORD_080e1ec4                   @ 080e1e58 1a48
+    ldr r0, load_challenge_bitmap_and_obj_resources_gvijastate_slot_080e1ec4                   @ 080e1e58 1a48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080e1e5a 12f021fa
-    ldr r0, DWORD_080e1ec8                   @ 080e1e5e 1a48
+    ldr r0, load_challenge_bitmap_and_obj_resources_bg2cnt_slot_080e1ec8                   @ 080e1e5e 1a48
     strh r4,[r0,#0x0]                        @ 080e1e60 0480
-    ldr r0, DWORD_080e1ecc                   @ 080e1e62 1a48
-    bl copy_bg_tile_data_to_vram             @ 080e1e64 fff7d2ff
-    ldr r4, DWORD_080e1ed0                   @ 080e1e68 194c
+    ldr r0, load_challenge_bitmap_and_obj_resources_challenge_mode4_background_descriptor_slot_080e1ecc                   @ 080e1e62 1a48
+    bl copy_indexed_bitmap_and_palette_to_vram             @ 080e1e64 fff7d2ff
+    ldr r4, load_challenge_bitmap_and_obj_resources_aob_card_tile_vram_slot_080e1ed0                   @ 080e1e68 194c
     movs r1,#0x80    @ 080e1e6a 8021
     lsls r1,r1,#0x7    @ 080e1e6c c901
     adds r0,r4,#0x0    @ 080e1e6e 201c
     bl zero_fill_by_halfword                 @ 080e1e70 13f000f8
-    ldr r0, DWORD_080e1ed4                   @ 080e1e74 1748
-    ldr r1, DWORD_080e1ed8                   @ 080e1e76 1849
+    ldr r0, load_challenge_bitmap_and_obj_resources_obj_palram_base_slot_080e1ed4                   @ 080e1e74 1748
+    ldr r1, load_challenge_bitmap_and_obj_resources_challenge_obj_palette_0_slot_080e1ed8                   @ 080e1e76 1849
     movs r2,#0x20    @ 080e1e78 2022
     bl copy_bytes_by_halfword                @ 080e1e7a 13f013f8
-    ldr r1, DWORD_080e1edc                   @ 080e1e7e 1749
+    ldr r1, load_challenge_bitmap_and_obj_resources_challenge_obj_tiles_0_slot_080e1edc                   @ 080e1e7e 1749
     movs r2,#0x80    @ 080e1e80 8022
     lsls r2,r2,#0x4    @ 080e1e82 1201
     adds r0,r4,#0x0    @ 080e1e84 201c
     bl copy_bytes_by_halfword                @ 080e1e86 13f00df8
-    ldr r0, DWORD_080e1ee0                   @ 080e1e8a 1548
-    ldr r1, DWORD_080e1ee4                   @ 080e1e8c 1549
+    ldr r0, load_challenge_bitmap_and_obj_resources_obj_pal_slot_1_slot_080e1ee0                   @ 080e1e8a 1548
+    ldr r1, load_challenge_bitmap_and_obj_resources_challenge_obj_palette_1_slot_080e1ee4                   @ 080e1e8c 1549
     movs r2,#0x20    @ 080e1e8e 2022
     bl copy_bytes_by_halfword                @ 080e1e90 13f008f8
-    ldr r0, DWORD_080e1ee8                   @ 080e1e94 1448
-    ldr r1, DWORD_080e1eec                   @ 080e1e96 1549
+    ldr r0, load_challenge_bitmap_and_obj_resources_banner_tile_vram_slot_080e1ee8                   @ 080e1e94 1448
+    ldr r1, load_challenge_bitmap_and_obj_resources_challenge_obj_tiles_1_slot_080e1eec                   @ 080e1e96 1549
     movs r2,#0x10    @ 080e1e98 1022
     movs r3,#0x8    @ 080e1e9a 0823
     bl tile_2d_row_copy                      @ 080e1e9c 15f01afb
-    ldr r0, DWORD_080e1ef0                   @ 080e1ea0 1348
-    ldr r1, DWORD_080e1ef4                   @ 080e1ea2 1449
+    ldr r0, load_challenge_bitmap_and_obj_resources_obj_pal_icon_base_slot_080e1ef0                   @ 080e1ea0 1348
+    ldr r1, load_challenge_bitmap_and_obj_resources_challenge_obj_palette_2_slot_080e1ef4                   @ 080e1ea2 1449
     movs r2,#0x20    @ 080e1ea4 2022
     bl copy_bytes_by_halfword                @ 080e1ea6 12f0fdff
-    ldr r0, DWORD_080e1ef8                   @ 080e1eaa 1348
-    ldr r1, DWORD_080e1efc                   @ 080e1eac 1349
+    ldr r0, load_challenge_bitmap_and_obj_resources_vram_obj_tile_base_16200_slot_080e1ef8                   @ 080e1eaa 1348
+    ldr r1, load_challenge_bitmap_and_obj_resources_challenge_obj_tiles_2_slot_080e1efc                   @ 080e1eac 1349
     movs r2,#0x4    @ 080e1eae 0422
     movs r3,#0x4    @ 080e1eb0 0423
     bl tile_2d_row_copy                      @ 080e1eb2 15f00ffb
     pop {r4}                                 @ 080e1eb6 10bc
     pop {r0}                                 @ 080e1eb8 01bc
     bx r0                                    @ 080e1eba 0047
-DWORD_080e1ebc:
-    .word  gPrng                          @ 080e1ebc 40000003
-DWORD_080e1ec0:
-    .word  0x02039eb0                     @ 080e1ec0 b09e0302
-DWORD_080e1ec4:
-    .word  0x02029eb0                     @ 080e1ec4 b09e0202
-DWORD_080e1ec8:
-    .word  BG2CNT                         @ 080e1ec8 0c000004
-DWORD_080e1ecc:
-    .word  0x09dae9a4                     @ 080e1ecc a4e9da09
-DWORD_080e1ed0:
-    .word  0x06014000                     @ 080e1ed0 00400106
-DWORD_080e1ed4:
-    .word  0x05000200                     @ 080e1ed4 00020005
-DWORD_080e1ed8:
-    .word  0x09db81ac                     @ 080e1ed8 ac81db09
-DWORD_080e1edc:
-    .word  0x09db81cc                     @ 080e1edc cc81db09
-DWORD_080e1ee0:
-    .word  0x05000220                     @ 080e1ee0 20020005
-DWORD_080e1ee4:
-    .word  0x09db89cc                     @ 080e1ee4 cc89db09
-DWORD_080e1ee8:
-    .word  0x06016000                     @ 080e1ee8 00600106
-DWORD_080e1eec:
-    .word  0x09db89ec                     @ 080e1eec ec89db09
-DWORD_080e1ef0:
-    .word  0x05000240                     @ 080e1ef0 40020005
-DWORD_080e1ef4:
-    .word  0x09db99ec                     @ 080e1ef4 ec99db09
-DWORD_080e1ef8:
-    .word  0x06016200                     @ 080e1ef8 00620106
-DWORD_080e1efc:
-    .word  0x09db9a0c                     @ 080e1efc 0c9adb09
+load_challenge_bitmap_and_obj_resources_gprng_slot_080e1ebc:
+    .word  gPrng                          @ 080e1ebc 40000003  Existing USER gPrng at03000040; retain complete target identity, dtype and reference cores.
+load_challenge_bitmap_and_obj_resources_gsceneworkarea_slot_080e1ec0:
+    .word  gSceneWorkArea                 @ 080e1ec0 b09e0302  Existing USER gSceneWorkArea at02039eb0; retain complete target identity, dtype and reference cores.
+load_challenge_bitmap_and_obj_resources_gvijastate_slot_080e1ec4:
+    .word  gVijaState                     @ 080e1ec4 b09e0202  Existing USER gVijaState at02029eb0; retain complete target identity, dtype and reference cores.
+load_challenge_bitmap_and_obj_resources_bg2cnt_slot_080e1ec8:
+    .word  BG2CNT                         @ 080e1ec8 0c000004  Existing USER BG2CNT at0400000c; retain complete target identity, dtype and reference cores.
+load_challenge_bitmap_and_obj_resources_challenge_mode4_background_descriptor_slot_080e1ecc:
+    .word  challenge_mode4_background_descriptor @ 080e1ecc a4e9da09  Verified indexed bitmap/OBJ resource consumed by load_challenge_bitmap_and_obj_resources.
+load_challenge_bitmap_and_obj_resources_aob_card_tile_vram_slot_080e1ed0:
+    .word  AOB_CARD_TILE_VRAM                     @ 080e1ed0 00400106  Existing USER AOB_CARD_TILE_VRAM at06014000; retain complete target identity, dtype and reference cores.
+load_challenge_bitmap_and_obj_resources_obj_palram_base_slot_080e1ed4:
+    .word  OBJ_PALRAM_BASE                     @ 080e1ed4 00020005  Existing USER OBJ_PALRAM_BASE at05000200; retain complete target identity, dtype and reference cores.
+load_challenge_bitmap_and_obj_resources_challenge_obj_palette_0_slot_080e1ed8:
+    .word  challenge_obj_palette_0        @ 080e1ed8 ac81db09  Verified indexed bitmap/OBJ resource consumed by load_challenge_bitmap_and_obj_resources.
+load_challenge_bitmap_and_obj_resources_challenge_obj_tiles_0_slot_080e1edc:
+    .word  challenge_obj_tiles_0          @ 080e1edc cc81db09  Verified indexed bitmap/OBJ resource consumed by load_challenge_bitmap_and_obj_resources.
+load_challenge_bitmap_and_obj_resources_obj_pal_slot_1_slot_080e1ee0:
+    .word  OBJ_PAL_SLOT_1                 @ 080e1ee0 20020005  Reuse OBJ_PAL_SLOT_1 for the exact OBJ palette-bank1 address05000220.
+load_challenge_bitmap_and_obj_resources_challenge_obj_palette_1_slot_080e1ee4:
+    .word  challenge_obj_palette_1        @ 080e1ee4 cc89db09  Verified indexed bitmap/OBJ resource consumed by load_challenge_bitmap_and_obj_resources.
+load_challenge_bitmap_and_obj_resources_banner_tile_vram_slot_080e1ee8:
+    .word  BANNER_TILE_VRAM                     @ 080e1ee8 00600106  Existing USER BANNER_TILE_VRAM at06016000; retain complete target identity, dtype and reference cores.
+load_challenge_bitmap_and_obj_resources_challenge_obj_tiles_1_slot_080e1eec:
+    .word  challenge_obj_tiles_1          @ 080e1eec ec89db09  Verified indexed bitmap/OBJ resource consumed by load_challenge_bitmap_and_obj_resources.
+load_challenge_bitmap_and_obj_resources_obj_pal_icon_base_slot_080e1ef0:
+    .word  OBJ_PAL_ICON_BASE              @ 080e1ef0 40020005  Reuse OBJ_PAL_ICON_BASE for the exact OBJ palette-bank2 address05000240.
+load_challenge_bitmap_and_obj_resources_challenge_obj_palette_2_slot_080e1ef4:
+    .word  challenge_obj_palette_2        @ 080e1ef4 ec99db09  Verified indexed bitmap/OBJ resource consumed by load_challenge_bitmap_and_obj_resources.
+load_challenge_bitmap_and_obj_resources_vram_obj_tile_base_16200_slot_080e1ef8:
+    .word  vram_obj_tile_base_16200                     @ 080e1ef8 00620106  Physical OBJ tile region06016200; preserve Native memory type.
+load_challenge_bitmap_and_obj_resources_challenge_obj_tiles_2_slot_080e1efc:
+    .word  challenge_obj_tiles_2          @ 080e1efc 0c9adb09  Verified indexed bitmap/OBJ resource consumed by load_challenge_bitmap_and_obj_resources.
 
-@ Renders a string to a BG tile VRAM row.
-@ Uses setup_line_buf_pos_and_font to init line buffer; selects font from font_jp_base_table
-@ by gSettings.lang (bits[2:0]); measures string width vs r2 (max_width) and switches to
-@ narrow font if exceeded; calls render_jp_string_nowrap or text_render_wrapper; finally
-@ writes rendered line via write_line_buf_to_bg_tile_vram to 0x06010000 + row*0x20.
-@ Called by FUN_080e2050 and FUN_080e2224 during duel_puzzle scene text rendering.
-@ 
-@ Constants:
-@   FONT_BASE_PTR     = font_jp_base_table (0x09e5f854)
-@   gSettings_lang    = [0x02000000+0x6c2c]   (bits[2:0] = language enum)
-@   BG_TILE_DEST_BASE = 0x06010000             (write_line_buf target)
-@   ROW_STRIDE        = 0x20 halfwords (0x40 bytes/row)
-@   SP_STR_OFFSET     = 0x30 from sp           (5th stack arg: string ptr)
-@ 
-@ Inputs: r0=u16 x_offset [0..0x21c], r1=u16 line_width [0..0x204],
-@         r2=u16 max_pixel_width [0..0x204], r3=u16 narrow_font_flag,
-@         [sp+0x30]=const char* str.
-@ Returns: void (bx r0 = pop {r0}).
-@ Side effects: writes rendered BG tile line to 0x06010000+row*0x40;
-@               sets font selection byte at [0x02006ed0+0x8].
-render_string_to_bg_tile_row:
+@ Render a centered string to OBJ tiles at06010000+32*u16(r1). Low/high bytes of u16(r0) give line-buffer width/height in tiles. Low/high bytes of u16(r3) feed the text attributes; r2 selects the offset shadow pass. Measure the string, apply the narrower-font fallback and center it, then write the line buffer. The fifth argument is the string pointer. This is an OBJ path, not BG tile VRAM.
+render_centered_text_to_obj_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080e1f00 f0b5
     .hword 0x4657    @ 080e1f02 5746
     .hword 0x464e    @ 080e1f04 4e46
@@ -5776,9 +5667,9 @@ render_string_to_bg_tile_row:
     .hword 0x4640    @ 080e1f44 4046
     ldr r1,[sp,#0x8]                         @ 080e1f46 0299
     bl setup_line_buf_pos_and_font           @ 080e1f48 0ef034fe
-    ldr r4, DWORD_080e1ffc                   @ 080e1f4c 2b4c
-    ldr r1, DWORD_080e2000                   @ 080e1f4e 2c49
-    ldr r2, DWORD_080e2004                   @ 080e1f50 2c4a
+    ldr r4, render_centered_text_to_obj_tiles_gfontjpctx_slot_080e1ffc                   @ 080e1f4c 2b4c
+    ldr r1, render_centered_text_to_obj_tiles_ewram_base_slot_080e2000                   @ 080e1f4e 2c49
+    ldr r2, render_centered_text_to_obj_tiles_gsettings_offset_slot_080e2004                   @ 080e1f50 2c4a
     adds r1,r1,r2    @ 080e1f52 8918
     movs r0,#0x7    @ 080e1f54 0720
     ldrb r1,[r1,#0x0]                        @ 080e1f56 0978
@@ -5793,7 +5684,7 @@ render_string_to_bg_tile_row:
     movs r0,#0x2    @ 080e1f68 0220
     orrs r2,r0    @ 080e1f6a 0243
     strb r2,[r4,#0x8]                        @ 080e1f6c 2272
-    ldr r0, DWORD_080e2008                   @ 080e1f6e 2648
+    ldr r0, render_centered_text_to_obj_tiles_font_jp_base_table_slot_080e2008                   @ 080e1f6e 2648
     .hword 0x4682    @ 080e1f70 8246
     lsls r1,r2,#0x1e    @ 080e1f72 9107
     lsrs r1,r1,#0x1f    @ 080e1f74 c90f
@@ -5863,14 +5754,14 @@ LAB_080e1fda:
     bl text_render_wrapper                   @ 080e1ff4 10f042fd
     b LAB_080e202c                           @ 080e1ff8 18e0
     .zero  0x2
-DWORD_080e1ffc:
-    .word  0x02006ed0                     @ 080e1ffc d06e0002
-DWORD_080e2000:
-    .word  0x02000000                     @ 080e2000 00000002
-DWORD_080e2004:
-    .word  0x00006c2c                     @ 080e2004 2c6c0000
-DWORD_080e2008:
-    .word  font_jp_base_table             @ 080e2008 54f8e509
+render_centered_text_to_obj_tiles_gfontjpctx_slot_080e1ffc:
+    .word  gFontJpCtx                     @ 080e1ffc d06e0002  Existing USER gFontJpCtx at02006ed0; retain complete target identity, dtype and reference cores.
+render_centered_text_to_obj_tiles_ewram_base_slot_080e2000:
+    .word  EWRAM_BASE                     @ 080e2000 00000002  Existing USER EWRAM_BASE at02000000; retain complete target identity, dtype and reference cores.
+render_centered_text_to_obj_tiles_gsettings_offset_slot_080e2004:
+    .word  GSETTINGS_OFFSET               @ 080e2004 2c6c0000  Offset0x6C2C from EWRAM_BASE to gSettings; language selection uses low3 bits.
+render_centered_text_to_obj_tiles_font_jp_base_table_slot_080e2008:
+    .word  font_jp_base_table             @ 080e2008 54f8e509  Existing USER font_jp_base_table at09e5f854; retain complete target identity, dtype and reference cores.
 LAB_080e200c:
     movs r1,#0x80    @ 080e200c 8021
     lsls r1,r1,#0x8    @ 080e200e 0902
@@ -5889,7 +5780,7 @@ LAB_080e200c:
 LAB_080e202c:
     ldr r2,[sp,#0x0]                         @ 080e202c 009a
     lsls r0,r2,#0x5    @ 080e202e 5001
-    ldr r1, DWORD_080e204c                   @ 080e2030 0649
+    ldr r1, render_centered_text_to_obj_tiles_obj_tile_vram_base_slot_080e204c                   @ 080e2030 0649
     adds r0,r0,r1    @ 080e2032 4018
     movs r1,#0x0    @ 080e2034 0021
     bl write_line_buf_to_bg_tile_vram        @ 080e2036 11f0cdfb
@@ -5902,29 +5793,15 @@ LAB_080e202c:
     pop {r0}                                 @ 080e2046 01bc
     bx r0                                    @ 080e2048 0047
     .zero  0x2
-DWORD_080e204c:
-    .word  0x06010000                     @ 080e204c 00000106
+render_centered_text_to_obj_tiles_obj_tile_vram_base_slot_080e204c:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080e204c 00000106  Existing USER OBJ_TILE_VRAM_BASE at06010000; retain complete target identity, dtype and reference cores.
 
-@ Duel puzzle scene label text rendering. Reads gSettings.lang (bits[2:0] from [0x02000000+0x6c2c]) to select language-specific ROM string pointer (5 language paths: 1..5; others=base pointer), calls render_string_to_bg_tile_row for first label (x=0x87*4=0x21c, y=0x81*4=0x204, narrow=0). Reads challenge clear stats [0x02000000+0x6e34] halfword, calls expand_format_decimal_to_buf to format clear count. Selects language again and renders second label (same x, y=0x90*4=0x240, narrow=1), third label (x=0x83*4=0x20c, y=0xb0*4=0x2c0, narrow=1) and fourth label (y=0xb4*4=0x2d0). indeg=0, no caller.
-@ 
-@ Constants:
-@ gSettings_lang_base  = 0x02000000+0x6c2c
-@ LANG_MASK            = 0x7
-@ LABEL1_X             = 0x21c
-@ LABEL1_Y             = 0x204
-@ LABEL2_Y             = 0x240
-@ LABEL3_X             = 0x20c
-@ LABEL3_Y             = 0x2c0
-@ LABEL4_Y             = 0x2d0
-@ CHALLENGE_STAT_OFF   = 0x6e34
-@ 
-@ Params: r0=void
-@ Return: r0=void (Sub-case E passthrough of last render callee)
-render_duel_puzzle_scene_labels:
+@ Render the localized Survival Duel title, Best record:%d win(s) template, Cancel and Start labels using render_centered_text_to_obj_tiles. Select strings with gSettings low3 bits and expand the saved u16 at EWRAM+6E34 into a stack buffer for the record row. Packed line dimensions, OBJ tile indices, shadow flag and text attributes are separate arguments; the apparent coordinate words are not screen X/Y pairs.
+render_survival_duel_menu_labels:
     push {r4,r5,lr}                          @ 080e2050 30b5
     sub sp,#0x104                            @ 080e2052 c1b0
-    ldr r0, DWORD_080e207c                   @ 080e2054 0948
-    ldr r1, DWORD_080e2080                   @ 080e2056 0a49
+    ldr r0, render_survival_duel_menu_labels_ewram_base_slot_080e207c                   @ 080e2054 0948
+    ldr r1, render_survival_duel_menu_labels_gsettings_offset_slot_080e2080                   @ 080e2056 0a49
     adds r0,r0,r1    @ 080e2058 4018
     movs r1,#0x7    @ 080e205a 0721
     ldrb r0,[r0,#0x0]                        @ 080e205c 0078
@@ -5937,37 +5814,37 @@ render_duel_puzzle_scene_labels:
     beq LAB_080e2094                         @ 080e206a 13d0
     cmp r1,#0x4                              @ 080e206c 0429
     beq LAB_080e208c                         @ 080e206e 0dd0
-    ldr r0, DWORD_080e2084                   @ 080e2070 0448
+    ldr r0, render_survival_duel_menu_labels_survival_duel_title_jp_slot_080e2084                   @ 080e2070 0448
     cmp r1,#0x5                              @ 080e2072 0529
     bne LAB_080e20a6                         @ 080e2074 17d1
-    ldr r2, DWORD_080e2088                   @ 080e2076 044a
+    ldr r2, render_survival_duel_menu_labels_challenge_title_es_from_jp_off_slot_080e2088                   @ 080e2076 044a
     adds r0,r0,r2    @ 080e2078 8018
     b LAB_080e20a6                           @ 080e207a 14e0
-DWORD_080e207c:
-    .word  0x02000000                     @ 080e207c 00000002
-DWORD_080e2080:
-    .word  0x00006c2c                     @ 080e2080 2c6c0000
-DWORD_080e2084:
-    .word  0x09dc0006                     @ 080e2084 0600dc09
-DWORD_080e2088:
-    .word  0x0003ab32                     @ 080e2088 32ab0300
+render_survival_duel_menu_labels_ewram_base_slot_080e207c:
+    .word  EWRAM_BASE                     @ 080e207c 00000002  Existing USER EWRAM_BASE at02000000; retain complete target identity, dtype and reference cores.
+render_survival_duel_menu_labels_gsettings_offset_slot_080e2080:
+    .word  GSETTINGS_OFFSET               @ 080e2080 2c6c0000  Offset0x6C2C from EWRAM_BASE to gSettings; language selection uses low3 bits.
+render_survival_duel_menu_labels_survival_duel_title_jp_slot_080e2084:
+    .word  survival_duel_title_jp         @ 080e2084 0600dc09  Localized survival duel title jp.
+render_survival_duel_menu_labels_challenge_title_es_from_jp_off_slot_080e2088:
+    .word  CHALLENGE_TITLE_ES_FROM_JP_OFF @ 080e2088 32ab0300  Spanish challenge title pointer minus its Japanese base; retain the base-plus-offset form.
 LAB_080e208c:
-    ldr r0, DWORD_080e2090                   @ 080e208c 0048
+    ldr r0, render_survival_duel_menu_labels_survival_duel_title_it_slot_080e2090                   @ 080e208c 0048
     b LAB_080e20a6                           @ 080e208e 0ae0
-DWORD_080e2090:
-    .word  0x09deef70                     @ 080e2090 70efde09
+render_survival_duel_menu_labels_survival_duel_title_it_slot_080e2090:
+    .word  survival_duel_title_it         @ 080e2090 70efde09  Localized survival duel title it.
 LAB_080e2094:
-    ldr r0, DWORD_080e2098                   @ 080e2094 0048
+    ldr r0, render_survival_duel_menu_labels_survival_duel_title_fr_slot_080e2098                   @ 080e2094 0048
     b LAB_080e20a6                           @ 080e2096 06e0
-DWORD_080e2098:
-    .word  0x09de2ac8                     @ 080e2098 c82ade09
+render_survival_duel_menu_labels_survival_duel_title_fr_slot_080e2098:
+    .word  survival_duel_title_fr         @ 080e2098 c82ade09  Localized survival duel title fr.
 LAB_080e209c:
-    ldr r0, DWORD_080e20a0                   @ 080e209c 0048
+    ldr r0, render_survival_duel_menu_labels_survival_duel_title_de_slot_080e20a0                   @ 080e209c 0048
     b LAB_080e20a6                           @ 080e209e 02e0
-DWORD_080e20a0:
-    .word  0x09dd6740                     @ 080e20a0 4067dd09
+render_survival_duel_menu_labels_survival_duel_title_de_slot_080e20a0:
+    .word  survival_duel_title_de         @ 080e20a0 4067dd09  Localized survival duel title de.
 LAB_080e20a4:
-    ldr r0, DWORD_080e20e4                   @ 080e20a4 0f48
+    ldr r0, render_survival_duel_menu_labels_survival_duel_title_en_slot_080e20e4                   @ 080e20a4 0f48
 LAB_080e20a6:
     str r0,[sp,#0x0]                         @ 080e20a6 0090
     movs r0,#0x87    @ 080e20a8 8720
@@ -5975,11 +5852,11 @@ LAB_080e20a6:
     movs r1,#0x81    @ 080e20ac 8121
     lsls r1,r1,#0x2    @ 080e20ae 8900
     movs r2,#0x0    @ 080e20b0 0022
-    ldr r3, DWORD_080e20e8                   @ 080e20b2 0d4b
-    bl render_string_to_bg_tile_row          @ 080e20b4 fff724ff
+    ldr r3, render_survival_duel_menu_labels_challenge_text_attr_pair_01_0f_slot_080e20e8                   @ 080e20b2 0d4b
+    bl render_centered_text_to_obj_tiles          @ 080e20b4 fff724ff
     add r3,sp,#0x4                           @ 080e20b8 01ab
-    ldr r0, DWORD_080e20ec                   @ 080e20ba 0c48
-    ldr r1, DWORD_080e20f0                   @ 080e20bc 0c49
+    ldr r0, render_survival_duel_menu_labels_ewram_base_slot_080e20ec                   @ 080e20ba 0c48
+    ldr r1, render_survival_duel_menu_labels_gsettings_offset_slot_080e20f0                   @ 080e20bc 0c49
     adds r0,r0,r1    @ 080e20be 4018
     movs r2,#0x7    @ 080e20c0 0722
     ldrb r0,[r0,#0x0]                        @ 080e20c2 0078
@@ -5992,45 +5869,45 @@ LAB_080e20a6:
     beq LAB_080e2104                         @ 080e20d0 18d0
     cmp r2,#0x4                              @ 080e20d2 042a
     beq LAB_080e20fc                         @ 080e20d4 12d0
-    ldr r1, DWORD_080e20f4                   @ 080e20d6 0749
+    ldr r1, render_survival_duel_menu_labels_survival_duel_best_record_format_jp_slot_080e20f4                   @ 080e20d6 0749
     cmp r2,#0x5                              @ 080e20d8 052a
     bne LAB_080e2116                         @ 080e20da 1cd1
-    ldr r2, DWORD_080e20f8                   @ 080e20dc 064a
+    ldr r2, render_survival_duel_menu_labels_survival_record_es_from_jp_off_slot_080e20f8                   @ 080e20dc 064a
     adds r1,r1,r2    @ 080e20de 8918
     b LAB_080e2116                           @ 080e20e0 19e0
     .zero  0x2
-DWORD_080e20e4:
-    .word  0x09dcade8                     @ 080e20e4 e8addc09
-DWORD_080e20e8:
-    .word  0x0000010f                     @ 080e20e8 0f010000
-DWORD_080e20ec:
-    .word  0x02000000                     @ 080e20ec 00000002
-DWORD_080e20f0:
-    .word  0x00006c2c                     @ 080e20f0 2c6c0000
-DWORD_080e20f4:
-    .word  0x09dc0188                     @ 080e20f4 8801dc09
-DWORD_080e20f8:
-    .word  0x0003ab6e                     @ 080e20f8 6eab0300
+render_survival_duel_menu_labels_survival_duel_title_en_slot_080e20e4:
+    .word  survival_duel_title_en         @ 080e20e4 e8addc09  Localized survival duel title en.
+render_survival_duel_menu_labels_challenge_text_attr_pair_01_0f_slot_080e20e8:
+    .word  CHALLENGE_TEXT_ATTR_PAIR_01_0F @ 080e20e8 0f010000  Packed text attributes: high byte0x01 and low byte0x0F are separately forwarded by render_centered_text_to_obj_tiles.
+render_survival_duel_menu_labels_ewram_base_slot_080e20ec:
+    .word  EWRAM_BASE                     @ 080e20ec 00000002  Existing USER EWRAM_BASE at02000000; retain complete target identity, dtype and reference cores.
+render_survival_duel_menu_labels_gsettings_offset_slot_080e20f0:
+    .word  GSETTINGS_OFFSET               @ 080e20f0 2c6c0000  Offset0x6C2C from EWRAM_BASE to gSettings; language selection uses low3 bits.
+render_survival_duel_menu_labels_survival_duel_best_record_format_jp_slot_080e20f4:
+    .word  survival_duel_best_record_format_jp @ 080e20f4 8801dc09  Localized survival duel best record format jp unexpanded format template.
+render_survival_duel_menu_labels_survival_record_es_from_jp_off_slot_080e20f8:
+    .word  SURVIVAL_RECORD_ES_FROM_JP_OFF @ 080e20f8 6eab0300  Spanish best-record format pointer minus its Japanese base; retain the base-plus-offset form.
 LAB_080e20fc:
-    ldr r1, DWORD_080e2100                   @ 080e20fc 0049
+    ldr r1, render_survival_duel_menu_labels_survival_duel_best_record_format_it_slot_080e2100                   @ 080e20fc 0049
     b LAB_080e2116                           @ 080e20fe 0ae0
-DWORD_080e2100:
-    .word  0x09def128                     @ 080e2100 28f1de09
+render_survival_duel_menu_labels_survival_duel_best_record_format_it_slot_080e2100:
+    .word  survival_duel_best_record_format_it @ 080e2100 28f1de09  Localized survival duel best record format it unexpanded format template.
 LAB_080e2104:
-    ldr r1, DWORD_080e2108                   @ 080e2104 0049
+    ldr r1, render_survival_duel_menu_labels_survival_duel_best_record_format_fr_slot_080e2108                   @ 080e2104 0049
     b LAB_080e2116                           @ 080e2106 06e0
-DWORD_080e2108:
-    .word  0x09de2c94                     @ 080e2108 942cde09
+render_survival_duel_menu_labels_survival_duel_best_record_format_fr_slot_080e2108:
+    .word  survival_duel_best_record_format_fr @ 080e2108 942cde09  Localized survival duel best record format fr unexpanded format template.
 LAB_080e210c:
-    ldr r1, DWORD_080e2110                   @ 080e210c 0049
+    ldr r1, render_survival_duel_menu_labels_survival_duel_best_record_format_de_slot_080e2110                   @ 080e210c 0049
     b LAB_080e2116                           @ 080e210e 02e0
-DWORD_080e2110:
-    .word  0x09dd6912                     @ 080e2110 1269dd09
+render_survival_duel_menu_labels_survival_duel_best_record_format_de_slot_080e2110:
+    .word  survival_duel_best_record_format_de @ 080e2110 1269dd09  Localized survival duel best record format de unexpanded format template.
 LAB_080e2114:
-    ldr r1, DWORD_080e2164                   @ 080e2114 1349
+    ldr r1, render_survival_duel_menu_labels_survival_duel_best_record_format_en_slot_080e2164                   @ 080e2114 1349
 LAB_080e2116:
-    ldr r4, DWORD_080e2168                   @ 080e2116 144c
-    ldr r2, DWORD_080e216c                   @ 080e2118 144a
+    ldr r4, render_survival_duel_menu_labels_ewram_base_slot_080e2168                   @ 080e2116 144c
+    ldr r2, render_survival_duel_menu_labels_pack_unlock_counter_ewram_off_slot_080e216c                   @ 080e2118 144a
     adds r0,r4,r2    @ 080e211a a018
     ldrh r2,[r0,#0x0]                        @ 080e211c 0288
     adds r0,r3,#0x0    @ 080e211e 181c
@@ -6039,14 +5916,14 @@ LAB_080e2116:
     lsls r0,r0,#0x2    @ 080e2126 8000
     movs r1,#0x90    @ 080e2128 9021
     lsls r1,r1,#0x2    @ 080e212a 8900
-    ldr r5, DWORD_080e2170                   @ 080e212c 104d
+    ldr r5, render_survival_duel_menu_labels_challenge_text_attr_pair_0a_01_slot_080e2170                   @ 080e212c 104d
     add r2,sp,#0x4                           @ 080e212e 01aa
     str r2,[sp,#0x0]                         @ 080e2130 0092
     movs r2,#0x1    @ 080e2132 0122
     adds r3,r5,#0x0    @ 080e2134 2b1c
-    bl render_string_to_bg_tile_row          @ 080e2136 fff7e3fe
+    bl render_centered_text_to_obj_tiles          @ 080e2136 fff7e3fe
     adds r3,r5,#0x0    @ 080e213a 2b1c
-    ldr r0, DWORD_080e2174                   @ 080e213c 0d48
+    ldr r0, render_survival_duel_menu_labels_gsettings_offset_slot_080e2174                   @ 080e213c 0d48
     adds r4,r4,r0    @ 080e213e 2418
     movs r0,#0x7    @ 080e2140 0720
     ldrb r4,[r4,#0x0]                        @ 080e2142 2478
@@ -6059,44 +5936,44 @@ LAB_080e2116:
     beq LAB_080e2188                         @ 080e2150 1ad0
     cmp r0,#0x4                              @ 080e2152 0428
     beq LAB_080e2180                         @ 080e2154 14d0
-    ldr r1, DWORD_080e2178                   @ 080e2156 0849
+    ldr r1, render_survival_duel_menu_labels_survival_duel_cancel_text_jp_slot_080e2178                   @ 080e2156 0849
     cmp r0,#0x5                              @ 080e2158 0528
     bne LAB_080e219a                         @ 080e215a 1ed1
-    ldr r2, DWORD_080e217c                   @ 080e215c 074a
+    ldr r2, render_survival_duel_menu_labels_survival_cancel_es_from_jp_off_slot_080e217c                   @ 080e215c 074a
     adds r1,r1,r2    @ 080e215e 8918
     b LAB_080e219a                           @ 080e2160 1be0
     .zero  0x2
-DWORD_080e2164:
-    .word  0x09dcaf5a                     @ 080e2164 5aafdc09
-DWORD_080e2168:
-    .word  0x02000000                     @ 080e2168 00000002
-DWORD_080e216c:
-    .word  0x00006e34                     @ 080e216c 346e0000
-DWORD_080e2170:
-    .word  0x00000a01                     @ 080e2170 010a0000
-DWORD_080e2174:
-    .word  0x00006c2c                     @ 080e2174 2c6c0000
-DWORD_080e2178:
-    .word  0x09dc0170                     @ 080e2178 7001dc09
-DWORD_080e217c:
-    .word  0x0003ab68                     @ 080e217c 68ab0300
+render_survival_duel_menu_labels_survival_duel_best_record_format_en_slot_080e2164:
+    .word  survival_duel_best_record_format_en @ 080e2164 5aafdc09  Localized survival duel best record format en unexpanded format template.
+render_survival_duel_menu_labels_ewram_base_slot_080e2168:
+    .word  EWRAM_BASE                     @ 080e2168 00000002  Existing USER EWRAM_BASE at02000000; retain complete target identity, dtype and reference cores.
+render_survival_duel_menu_labels_pack_unlock_counter_ewram_off_slot_080e216c:
+    .word  PACK_UNLOCK_COUNTER_EWRAM_OFF  @ 080e216c 346e0000  Reuse the same saved u16 field at EWRAM+6E34; here it supplies the Survival Duel best-record format.
+render_survival_duel_menu_labels_challenge_text_attr_pair_0a_01_slot_080e2170:
+    .word  CHALLENGE_TEXT_ATTR_PAIR_0A_01 @ 080e2170 010a0000  Packed text attributes: high byte0x0A and low byte0x01 are separately forwarded by render_centered_text_to_obj_tiles.
+render_survival_duel_menu_labels_gsettings_offset_slot_080e2174:
+    .word  GSETTINGS_OFFSET               @ 080e2174 2c6c0000  Offset0x6C2C from EWRAM_BASE to gSettings; language selection uses low3 bits.
+render_survival_duel_menu_labels_survival_duel_cancel_text_jp_slot_080e2178:
+    .word  survival_duel_cancel_text_jp   @ 080e2178 7001dc09  Localized survival duel cancel text jp.
+render_survival_duel_menu_labels_survival_cancel_es_from_jp_off_slot_080e217c:
+    .word  SURVIVAL_CANCEL_ES_FROM_JP_OFF @ 080e217c 68ab0300  Spanish Cancel pointer minus its Japanese base; retain the base-plus-offset form.
 LAB_080e2180:
-    ldr r1, DWORD_080e2184                   @ 080e2180 0049
+    ldr r1, render_survival_duel_menu_labels_survival_duel_cancel_text_it_slot_080e2184                   @ 080e2180 0049
     b LAB_080e219a                           @ 080e2182 0ae0
-DWORD_080e2184:
-    .word  0x09def10c                     @ 080e2184 0cf1de09
+render_survival_duel_menu_labels_survival_duel_cancel_text_it_slot_080e2184:
+    .word  survival_duel_cancel_text_it   @ 080e2184 0cf1de09  Localized survival duel cancel text it.
 LAB_080e2188:
-    ldr r1, DWORD_080e218c                   @ 080e2188 0049
+    ldr r1, render_survival_duel_menu_labels_survival_duel_cancel_text_fr_slot_080e218c                   @ 080e2188 0049
     b LAB_080e219a                           @ 080e218a 06e0
-DWORD_080e218c:
-    .word  0x09de2c7c                     @ 080e218c 7c2cde09
+render_survival_duel_menu_labels_survival_duel_cancel_text_fr_slot_080e218c:
+    .word  survival_duel_cancel_text_fr   @ 080e218c 7c2cde09  Localized survival duel cancel text fr.
 LAB_080e2190:
-    ldr r1, DWORD_080e2194                   @ 080e2190 0049
+    ldr r1, render_survival_duel_menu_labels_survival_duel_cancel_text_de_slot_080e2194                   @ 080e2190 0049
     b LAB_080e219a                           @ 080e2192 02e0
-DWORD_080e2194:
-    .word  0x09dd68ee                     @ 080e2194 ee68dd09
+render_survival_duel_menu_labels_survival_duel_cancel_text_de_slot_080e2194:
+    .word  survival_duel_cancel_text_de   @ 080e2194 ee68dd09  Localized survival duel cancel text de.
 LAB_080e2198:
-    ldr r1, DWORD_080e21d4                   @ 080e2198 0e49
+    ldr r1, render_survival_duel_menu_labels_survival_duel_cancel_text_en_slot_080e21d4                   @ 080e2198 0e49
 LAB_080e219a:
     str r1,[sp,#0x0]                         @ 080e219a 0091
     movs r0,#0x83    @ 080e219c 8320
@@ -6104,9 +5981,9 @@ LAB_080e219a:
     movs r1,#0xb0    @ 080e21a0 b021
     lsls r1,r1,#0x2    @ 080e21a2 8900
     movs r2,#0x1    @ 080e21a4 0122
-    bl render_string_to_bg_tile_row          @ 080e21a6 fff7abfe
-    ldr r0, DWORD_080e21d8                   @ 080e21aa 0b48
-    ldr r1, DWORD_080e21dc                   @ 080e21ac 0b49
+    bl render_centered_text_to_obj_tiles          @ 080e21a6 fff7abfe
+    ldr r0, render_survival_duel_menu_labels_ewram_base_slot_080e21d8                   @ 080e21aa 0b48
+    ldr r1, render_survival_duel_menu_labels_gsettings_offset_slot_080e21dc                   @ 080e21ac 0b49
     adds r0,r0,r1    @ 080e21ae 4018
     movs r1,#0x7    @ 080e21b0 0721
     ldrb r0,[r0,#0x0]                        @ 080e21b2 0078
@@ -6119,40 +5996,40 @@ LAB_080e219a:
     beq LAB_080e21f0                         @ 080e21c0 16d0
     cmp r1,#0x4                              @ 080e21c2 0429
     beq LAB_080e21e8                         @ 080e21c4 10d0
-    ldr r0, DWORD_080e21e0                   @ 080e21c6 0648
+    ldr r0, render_survival_duel_menu_labels_survival_duel_start_text_jp_slot_080e21e0                   @ 080e21c6 0648
     cmp r1,#0x5                              @ 080e21c8 0529
     bne LAB_080e2202                         @ 080e21ca 1ad1
-    ldr r2, DWORD_080e21e4                   @ 080e21cc 054a
+    ldr r2, render_survival_duel_menu_labels_survival_start_es_from_jp_off_slot_080e21e4                   @ 080e21cc 054a
     adds r0,r0,r2    @ 080e21ce 8018
     b LAB_080e2202                           @ 080e21d0 17e0
     .zero  0x2
-DWORD_080e21d4:
-    .word  0x09dcaf40                     @ 080e21d4 40afdc09
-DWORD_080e21d8:
-    .word  0x02000000                     @ 080e21d8 00000002
-DWORD_080e21dc:
-    .word  0x00006c2c                     @ 080e21dc 2c6c0000
-DWORD_080e21e0:
-    .word  0x09dc0168                     @ 080e21e0 6801dc09
-DWORD_080e21e4:
-    .word  0x0003ab66                     @ 080e21e4 66ab0300
+render_survival_duel_menu_labels_survival_duel_cancel_text_en_slot_080e21d4:
+    .word  survival_duel_cancel_text_en   @ 080e21d4 40afdc09  Localized survival duel cancel text en.
+render_survival_duel_menu_labels_ewram_base_slot_080e21d8:
+    .word  EWRAM_BASE                     @ 080e21d8 00000002  Existing USER EWRAM_BASE at02000000; retain complete target identity, dtype and reference cores.
+render_survival_duel_menu_labels_gsettings_offset_slot_080e21dc:
+    .word  GSETTINGS_OFFSET               @ 080e21dc 2c6c0000  Offset0x6C2C from EWRAM_BASE to gSettings; language selection uses low3 bits.
+render_survival_duel_menu_labels_survival_duel_start_text_jp_slot_080e21e0:
+    .word  survival_duel_start_text_jp    @ 080e21e0 6801dc09  Localized survival duel start text jp.
+render_survival_duel_menu_labels_survival_start_es_from_jp_off_slot_080e21e4:
+    .word  SURVIVAL_START_ES_FROM_JP_OFF  @ 080e21e4 66ab0300  Spanish Start pointer minus its Japanese base; retain the base-plus-offset form.
 LAB_080e21e8:
-    ldr r0, DWORD_080e21ec                   @ 080e21e8 0048
+    ldr r0, render_survival_duel_menu_labels_survival_duel_start_text_it_slot_080e21ec                   @ 080e21e8 0048
     b LAB_080e2202                           @ 080e21ea 0ae0
-DWORD_080e21ec:
-    .word  0x09def102                     @ 080e21ec 02f1de09
+render_survival_duel_menu_labels_survival_duel_start_text_it_slot_080e21ec:
+    .word  survival_duel_start_text_it    @ 080e21ec 02f1de09  Localized survival duel start text it.
 LAB_080e21f0:
-    ldr r0, DWORD_080e21f4                   @ 080e21f0 0048
+    ldr r0, render_survival_duel_menu_labels_survival_duel_start_text_fr_slot_080e21f4                   @ 080e21f0 0048
     b LAB_080e2202                           @ 080e21f2 06e0
-DWORD_080e21f4:
-    .word  0x09de2c72                     @ 080e21f4 722cde09
+render_survival_duel_menu_labels_survival_duel_start_text_fr_slot_080e21f4:
+    .word  survival_duel_start_text_fr    @ 080e21f4 722cde09  Localized survival duel start text fr.
 LAB_080e21f8:
-    ldr r0, DWORD_080e21fc                   @ 080e21f8 0048
+    ldr r0, render_survival_duel_menu_labels_survival_duel_start_text_de_slot_080e21fc                   @ 080e21f8 0048
     b LAB_080e2202                           @ 080e21fa 02e0
-DWORD_080e21fc:
-    .word  0x09dd68e8                     @ 080e21fc e868dd09
+render_survival_duel_menu_labels_survival_duel_start_text_de_slot_080e21fc:
+    .word  survival_duel_start_text_de    @ 080e21fc e868dd09  Localized survival duel start text de.
 LAB_080e2200:
-    ldr r0, DWORD_080e221c                   @ 080e2200 0648
+    ldr r0, render_survival_duel_menu_labels_survival_duel_start_text_en_slot_080e221c                   @ 080e2200 0648
 LAB_080e2202:
     str r0,[sp,#0x0]                         @ 080e2202 0090
     movs r0,#0x83    @ 080e2204 8320
@@ -6160,29 +6037,18 @@ LAB_080e2202:
     movs r1,#0xb4    @ 080e2208 b421
     lsls r1,r1,#0x2    @ 080e220a 8900
     movs r2,#0x1    @ 080e220c 0122
-    ldr r3, DWORD_080e2220                   @ 080e220e 044b
-    bl render_string_to_bg_tile_row          @ 080e2210 fff776fe
+    ldr r3, render_survival_duel_menu_labels_challenge_text_attr_pair_0a_01_slot_080e2220                   @ 080e220e 044b
+    bl render_centered_text_to_obj_tiles          @ 080e2210 fff776fe
     add sp,#0x104                            @ 080e2214 41b0
     pop {r4,r5}                              @ 080e2216 30bc
     pop {r0}                                 @ 080e2218 01bc
     bx r0                                    @ 080e221a 0047
-DWORD_080e221c:
-    .word  0x09dcaf3a                     @ 080e221c 3aafdc09
-DWORD_080e2220:
-    .word  0x00000a01                     @ 080e2220 010a0000
+render_survival_duel_menu_labels_survival_duel_start_text_en_slot_080e221c:
+    .word  survival_duel_start_text_en    @ 080e221c 3aafdc09  Localized survival duel start text en.
+render_survival_duel_menu_labels_challenge_text_attr_pair_0a_01_slot_080e2220:
+    .word  CHALLENGE_TEXT_ATTR_PAIR_0A_01 @ 080e2220 010a0000  Packed text attributes: high byte0x0A and low byte0x01 are separately forwarded by render_centered_text_to_obj_tiles.
 
-@ Selects one of 5 font data pointers based on gSettings.lang bits[2:0] (lang 1=JP / 2=EU / 3=EU2 / 4=EU3 / 0,5=EN default), then renders two rows of score/string text to BG tile VRAM. Trigger: duel_puzzle scene score display, called directly from scene main loop (indeg=0). Side effects: writes glyph data to BG tile VRAM via render_string_to_bg_tile_row x2 (two rows).
-@ 
-@ Constants:
-@ - STACK_ALLOC = 0xfffffdfc (sp-=4 frame extension)
-@ - GPRNG_BASE = 0x02000000+0x6c2c (gSettings.lang base)
-@ - FONT_EN_DEFAULT = 0x09dc0006 (lang=0/default EN font ptr)
-@ - FONT_OFFSET_LANG5 = 0x0003ab32 (lang=5 extra offset)
-@ - FONT_EU3 = 0x09deef70 (lang=4 font ptr)
-@ - FONT_EU2 = 0x09de2ac8 (lang=3 font ptr)
-@ - FONT_EU = 0x09dd6740 (lang=2 font ptr)
-@ 
-@ Params: void. Returns: void (Pattern B epilogue).
+@ Render five localized Survival Duel result rows through render_centered_text_to_obj_tiles: title, Best record:%d win(s), LP:%d / %d win(s), Finish and Continue. Expand the record row from saved EWRAM+6E34. For the LP/win row, unsigned-clamp gMenuState+24C to99999999 and use u16(gMenuState+24A) in two formatting stages. Preserve the existing OBJ tile indices and packed line/text-attribute arguments; retain this Function's legacy name.
 render_duel_puzzle_score_text_to_bg:
     push {r4,r5,lr}                          @ 080e2224 30b5
     ldr r4, DWORD_080e2254                   @ 080e2226 0b4c
@@ -6243,7 +6109,7 @@ LAB_080e2282:
     lsls r1,r1,#0x2    @ 080e228a 8900
     movs r2,#0x0    @ 080e228c 0022
     ldr r3, DWORD_080e22c4                   @ 080e228e 0d4b
-    bl render_string_to_bg_tile_row          @ 080e2290 fff736fe
+    bl render_centered_text_to_obj_tiles          @ 080e2290 fff736fe
     add r3,sp,#0x4                           @ 080e2294 01ab
     ldr r0, DWORD_080e22c8                   @ 080e2296 0c48
     ldr r1, DWORD_080e22cc                   @ 080e2298 0c49
@@ -6310,7 +6176,7 @@ LAB_080e22f2:
     add r2,sp,#0x4                           @ 080e230a 01aa
     str r2,[sp,#0x0]                         @ 080e230c 0092
     movs r2,#0x1    @ 080e230e 0122
-    bl render_string_to_bg_tile_row          @ 080e2310 fff7f6fd
+    bl render_centered_text_to_obj_tiles          @ 080e2310 fff7f6fd
     ldr r0, DWORD_080e2360                   @ 080e2314 1248
     movs r1,#0x93    @ 080e2316 9321
     lsls r1,r1,#0x2    @ 080e2318 8900
@@ -6399,7 +6265,7 @@ LAB_080e238e:
     str r2,[sp,#0x0]                         @ 080e23b6 0092
     movs r2,#0x1    @ 080e23b8 0122
     adds r3,r4,#0x0    @ 080e23ba 231c
-    bl render_string_to_bg_tile_row          @ 080e23bc fff7a0fd
+    bl render_centered_text_to_obj_tiles          @ 080e23bc fff7a0fd
     adds r3,r4,#0x0    @ 080e23c0 231c
     ldr r0, DWORD_080e23fc                   @ 080e23c2 0e48
     ldr r1, DWORD_080e2400                   @ 080e23c4 0e49
@@ -6462,7 +6328,7 @@ LAB_080e2426:
     movs r1,#0xb0    @ 080e242c b021
     lsls r1,r1,#0x2    @ 080e242e 8900
     movs r2,#0x1    @ 080e2430 0122
-    bl render_string_to_bg_tile_row          @ 080e2432 fff765fd
+    bl render_centered_text_to_obj_tiles          @ 080e2432 fff765fd
     ldr r0, DWORD_080e2464                   @ 080e2436 0b48
     ldr r1, DWORD_080e2468                   @ 080e2438 0b49
     adds r0,r0,r1    @ 080e243a 4018
@@ -6519,7 +6385,7 @@ LAB_080e248e:
     lsls r1,r1,#0x2    @ 080e2496 8900
     movs r2,#0x1    @ 080e2498 0122
     ldr r3, DWORD_080e24b0                   @ 080e249a 054b
-    bl render_string_to_bg_tile_row          @ 080e249c fff730fd
+    bl render_centered_text_to_obj_tiles          @ 080e249c fff730fd
     movs r3,#0x81    @ 080e24a0 8123
     lsls r3,r3,#0x2    @ 080e24a2 9b00
     add sp,r3                                @ 080e24a4 9d44
@@ -16028,28 +15894,7 @@ PTR_gPrng_080e728c:
 DAT_080e7290:
     .word  0x0000ffff                     @ 080e7290 ffff0000
 
-@ Initializes pack scene card list context fields in gMenuState and batch-calls invoke_r1.
-@ Writes r0..r3 and two stack arguments to gMenuState fields [0x14..0x23].
-@ Writes [sp+0x14] to [gMenuState+0x31] (extra byte field via strb).
-@ Clears bit0 of [gMenuState+0x24].
-@ Loops slot_index=0..(r7-1): calls invoke_r1(slot_index); on non-zero return, sets
-@   (slot+1)*2 | existing_flags into [+0x24] flags.
-@ Called by enter_limited_duel_page / enter_duel_puzzle_page / enter_theme_duel_page
-@ to initialize card list context on scene entry.
-@ 
-@ Constants:
-@   FIELD_14 = gMenuState + 0x14   (list_ptr A, stored from r0)
-@   FIELD_18 = gMenuState + 0x18   (list_ptr B, stored from r1)
-@   FIELD_1C = gMenuState + 0x1c   (list_ptr C, stored from r2)
-@   FIELD_20 = gMenuState + 0x20   (callback ptr, stored from r6=[sp+0x18])
-@   FIELD_24 = gMenuState + 0x24   (slot flags byte)
-@   FIELD_31 = gMenuState + 0x31   (extra byte, from sp+0x14)
-@ 
-@ Inputs: r0=ptr list_ptr_a, r1=ptr list_ptr_b, r2=ptr list_ptr_c,
-@         r3=u32 count [1..50] (enter_limited=41, enter_puzzle=35, enter_theme=50),
-@         [sp+0x14]=u8 extra_byte, [sp+0x18]=ptr callback.
-@ Returns: void (pop {r0}; bx r0).
-@ Side effects: writes to gMenuState+0x14/0x18/0x1c/0x20/0x24/0x31.
+@ Store r0/r1/r2 in gMenuState+14/+18/+1C, the fifth argument byte in+31 and the sixth argument callback in+20. Preserve bit0 of+24; for each index below r3, call the callback if nonnull and record the last passing index as(index+1)<<1 while retaining bit0. Used by tick_limited_duel_page, tick_duel_puzzle_page and enter_theme_duel_page.
 init_pack_scene_card_list_fields:
     push {r4,r5,r6,r7,lr}                    @ 080e7294 f0b5
     adds r7,r3,#0x0    @ 080e7296 1f1c
@@ -16177,17 +16022,7 @@ DAT_080e7368:
 DAT_080e736c:
     .word  0xfffffc7f                     @ 080e736c 7ffcffff
 
-@ Called by three challenge scene entry functions (enter_limited_duel_page / enter_duel_puzzle_page / enter_theme_duel_page) as conditional pack scene initializer or blend fade-in tick.
-@ Reads gMenuState+0x24 bit0: if 0 (first entry) sets the flag, calls init_scene_pack_hardware_regs and init_pack_card_list_vram_and_sprites to complete scene hardware and sprite init, returns 0.
-@ If bit0 already set (re-entry path) ORs DISPCNT with 0x1f00 (enables WIN0/WIN1/WINOBJ/OBJ/forced-blank), then calls tick_blend_step_by_delta(4) to advance fade-in progress; returns tick result (0=in-progress, non-zero=done).
-@ 
-@ Constants:
-@   GMENUSTATE_BASE = 0x02029590 (gMenuState EWRAM base)
-@   GMENUSTATE_FLAG_OFF = 0x24 (initialized flag byte offset)
-@   INIT_FLAG_BIT = 0x1 (bit0: first-time init marker)
-@   DISPCNT = 0x04000000 (GBA display control register)
-@   DISPCNT_ENABLE_MASK = 0x1f00 (bits 8-12: enable WIN0+WIN1+WINOBJ+OBJ+forced_blank)
-@   BLEND_DELTA = 4 (tick_blend_step_by_delta delta parameter)
+@ On the first call, set gMenuState+24 bit0, call init_scene_pack_hardware_regs and init_pack_card_list_vram_and_sprites, then return0. Later calls OR0x1F00 into DISPCNT and return tick_blend_step_by_delta(4). Shared by tick_limited_duel_page, tick_duel_puzzle_page and enter_theme_duel_page.
 init_pack_scene_display:
     push {lr}                                @ 080e7370 00b5
     ldr r0, DAT_080e739c                     @ 080e7372 0a48
@@ -16223,17 +16058,7 @@ LAB_080e73b0:
     pop {r1}                                 @ 080e73b0 02bc
     bx r1                                    @ 080e73b2 0847
 
-@ Called every frame by 3 duel-mode scene entries: enter_limited_duel_page (0x080e1390), enter_duel_puzzle_page (0x080e1a50), enter_theme_duel_page (0x080e3904). Checks gMenuState[+0x2a] bit2 (SCROLL_ANIM_BIT): if active, updates scroll OAM; otherwise polls tick_pack_scroll_cursor_input for direction input. On confirm: calls invoke_r1 for external filter, zero-fills scratch_buf, calls eval_pack_card_eligibility_by_ruleset_id and writes bit0 result into gMenuState[+0x2a]. Renders card name/rarity/type/desc to BG. Runs switch(step_counter [0..SUBSTATE_MAX=0x11]) 18-case sub-state animation. Returns 0=waiting, 1=card selected+eligible, 2=advance scene.
-@ 
-@ Constants:
-@ - SCROLL_ANIM_BIT = 0x4 (gMenuState[+0x2a] bit2: scroll animation active)
-@ - STEP_COUNTER_OFF = 0x2e (gMenuState[+0x2e]: sub-state step counter [0..0x11])
-@ - SCRATCH_BUF = 0x0203a2c0 (size=0x80 halfwords; zero-filled before eligibility check)
-@ - SUBSTATE_MAX = 0x11 = 17 (switch default branch threshold)
-@ - GPRNG_SCROLL_DIR_OFF = 0xa3*2 = 0x146 (gPrng+0x146: scroll direction halfword; asm movs r2,#0xa3; lsls r2,r2,#0x1)
-@ - GPRNG_INPUT_FLAGS_OFF = 0xa4*2 = 0x148 (gPrng+0x148: input flags halfword; asm movs r0,#0xa4; lsls r0,r0,#0x1)
-@ - GPRNG_SCROLL_OAM_Y_OFF = 0xf1*2 = 0x1e2 (gPrng+0x1e2: scroll OAM Y strh write; asm movs r2,#0xf1; lsls r2,r2,#0x1)
-@ - SCROLL_DIR_MASK = 0xc0 (gPrng+0x146 bits[7:6]: 2-bit scroll direction field)
+@ Tick the shared challenge-card selector called by tick_limited_duel_page, tick_duel_puzzle_page and enter_theme_duel_page. Poll the cursor or advance an active scroll; invoke the registered selection callback before evaluating/displaying the chosen record. gMenuState+2E controls the animation substate. Return0 while waiting,1 for accepted selection or2 for leaving.
 tick_duel_card_select_page:
     push {r4,r5,r6,r7,lr}                    @ 080e73b4 f0b5
     .hword 0x464f    @ 080e73b6 4f46
@@ -16975,25 +16800,7 @@ LAB_080e794a:
 PTR_gPrng_080e7950:
     .word  gPrng                          @ 080e7950 40000003
 
-@ Executes the pack scene per-frame callback if one is registered in gMenuState.
-@ Checks gMenuState[0x234] for a callback function pointer; if non-null:
-@   reads gMenuState[0x238] as argument, calls invoke_r1(arg).
-@   Stores return value in gMenuState[0x23c].
-@   If return value bit7 (0x80 of lower word) is set: returns 0 (callback complete).
-@   Otherwise returns 1 (still active).
-@ If no callback registered: returns 1 immediately.
-@ Called by enter_campaign_page / enter_link_duel_page / enter_limited_duel_page /
-@ enter_duel_puzzle_page / enter_theme_duel_page during scene tick.
-@ 
-@ Constants:
-@   CALLBACK_PTR_OFF = 0x8d*4 = 0x234  (gMenuState[0x234]: frame callback fn ptr)
-@   CALLBACK_ARG_OFF = 0x8e*4 = 0x238  (gMenuState[0x238]: callback argument)
-@   CALLBACK_RET_OFF = 0x8f*4 = 0x23c  (gMenuState[0x23c]: callback return value)
-@   DONE_FLAG        = 0x80<<1 = 0x100  (bit7 set = callback done)
-@ 
-@ Inputs: none (entry reads gMenuState base via ldr r4,DAT).
-@ Returns: r0=u32 (1=callback not done or no callback; 0=callback done via bit7).
-@ Side effects: writes callback return value to [gMenuState+0x23c].
+@ If gMenuState+234 has a callback, invoke it with argument+238 and store the result at+23C. Return0 when result bit8(0x100) is set, otherwise1; a missing callback also returns1. Used by tick_limited_duel_page, tick_duel_puzzle_page and the other existing challenge-page callers. This wrapper tests bit8, not bit7.
 invoke_pack_scene_frame_callback:
     push {r4,lr}                             @ 080e7954 10b5
     ldr r4, DAT_080e7988                     @ 080e7956 0c4c

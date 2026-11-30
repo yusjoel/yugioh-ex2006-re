@@ -300,12 +300,10 @@ RENAMES = [
     ("FUN_080e7a18", "enter_link_duel_page",
         "Free Duel 子菜单 'Link Duel' (0x0a29) 入口. free_duel_rows row[1] "
         "init_fn. 待 runtime 验证."),
-    ("FUN_080e1a50", "enter_duel_puzzle_page",
-        "Challenge! 子菜单 'Duel Puzzle' (0x0bc2) 入口. challenge_rows row[0] "
-        "init_fn. 待 runtime 验证."),
-    ("FUN_080e1390", "enter_limited_duel_page",
-        "Challenge! 子菜单 'Limited Duel' (0x0bc3) 入口. challenge_rows row[1] "
-        "init_fn. 待 runtime 验证."),
+    ("FUN_080e1a50", 'tick_duel_puzzle_page',
+        'Tick the Duel Puzzle page using bits21:14 at gPrng+0x200 and eight even MOV-PC cases. Initialize the localized Duel Puzzle title and35 expert-table records, run the shared selector/display transitions, and launch callback0801FEC0+1 after selection. Update progress at EWRAM+6C3C+4*selection. Return0 during active states; the terminal/default state forwards tick_pack_fadein.'),
+    ("FUN_080e1390", 'tick_limited_duel_page',
+        'Tick the Limited Duel page using bits21:14 at gPrng+0x200 and eight even MOV-PC cases. Initialize the localized title and41 standard records, run the shared selector/display transitions, launch callback0801F444+1 after selection, and update progress at EWRAM+6C3C+4*(35+selection). Return0 during active states; the terminal/default state forwards tick_pack_fadein.'),
     ("FUN_080e3904", "enter_theme_duel_page",
         "Challenge! 子菜单 'Theme Duel' (0x0bc4) 入口. challenge_rows row[2] "
         "init_fn. 待 runtime 验证."),
@@ -958,10 +956,7 @@ RENAMES = [
         "并通过 [0x02029ea4] 读取某计数/校验辅助状态. 拷贝通过 copy_bytes_with_waitcnt 完成, "
         "保证等待总线就绪."),
     ("FUN_080f9c88", "init_puzzle_wram_then_copy",
-        "duel_puzzle 场景进入时的轻量封装函数. 依次调用 init_puzzle_wram_and_checksum 完成谜题 WRAM 初始化, "
-        "再以固定源 0x02000000 + 长度 0x6ed0 调用 copy_with_waitcnt_and_verify_loop "
-        "将谜题数据拷贝到目标区域. 被 enter_duel_puzzle_page / enter_limited_duel_page / "
-        "enter_theme_duel_page 等多个场景入口调用, 是 duel_puzzle 所有变体共享的 WRAM 预备序列."),
+        'Call init_puzzle_wram_and_checksum, then copy_with_waitcnt_and_verify_loop with source02000000, destination0E000000 and byte count0x6ED0. Used by tick_duel_puzzle_page, tick_limited_duel_page and enter_theme_duel_page. Preserve its existing save-memory transfer and return behavior.'),
     ("FUN_08103280", "read_card_list_field_by_row_col",
         "card_list 场景双参字段读取函数, 与 read_card_list_field_by_index (0x08103244) "
         "为同一翻译单元内的兄弟对. 以 r0 (行) 和 r1 (列/偏移) 计算二维索引 (r0*7+r1)*2, "
@@ -11562,6 +11557,21 @@ RENAMES = [
     ('FUN_080e0fec', 'get_standard_challenge_count', 'Return41, the number of12-byte records in standard_challenge_record_array. No caller inputs or memory writes. This is a record count, distinct from the42 logical challenge codes handled by check_standard_challenge_unlock_condition.'),
     ('FUN_080e0ff0', 'find_standard_challenge_index', 'Search the41 records of standard_challenge_record_array in order, comparing each first u16 field with the full r0 input value. Advance by12 bytes per record. Return its zero-based index on equality, or signed-1 when no record matches. No input truncation and no memory writes.'),
     ('FUN_080e1020', 'check_standard_challenge_unlock_condition', 'Apply u32 delta-20000 to the input challenge code and dispatch indices0..41 through42 existing even Thumb MOV-PC targets; reject all other indices. Cases test the EWRAM+6E34 counter, victory counts by mode, clear counts over the puzzle range, or the total challenge-clear count against their fixed thresholds. The shared always/never cases return1/0; every threshold comparison returns a Boolean unlock result. Native ABI and all case labels/values remain unchanged.'),
+    ('FUN_0801f3e8', 'find_deck_record_index_by_key', 'Search deck_record_table using32-byte stride and compare each first u16 with incoming r0. Test indices0..120 inclusive; return the first matching index or-1. Used by tick_limited_duel_page, tick_duel_puzzle_page, enter_theme_duel_page and card-tile upload callers. This function does not truncate the incoming key.'),
+    ('FUN_080e1310', 'apply_standard_challenge_unlock_at_index', 'Take local standard-challenge index r0, not an external ID. Inspect low2 progress bits at EWRAM+6C3C+4*(r0+35). If zero, read the ID from the12-byte standard record and call check_standard_challenge_unlock_condition. Any nonzero result sets the low bits to3; record type7 also rebuilds the upper progress field from seed0xE0FC. Return the final low2 bits. No index bounds check is performed.'),
+    ('FUN_080e1788', 'get_expert_challenge_count', 'Return35, the number of12-byte records in expert_challenge_record_array.'),
+    ('FUN_080e178c', 'find_expert_challenge_slot_by_id', 'Scan35 records at expert_challenge_record_array, advancing12 bytes per record. Compare the first u16 with the full incoming r0; return the zero-based matching slot or-1. The incoming ID is not truncated to u16 by this routine.'),
+    ('FUN_080e17bc', 'check_expert_challenge_unlock_condition', 'Map external ID r0 with find_expert_challenge_slot_by_id; return0 if the result is outside0..34. Slots0..9 return1. Slots10..19 require count_duel_puzzle_victories(0)>4,9,...,49; slots20..34 require it>59,69,...,199. Comparisons are signed and strictly greater. Return1 when the selected threshold is met, otherwise0.'),
+    ('FUN_080e19e0', 'apply_expert_challenge_unlock_at_index', 'Take local expert-challenge index r0, not an external ID. Inspect low2 progress bits at EWRAM+6C3C+4*r0. If zero, load the ID from the12-byte expert record and call check_expert_challenge_unlock_condition. Any nonzero result sets the low bits to3 and rebuilds the upper progress field from seed0xE0FC. Return the final low2 bits; no index bounds check is performed.'),
+    ('FUN_080e1e0c', 'copy_indexed_bitmap_and_palette_to_vram', 'Copy the indexed bitmap descriptor in r0. Read palette_count=u16[r0], palette=r0+4, then width/height at palette+2*palette_count. Copy width*height pixel bytes after that size header to06000000, then palette_count*2 bytes to05000000. The current descriptor is240x1608bpp with255 BGR555 colors. Sizes passed to copy_bytes_by_halfword are bytes, not halfwords.'),
+    ('FUN_080e1e3c', 'load_challenge_bitmap_and_obj_resources', 'Load shared challenge bitmap/OBJ resources: set gPrng+0x174=1, write DISPCNT=4, reset display state, bind context02029EB0 and set BG2CNT=1. Copy the240x160 indexed bitmap descriptor at09DAE9A4, clear0x4000 bytes at06014000, then load three16-color OBJ palettes and tile blocks at06014000/06016000/06016200. The row copies use1024-byte destination stride.'),
+    ('FUN_080e1f00', 'render_centered_text_to_obj_tiles', 'Render a centered string to OBJ tiles at06010000+32*u16(r1). Low/high bytes of u16(r0) give line-buffer width/height in tiles. Low/high bytes of u16(r3) feed the text attributes; r2 selects the offset shadow pass. Measure the string, apply the narrower-font fallback and center it, then write the line buffer. The fifth argument is the string pointer. This is an OBJ path, not BG tile VRAM.'),
+    ('FUN_080e2050', 'render_survival_duel_menu_labels', 'Render the localized Survival Duel title, Best record:%d win(s) template, Cancel and Start labels using render_centered_text_to_obj_tiles. Select strings with gSettings low3 bits and expand the saved u16 at EWRAM+6E34 into a stack buffer for the record row. Packed line dimensions, OBJ tile indices, shadow flag and text attributes are separate arguments; the apparent coordinate words are not screen X/Y pairs.'),
+    ('FUN_080e2224', 'render_duel_puzzle_score_text_to_bg', "Render five localized Survival Duel result rows through render_centered_text_to_obj_tiles: title, Best record:%d win(s), LP:%d / %d win(s), Finish and Continue. Expand the record row from saved EWRAM+6E34. For the LP/win row, unsigned-clamp gMenuState+24C to99999999 and use u16(gMenuState+24A) in two formatting stages. Preserve the existing OBJ tile indices and packed line/text-attribute arguments; retain this Function's legacy name."),
+    ('FUN_080e7294', 'init_pack_scene_card_list_fields', 'Store r0/r1/r2 in gMenuState+14/+18/+1C, the fifth argument byte in+31 and the sixth argument callback in+20. Preserve bit0 of+24; for each index below r3, call the callback if nonnull and record the last passing index as(index+1)<<1 while retaining bit0. Used by tick_limited_duel_page, tick_duel_puzzle_page and enter_theme_duel_page.'),
+    ('FUN_080e7370', 'init_pack_scene_display', 'On the first call, set gMenuState+24 bit0, call init_scene_pack_hardware_regs and init_pack_card_list_vram_and_sprites, then return0. Later calls OR0x1F00 into DISPCNT and return tick_blend_step_by_delta(4). Shared by tick_limited_duel_page, tick_duel_puzzle_page and enter_theme_duel_page.'),
+    ('FUN_080e73b4', 'tick_duel_card_select_page', 'Tick the shared challenge-card selector called by tick_limited_duel_page, tick_duel_puzzle_page and enter_theme_duel_page. Poll the cursor or advance an active scroll; invoke the registered selection callback before evaluating/displaying the chosen record. gMenuState+2E controls the animation substate. Return0 while waiting,1 for accepted selection or2 for leaving.'),
+    ('FUN_080e7954', 'invoke_pack_scene_frame_callback', 'If gMenuState+234 has a callback, invoke it with argument+238 and store the result at+23C. Return0 when result bit8(0x100) is set, otherwise1; a missing callback also returns1. Used by tick_limited_duel_page, tick_duel_puzzle_page and the other existing challenge-page callers. This wrapper tests bit8, not bit7.'),
 ]
 
 

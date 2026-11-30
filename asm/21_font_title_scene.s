@@ -13585,7 +13585,7 @@ DAT_080f9c80:
 DAT_080f9c84:
     .word  0x00006ecc                     @ 080f9c84 cc6e0000
 
-@ duel_puzzle 场景进入时的轻量封装函数. 依次调用 init_puzzle_wram_and_checksum 完成谜题 WRAM 初始化, 再以固定源 0x02000000 + 长度 0x6ed0 调用 copy_with_waitcnt_and_verify_loop 将谜题数据拷贝到目标区域. 被 enter_duel_puzzle_page / enter_limited_duel_page / enter_theme_duel_page 等多个场景入口调用, 是 duel_puzzle 所有变体共享的 WRAM 预备序列.
+@ Call init_puzzle_wram_and_checksum, then copy_with_waitcnt_and_verify_loop with source02000000, destination0E000000 and byte count0x6ED0. Used by tick_duel_puzzle_page, tick_limited_duel_page and enter_theme_duel_page. Preserve its existing save-memory transfer and return behavior.
 init_puzzle_wram_then_copy:
     push {lr}                                @ 080f9c88 00b5
     bl init_puzzle_wram_and_checksum         @ 080f9c8a fff7edff

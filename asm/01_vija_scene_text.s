@@ -5391,12 +5391,7 @@ return_one_leaf:
     movs r0,#0x1    @ 0801f3e4 0120
     bx lr                                    @ 0801f3e6 7047
 
-@ Linear search deck_record_table for a record whose first u16 matches search_key; return its index.
-@ Iterates deck_record_table (ROM 0x09E58D0C), 32 bytes per record, up to 120 records (0x78),
-@ comparing first halfword with r0. Returns index [0..119] on match, -1 on miss (rsbs on 1).
-@ Callers: FUN_0802d2fc and FUN_0802d3c4 (card tilemap upload), enter_limited_duel_page (0x080e1390),
-@ enter_duel_puzzle_page (0x080e1a50), enter_theme_duel_page (0x080e3904).
-@ Constants: deck_record_table=0x09E58D0C; RECORD_STRIDE=0x20=32; MAX_RECORDS=0x78=120; NOT_FOUND=-1.
+@ Search deck_record_table using32-byte stride and compare each first u16 with incoming r0. Test indices0..120 inclusive; return the first matching index or-1. Used by tick_limited_duel_page, tick_duel_puzzle_page, enter_theme_duel_page and card-tile upload callers. This function does not truncate the incoming key.
 find_deck_record_index_by_key:
     adds r3,r0,#0x0    @ 0801f3e8 031c
     movs r1,#0x0    @ 0801f3ea 0021

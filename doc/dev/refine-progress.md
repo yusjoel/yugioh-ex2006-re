@@ -8,9 +8,10 @@
 > `doc/dev/methodology/refine-loop.md`。这是 refine-loop 的**跨文件状态镜像** (类比 analysis-loop 的
 > `eval/PROGRESS.md`)。
 >
-> **当前文件** `19_pack_eligibility_anim.s`（`0x080df368..0x080e90a0`），40248B。F19-Seg-1、Seg-2完整验收通过，当前2/10；主序19/25。
-> **当前任务** F19-Seg-3 `[0x080e1310,0x080e2224)`：3860B、11个既有Function、206word/155数据auto、raw0。按refine-loop顺序推进，每段验收提交后继续，不push；历史正引用backlog1和独立R5-DDDD4 followup OPEN保持。
-> **file 19建档** 169原生Fn=169源码声明(119push/50非push)，1538word/1263数据auto，6raw2546B尚未分类；40248B源码/ROM全字节重构一致。实际171Fn/485body_ranges与ROM哈希核验、十段无跨界、全global和Previous17/18继承通过独审`be8b7007e0c32a99695c8ace687101db6175e5cf0a9a124fe3a40e137eaef2a2`。F19已完成2/10，Seg-1和Seg-2数据auto0，模块余1081；按地址序继续Seg-3。
+> **当前文件** `19_pack_eligibility_anim.s`（`0x080df368..0x080e90a0`），40248B。F19-Seg-1、Seg-2、Seg-3完整验收通过，当前3/10；主序19/25。
+> **当前任务** F19-Seg-4 `[0x080e2224,0x080e3258)`：4148B、4个既有Function、84word/76数据auto、5raw2518B。按refine-loop顺序推进，每段验收提交后继续，不push；历史正引用backlog1和独立R5-DDDD4 followup OPEN保持。
+> **file 19建档** 169原生Fn=169源码声明(119push/50非push)，1538word/1263数据auto，6raw2546B尚未分类；40248B源码/ROM全字节重构一致。实际171Fn/485body_ranges与ROM哈希核验、十段无跨界、全global和Previous17/18继承通过独审`be8b7007e0c32a99695c8ace687101db6175e5cf0a9a124fe3a40e137eaef2a2`。F19已完成3/10，Seg-1至Seg-3数据auto0，模块余926；按地址序继续Seg-4。
+> **file 19 Seg-3结果** 3860B：53EQ/73新增DATA引用(REF_ADD)/80引用保持，195USER(167DEFAULT+28EMPTY)、8Fn改名/18PLATE+206EOL；54currentANA与129继承分列，2odd同ID传播，无R4/type/新Function。完整模型、回滚、唯一保存、新进程和Java7通过；Source12产品/345保护，498pin/183ANA/CAMP2/OPP1/684norm，GNU51、registry2149与producer/consumer各2token闭环。49/49导出，单main-menu文本8474/a209投影、其它18199资产完整KEEP，33554432B整ROM逐字节等，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。保存门`35b37c1a5578ce60aba8ca30988d78b7dbb68265f25e54095936b768107c7eb3`，源码/ROM门`580d319c2bb9fad256fe5880c3fef6db27db854a728a7b6fd66d486d1d7c34ff`，源码终审`a840e773b72a1185e0fc37e569802cccaeb24ade06975785148d6e8769f5cb72`。Seg-3 auto0，模块余926(DAT753/DWORD83/PTR90)，下一Seg-4；backlog1/R5-DDDD4 OPEN保持。
 > **file 19 Seg-2结果** 4168B：32EQ/20新DATA/102引用状态保持、108USER、20Fn改名、23PLATE+154EOL；48case与2base目标ANALYSIS/even/原dtype及空出边保持。实际完整模型、回滚、唯一保存、新进程与独立Java7通过；源9产品完整正逆/保护344，489pins/129ANA/CAMP2/OPP1/20manual token，GNU17及registry2134。49/49资源、33554432B整ROM逐字节一致，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。保存门`92899e0ec91515a7d75e32e87f821a2cc0b6b11342ea6e5f77f356505fc08e75`，源码/ROM门`5d102d113f7e7808ce247215e00ddb14e107dd76d9c7d58093fe73532224b0ac`，实际源码终审`4945edef2ea0061b1766d52e3da17c11be4e3496bce9e0b0a1308a0cc5bc9131`。Seg-2 auto0，模块余1081(DAT834/DWORD141/PTR106)，继续Seg-3；backlog1/R5-DDDD4 OPEN保持。
 > **file 19 Seg-1结果** 3936B：29EQ/22新DATA/26引用保持、87USER、25Fn改名、41PLATE+77EOL；R7源码184B=31word+30halfword，Native类型保持。实际完整模型、回滚、唯一保存、新进程和独立Java7通过；源10文件完整正逆/保护340，49/49资源、33554432B整ROM逐字节一致，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。保存门`5f1e0649ab39b2354a52c4c3626d6ba9ed6e7d2eacd7a09302708e5e13867cd1`，源码/ROM门`7bff588c09b4388ee0bf32daff5f3b19998ff43fe3486acc876f291e8f1fde75`。Seg-1 auto0，模块余1187，继续Seg-2。
 > **模块18建档** 连续10段覆盖38116B，220个完整Function全部body_ranges无跨段；源码218声明和raw内2个既有函数分栏记录。990word、910源码自动名（DAT692/DWORD4/PTR214）、917原生自动名形态和5块raw2574B；两hidden odd及五raw入口ID单独保护。独立源码逐字节重构、原生前态及地址分段复核通过，§5.1新增0，按所属段完整分类处理。
@@ -188,7 +189,7 @@
 | 16 | duelfield_zone | 0x080c1448..0x080cbf0c | Seg-1..10 ✅ 全10段完成 | ✅ 自动名/raw均0，整ROM逐字节一致 | `doc/dev/refine/16_duelfield_zone.md` |
 | 17 | duelfield_pack_frame | 0x080cbf0c..0x080d5e84 | Seg-1..10 ✅ 全10段完成 | ✅ 自动名0，§5.1两块56B保留，整ROM逐字节一致 | [活动文档](refine/17_duelfield_pack_frame.md) |
 | 18 | pack_card_info | 0x080d5e84..0x080df368 | Seg-1..10, 已完成10/10 | ✅ 全模块验收通过; §5.1共14片122B保留; 实测auto0/Native0, 正引用未分类0 | [活动文档](refine/18_pack_card_info.md) |
-| 19 | pack_eligibility_anim | 0x080df368..0x080e90a0 | Seg-1..10，已完成2/10 | 🔄 Seg-2保存/源码/整ROM验收通过；169Fn/1538word/1081auto，6raw2546B留所属段分类；下一Seg-3 | [活动文档](refine/19_pack_eligibility_anim.md) |
+| 19 | pack_eligibility_anim | 0x080df368..0x080e90a0 | Seg-1..10，已完成3/10 | 🔄 Seg-3保存/源码/整ROM验收通过；169Fn/1538word/926auto，6raw2546B留所属段分类；下一Seg-4 | [活动文档](refine/19_pack_eligibility_anim.md) |
 | 20 | anim_jp_tileblit | 0x080e90a0..0x080f413c | 未拆 | ⬜ | |
 | 21 | font_title_scene | 0x080f413c..0x080fdd3c | 未拆 | ⬜ | |
 | 22 | cardlist_scene | 0x080fdd3c..0x081078d4 | 未拆 | ⬜ | |
