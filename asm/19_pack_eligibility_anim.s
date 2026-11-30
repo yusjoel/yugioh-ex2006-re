@@ -1993,14 +1993,14 @@ LAB_080e028a:
 password_ui_state_base_080e02c4:
     .word  pack_ui_state                  @ 080e02c4 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
 
-@ Advances the cursor/selected position in the pack card list. Reads pack_ui_state+0xc+0x20 (current display card index), calls get_card_passcode_hash to get the passcode hash for the current card. Compares index against total card count (0x095b7cca[0]) to choose the traversal path: if index > total, searches a larger range for a slot matching the passcode and writes to [+0x18]; otherwise searches the local slot list [+0x18..] for an empty slot. On match, writes slot_id and marks bit1 in [+0x1a+slot*2]. On no match, increments [+0x20] and loops (upper bound 0x12b=299). After a match, triggers palette load (load_pack_palette_by_slot) and state field update (pack_ui_state+0x4 := 0xb or 0xf). Called directly by the pack scene; indeg=0 in callgraph.
-advance_pack_card_list_cursor:
+@ Search up to300 candidate card IDs per call, comparing get_card_passcode_hash(ID) with packed UI+20 and storing a match at UI+24. After the scan passes the catalog end, resolve u32 UI+28 from the DP-cost table (zero for either sentinel ID), set UI+26 bit1 when the cost exceeds gMoneyDp, and choose substep11 for a sentinel or15 for a card. Return1 on resolution, otherwise advance the candidate at UI+2C and return0. Caller inputs are ignored.
+resolve_password_card_and_dp_cost:
     push {r4,r5,r6,r7,lr}                    @ 080e02c8 f0b5
     .hword 0x4657    @ 080e02ca 5746
     .hword 0x464e    @ 080e02cc 4e46
     .hword 0x4645    @ 080e02ce 4546
     push {r5,r6,r7}                          @ 080e02d0 e0b4
-    ldr r0, DAT_080e0318                     @ 080e02d2 1148
+    ldr r0, password_ui_state_base_080e0318                     @ 080e02d2 1148
     adds r6,r0,#0x0    @ 080e02d4 061c
     adds r6,#0xc    @ 080e02d6 0c36
     movs r0,#0x0    @ 080e02d8 0020
@@ -2013,7 +2013,7 @@ LAB_080e02de:
     ldrh r0,[r6,#0x20]                       @ 080e02e4 308c
     bl get_card_passcode_hash                @ 080e02e6 0ff043f8
     adds r3,r0,#0x0    @ 080e02ea 031c
-    ldr r0, DAT_080e031c                     @ 080e02ec 0b48
+    ldr r0, password_card_id_limit_ptr_080e031c                     @ 080e02ec 0b48
     ldrh r2,[r6,#0x20]                       @ 080e02ee 328c
     ldrh r1,[r0,#0x0]                        @ 080e02f0 0188
     cmp r2,r1                                @ 080e02f2 8a42
@@ -2037,10 +2037,10 @@ LAB_080e030c:
     beq LAB_080e0300                         @ 080e0312 f5d0
     b LAB_080e0368                           @ 080e0314 28e0
     .zero  0x2
-DAT_080e0318:
-    .word  pack_ui_state                  @ 080e0318 50580003
-DAT_080e031c:
-    .word  0x095b7cca                     @ 080e031c ca7c5b09
+password_ui_state_base_080e0318:
+    .word  pack_ui_state                  @ 080e0318 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
+password_card_id_limit_ptr_080e031c:
+    .word  card_catalog_last_id_u16       @ 080e031c ca7c5b09  Reuse existing target card_catalog_last_id_u16; preserve its identity/type and reference cores.
 LAB_080e0320:
     movs r4,#0x0    @ 080e0320 0024
     adds r7,r6,#0x0    @ 080e0322 371c
@@ -2078,11 +2078,11 @@ LAB_080e0348:
     strh r0,[r6,#0x20]                       @ 080e035c 3084
     movs r2,#0x1    @ 080e035e 0122
     add r9,r2                                @ 080e0360 9144
-    ldr r0, DAT_080e039c                     @ 080e0362 0e48
+    ldr r0, password_card_scan_last_iteration_080e039c                     @ 080e0362 0e48
     cmp r9,r0                                @ 080e0364 8145
     bls LAB_080e02de                         @ 080e0366 bad9
 LAB_080e0368:
-    ldr r0, DAT_080e03a0                     @ 080e0368 0d48
+    ldr r0, password_card_id_limit_ptr_080e03a0                     @ 080e0368 0d48
     .hword 0x4681    @ 080e036a 8146
     ldrh r1,[r6,#0x20]                       @ 080e036c 318c
     ldrh r2,[r0,#0x0]                        @ 080e036e 0288
@@ -2090,11 +2090,11 @@ LAB_080e0368:
     bls LAB_080e0432                         @ 080e0372 5ed9
     movs r4,#0x0    @ 080e0374 0024
     .hword 0x46a0    @ 080e0376 a046
-    ldr r0, PTR_gMoneyDp_080e03a4            @ 080e0378 0a48
+    ldr r0, password_dp_balance_ptr_080e03a4            @ 080e0378 0a48
     .hword 0x4682    @ 080e037a 8246
     adds r3,r6,#0x0    @ 080e037c 331c
     adds r3,#0x1c    @ 080e037e 1c33
-    ldr r1, DAT_080e03a8                     @ 080e0380 0949
+    ldr r1, password_dp_cost_table_ptr_080e03a8                     @ 080e0380 0949
     .hword 0x468c    @ 080e0382 8c46
 LAB_080e0384:
     lsls r5,r4,#0x1    @ 080e0384 6500
@@ -2109,14 +2109,14 @@ LAB_080e0384:
     str r1,[r3,#0x0]                         @ 080e0396 1960
     b LAB_080e03d6                           @ 080e0398 1de0
     .zero  0x2
-DAT_080e039c:
-    .word  0x0000012b                     @ 080e039c 2b010000
-DAT_080e03a0:
-    .word  0x095b7cca                     @ 080e03a0 ca7c5b09
-PTR_gMoneyDp_080e03a4:
-    .word  gMoneyDp                       @ 080e03a4 386c0002
-DAT_080e03a8:
-    .word  0x09cedfa4                     @ 080e03a8 a4dfce09
+password_card_scan_last_iteration_080e039c:
+    .word  PASSWORD_CARD_SCAN_LAST_ITERATION @ 080e039c 2b010000  Search-loop retry index299; <=299 permits at most300 candidate checks in one call.
+password_card_id_limit_ptr_080e03a0:
+    .word  card_catalog_last_id_u16       @ 080e03a0 ca7c5b09  Reuse existing target card_catalog_last_id_u16; preserve its identity/type and reference cores.
+password_dp_balance_ptr_080e03a4:
+    .word  gMoneyDp                       @ 080e03a4 386c0002  Reuse existing target gMoneyDp; preserve its identity/type and reference cores.
+password_dp_cost_table_ptr_080e03a8:
+    .word  password_card_dp_cost_table    @ 080e03a8 a4dfce09  u32 card-ID-indexed DP prices used by resolve_password_card_and_dp_cost; preserve existing DWORD4 and incoming reference core.
 LAB_080e03ac:
     adds r0,r2,#0x2    @ 080e03ac 901c
     cmp r1,r0                                @ 080e03ae 8142
@@ -2167,24 +2167,24 @@ LAB_080e03f0:
     strh r0,[r1,#0x0]                        @ 080e0402 0880
     movs r0,#0x0    @ 080e0404 0020
     bl load_pack_palette_by_slot             @ 080e0406 fdf701fe
-    ldr r1, DAT_080e0410                     @ 080e040a 0149
+    ldr r1, password_ui_state_base_080e0410                     @ 080e040a 0149
     movs r0,#0xb    @ 080e040c 0b20
     b LAB_080e042c                           @ 080e040e 0de0
-DAT_080e0410:
-    .word  pack_ui_state                  @ 080e0410 50580003
+password_ui_state_base_080e0410:
+    .word  pack_ui_state                  @ 080e0410 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
 LAB_080e0414:
-    ldr r0, DAT_080e0420                     @ 080e0414 0248
+    ldr r0, password_card_id_limit_ptr_080e0420                     @ 080e0414 0248
     ldrh r0,[r0,#0x0]                        @ 080e0416 0088
     adds r0,#0x1    @ 080e0418 0130
     strh r0,[r6,#0x20]                       @ 080e041a 3084
     b LAB_080e0368                           @ 080e041c a4e7
     .zero  0x2
-DAT_080e0420:
-    .word  0x095b7cca                     @ 080e0420 ca7c5b09
+password_card_id_limit_ptr_080e0420:
+    .word  card_catalog_last_id_u16       @ 080e0420 ca7c5b09  Reuse existing target card_catalog_last_id_u16; preserve its identity/type and reference cores.
 LAB_080e0424:
     movs r0,#0x0    @ 080e0424 0020
     strh r0,[r6,#0x2]                        @ 080e0426 7080
-    ldr r1, DAT_080e0444                     @ 080e0428 0649
+    ldr r1, password_ui_state_base_080e0444                     @ 080e0428 0649
     movs r0,#0xf    @ 080e042a 0f20
 LAB_080e042c:
     strh r0,[r1,#0x4]                        @ 080e042c 8880
@@ -2200,13 +2200,13 @@ LAB_080e0432:
     pop {r1}                                 @ 080e043e 02bc
     bx r1                                    @ 080e0440 0847
     .zero  0x2
-DAT_080e0444:
-    .word  pack_ui_state                  @ 080e0444 50580003
+password_ui_state_base_080e0444:
+    .word  pack_ui_state                  @ 080e0444 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
 
-@ Advance u16 UI+10C and compare it with UI+10E. At the target, clear both counts, call render_password_digit_row_overlay(2), choose substep12 and return1. Otherwise draw that row overlay only when the signed remainder of elapsed/12 is greater than5, then return0. Caller inputs are ignored.
-tick_pack_slot_overlay_anim_frame:
+@ Advance u16 UI+10C and compare it with UI+10E. When elapsed reaches or exceeds the target, clear both counts, call render_password_digit_row_overlay(2), choose substep12 and return1. Otherwise draw that row overlay only when the signed remainder of elapsed/12 is greater than5, then return0. Caller inputs are ignored.
+tick_password_digit_row_blink:
     push {r4,r5,lr}                          @ 080e0448 30b5
-    ldr r4, DAT_080e047c                     @ 080e044a 0c4c
+    ldr r4, password_ui_state_base_080e047c                     @ 080e044a 0c4c
     movs r5,#0x0    @ 080e044c 0025
     movs r0,#0x86    @ 080e044e 8620
     lsls r0,r0,#0x1    @ 080e0450 4000
@@ -2230,8 +2230,8 @@ tick_pack_slot_overlay_anim_frame:
     strh r0,[r4,#0x4]                        @ 080e0476 a080
     movs r5,#0x1    @ 080e0478 0125
     b LAB_080e0492                           @ 080e047a 0ae0
-DAT_080e047c:
-    .word  pack_ui_state                  @ 080e047c 50580003
+password_ui_state_base_080e047c:
+    .word  pack_ui_state                  @ 080e047c 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
 LAB_080e0480:
     ldrh r0,[r1,#0x0]                        @ 080e0480 0888
     movs r1,#0xc    @ 080e0482 0c21
@@ -2247,20 +2247,20 @@ LAB_080e0492:
     bx r1                                    @ 080e0498 0847
     .zero  0x2
 
-@ Create the localized138A text overlay at X30/Y20, clear UI+140 bit4, and call render_password_digit_row_overlay(2). Set substep UI+4=13 and return1. Caller inputs are ignored; the localized string remains selected through the existing language table.
-create_pack_purchase_text_overlay:
+@ Create the localized invalid-password message138A at X30/Y20, clear UI+140 bit4 and draw render_password_digit_row_overlay(2). Set the u16 substep at UI+4 to13 and return1. Text lookup uses game_str_id_to_row and the current low3 language bits. Caller inputs are ignored.
+create_password_invalid_message_overlay:
     push {r4,lr}                             @ 080e049c 10b5
-    ldr r4, DAT_080e04f4                     @ 080e049e 154c
-    ldr r0, DAT_080e04f8                     @ 080e04a0 1548
+    ldr r4, password_ui_state_base_080e04f4                     @ 080e049e 154c
+    ldr r0, password_invalid_string_id_080e04f8                     @ 080e04a0 1548
     bl game_str_id_to_row                    @ 080e04a2 14f0b9fc
-    ldr r2, PTR_game_str_pointer_table_080e04fc @ 080e04a6 154a
+    ldr r2, password_text_pointer_table_080e04fc @ 080e04a6 154a
     lsls r0,r0,#0x10    @ 080e04a8 0004
     lsrs r0,r0,#0x10    @ 080e04aa 000c
     lsls r1,r0,#0x1    @ 080e04ac 4100
     adds r1,r1,r0    @ 080e04ae 0918
     lsls r1,r1,#0x1    @ 080e04b0 4900
-    ldr r0, DAT_080e0500                     @ 080e04b2 1348
-    ldr r3, DAT_080e0504                     @ 080e04b4 134b
+    ldr r0, password_ewram_base_080e0500                     @ 080e04b2 1348
+    ldr r3, password_gsettings_offset_080e0504                     @ 080e04b4 134b
     adds r0,r0,r3    @ 080e04b6 c018
     ldrb r0,[r0,#0x0]                        @ 080e04b8 0078
     lsls r0,r0,#0x1d    @ 080e04ba 4007
@@ -2269,9 +2269,9 @@ create_pack_purchase_text_overlay:
     lsls r1,r1,#0x2    @ 080e04c0 8900
     adds r1,r1,r2    @ 080e04c2 8918
     ldr r2,[r1,#0x0]                         @ 080e04c4 0a68
-    ldr r0, PTR_game_str_ja_080e0508         @ 080e04c6 1048
+    ldr r0, password_text_data_base_080e0508         @ 080e04c6 1048
     adds r2,r2,r0    @ 080e04c8 1218
-    ldr r0, DAT_080e050c                     @ 080e04ca 1048
+    ldr r0, password_message_overlay_packed_xy_080e050c                     @ 080e04ca 1048
     movs r1,#0x0    @ 080e04cc 0021
     bl text_overlay_create                   @ 080e04ce fdf735f8
     movs r0,#0xa0    @ 080e04d2 a020
@@ -2290,29 +2290,29 @@ create_pack_purchase_text_overlay:
     pop {r4}                                 @ 080e04ee 10bc
     pop {r1}                                 @ 080e04f0 02bc
     bx r1                                    @ 080e04f2 0847
-DAT_080e04f4:
-    .word  pack_ui_state                  @ 080e04f4 50580003
-DAT_080e04f8:
-    .word  0x0000138a                     @ 080e04f8 8a130000
-PTR_game_str_pointer_table_080e04fc:
-    .word  game_str_pointer_table         @ 080e04fc 400f0008
-DAT_080e0500:
-    .word  0x02000000                     @ 080e0500 00000002
-DAT_080e0504:
-    .word  0x00006c2c                     @ 080e0504 2c6c0000
-PTR_game_str_ja_080e0508:
-    .word  game_str_ja                    @ 080e0508 109cdb09
-DAT_080e050c:
-    .word  0x0014001e                     @ 080e050c 1e001400
+password_ui_state_base_080e04f4:
+    .word  pack_ui_state                  @ 080e04f4 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
+password_invalid_string_id_080e04f8:
+    .word  PASSWORD_INVALID_STRING_ID     @ 080e04f8 8a130000  Logical message138A: incorrect password or card unavailable in this game; English master row1068.
+password_text_pointer_table_080e04fc:
+    .word  game_str_pointer_table         @ 080e04fc 400f0008  Reuse existing target game_str_pointer_table; preserve its identity/type and reference cores.
+password_ewram_base_080e0500:
+    .word  EWRAM_BASE                     @ 080e0500 00000002  Reuse existing target EWRAM_BASE; preserve its identity/type and reference cores.
+password_gsettings_offset_080e0504:
+    .word  GSETTINGS_OFFSET               @ 080e0504 2c6c0000  Reuse the existing EWRAM-relative gSettings byte offset; only its low3 language bits are consumed.
+password_text_data_base_080e0508:
+    .word  game_str_ja                    @ 080e0508 109cdb09  Reuse existing target game_str_ja; preserve its identity/type and reference cores.
+password_message_overlay_packed_xy_080e050c:
+    .word  PASSWORD_MESSAGE_OVERLAY_PACKED_XY @ 080e050c 1e001400  Packed text-overlay position: low16 X30, high16 Y20.
 
-@ Determine the overlay trigger from u16(*(gPrng+1D0)+1C), UI+140 bit4 and key bit0. For state4, clear bit4, set UI+10C/UI+10E=30, disable DISPCNT OBJ and select substep14. Always advance the overlay with the computed trigger and call render_password_digit_row_overlay(2). Return1 for the state4 branch, otherwise0.
-tick_pack_overlay_animation_step:
+@ Determine the overlay trigger from u16(*(gPrng+1D0)+1C), UI+140 bit4 and key bit0. For state4, clear bit4, set UI+10C/UI+10E=30, disable DISPCNT BG2 and select substep14. Always advance the overlay with the computed trigger and call render_password_digit_row_overlay(2). Return1 for the state4 branch, otherwise0.
+tick_password_invalid_message_overlay:
     push {r4,r5,r6,r7,lr}                    @ 080e0510 f0b5
-    ldr r0, DAT_080e0534                     @ 080e0512 0848
+    ldr r0, password_ui_state_base_080e0534                     @ 080e0512 0848
     adds r5,r0,#0x0    @ 080e0514 051c
     adds r5,#0xc    @ 080e0516 0c35
     movs r6,#0x0    @ 080e0518 0026
-    ldr r2, PTR_gPrng_080e0538               @ 080e051a 074a
+    ldr r2, password_input_context_ptr_080e0538               @ 080e051a 074a
     movs r3,#0xe8    @ 080e051c e823
     lsls r3,r3,#0x1    @ 080e051e 5b00
     adds r1,r2,r3    @ 080e0520 d118
@@ -2326,10 +2326,10 @@ LAB_080e052e:
     movs r3,#0x0    @ 080e052e 0023
     b LAB_080e0568                           @ 080e0530 1ae0
     .zero  0x2
-DAT_080e0534:
-    .word  pack_ui_state                  @ 080e0534 50580003
-PTR_gPrng_080e0538:
-    .word  gPrng                          @ 080e0538 40000003
+password_ui_state_base_080e0534:
+    .word  pack_ui_state                  @ 080e0534 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
+password_input_context_ptr_080e0538:
+    .word  gPrng                          @ 080e0538 40000003  Reuse existing target gPrng; preserve its identity/type and reference cores.
 LAB_080e053c:
     movs r0,#0xa0    @ 080e053c a020
     lsls r0,r0,#0x1    @ 080e053e 4000
@@ -2381,7 +2381,7 @@ LAB_080e0568:
     strh r1,[r0,#0x0]                        @ 080e0596 0180
     movs r2,#0x80    @ 080e0598 8022
     lsls r2,r2,#0x13    @ 080e059a d204
-    ldr r0, DAT_080e05c0                     @ 080e059c 0848
+    ldr r0, password_dispcnt_bg2_clear_mask_u32_080e05c0                     @ 080e059c 0848
     ldrh r1,[r2,#0x0]                        @ 080e059e 1188
     ands r0,r1    @ 080e05a0 0840
     strh r0,[r2,#0x0]                        @ 080e05a2 1080
@@ -2398,13 +2398,13 @@ LAB_080e05aa:
     pop {r1}                                 @ 080e05ba 02bc
     bx r1                                    @ 080e05bc 0847
     .zero  0x2
-DAT_080e05c0:
-    .word  0xfffffbff                     @ 080e05c0 fffbffff
+password_dispcnt_bg2_clear_mask_u32_080e05c0:
+    .word  DISPCNT_BG2_CLEAR_MASK_U32     @ 080e05c0 fffbffff  Full32-bit mask clearing DISPCNT bit10 (BG2); the equal OAM attribute mask has a different hardware-field domain.
 
 @ Decrement u16 UI+10C and call render_password_return_action_oam(1). When the count reaches0, clear UI+10C/UI+10E, choose substep2 and return1. Always call render_password_digits_and_side_overlays(2); return0 while the count remains nonzero. Caller inputs are ignored.
-tick_pack_card_select_cover_hide_step:
+tick_password_return_action_hide:
     push {r4,r5,r6,lr}                       @ 080e05c4 70b5
-    ldr r4, DAT_080e0600                     @ 080e05c6 0e4c
+    ldr r4, password_ui_state_base_080e0600                     @ 080e05c6 0e4c
     movs r6,#0x0    @ 080e05c8 0026
     movs r0,#0x86    @ 080e05ca 8620
     lsls r0,r0,#0x1    @ 080e05cc 4000
@@ -2432,13 +2432,13 @@ LAB_080e05f2:
     pop {r4,r5,r6}                           @ 080e05fa 70bc
     pop {r1}                                 @ 080e05fc 02bc
     bx r1                                    @ 080e05fe 0847
-DAT_080e0600:
-    .word  pack_ui_state                  @ 080e0600 50580003
+password_ui_state_base_080e0600:
+    .word  pack_ui_state                  @ 080e0600 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
 
 @ Call render_card_preview_step for the u16 card ID at UI+24. If its result is exactly1, set UI+10C and UI+10E to20 and UI+4 to16. Always call render_password_digits_and_side_overlays(2), then return the preview-helper result. The UI+24 field supplies a card ID, not a pointer to a card list.
-tick_pack_card_list_step:
+tick_password_card_preview:
     push {r4,r5,lr}                          @ 080e0604 30b5
-    ldr r4, DAT_080e0638                     @ 080e0606 0c4c
+    ldr r4, password_ui_state_base_080e0638                     @ 080e0606 0c4c
     ldrh r0,[r4,#0x24]                       @ 080e0608 a08c
     bl render_card_preview_step         @ 080e060a fef78bf9
     adds r5,r0,#0x0    @ 080e060e 051c
@@ -2462,15 +2462,15 @@ LAB_080e062a:
     pop {r4,r5}                              @ 080e0632 30bc
     pop {r1}                                 @ 080e0634 02bc
     bx r1                                    @ 080e0636 0847
-DAT_080e0638:
-    .word  pack_ui_state                  @ 080e0638 50580003
+password_ui_state_base_080e0638:
+    .word  pack_ui_state                  @ 080e0638 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
 
-@ Enable DISPCNT OBJ, decrement UI+10C and recompute the BG2 affine origin/matrix from remaining and UI+10E. Call render_password_digits_and_side_overlays(2). At zero, set both counts to60, call sync_state_and_init_sprite(13), select substep17 and return1; otherwise return0. Caller inputs are ignored.
-tick_pack_cover_scroll_anim:
+@ Enable DISPCNT BG2, decrement UI+10C and recompute the BG2 affine origin/matrix from remaining and UI+10E. Call render_password_digits_and_side_overlays(2). At zero, set both counts to60, call sync_state_and_init_sprite(13), select substep17 and return1; otherwise return0. Caller inputs are ignored.
+tick_password_card_preview_scale_restore:
     push {r4,r5,r6,r7,lr}                    @ 080e063c f0b5
     .hword 0x4647    @ 080e063e 4746
     push {r7}                                @ 080e0640 80b4
-    ldr r5, DAT_080e06d0                     @ 080e0642 234d
+    ldr r5, password_ui_state_base_080e06d0                     @ 080e0642 234d
     movs r7,#0x0    @ 080e0644 0027
     movs r2,#0x80    @ 080e0646 8022
     lsls r2,r2,#0x13    @ 080e0648 d204
@@ -2505,7 +2505,7 @@ tick_pack_cover_scroll_anim:
     movs r1,#0xe0    @ 080e0684 e021
     lsls r1,r1,#0x6    @ 080e0686 8901
     subs r1,r1,r0    @ 080e0688 091a
-    ldr r0, PTR_BG2X_080e06d4                @ 080e068a 1248
+    ldr r0, password_bg2_x_register_080e06d4                @ 080e068a 1248
     str r1,[r0,#0x0]                         @ 080e068c 0160
     adds r0,#0x4    @ 080e068e 0430
     str r7,[r0,#0x0]                         @ 080e0690 0760
@@ -2539,17 +2539,17 @@ LAB_080e06c2:
     pop {r1}                                 @ 080e06ca 02bc
     bx r1                                    @ 080e06cc 0847
     .zero  0x2
-DAT_080e06d0:
-    .word  pack_ui_state                  @ 080e06d0 50580003
-PTR_BG2X_080e06d4:
-    .word  BG2X                           @ 080e06d4 28000004
+password_ui_state_base_080e06d0:
+    .word  pack_ui_state                  @ 080e06d0 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
+password_bg2_x_register_080e06d4:
+    .word  BG2X                           @ 080e06d4 28000004  Reuse existing target BG2X; preserve its identity/type and reference cores.
 
-@ Decrement UI+10C and write BLDY=remaining*16/UI+10E with BLDCNT=3F84. At zero, clear both counts and choose substep18 if either low status bit at UI+26 is set, otherwise20. Always call render_password_digits_and_side_overlays(2). Return1 at zero and0 otherwise; caller inputs are ignored.
-tick_pack_blend_fadeout_step:
+@ Decrement u16 UI+10C and write BLDY=remaining*16/UI+10E with BLDCNT=3F84: BG2 brightness-increase fades from white as the coefficient falls to0. At zero, clear both counts and choose substep18 when either low status bit at UI+26 is set, otherwise20. Always draw render_password_digits_and_side_overlays(2). Return1 at zero and0 otherwise; caller inputs are ignored.
+tick_password_card_preview_fade_from_white:
     push {r4,r5,r6,r7,lr}                    @ 080e06d8 f0b5
     .hword 0x4647    @ 080e06da 4746
     push {r7}                                @ 080e06dc 80b4
-    ldr r4, DAT_080e0730                     @ 080e06de 144c
+    ldr r4, password_ui_state_base_080e0730                     @ 080e06de 144c
     movs r0,#0xc    @ 080e06e0 0c20
     adds r0,r0,r4    @ 080e06e2 0019
     .hword 0x4680    @ 080e06e4 8046
@@ -2566,11 +2566,11 @@ tick_pack_blend_fadeout_step:
     adds r7,r4,r3    @ 080e06fa e718
     ldrh r1,[r7,#0x0]                        @ 080e06fc 3988
     bl bios_div                              @ 080e06fe 2df07dfe
-    ldr r2, PTR_BLDCNT_080e0734              @ 080e0702 0c4a
-    ldr r3, DAT_080e0738                     @ 080e0704 0c4b
+    ldr r2, password_blend_control_register_080e0734              @ 080e0702 0c4a
+    ldr r3, password_bg2_white_blend_control_080e0738                     @ 080e0704 0c4b
     adds r1,r3,#0x0    @ 080e0706 191c
     strh r1,[r2,#0x0]                        @ 080e0708 1180
-    ldr r1, PTR_BLDY_080e073c                @ 080e070a 0c49
+    ldr r1, password_brightness_register_080e073c                @ 080e070a 0c49
     strh r0,[r1,#0x0]                        @ 080e070c 0880
     ldrh r0,[r5,#0x0]                        @ 080e070e 2888
     cmp r0,#0x0                              @ 080e0710 0028
@@ -2590,14 +2590,14 @@ tick_pack_blend_fadeout_step:
 LAB_080e072c:
     movs r0,#0x12    @ 080e072c 1220
     b LAB_080e0742                           @ 080e072e 08e0
-DAT_080e0730:
-    .word  pack_ui_state                  @ 080e0730 50580003
-PTR_BLDCNT_080e0734:
-    .word  BLDCNT                         @ 080e0734 50000004
-DAT_080e0738:
-    .word  0x00003f84                     @ 080e0738 843f0000
-PTR_BLDY_080e073c:
-    .word  BLDY                           @ 080e073c 54000004
+password_ui_state_base_080e0730:
+    .word  pack_ui_state                  @ 080e0730 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
+password_blend_control_register_080e0734:
+    .word  BLDCNT                         @ 080e0734 50000004  Reuse existing target BLDCNT; preserve its identity/type and reference cores.
+password_bg2_white_blend_control_080e0738:
+    .word  PASSWORD_BG2_WHITE_BLEND_CONTROL @ 080e0738 843f0000  BLDCNT3F84: BG2 first target and brightness-increase effect; BLDY remaining*16/total decreases from white.
+password_brightness_register_080e073c:
+    .word  BLDY                           @ 080e073c 54000004  Reuse existing target BLDY; preserve its identity/type and reference cores.
 LAB_080e0740:
     movs r0,#0x14    @ 080e0740 1420
 LAB_080e0742:
@@ -2613,25 +2613,25 @@ LAB_080e0746:
     pop {r1}                                 @ 080e0754 02bc
     bx r1                                    @ 080e0756 0847
 
-@ Create a localized overlay at X30/Y20: use138A by default,138B when UI+26 bit0 is set, or expand138D with u32 UI+28 when only bit1 is set. Clear UI+140 bit4, call render_password_digits_and_side_overlays(2), set substep19 and return1. Caller inputs are ignored.
-create_pack_purchase_confirm_overlay:
+@ Create a status overlay at X30/Y20: default138A reports an invalid password, UI+26 bit0 selects138B for an already-used password, or bit1 alone expands138D with u32 UI+28 for insufficient DP. Clear UI+140 bit4, draw render_password_digits_and_side_overlays(2), set substep19 and return1. Caller inputs are ignored.
+create_password_status_message_overlay:
     push {r4,r5,r6,r7,lr}                    @ 080e0758 f0b5
     .hword 0x4647    @ 080e075a 4746
     push {r7}                                @ 080e075c 80b4
     sub sp,#0x4                              @ 080e075e 81b0
-    ldr r0, DAT_080e07c0                     @ 080e0760 1748
+    ldr r0, password_ui_state_base_080e07c0                     @ 080e0760 1748
     adds r7,r0,#0x0    @ 080e0762 071c
     adds r7,#0xc    @ 080e0764 0c37
-    ldr r0, DAT_080e07c4                     @ 080e0766 1748
+    ldr r0, password_invalid_string_id_080e07c4                     @ 080e0766 1748
     bl game_str_id_to_row                    @ 080e0768 14f056fb
-    ldr r6, PTR_game_str_pointer_table_080e07c8 @ 080e076c 164e
+    ldr r6, password_text_pointer_table_080e07c8 @ 080e076c 164e
     lsls r0,r0,#0x10    @ 080e076e 0004
     lsrs r0,r0,#0x10    @ 080e0770 000c
     lsls r1,r0,#0x1    @ 080e0772 4100
     adds r1,r1,r0    @ 080e0774 0918
     lsls r1,r1,#0x1    @ 080e0776 4900
-    ldr r0, DAT_080e07cc                     @ 080e0778 1448
-    ldr r2, DAT_080e07d0                     @ 080e077a 154a
+    ldr r0, password_ewram_base_080e07cc                     @ 080e0778 1448
+    ldr r2, password_gsettings_offset_080e07d0                     @ 080e077a 154a
     adds r4,r0,r2    @ 080e077c 8418
     ldrb r2,[r4,#0x0]                        @ 080e077e 2278
     lsls r0,r2,#0x1d    @ 080e0780 5007
@@ -2640,7 +2640,7 @@ create_pack_purchase_confirm_overlay:
     lsls r1,r1,#0x2    @ 080e0786 8900
     adds r1,r1,r6    @ 080e0788 8919
     ldr r0,[r1,#0x0]                         @ 080e078a 0868
-    ldr r5, PTR_game_str_ja_080e07d4         @ 080e078c 114d
+    ldr r5, password_text_data_base_080e07d4         @ 080e078c 114d
     adds r2,r0,r5    @ 080e078e 4219
     ldrh r1,[r7,#0x1a]                       @ 080e0790 798b
     movs r0,#0x1    @ 080e0792 0120
@@ -2648,7 +2648,7 @@ create_pack_purchase_confirm_overlay:
     ands r0,r1    @ 080e0796 0840
     cmp r0,#0x0                              @ 080e0798 0028
     beq LAB_080e07dc                         @ 080e079a 1fd0
-    ldr r0, DAT_080e07d8                     @ 080e079c 0e48
+    ldr r0, password_already_used_string_id_080e07d8                     @ 080e079c 0e48
     bl game_str_id_to_row                    @ 080e079e 14f03bfb
     lsls r0,r0,#0x10    @ 080e07a2 0004
     lsrs r0,r0,#0x10    @ 080e07a4 000c
@@ -2665,26 +2665,26 @@ create_pack_purchase_confirm_overlay:
     adds r2,r0,r5    @ 080e07ba 4219
     b LAB_080e0816                           @ 080e07bc 2be0
     .zero  0x2
-DAT_080e07c0:
-    .word  pack_ui_state                  @ 080e07c0 50580003
-DAT_080e07c4:
-    .word  0x0000138a                     @ 080e07c4 8a130000
-PTR_game_str_pointer_table_080e07c8:
-    .word  game_str_pointer_table         @ 080e07c8 400f0008
-DAT_080e07cc:
-    .word  0x02000000                     @ 080e07cc 00000002
-DAT_080e07d0:
-    .word  0x00006c2c                     @ 080e07d0 2c6c0000
-PTR_game_str_ja_080e07d4:
-    .word  game_str_ja                    @ 080e07d4 109cdb09
-DAT_080e07d8:
-    .word  0x0000138b                     @ 080e07d8 8b130000
+password_ui_state_base_080e07c0:
+    .word  pack_ui_state                  @ 080e07c0 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
+password_invalid_string_id_080e07c4:
+    .word  PASSWORD_INVALID_STRING_ID     @ 080e07c4 8a130000  Logical message138A: incorrect password or card unavailable in this game; English master row1068.
+password_text_pointer_table_080e07c8:
+    .word  game_str_pointer_table         @ 080e07c8 400f0008  Reuse existing target game_str_pointer_table; preserve its identity/type and reference cores.
+password_ewram_base_080e07cc:
+    .word  EWRAM_BASE                     @ 080e07cc 00000002  Reuse existing target EWRAM_BASE; preserve its identity/type and reference cores.
+password_gsettings_offset_080e07d0:
+    .word  GSETTINGS_OFFSET               @ 080e07d0 2c6c0000  Reuse the existing EWRAM-relative gSettings byte offset; only its low3 language bits are consumed.
+password_text_data_base_080e07d4:
+    .word  game_str_ja                    @ 080e07d4 109cdb09  Reuse existing target game_str_ja; preserve its identity/type and reference cores.
+password_already_used_string_id_080e07d8:
+    .word  PASSWORD_ALREADY_USED_STRING_ID @ 080e07d8 8b130000  Logical message138B: this password was already used; English master row1069.
 LAB_080e07dc:
     movs r0,#0x2    @ 080e07dc 0220
     ands r0,r1    @ 080e07de 0840
     cmp r0,#0x0                              @ 080e07e0 0028
     beq LAB_080e0816                         @ 080e07e2 18d0
-    ldr r0, DAT_080e0848                     @ 080e07e4 1848
+    ldr r0, password_insufficient_dp_string_id_080e0848                     @ 080e07e4 1848
     bl game_str_id_to_row                    @ 080e07e6 14f017fb
     lsls r0,r0,#0x10    @ 080e07ea 0004
     lsrs r0,r0,#0x10    @ 080e07ec 000c
@@ -2699,7 +2699,7 @@ LAB_080e07dc:
     adds r1,r1,r6    @ 080e07fe 8919
     ldr r1,[r1,#0x0]                         @ 080e0800 0968
     adds r1,r1,r5    @ 080e0802 4919
-    ldr r4, DAT_080e084c                     @ 080e0804 114c
+    ldr r4, password_message_buffer_080e084c                     @ 080e0804 114c
     ldr r2,[r7,#0x1c]                        @ 080e0806 fa69
     .hword 0x4640    @ 080e0808 4046
     str r0,[sp,#0x0]                         @ 080e080a 0090
@@ -2708,7 +2708,7 @@ LAB_080e07dc:
     bl expand_format_decimal_width_to_buf    @ 080e0810 14f03cfd
     adds r2,r4,#0x0    @ 080e0814 221c
 LAB_080e0816:
-    ldr r0, DAT_080e0850                     @ 080e0816 0e48
+    ldr r0, password_message_overlay_packed_xy_080e0850                     @ 080e0816 0e48
     movs r1,#0x0    @ 080e0818 0021
     bl text_overlay_create                   @ 080e081a fcf78ffe
     movs r2,#0x9a    @ 080e081e 9a22
@@ -2721,7 +2721,7 @@ LAB_080e0816:
     strb r0,[r1,#0x0]                        @ 080e082c 0870
     movs r0,#0x2    @ 080e082e 0220
     bl render_password_digits_and_side_overlays       @ 080e0830 fef7c8fe
-    ldr r1, DAT_080e0854                     @ 080e0834 0749
+    ldr r1, password_ui_state_base_080e0854                     @ 080e0834 0749
     movs r0,#0x13    @ 080e0836 1320
     strh r0,[r1,#0x4]                        @ 080e0838 8880
     movs r0,#0x1    @ 080e083a 0120
@@ -2731,21 +2731,21 @@ LAB_080e0816:
     pop {r4,r5,r6,r7}                        @ 080e0842 f0bc
     pop {r1}                                 @ 080e0844 02bc
     bx r1                                    @ 080e0846 0847
-DAT_080e0848:
-    .word  0x0000138d                     @ 080e0848 8d130000
-DAT_080e084c:
-    .word  0x02035eb0                     @ 080e084c b05e0302
-DAT_080e0850:
-    .word  0x0014001e                     @ 080e0850 1e001400
-DAT_080e0854:
-    .word  pack_ui_state                  @ 080e0854 50580003
+password_insufficient_dp_string_id_080e0848:
+    .word  PASSWORD_INSUFFICIENT_DP_STRING_ID @ 080e0848 8d130000  Logical format138D reports insufficient DP; English master row1071.
+password_message_buffer_080e084c:
+    .word  password_message_text_buffer   @ 080e084c b05e0302  Shared work buffer for the three observed password-message formatters; preserve undefined data status and all PARAM reference cores.
+password_message_overlay_packed_xy_080e0850:
+    .word  PASSWORD_MESSAGE_OVERLAY_PACKED_XY @ 080e0850 1e001400  Packed text-overlay position: low16 X30, high16 Y20.
+password_ui_state_base_080e0854:
+    .word  pack_ui_state                  @ 080e0854 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
 
 @ On key bit0 from u16(gPrng+148), clear UI+140 bit4, select substep25 and set the completion result to1. Always call tick_overlay_animation_step(0) and render_password_digits_and_side_overlays(2). Return0 without that key; caller inputs are ignored.
-tick_pack_confirm_overlay_step:
+tick_password_status_message_dismissal:
     push {r4,lr}                             @ 080e0858 10b5
-    ldr r2, DAT_080e089c                     @ 080e085a 104a
+    ldr r2, password_ui_state_base_080e089c                     @ 080e085a 104a
     movs r4,#0x0    @ 080e085c 0024
-    ldr r1, PTR_gPrng_080e08a0               @ 080e085e 1049
+    ldr r1, password_input_context_ptr_080e08a0               @ 080e085e 1049
     movs r0,#0xa4    @ 080e0860 a420
     lsls r0,r0,#0x1    @ 080e0862 4000
     adds r1,r1,r0    @ 080e0864 0918
@@ -2775,28 +2775,28 @@ LAB_080e0886:
     pop {r1}                                 @ 080e0896 02bc
     bx r1                                    @ 080e0898 0847
     .zero  0x2
-DAT_080e089c:
-    .word  pack_ui_state                  @ 080e089c 50580003
-PTR_gPrng_080e08a0:
-    .word  gPrng                          @ 080e08a0 40000003
+password_ui_state_base_080e089c:
+    .word  pack_ui_state                  @ 080e089c 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
+password_input_context_ptr_080e08a0:
+    .word  gPrng                          @ 080e08a0 40000003  Reuse existing target gPrng; preserve its identity/type and reference cores.
 
-@ Expand localized138C with the u32 value at UI+28 into the existing text buffer, then create an overlay at X30/Y20. Clear UI+140 bit4, call render_password_digits_and_side_overlays(2), select substep21 and return1. Caller inputs are ignored.
-create_pack_purchase_result_overlay:
+@ Expand localized purchase prompt138C with the u32 DP cost at UI+28 into the password message buffer, then create the overlay at X30/Y20. Clear UI+140 bit4, draw render_password_digits_and_side_overlays(2), select substep21 and return1. Caller inputs are ignored.
+create_password_purchase_prompt_overlay:
     push {r4,r5,r6,lr}                       @ 080e08a4 70b5
     sub sp,#0x4                              @ 080e08a6 81b0
-    ldr r6, DAT_080e0918                     @ 080e08a8 1b4e
+    ldr r6, password_ui_state_base_080e0918                     @ 080e08a8 1b4e
     adds r5,r6,#0x0    @ 080e08aa 351c
     adds r5,#0xc    @ 080e08ac 0c35
-    ldr r0, DAT_080e091c                     @ 080e08ae 1b48
+    ldr r0, password_purchase_prompt_string_id_080e091c                     @ 080e08ae 1b48
     bl game_str_id_to_row                    @ 080e08b0 14f0b2fa
-    ldr r2, PTR_game_str_pointer_table_080e0920 @ 080e08b4 1a4a
+    ldr r2, password_text_pointer_table_080e0920 @ 080e08b4 1a4a
     lsls r0,r0,#0x10    @ 080e08b6 0004
     lsrs r0,r0,#0x10    @ 080e08b8 000c
     lsls r1,r0,#0x1    @ 080e08ba 4100
     adds r1,r1,r0    @ 080e08bc 0918
     lsls r1,r1,#0x1    @ 080e08be 4900
-    ldr r0, DAT_080e0924                     @ 080e08c0 1848
-    ldr r3, DAT_080e0928                     @ 080e08c2 194b
+    ldr r0, password_ewram_base_080e0924                     @ 080e08c0 1848
+    ldr r3, password_gsettings_offset_080e0928                     @ 080e08c2 194b
     adds r0,r0,r3    @ 080e08c4 c018
     ldrb r0,[r0,#0x0]                        @ 080e08c6 0078
     lsls r0,r0,#0x1d    @ 080e08c8 4007
@@ -2805,16 +2805,16 @@ create_pack_purchase_result_overlay:
     lsls r1,r1,#0x2    @ 080e08ce 8900
     adds r1,r1,r2    @ 080e08d0 8918
     ldr r1,[r1,#0x0]                         @ 080e08d2 0968
-    ldr r0, PTR_game_str_ja_080e092c         @ 080e08d4 1548
+    ldr r0, password_text_data_base_080e092c         @ 080e08d4 1548
     adds r1,r1,r0    @ 080e08d6 0918
-    ldr r4, DAT_080e0930                     @ 080e08d8 154c
+    ldr r4, password_message_buffer_080e0930                     @ 080e08d8 154c
     ldr r2,[r5,#0x1c]                        @ 080e08da ea69
     movs r0,#0x1    @ 080e08dc 0120
     str r0,[sp,#0x0]                         @ 080e08de 0090
     adds r0,r4,#0x0    @ 080e08e0 201c
     movs r3,#0x1    @ 080e08e2 0123
     bl expand_format_decimal_width_to_buf    @ 080e08e4 14f0d2fc
-    ldr r0, DAT_080e0934                     @ 080e08e8 1248
+    ldr r0, password_message_overlay_packed_xy_080e0934                     @ 080e08e8 1248
     movs r1,#0x0    @ 080e08ea 0021
     adds r2,r4,#0x0    @ 080e08ec 221c
     bl text_overlay_create                   @ 080e08ee fcf725fe
@@ -2836,29 +2836,29 @@ create_pack_purchase_result_overlay:
     pop {r1}                                 @ 080e0912 02bc
     bx r1                                    @ 080e0914 0847
     .zero  0x2
-DAT_080e0918:
-    .word  pack_ui_state                  @ 080e0918 50580003
-DAT_080e091c:
-    .word  0x0000138c                     @ 080e091c 8c130000
-PTR_game_str_pointer_table_080e0920:
-    .word  game_str_pointer_table         @ 080e0920 400f0008
-DAT_080e0924:
-    .word  0x02000000                     @ 080e0924 00000002
-DAT_080e0928:
-    .word  0x00006c2c                     @ 080e0928 2c6c0000
-PTR_game_str_ja_080e092c:
-    .word  game_str_ja                    @ 080e092c 109cdb09
-DAT_080e0930:
-    .word  0x02035eb0                     @ 080e0930 b05e0302
-DAT_080e0934:
-    .word  0x0014001e                     @ 080e0934 1e001400
+password_ui_state_base_080e0918:
+    .word  pack_ui_state                  @ 080e0918 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
+password_purchase_prompt_string_id_080e091c:
+    .word  PASSWORD_PURCHASE_PROMPT_STRING_ID @ 080e091c 8c130000  Logical format138C asks whether to pay the interpolated DP cost; English master row1070.
+password_text_pointer_table_080e0920:
+    .word  game_str_pointer_table         @ 080e0920 400f0008  Reuse existing target game_str_pointer_table; preserve its identity/type and reference cores.
+password_ewram_base_080e0924:
+    .word  EWRAM_BASE                     @ 080e0924 00000002  Reuse existing target EWRAM_BASE; preserve its identity/type and reference cores.
+password_gsettings_offset_080e0928:
+    .word  GSETTINGS_OFFSET               @ 080e0928 2c6c0000  Reuse the existing EWRAM-relative gSettings byte offset; only its low3 language bits are consumed.
+password_text_data_base_080e092c:
+    .word  game_str_ja                    @ 080e092c 109cdb09  Reuse existing target game_str_ja; preserve its identity/type and reference cores.
+password_message_buffer_080e0930:
+    .word  password_message_text_buffer   @ 080e0930 b05e0302  Shared work buffer for the three observed password-message formatters; preserve undefined data status and all PARAM reference cores.
+password_message_overlay_packed_xy_080e0934:
+    .word  PASSWORD_MESSAGE_OVERLAY_PACKED_XY @ 080e0934 1e001400  Packed text-overlay position: low16 X30, high16 Y20.
 
 @ Read u16(*(gPrng+1D0)+1C). For value2, set the UI+44 record fields+0/+2/+10 to0/3/3, choose substep22 and report1. Always call tick_overlay_animation_step(0) and render_password_digits_and_side_overlays(2). Return0 for other values; caller inputs are ignored.
-tick_pack_result_overlay_step:
+tick_password_purchase_prompt_reveal:
     push {r4,lr}                             @ 080e0938 10b5
-    ldr r2, DAT_080e0974                     @ 080e093a 0e4a
+    ldr r2, password_ui_state_base_080e0974                     @ 080e093a 0e4a
     movs r4,#0x0    @ 080e093c 0024
-    ldr r0, PTR_gPrng_080e0978               @ 080e093e 0e48
+    ldr r0, password_input_context_ptr_080e0978               @ 080e093e 0e48
     movs r1,#0xe8    @ 080e0940 e821
     lsls r1,r1,#0x1    @ 080e0942 4900
     adds r0,r0,r1    @ 080e0944 4018
@@ -2884,24 +2884,24 @@ LAB_080e0960:
     pop {r4}                                 @ 080e096e 10bc
     pop {r1}                                 @ 080e0970 02bc
     bx r1                                    @ 080e0972 0847
-DAT_080e0974:
-    .word  pack_ui_state                  @ 080e0974 50580003
-PTR_gPrng_080e0978:
-    .word  gPrng                          @ 080e0978 40000003
+password_ui_state_base_080e0974:
+    .word  pack_ui_state                  @ 080e0974 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
+password_input_context_ptr_080e0978:
+    .word  gPrng                          @ 080e0978 40000003  Reuse existing target gPrng; preserve its identity/type and reference cores.
 
 @ Handle A/B and directional keys using the selection at UI+44, updating its motion fields and substep UI+4. Advance the text overlay, then draw render_password_digits_and_side_overlays(2), render_password_selection_focus_oam(1) and the YES/NO/DETAIL action OAM at priority1. Return whether a transition began. Caller inputs are ignored.
-tick_pack_card_select_overlay_init_step:
+tick_password_purchase_choice_input:
     push {r4,r5,r6,r7,lr}                    @ 080e097c f0b5
     .hword 0x4657    @ 080e097e 5746
     .hword 0x464e    @ 080e0980 4e46
     .hword 0x4645    @ 080e0982 4546
     push {r5,r6,r7}                          @ 080e0984 e0b4
-    ldr r4, DAT_080e09b8                     @ 080e0986 0c4c
+    ldr r4, password_ui_state_base_080e09b8                     @ 080e0986 0c4c
     adds r5,r4,#0x0    @ 080e0988 251c
     adds r5,#0x44    @ 080e098a 4435
     movs r6,#0x0    @ 080e098c 0026
     .hword 0x46b2    @ 080e098e b246
-    ldr r0, PTR_gPrng_080e09bc               @ 080e0990 0a48
+    ldr r0, password_input_context_ptr_080e09bc               @ 080e0990 0a48
     movs r1,#0xa4    @ 080e0992 a421
     lsls r1,r1,#0x1    @ 080e0994 4900
     adds r1,r1,r0    @ 080e0996 0918
@@ -2920,10 +2920,10 @@ tick_pack_card_select_overlay_init_step:
     .hword 0x4692    @ 080e09b2 9246
     movs r0,#0x19    @ 080e09b4 1920
     b LAB_080e0a34                           @ 080e09b6 3de0
-DAT_080e09b8:
-    .word  pack_ui_state                  @ 080e09b8 50580003
-PTR_gPrng_080e09bc:
-    .word  gPrng                          @ 080e09bc 40000003
+password_ui_state_base_080e09b8:
+    .word  pack_ui_state                  @ 080e09b8 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
+password_input_context_ptr_080e09bc:
+    .word  gPrng                          @ 080e09bc 40000003  Reuse existing target gPrng; preserve its identity/type and reference cores.
 LAB_080e09c0:
     movs r0,#0x1    @ 080e09c0 0120
     bl sync_state_and_init_sprite            @ 080e09c2 19f077f8
@@ -3018,7 +3018,7 @@ LAB_080e0a3a:
     adds r4,#0x1    @ 080e0a76 0134
     b LAB_080e0a96                           @ 080e0a78 0de0
 LAB_080e0a7a:
-    ldr r1, PTR_gPrng_080e0ab4               @ 080e0a7a 0e49
+    ldr r1, password_input_context_ptr_080e0ab4               @ 080e0a7a 0e49
     movs r0,#0xa4    @ 080e0a7c a420
     lsls r0,r0,#0x1    @ 080e0a7e 4000
     adds r1,r1,r0    @ 080e0a80 0918
@@ -3042,15 +3042,15 @@ LAB_080e0a98:
     adds r0,r4,#0x0    @ 080e0aa2 201c
     .hword 0x4641    @ 080e0aa4 4146
     bl init_pack_selection_cursor_motion     @ 080e0aa6 fdf75dfb
-    ldr r1, DAT_080e0ab8                     @ 080e0aaa 0349
+    ldr r1, password_ui_state_base_080e0ab8                     @ 080e0aaa 0349
     movs r0,#0x17    @ 080e0aac 1720
     strh r0,[r1,#0x4]                        @ 080e0aae 8880
     movs r6,#0x1    @ 080e0ab0 0126
     b LAB_080e0ac2                           @ 080e0ab2 06e0
-PTR_gPrng_080e0ab4:
-    .word  gPrng                          @ 080e0ab4 40000003
-DAT_080e0ab8:
-    .word  pack_ui_state                  @ 080e0ab8 50580003
+password_input_context_ptr_080e0ab4:
+    .word  gPrng                          @ 080e0ab4 40000003  Reuse existing target gPrng; preserve its identity/type and reference cores.
+password_ui_state_base_080e0ab8:
+    .word  pack_ui_state                  @ 080e0ab8 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
 LAB_080e0abc:
     movs r0,#0x0    @ 080e0abc 0020
     strh r0,[r5,#0x4]                        @ 080e0abe a880
@@ -3079,13 +3079,13 @@ LAB_080e0ac2:
     .zero  0x2
 
 @ Call tick_pack_slot_anim_frame; when it returns1, choose substep22 and report1. Always advance the text overlay with0, then draw render_password_digits_and_side_overlays(2), render_password_selection_focus_oam(1) and YES/NO/DETAIL action OAM at priority1. Return0 while the motion helper is incomplete; caller inputs are ignored.
-tick_pack_card_select_anim_overlay_step:
+tick_password_purchase_choice_motion:
     push {r4,lr}                             @ 080e0af8 10b5
     movs r4,#0x0    @ 080e0afa 0024
     bl tick_pack_slot_anim_frame             @ 080e0afc fdf764fb
     cmp r0,#0x1                              @ 080e0b00 0128
     bne LAB_080e0b0c                         @ 080e0b02 03d1
-    ldr r1, DAT_080e0b38                     @ 080e0b04 0c49
+    ldr r1, password_ui_state_base_080e0b38                     @ 080e0b04 0c49
     movs r0,#0x16    @ 080e0b06 1620
     strh r0,[r1,#0x4]                        @ 080e0b08 8880
     movs r4,#0x1    @ 080e0b0a 0124
@@ -3106,14 +3106,14 @@ LAB_080e0b0c:
     pop {r4}                                 @ 080e0b32 10bc
     pop {r1}                                 @ 080e0b34 02bc
     bx r1                                    @ 080e0b36 0847
-DAT_080e0b38:
-    .word  pack_ui_state                  @ 080e0b38 50580003
+password_ui_state_base_080e0b38:
+    .word  pack_ui_state                  @ 080e0b38 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
 
-@ Pack card list scene main step dispatch function. Dispatched indirectly by dispatch_pack_card_select_substep (0x080e0fb8) via ROM step-table 0x09e495f4. Reads pack_ui_state+0xc low 3 bits for 6-case switch: case0=fadein; case1=jump to card info page; case2=tick card info page; case3=init card list display; case4=dispatch card list scene and reset BG2 affine matrix (BG2X=0xffffc000/BG2Y=0/PA=0x100/PB~PD=0); case5=enable display (DISPCNT := 0x1701) and tick blend to completion, writes step ID := 0x14. Side-effects: DISPCNT 0x04000000, BG2X/Y/PA-PD affine regs, pack_ui_state+0xc+0x0/+0x2, +0x4 step ID. Returns r0=r6 (0=continue/1=done).
-tick_pack_card_list_scene_step:
+@ Dispatch the u16 UI+0C state through six existing even Thumb MOV-PC case targets. Fade to the card-info page for UI+24, tick that page, rebuild the password display, then run render_card_preview_step and initialize the BG2 text overlay. The return path writes DISPCNT=1701 and advances its blend; at completion clear UI+0C and set substep20. Draw the text overlay and password OAM on the preview/return paths. Return1 only when that return transition completes; otherwise0.
+tick_password_card_details_transition:
     push {r4,r5,r6,lr}                       @ 080e0b3c 70b5
     sub sp,#0x4                              @ 080e0b3e 81b0
-    ldr r0, DAT_080e0b5c                     @ 080e0b40 0648
+    ldr r0, password_ui_state_base_080e0b5c                     @ 080e0b40 0648
     adds r4,r0,#0x0    @ 080e0b42 041c
     adds r4,#0xc    @ 080e0b44 0c34
     movs r6,#0x0    @ 080e0b46 0026
@@ -3122,23 +3122,23 @@ tick_pack_card_list_scene_step:
     cmp r0,#0x5                              @ 080e0b4c 0528
     bhi switchD_080e0b58__default            @ 080e0b4e 71d8
     lsls r0,r0,#0x2    @ 080e0b50 8000
-    ldr r1, DAT_080e0b60                     @ 080e0b52 0349
+    ldr r1, password_card_details_switch_base_080e0b60                     @ 080e0b52 0349
     adds r0,r0,r1    @ 080e0b54 4018
     ldr r0,[r0,#0x0]                         @ 080e0b56 0068
 switchD_080e0b58__switchD:
     .hword 0x4687    @ 080e0b58 8746
     .zero  0x2
-DAT_080e0b5c:
-    .word  pack_ui_state                  @ 080e0b5c 50580003
-DAT_080e0b60:
-    .word  0x080e0b64                     @ 080e0b60 640b0e08
+password_ui_state_base_080e0b5c:
+    .word  pack_ui_state                  @ 080e0b5c 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
+password_card_details_switch_base_080e0b60:
+    .word  switchD_080e0b58__switchdataD_080e0b64                     @ 080e0b60 640b0e08  Existing even Thumb MOV-PC table base; source DEFAULT becomes USER, target ANALYSIS identity, dtype and empty outgoing refs remain unchanged.
 switchD_080e0b58__switchdataD_080e0b64:
-    .word  0x080e0b7c                     @ 080e0b64 7c0b0e08
-    .word  0x080e0b88                     @ 080e0b68 880b0e08
-    .word  0x080e0ba0                     @ 080e0b6c a00b0e08
-    .word  0x080e0bb2                     @ 080e0b70 b20b0e08
-    .word  0x080e0bbc                     @ 080e0b74 bc0b0e08
-    .word  0x080e0c14                     @ 080e0b78 140c0e08
+    .word  switchD_080e0b58__caseD_0                     @ 080e0b64 7c0b0e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e0b58__caseD_1                     @ 080e0b68 880b0e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e0b58__caseD_2                     @ 080e0b6c a00b0e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e0b58__caseD_3                     @ 080e0b70 b20b0e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e0b58__caseD_4                     @ 080e0b74 bc0b0e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e0b58__caseD_5                     @ 080e0b78 140c0e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
 switchD_080e0b58__caseD_0:
     movs r0,#0x4    @ 080e0b7c 0420
     bl start_blend_fadein_with_target        @ 080e0b7e 14f05ffe
@@ -3147,16 +3147,16 @@ switchD_080e0b58__caseD_0:
     b LAB_080e0bfa                           @ 080e0b86 38e0
 switchD_080e0b58__caseD_1:
     ldrh r0,[r4,#0x18]                       @ 080e0b88 208b
-    ldr r2, DAT_080e0b98                     @ 080e0b8a 034a
-    ldr r3, DAT_080e0b9c                     @ 080e0b8c 034b
+    ldr r2, password_card_info_obj_list_080e0b98                     @ 080e0b8a 034a
+    ldr r3, password_card_info_work_buffer_080e0b9c                     @ 080e0b8c 034b
     movs r1,#0x0    @ 080e0b8e 0021
     bl card_list_on_select_to_info_page      @ 080e0b90 3df756fd
     b LAB_080e0bfa                           @ 080e0b94 31e0
     .zero  0x2
-DAT_080e0b98:
-    .word  0x02035fb0                     @ 080e0b98 b05f0302
-DAT_080e0b9c:
-    .word  0x0200af20                     @ 080e0b9c 20af0002
+password_card_info_obj_list_080e0b98:
+    .word  pack_scene_obj_list_buffer     @ 080e0b98 b05f0302  Reuse existing target pack_scene_obj_list_buffer; preserve its identity/type and reference cores.
+password_card_info_work_buffer_080e0b9c:
+    .word  gFsDecompBuf                   @ 080e0b9c 20af0002  Reuse existing target gFsDecompBuf; preserve its identity/type and reference cores.
 switchD_080e0b58__caseD_2:
     bl tick_card_info_page_by_state          @ 080e0ba0 3df7b8fd
     cmp r0,#0x0                              @ 080e0ba4 0028
@@ -3176,10 +3176,10 @@ switchD_080e0b58__caseD_4:
     bl render_card_preview_step         @ 080e0bbe fdf7b1fe
     cmp r0,#0x0                              @ 080e0bc2 0028
     beq switchD_080e0b58__default            @ 080e0bc4 36d0
-    ldr r1, PTR_BG2X_080e0c04                @ 080e0bc6 0f49
-    ldr r0, DAT_080e0c08                     @ 080e0bc8 0f48
+    ldr r1, password_bg2_x_register_080e0c04                @ 080e0bc6 0f49
+    ldr r0, password_card_preview_bg2_x_initial_080e0c08                     @ 080e0bc8 0f48
     str r0,[r1,#0x0]                         @ 080e0bca 0860
-    ldr r0, PTR_BG2Y_080e0c0c                @ 080e0bcc 0f48
+    ldr r0, password_bg2_y_register_080e0c0c                @ 080e0bcc 0f48
     movs r1,#0x0    @ 080e0bce 0021
     str r1,[r0,#0x0]                         @ 080e0bd0 0160
     subs r0,#0xc    @ 080e0bd2 0c38
@@ -3195,7 +3195,7 @@ switchD_080e0b58__caseD_4:
     movs r1,#0x86    @ 080e0be6 8621
     lsls r1,r1,#0x1    @ 080e0be8 4900
     adds r0,r4,r1    @ 080e0bea 6018
-    ldr r1, DAT_080e0c10                     @ 080e0bec 0849
+    ldr r1, password_card_info_work_buffer_080e0c10                     @ 080e0bec 0849
     adds r2,#0x80    @ 080e0bee 8032
     movs r3,#0x6    @ 080e0bf0 0623
     str r3,[sp,#0x0]                         @ 080e0bf2 0093
@@ -3207,19 +3207,19 @@ LAB_080e0bfa:
     strh r0,[r4,#0x0]                        @ 080e0bfe 2080
     b switchD_080e0b58__default              @ 080e0c00 18e0
     .zero  0x2
-PTR_BG2X_080e0c04:
-    .word  BG2X                           @ 080e0c04 28000004
-DAT_080e0c08:
-    .word  0xffffc000                     @ 080e0c08 00c0ffff
-PTR_BG2Y_080e0c0c:
-    .word  BG2Y                           @ 080e0c0c 2c000004
-DAT_080e0c10:
-    .word  0x0200af20                     @ 080e0c10 20af0002
+password_bg2_x_register_080e0c04:
+    .word  BG2X                           @ 080e0c04 28000004  Reuse existing target BG2X; preserve its identity/type and reference cores.
+password_card_preview_bg2_x_initial_080e0c08:
+    .word  PASSWORD_CARD_PREVIEW_BG2_X_INITIAL @ 080e0c08 00c0ffff  Signed BG2X fixed-point initial coordinate-64 pixels (-16384 in8 fractional bits); this is not a text-attribute mask.
+password_bg2_y_register_080e0c0c:
+    .word  BG2Y                           @ 080e0c0c 2c000004  Reuse existing target BG2Y; preserve its identity/type and reference cores.
+password_card_info_work_buffer_080e0c10:
+    .word  gFsDecompBuf                   @ 080e0c10 20af0002  Reuse existing target gFsDecompBuf; preserve its identity/type and reference cores.
 switchD_080e0b58__caseD_5:
     movs r5,#0x1    @ 080e0c14 0125
     movs r0,#0x80    @ 080e0c16 8020
     lsls r0,r0,#0x13    @ 080e0c18 c004
-    ldr r1, DAT_080e0c50                     @ 080e0c1a 0d49
+    ldr r1, password_card_preview_display_control_080e0c50                     @ 080e0c1a 0d49
     strh r1,[r0,#0x0]                        @ 080e0c1c 0180
     movs r0,#0x4    @ 080e0c1e 0420
     bl tick_blend_step_by_delta              @ 080e0c20 14f04afe
@@ -3227,7 +3227,7 @@ switchD_080e0b58__caseD_5:
     beq switchD_080e0b58__default            @ 080e0c26 05d0
     movs r0,#0x0    @ 080e0c28 0020
     strh r0,[r4,#0x0]                        @ 080e0c2a 2080
-    ldr r1, DAT_080e0c54                     @ 080e0c2c 0949
+    ldr r1, password_ui_state_base_080e0c54                     @ 080e0c2c 0949
     movs r0,#0x14    @ 080e0c2e 1420
     strh r0,[r1,#0x4]                        @ 080e0c30 8880
     movs r6,#0x1    @ 080e0c32 0126
@@ -3245,15 +3245,15 @@ LAB_080e0c44:
     pop {r1}                                 @ 080e0c4a 02bc
     bx r1                                    @ 080e0c4c 0847
     .zero  0x2
-DAT_080e0c50:
-    .word  0x00001701                     @ 080e0c50 01170000
-DAT_080e0c54:
-    .word  pack_ui_state                  @ 080e0c54 50580003
+password_card_preview_display_control_080e0c50:
+    .word  PASSWORD_CARD_PREVIEW_DISPLAY_CONTROL @ 080e0c50 01170000  DISPCNT1701: mode1, BG0/BG1/BG2 and OBJ enabled.
+password_ui_state_base_080e0c54:
+    .word  pack_ui_state                  @ 080e0c54 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
 
-@ When UI+136 is nonzero, update BG2 affine values and BLDCNT/BLDALPHA from its15-frame interpolation. Call tick_overlay_animation_step(1). On completion, disable OBJ, write BLDCNT=3F3F/BLDALPHA=10, set the UI+44 record to5/1/1, set UI+10C/UI+10E=30 and choose substep14. Always call render_password_digits_and_side_overlays(2); return the completion flag.
-tick_pack_cover_fadein_blend:
+@ When UI+136 is nonzero, update BG2 affine values and BLDCNT/BLDALPHA from its15-frame interpolation. Call tick_overlay_animation_step(1). On completion, disable BG2, write BLDCNT=3F3F/BLDALPHA=10, set the UI+44 record to5/1/1, set UI+10C/UI+10E=30 and choose substep14. Always call render_password_digits_and_side_overlays(2); return the completion flag.
+tick_password_card_preview_hide:
     push {r4,r5,r6,lr}                       @ 080e0c58 70b5
-    ldr r5, DAT_080e0d24                     @ 080e0c5a 324d
+    ldr r5, password_ui_state_base_080e0d24                     @ 080e0c5a 324d
     movs r6,#0x0    @ 080e0c5c 0026
     movs r0,#0x9b    @ 080e0c5e 9b20
     lsls r0,r0,#0x1    @ 080e0c60 4000
@@ -3277,7 +3277,7 @@ tick_pack_cover_fadein_blend:
     movs r1,#0xe0    @ 080e0c86 e021
     lsls r1,r1,#0x6    @ 080e0c88 8901
     subs r1,r1,r0    @ 080e0c8a 091a
-    ldr r0, PTR_BG2X_080e0d28                @ 080e0c8c 2648
+    ldr r0, password_bg2_x_register_080e0d28                @ 080e0c8c 2648
     str r1,[r0,#0x0]                         @ 080e0c8e 0160
     adds r0,#0x4    @ 080e0c90 0430
     str r6,[r0,#0x0]                         @ 080e0c92 0660
@@ -3294,11 +3294,11 @@ tick_pack_cover_fadein_blend:
     movs r1,#0xf    @ 080e0ca8 0f21
     bl bios_div                              @ 080e0caa 2df0a7fb
     adds r3,r0,#0x0    @ 080e0cae 031c
-    ldr r1, PTR_BLDCNT_080e0d2c              @ 080e0cb0 1e49
-    ldr r2, DAT_080e0d30                     @ 080e0cb2 1f4a
+    ldr r1, password_blend_control_register_080e0d2c              @ 080e0cb0 1e49
+    ldr r2, password_card_preview_blend_control_080e0d30                     @ 080e0cb2 1f4a
     adds r0,r2,#0x0    @ 080e0cb4 101c
     strh r0,[r1,#0x0]                        @ 080e0cb6 0880
-    ldr r2, PTR_BLDALPHA_080e0d34            @ 080e0cb8 1e4a
+    ldr r2, password_blend_alpha_register_080e0d34            @ 080e0cb8 1e4a
     movs r0,#0x10    @ 080e0cba 1020
     subs r0,r0,r3    @ 080e0cbc c01a
     lsls r0,r0,#0x18    @ 080e0cbe 0006
@@ -3317,12 +3317,12 @@ LAB_080e0cca:
     adds r3,#0x44    @ 080e0cd8 4433
     movs r2,#0x80    @ 080e0cda 8022
     lsls r2,r2,#0x13    @ 080e0cdc d204
-    ldr r0, DAT_080e0d38                     @ 080e0cde 1648
+    ldr r0, password_dispcnt_bg2_clear_mask_u32_080e0d38                     @ 080e0cde 1648
     ldrh r1,[r2,#0x0]                        @ 080e0ce0 1188
     ands r0,r1    @ 080e0ce2 0840
     strh r0,[r2,#0x0]                        @ 080e0ce4 1080
-    ldr r1, PTR_BLDCNT_080e0d2c              @ 080e0ce6 1149
-    ldr r2, DAT_080e0d3c                     @ 080e0ce8 144a
+    ldr r1, password_blend_control_register_080e0d2c              @ 080e0ce6 1149
+    ldr r2, password_pack_all_layer_blend_control_080e0d3c                     @ 080e0ce8 144a
     adds r0,r2,#0x0    @ 080e0cea 101c
     strh r0,[r1,#0x0]                        @ 080e0cec 0880
     adds r1,#0x2    @ 080e0cee 0231
@@ -3352,29 +3352,29 @@ LAB_080e0d14:
     pop {r1}                                 @ 080e0d1e 02bc
     bx r1                                    @ 080e0d20 0847
     .zero  0x2
-DAT_080e0d24:
-    .word  pack_ui_state                  @ 080e0d24 50580003
-PTR_BG2X_080e0d28:
-    .word  BG2X                           @ 080e0d28 28000004
-PTR_BLDCNT_080e0d2c:
-    .word  BLDCNT                         @ 080e0d2c 50000004
-DAT_080e0d30:
-    .word  0x00001b44                     @ 080e0d30 441b0000
-PTR_BLDALPHA_080e0d34:
-    .word  BLDALPHA                       @ 080e0d34 52000004
-DAT_080e0d38:
-    .word  0xfffffbff                     @ 080e0d38 fffbffff
-DAT_080e0d3c:
-    .word  0x00003f3f                     @ 080e0d3c 3f3f0000
+password_ui_state_base_080e0d24:
+    .word  pack_ui_state                  @ 080e0d24 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
+password_bg2_x_register_080e0d28:
+    .word  BG2X                           @ 080e0d28 28000004  Reuse existing target BG2X; preserve its identity/type and reference cores.
+password_blend_control_register_080e0d2c:
+    .word  BLDCNT                         @ 080e0d2c 50000004  Reuse existing target BLDCNT; preserve its identity/type and reference cores.
+password_card_preview_blend_control_080e0d30:
+    .word  PASSWORD_CARD_PREVIEW_BLEND_CONTROL @ 080e0d30 441b0000  BLDCNT1B44: BG2 first target, alpha mode, BG0/BG1/BG3/OBJ second targets.
+password_blend_alpha_register_080e0d34:
+    .word  BLDALPHA                       @ 080e0d34 52000004  Reuse existing target BLDALPHA; preserve its identity/type and reference cores.
+password_dispcnt_bg2_clear_mask_u32_080e0d38:
+    .word  DISPCNT_BG2_CLEAR_MASK_U32     @ 080e0d38 fffbffff  Full32-bit mask clearing DISPCNT bit10 (BG2); the equal OAM attribute mask has a different hardware-field domain.
+password_pack_all_layer_blend_control_080e0d3c:
+    .word  PACK_ALL_LAYER_BLEND_CONTROL   @ 080e0d3c 3f3f0000  Reuse BLDCNT3F3F: all first/second target flags, effect mode0; same register/value/domain as the approved existing preset.
 
-@ Tick the revealed-card-name display. Update BG2 affine/blend state while its frame countdown runs. On completion, apply the existing conditional hand update, initialize puzzle state and call render_pack_dp_balance_bg. Expand localized format138E with the selected card name, create its text overlay, set UI+4 to27 and mark completion. Update the row-slot OAM hub and return the completion flag.
-tick_pack_reveal_card_name_step:
+@ Animate BG2 scale/blend using the UI+10C countdown. If UI+140 bit4 is clear when the count reaches0, disable BG2, mark the UI+24 card as password-acquired, add1 to its inventory count, subtract UI+28 DP and refresh the checksum and DP display. Expand acquired-card template138E with its localized name, create the overlay and choose substep27. Advance the overlay with trigger1 when latched, clear the latch only on result1, and always draw password OAM. Return the acquisition completion flag.
+tick_password_card_acquisition:
     push {r4,r5,r6,r7,lr}                    @ 080e0d40 f0b5
     .hword 0x4657    @ 080e0d42 5746
     .hword 0x464e    @ 080e0d44 4e46
     .hword 0x4645    @ 080e0d46 4546
     push {r5,r6,r7}                          @ 080e0d48 e0b4
-    ldr r6, DAT_080e0ecc                     @ 080e0d4a 604e
+    ldr r6, password_ui_state_base_080e0ecc                     @ 080e0d4a 604e
     movs r0,#0xc    @ 080e0d4c 0c20
     adds r0,r0,r6    @ 080e0d4e 8019
     .hword 0x4681    @ 080e0d50 8146
@@ -3411,7 +3411,7 @@ tick_pack_reveal_card_name_step:
     movs r1,#0x90    @ 080e0d90 9021
     lsls r1,r1,#0x7    @ 080e0d92 c901
     subs r1,r1,r0    @ 080e0d94 091a
-    ldr r0, PTR_BG2X_080e0ed0                @ 080e0d96 4e48
+    ldr r0, password_bg2_x_register_080e0ed0                @ 080e0d96 4e48
     str r2,[r0,#0x0]                         @ 080e0d98 0260
     adds r0,#0x4    @ 080e0d9a 0430
     str r1,[r0,#0x0]                         @ 080e0d9c 0160
@@ -3428,11 +3428,11 @@ tick_pack_reveal_card_name_step:
     movs r1,#0x3c    @ 080e0db2 3c21
     bl bios_div                              @ 080e0db4 2df022fb
     adds r3,r0,#0x0    @ 080e0db8 031c
-    ldr r1, PTR_BLDCNT_080e0ed4              @ 080e0dba 4649
-    ldr r2, DAT_080e0ed8                     @ 080e0dbc 464a
+    ldr r1, password_blend_control_register_080e0ed4              @ 080e0dba 4649
+    ldr r2, password_card_preview_blend_control_080e0ed8                     @ 080e0dbc 464a
     adds r0,r2,#0x0    @ 080e0dbe 101c
     strh r0,[r1,#0x0]                        @ 080e0dc0 0880
-    ldr r2, PTR_BLDALPHA_080e0edc            @ 080e0dc2 464a
+    ldr r2, password_blend_alpha_register_080e0edc            @ 080e0dc2 464a
     movs r0,#0x10    @ 080e0dc4 1020
     subs r0,r0,r3    @ 080e0dc6 c01a
     lsls r0,r0,#0x18    @ 080e0dc8 0006
@@ -3461,21 +3461,21 @@ LAB_080e0dd4:
     strh r7,[r0,#0x0]                        @ 080e0df4 0780
     movs r2,#0x80    @ 080e0df6 8022
     lsls r2,r2,#0x13    @ 080e0df8 d204
-    ldr r0, DAT_080e0ee0                     @ 080e0dfa 3948
+    ldr r0, password_dispcnt_bg2_clear_mask_u32_080e0ee0                     @ 080e0dfa 3948
     ldrh r1,[r2,#0x0]                        @ 080e0dfc 1188
     ands r0,r1    @ 080e0dfe 0840
     strh r0,[r2,#0x0]                        @ 080e0e00 1080
-    ldr r1, PTR_BLDCNT_080e0ed4              @ 080e0e02 3449
-    ldr r3, DAT_080e0ee4                     @ 080e0e04 374b
+    ldr r1, password_blend_control_register_080e0ed4              @ 080e0e02 3449
+    ldr r3, password_pack_all_layer_blend_control_080e0ee4                     @ 080e0e04 374b
     adds r0,r3,#0x0    @ 080e0e06 181c
     strh r0,[r1,#0x0]                        @ 080e0e08 0880
-    ldr r0, PTR_BLDALPHA_080e0edc            @ 080e0e0a 3448
+    ldr r0, password_blend_alpha_register_080e0edc            @ 080e0e0a 3448
     .hword 0x4641    @ 080e0e0c 4146
     strh r1,[r0,#0x0]                        @ 080e0e0e 0180
     .hword 0x464a    @ 080e0e10 4a46
     ldrh r2,[r2,#0x18]                       @ 080e0e12 128b
     lsls r1,r2,#0x1    @ 080e0e14 5100
-    ldr r4, DAT_080e0ee8                     @ 080e0e16 344c
+    ldr r4, password_card_inventory_base_080e0ee8                     @ 080e0e16 344c
     adds r1,r1,r4    @ 080e0e18 0919
     movs r0,#0x20    @ 080e0e1a 2020
     ldrb r3,[r1,#0x1]                        @ 080e0e1c 4b78
@@ -3485,7 +3485,7 @@ LAB_080e0dd4:
     ldrh r0,[r1,#0x18]                       @ 080e0e24 088b
     movs r1,#0x1    @ 080e0e26 0121
     bl apply_delta_to_hand_oam_entry         @ 080e0e28 18f014f9
-    ldr r3, DAT_080e0eec                     @ 080e0e2c 2f4b
+    ldr r3, password_card_inventory_dp_balance_off_080e0eec                     @ 080e0e2c 2f4b
     adds r2,r4,r3    @ 080e0e2e e218
     ldr r0,[r2,#0x0]                         @ 080e0e30 1068
     .hword 0x464b    @ 080e0e32 4b46
@@ -3494,16 +3494,16 @@ LAB_080e0dd4:
     str r0,[r2,#0x0]                         @ 080e0e38 1060
     bl init_puzzle_wram_and_checksum         @ 080e0e3a 18f015ff
     bl render_pack_dp_balance_bg             @ 080e0e3e fdf73dfa
-    ldr r5, DAT_080e0ef0                     @ 080e0e42 2b4d
-    ldr r0, DAT_080e0ef4                     @ 080e0e44 2b48
+    ldr r5, password_message_buffer_080e0ef0                     @ 080e0e42 2b4d
+    ldr r0, password_acquired_card_string_id_080e0ef4                     @ 080e0e44 2b48
     bl game_str_id_to_row                    @ 080e0e46 13f0e7ff
-    ldr r3, PTR_game_str_pointer_table_080e0ef8 @ 080e0e4a 2b4b
+    ldr r3, password_text_pointer_table_080e0ef8 @ 080e0e4a 2b4b
     lsls r0,r0,#0x10    @ 080e0e4c 0004
     lsrs r0,r0,#0x10    @ 080e0e4e 000c
     lsls r2,r0,#0x1    @ 080e0e50 4200
     adds r2,r2,r0    @ 080e0e52 1218
     lsls r2,r2,#0x1    @ 080e0e54 5200
-    ldr r0, DAT_080e0efc                     @ 080e0e56 2948
+    ldr r0, password_card_inventory_settings_off_080e0efc                     @ 080e0e56 2948
     adds r4,r4,r0    @ 080e0e58 2418
     ldrb r4,[r4,#0x0]                        @ 080e0e5a 2478
     lsls r1,r4,#0x1d    @ 080e0e5c 6107
@@ -3512,7 +3512,7 @@ LAB_080e0dd4:
     lsls r2,r2,#0x2    @ 080e0e62 9200
     adds r2,r2,r3    @ 080e0e64 d218
     ldr r4,[r2,#0x0]                         @ 080e0e66 1468
-    ldr r0, PTR_game_str_ja_080e0f00         @ 080e0e68 2548
+    ldr r0, password_text_data_base_080e0f00         @ 080e0e68 2548
     adds r4,r4,r0    @ 080e0e6a 2418
     .hword 0x464a    @ 080e0e6c 4a46
     ldrh r0,[r2,#0x18]                       @ 080e0e6e 108b
@@ -3522,7 +3522,7 @@ LAB_080e0dd4:
     adds r0,r5,#0x0    @ 080e0e78 281c
     adds r1,r4,#0x0    @ 080e0e7a 211c
     bl expand_format_text_to_buf             @ 080e0e7c 14f064f9
-    ldr r0, DAT_080e0f04                     @ 080e0e80 2048
+    ldr r0, password_message_overlay_packed_xy_080e0f04                     @ 080e0e80 2048
     movs r1,#0x0    @ 080e0e82 0021
     adds r2,r5,#0x0    @ 080e0e84 2a1c
     bl text_overlay_create                   @ 080e0e86 fcf759fb
@@ -3560,41 +3560,41 @@ LAB_080e0eb6:
     pop {r4,r5,r6,r7}                        @ 080e0ec6 f0bc
     pop {r1}                                 @ 080e0ec8 02bc
     bx r1                                    @ 080e0eca 0847
-DAT_080e0ecc:
-    .word  pack_ui_state                  @ 080e0ecc 50580003
-PTR_BG2X_080e0ed0:
-    .word  BG2X                           @ 080e0ed0 28000004
-PTR_BLDCNT_080e0ed4:
-    .word  BLDCNT                         @ 080e0ed4 50000004
-DAT_080e0ed8:
-    .word  0x00001b44                     @ 080e0ed8 441b0000
-PTR_BLDALPHA_080e0edc:
-    .word  BLDALPHA                       @ 080e0edc 52000004
-DAT_080e0ee0:
-    .word  0xfffffbff                     @ 080e0ee0 fffbffff
-DAT_080e0ee4:
-    .word  0x00003f3f                     @ 080e0ee4 3f3f0000
-DAT_080e0ee8:
-    .word  0x02000006                     @ 080e0ee8 06000002
-DAT_080e0eec:
-    .word  0x00006c32                     @ 080e0eec 326c0000
-DAT_080e0ef0:
-    .word  0x02035eb0                     @ 080e0ef0 b05e0302
-DAT_080e0ef4:
-    .word  0x0000138e                     @ 080e0ef4 8e130000
-PTR_game_str_pointer_table_080e0ef8:
-    .word  game_str_pointer_table         @ 080e0ef8 400f0008
-DAT_080e0efc:
-    .word  0x00006c26                     @ 080e0efc 266c0000
-PTR_game_str_ja_080e0f00:
-    .word  game_str_ja                    @ 080e0f00 109cdb09
-DAT_080e0f04:
-    .word  0x0014001e                     @ 080e0f04 1e001400
+password_ui_state_base_080e0ecc:
+    .word  pack_ui_state                  @ 080e0ecc 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
+password_bg2_x_register_080e0ed0:
+    .word  BG2X                           @ 080e0ed0 28000004  Reuse existing target BG2X; preserve its identity/type and reference cores.
+password_blend_control_register_080e0ed4:
+    .word  BLDCNT                         @ 080e0ed4 50000004  Reuse existing target BLDCNT; preserve its identity/type and reference cores.
+password_card_preview_blend_control_080e0ed8:
+    .word  PASSWORD_CARD_PREVIEW_BLEND_CONTROL @ 080e0ed8 441b0000  BLDCNT1B44: BG2 first target, alpha mode, BG0/BG1/BG3/OBJ second targets.
+password_blend_alpha_register_080e0edc:
+    .word  BLDALPHA                       @ 080e0edc 52000004  Reuse existing target BLDALPHA; preserve its identity/type and reference cores.
+password_dispcnt_bg2_clear_mask_u32_080e0ee0:
+    .word  DISPCNT_BG2_CLEAR_MASK_U32     @ 080e0ee0 fffbffff  Full32-bit mask clearing DISPCNT bit10 (BG2); the equal OAM attribute mask has a different hardware-field domain.
+password_pack_all_layer_blend_control_080e0ee4:
+    .word  PACK_ALL_LAYER_BLEND_CONTROL   @ 080e0ee4 3f3f0000  Reuse BLDCNT3F3F: all first/second target flags, effect mode0; same register/value/domain as the approved existing preset.
+password_card_inventory_base_080e0ee8:
+    .word  player_card_inventory_base     @ 080e0ee8 06000002  Reuse existing target player_card_inventory_base; preserve its identity/type and reference cores.
+password_card_inventory_dp_balance_off_080e0eec:
+    .word  CARD_INVENTORY_DP_BALANCE_OFF  @ 080e0eec 326c0000  Relative offset from player_card_inventory_base02000006 to gMoneyDp02006C38; the acquisition subtracts its DP cost there.
+password_message_buffer_080e0ef0:
+    .word  password_message_text_buffer   @ 080e0ef0 b05e0302  Shared work buffer for the three observed password-message formatters; preserve undefined data status and all PARAM reference cores.
+password_acquired_card_string_id_080e0ef4:
+    .word  PASSWORD_ACQUIRED_CARD_STRING_ID @ 080e0ef4 8e130000  Unexpanded localized format138E embeds a card name with percent-s; English master row1072.
+password_text_pointer_table_080e0ef8:
+    .word  game_str_pointer_table         @ 080e0ef8 400f0008  Reuse existing target game_str_pointer_table; preserve its identity/type and reference cores.
+password_card_inventory_settings_off_080e0efc:
+    .word  CARD_INVENTORY_SETTINGS_OFF    @ 080e0efc 266c0000  Relative offset from player_card_inventory_base02000006 to gSettings02006C2C; do not confuse with EWRAM-relative6C2C.
+password_text_data_base_080e0f00:
+    .word  game_str_ja                    @ 080e0f00 109cdb09  Reuse existing target game_str_ja; preserve its identity/type and reference cores.
+password_message_overlay_packed_xy_080e0f04:
+    .word  PASSWORD_MESSAGE_OVERLAY_PACKED_XY @ 080e0f04 1e001400  Packed text-overlay position: low16 X30, high16 Y20.
 
 @ Latch key bit0 into UI+140 bit4 and pass that trigger to tick_overlay_animation_step. On completion, clear UI+44 fields+0/+2/+10, the UI+30 cursor index and all eight entered digits, set UI+10C/UI+10E=30, select substep14 and return1. Always call render_password_digits_and_side_overlays(2); otherwise return0. Caller inputs are ignored.
-tick_pack_name_reveal_anim:
+tick_password_acquired_message_dismissal:
     push {r4,r5,r6,lr}                       @ 080e0f08 70b5
-    ldr r0, DAT_080e0fa0                     @ 080e0f0a 2548
+    ldr r0, password_ui_state_base_080e0fa0                     @ 080e0f0a 2548
     adds r4,r0,#0x0    @ 080e0f0c 041c
     adds r4,#0xc    @ 080e0f0e 0c34
     movs r6,#0x0    @ 080e0f10 0026
@@ -3607,7 +3607,7 @@ tick_pack_name_reveal_anim:
     ands r0,r3    @ 080e0f1e 1840
     cmp r0,#0x0                              @ 080e0f20 0028
     bne LAB_080e0f3c                         @ 080e0f22 0bd1
-    ldr r1, PTR_gPrng_080e0fa4               @ 080e0f24 1f49
+    ldr r1, password_input_context_ptr_080e0fa4               @ 080e0f24 1f49
     movs r0,#0xa4    @ 080e0f26 a420
     lsls r0,r0,#0x1    @ 080e0f28 4000
     adds r1,r1,r0    @ 080e0f2a 0918
@@ -3644,7 +3644,7 @@ LAB_080e0f3e:
     adds r0,r4,r2    @ 080e0f66 a018
     strh r1,[r0,#0x0]                        @ 080e0f68 0180
     movs r3,#0x0    @ 080e0f6a 0023
-    ldr r6, DAT_080e0fa0                     @ 080e0f6c 0c4e
+    ldr r6, password_ui_state_base_080e0fa0                     @ 080e0f6c 0c4e
     adds r4,#0x4    @ 080e0f6e 0434
     movs r1,#0x0    @ 080e0f70 0021
 LAB_080e0f72:
@@ -3672,32 +3672,27 @@ LAB_080e0f92:
     pop {r4,r5,r6}                           @ 080e0f9a 70bc
     pop {r1}                                 @ 080e0f9c 02bc
     bx r1                                    @ 080e0f9e 0847
-DAT_080e0fa0:
-    .word  pack_ui_state                  @ 080e0fa0 50580003
-PTR_gPrng_080e0fa4:
-    .word  gPrng                          @ 080e0fa4 40000003
+password_ui_state_base_080e0fa0:
+    .word  pack_ui_state                  @ 080e0fa0 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
+password_input_context_ptr_080e0fa4:
+    .word  gPrng                          @ 080e0fa4 40000003  Reuse existing target gPrng; preserve its identity/type and reference cores.
 
-@ Sets pack_ui_state+0x6 (page result field) to 3 (cancel/terminal value) and immediately returns 1.
-@ No APCS inputs; leaf function body: ldr r1,DAT(pack_ui_state); movs r0,#3; strh r0,[r1,+6]; movs r0,#1; bx lr.
-@ Used as a "cancel/timeout" step handler in the pack page state machine dispatch table; when called it immediately marks page_result as cancelled and reports step complete.
-@ Constants: pack_ui_state=0x03005850, PAGE_RESULT_FIELD_OFFSET=0x6, PAGE_RESULT_CANCEL=3.
-@ Inputs: void. Returns: r0=1 (fixed: step complete signal).
-@ Side effects: [pack_ui_state+0x6]:=3 (page result := cancel).
-set_pack_page_result_cancel:
-    ldr r1, DAT_080e0fb4                     @ 080e0fa8 0249
+@ Store3 to the u16 page-result field at pack_ui_state+6 and return1. No caller inputs are consumed; no other state is written. The fixed password-entry callback table uses this leaf as its cancel/terminal result step.
+set_password_page_result_cancel:
+    ldr r1, password_ui_state_base_080e0fb4                     @ 080e0fa8 0249
     movs r0,#0x3    @ 080e0faa 0320
     strh r0,[r1,#0x6]                        @ 080e0fac c880
     movs r0,#0x1    @ 080e0fae 0120
     bx lr                                    @ 080e0fb0 7047
     .zero  0x2
-DAT_080e0fb4:
-    .word  pack_ui_state                  @ 080e0fb4 50580003
+password_ui_state_base_080e0fb4:
+    .word  pack_ui_state                  @ 080e0fb4 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
 
 @ Dispatch the u16 substep at UI+4 through the fixed30callback table at09E495F4, using index*4. Return1 for a NULL pointer. Otherwise invoke the callback and increment UI+4 when its result is nonzero; return0. The table base is loaded from literal080E0FE0 and is not stored into UI+4. No index clamp is performed.
-dispatch_pack_card_select_substep:
+dispatch_password_entry_substep:
     push {r4,lr}                             @ 080e0fb8 10b5
-    ldr r4, DAT_080e0fdc                     @ 080e0fba 084c
-    ldr r1, DAT_080e0fe0                     @ 080e0fbc 0849
+    ldr r4, password_ui_state_base_080e0fdc                     @ 080e0fba 084c
+    ldr r1, password_callback_table_080e0fe0                     @ 080e0fbc 0849
     ldrh r2,[r4,#0x4]                        @ 080e0fbe a288
     lsls r0,r2,#0x2    @ 080e0fc0 9000
     adds r0,r0,r1    @ 080e0fc2 4018
@@ -3713,9 +3708,9 @@ dispatch_pack_card_select_substep:
 LAB_080e0fd8:
     movs r0,#0x0    @ 080e0fd8 0020
     b LAB_080e0fe6                           @ 080e0fda 04e0
-DAT_080e0fdc:
-    .word  pack_ui_state                  @ 080e0fdc 50580003
-DAT_080e0fe0:
+password_ui_state_base_080e0fdc:
+    .word  pack_ui_state                  @ 080e0fdc 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
+password_callback_table_080e0fe0:
     .word  password_entry_step_callbacks  @ 080e0fe0 f495e409  Fixed password-entry callback table base; the driver reads u16 UI+4 as index and returns1 on NULL.
 LAB_080e0fe4:
     movs r0,#0x1    @ 080e0fe4 0120
@@ -3724,33 +3719,21 @@ LAB_080e0fe6:
     pop {r1}                                 @ 080e0fe8 02bc
     bx r1                                    @ 080e0fea 0847
 
-@ Returns the total count of Standard Challenge duel records (41).
-@ Function body: movs r0,#0x29; bx lr.
-@ Used as loop upper bound in FUN_080e0ff0 searching ROM table 0x09e5e620 (0xc bytes/entry, 41 entries).
-@ Also used as validity bound in switch dispatcher 080e1020 case comparisons.
-@ Sibling pair with get_expert_challenge_count (0x23=35) for two challenge record tables.
-@ 
-@ Constants:
-@ - STANDARD_CHALLENGE_COUNT = 0x29 = 41
+@ Return41, the number of12-byte records in standard_challenge_record_array. No caller inputs or memory writes. This is a record count, distinct from the42 logical challenge codes handled by check_standard_challenge_unlock_condition.
 get_standard_challenge_count:
     movs r0,#0x29    @ 080e0fec 2920
     bx lr                                    @ 080e0fee 7047
 
-@ Linearly searches ROM standard challenge record table 0x09e5e620 for a matching challenge code, returns index or -1.
-@ Table has 41 records (get_standard_challenge_count returns 0x29=41), each 0xc bytes; reads record first halfword via ldrh [r5], compares with r0 (cmp r0,r6). Returns 0..40 on match; on no match: movs r0,#1; rsbs r0,r0,#0 = -1 (0xFFFFFFFF).
-@ callgraph indeg=0, grep ".word 0x080e0ff1" asm/all.s -> 0 hits, dead code.
-@ Constants: STANDARD_CHALLENGE_TABLE=0x09e5e620, STANDARD_CHALLENGE_COUNT=0x29=41, RECORD_STRIDE=0xc=12, NOT_FOUND_SENTINEL=-1.
-@ Inputs: r0=u16 challenge_code. Returns: r0=s32 (0..40=found index; -1=not found).
-@ Side effects: none (read-only ROM table).
+@ Search the41 records of standard_challenge_record_array in order, comparing each first u16 field with the full r0 input value. Advance by12 bytes per record. Return its zero-based index on equality, or signed-1 when no record matches. No input truncation and no memory writes.
 find_standard_challenge_index:
     push {r4,r5,r6,lr}                       @ 080e0ff0 70b5
     adds r6,r0,#0x0    @ 080e0ff2 061c
     movs r4,#0x0    @ 080e0ff4 0024
-    ldr r5, DAT_080e0ffc                     @ 080e0ff6 014d
+    ldr r5, standard_challenge_record_array_080e0ffc                     @ 080e0ff6 014d
     b LAB_080e100e                           @ 080e0ff8 09e0
     .zero  0x2
-DAT_080e0ffc:
-    .word  0x09e5e620                     @ 080e0ffc 20e6e509
+standard_challenge_record_array_080e0ffc:
+    .word  standard_challenge_record_array @ 080e0ffc 20e6e509  Reuse existing target standard_challenge_record_array; preserve its identity/type and reference cores.
 LAB_080e1000:
     ldrh r0,[r5,#0x0]                        @ 080e1000 2888
     cmp r0,r6                                @ 080e1002 b042
@@ -3771,84 +3754,69 @@ LAB_080e101a:
     pop {r1}                                 @ 080e101c 02bc
     bx r1                                    @ 080e101e 0847
 
-@ Standard challenge unlock condition dispatcher. Input r0=challenge_id; adds offset 0xffffb1e0 (= -0x4e20) to get switch index [0..0x29] (42 cases). Cases check different clear count thresholds: some read EWRAM [0x02000000+0x6e34] halfword vs fixed value, others call count_duel_puzzle_victories / get_total_challenge_cleared_count / count_cleared_puzzle_stages and compare to threshold. Returns 1=unlocked, 0=locked. Called by duel_puzzle_080e1310, card_ids_080f4564, FUN_08105850.
-@ 
-@ Constants:
-@ CHALLENGE_ID_OFFSET  = 0xffffb1e0
-@ CHALLENGE_ID_MIN     = 0x4e20
-@ CHALLENGE_ID_MAX     = 0x4e49
-@ EWRAM_CHALLENGE_OFF  = 0x6e34
-@ CASE_ALWAYS_UNLOCK   = 0x4e22
-@ THRESHOLD_0x1d       = 0x1d
-@ THRESHOLD_0x3b       = 0x3b
-@ THRESHOLD_0x77       = 0x77
-@ THRESHOLD_0x95       = 0x95
-@ THRESHOLD_0xc7       = 0xc7
-@ 
-@ Params: r0=u16 challenge_id [0x4e20..0x4e49]
-@ Return: r0=1 if unlock condition met; r0=0 if not met or out of range (Sub-case E)
+@ Apply u32 delta-20000 to the input challenge code and dispatch indices0..41 through42 existing even Thumb MOV-PC targets; reject all other indices. Cases test the EWRAM+6E34 counter, victory counts by mode, clear counts over the puzzle range, or the total challenge-clear count against their fixed thresholds. The shared always/never cases return1/0; every threshold comparison returns a Boolean unlock result. Native ABI and all case labels/values remain unchanged.
 check_standard_challenge_unlock_condition:
     push {r4,lr}                             @ 080e1020 10b5
-    ldr r1, DAT_080e1038                     @ 080e1022 0549
+    ldr r1, standard_challenge_id_to_switch_index_delta_080e1038                     @ 080e1022 0549
     adds r0,r0,r1    @ 080e1024 4018
     cmp r0,#0x29                             @ 080e1026 2928
     bls LAB_080e102c                         @ 080e1028 00d9
     b switchD_080e1034__caseD_4e2f           @ 080e102a 6de1
 LAB_080e102c:
     lsls r0,r0,#0x2    @ 080e102c 8000
-    ldr r1, DAT_080e103c                     @ 080e102e 0349
+    ldr r1, standard_challenge_unlock_switch_base_080e103c                     @ 080e102e 0349
     adds r0,r0,r1    @ 080e1030 4018
     ldr r0,[r0,#0x0]                         @ 080e1032 0068
 switchD_080e1034__switchD:
     .hword 0x4687    @ 080e1034 8746
     .zero  0x2
-DAT_080e1038:
-    .word  0xffffb1e0                     @ 080e1038 e0b1ffff
-DAT_080e103c:
-    .word  0x080e1040                     @ 080e103c 40100e08
+standard_challenge_id_to_switch_index_delta_080e1038:
+    .word  STANDARD_CHALLENGE_ID_TO_SWITCH_INDEX_DELTA @ 080e1038 e0b1ffff  Unsigned32 delta-20000 converts logical challenge IDs20000..20041 to switch indices0..41; out-of-range values return0.
+standard_challenge_unlock_switch_base_080e103c:
+    .word  switchD_080e1034__switchdataD_080e1040                     @ 080e103c 40100e08  Existing even Thumb MOV-PC table base; source DEFAULT becomes USER, target ANALYSIS identity, dtype and empty outgoing refs remain unchanged.
 switchD_080e1034__switchdataD_080e1040:
-    .word  0x080e11ac                     @ 080e1040 ac110e08
-    .word  0x080e1200                     @ 080e1044 00120e08
-    .word  0x080e10e8                     @ 080e1048 e8100e08
-    .word  0x080e1190                     @ 080e104c 90110e08
-    .word  0x080e1144                     @ 080e1050 44110e08
-    .word  0x080e1174                     @ 080e1054 74110e08
-    .word  0x080e1240                     @ 080e1058 40120e08
-    .word  0x080e1154                     @ 080e105c 54110e08
-    .word  0x080e10e8                     @ 080e1060 e8100e08
-    .word  0x080e1280                     @ 080e1064 80120e08
-    .word  0x080e10e8                     @ 080e1068 e8100e08
-    .word  0x080e1144                     @ 080e106c 44110e08
-    .word  0x080e11c8                     @ 080e1070 c8110e08
-    .word  0x080e10e8                     @ 080e1074 e8100e08
-    .word  0x080e10ec                     @ 080e1078 ec100e08
-    .word  0x080e1308                     @ 080e107c 08130e08
-    .word  0x080e10e8                     @ 080e1080 e8100e08
-    .word  0x080e1114                     @ 080e1084 14110e08
-    .word  0x080e10fc                     @ 080e1088 fc100e08
-    .word  0x080e1144                     @ 080e108c 44110e08
-    .word  0x080e10ec                     @ 080e1090 ec100e08
-    .word  0x080e10fc                     @ 080e1094 fc100e08
-    .word  0x080e1280                     @ 080e1098 80120e08
-    .word  0x080e1220                     @ 080e109c 20120e08
-    .word  0x080e11e4                     @ 080e10a0 e4110e08
-    .word  0x080e10ec                     @ 080e10a4 ec100e08
-    .word  0x080e12a0                     @ 080e10a8 a0120e08
-    .word  0x080e1154                     @ 080e10ac 54110e08
-    .word  0x080e1220                     @ 080e10b0 20120e08
-    .word  0x080e1200                     @ 080e10b4 00120e08
-    .word  0x080e1154                     @ 080e10b8 54110e08
-    .word  0x080e1164                     @ 080e10bc 64110e08
-    .word  0x080e12c0                     @ 080e10c0 c0120e08
-    .word  0x080e1220                     @ 080e10c4 20120e08
-    .word  0x080e110c                     @ 080e10c8 0c110e08
-    .word  0x080e1200                     @ 080e10cc 00120e08
-    .word  0x080e12ec                     @ 080e10d0 ec120e08
-    .word  0x080e12e0                     @ 080e10d4 e0120e08
-    .word  0x080e1260                     @ 080e10d8 60120e08
-    .word  0x080e1124                     @ 080e10dc 24110e08
-    .word  0x080e1134                     @ 080e10e0 34110e08
-    .word  0x080e12f8                     @ 080e10e4 f8120e08
+    .word  switchD_080e1034__caseD_4e20                     @ 080e1040 ac110e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e21                     @ 080e1044 00120e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e22                     @ 080e1048 e8100e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e23                     @ 080e104c 90110e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e24                     @ 080e1050 44110e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e25                     @ 080e1054 74110e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e26                     @ 080e1058 40120e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e27                     @ 080e105c 54110e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e22                     @ 080e1060 e8100e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e29                     @ 080e1064 80120e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e22                     @ 080e1068 e8100e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e24                     @ 080e106c 44110e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e2c                     @ 080e1070 c8110e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e22                     @ 080e1074 e8100e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e2e                     @ 080e1078 ec100e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e2f                     @ 080e107c 08130e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e22                     @ 080e1080 e8100e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e31                     @ 080e1084 14110e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e32                     @ 080e1088 fc100e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e24                     @ 080e108c 44110e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e2e                     @ 080e1090 ec100e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e32                     @ 080e1094 fc100e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e29                     @ 080e1098 80120e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e37                     @ 080e109c 20120e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e38                     @ 080e10a0 e4110e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e2e                     @ 080e10a4 ec100e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e3a                     @ 080e10a8 a0120e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e27                     @ 080e10ac 54110e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e37                     @ 080e10b0 20120e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e21                     @ 080e10b4 00120e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e27                     @ 080e10b8 54110e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e3f                     @ 080e10bc 64110e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e40                     @ 080e10c0 c0120e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e37                     @ 080e10c4 20120e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e42                     @ 080e10c8 0c110e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e21                     @ 080e10cc 00120e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e44                     @ 080e10d0 ec120e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e45                     @ 080e10d4 e0120e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e46                     @ 080e10d8 60120e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e47                     @ 080e10dc 24110e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e48                     @ 080e10e0 34110e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
+    .word  switchD_080e1034__caseD_4e49                     @ 080e10e4 f8120e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
 switchD_080e1034__caseD_4e22:
     movs r0,#0x1    @ 080e10e8 0120
     b LAB_080e130a                           @ 080e10ea 0ee1
@@ -3930,8 +3898,8 @@ LAB_080e1172:
     b LAB_080e1302                           @ 080e1172 c6e0
 switchD_080e1034__caseD_4e25:
     movs r1,#0x0    @ 080e1174 0021
-    ldr r0, DAT_080e1188                     @ 080e1176 0448
-    ldr r2, DAT_080e118c                     @ 080e1178 044a
+    ldr r0, standard_challenge_ewram_base_080e1188                     @ 080e1176 0448
+    ldr r2, standard_challenge_pack_unlock_counter_ewram_off_080e118c                     @ 080e1178 044a
     adds r0,r0,r2    @ 080e117a 8018
     ldrh r0,[r0,#0x0]                        @ 080e117c 0088
     cmp r0,#0x2                              @ 080e117e 0228
@@ -3940,14 +3908,14 @@ switchD_080e1034__caseD_4e25:
 LAB_080e1184:
     b LAB_080e1302                           @ 080e1184 bde0
     .zero  0x2
-DAT_080e1188:
-    .word  0x02000000                     @ 080e1188 00000002
-DAT_080e118c:
-    .word  0x00006e34                     @ 080e118c 346e0000
+standard_challenge_ewram_base_080e1188:
+    .word  EWRAM_BASE                     @ 080e1188 00000002  Reuse existing target EWRAM_BASE; preserve its identity/type and reference cores.
+standard_challenge_pack_unlock_counter_ewram_off_080e118c:
+    .word  PACK_UNLOCK_COUNTER_EWRAM_OFF  @ 080e118c 346e0000  Reuse the exact same saved u16 counter at EWRAM+6E34 already used by the pack-unlock summary; these cases compare that physical field against thresholds.
 switchD_080e1034__caseD_4e23:
     movs r1,#0x0    @ 080e1190 0021
-    ldr r0, DAT_080e11a4                     @ 080e1192 0448
-    ldr r2, DAT_080e11a8                     @ 080e1194 044a
+    ldr r0, standard_challenge_ewram_base_080e11a4                     @ 080e1192 0448
+    ldr r2, standard_challenge_pack_unlock_counter_ewram_off_080e11a8                     @ 080e1194 044a
     adds r0,r0,r2    @ 080e1196 8018
     ldrh r0,[r0,#0x0]                        @ 080e1198 0088
     cmp r0,#0x4                              @ 080e119a 0428
@@ -3956,14 +3924,14 @@ switchD_080e1034__caseD_4e23:
 LAB_080e11a0:
     b LAB_080e1302                           @ 080e11a0 afe0
     .zero  0x2
-DAT_080e11a4:
-    .word  0x02000000                     @ 080e11a4 00000002
-DAT_080e11a8:
-    .word  0x00006e34                     @ 080e11a8 346e0000
+standard_challenge_ewram_base_080e11a4:
+    .word  EWRAM_BASE                     @ 080e11a4 00000002  Reuse existing target EWRAM_BASE; preserve its identity/type and reference cores.
+standard_challenge_pack_unlock_counter_ewram_off_080e11a8:
+    .word  PACK_UNLOCK_COUNTER_EWRAM_OFF  @ 080e11a8 346e0000  Reuse the exact same saved u16 counter at EWRAM+6E34 already used by the pack-unlock summary; these cases compare that physical field against thresholds.
 switchD_080e1034__caseD_4e20:
     movs r1,#0x0    @ 080e11ac 0021
-    ldr r0, DAT_080e11c0                     @ 080e11ae 0448
-    ldr r2, DAT_080e11c4                     @ 080e11b0 044a
+    ldr r0, standard_challenge_ewram_base_080e11c0                     @ 080e11ae 0448
+    ldr r2, standard_challenge_pack_unlock_counter_ewram_off_080e11c4                     @ 080e11b0 044a
     adds r0,r0,r2    @ 080e11b2 8018
     ldrh r0,[r0,#0x0]                        @ 080e11b4 0088
     cmp r0,#0x9                              @ 080e11b6 0928
@@ -3972,14 +3940,14 @@ switchD_080e1034__caseD_4e20:
 LAB_080e11bc:
     b LAB_080e1302                           @ 080e11bc a1e0
     .zero  0x2
-DAT_080e11c0:
-    .word  0x02000000                     @ 080e11c0 00000002
-DAT_080e11c4:
-    .word  0x00006e34                     @ 080e11c4 346e0000
+standard_challenge_ewram_base_080e11c0:
+    .word  EWRAM_BASE                     @ 080e11c0 00000002  Reuse existing target EWRAM_BASE; preserve its identity/type and reference cores.
+standard_challenge_pack_unlock_counter_ewram_off_080e11c4:
+    .word  PACK_UNLOCK_COUNTER_EWRAM_OFF  @ 080e11c4 346e0000  Reuse the exact same saved u16 counter at EWRAM+6E34 already used by the pack-unlock summary; these cases compare that physical field against thresholds.
 switchD_080e1034__caseD_4e2c:
     movs r1,#0x0    @ 080e11c8 0021
-    ldr r0, DAT_080e11dc                     @ 080e11ca 0448
-    ldr r2, DAT_080e11e0                     @ 080e11cc 044a
+    ldr r0, standard_challenge_ewram_base_080e11dc                     @ 080e11ca 0448
+    ldr r2, standard_challenge_pack_unlock_counter_ewram_off_080e11e0                     @ 080e11cc 044a
     adds r0,r0,r2    @ 080e11ce 8018
     ldrh r0,[r0,#0x0]                        @ 080e11d0 0088
     cmp r0,#0xe                              @ 080e11d2 0e28
@@ -3988,14 +3956,14 @@ switchD_080e1034__caseD_4e2c:
 LAB_080e11d8:
     b LAB_080e1302                           @ 080e11d8 93e0
     .zero  0x2
-DAT_080e11dc:
-    .word  0x02000000                     @ 080e11dc 00000002
-DAT_080e11e0:
-    .word  0x00006e34                     @ 080e11e0 346e0000
+standard_challenge_ewram_base_080e11dc:
+    .word  EWRAM_BASE                     @ 080e11dc 00000002  Reuse existing target EWRAM_BASE; preserve its identity/type and reference cores.
+standard_challenge_pack_unlock_counter_ewram_off_080e11e0:
+    .word  PACK_UNLOCK_COUNTER_EWRAM_OFF  @ 080e11e0 346e0000  Reuse the exact same saved u16 counter at EWRAM+6E34 already used by the pack-unlock summary; these cases compare that physical field against thresholds.
 switchD_080e1034__caseD_4e38:
     movs r1,#0x0    @ 080e11e4 0021
-    ldr r0, DAT_080e11f8                     @ 080e11e6 0448
-    ldr r2, DAT_080e11fc                     @ 080e11e8 044a
+    ldr r0, standard_challenge_ewram_base_080e11f8                     @ 080e11e6 0448
+    ldr r2, standard_challenge_pack_unlock_counter_ewram_off_080e11fc                     @ 080e11e8 044a
     adds r0,r0,r2    @ 080e11ea 8018
     ldrh r0,[r0,#0x0]                        @ 080e11ec 0088
     cmp r0,#0x13                             @ 080e11ee 1328
@@ -4004,10 +3972,10 @@ switchD_080e1034__caseD_4e38:
 LAB_080e11f4:
     b LAB_080e1302                           @ 080e11f4 85e0
     .zero  0x2
-DAT_080e11f8:
-    .word  0x02000000                     @ 080e11f8 00000002
-DAT_080e11fc:
-    .word  0x00006e34                     @ 080e11fc 346e0000
+standard_challenge_ewram_base_080e11f8:
+    .word  EWRAM_BASE                     @ 080e11f8 00000002  Reuse existing target EWRAM_BASE; preserve its identity/type and reference cores.
+standard_challenge_pack_unlock_counter_ewram_off_080e11fc:
+    .word  PACK_UNLOCK_COUNTER_EWRAM_OFF  @ 080e11fc 346e0000  Reuse the exact same saved u16 counter at EWRAM+6E34 already used by the pack-unlock summary; these cases compare that physical field against thresholds.
 switchD_080e1034__caseD_4e21:
     bl get_expert_challenge_count            @ 080e1200 00f0c2fa
     adds r4,r0,#0x0    @ 080e1204 041c

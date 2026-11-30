@@ -1690,7 +1690,7 @@ pack_shop_entry_page_callbacks:
 pack_page_state_callbacks:
     .word dispatch_pack_exchange_substep+1
     .word tick_pack_shop_scene_step+1
-    .word dispatch_pack_card_select_substep+1
+    .word dispatch_password_entry_substep+1
     .word 0
     .incbin "roms/2343.gba", 0x1E495B8, 0x8
 .global pack_exchange_get_pack_text
@@ -1724,25 +1724,25 @@ password_entry_step_callbacks:
     .word tick_password_display_shutdown+1
     .word tick_password_return_action_scroll+1
     .word commit_password_digits_to_packed_value+1
-    .word advance_pack_card_list_cursor+1
-    .word tick_pack_slot_overlay_anim_frame+1
-    .word create_pack_purchase_text_overlay+1
-    .word tick_pack_overlay_animation_step+1
-    .word tick_pack_card_select_cover_hide_step+1
-    .word tick_pack_card_list_step+1
-    .word tick_pack_cover_scroll_anim+1
-    .word tick_pack_blend_fadeout_step+1
-    .word create_pack_purchase_confirm_overlay+1
-    .word tick_pack_confirm_overlay_step+1
-    .word create_pack_purchase_result_overlay+1
-    .word tick_pack_result_overlay_step+1
-    .word tick_pack_card_select_overlay_init_step+1
-    .word tick_pack_card_select_anim_overlay_step+1
-    .word tick_pack_card_list_scene_step+1
-    .word tick_pack_cover_fadein_blend+1
-    .word tick_pack_reveal_card_name_step+1
-    .word tick_pack_name_reveal_anim+1
-    .word set_pack_page_result_cancel+1
+    .word resolve_password_card_and_dp_cost+1
+    .word tick_password_digit_row_blink+1
+    .word create_password_invalid_message_overlay+1
+    .word tick_password_invalid_message_overlay+1
+    .word tick_password_return_action_hide+1
+    .word tick_password_card_preview+1
+    .word tick_password_card_preview_scale_restore+1
+    .word tick_password_card_preview_fade_from_white+1
+    .word create_password_status_message_overlay+1
+    .word tick_password_status_message_dismissal+1
+    .word create_password_purchase_prompt_overlay+1
+    .word tick_password_purchase_prompt_reveal+1
+    .word tick_password_purchase_choice_input+1
+    .word tick_password_purchase_choice_motion+1
+    .word tick_password_card_details_transition+1
+    .word tick_password_card_preview_hide+1
+    .word tick_password_card_acquisition+1
+    .word tick_password_acquired_message_dismissal+1
+    .word set_password_page_result_cancel+1
     .word 0
 .global card_ui_obj_tile_pair_resource_indices
 card_ui_obj_tile_pair_resource_indices:

@@ -230,3 +230,6 @@
 .equ vram_obj_tile_base_10ba0, 0x06010ba0
 .equ vram_obj_tile_base_11200, 0x06011200
 .equ vram_obj_tile_base_11260, 0x06011260
+
+@ F19-Seg-2 reviewed numeric/address constants
+.equ password_message_text_buffer, 0x02035eb0

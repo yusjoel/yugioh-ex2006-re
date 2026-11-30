@@ -1,6 +1,6 @@
 # 函数和数据细化计划 · `asm/19_pack_eligibility_anim.s`
 
-> 建档: 2026-11-30。范围 `[0x080df368,0x080e90a0)`，40248字节。前置F18完成提交 `2b96ad0093be34f33710a05b7ad93d706bdebf47`。主序19/25模块已完成，本模块1/10段；F19-Seg-1已完成保存、ROM逐字节验证与验收，下一段F19-Seg-2。
+> 建档: 2026-11-30。范围 `[0x080df368,0x080e90a0)`，40248字节。前置F18完成提交 `2b96ad0093be34f33710a05b7ad93d706bdebf47`。主序19/25模块已完成，本模块2/10段；F19-Seg-1与F19-Seg-2已完成保存、ROM逐字节验证与验收，下一段F19-Seg-3。
 
 ## 一、范围与实际基线
 
@@ -24,9 +24,25 @@
 
 ## 三、进度
 
-当前1/10。F19-Seg-1 `[0x080df368,0x080e02c8)` 已完成；76个源数据自动名清零。模块剩余1187个(DAT914/DWORD141/PTR132)、169个Function/1538word、6raw2546B。下一任务F19-Seg-2 `[0x080e02c8,0x080e1310)`，4168B、23个既有Function、154word/106数据auto、raw0。
+当前2/10。F19-Seg-2 `[0x080e02c8,0x080e1310)` 已完成；本段106个源数据自动名清零。模块剩余1081个(DAT834/DWORD141/PTR106)、169个Function/1538word、6raw2546B。下一任务F19-Seg-3 `[0x080e1310,0x080e2224)`，3860B、11个既有Function、206word/155数据auto、raw0。
 
 ## 四、完成记录
+
+### F19-Seg-2 · 已验收
+
+`[0x080e02c8,0x080e1310)`4168B：32EQ、20新增DATA和102项既有引用状态保持。106source+2target共108USER均替换有效DEFAULT；20个既有Function改名、23PLATE与154EOL均为ASCII。无新Function、Native类型、R4或carve。ABI、return/parameters/signature source、body/context保持，prototype仅同步批准的Function名字token。
+
+48个even case槽保持2个ANALYSIS和46个无primary符号袋；两base source按批准目录改USER，目标ANALYSIS身份、偶数值、原空出边和原dtype保持。50项当前existing-ANALYSIS源码投影与继承79项严格分列；19个既有odd DEFAULT仅同ID显示名传播，缺失odd不创建。25片.zero共50B保持全部原生状态；压缩原始区中的字节偶合逐项记录，无新增§5.1。原6raw2546B继续由所属段分类。
+
+真实完整Before、独立五树模型、同Program完整回滚、唯一保存、新进程核对和独立Java7均通过。725Fn/4511word/49772slots/907target、71825条指令属性与完整nullable观测受完整门禁保护；全局84620身份=39968static+44652dynamic，Function总数5415不变。新108USER ID由实际保存结果绑定，不推断顺序。E1 CEBF64→CED65C整边保持。
+
+源码489pins原序完整保持，79旧+50当前ANALYSIS=129，CAMP2/OPP1分列，新增numeric pin与generic alias均0；236条表达式、23PLATE的46次原AST调用及110PC的before/after两fixer原AST均通过。registry17替换+6追加至2134，两CSV与TXT各20个name字段同步；GNU15数值+2地址共17项。旧148manual word/62halfword保持结构和值，仅20个批准Function token精确传播，无recarve。
+
+2个再生成ASM与7个词法产品完整正向/逆向验证；Source353中344项保护成员不变，asm20不改。继承177处有限机器空格差和2处blank join按完整记录保持；两份既有常量LF及四份untracked duplicate原字节保持。49/49资产导出、五资产树全哈希不变，33554432B整ROM逐字节一致，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。
+
+保存门：`output/refine-run-20261130-f19/f19-seg2-saved-native-gate-v1.json`，SHA256 `92899e0ec91515a7d75e32e87f821a2cc0b6b11342ea6e5f77f356505fc08e75`。源码/ROM门：`output/refine-run-20261130-f19/f19-seg2-source-pipeline-v1-final.json`，SHA256 `5d102d113f7e7808ce247215e00ddb14e107dd76d9c7d58093fe73532224b0ac`。实际源码终审：`output/refine-run-20261130-f19/f19-seg2-source-actual-final-review-v1.json`，SHA256 `4945edef2ea0061b1766d52e3da17c11be4e3496bce9e0b0a1308a0cc5bc9131`。
+
+唯一提交后按地址序继续F19-Seg-3，不push。历史positive-reference backlog1与独立R5-F18-PASSWORD-ENTRY-DDDD4-01 OPEN保持。
 
 ### F19-Seg-1 · 已验收
 
@@ -49,7 +65,7 @@ R7只在源码结构化`[09e495f4,09e496ac)`184B：30个Function+1和1个NULL共
 | 段 | 范围(右端不含) | 字节 | 原生Fn | word | 数据auto | raw块/字节 | 状态 |
 |---|---|---:|---:|---:|---:|---|---|
 | F19-Seg-1 | `0x080df368..0x080e02c8` | 3936 | 25 | 76 | 76 | 0/0 | ✅ 完整验收 |
-| F19-Seg-2 | `0x080e02c8..0x080e1310` | 4168 | 23 | 154 | 106 | 0/0 | 未开始 |
+| F19-Seg-2 | `0x080e02c8..0x080e1310` | 4168 | 23 | 154 | 106 | 0/0 | ✅ 完整验收 |
 | F19-Seg-3 | `0x080e1310..0x080e2224` | 3860 | 11 | 206 | 155 | 0/0 | 未开始 |
 | F19-Seg-4 | `0x080e2224..0x080e3258` | 4148 | 4 | 84 | 76 | 5/2518 | 未开始 |
 | F19-Seg-5 | `0x080e3258..0x080e3ee8` | 3216 | 9 | 197 | 137 | 0/0 | 未开始 |
@@ -80,7 +96,7 @@ R7只在源码结构化`[09e495f4,09e496ac)`184B：30个Function+1和1个NULL共
 ## 六、继承保护与历史任务
 
 - Previous17与Previous18的segment/extra_units/module_symbols/module_comments四字段完整继承；当前Bootstrap不是Seg-1最终七角色Scope。
-- 源码投影483个numeric pin、79个ANALYSIS、历史CAMP2与新增继承OPP1分别登记；117个manual word和32个halfword完整保护。
+- 源码投影489个numeric pin、79旧+50当前共129个ANALYSIS、历史CAMP2与继承OPP1分别登记；148个manual word和62个halfword完整保护，仅批准的20个Function token传播。
 - E1: `09cebf64`既有pointer类型、原值至`09ced65c`、完整source/target symbol与reference字段独立保护，不把缺失Tiny边称作已观测。
 - 闭合数据库全15文件逐路径/大小/哈希完全保持；打开时两个明确role的presave文件须完整观测，不忽略任意`.ps`。物理文件清单按路径字符串统一排序，语义DTO数组保留原严格顺序。
 - 历史positive-reference backlog仍1。`R5-F18-PASSWORD-ENTRY-DDDD4-01`保持OPEN，独立于该计数，本段不回改旧段；全主序后另行复核。
@@ -88,4 +104,4 @@ R7只在源码结构化`[09e495f4,09e496ac)`184B：30个Function+1和1个NULL共
 
 ## 七、下一步
 
-提交F19-Seg-1后继续F19-Seg-2，先冻结新的源码/闭合15文件备份，再按executor→reviewer→fixer及完整保存/源码/ROM门推进。R7新增31word/30halfword作为继承保护；未来所属Function改名须批准有限token投影，不能提前改后续段名字。
+提交F19-Seg-2后继续F19-Seg-3，先冻结新的源码/闭合15文件备份，再按executor→reviewer→fixer及完整保存/源码/ROM门推进。继承489pins、129ANALYSIS、CAMP2/OPP1、148manual word和62halfword；后续所属Function改名须批准有限token投影，不提前改未来段名字。
