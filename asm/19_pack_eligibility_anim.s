@@ -320,16 +320,7 @@ LAB_080df570:
 DAT_080df5c0:
     .word  0x000007ee                     @ 080df5c0 ee070000
 
-@ Pack scene per-frame OAM all-slot update hub (indeg=22). Executes two passes (r6=0,1), each iterating 8 slots (r5=0..7): calls encode_pack_slot_oam_attr to compute attributes, assembles OAM attr, calls write_oam_entry_from_packed_args to write OAM. After both passes checks pack_ui_state+0x104/+0x106 for non-zero overlay countdowns; if non-zero calls render_overlay_sprite_pack_cover_right/render_overlay_sprite_pack_cover_left and decrements. r10=pack_ui_state+0xc is an internal computed value (not caller-set). Returns last callee return value (Sub-case E).
-@ 
-@ Constants:
-@ PASS_COUNT = 2
-@ SLOT_COUNT = 8
-@ OAM_BASE_X = 0x100
-@ OAM_FLAGS  = 0x2000
-@ 
-@ Params: r0=u32 oam_bank_index (callsite movs r0,#0x2; lsls #0xa -> 0x800 OAM bank offset); r1=u32 extra_param
-@ Return: r0=u32 result (Sub-case E passthrough)
+@ Append eight row-slot OAM entries using compute_pack_row_slot_xy. OR caller r0<<10 into the packed attr2 together with palette2 and the selected tile value. Render either auxiliary cover overlay while its countdown is nonzero, then decrement that countdown. The shared UI+0C pointer is computed internally. No caller context pointer is used.
 tick_pack_oam_slots_and_overlay:
     push {r4,r5,r6,r7,lr}                    @ 080df5c4 f0b5
     .hword 0x4657    @ 080df5c6 5746
@@ -354,7 +345,7 @@ LAB_080df5e0:
 LAB_080df5ea:
     adds r0,r5,#0x0    @ 080df5ea 281c
     adds r1,r6,#0x0    @ 080df5ec 311c
-    bl encode_pack_slot_oam_attr             @ 080df5ee fef739fd
+    bl compute_pack_row_slot_xy              @ 080df5ee fef739fd
     ldrh r1,[r4,#0x0]                        @ 080df5f2 2188
     lsls r2,r1,#0x1    @ 080df5f4 4a00
     movs r3,#0x80    @ 080df5f6 8023
@@ -611,13 +602,7 @@ LAB_080df7aa:
     pop {r0}                                 @ 080df7b8 01bc
     bx r0                                    @ 080df7ba 0047
 
-@ Per-frame OAM update for a pack slot cover animation. r0=slot_index [0..3] (written to OAM attr2 bits[11:10] via <<0xa).
-@ Reads countdown [+0xc] and elapsed [+0xe] from pack_ui_state+0x30 animation sub-struct.
-@ Static display phase (countdown==0): increments elapsed, clamps to [0..0x27=39]; if elapsed<=0x13=19 calls encode_pack_slot_oam_attr to compute OAM xy, writes via write_oam_entry_from_packed_args (attr2=0x209d); elapsed>0x27 wraps by -0x28.
-@ Transition phase (countdown!=0): linearly interpolates x/y from start/end via bios_div, writes OAM entry.
-@ Constants: pack_ui_state=0x03005850, SLOT_SUBSTRUCT_OFFSET=0x30, ELAPSED_PERIOD=0x28=40, ELAPSED_OAM_THRESHOLD=0x13=19, OAM_ATTR2_FLAGS=0x209d, OAM_WRITE_STRIDE=0x40.
-@ Inputs: r0=u8 slot_index [0..3]. Returns: void (pop {r0}; bx r0).
-@ Side effects: OAM entry at [OAM+slot*0x40] updated; [pack_ui_state+0x30+0xe] elapsed incremented.
+@ Render the row-cursor motion state at UI+30. With zero duration, advance the blink phase modulo40 and emit compute_pack_row_slot_xy for its first20 phases; otherwise interpolate stored XY endpoints using elapsed/duration. OR caller r0<<10 with209D for the OAM entry. The row helper returns packed XY, not tile attributes.
 tick_pack_slot_cover_oam:
     push {r4,r5,r6,lr}                       @ 080df7bc 70b5
     adds r6,r0,#0x0    @ 080df7be 061c
@@ -639,7 +624,7 @@ tick_pack_slot_cover_oam:
     ldrsh r0,[r1,r3]                         @ 080df7de c85e
     movs r2,#0x2    @ 080df7e0 0222
     ldrsh r1,[r5,r2]                         @ 080df7e2 a95e
-    bl encode_pack_slot_oam_attr             @ 080df7e4 fef73efc
+    bl compute_pack_row_slot_xy              @ 080df7e4 fef73efc
     lsls r2,r6,#0xa    @ 080df7e8 b202
     ldr r3, DAT_080df81c                     @ 080df7ea 0c4b
     adds r1,r3,#0x0    @ 080df7ec 191c
@@ -735,7 +720,7 @@ render_pack_slot_brightness_blend:
     ldrsh r0,[r6,r1]                         @ 080df89a 705e
     movs r2,#0x2    @ 080df89c 0222
     ldrsh r1,[r6,r2]                         @ 080df89e b15e
-    bl compute_pack_slot_oam_tile_attr       @ 080df8a0 fef726fc
+    bl encode_pack_selection_target          @ 080df8a0 fef726fc
     adds r1,r0,#0x0    @ 080df8a4 011c
     movs r0,#0xc    @ 080df8a6 0c20
     ldrsh r5,[r6,r0]                         @ 080df8a8 355e
@@ -747,7 +732,7 @@ render_pack_slot_brightness_blend:
     ldr r2, DAT_080df8f4                     @ 080df8b4 0f4a
     .hword 0x4691    @ 080df8b6 9146
     adds r0,r1,#0x0    @ 080df8b8 081c
-    bl compute_pack_oam_attr_by_type         @ 080df8ba fef735fc
+    bl compute_pack_selection_target_xy      @ 080df8ba fef735fc
     adds r4,r0,#0x0    @ 080df8be 041c
     lsls r0,r4,#0x10    @ 080df8c0 2004
     lsrs r0,r0,#0x10    @ 080df8c2 000c
@@ -958,14 +943,14 @@ DAT_080dfa3c:
 DAT_080dfa40:
     .word  0x0002005d                     @ 080dfa40 5d000200
 
-@ Renders the pack slot cover OAM sprite. Calls compute_pack_oam_attr_by_type with fixed base offset 0x80<<0xa=0x20000 to get attribute encoding. Reads pack_ui_state+0xc+0x10c (animation frame counter): if non-zero, computes an adjusted x offset via linear interpolation from [+0x10c] / [+0x10e] fields; if zero, uses the raw attribute directly. Finally calls render_overlay_oam_sprite_tiled with the computed attributes and fixed r1=0x0002000d (packed w/h) / r2=0x00020090 (tile attributes), r3=r7 (ctx_ptr). Called by 9 pack scene step functions.
+@ Draw13x2 tiles at the type2 selection target from compute_pack_selection_target_xy, using tile144/palette2. If UI+10E is nonzero, interpolate X from143 toward240 with UI+10C/UI+10E; Y stays145. Forward caller r0 as the tiled-OAM helper priority, not a context pointer.
 render_pack_slot_cover_oam_sprite:
     push {r4,r5,r6,r7,lr}                    @ 080dfa44 f0b5
     adds r7,r0,#0x0    @ 080dfa46 071c
     ldr r6, DAT_080dfa7c                     @ 080dfa48 0c4e
     movs r0,#0x80    @ 080dfa4a 8020
     lsls r0,r0,#0xa    @ 080dfa4c 8002
-    bl compute_pack_oam_attr_by_type         @ 080dfa4e fef76bfb
+    bl compute_pack_selection_target_xy      @ 080dfa4e fef76bfb
     adds r5,r0,#0x0    @ 080dfa52 051c
     movs r0,#0x87    @ 080dfa54 8720
     lsls r0,r0,#0x1    @ 080dfa56 4000
@@ -1010,18 +995,13 @@ DAT_080dfaa0:
 DAT_080dfaa4:
     .word  0x00020090                     @ 080dfaa4 90000200
 
-@ Renders pack slot 0 overlay OAM sprite. r0=ctx_ptr passed to render_overlay_oam_sprite_tiled.
-@ Calls encode_pack_slot_oam_attr(0, 0) to get slot 0 base OAM xy, adds offset 0x0002000a (x+10), renders 2-row x 10-col tile overlay using ROM tile data tables 0x09e49698/0x09e49684.
-@ Called by pack scene OAM render paths (pack_080e0448/0x080e049c/0x080e0510).
-@ Constants: SLOT_INDEX=0, XY_OFFSET=0x0002000a, ROM_TILE_TABLE=0x09e49698, ROM_TILE_TABLE2=0x09e49684.
-@ Inputs: r0=ptr ctx_ptr. Returns: void (pop {r0}; bx r0).
-@ Side effects: OAM entry written via render_overlay_oam_sprite_tiled (slot 0 position +x_offset, 2x10 tiles).
+@ Draw the slot0 overlay at compute_pack_row_slot_xy(0) plus X10/Y2. Read width/height from09E49698+10/+12 and the tile base from09E49684+12, with palette1. Forward caller r0 as the tiled-OAM helper priority. These parameters describe the existing ROM metadata, not a caller context pointer.
 render_pack_slot_overlay_oam0:
     push {r4,lr}                             @ 080dfaa8 10b5
     adds r4,r0,#0x0    @ 080dfaaa 041c
     movs r0,#0x0    @ 080dfaac 0020
     movs r1,#0x0    @ 080dfaae 0021
-    bl encode_pack_slot_oam_attr             @ 080dfab0 fef7d8fa
+    bl compute_pack_row_slot_xy              @ 080dfab0 fef7d8fa
     ldr r1, DAT_080dfad8                     @ 080dfab4 0849
     adds r0,r0,r1    @ 080dfab6 4018
     ldr r2, DAT_080dfadc                     @ 080dfab8 084a
@@ -1046,18 +1026,12 @@ DAT_080dfadc:
 DAT_080dfae0:
     .word  0x09e49684                     @ 080dfae0 8496e409
 
-@ Renders pack slot 1 overlay OAM sprite, corresponding to first row card slot position.
-@ r0=ctx_ptr passed to render_overlay_oam_sprite_tiled.
-@ Calls compute_pack_slot_oam_y_attr(0) to get slot 0 y-coord OAM attr, renders with fixed size w=9/h=2 tiles and ROM tile_attr 0x00020140.
-@ Called by pack scene per-frame OAM render paths (pack_080e097c/pack_080e0af8).
-@ Constants: SLOT_Y_INDEX=0, SPRITE_WH=0x00020009, SPRITE_ATTR=0x00020140.
-@ Inputs: r0=ptr ctx_ptr. Returns: void (pop {r0}; bx r0).
-@ Side effects: OAM entry written via render_overlay_oam_sprite_tiled (slot_y(0) coord, w=9 h=2).
+@ Draw a9x2-tile overlay at compute_pack_preview_slot_xy(0), using tile320/palette2. Forward caller r0 as the tiled-OAM helper priority. The coordinate helper varies X and returns Y146; it does not supply a Y-only OAM attribute.
 render_pack_slot_overlay_oam1:
     push {r4,lr}                             @ 080dfae4 10b5
     adds r4,r0,#0x0    @ 080dfae6 041c
     movs r0,#0x0    @ 080dfae8 0020
-    bl compute_pack_slot_oam_y_attr          @ 080dfaea fef7f3fa
+    bl compute_pack_preview_slot_xy          @ 080dfaea fef7f3fa
     ldr r1, DAT_080dfb00                     @ 080dfaee 0449
     ldr r2, DAT_080dfb04                     @ 080dfaf0 044a
     adds r3,r4,#0x0    @ 080dfaf2 231c
@@ -1071,18 +1045,12 @@ DAT_080dfb00:
 DAT_080dfb04:
     .word  0x00020140                     @ 080dfb04 40010200
 
-@ Renders pack slot 2 overlay OAM sprite, corresponding to second row card slot position.
-@ r0=ctx_ptr passed to render_overlay_oam_sprite_tiled.
-@ Calls compute_pack_slot_oam_y_attr(1) to get slot 1 y-coord OAM attr, renders with fixed size w=9/h=2 tiles and ROM tile_attr 0x00020149. tile_base=0x149 = oam1 tile_base(0x140)+9 (=width).
-@ Called by pack scene per-frame OAM render paths (pack_080e097c/pack_080e0af8).
-@ Constants: SLOT_Y_INDEX=1, SPRITE_WH=0x00020009, SPRITE_ATTR=0x00020149.
-@ Inputs: r0=ptr ctx_ptr. Returns: void (pop {r0}; bx r0).
-@ Side effects: OAM entry written via render_overlay_oam_sprite_tiled (slot_y(1) coord, w=9 h=2).
+@ Draw a9x2-tile overlay at compute_pack_preview_slot_xy(1), using tile329/palette2. Forward caller r0 as the tiled-OAM helper priority. The coordinate helper varies X and returns Y146; it does not supply a Y-only OAM attribute.
 render_pack_slot_overlay_oam2:
     push {r4,lr}                             @ 080dfb08 10b5
     adds r4,r0,#0x0    @ 080dfb0a 041c
     movs r0,#0x1    @ 080dfb0c 0120
-    bl compute_pack_slot_oam_y_attr          @ 080dfb0e fef7e1fa
+    bl compute_pack_preview_slot_xy          @ 080dfb0e fef7e1fa
     ldr r1, DAT_080dfb24                     @ 080dfb12 0449
     ldr r2, DAT_080dfb28                     @ 080dfb14 044a
     adds r3,r4,#0x0    @ 080dfb16 231c
@@ -1096,18 +1064,12 @@ DAT_080dfb24:
 DAT_080dfb28:
     .word  0x00020149                     @ 080dfb28 49010200
 
-@ Renders pack slot 3 overlay OAM sprite, corresponding to third row card slot position.
-@ r0=ctx_ptr passed to render_overlay_oam_sprite_tiled.
-@ Calls compute_pack_slot_oam_y_attr(2) to get slot 2 y-coord OAM attr, renders with fixed size w=9/h=2 tiles and ROM tile_attr 0x00020152. tile_base=0x152 = oam2 tile_base(0x149)+9 (=width); three siblings form arithmetic sequence 0x140/0x149/0x152 step=9=w.
-@ Called by pack scene per-frame OAM render paths (pack_080e097c/pack_080e0af8).
-@ Constants: SLOT_Y_INDEX=2, SPRITE_WH=0x00020009, SPRITE_ATTR=0x00020152.
-@ Inputs: r0=ptr ctx_ptr. Returns: void (pop {r0}; bx r0).
-@ Side effects: OAM entry written via render_overlay_oam_sprite_tiled (slot_y(2) coord, w=9 h=2).
+@ Draw a9x2-tile overlay at compute_pack_preview_slot_xy(2), using tile338/palette2. Forward caller r0 as the tiled-OAM helper priority. The three sibling overlays use successive9-tile source ranges.
 render_pack_slot_overlay_oam3:
     push {r4,lr}                             @ 080dfb2c 10b5
     adds r4,r0,#0x0    @ 080dfb2e 041c
     movs r0,#0x2    @ 080dfb30 0220
-    bl compute_pack_slot_oam_y_attr          @ 080dfb32 fef7cffa
+    bl compute_pack_preview_slot_xy          @ 080dfb32 fef7cffa
     ldr r1, DAT_080dfb48                     @ 080dfb36 0449
     ldr r2, DAT_080dfb4c                     @ 080dfb38 044a
     adds r3,r4,#0x0    @ 080dfb3a 231c
@@ -1233,7 +1195,7 @@ DAT_080dfc10:
 DAT_080dfc14:
     .word  0x0200af20                     @ 080dfc14 20af0002
 
-@ Initializes the pack card list scene display. Sequentially writes BG0CNT=0x1f02 / BG1CNT=0x1c07 / BG2CNT=0x5d89 to configure three BG plane control registers; calls reset_all_bg_scroll_regs_and_shadows to zero all scroll registers; calls decompress_pack_scene_gfx to decompress and load scene OBJ/BG graphics and palette; calls render_pack_card_list_screen to render the full card list interface; calls load_pack_palette_by_slot for slots 0/1/2; calls copy_card_list_tile_rows_to_vram / render_pack_card_atk_rows_to_bg / render_pack_card_list_text_header / render_pack_info_to_vram to complete remaining elements; finally calls apply_blend_fadeout_flat to init blend and returns fixed 1. Called by FUN_080e0b3c (pack scene step dispatcher) as step 0.
+@ Initialize the card-list display: set BG0/1/2 controls to1F02/1C07/5D89 and reset scroll. Load scene BG assets, draw the card-list interface, and load OBJ palettes for slots0..2. Complete row/text elements and render_pack_dp_balance_bg, then initialize the blend and return1. Caller inputs are ignored.
 init_pack_card_list_scene_display:
     push {lr}                                @ 080dfc18 00b5
     ldr r1, PTR_BG0CNT_080dfc64              @ 080dfc1a 1249
@@ -1257,7 +1219,7 @@ init_pack_card_list_scene_display:
     bl copy_card_list_tile_rows_to_vram      @ 080dfc4a fff78dfb
     bl render_pack_card_atk_rows_to_bg       @ 080dfc4e fff73ffb
     bl render_pack_card_list_text_header     @ 080dfc52 fff7cdfb
-    bl render_pack_info_to_vram              @ 080dfc56 fef731fb
+    bl render_pack_dp_balance_bg             @ 080dfc56 fef731fb
     bl apply_blend_fadeout_flat              @ 080dfc5a 15f0b9fd
     movs r0,#0x1    @ 080dfc5e 0120
     pop {r1}                                 @ 080dfc60 02bc
@@ -1314,7 +1276,7 @@ LAB_080dfc8c:
 DAT_080dfcac:
     .word  0x00001301                     @ 080dfcac 01130000
 
-@ Pack card-select scene slot init step function. Dispatched indirectly by dispatch_pack_card_select_substep (0x080e0fb8) via ROM step-table 0x09e495f4. When bit1=1 computes OAM tile attr/xy and writes pack_ui_state+0x58, or iterates 7 overlay sub-slots setting random anim rate and Y-offset. When bit0=1 calls update_pack_slot_oam_attr_pair. Finishes by calling tick_pack_slot_cover_oam/render_pack_slot_brightness_blend/render_pack_slot_cover_oam_sprite/tick_pack_oam_slots_and_overlay. Side-effects: pack_ui_state+0x58 OAM/anim fields, +0x100+slot*0x14 overlay sub-slot strh, +0x4 step ID, gPrng+0x1c0 bit-field clear. Returns r0=r10=r6 (0=continue/1=done).
+@ Initialize card-select cursor and overlay animation state, including init_pack_selection_cursor_motion on its existing flag path. Finish by updating the cover, brightness blend, cover sprite and row-slot OAM hub. Update UI animation/substep fields and return the completion flag.
 tick_pack_card_select_slot_init_step:
     push {r4,r5,r6,r7,lr}                    @ 080dfcb0 f0b5
     .hword 0x4657    @ 080dfcb2 5746
@@ -1370,7 +1332,7 @@ LAB_080dfd14:
     bl sync_state_and_init_sprite            @ 080dfd16 19f0cdfe
     movs r0,#0x5    @ 080dfd1a 0520
     movs r1,#0x2    @ 080dfd1c 0221
-    bl update_pack_slot_oam_attr_pair        @ 080dfd1e fef721fa
+    bl init_pack_selection_cursor_motion     @ 080dfd1e fef721fa
     movs r0,#0x4    @ 080dfd22 0420
     strh r0,[r6,#0x4]                        @ 080dfd24 b080
     b LAB_080dff4e                           @ 080dfd26 12e1
@@ -1398,7 +1360,7 @@ LAB_080dfd32:
     ldrsh r0,[r1,r2]                         @ 080dfd4e 885e
     movs r3,#0x2    @ 080dfd50 0223
     ldrsh r1,[r1,r3]                         @ 080dfd52 c95e
-    bl compute_pack_slot_oam_tile_attr       @ 080dfd54 fef7ccf9
+    bl encode_pack_selection_target          @ 080dfd54 fef7ccf9
     adds r4,r0,#0x0    @ 080dfd58 041c
     lsls r4,r4,#0x10    @ 080dfd5a 2404
     lsrs r4,r4,#0x10    @ 080dfd5c 240c
@@ -1416,7 +1378,7 @@ LAB_080dfd32:
     .hword 0x464a    @ 080dfd78 4a46
     movs r3,#0x2    @ 080dfd7a 0223
     ldrsh r1,[r2,r3]                         @ 080dfd7c d15e
-    bl encode_pack_slot_oam_attr             @ 080dfd7e fef771f9
+    bl compute_pack_row_slot_xy              @ 080dfd7e fef771f9
     strh r0,[r5,#0x8]                        @ 080dfd82 2881
     lsrs r0,r0,#0x10    @ 080dfd84 000c
     strh r0,[r5,#0xa]                        @ 080dfd86 6881
@@ -1444,7 +1406,7 @@ LAB_080dfdae:
     movs r3,#0x2    @ 080dfdb0 0223
     ldrsh r1,[r2,r3]                         @ 080dfdb2 d15e
     adds r0,r6,#0x0    @ 080dfdb4 301c
-    bl encode_pack_slot_oam_attr             @ 080dfdb6 fef755f9
+    bl compute_pack_row_slot_xy              @ 080dfdb6 fef755f9
     adds r4,r0,#0x0    @ 080dfdba 041c
     movs r0,#0x5    @ 080dfdbc 0520
     strh r0,[r5,#0x0]                        @ 080dfdbe 2880
@@ -1550,8 +1512,8 @@ LAB_080dfe78:
     ldrsh r0,[r2,r3]                         @ 080dfe86 d05e
     movs r6,#0x2    @ 080dfe88 0226
     ldrsh r1,[r2,r6]                         @ 080dfe8a 915f
-    bl compute_pack_slot_oam_tile_attr       @ 080dfe8c fef730f9
-    bl compute_pack_oam_attr_by_type         @ 080dfe90 fef74af9
+    bl encode_pack_selection_target          @ 080dfe8c fef730f9
+    bl compute_pack_selection_target_xy      @ 080dfe90 fef74af9
     .hword 0x4641    @ 080dfe94 4146
     strh r0,[r1,#0x4]                        @ 080dfe96 8880
     lsrs r0,r0,#0x10    @ 080dfe98 000c
@@ -1642,7 +1604,7 @@ LAB_080dff36:
     bne LAB_080dff58                         @ 080dff38 0ed1
     adds r0,r3,#0x0    @ 080dff3a 181c
     adds r1,r4,#0x0    @ 080dff3c 211c
-    bl update_pack_slot_oam_attr_pair        @ 080dff3e fef711f9
+    bl init_pack_selection_cursor_motion     @ 080dff3e fef711f9
     movs r0,#0x0    @ 080dff42 0020
     bl sync_state_and_init_sprite            @ 080dff44 19f0b6fd
     ldr r1, DAT_080dff54                     @ 080dff48 0249
@@ -1694,7 +1656,7 @@ LAB_080dff86:
 LAB_080dff9c:
     movs r2,#0x2    @ 080dff9c 0222
     ldrsh r1,[r3,r2]                         @ 080dff9e 995e
-    bl update_pack_slot_oam_attrs            @ 080dffa0 fef744f9
+    bl init_pack_row_cursor_motion           @ 080dffa0 fef744f9
     movs r0,#0x0    @ 080dffa4 0020
     bl sync_state_and_init_sprite            @ 080dffa6 19f085fd
     movs r0,#0x3    @ 080dffaa 0320
@@ -1826,7 +1788,7 @@ LAB_080e0088:
 DAT_080e00a8:
     .word  pack_ui_state                  @ 080e00a8 50580003
 
-@ Pack card-select scene OAM attrs update step function. Dispatched by dispatch_pack_card_select_substep (0x080e0fb8) via ROM step-table 0x09e495f4. Decrements pack_ui_state+0x58+0xe (anim frame counter); on zero bulk-clears +0x4..+0x10, reads current row index from gPrng+0x30*2=0x60; if row <= 6 calls update_pack_slot_oam_attrs and sets step ID := 3; else calls update_pack_slot_oam_attr_pair(5,1) and sets step ID := 4. Finishes by calling tick_pack_slot_cover_oam(1)/tick_pack_anim_slot_oam(1)/render_pack_slot_cover_oam_sprite(1)/tick_pack_oam_slots_and_overlay(2). Returns r5 (0=continue/1=done).
+@ Tick the card-select OAM-motion step. On countdown expiry, clear motion fields and use init_pack_row_cursor_motion for row<=6, selecting substep3; otherwise call init_pack_selection_cursor_motion(5,1) and select substep4. Finish with the cover/animation/row-slot draw helpers and return the completion flag.
 tick_pack_card_select_oam_attrs_step:
     push {r4,r5,r6,lr}                       @ 080e00ac 70b5
     ldr r4, DAT_080e0100                     @ 080e00ae 144c
@@ -1866,7 +1828,7 @@ tick_pack_card_select_oam_attrs_step:
     adds r0,#0x1    @ 080e00f2 0130
     movs r6,#0x2    @ 080e00f4 0226
     ldrsh r1,[r3,r6]                         @ 080e00f6 995f
-    bl update_pack_slot_oam_attrs            @ 080e00f8 fef798f8
+    bl init_pack_row_cursor_motion           @ 080e00f8 fef798f8
     movs r0,#0x3    @ 080e00fc 0320
     b LAB_080e010e                           @ 080e00fe 06e0
 DAT_080e0100:
@@ -1874,7 +1836,7 @@ DAT_080e0100:
 LAB_080e0104:
     movs r0,#0x5    @ 080e0104 0520
     movs r1,#0x1    @ 080e0106 0121
-    bl update_pack_slot_oam_attr_pair        @ 080e0108 fef72cf8
+    bl init_pack_selection_cursor_motion     @ 080e0108 fef72cf8
     movs r0,#0x4    @ 080e010c 0420
 LAB_080e010e:
     strh r0,[r4,#0x4]                        @ 080e010e a080
@@ -3080,7 +3042,7 @@ LAB_080e09c0:
     bl sync_state_and_init_sprite            @ 080e09c2 19f077f8
     movs r0,#0x1    @ 080e09c6 0120
     movs r1,#0x3    @ 080e09c8 0321
-    bl update_pack_slot_oam_attr_pair        @ 080e09ca fdf7cbfb
+    bl init_pack_selection_cursor_motion     @ 080e09ca fdf7cbfb
     movs r0,#0x17    @ 080e09ce 1720
     b LAB_080e0a34                           @ 080e09d0 30e0
 LAB_080e09d2:
@@ -3147,8 +3109,8 @@ LAB_080e0a3a:
     ldrsh r0,[r5,r1]                         @ 080e0a46 685e
     movs r2,#0x2    @ 080e0a48 0222
     ldrsh r1,[r5,r2]                         @ 080e0a4a a95e
-    bl compute_pack_slot_oam_tile_attr       @ 080e0a4c fdf750fb
-    bl compute_pack_oam_attr_by_type         @ 080e0a50 fdf76afb
+    bl encode_pack_selection_target          @ 080e0a4c fdf750fb
+    bl compute_pack_selection_target_xy      @ 080e0a50 fdf76afb
     strh r0,[r5,#0x4]                        @ 080e0a54 a880
     lsrs r0,r0,#0x10    @ 080e0a56 000c
     strh r0,[r5,#0x6]                        @ 080e0a58 e880
@@ -3192,7 +3154,7 @@ LAB_080e0a98:
     bl sync_state_and_init_sprite            @ 080e0a9e 19f009f8
     adds r0,r4,#0x0    @ 080e0aa2 201c
     .hword 0x4641    @ 080e0aa4 4146
-    bl update_pack_slot_oam_attr_pair        @ 080e0aa6 fdf75dfb
+    bl init_pack_selection_cursor_motion     @ 080e0aa6 fdf75dfb
     ldr r1, DAT_080e0ab8                     @ 080e0aaa 0349
     movs r0,#0x17    @ 080e0aac 1720
     strh r0,[r1,#0x4]                        @ 080e0aae 8880
@@ -3518,7 +3480,7 @@ DAT_080e0d38:
 DAT_080e0d3c:
     .word  0x00003f3f                     @ 080e0d3c 3f3f0000
 
-@ Drives the per-frame logic for displaying the card name after a pack reveal. Decrements pack_ui_state+0x10c (BG2 scale frame counter); if non-zero, computes the BG2 affine matrix (BG2X/BG2Y/BG2PA-PD) and BLDCNT/BLDALPHA blend weights for the current frame. When the frame count reaches zero or pack_ui_state+0x140 bit4 is set (display complete trigger): if bit4 is set, checks EWRAM[0x02000006+0x18] to decide whether to call apply_delta_to_hand_oam_entry to update hand OAM; then calls init_puzzle_wram_and_checksum and render_pack_info_to_vram, formats the card name via game_str_id=0x138e / select_charset_then_load_name / expand_format_text_to_buf, calls text_overlay_create to display the card name, and writes pack_ui_state+0x4:=0x1b and r7=1. Calls tick_pack_oam_slots_and_overlay(2). Returns r7. indeg=0.
+@ Tick the revealed-card-name display. Update BG2 affine/blend state while its frame countdown runs. On completion, apply the existing conditional hand update, initialize puzzle state and call render_pack_dp_balance_bg. Expand localized format138E with the selected card name, create its text overlay, set UI+4 to27 and mark completion. Update the row-slot OAM hub and return the completion flag.
 tick_pack_reveal_card_name_step:
     push {r4,r5,r6,r7,lr}                    @ 080e0d40 f0b5
     .hword 0x4657    @ 080e0d42 5746
@@ -3644,7 +3606,7 @@ LAB_080e0dd4:
     subs r0,r0,r1    @ 080e0e36 401a
     str r0,[r2,#0x0]                         @ 080e0e38 1060
     bl init_puzzle_wram_and_checksum         @ 080e0e3a 18f015ff
-    bl render_pack_info_to_vram              @ 080e0e3e fdf73dfa
+    bl render_pack_dp_balance_bg             @ 080e0e3e fdf73dfa
     ldr r5, DAT_080e0ef0                     @ 080e0e42 2b4d
     ldr r0, DAT_080e0ef4                     @ 080e0e44 2b48
     bl game_str_id_to_row                    @ 080e0e46 13f0e7ff

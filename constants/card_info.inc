@@ -2443,3 +2443,9 @@
 .equ TEXT_OVERLAY_TILE_ATTRIBUTE_CLEAR_MASK, 0xffffc000
 .equ text_overlay_frame_tile_resource_ptrs, 0x09cede5c
 .equ text_overlay_frame_palette_resource_ptrs, 0x09cede60
+
+@ F18-Seg-9 reviewed numeric/address constants
+.equ GPRNG_PACK_PAGE_HIGH_U16_OFFSET, 0x00000206
+.equ GPRNG_PACK_PAGE_HIGH_U8_OFFSET, 0x00000207
+.equ PACK_SCENE_STATE_174_INITIAL_VALUE, 0x00001001
+.equ PACK_SELECTION_TYPE2_CURSOR_XY, 0x0091008f

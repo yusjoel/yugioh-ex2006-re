@@ -3807,7 +3807,7 @@ reset_all_bg_scroll_regs_and_shadows:
     bx r0                                    @ 080f5a94 0047
     .zero  0x2
 
-@ Upload pack banner VRAM and palette data: 4x copy_bytes_by_halfword: BG PAL -> 0x05000000, BG tile -> 0x06004000, OBJ PAL -> 0x05000200, OBJ tile -> 0x06010000. Clears palette[0] entry (transparent) at BG PAL base. r0=u32 src_ptr (ROM pack data block). Returns void. Side-effects: BG PAL 0x05000000, BG tile 0x06004000, OBJ PAL 0x05000200, OBJ tile 0x06010000. Constants: BG_PAL=0x05000000, BG_TILE=0x06004000, OBJ_PAL=0x05000200, OBJ_TILE=0x06010000.
+@ Load fixed font-style palette/tiles, ignoring caller inputs. Copy32 bytes from09CCD290 to BG and OBJ PALRAM bases05000000/05000200. Copy128 bytes from09CCD2B0 to BG06004000 and OBJ06010000. Clear color0 of both palettes. This helper does not consume a caller ROM source pointer.
 upload_pack_vram_and_palette:
     push {r4,r5,r6,lr}                       @ 080f5a98 70b5
     .hword 0x4646    @ 080f5a9a 4646

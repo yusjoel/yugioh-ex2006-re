@@ -209,3 +209,12 @@
 
 @ F18-Seg-8 reviewed numeric/address constants
 .equ vram_obj_tile_base_10420, 0x06010420
+
+@ F18-Seg-9 reviewed numeric/address constants
+.equ obj_palram_color1_base, 0x05000202
+.equ vram_bg_tile_base_04020, 0x06004020
+.equ vram_bg_map_base_0f8e8, 0x0600f8e8
+.equ pack_scene_bg_tiles_resource_ptr, 0x09ceb930
+.equ pack_scene_bg_palette_resource_ptr, 0x09ceb934
+.equ pack_scene_bg_map_resource_ptr, 0x09ceb938
+.equ pack_slot_obj_palette_resource_ptrs, 0x09cebf30

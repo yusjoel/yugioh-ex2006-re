@@ -1,6 +1,6 @@
 # 函数和数据细化计划 · `asm/18_pack_card_info.s`
 
-> 建档, 2026-11-28. 范围 `[0x080d5e84,0x080df368)`, 共38116字节. 前置F17完成提交 `3ec8d71c4c008cff358b2053f4139f1c50fd0572`. 主序已完成18/25模块, 历史正引用补漏1项. 建档与完整边界核验已完成, Seg-8已验收, 当前完成8/10段, 按地址序继续Seg-9.
+> 建档, 2026-11-28. 范围 `[0x080d5e84,0x080df368)`, 共38116字节. 前置F17完成提交 `3ec8d71c4c008cff358b2053f4139f1c50fd0572`. 主序已完成18/25模块, 历史正引用补漏1项. 建档与完整边界核验已完成, Seg-9已验收, 当前完成9/10段, 按地址序继续Seg-10.
 
 ## 一、规则
 
@@ -12,9 +12,9 @@
 
 ## 三、当前进度
 
-Seg-1至Seg-8均已完成独立语义/SourcePlan/模型复核、实际完整POST与同Program回滚、唯一保存及保存后核验, 已验收8/10段. 220原生Function/218ASM声明/990word保持; 源码自动数据名204->94(DAT77/DWORD3/PTR14), 原生211->101. 物理5raw/2574B保持, Seg-7/8共2块88B已登记§5.1, 余3raw/2486B留所属段分类. 主序18/25模块, 历史正引用补漏1项. 每段验收提交后继续, 不push.
+Seg-1至Seg-9均已完成独立语义/SourcePlan/模型复核、实际完整POST与同Program回滚、唯一保存及保存后核验, 已验收9/10段. 本段原118B已分为98B代码、4B池和三片16B KEEP; 模块实测221原生Function/221源码声明/991word, 源码auto94->31(DAT26/DWORD0/PTR5/UNK0)/原生101->36. 当前显式raw源码4块/2468B, 新KEEP另有两处2B零填充; §5.1累计5片104B, 仅Seg-10原2368B待所属段处理. 主序18/25/backlog1, 每段验收提交后继续, 不push.
 
-当前原生DEFAULT自动名形态符号101个: 94个源码定义, 另有DDDF1/DDE1D两个隐藏odd符号和DE9D0/DEC28/DED74/DEF34/DF078五个raw内入口. 当前94个源码定义中93个对应.word, 另一个为DAT_080de96c raw块标签. 五个switchdata ANALYSIS标签、76个匿名.word和普通LAB均保持, 与自动数据名分栏统计.
+当前原生DEFAULT自动名形态符号36个, 源码自动名定义31个(DAT26/DWORD0/PTR5/UNK0), 由实际保存后module_symbols和当前ASM重数. DDDF0/DDE1C沿用两个既有Function及完整body/ABI, 本段仅建立已准入代码和源码声明; DDDB0为唯一新增Function. R4实际自动DEFAULT4和旧同ID显示名3按实际阶段处理, 普通改名不制造odd身份; 既有ANALYSIS/匿名switch/LAB保持.
 
 此前F17为跨模块改名完成过必要PLATE订正及完整Function保护, 这些保护不等于所属段已完成R2. 外部88B `pack_card_display_step_callbacks` 已在F17-Seg-10结构化; 后15项F18回调仍按本文件地址序进入各段, 不重复carve且不跳过所属段细化.
 
@@ -126,6 +126,22 @@ GNU19(16numeric+3address)与结构ROM label2分列; 462pins继承446旧tuple前�
 
 49/49资产与33554432B整ROM逐字节相等, SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`. 源码门禁SHA256 `42e1577cf59a3f8db68f3e97dcdf9d7f02fe8ed7ae14984111c950c4854fa755`, SourceSupport SHA256 `c2092dc3f95bb1ab2aaa7885606184d1f68356f027c48642a26a84390db05987`. F18完成8/10, 220Fn/218声明/990word不变, sourceauto94(DAT77/DWORD3/PTR14)/native101由实际文件重算. 物理raw5/2574B不变, 已登记2块88B, 余3块2486B留所属段分类; 主序18/25/backlog1, 单段提交后继续Seg-9, 不push.
 
+### 4.09 F18-Seg-9 验收(2026-11-30)
+
+范围[0x080dd5e4,0x080de3e8), 3588B, 原37Fn/77word经R4成为本段38Fn/78word. 唯一新增DDDB0四字节leaf; DDDF0/DDE1C复用原Function和完整body/ABI, 不重复创建. 原两raw共118B精确分为98B代码/45Instruction、DDE18 DWORD4和三片16B KEEP. 原受控trial终态FAIL及完整恢复实证保留, 其有限实际后态经独审后按B0->R4->普通动作纳入模型; 后续完整演练与唯一保存独立通过. 第一轮正式fullrollback-v1因raw_identity_bindings对合法EMPTY调用symbol_row(None)失败, 已完整回滚且保存0; generation2/runtimev2保留单次lookup/None修复, 第二轮fullrollback-v2在实际45头字符串与原5407整型nullable集合比较处失败, 同样已完全回滚/保存0。generation3/runtimev3规范接收边界后，第三轮fullrollback-v3在首个匿名KEEP槽080dd61c读取primary时触发symbol_row(None)，完整回滚且保存0；真实82USER与14改名已执行，失败证据保留。generation4/runtimev4仅增加符号DTO的None入口，并以完整78word实际AST回归、完整演练与唯一保存验收闭合；67USER/2ANALYSIS/9匿名、45defined/5362absent和全部83身份及完整DTO约束不放松；语义、模型与SourcePlan原样保留。
+
+14EQ新槽绑定(4new name/10reuse)、27普通新DATA+2外部DATA共29、37既有引用保持. 82新USER标签=75原DEFAULT+4实测R4 DEFAULT+3有效EMPTY, 新Function1另计. 14旧Fn改名、51PLATE+80EOL共131ASCII, D5E4准确PLATE保持; 普通type/derived/newDEFAULT均0. R4自动DEFAULT4和旧同ID显示名3按实测投影, prior17四字段和全部旧Fn body/ABI保持.
+
+R7三处rom.s sourcecarve共108B/21word: 四callback表19word(15Fn+1/4NULL)、两既有9B ASCII及6B pad、两外部pointerword. Native表/字符串type与既有引用核心逐DTO保持, 原96manual word/32halfword及NULL原词法保持. 470pins保462旧tuple和顺序, 新增8有限数值pin; 79ANALYSIS=旧66+本段13, even值/namespace/ID保持, 2CAMP单列. 总148表达式按146code+2rom完整闭合. DDDC4/DDDD4原无PLATE的两处Exporter前导blank经原AST两次fakeIO证明, Source阶段仅按固定word/ROM/afterPLATE/label/suffix归一化两行.
+
+完整POST、同Program回滚、唯一保存、新进程及独立Java后验通过: 563Fn/2901word/29957Main slots/29968allstates/507target, Properties57770defined指令, Tiny47106行/2349edge/22750incoming/29958seed. 实际82新标签和1Function的ID按distinct/disjoint核验, 不要求连续或限制after最大ID; 原trial失败不改写为成功. saved gate 8d0e2d60f835e52f37b890caf4b0fc428be767dedaba8d64915fc7ac40111428, global ID gate 3c70c73bd5833c9d7504c9663f18a63295aa31f013dfb6fe87307a7578d251dc.
+
+GNU11=4numeric+7address, 结构ROM label8另列; registry4REPLACE+47按entry排序APPEND至2092. 两CSV各14旧name+newleaf1行, TXT同样14+1, 旧body size不变. 12source/6ASM+6support全字节正逆, 原335copies、340snapshot与328protected live通过, LF3/duplicate4保持, progress工作LF/index-only CRLF. 49/49资产与33554432B整ROM逐字节相等, SHA1 9689337d6aac1ce9699ab60aac73fc2cfdccad9b; source gate f901740174363ff1e6efe9c2809fe4317e505222a62dd83944b99a81c10b9c01, SourceSupport 428e6f298f57dadf785f5867539ac816acaee1f2357119f4961cbd556757537b.
+
+首次源码构建在链接阶段发现主菜单生成器保留两处旧回调名；原失败记录保留，Native保存次数保持1。补充R5闭包：export_main_menu.py仅两个地址映射更新为已批准现名，重生成data/main-menu.s的两个.word保留+1及ROM指针值；此producer与consumer在原335/340和12source计划之外，使用独立before副本、全字节正逆与补充门禁核验，额外提交1个tracked生成器。重新导出49项并重建，最终完整ROM逐字节验证通过。
+
+F18完成9/10, 实测221原生Fn/221声明/991word, sourceauto31(DAT26/DWORD0/PTR5/UNK0)/native36. 显式raw源码4块/2468B, 新KEEP含两处2B零填充; §5.1累计5片104B, 仅Seg-10原2368B待所属段分类. 主序18/25/backlog1, 单段提交后继续Seg-10, 不push.
+
 ## 五、地址路线图
 
 | 段 | 范围(末端不含) | 字节 | Function | word | 源码自动名 | raw块/字节 | 状态 |
@@ -138,32 +154,35 @@ GNU19(16numeric+3address)与结构ROM label2分列; 462pins继承446旧tuple前�
 | F18-Seg-6 | `0x080da924..0x080db7c4` | 3744 | 24 | 161 | 99已清除 | 0/0 | ✅ 完成 |
 | F18-Seg-7 | `0x080db7c4..0x080dc6bc` | 3832 | 37 | 119 | 119已清除 | 1/16, 已登记§5.1 | ✅ 完成 |
 | F18-Seg-8 | `0x080dc6bc..0x080dd5e4` | 3880 | 24 | 110 | 110已清除 | 1/72, 已登记§5.1 | ✅ 完成 |
-| F18-Seg-9 | `0x080dd5e4..0x080de3e8` | 3588 | 37 | 77 | 63 | 2/118 | 下一任务(未启动) |
-| F18-Seg-10 | `0x080de3e8..0x080df368` | 3968 | 5 | 35 | 31 | 1/2368 | 待前段完成 |
+| F18-Seg-9 | `0x080dd5e4..0x080de3e8` | 3588 | 37->38 | 77->78 | 63及4新pool已符号化 | 98code/4pool/16KEEP | ✅ 完成 |
+| F18-Seg-10 | `0x080de3e8..0x080df368` | 3968 | 5 | 35 | 31 | 1/2368 | 下一任务(未启动) |
 
 ### 5.1 全ROM零引用登记
 
-Seg-7和Seg-8共完成两项全ROM零引用登记(16B+72B=88B). 原始字节继续保留, 不创建Function、label、datatype或指令, 不把可解码形态当成引用证据.
+Seg-7/8原有两项88B登记及原始字节保持. Seg-9新增三片16B: DDDAE两字节padding、DDDE4起12B无入口前缀和DDE16两字节padding; 累计5片104B. 各按全ROM raw/odd及直接入口扫描、完整Native前后状态证据登记, 不把可解码形态当入口.
 
 | 所属段 | 范围(末端不含) | 字节 | 全ROM raw/THUMB+1及直接入口 | 判定与保护 |
 |---|---|---:|---|---|
 | F18-Seg-7 | `0x080dba54..0x080dba64` | 16 | 全块候选入口raw/odd均0; 25模块已定义B/条件B/BL/LDR/ADR入块0; 实际Native全部未定义且无引用 | §5.1, 保留14B清零包装形态与2B padding的全部原字节, 无Native操作 |
 | F18-Seg-8 | `0x080dcafc..0x080dcb44` | 72 | 全72个byte入口raw/odd与25模块已定义直接控制流入块均0; 实际Native未定义且无引用 | §5.1, bitmap形态不等于可达入口, 保留全部原字节/ROM_INCBIN, 无Native操作 |
+| F18-Seg-9 | `0x080dddae..0x080dddb0` | 2 | 全ROM raw/odd及直接入口0, 实际前后逐字段保持 | §5.1, 原2B padding保持, 无Native动作 |
+| F18-Seg-9 | `0x080ddde4..0x080dddf0` | 12 | 全ROM raw/odd及直接入口0, 实际前后逐字段保持 | §5.1, 014901388880704750580003全部原12B保持, 无Native动作 |
+| F18-Seg-9 | `0x080dde16..0x080dde18` | 2 | 全ROM raw/odd及直接入口0, 实际前后逐字段保持 | §5.1, 原2B padding保持, 无Native动作 |
 
-独立扫描证据为 `f18-seg7-raw16-refscan-review-partial-v1.json` SHA256 `128c947b26d98ec5153fa552b630e56b00bd95324737b3472c4c080a19990f28`. 前段收口时其余4raw/2558B待所属段分类. Seg-8按当前原语和独立语义复核完成CAFC..CB44的72B零引用登记, 现余3raw/2486B仍待所属段补齐完整消费者与原生状态, 不在此预授§5.1或R4/R7动作.
+前段独立扫描原记录保留: 独立扫描证据为 `f18-seg7-raw16-refscan-review-partial-v1.json` SHA256 `128c947b26d98ec5153fa552b630e56b00bd95324737b3472c4c080a19990f28`. 前段收口时其余4raw/2558B待所属段分类. Seg-8按当前原语和独立语义复核完成CAFC..CB44的72B零引用登记, 现余3raw/2486B仍待所属段补齐完整消费者与原生状态, 不在此预授§5.1或R4/R7动作. Seg-9本次已将两原正引用块按98code/4literal/三片16B KEEP分类, 当前仅Seg-10原2368B仍待所属段处理; 不以此前历史余量作为本次计数。
 
-### 5.2 原始块观测清单(2块已登记§5.1, 3块待所属段分类)
+### 5.2 原始五块的处理记录(仅Seg-10的2368B待所属段分类)
 
 | 所属段 | 范围(末端不含) | 字节 | 源码形态 | 全ROM raw/odd命中 | 后续工作 |
 |---|---|---:|---|---:|---|
 | F18-Seg-7 | `0x080dba54..0x080dba64` | 16 | .byte | 0/0 | 完整分类已通过, 按§5.1保留全部原字节 |
 | F18-Seg-8 | `0x080dcafc..0x080dcb44` | 72 | ROM_INCBIN | 0/0 | 完整72B零引用分类已通过, 按§5.1保留全部ROM_INCBIN原字节 |
-| F18-Seg-9 | `0x080dddae..0x080dddb4` | 6 | .byte | 0/3 | 正引用, 留所属段按消费者分类并处理 |
-| F18-Seg-9 | `0x080ddde4..0x080dde54` | 112 | ROM_INCBIN | 0/2 | 正引用, 留所属段按消费者分类并处理 |
+| F18-Seg-9 | `0x080dddae..0x080dddb4` | 6 | 原.byte | 0/3 | 4B代码/唯一新leaf Function, 前2B按§5.1保持 |
+| F18-Seg-9 | `0x080ddde4..0x080dde54` | 112 | 原ROM_INCBIN | 0/2 | 94B既有Fn代码前缀/4B池/14B KEEP已分类, 两旧Fn不重复创建 |
 | F18-Seg-10 | `0x080de96c..0x080df2ac` | 2368 | ROM_INCBIN | 11/6 | 正引用, 留所属段按消费者分类并处理 |
 
-三个正引用块不得保留为未处理raw或转入§5.1. 所有块必须检查内部入口, 不能只检查块首地址. 全ROM BL opcode形态扫描另有10处匹配, 当前25个split模块的已汇编B/条件B/BL/ADR直接消费者扫描为0; opcode匹配尚未逐资产分类, 不当作真实caller. 这不改变后续逐段R4/R7/R6要求.
+Seg-9两个原正引用块已按98B代码、4B池及三片16B KEEP处理. Seg-10正引用2368B仍须在所属段完成全块内部入口、消费者、原生状态与R4/R7分类, 不提前登记§5.1或授动作.
 
 ## 六、下一步
 
-F18-Seg-8已验收, 本段单独提交后按地址序继续F18-Seg-9 [0x080dd5e4,0x080de3e8), 3588B、37Function、77word和63个源码自动名, raw2/118B留所属段分类. 下一段建立独立新基线后继续refine-loop, 每段验收并提交, 不push.
+F18-Seg-9已验收, 本段单独提交后按地址序继续F18-Seg-10 [0x080de3e8,0x080df368), 3968B、路线图既有5Function/35word/31源码自动名/raw1共2368B. 下一段建立独立新基线后继续refine-loop, 每段验收并提交, 不push.

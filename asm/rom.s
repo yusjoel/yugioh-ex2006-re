@@ -1668,14 +1668,49 @@ pack_card_name_color_mask:
 .global obj_shape_size_flags_by_log2_tile_dims
 obj_shape_size_flags_by_log2_tile_dims:
     .hword 0x0000,0x4000,0x4040,0xffff,0x8000,0x0040,0x4080,0xffff,0x8040,0x8080,0x0080,0x40c0,0xffff,0xffff,0x80c0,0x00c0
-	.incbin "roms/2343.gba", 0x1E49578, 0x30
+.global pack_scene_entry_page_callbacks
+pack_scene_entry_page_callbacks:
+    .word init_pack_scene_full_state+1
+    .word dispatch_pack_page_state+1
+    .word return_pack_page_step_complete+1
+    .word 0
+.global pack_list_entry_page_callbacks
+pack_list_entry_page_callbacks:
+    .word enter_pack_scene_from_list+1
+    .word dispatch_pack_page_state+1
+    .word return_pack_page_step_complete+1
+    .word 0
+.global pack_shop_entry_page_callbacks
+pack_shop_entry_page_callbacks:
+    .word enter_pack_scene_from_shop+1
+    .word dispatch_pack_page_state+1
+    .word return_pack_page_step_complete+1
+    .word 0
 .global pack_page_state_callbacks
 pack_page_state_callbacks:
     .word dispatch_pack_exchange_substep+1
     .word tick_pack_shop_scene_step+1
     .word dispatch_pack_card_select_substep+1
     .word 0
-	.incbin "roms/2343.gba", 0x1E495B8, 0x754
+    .incbin "roms/2343.gba", 0x1E495B8, 0x8
+.global pack_exchange_get_pack_text
+pack_exchange_get_pack_text:
+    .asciz "Get Pack"
+    .zero 0x3
+.global pack_exchange_password_text
+pack_exchange_password_text:
+    .asciz "Password"
+    .zero 0x3
+.global pack_exchange_page_callbacks
+pack_exchange_page_callbacks:
+    .word init_pack_exchange_page_display+1
+    .word render_pack_exchange_page_text+1
+    .word tick_pack_exchange_fadein_step+1
+    .word tick_pack_exchange_input_step+1
+    .word tick_pack_exchange_fadeout_step+1
+    .word finalize_pack_exchange_page_state+1
+    .word 0
+    .incbin "roms/2343.gba", 0x1E495F4, 0x718
 assert_pdst_null:
 	.asciz "(pDst) != NULL"
 	.incbin "roms/2343.gba", 0x1E49D1B, 0x1
@@ -2235,7 +2270,12 @@ zone_card_list_compare_callbacks:
 
 @ 后 16MB 中间段前部：ROM偏移 0x1E5E618 - 0x1E5ECD3（卡包信息表后，主菜单数据前）
 @ Carve D-F (Seg-9): standard/expert/puzzle_challenge_record_array
-	.incbin "roms/2343.gba", 0x1E5E618, 0x8         @ FS ptr pre-data (2 words: 0x09e495c0, 0x09e495cc)
+.global pack_exchange_get_pack_text_ptr
+pack_exchange_get_pack_text_ptr:
+    .word  pack_exchange_get_pack_text    @ 09e5e618 c095e409  Pointer to the existing9-byte ASCII option string; preserve old READ/PARAM refs and add explicit DATA linkage.
+.global pack_exchange_password_text_ptr
+pack_exchange_password_text_ptr:
+    .word  pack_exchange_password_text    @ 09e5e61c cc95e409  Pointer to the existing9-byte ASCII option string; preserve old READ/PARAM refs and add explicit DATA linkage.
 standard_challenge_record_array:                    @ 0x09e5e620: 41 challenge records (stride 0xc)
 	.incbin "roms/2343.gba", 0x1E5E620, 0x1EC       @ 41 x 12B = 0x1EC
 expert_challenge_record_array:                      @ 0x09e5e80c: 35 challenge records

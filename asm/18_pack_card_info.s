@@ -12540,7 +12540,7 @@ generate_hsv_palette_strip_name_o_palette_data_beb4:
 generate_hsv_palette_strip_bgr555_white_beb8:
     .word  BGR555_WHITE                   @ 080dbeb8 ff7f0000  RGB555 white for palette color13; not a bit mask in this consumer.
 
-@ Update destination palette colors9..12 with saturated hues separated by45 degrees and offset by hue modulo360. Set color13 from white dimmed by a hue-dependent triangular factor. The historical scale_pixel_saturation_in_buffer helper actually attenuates HSV Value. Destination PALRAM is caller-selected.
+@ Update destination palette colors9..12 with saturated hues separated by45 degrees and offset by hue modulo360. Set color13 from white dimmed by a hue-dependent triangular factor through attenuate_pixel_value_in_buffer. Destination PALRAM is caller-selected.
 fill_pack_palette_hue_gradient:
     push {r4,r5,r6,lr}                       @ 080dbebc 70b5
     sub sp,#0x4                              @ 080dbebe 81b0
@@ -12592,7 +12592,7 @@ LAB_080dbf1a:
     orrs r2,r0    @ 080dbf1e 0243
     .hword 0x4668    @ 080dbf20 6846
     adds r1,r4,#0x0    @ 080dbf22 211c
-    bl scale_pixel_saturation_in_buffer      @ 080dbf24 01f01efe
+    bl attenuate_pixel_value_in_buffer       @ 080dbf24 01f01efe
     add sp,#0x4                              @ 080dbf28 01b0
     pop {r4,r5,r6}                           @ 080dbf2a 70bc
     pop {r0}                                 @ 080dbf2c 01bc
@@ -15572,7 +15572,7 @@ text_overlay_create_obj_palette_base_080dd5e0:
 tick_overlay_animation_step:
     push {r4,r5,lr}                          @ 080dd5e4 30b5
     adds r5,r0,#0x0    @ 080dd5e6 051c
-    ldr r2, PTR_gPrng_080dd5fc               @ 080dd5e8 044a
+    ldr r2, overlay_animation_prng_base_080dd5fc @ 080dd5e8 044a
     movs r1,#0xe8    @ 080dd5ea e821
     lsls r1,r1,#0x1    @ 080dd5ec 4900
     adds r0,r2,r1    @ 080dd5ee 5018
@@ -15582,8 +15582,8 @@ tick_overlay_animation_step:
     movs r0,#0x1    @ 080dd5f6 0120
     b LAB_080dd740                           @ 080dd5f8 a2e0
     .zero  0x2
-PTR_gPrng_080dd5fc:
-    .word  gPrng                          @ 080dd5fc 40000003
+overlay_animation_prng_base_080dd5fc:
+    .word  gPrng                          @ 080dd5fc 40000003  gPrng base; active overlay pointer is at+1D0.
 LAB_080dd600:
     ldrh r0,[r4,#0x1c]                       @ 080dd600 a08b
     cmp r0,#0x4                              @ 080dd602 0428
@@ -15591,20 +15591,20 @@ LAB_080dd600:
     b switchD_080dd610__default              @ 080dd606 80e0
 LAB_080dd608:
     lsls r0,r0,#0x2    @ 080dd608 8000
-    ldr r1, DAT_080dd614                     @ 080dd60a 0249
+    ldr r1, overlay_animation_switch_table_ptr_080dd614 @ 080dd60a 0249
     adds r0,r0,r1    @ 080dd60c 4018
     ldr r0,[r0,#0x0]                         @ 080dd60e 0068
 switchD_080dd610__switchD:
     .hword 0x4687    @ 080dd610 8746
     .zero  0x2
-DAT_080dd614:
-    .word  0x080dd618                     @ 080dd614 18d60d08
+overlay_animation_switch_table_ptr_080dd614:
+    .word  switchD_080dd610__switchdataD_080dd618                     @ 080dd614 18d60d08  Even MOV-PC dispatch table for overlay steps0..4; preserve ANALYSIS table/case namespace and values.
 switchD_080dd610__switchdataD_080dd618:
-    .word  0x080dd62c                     @ 080dd618 2cd60d08
-    .word  0x080dd658                     @ 080dd61c 58d60d08
-    .word  0x080dd678                     @ 080dd620 78d60d08
-    .word  0x080dd6d0                     @ 080dd624 d0d60d08
-    .word  0x080dd702                     @ 080dd628 02d70d08
+    .word  switchD_080dd610__caseD_0                     @ 080dd618 2cd60d08  Existing even Thumb MOV-PC case address; preserve ANALYSIS case label/value/namespace and anonymous source identity.
+    .word  switchD_080dd610__caseD_1                     @ 080dd61c 58d60d08  Existing even Thumb MOV-PC case address; preserve ANALYSIS case label/value/namespace and anonymous source identity.
+    .word  switchD_080dd610__caseD_2                     @ 080dd620 78d60d08  Existing even Thumb MOV-PC case address; preserve ANALYSIS case label/value/namespace and anonymous source identity.
+    .word  switchD_080dd610__caseD_3                     @ 080dd624 d0d60d08  Existing even Thumb MOV-PC case address; preserve ANALYSIS case label/value/namespace and anonymous source identity.
+    .word  switchD_080dd610__caseD_4                     @ 080dd628 02d70d08  Existing even Thumb MOV-PC case address; preserve ANALYSIS case label/value/namespace and anonymous source identity.
 switchD_080dd610__caseD_0:
     movs r0,#0x78    @ 080dd62c 7820
     strh r0,[r4,#0x20]                       @ 080dd62e 2084
@@ -15760,10 +15760,7 @@ LAB_080dd740:
     bx r1                                    @ 080dd744 0847
     .zero  0x2
 
-@ Called on pack scene entry; clears DISPCNT(0x04000000):=0 to disable all layers, then calls reset_affine_bg_matrix_and_scroll/reset_display_and_obj_vram/reset_all_bg_scroll_regs_and_shadows to reset BG matrices and scroll shadow registers, finally calls zero_fill_halfword_wrapper to zero VRAM 0x06000000..+0x18000*2 (covers all BG+OBJ tile area, ~192KB).
-@ Constants: DISPCNT=0x04000000, VRAM_BASE=0x06000000, VRAM_CLEAR_COUNT=0x18000.
-@ Inputs: void. Returns: void (pop {r0}; bx r0).
-@ Side effects: [DISPCNT]:=0; full VRAM zeroed.
+@ Disable DISPCNT, reset BG2/BG3 affine matrices, reset the existing OBJ list/display resources, and clear BG scroll registers and shadows. Zero-fill exactly0x18000 bytes starting at06000000, covering BG and OBJ VRAM. No caller inputs are used.
 reset_pack_scene_display:
     push {lr}                                @ 080dd748 00b5
     movs r1,#0x80    @ 080dd74a 8021
@@ -15782,11 +15779,7 @@ reset_pack_scene_display:
     pop {r0}                                 @ 080dd76c 01bc
     bx r0                                    @ 080dd76e 0047
 
-@ Renders overlay object as a tiled OAM sprite sequence (supports multiple rows and columns). Packed parameters: r0=packed xy (y<<16|x), r1=packed wh (height<<16|width), r2=packed attrs (palette<<16|tile_base), r3=ctx_ptr. Unpacks parameters, looks up POT level from 0x09e49558 tile frame table, calls write_oam_entry_from_packed_args per row per col. Called by multiple pack/scene render functions.
-@ 
-@ Constants:
-@ - 0x09e49558: overlay tile frame data table (ROM)
-@ - 0x0000ffff: empty tile sentinel
+@ Tile a rectangle into OAM entries; return the number emitted. r0 packs X/Y in low/high16, r1 packs width/height in8pixel tiles, r2 packs starting tile/palette, and r3 supplies priority. Choose supported power-of-two chunks via the shape/size matrix, shrinking unsupported dimensions; tile offsets use source stride16 tiles. Advance X/Y by chunk dimensions*8. No caller context pointer is consumed.
 render_overlay_oam_sprite_tiled:
     push {r4,r5,r6,r7,lr}                    @ 080dd770 f0b5
     .hword 0x4657    @ 080dd772 5746
@@ -15874,9 +15867,9 @@ LAB_080dd806:
     cmp r5,r0                                @ 080dd80c 8542
     blt LAB_080dd806                         @ 080dd80e fadb
 LAB_080dd810:
-    ldr r7, DAT_080dd830                     @ 080dd810 074f
+    ldr r7, overlay_tiled_shape_size_matrix_ptr_080dd830 @ 080dd810 074f
     .hword 0x46ba    @ 080dd812 ba46
-    ldr r0, DAT_080dd834                     @ 080dd814 0748
+    ldr r0, overlay_tiled_unsupported_shape_080dd834 @ 080dd814 0748
     .hword 0x4684    @ 080dd816 8446
     lsls r2,r6,#0x2    @ 080dd818 b200
 LAB_080dd81a:
@@ -15891,10 +15884,10 @@ LAB_080dd81a:
     ble LAB_080dd838                         @ 080dd82a 05dd
     subs r4,#0x1    @ 080dd82c 013c
     b LAB_080dd81a                           @ 080dd82e f4e7
-DAT_080dd830:
-    .word  obj_shape_size_flags_by_log2_tile_dims @ 080dd830 5895e409  Shared OAM shape/size matrix, index(height_exp<<2)+width_exp.
-DAT_080dd834:
-    .word  0x0000ffff                     @ 080dd834 ffff0000
+overlay_tiled_shape_size_matrix_ptr_080dd830:
+    .word  obj_shape_size_flags_by_log2_tile_dims @ 080dd830 5895e409  Shared OAM shape/size flags matrix; index(height_exp<<2)+width_exp.
+overlay_tiled_unsupported_shape_080dd834:
+    .word  OAM_SHAPE_SIZE_UNSUPPORTED     @ 080dd834 ffff0000  Unsupported OAM shape/size sentinel; reduce chunk dimensions before emitting an entry.
 LAB_080dd838:
     cmp r6,#0x1                              @ 080dd838 012e
     ble LAB_080dd848                         @ 080dd83a 05dd
@@ -15911,7 +15904,7 @@ LAB_080dd848:
     ldr r3,[sp,#0x34]                        @ 080dd84e 0d9b
     adds r1,r4,r3    @ 080dd850 e118
     lsls r1,r1,#0x1    @ 080dd852 4900
-    ldr r7, DAT_080dd8b0                     @ 080dd854 164f
+    ldr r7, overlay_tiled_shape_size_flags_ptr_080dd8b0 @ 080dd854 164f
     adds r1,r1,r7    @ 080dd856 c919
     ldrh r1,[r1,#0x0]                        @ 080dd858 0988
     ldr r2,[sp,#0x2c]                        @ 080dd85a 0b9a
@@ -15958,16 +15951,11 @@ LAB_080dd89e:
     pop {r4,r5,r6,r7}                        @ 080dd8aa f0bc
     pop {r1}                                 @ 080dd8ac 02bc
     bx r1                                    @ 080dd8ae 0847
-DAT_080dd8b0:
-    .word  obj_shape_size_flags_by_log2_tile_dims @ 080dd8b0 5895e409  Shared OAM shape/size matrix supplying packed attr0/attr1 flags.
+overlay_tiled_shape_size_flags_ptr_080dd8b0:
+    .word  obj_shape_size_flags_by_log2_tile_dims @ 080dd8b0 5895e409  Shared matrix supplying packed attr0/attr1 shape and size flags.
 
-@ Decomposes a packed GBA 15-bit color value into R/G/B channels and computes channel max/mid values. r0=packed color (GBA RGB555: bit[4:0]=R, bit[9:5]=G, bit[14:10]=B). Extracts three channels, finds max, uses bios_div to compute interpolation ratio if two channels are equal; writes results to r2/r3 output slots. Called by color interpolation functions for overlay fade effects.
-@ 
-@ Constants:
-@ - 0x1f: GBA color channel 5-bit mask
-@ - 0x3e0=0xf8<<2: G channel mask (bits[9:5])
-@ - 0x7c00=0xf8<<7: B channel mask (bits[14:10])
-decode_overlay_color_channels:
+@ Convert u16 RGB555 r0 to HSV, writing u32 hue/saturation/value through r1/r2/r3. Expand each5bit channel by8; value is their maximum(0..248), saturation is255*(max-min)/max or0 for black. Compute integer hue from the maximum channel and wrap negative results by360. The output pointers are required.
+convert_gba_rgb555_to_hsv:
     push {r4,r5,r6,r7,lr}                    @ 080dd8b4 f0b5
     .hword 0x4657    @ 080dd8b6 5746
     .hword 0x464e    @ 080dd8b8 4e46
@@ -16078,13 +16066,7 @@ LAB_080dd96e:
     pop {r0}                                 @ 080dd97c 01bc
     bx r0                                    @ 080dd97e 0047
 
-@ Converts HSV (hue/saturation/value) color to GBA RGB555 packed format.
-@ r0=hue_phase [0..0x167] (divided by 0x168 to get 6-sector index 0..5), r1=saturation [0..0xff], r2=value [0..0xff].
-@ Computes p/q/t intermediate values, dispatches R/G/B channel assignments via switch(sector 0..5), normalizes via bios_div, and packs as GBA 15-bit color (R[4:0], G[9:5], B[14:10]).
-@ Called by overlay color fade/HSV-rotation paths to generate per-frame color animation.
-@ Constants: HUE_PERIOD=0x168=360, SATURATION_MAX=0xb4=180, VALUE_MAX=0xff=255, RGB_CHANNEL_BITS=0x1f, G_SHIFT=5, B_SHIFT=10.
-@ Inputs: r0=u16 hue_phase, r1=u8 saturation, r2=u8 value. Returns: r0=u16 packed GBA RGB555.
-@ Side effects: none (pure computation).
+@ Convert HSV r0/r1/r2(hue degrees, saturation, value) to packed RGB555. Use sector floor(hue/60), remainder of6*hue modulo360, and255-based saturation arithmetic to compute channel permutations. Invalid sectors outside0..5 produce black. Right-shift channels by3 and mask to5bits; inputs are not independently narrowed to u16/u8.
 convert_hsv_to_gba_rgb555:
     push {r4,r5,r6,r7,lr}                    @ 080dd980 f0b5
     .hword 0x4657    @ 080dd982 5746
@@ -16144,21 +16126,21 @@ convert_hsv_to_gba_rgb555:
     cmp r0,#0x5                              @ 080dd9fc 0528
     bhi switchD_080dda08__default            @ 080dd9fe 2bd8
     lsls r0,r0,#0x2    @ 080dda00 8000
-    ldr r1, DAT_080dda0c                     @ 080dda02 0249
+    ldr r1, hsv_rgb_sector_switch_table_ptr_080dda0c @ 080dda02 0249
     adds r0,r0,r1    @ 080dda04 4018
     ldr r0,[r0,#0x0]                         @ 080dda06 0068
 switchD_080dda08__switchD:
     .hword 0x4687    @ 080dda08 8746
     .zero  0x2
-DAT_080dda0c:
-    .word  0x080dda10                     @ 080dda0c 10da0d08
+hsv_rgb_sector_switch_table_ptr_080dda0c:
+    .word  switchD_080dda08__switchdataD_080dda10                     @ 080dda0c 10da0d08  Even MOV-PC dispatch table for HSV sectors0..5; no Thumb+1 values.
 switchD_080dda08__switchdataD_080dda10:
-    .word  0x080dda28                     @ 080dda10 28da0d08
-    .word  0x080dda30                     @ 080dda14 30da0d08
-    .word  0x080dda38                     @ 080dda18 38da0d08
-    .word  0x080dda40                     @ 080dda1c 40da0d08
-    .word  0x080dda48                     @ 080dda20 48da0d08
-    .word  0x080dda50                     @ 080dda24 50da0d08
+    .word  switchD_080dda08__caseD_0                     @ 080dda10 28da0d08  Existing even Thumb MOV-PC case address; preserve ANALYSIS case label/value/namespace and anonymous source identity.
+    .word  switchD_080dda08__caseD_1                     @ 080dda14 30da0d08  Existing even Thumb MOV-PC case address; preserve ANALYSIS case label/value/namespace and anonymous source identity.
+    .word  switchD_080dda08__caseD_2                     @ 080dda18 38da0d08  Existing even Thumb MOV-PC case address; preserve ANALYSIS case label/value/namespace and anonymous source identity.
+    .word  switchD_080dda08__caseD_3                     @ 080dda1c 40da0d08  Existing even Thumb MOV-PC case address; preserve ANALYSIS case label/value/namespace and anonymous source identity.
+    .word  switchD_080dda08__caseD_4                     @ 080dda20 48da0d08  Existing even Thumb MOV-PC case address; preserve ANALYSIS case label/value/namespace and anonymous source identity.
+    .word  switchD_080dda08__caseD_5                     @ 080dda24 50da0d08  Existing even Thumb MOV-PC case address; preserve ANALYSIS case label/value/namespace and anonymous source identity.
 switchD_080dda08__caseD_0:
     adds r0,r7,#0x0    @ 080dda28 381c
     adds r2,r3,#0x0    @ 080dda2a 1a1c
@@ -16218,14 +16200,7 @@ LAB_080dda5c:
     pop {r1}                                 @ 080dda88 02bc
     bx r1                                    @ 080dda8a 0847
 
-@ Per-pixel HSV hue rotation. Iterates over pixel_count pixels (r2 low16): for each pixel calls decode_overlay_color_channels to decode RGB channels, adds r7 to hue and wraps modulo 0x168 (full hue cycle), calls convert_hsv_to_gba_rgb555 to convert back, writes to dst buffer. Called by pack_080d5470 and pack_080d933c on pack cover hue rotation animation frames.
-@ 
-@ Constants:
-@ HUE_CYCLE  = 0x168
-@ COUNT_MASK = 0xffff
-@ 
-@ Params: r0=const u16* src_ptr; r1=u16* dst_ptr; r2=u32 packed_count_hue (bits[15:0]=pixel_count [0..0xffff]; bits[31:16]=hue_shift_base)
-@ Return: r0=u16* dst_end_ptr (Sub-case E passthrough)
+@ For low16(r2) RGB555 colors, decode source r0 to HSV, add unsigned high16(r2) to hue modulo360, convert back and write destination r1. Advance both buffers by2 bytes per color. Source and destination may coincide; no output-pointer return contract is defined.
 rotate_pixel_hue_in_buffer:
     push {r4,r5,r6,r7,lr}                    @ 080dda8c f0b5
     sub sp,#0xc                              @ 080dda8e 83b0
@@ -16242,7 +16217,7 @@ LAB_080ddaa0:
     .hword 0x4669    @ 080ddaa2 6946
     add r2,sp,#0x4                           @ 080ddaa4 01aa
     add r3,sp,#0x8                           @ 080ddaa6 02ab
-    bl decode_overlay_color_channels         @ 080ddaa8 fff704ff
+    bl convert_gba_rgb555_to_hsv             @ 080ddaa8 fff704ff
     ldr r0,[sp,#0x0]                         @ 080ddaac 0098
     adds r0,r0,r7    @ 080ddaae c019
     movs r1,#0xb4    @ 080ddab0 b421
@@ -16265,14 +16240,8 @@ LAB_080ddace:
     bx r0                                    @ 080ddad4 0047
     .zero  0x2
 
-@ Per-pixel brightness normalization/scaling. Symmetric structure with rotate_pixel_hue_in_buffer but processes the value (brightness) channel: decodes each pixel, finds max of RGB channels, scales val channel so brightest pixel reaches BRIGHT_FULL=0x100, converts back to GBA RGB555 and writes. r8=0x100 is an internal constant (asm 080ddaf0: movs r0,#0x80; lsls r0,#0x1; mov r8,r0), not caller-set. Called by pack_banner_080d46a8 during cover image brightness equalization.
-@ 
-@ Constants:
-@ BRIGHT_FULL = 0x100
-@ 
-@ Params: r0=const u16* src_ptr; r1=u16* dst_ptr; r2=u32 packed_count (bits[15:0]=pixel_count [0..0xffff])
-@ Return: r0=u16* dst_end_ptr (Sub-case E passthrough)
-scale_pixel_brightness_in_buffer:
+@ Attenuate saturation for low16(r2) RGB555 colors from r0 to r1. First compute minimum HSV saturation(initial256), then amount=(minimum*high16(r2))>>8. Decode each color again, subtract this amount from saturation, preserve hue/value, reconvert and store. No saturation clamp is performed. This does not normalize brightness.
+attenuate_pixel_saturation_in_buffer:
     push {r4,r5,r6,r7,lr}                    @ 080ddad8 f0b5
     .hword 0x4657    @ 080ddada 5746
     .hword 0x464e    @ 080ddadc 4e46
@@ -16297,7 +16266,7 @@ LAB_080ddafe:
     .hword 0x4669    @ 080ddb00 6946
     add r2,sp,#0x4                           @ 080ddb02 01aa
     add r3,sp,#0x8                           @ 080ddb04 02ab
-    bl decode_overlay_color_channels         @ 080ddb06 fff7d5fe
+    bl convert_gba_rgb555_to_hsv             @ 080ddb06 fff7d5fe
     ldr r0,[sp,#0x4]                         @ 080ddb0a 0198
     cmp r0,r8                                @ 080ddb0c 4045
     bge LAB_080ddb12                         @ 080ddb0e 00da
@@ -16320,7 +16289,7 @@ LAB_080ddb28:
     .hword 0x4669    @ 080ddb2a 6946
     add r2,sp,#0x4                           @ 080ddb2c 01aa
     add r3,sp,#0x8                           @ 080ddb2e 02ab
-    bl decode_overlay_color_channels         @ 080ddb30 fff7c0fe
+    bl convert_gba_rgb555_to_hsv             @ 080ddb30 fff7c0fe
     ldr r1,[sp,#0x4]                         @ 080ddb34 0199
     subs r1,r1,r5    @ 080ddb36 491b
     str r1,[sp,#0x4]                         @ 080ddb38 0191
@@ -16346,14 +16315,8 @@ LAB_080ddb52:
     bx r0                                    @ 080ddb60 0047
     .zero  0x2
 
-@ Per-pixel saturation processing variant. Part of HSV processing trio with rotate_pixel_hue_in_buffer and scale_pixel_brightness_in_buffer. Operates on the saturation channel: decodes each source pixel, adjusts saturation parameter, converts back to GBA RGB555 and writes to dst. Called by FUN_080dbebc (pack scene palette path) during cover HSV saturation adjustment.
-@ 
-@ Constants:
-@ SAT_FULL = 0x100
-@ 
-@ Params: r0=const u16* src_ptr; r1=u16* dst_ptr; r2=u32 packed_count (bits[15:0]=pixel_count [0..0xffff])
-@ Return: r0=u16* dst_end_ptr (Sub-case E passthrough)
-scale_pixel_saturation_in_buffer:
+@ Attenuate value/brightness for low16(r2) RGB555 colors from r0 to r1. First compute minimum HSV value(initial256), then amount=(minimum*high16(r2))>>8. Decode each color again, subtract this amount from value, preserve hue/saturation, reconvert and store. No value clamp is performed.
+attenuate_pixel_value_in_buffer:
     push {r4,r5,r6,r7,lr}                    @ 080ddb64 f0b5
     .hword 0x4657    @ 080ddb66 5746
     .hword 0x464e    @ 080ddb68 4e46
@@ -16378,7 +16341,7 @@ LAB_080ddb8a:
     .hword 0x4669    @ 080ddb8c 6946
     add r2,sp,#0x4                           @ 080ddb8e 01aa
     add r3,sp,#0x8                           @ 080ddb90 02ab
-    bl decode_overlay_color_channels         @ 080ddb92 fff78ffe
+    bl convert_gba_rgb555_to_hsv             @ 080ddb92 fff78ffe
     ldr r0,[sp,#0x8]                         @ 080ddb96 0298
     cmp r0,r8                                @ 080ddb98 4045
     bge LAB_080ddb9e                         @ 080ddb9a 00da
@@ -16401,7 +16364,7 @@ LAB_080ddbb4:
     .hword 0x4669    @ 080ddbb6 6946
     add r2,sp,#0x4                           @ 080ddbb8 01aa
     add r3,sp,#0x8                           @ 080ddbba 02ab
-    bl decode_overlay_color_channels         @ 080ddbbc fff77afe
+    bl convert_gba_rgb555_to_hsv             @ 080ddbbc fff77afe
     ldr r2,[sp,#0x8]                         @ 080ddbc0 029a
     subs r2,r2,r5    @ 080ddbc2 521b
     str r2,[sp,#0x8]                         @ 080ddbc4 0292
@@ -16427,25 +16390,21 @@ LAB_080ddbde:
     bx r0                                    @ 080ddbec 0047
     .zero  0x2
 
-@ Single bx lr release no-op stub. Called by FUN_080ddbf8 (pack page dispatcher) when pack_slot state is 1 (not 0 or 2). Placeholder handler for pack page state machine; no side effects.
+@ Return immediately without reading inputs or changing state. The page-sequence driver calls this no-op before invoking a nonzero callback when its current index is neither0 nor2.
 return_void_pack_page_stub_a:
     bx lr                                    @ 080ddbf0 7047
     .zero  0x2
 
-@ Single bx lr release no-op stub. Called by FUN_080ddbf8 (pack page dispatcher) on second state check, condition symmetric to return_void_pack_page_stub_a. Another placeholder handler for pack page state machine; no side effects.
+@ Return immediately without reading inputs or changing state. The page-sequence driver calls this no-op after its callback path when the current index is neither0 nor2.
 return_void_pack_page_stub_b:
     bx lr                                    @ 080ddbf4 7047
     .zero  0x2
 
-@ Per-frame driver for the pack scene page state machine. r0=function_table_ptr (ROM function pointer table base, e.g. 0x09e49578/0x09e49588/0x09e49598 for exchange_dp/password pages).
-@ Reads current page slot_index from gPrng+0x204 bits[7:6], looks up the step handler pointer; if non-null calls invoke_r0; on non-zero return marks step complete: increments slot_index and clears gPrng+0x204/0x206/0x207/0x208 state bits and pack_ui_state+0x8 bit1. If slot_index is 0 or 2 calls return_void_pack_page_stub_a/b to skip. Returns 0=step in progress, 1=null pointer (sequence end).
-@ Constants: gPrng=0x03000040, SLOT_INDEX_BITS=bits[7:6] of gPrng+0x204, pack_ui_state=0x03005850.
-@ Inputs: r0=ptr function_table_ptr. Returns: r0=u32 (0=in progress, 1=sequence ended).
-@ Side effects: [gPrng+0x204/0x206/0x207/0x208] state bits cleared on step complete; [pack_ui_state+0x8] bit1 cleared.
+@ Run callback table r0 at index=(u16(gPrng+204)>>6)&255, without an index clamp. Return1 if the selected pointer is NULL. Otherwise invoke it; any nonzero result advances the8bit index and clears companion packed fields at+204/+206/+207/+208 and UI+8 bit1. Return0 on the non-NULL path, including callback completion. The two direct helper calls are no-ops.
 tick_pack_page_step:
     push {r4,r5,r6,lr}                       @ 080ddbf8 70b5
     adds r6,r0,#0x0    @ 080ddbfa 061c
-    ldr r0, PTR_gPrng_080ddca4               @ 080ddbfc 2948
+    ldr r0, pack_page_sequence_prng_base_080ddca4 @ 080ddbfc 2948
     movs r1,#0x81    @ 080ddbfe 8121
     lsls r1,r1,#0x2    @ 080ddc00 8900
     adds r0,r0,r1    @ 080ddc02 4018
@@ -16463,7 +16422,7 @@ tick_pack_page_step:
     beq LAB_080ddc20                         @ 080ddc1a 01d0
     bl return_void_pack_page_stub_a          @ 080ddc1c fff7e8ff
 LAB_080ddc20:
-    ldr r5, PTR_gPrng_080ddca4               @ 080ddc20 204d
+    ldr r5, pack_page_sequence_prng_base_080ddca4 @ 080ddc20 204d
     movs r2,#0x81    @ 080ddc22 8122
     lsls r2,r2,#0x2    @ 080ddc24 9200
     adds r4,r5,r2    @ 080ddc26 ac18
@@ -16483,21 +16442,21 @@ LAB_080ddc20:
     movs r0,#0xff    @ 080ddc44 ff20
     ands r1,r0    @ 080ddc46 0140
     lsls r1,r1,#0x6    @ 080ddc48 8901
-    ldr r2, DAT_080ddca8                     @ 080ddc4a 174a
+    ldr r2, pack_page_index_clear_mask_080ddca8 @ 080ddc4a 174a
     adds r0,r2,#0x0    @ 080ddc4c 101c
     ands r0,r3    @ 080ddc4e 1840
     orrs r0,r1    @ 080ddc50 0843
     strh r0,[r4,#0x0]                        @ 080ddc52 2080
     ldr r0,[r4,#0x0]                         @ 080ddc54 2068
-    ldr r1, DAT_080ddcac                     @ 080ddc56 1549
+    ldr r1, pack_page_companion_state_clear_mask_080ddcac @ 080ddc56 1549
     ands r0,r1    @ 080ddc58 0840
     str r0,[r4,#0x0]                         @ 080ddc5a 2060
-    ldr r1, DAT_080ddcb0                     @ 080ddc5c 1449
+    ldr r1, pack_page_high_halfword_offset_080ddcb0 @ 080ddc5c 1449
     adds r0,r5,r1    @ 080ddc5e 6818
     ldrh r1,[r0,#0x0]                        @ 080ddc60 0188
     ands r2,r1    @ 080ddc62 0a40
     strh r2,[r0,#0x0]                        @ 080ddc64 0280
-    ldr r2, DAT_080ddcb4                     @ 080ddc66 134a
+    ldr r2, pack_page_high_byte_offset_080ddcb4 @ 080ddc66 134a
     adds r1,r5,r2    @ 080ddc68 a918
     movs r0,#0x3f    @ 080ddc6a 3f20
     ldrb r2,[r1,#0x0]                        @ 080ddc6c 0a78
@@ -16511,7 +16470,7 @@ LAB_080ddc20:
     ldrb r2,[r1,#0x0]                        @ 080ddc7c 0a78
     ands r0,r2    @ 080ddc7e 1040
     strb r0,[r1,#0x0]                        @ 080ddc80 0870
-    ldr r1, DAT_080ddcb8                     @ 080ddc82 0d49
+    ldr r1, pack_page_ui_state_base_080ddcb8 @ 080ddc82 0d49
     movs r0,#0x2    @ 080ddc84 0220
     rsbs r0,r0,#0    @ 080ddc86 4042
     ldrb r2,[r1,#0x8]                        @ 080ddc88 0a7a
@@ -16529,18 +16488,18 @@ LAB_080ddc8e:
 LAB_080ddca0:
     movs r0,#0x0    @ 080ddca0 0020
     b LAB_080ddcbe                           @ 080ddca2 0ce0
-PTR_gPrng_080ddca4:
-    .word  gPrng                          @ 080ddca4 40000003
-DAT_080ddca8:
-    .word  0xffffc03f                     @ 080ddca8 3fc0ffff
-DAT_080ddcac:
-    .word  0xffc03fff                     @ 080ddcac ff3fc0ff
-DAT_080ddcb0:
-    .word  0x00000206                     @ 080ddcb0 06020000
-DAT_080ddcb4:
-    .word  0x00000207                     @ 080ddcb4 07020000
-DAT_080ddcb8:
-    .word  pack_ui_state                  @ 080ddcb8 50580003
+pack_page_sequence_prng_base_080ddca4:
+    .word  gPrng                          @ 080ddca4 40000003  gPrng base; page callback index is(u16 at+204 >>6)&255.
+pack_page_index_clear_mask_080ddca8:
+    .word  GPRNG_STEP_CTR_MASK            @ 080ddca8 3fc0ffff  Clear counter bits13:6 before inserting the incremented8bit page-sequence index.
+pack_page_companion_state_clear_mask_080ddcac:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080ddcac ff3fc0ff  Clear bits21:14 of packed u32 at gPrng+204 after a callback completes.
+pack_page_high_halfword_offset_080ddcb0:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080ddcb0 06020000  Offset206 from gPrng; clear bits13:6 in the packed state high halfword.
+pack_page_high_byte_offset_080ddcb4:
+    .word  GPRNG_PACK_PAGE_HIGH_U8_OFFSET @ 080ddcb4 07020000  Offset207 from gPrng; clear its high2 bits after a completed callback.
+pack_page_ui_state_base_080ddcb8:
+    .word  pack_ui_state                  @ 080ddcb8 50580003  UI state base; completed page callbacks clear UI+8 bit1.
 LAB_080ddcbc:
     movs r0,#0x1    @ 080ddcbc 0120
 LAB_080ddcbe:
@@ -16548,34 +16507,25 @@ LAB_080ddcbe:
     pop {r1}                                 @ 080ddcc0 02bc
     bx r1                                    @ 080ddcc2 0847
 
-@ Pack scene full initialization. Zero-fills pack_ui_state+0xc for 0x1ca halfwords (bios_cpu_set fill mode), calls reset_display_and_obj_vram, calls reset_pack_scene_display, calls store_ewram_ctx_ptr_and_clear_mode_flags(0x0200af20) to bind EWRAM context and clear mode flags, writes gPrng+0x174=0x1001 to initialize PRNG-linked field, clears pack_ui_state bit range. Returns 1 on completion. Called by FUN_080ddd1c and FUN_080ddd3c (pack scene entry/reset paths).
-@ 
-@ Constants:
-@ ZERO_RANGE_COUNT = 0x1ca
-@ EWRAM_CTX_PTR   = 0x0200af20
-@ PRNG_INIT_OFF   = 0x174
-@ PRNG_INIT_VAL   = 0x1001
-@ 
-@ Params: r0=void
-@ Return: r0=1 (fixed success flag; Sub-case E: pop {r4}; pop {r1}; bx r1)
+@ Clear0x728 bytes at pack_ui_state. Register02035FB0 as the OBJ-list buffer and reset display/VRAM state; bind gFsDecompBuf as the shared EWRAM context. Write1001 to gPrng+174, clear UI+2/+4, and clear UI+8 bit1. Return1. The clear count is bytes, not halfwords.
 init_pack_scene_full_state:
     push {r4,lr}                             @ 080ddcc4 10b5
-    ldr r4, DAT_080ddd08                     @ 080ddcc6 104c
+    ldr r4, pack_scene_init_ui_state_base_080ddd08 @ 080ddcc6 104c
     movs r1,#0xe5    @ 080ddcc8 e521
     lsls r1,r1,#0x3    @ 080ddcca c900
     adds r0,r4,#0x0    @ 080ddccc 201c
     bl zero_fill_halfword_wrapper            @ 080ddcce 17f0e3f8
-    ldr r0, DAT_080ddd0c                     @ 080ddcd2 0e48
+    ldr r0, pack_scene_obj_list_buffer_ptr_080ddd0c @ 080ddcd2 0e48
     bl reset_display_and_obj_vram            @ 080ddcd4 19f0cefc
     bl reset_pack_scene_display              @ 080ddcd8 fff736fd
-    ldr r0, DAT_080ddd10                     @ 080ddcdc 0c48
+    ldr r0, pack_scene_ewram_context_ptr_080ddd10 @ 080ddcdc 0c48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080ddcde 16f0dffa
-    ldr r0, PTR_gPrng_080ddd14               @ 080ddce2 0c48
+    ldr r0, pack_scene_init_prng_base_080ddd14 @ 080ddce2 0c48
     movs r1,#0xba    @ 080ddce4 ba21
     lsls r1,r1,#0x1    @ 080ddce6 4900
     adds r0,r0,r1    @ 080ddce8 4018
     movs r2,#0x0    @ 080ddcea 0022
-    ldr r1, DAT_080ddd18                     @ 080ddcec 0a49
+    ldr r1, pack_scene_state_174_initial_value_080ddd18 @ 080ddcec 0a49
     strh r1,[r0,#0x0]                        @ 080ddcee 0180
     strh r2,[r4,#0x2]                        @ 080ddcf0 6280
     strh r2,[r4,#0x4]                        @ 080ddcf2 a280
@@ -16589,21 +16539,21 @@ init_pack_scene_full_state:
     pop {r1}                                 @ 080ddd02 02bc
     bx r1                                    @ 080ddd04 0847
     .zero  0x2
-DAT_080ddd08:
-    .word  pack_ui_state                  @ 080ddd08 50580003
-DAT_080ddd0c:
-    .word  0x02035fb0                     @ 080ddd0c b05f0302
-DAT_080ddd10:
-    .word  0x0200af20                     @ 080ddd10 20af0002
-PTR_gPrng_080ddd14:
-    .word  gPrng                          @ 080ddd14 40000003
-DAT_080ddd18:
-    .word  0x00001001                     @ 080ddd18 01100000
+pack_scene_init_ui_state_base_080ddd08:
+    .word  pack_ui_state                  @ 080ddd08 50580003  Clear exactly0x728 bytes at this UI base; initialize scene page fields.
+pack_scene_obj_list_buffer_ptr_080ddd0c:
+    .word  pack_scene_obj_list_buffer     @ 080ddd0c b05f0302  Existing OBJ-list EWRAM buffer supplied to reset_display_and_obj_vram.
+pack_scene_ewram_context_ptr_080ddd10:
+    .word  gFsDecompBuf                   @ 080ddd10 20af0002  Existing shared EWRAM context supplied to store_ewram_ctx_ptr_and_clear_mode_flags.
+pack_scene_init_prng_base_080ddd14:
+    .word  gPrng                          @ 080ddd14 40000003  gPrng base; write initialization value1001 to its u16 field+174.
+pack_scene_state_174_initial_value_080ddd18:
+    .word  PACK_SCENE_STATE_174_INITIAL_VALUE @ 080ddd18 01100000  Initial u16 value for gPrng+174; the helper also clears UI page/substep fields.
 
-@ Init entry to enter the pack scene from the card pack list. Calls init_pack_scene_full_state to perform a full pack_ui_state zero-clear, VRAM reset, EWRAM bind, and PRNG init. Then writes pack_ui_state+0x2 (next-state field) := 1 (enter list page state) and sets pack_ui_state+0x8 bit1 (mode flag). Returns fixed 1 to notify the state machine that the step is complete. Forms a symmetric sibling with enter_pack_scene_from_shop (0x080ddd3c); the difference is the next-state value and mode bit semantics.
+@ Call the full pack-scene initializer, then set u16 UI+2=1 and UI+8 bit1. Return1. This is the first callback of the entry sequence rooted at09E49588; the following callback dispatches the page selected by UI+2.
 enter_pack_scene_from_list:
     push {r4,lr}                             @ 080ddd1c 10b5
-    ldr r4, DAT_080ddd38                     @ 080ddd1e 064c
+    ldr r4, pack_list_entry_ui_state_base_080ddd38 @ 080ddd1e 064c
     bl init_pack_scene_full_state            @ 080ddd20 fff7d0ff
     movs r0,#0x1    @ 080ddd24 0120
     strh r0,[r4,#0x2]                        @ 080ddd26 6080
@@ -16615,13 +16565,13 @@ enter_pack_scene_from_list:
     pop {r4}                                 @ 080ddd32 10bc
     pop {r1}                                 @ 080ddd34 02bc
     bx r1                                    @ 080ddd36 0847
-DAT_080ddd38:
-    .word  pack_ui_state                  @ 080ddd38 50580003
+pack_list_entry_ui_state_base_080ddd38:
+    .word  pack_ui_state                  @ 080ddd38 50580003  Entry callback writes UI+2=1 and sets UI+8 bit1.
 
-@ Init entry to enter the pack scene from the card shop. Forms a symmetric sibling with enter_pack_scene_from_list (0x080ddd1c); both call init_pack_scene_full_state for a full scene init. After init, writes pack_ui_state+0x2 := 2 (enter shop/purchase page state) and sets pack_ui_state+0x8 bit1. Returns fixed 1. The two entry points differ only in the next-state value: from_list writes NEXT_STATE=1; from_shop writes NEXT_STATE=2.
+@ Call the full pack-scene initializer, then set u16 UI+2=2 and UI+8 bit1. Return1. This is the first callback of the entry sequence rooted at09E49598; the following callback dispatches the page selected by UI+2.
 enter_pack_scene_from_shop:
     push {r4,lr}                             @ 080ddd3c 10b5
-    ldr r4, DAT_080ddd58                     @ 080ddd3e 064c
+    ldr r4, pack_shop_entry_ui_state_base_080ddd58 @ 080ddd3e 064c
     bl init_pack_scene_full_state            @ 080ddd40 fff7c0ff
     movs r0,#0x2    @ 080ddd44 0220
     strh r0,[r4,#0x2]                        @ 080ddd46 6080
@@ -16633,18 +16583,14 @@ enter_pack_scene_from_shop:
     pop {r1}                                 @ 080ddd52 02bc
     bx r1                                    @ 080ddd54 0847
     .zero  0x2
-DAT_080ddd58:
-    .word  pack_ui_state                  @ 080ddd58 50580003
+pack_shop_entry_ui_state_base_080ddd58:
+    .word  pack_ui_state                  @ 080ddd58 50580003  Entry callback writes UI+2=2 and sets UI+8 bit1.
 
-@ Pack scene page state machine main dispatch function. callgraph indeg=0 (grep ".word 0x080ddd5d" 0 hits).
-@ Reads current page step index [0..3] from pack_ui_state+0x2; dispatches to step handler via ROM function pointer table 0x09e495a8 (4 entries) through invoke_r0; if pointer is null returns 1. On step return==1 (step complete): clears pack_ui_state+0x4, checks pack_ui_state+0x8 bit1; if set writes terminal index 3 to pack_ui_state+0x2 and 3 to pack_ui_state+0x6 (history); else restores pack_ui_state+0x2 from pack_ui_state+0x6. Reads back [+0x2]; returns 1 if ==3, else 0.
-@ Constants: pack_ui_state=0x03005850, FUNC_TABLE=0x09e495a8, TERMINAL_STATE=3.
-@ Inputs: void (r0 overwritten by ldr r4, DAT at entry). Returns: r0=u32 (1=page sequence complete/step==3, 0=in progress).
-@ Side effects: [pack_ui_state+0x2]: new step index written; [pack_ui_state+0x4]:=0 on step complete; [pack_ui_state+0x6]: 3 written on terminal.
+@ Dispatch the three-callback-plus-NULL page table using u16 UI+2, without clamping. NULL returns1. Only callback result exactly1 clears UI+4 and selects the next page: UI+8 bit1 chooses terminal3, otherwise restore UI+2 from UI+6; then store3 to UI+6. Return1 when the resulting UI+2 equals3, otherwise0.
 dispatch_pack_page_state:
     push {r4,lr}                             @ 080ddd5c 10b5
-    ldr r4, DAT_080ddd8c                     @ 080ddd5e 0b4c
-    ldr r1, DAT_080ddd90                     @ 080ddd60 0b49
+    ldr r4, pack_page_dispatch_ui_state_base_080ddd8c @ 080ddd5e 0b4c
+    ldr r1, pack_page_dispatch_callbacks_ptr_080ddd90 @ 080ddd60 0b49
     ldrh r2,[r4,#0x2]                        @ 080ddd62 6288
     lsls r0,r2,#0x2    @ 080ddd64 9000
     adds r0,r0,r1    @ 080ddd66 4018
@@ -16665,10 +16611,10 @@ dispatch_pack_page_state:
     strh r0,[r4,#0x2]                        @ 080ddd86 6080
     b LAB_080ddd9a                           @ 080ddd88 07e0
     .zero  0x2
-DAT_080ddd8c:
-    .word  pack_ui_state                  @ 080ddd8c 50580003
-DAT_080ddd90:
-    .word  pack_page_state_callbacks      @ 080ddd90 a895e409  Page-state callback table: three Fn+1 words and NULL; u16 UI+2 index.
+pack_page_dispatch_ui_state_base_080ddd8c:
+    .word  pack_ui_state                  @ 080ddd8c 50580003  UI+2 selects a page callback; UI+4 is reset on a result exactly1.
+pack_page_dispatch_callbacks_ptr_080ddd90:
+    .word  pack_page_state_callbacks      @ 080ddd90 a895e409  Existing three-page-callback-plus-NULL table; no new carve or cell types here.
 LAB_080ddd94:
     ldrh r0,[r4,#0x6]                        @ 080ddd94 e088
     strh r0,[r4,#0x2]                        @ 080ddd96 6080
@@ -16687,40 +16633,93 @@ LAB_080ddda8:
     pop {r4}                                 @ 080ddda8 10bc
     pop {r1}                                 @ 080dddaa 02bc
     bx r1                                    @ 080dddac 0847
-    .byte  0x00, 0x00, 0x01, 0x20, 0x70, 0x47
+    .zero  0x2
 
-@ Single-line trampoline: loads function pointer from ROM address 0x09e49578, forwards to tick_pack_page_step. Body is very short (ldr + bl + return), decoupling ROM function table from tick_pack_page_step call site. indeg=0, no callgraph caller; dead code or fn-ptr table entry. No parameters, no independent return value (Sub-case E: pop {r1}; bx r1, r0 passthrough of tick_pack_page_step return).
-@ 
-@ Constants:
-@ ROM_FN_PTR = 0x09e49578
-@ 
-@ Params: r0=void (internal ldr at 080dddb6 sets r0=0x09e49578; caller passes nothing)
-@ Return: r0=tick_pack_page_step return value (Sub-case E passthrough)
-invoke_pack_page_step_from_rom_ptr:
+@ Return1 without changing state. This4byte Thumb leaf is the third non-NULL callback in all three page-entry sequences; the sequence driver treats its nonzero result as step completion.
+return_pack_page_step_complete:
+    movs r0,#0x1    @ 080dddb0 0120
+    bx lr                                    @ 080dddb2 7047
+
+@ Run the page-sequence driver with the fixed table at09E49578: initialize the full scene, dispatch the selected page, return a completed step, then NULL. Forward the driver result. No caller table pointer is accepted.
+tick_pack_scene_entry_sequence:
     push {lr}                                @ 080dddb4 00b5
-    ldr r0, DWORD_080dddc0                   @ 080dddb6 0248
+    ldr r0, pack_scene_entry_callbacks_ptr_080dddc0 @ 080dddb6 0248
     bl tick_pack_page_step                   @ 080dddb8 fff71eff
     pop {r1}                                 @ 080dddbc 02bc
     bx r1                                    @ 080dddbe 0847
-DWORD_080dddc0:
-    .word  0x09e49578                     @ 080dddc0 7895e409
-enter_exchange_dp_page:
+pack_scene_entry_callbacks_ptr_080dddc0:
+    .word  pack_scene_entry_page_callbacks @ 080dddc0 7895e409  Fixed page sequence: full scene init, page dispatcher, constant1 leaf, NULL.
+@ Run the page-sequence driver with the fixed table at09E49588: initialize entry state1, dispatch the selected page, return a completed step, then NULL. Forward the driver result. This wrapper does not directly render the exchange-DP page.
+tick_pack_list_entry_sequence:
     push {lr}                                @ 080dddc4 00b5
-    ldr r0, DWORD_080dddd0                   @ 080dddc6 0248
+    ldr r0, pack_list_entry_callbacks_ptr_080dddd0 @ 080dddc6 0248
     bl tick_pack_page_step                   @ 080dddc8 fff716ff
     pop {r1}                                 @ 080dddcc 02bc
     bx r1                                    @ 080dddce 0847
-DWORD_080dddd0:
-    .word  0x09e49588                     @ 080dddd0 8895e409
-enter_password_input_page:
+pack_list_entry_callbacks_ptr_080dddd0:
+    .word  pack_list_entry_page_callbacks @ 080dddd0 8895e409  Fixed page sequence: entry-state1 initializer, page dispatcher, constant1 leaf, NULL.
+@ Run the page-sequence driver with the fixed table at09E49598: initialize entry state2, dispatch the selected page, return a completed step, then NULL. Forward the driver result. This wrapper does not directly process password input.
+tick_pack_shop_entry_sequence:
     push {lr}                                @ 080dddd4 00b5
-    ldr r0, DWORD_080ddde0                   @ 080dddd6 0248
+    ldr r0, pack_shop_entry_callbacks_ptr_080ddde0 @ 080dddd6 0248
     bl tick_pack_page_step                   @ 080dddd8 fff70eff
     pop {r1}                                 @ 080ddddc 02bc
     bx r1                                    @ 080dddde 0847
-DWORD_080ddde0:
-    .word  0x09e49598                     @ 080ddde0 9895e409
-    ROM_INCBIN 0xddde4, 0x70
+pack_shop_entry_callbacks_ptr_080ddde0:
+    .word  pack_shop_entry_page_callbacks @ 080ddde0 9895e409  Fixed page sequence: entry-state2 initializer, page dispatcher, constant1 leaf, NULL.
+    .byte  0x01, 0x49, 0x01, 0x38, 0x88, 0x80, 0x70, 0x47, 0x50, 0x58, 0x00, 0x03
+
+@ Clear8 bytes at UI+0C and reset the pack-scene display/VRAM. Initialize the selection at UI+0E to0 and clear UI+10 status. Return1.
+init_pack_exchange_page_display:
+    push {r4,lr}                             @ 080dddf0 10b5
+    ldr r4, pack_exchange_display_state_ptr_dde18 @ 080dddf2 094c
+    adds r4,#0xc    @ 080dddf4 0c34
+    adds r0,r4,#0x0    @ 080dddf6 201c
+    movs r1,#0x8    @ 080dddf8 0821
+    bl zero_fill_halfword_wrapper            @ 080dddfa 17f04df8
+    bl reset_pack_scene_display              @ 080dddfe fff7a3fc
+    movs r0,#0x0    @ 080dde02 0020
+    strh r0,[r4,#0x2]                        @ 080dde04 6080
+    subs r0,#0x2    @ 080dde06 0238
+    ldrb r1,[r4,#0x4]                        @ 080dde08 2179
+    ands r0,r1    @ 080dde0a 0840
+    strb r0,[r4,#0x4]                        @ 080dde0c 2071
+    movs r0,#0x1    @ 080dde0e 0120
+    pop {r4}                                 @ 080dde10 10bc
+    pop {r1}                                 @ 080dde12 02bc
+    bx r1                                    @ 080dde14 0847
+    .zero  0x2
+pack_exchange_display_state_ptr_dde18:
+    .word  pack_ui_state                  @ 080dde18 50580003  Pack exchange display state base pack_ui_state; the consumer adds0C before clearing8 bytes.
+
+@ Initialize fixed text graphics, set BG0CNT=1C00, and configure a32x32 text buffer/font. Draw the raw ASCII strings Get Pack and Password at(32,16)/(32,32), upload text tiles to06000000, and fill all1024 entries of BG screenblock28 with sequential tile indices. Copy32 palette bytes from name_o_palette_data to BG PALRAM and initialize the blend. Return1.
+render_pack_exchange_page_text:
+    push {r4,lr}                             @ 080dde1c 10b5
+    bl upload_pack_vram_and_palette          @ 080dde1e 17f03bfe
+    ldr r1, pack_exchange_text_bg0_control_ptr_ddeb4 @ 080dde22 2449
+    movs r0,#0xe0    @ 080dde24 e020
+    lsls r0,r0,#0x5    @ 080dde26 4001
+    strh r0,[r1,#0x0]                        @ 080dde28 0880
+    movs r0,#0x20    @ 080dde2a 2020
+    movs r1,#0x20    @ 080dde2c 2021
+    bl setup_line_buf_pos_and_font           @ 080dde2e 12f0c1fe
+    ldr r2, pack_exchange_text_font_context_ptr_ddeb8 @ 080dde32 214a
+    movs r0,#0x1    @ 080dde34 0120
+    ldrb r1,[r2,#0x15]                       @ 080dde36 517d
+    orrs r0,r1    @ 080dde38 0843
+    strb r0,[r2,#0x15]                       @ 080dde3a 5075
+    movs r1,#0x2    @ 080dde3c 0221
+    ldrb r3,[r2,#0x8]                        @ 080dde3e 137a
+    orrs r1,r3    @ 080dde40 1943
+    strb r1,[r2,#0x8]                        @ 080dde42 1172
+    movs r0,#0x7d    @ 080dde44 7d20
+    rsbs r0,r0,#0    @ 080dde46 4042
+    ldrb r3,[r2,#0x14]                       @ 080dde48 137d
+    ands r0,r3    @ 080dde4a 1840
+    strb r0,[r2,#0x14]                       @ 080dde4c 1075
+    ldr r3, pack_exchange_text_font_table_ptr_ddebc @ 080dde4e 1b4b
+    lsls r0,r1,#0x1e    @ 080dde50 8807
+    lsrs r0,r0,#0x1f    @ 080dde52 c00f
     lsls r0,r0,#0x2    @ 080dde54 8000
     lsls r1,r1,#0x1f    @ 080dde56 c907
     lsrs r1,r1,#0x1f    @ 080dde58 c90f
@@ -16729,14 +16728,14 @@ DWORD_080ddde0:
     adds r0,r0,r3    @ 080dde5e c018
     ldr r0,[r0,#0x0]                         @ 080dde60 0068
     str r0,[r2,#0x4]                         @ 080dde62 5060
-    ldr r4, DAT_080ddec0                     @ 080dde64 164c
-    ldr r0, DAT_080ddec4                     @ 080dde66 1748
+    ldr r4, pack_exchange_text_foreground_param_080ddec0 @ 080dde64 164c
+    ldr r0, pack_exchange_get_pack_text_ptr_080ddec4 @ 080dde66 1748
     ldr r3,[r0,#0x0]                         @ 080dde68 0368
     movs r0,#0x20    @ 080dde6a 2020
     movs r1,#0x10    @ 080dde6c 1021
     adds r2,r4,#0x0    @ 080dde6e 221c
     bl text_render_wrapper                   @ 080dde70 14f004fe
-    ldr r0, DAT_080ddec8                     @ 080dde74 1448
+    ldr r0, pack_exchange_password_text_ptr_080ddec8 @ 080dde74 1448
     ldr r3,[r0,#0x0]                         @ 080dde76 0368
     movs r0,#0x20    @ 080dde78 2020
     movs r1,#0x20    @ 080dde7a 2021
@@ -16746,9 +16745,9 @@ DWORD_080ddde0:
     lsls r0,r0,#0x13    @ 080dde84 c004
     movs r1,#0x0    @ 080dde86 0021
     bl write_line_buf_to_bg_tile_vram        @ 080dde88 15f0a4fc
-    ldr r1, DAT_080ddecc                     @ 080dde8c 0f49
+    ldr r1, pack_exchange_text_bg_map_base_080ddecc @ 080dde8c 0f49
     movs r0,#0x0    @ 080dde8e 0020
-    ldr r2, DAT_080dded0                     @ 080dde90 0f4a
+    ldr r2, pack_exchange_bg_map_last_halfword_index_080dded0 @ 080dde90 0f4a
 LAB_080dde92:
     strh r0,[r1,#0x0]                        @ 080dde92 0880
     adds r0,#0x1    @ 080dde94 0130
@@ -16757,7 +16756,7 @@ LAB_080dde92:
     bls LAB_080dde92                         @ 080dde9a fad9
     movs r0,#0xa0    @ 080dde9c a020
     lsls r0,r0,#0x13    @ 080dde9e c004
-    ldr r1, DAT_080dded4                     @ 080ddea0 0c49
+    ldr r1, pack_exchange_bg_palette_source_080dded4 @ 080ddea0 0c49
     movs r2,#0x20    @ 080ddea2 2022
     bl copy_memory_dma3_with_cpu_fallback    @ 080ddea4 17f030f8
     bl apply_blend_fadeout_flat              @ 080ddea8 17f092fc
@@ -16765,28 +16764,26 @@ LAB_080dde92:
     pop {r4}                                 @ 080ddeae 10bc
     pop {r1}                                 @ 080ddeb0 02bc
     bx r1                                    @ 080ddeb2 0847
-    .word  BG0CNT                         @ 080ddeb4 08000004
-    .word  0x02006ed0                     @ 080ddeb8 d06e0002
-    .word  font_jp_base_table             @ 080ddebc 54f8e509
-DAT_080ddec0:
-    .word  0x00000107                     @ 080ddec0 07010000
-DAT_080ddec4:
-    .word  0x09e5e618                     @ 080ddec4 18e6e509
-DAT_080ddec8:
-    .word  0x09e5e61c                     @ 080ddec8 1ce6e509
-DAT_080ddecc:
-    .word  0x0600e000                     @ 080ddecc 00e00006
-DAT_080dded0:
-    .word  0x000003ff                     @ 080dded0 ff030000
-DAT_080dded4:
-    .word  0x09ccd290                     @ 080dded4 90d2cc09
+pack_exchange_text_bg0_control_ptr_ddeb4:
+    .word  BG0CNT                         @ 080ddeb4 08000004  BG0CNT destination for the exchange text screen; the consumer writes1C00.
+pack_exchange_text_font_context_ptr_ddeb8:
+    .word  gFontJpCtx                     @ 080ddeb8 d06e0002  Existing gFontJpCtx context for exchange text rendering; update mode/flag bytes before drawing.
+pack_exchange_text_font_table_ptr_ddebc:
+    .word  font_jp_base_table             @ 080ddebc 54f8e509  Existing font_jp_base_table used by exchange text rendering.
+pack_exchange_text_foreground_param_080ddec0:
+    .word  PACK_TEXT_FOREGROUND_PARAM     @ 080ddec0 07010000  JP glyph foreground parameter for Get Pack and Password at(32,16)/(32,32).
+pack_exchange_get_pack_text_ptr_080ddec4:
+    .word  pack_exchange_get_pack_text_ptr @ 080ddec4 18e6e509  Address of one pointer word, then dereference to raw ASCII Get Pack.
+pack_exchange_password_text_ptr_080ddec8:
+    .word  pack_exchange_password_text_ptr @ 080ddec8 1ce6e509  Address of one pointer word, then dereference to raw ASCII Password.
+pack_exchange_text_bg_map_base_080ddecc:
+    .word  BG_SCREENBLOCK_28_BASE                     @ 080ddecc 00e00006  BG screenblock28; fill1024 sequential tile indices after writing text tiles.
+pack_exchange_bg_map_last_halfword_index_080dded0:
+    .word  PACK_BANNER_LAST_HALFWORD_INDEX @ 080dded0 ff030000  Last inclusive map-entry index1023; not an OAM tile-name mask at this site.
+pack_exchange_bg_palette_source_080dded4:
+    .word  name_o_palette_data            @ 080dded4 90d2cc09  Existing name_o palette: copy32 bytes to BG PALRAM.
 
-@ Pack exchange/password page state machine step 2: enable display layers and advance fadein by one frame. Writes 0x1100 to DISPCNT (0x04000000) to enable BG0+BG1+OBJ layers; calls tick_blend_step_by_delta(r0=4) to advance fadein; returns 1 when animation complete, 0 while in progress. Item 2 in ROM dispatch table 0x09e495d8.
-@ 
-@ Constants:
-@ - DISPCNT=0x04000000: GBA display control register (0x80<<0x13)
-@ - 0x1100: DISPCNT write value (BG0+BG1+OBJ enable; 0x88<<5=0x1100)
-@ - 4: tick_blend_step_by_delta delta
+@ Write DISPCNT=1100 to enable BG0 and OBJ in mode0. Advance the blend by delta4. Return1 only when the blend helper returns exactly1, otherwise0. The value1100 does not enable BG1.
 tick_pack_exchange_fadein_step:
     push {lr}                                @ 080dded8 00b5
     movs r0,#0x80    @ 080ddeda 8020
@@ -16806,20 +16803,14 @@ LAB_080ddef4:
     pop {r1}                                 @ 080ddef4 02bc
     bx r1                                    @ 080ddef6 0847
 
-@ Pack exchange/password page state machine step 3: handle input and update selection cursor OAM. Reads gPrng+0x148 (key state field) bit7=0x80 -> A confirm, bit6=0x40 -> B cancel. A key: sets [pack_ui_state+0xc+0x2]=1 (selected); B key: clears to 0. Uses [+0x2] state (0/1) to choose cursor size (0x10/0x20 pixels) and calls write_oam_entry_from_packed_args to write cursor OAM. Re-reads gPrng+0x148: bit0=1 -> step complete (return 1); bit1=2 -> sets [+0x4] bit0 then return 1; else return 0. Item 3 in ROM dispatch table 0x09e495d8.
-@ 
-@ Constants:
-@ - gPrng+0x148: input key state field (IWRAM)
-@ - 0x80: A key pressed mask
-@ - 0x40: B key pressed mask
-@ - 0x10/0x20: cursor OAM height pixel values
+@ Read repeated directional keys at gPrng+148: Down(bit80) selects1 and Up(bit40) selects0, with Up taking precedence. Draw the cursor at X8/Y16 or32. A(bit1) returns1; otherwise B(bit2) sets UI+10 bit0 and returns1. Return0 while no completion key is pressed. Selection is u16 UI+0E; the bits80/40 are not A/B.
 tick_pack_exchange_input_step:
     push {r4,lr}                             @ 080ddef8 10b5
-    ldr r0, DAT_080ddf34                     @ 080ddefa 0e48
+    ldr r0, pack_exchange_input_ui_state_base_080ddf34 @ 080ddefa 0e48
     adds r4,r0,#0x0    @ 080ddefc 041c
     adds r4,#0xc    @ 080ddefe 0c34
     movs r1,#0x0    @ 080ddf00 0021
-    ldr r0, PTR_gPrng_080ddf38               @ 080ddf02 0d48
+    ldr r0, pack_exchange_direction_keys_base_080ddf38 @ 080ddf02 0d48
     movs r3,#0xa4    @ 080ddf04 a423
     lsls r3,r3,#0x1    @ 080ddf06 5b00
     adds r2,r0,r3    @ 080ddf08 c218
@@ -16847,10 +16838,10 @@ LAB_080ddf2e:
     movs r1,#0x10    @ 080ddf2e 1021
     b LAB_080ddf3e                           @ 080ddf30 05e0
     .zero  0x2
-DAT_080ddf34:
-    .word  pack_ui_state                  @ 080ddf34 50580003
-PTR_gPrng_080ddf38:
-    .word  gPrng                          @ 080ddf38 40000003
+pack_exchange_input_ui_state_base_080ddf34:
+    .word  pack_ui_state                  @ 080ddf34 50580003  UI+0E selection and UI+10 cancel flag; keys80/40 choose down/up.
+pack_exchange_direction_keys_base_080ddf38:
+    .word  gPrng                          @ 080ddf38 40000003  gPrng+148 repeated keys: bit80 selects1, bit40 selects0.
 LAB_080ddf3c:
     movs r1,#0x20    @ 080ddf3c 2021
 LAB_080ddf3e:
@@ -16860,7 +16851,7 @@ LAB_080ddf3e:
     movs r1,#0x0    @ 080ddf44 0021
     movs r2,#0x1    @ 080ddf46 0122
     bl write_oam_entry_from_packed_args      @ 080ddf48 18f010f9
-    ldr r0, PTR_gPrng_080ddf6c               @ 080ddf4c 0748
+    ldr r0, pack_exchange_completion_keys_base_080ddf6c @ 080ddf4c 0748
     movs r1,#0xa4    @ 080ddf4e a421
     lsls r1,r1,#0x1    @ 080ddf50 4900
     adds r0,r0,r1    @ 080ddf52 4018
@@ -16876,8 +16867,8 @@ LAB_080ddf3e:
     movs r0,#0x0    @ 080ddf66 0020
     b LAB_080ddf7a                           @ 080ddf68 07e0
     .zero  0x2
-PTR_gPrng_080ddf6c:
-    .word  gPrng                          @ 080ddf6c 40000003
+pack_exchange_completion_keys_base_080ddf6c:
+    .word  gPrng                          @ 080ddf6c 40000003  gPrng+148: A bit1 completes; otherwise B bit2 sets cancel and completes.
 LAB_080ddf70:
     movs r0,#0x1    @ 080ddf70 0120
     ldrb r3,[r4,#0x4]                        @ 080ddf72 2379
@@ -16890,11 +16881,7 @@ LAB_080ddf7a:
     pop {r1}                                 @ 080ddf7c 02bc
     bx r1                                    @ 080ddf7e 0847
 
-@ Pack exchange/password page state machine step 4: advance fadeout animation frame and clear DISPCNT when complete. Calls start_blend_fadein_with_target(r0=4) to advance fadeout; returns 1 when complete: writes DISPCNT=0 (turn off all display layers), returns 1; otherwise returns 0. Item 4 in ROM dispatch table 0x09e495d8.
-@ 
-@ Constants:
-@ - 4: blend delta
-@ - DISPCNT=0x04000000: GBA display control (0x80<<0x13)
+@ Advance fadeout by delta4. Return0 until the helper returns exactly1; then clear DISPCNT and return1. Caller inputs are ignored.
 tick_pack_exchange_fadeout_step:
     push {lr}                                @ 080ddf80 00b5
     movs r0,#0x4    @ 080ddf82 0420
@@ -16914,15 +16901,10 @@ LAB_080ddf9a:
     bx r1                                    @ 080ddf9c 0847
     .zero  0x2
 
-@ Pack exchange/password page state machine step 5: update pack_ui_state with selection result and signal completion. Reads [pack_ui_state+0xc+0x4] bit0 (B cancel flag); if set writes [pack_ui_state+0x6]=3 (cancel); otherwise checks [+0x2] select state: 0 -> [+0x6]=1 (skip); 1 -> [+0x6]=2 (confirm). Returns 1 (step complete, state machine exits). Item 5 in ROM dispatch table 0x09e495d8.
-@ 
-@ Constants:
-@ - pack_ui_state=0x03005850: IWRAM pack state base
-@ - [pack_ui_state+0xc+0x4] bit0: B cancel flag
-@ - [pack_ui_state+0x6]: page result field (1=skip, 2=confirm, 3=cancel)
+@ Finalize the exchange-choice result in UI+6. UI+10 bit0 selects3(cancel); otherwise selection UI+0E of0 selects1 and1 selects2. Other selection values leave UI+6 unchanged. Return1 in every case.
 finalize_pack_exchange_page_state:
     push {r4,lr}                             @ 080ddfa0 10b5
-    ldr r1, DAT_080ddfc0                     @ 080ddfa2 0749
+    ldr r1, pack_exchange_result_ui_state_base_080ddfc0 @ 080ddfa2 0749
     adds r2,r1,#0x0    @ 080ddfa4 0a1c
     adds r2,#0xc    @ 080ddfa6 0c32
     movs r3,#0x1    @ 080ddfa8 0123
@@ -16937,8 +16919,8 @@ finalize_pack_exchange_page_state:
     cmp r0,#0x1                              @ 080ddfba 0128
     beq LAB_080ddfc8                         @ 080ddfbc 04d0
     b LAB_080ddfd0                           @ 080ddfbe 07e0
-DAT_080ddfc0:
-    .word  pack_ui_state                  @ 080ddfc0 50580003
+pack_exchange_result_ui_state_base_080ddfc0:
+    .word  pack_ui_state                  @ 080ddfc0 50580003  UI+6 gets result1/2 from selection or3 on cancel; other selections leave it unchanged.
 LAB_080ddfc4:
     strh r3,[r1,#0x6]                        @ 080ddfc4 cb80
     b LAB_080ddfd0                           @ 080ddfc6 03e0
@@ -16955,15 +16937,11 @@ LAB_080ddfd0:
     pop {r1}                                 @ 080ddfd4 02bc
     bx r1                                    @ 080ddfd6 0847
 
-@ Pack exchange/password page sub-state-machine dispatch. Called each frame by a step handler of the pack main state machine (0x080ddd5c via indirect table).
-@ Reads sub-step index from pack_ui_state+0x4; dispatches via ROM function pointer table 0x09e495d8; returns 1 if pointer is null (sub-sequence complete). On non-zero return from step function increments pack_ui_state+0x4 sub-step index. Returns 0 if sub-sequence still in progress.
-@ Constants: pack_ui_state=0x03005850, FUNC_TABLE=0x09e495d8.
-@ Inputs: void (r0 overwritten by ldr at entry). Returns: r0=u32 (1=sub-sequence complete/null ptr, 0=in progress).
-@ Side effects: [pack_ui_state+0x4]: sub-step index +1 on step complete.
+@ Dispatch the six-callback-plus-NULL exchange table by u16 UI+4 without clamping. NULL returns1. For a non-NULL callback, any nonzero result increments UI+4; return0 regardless of that result. The two hidden existing Functions at080DDDF0/080DDE1C are its first callbacks.
 dispatch_pack_exchange_substep:
     push {r4,lr}                             @ 080ddfd8 10b5
-    ldr r1, DAT_080ddffc                     @ 080ddfda 0849
-    ldr r4, DAT_080de000                     @ 080ddfdc 084c
+    ldr r1, pack_exchange_substep_callbacks_ptr_080ddffc @ 080ddfda 0849
+    ldr r4, pack_exchange_substep_ui_state_base_080de000 @ 080ddfdc 084c
     ldrh r2,[r4,#0x4]                        @ 080ddfde a288
     lsls r0,r2,#0x2    @ 080ddfe0 9000
     adds r0,r0,r1    @ 080ddfe2 4018
@@ -16979,10 +16957,10 @@ dispatch_pack_exchange_substep:
 LAB_080ddff8:
     movs r0,#0x0    @ 080ddff8 0020
     b LAB_080de006                           @ 080ddffa 04e0
-DAT_080ddffc:
-    .word  0x09e495d8                     @ 080ddffc d895e409
-DAT_080de000:
-    .word  pack_ui_state                  @ 080de000 50580003
+pack_exchange_substep_callbacks_ptr_080ddffc:
+    .word  pack_exchange_page_callbacks   @ 080ddffc d895e409  Six existing callback pointers plus NULL, indexed by u16 UI+4 without clamping.
+pack_exchange_substep_ui_state_base_080de000:
+    .word  pack_ui_state                  @ 080de000 50580003  UI+4 increments after any nonzero callback result; NULL returns sequence complete.
 LAB_080de004:
     movs r0,#0x1    @ 080de004 0120
 LAB_080de006:
@@ -16990,13 +16968,7 @@ LAB_080de006:
     pop {r1}                                 @ 080de008 02bc
     bx r1                                    @ 080de00a 0847
 
-@ Copies pack palette data from ROM to BG palette VRAM for slot index 0/1/2. r0=slot_index, clamped to 2 if out of range. Computes target 0x05000200+slot*0x20, copies 32 bytes from ROM table 0x09cebf30 (pack palette per-slot entry) via DMA. Then copies 16 additional bytes from 0x09ccd292 to 0x05000202+slot*0x20. Called by pack scene init on slot 0/1/2 transitions.
-@ 
-@ Constants:
-@ - 0x05000200: GBA BG palette area start (pack slot 0)
-@ - 0x09cebf30: pack palette data table (ROM, 0x20 bytes per slot)
-@ - 0x09ccd292: supplementary palette/attribute data (ROM, 0x10 bytes)
-@ - 0x20: palette slot size (32 bytes = 16 colors)
+@ Clamp unsigned slot r0 to2. Copy32 bytes from the palette pointer array indexed by slot to OBJ PALRAM bank(slot+1), then overwrite colors1..8 of that bank with16 bytes from name_o_palette_data+2. Destination banks are1,2,3, not0,1,2 or BG PALRAM.
 load_pack_palette_by_slot:
     push {r4,lr}                             @ 080de00c 10b5
     adds r1,r0,#0x0    @ 080de00e 011c
@@ -17019,44 +16991,34 @@ LAB_080de02a:
     movs r4,#0x3    @ 080de02a 0324
 LAB_080de02c:
     lsls r4,r4,#0x5    @ 080de02c 6401
-    ldr r0, DAT_080de054                     @ 080de02e 0948
+    ldr r0, pack_slot_obj_palette_base_080de054 @ 080de02e 0948
     adds r0,r4,r0    @ 080de030 2018
-    ldr r2, DAT_080de058                     @ 080de032 094a
+    ldr r2, pack_slot_obj_palette_resource_ptrs_080de058 @ 080de032 094a
     lsls r1,r1,#0x2    @ 080de034 8900
     adds r1,r1,r2    @ 080de036 8918
     ldr r1,[r1,#0x0]                         @ 080de038 0968
     movs r2,#0x20    @ 080de03a 2022
     bl copy_memory_dma3_with_cpu_fallback    @ 080de03c 16f064ff
-    ldr r0, DAT_080de05c                     @ 080de040 0648
+    ldr r0, pack_slot_obj_palette_color1_base_080de05c @ 080de040 0648
     adds r4,r4,r0    @ 080de042 2418
-    ldr r1, DAT_080de060                     @ 080de044 0649
+    ldr r1, pack_slot_text_palette_colors_source_080de060 @ 080de044 0649
     adds r0,r4,#0x0    @ 080de046 201c
     movs r2,#0x10    @ 080de048 1022
     bl copy_memory_dma3_with_cpu_fallback    @ 080de04a 16f05dff
     pop {r4}                                 @ 080de04e 10bc
     pop {r0}                                 @ 080de050 01bc
     bx r0                                    @ 080de052 0047
-DAT_080de054:
-    .word  0x05000200                     @ 080de054 00020005
-DAT_080de058:
-    .word  0x09cebf30                     @ 080de058 30bfce09
-DAT_080de05c:
-    .word  0x05000202                     @ 080de05c 02020005
-DAT_080de060:
-    .word  0x09ccd292                     @ 080de060 92d2cc09
+pack_slot_obj_palette_base_080de054:
+    .word  OBJ_PALRAM_BASE                     @ 080de054 00020005  OBJ PALRAM base; selected source slot0..2 maps to palette bank1..3.
+pack_slot_obj_palette_resource_ptrs_080de058:
+    .word  pack_slot_obj_palette_resource_ptrs @ 080de058 30bfce09  Three ROM palette pointers indexed by clamped slot0..2.
+pack_slot_obj_palette_color1_base_080de05c:
+    .word  obj_palram_color1_base                     @ 080de05c 02020005  OBJ color1 address plus bank*32; overwrite8 colors from name_o_palette_data+2.
+pack_slot_text_palette_colors_source_080de060:
+    .word  name_o_palette_data+2                     @ 080de060 92d2cc09  Existing independent DEFAULT name_o_palette_data+2 identity; copy16 bytes, do not rename target.
 
-@ Encodes pack slot index (0-7) as packed OAM attr value.
-@ r0 = slot_index [0..7], clamped to 7 if out of range.
-@ Computes y-coord: slot_index << 0x14 + 0xe400000 -> extract high to screen y.
-@ Computes x-coord: fixed base 0xc0<<0xe = 0x0300000.
-@ Returns r0 = (x_attr << 16) | y_attr packed OAM attribute pair.
-@ Called by multiple scene_pack render functions to determine OAM sprite x/y attrs.
-@ 
-@ Constants:
-@ - 0x7: slot_index upper bound (clamp to 7)
-@ - 0xe4<<0xe = 0x0390000: OAM y base offset
-@ - 0xc0<<0xe = 0x0300000: OAM x base (fixed)
-encode_pack_slot_oam_attr:
+@ Return packed screen XY(low16=X, high16=Y) for unsigned row-slot r0 clamped to7: X=57+16*slot, Y=48. This returns coordinates, not a tile/palette/priority attribute.
+compute_pack_row_slot_xy:
     cmp r0,#0x7                              @ 080de064 0728
     bls LAB_080de06a                         @ 080de066 00d9
     movs r0,#0x7    @ 080de068 0720
@@ -17071,12 +17033,7 @@ LAB_080de06a:
     orrs r0,r1    @ 080de078 0843
     bx lr                                    @ 080de07a 7047
 
-@ Maps pack card grid slot index (0..10, clamped at 10) to OAM screen pixel coordinates; returns packed word (low16=x, high16=y).
-@ Biases input by +9, computes col=(input+9)%5 and row=(input+9 % 10)/5. x=col*24+0x22, y=row*0x1a+0x54.
-@ Called by multiple pack scene OAM render paths to determine slot pixel position.
-@ Constants: SLOT_INDEX_MAX=10, SLOT_BIAS=9, COL_MODULUS=5, ROW_DIVISOR=10, ROW_DIVISOR2=5, X_STEP=24, X_BASE=0x22=34, Y_STEP=0x1a=26, Y_BASE=0x54=84.
-@ Inputs: r0=u8 slot_index [0..10]. Returns: r0=u32 packed_oam_xy (high16=y_pixel, low16=x_pixel).
-@ Side effects: none (pure computation).
+@ Clamp unsigned index r0 to10 and add9. Return packed XY: X=((index+9)%5)*24+34; Y=(((index+9)%10)/5)*26+84. Coordinates are low16 X/high16 Y.
 compute_pack_grid_slot_oam_xy:
     push {r4,r5,lr}                          @ 080de07c 30b5
     cmp r0,#0xa                              @ 080de07e 0a28
@@ -17109,19 +17066,8 @@ LAB_080de084:
     pop {r1}                                 @ 080de0b8 02bc
     bx r1                                    @ 080de0ba 0847
 
-@ Encodes pack confirm state boolean as OAM attr packed value.
-@ r0 = is_confirmed (0=no, nonzero=yes).
-@ rsbs r1,r0,#0; orrs r1,r0 -> r1 = sign(r0) (r0!=0 -> 1); extract bit31 as [0..1] flag.
-@ Computes: flag * 0x19 + 0x55 = target y position (0=0x55, 1=0x6e); python: 1*0x19+0x55=0x6e.
-@ Returns r0 = (y_attr << 0x10) | 0xa3 (low 8 bits x attr).
-@ Called by pack scene confirm button OAM render path.
-@ 
-@ Constants:
-@ - 0x55: y base (is_confirmed=0, unselected position)
-@ - 0x6e: y offset result (is_confirmed=1, 0x55+0x19=0x6e; python: hex(0x19+0x55)='0x6e')
-@ - 0x19: y step factor (r1*2+r1=r1*3; *8=r1*24; +r1=r1*25=r1*0x19)
-@ - 0xa3: OAM low 8-bit x attr (movs r1,#0xa3; orrs r0,r1 -> low 8 bits)
-encode_pack_confirm_oam_attr:
+@ Return packed screen XY for whether r0 is nonzero: X=163 and Y=85 when zero or110 otherwise. The low/high halves are coordinates, not hardware OAM flags.
+compute_pack_choice_cursor_xy:
     rsbs r1,r0,#0    @ 080de0bc 4142
     orrs r1,r0    @ 080de0be 0143
     lsrs r1,r1,#0x1f    @ 080de0c0 c90f
@@ -17135,16 +17081,8 @@ encode_pack_confirm_oam_attr:
     orrs r0,r1    @ 080de0d0 0843
     bx lr                                    @ 080de0d2 7047
 
-@ Computes OAM attr0 y-coord field for a pack preview slot (r0=slot_index [0..2]).
-@ Clamps index to 2 if out of range.
-@ Formula: y = slot*5 << 4 + 8 = slot*80 + 8 (pixel y), return 32-bit packed value 0x920000 | y16.
-@ Multiple pack card-slot draw functions call this with fixed constants 0/1/2.
-@ 
-@ Constants:
-@ - SLOT_Y_STEP = 80 (per-slot y spacing)
-@ - SLOT_Y_BASE = 8 (first slot y offset)
-@ - OAM_ATTR_HIGH = 0x920000 (attr0/attr2 upper field: flip+size flags)
-compute_pack_slot_oam_y_attr:
+@ Clamp unsigned slot r0 to2 and return packed screen XY: X=8+80*slot, Y=146. The varying quantity is X, not Y; no tile or palette flags are encoded.
+compute_pack_preview_slot_xy:
     adds r1,r0,#0x0    @ 080de0d4 011c
     cmp r1,#0x2                              @ 080de0d6 0229
     bls LAB_080de0dc                         @ 080de0d8 00d9
@@ -17161,18 +17099,8 @@ LAB_080de0dc:
     orrs r0,r1    @ 080de0ec 0843
     bx lr                                    @ 080de0ee 7047
 
-@ Computes pack slot OAM tile index and attr word from (r0=tile_x, r1=size_mode).
-@ size_mode=3: appends 0x30000 (priority/palette flag); size_mode=2: returns fixed tile 0x20000.
-@ Otherwise if tile_x==5 takes special path; else generates r1*5+r0+1 as tile index.
-@ Used for multi-size pack display scene OAM config.
-@ Callers typically read x/y from pack_ui_state animation sub-struct [+0] and [+2] signed shorts.
-@ 
-@ Constants:
-@ - OAM_PRIO3_MASK = 0x30000 (size_mode=3 high flag)
-@ - OAM_PRIO2_MASK = 0x20000 (size_mode=2 high flag)
-@ - OAM_ALT_TILE_BASE = 0x10000 (tile_x==5 special path flag)
-@ - TILE_X_SPECIAL = 5 (tile_x value triggering special path)
-compute_pack_slot_oam_tile_attr:
+@ Encode logical selection(r0,r1) as type/data(high/low16). Row3 yields type3/data=u16(r0); row2 yields type2/data0; otherwise r0==5 yields type1/data=u16(r1), and other inputs yield type0/data=u16(r0+5*r1+1). This is consumed as a selection target, not an OAM tile attribute.
+encode_pack_selection_target:
     adds r2,r0,#0x0    @ 080de0f0 021c
     cmp r1,#0x3                              @ 080de0f2 0329
     bne LAB_080de100                         @ 080de0f4 04d1
@@ -17207,18 +17135,8 @@ LAB_080de124:
 LAB_080de126:
     bx lr                                    @ 080de126 7047
 
-@ Pack OAM attribute compute dispatcher. Input r0 is packed (high16=type_code, low16=slot_data); dispatches by type_code: 0=compute_pack_grid_slot_oam_xy (grid slot XY), 1=encode_pack_confirm_oam_attr (confirm button attr) minus 1, 2=fixed return 0x0091008f (specific OAM attr constant), 3=compute_pack_slot_oam_y_attr (slot Y attr) minus 1, other=return 0. Called by multiple pack scene OAM write functions when building pack slot OAM attributes.
-@ 
-@ Constants:
-@ TYPE_GRID_XY      = 0
-@ TYPE_CONFIRM_ATTR = 1
-@ TYPE_FIXED_ATTR   = 2
-@ TYPE_SLOT_Y_ATTR  = 3
-@ FIXED_OAM_ATTR    = 0x0091008f
-@ 
-@ Params: r0=u32 packed_type_slot (bits[31:16]=type_code [0..3]; bits[15:0]=slot_data passed to callees)
-@ Return: r0=u32 oam_attr (type0=XY packed; type1=confirm_attr-1; type2=0x0091008f; type3=y_attr-1; other=0; Sub-case E)
-compute_pack_oam_attr_by_type:
+@ Convert packed selection target r0(type high16/data low16) to screen XY. Type0 uses grid-slot XY; type1 uses choice XY then subtracts1; type2 returns fixed X143/Y145; type3 uses preview-slot XY then subtracts1; other types return0. The subtraction applies to the whole packed word.
+compute_pack_selection_target_xy:
     push {lr}                                @ 080de128 00b5
     lsrs r1,r0,#0x10    @ 080de12a 010c
     lsls r0,r0,#0x10    @ 080de12c 0004
@@ -17237,15 +17155,15 @@ LAB_080de144:
     bl compute_pack_grid_slot_oam_xy         @ 080de144 fff79aff
     b LAB_080de15e                           @ 080de148 09e0
 LAB_080de14a:
-    bl encode_pack_confirm_oam_attr          @ 080de14a fff7b7ff
+    bl compute_pack_choice_cursor_xy         @ 080de14a fff7b7ff
     b LAB_080de15c                           @ 080de14e 05e0
 LAB_080de150:
-    ldr r0, DAT_080de154                     @ 080de150 0048
+    ldr r0, pack_selection_type2_cursor_xy_080de154 @ 080de150 0048
     b LAB_080de15e                           @ 080de152 04e0
-DAT_080de154:
-    .word  0x0091008f                     @ 080de154 8f009100
+pack_selection_type2_cursor_xy_080de154:
+    .word  PACK_SELECTION_TYPE2_CURSOR_XY @ 080de154 8f009100  Fixed packed cursor XY X143/Y145 for target type2.
 LAB_080de158:
-    bl compute_pack_slot_oam_y_attr          @ 080de158 fff7bcff
+    bl compute_pack_preview_slot_xy          @ 080de158 fff7bcff
 LAB_080de15c:
     subs r0,#0x1    @ 080de15c 0138
 LAB_080de15e:
@@ -17253,21 +17171,21 @@ LAB_080de15e:
     bx r1                                    @ 080de160 0847
     .zero  0x2
 
-@ Updates the OAM attribute pair for the selected pack slot in pack_ui_state (two tile attribute groups + coordinates). Reads current x/y coordinates from pack_ui_state+0xc+0x44 (OAM animation substructure), calls compute_pack_slot_oam_tile_attr to compute tile attributes, then calls compute_pack_oam_attr_by_type for type attributes; writes results to [+0x44+0x4]/[+0x44+0x6]/[+0x44+0x0]/[+0x44+0x2]. If r1==2, overwrites [+0x44+0x0] with 5 (special type override). Applies the same logic a second time to write [+0x44+0x8]/[+0x44+0xa], and writes fixed value 7 to [+0x44+0xc]/[+0x44+0xe]. Conditionally writes the high 16 bits of r6 to [+0x44+0x10]. Called by multiple pack scene OAM refresh paths.
-update_pack_slot_oam_attr_pair:
+@ Initialize selection-cursor motion at UI+44. Convert the old signed logical coordinates to fromXY at+48/+4A, store low16(r0/r1) as new logical coordinates, force the new first coordinate to5 when signed row==2, and compute toXY at+4C/+4E. Set duration/countdown+50/+52 to7. Update target type+54 unless its type is2. No hardware OAM write occurs.
+init_pack_selection_cursor_motion:
     push {r4,r5,r6,r7,lr}                    @ 080de164 f0b5
     adds r5,r0,#0x0    @ 080de166 051c
     adds r4,r1,#0x0    @ 080de168 0c1c
-    ldr r0, DAT_080de1c4                     @ 080de16a 1648
+    ldr r0, pack_selection_motion_ui_state_base_080de1c4 @ 080de16a 1648
     adds r7,r0,#0x0    @ 080de16c 071c
     adds r7,#0x44    @ 080de16e 4437
     movs r1,#0x0    @ 080de170 0021
     ldrsh r0,[r7,r1]                         @ 080de172 785e
     movs r2,#0x2    @ 080de174 0222
     ldrsh r1,[r7,r2]                         @ 080de176 b95e
-    bl compute_pack_slot_oam_tile_attr       @ 080de178 fff7baff
+    bl encode_pack_selection_target          @ 080de178 fff7baff
     adds r6,r0,#0x0    @ 080de17c 061c
-    bl compute_pack_oam_attr_by_type         @ 080de17e fff7d3ff
+    bl compute_pack_selection_target_xy      @ 080de17e fff7d3ff
     strh r0,[r7,#0x4]                        @ 080de182 b880
     lsrs r0,r0,#0x10    @ 080de184 000c
     strh r0,[r7,#0x6]                        @ 080de186 f880
@@ -17284,9 +17202,9 @@ LAB_080de198:
     ldrsh r0,[r7,r1]                         @ 080de19a 785e
     movs r2,#0x2    @ 080de19c 0222
     ldrsh r1,[r7,r2]                         @ 080de19e b95e
-    bl compute_pack_slot_oam_tile_attr       @ 080de1a0 fff7a6ff
+    bl encode_pack_selection_target          @ 080de1a0 fff7a6ff
     adds r6,r0,#0x0    @ 080de1a4 061c
-    bl compute_pack_oam_attr_by_type         @ 080de1a6 fff7bfff
+    bl compute_pack_selection_target_xy      @ 080de1a6 fff7bfff
     strh r0,[r7,#0x8]                        @ 080de1aa 3881
     lsrs r0,r0,#0x10    @ 080de1ac 000c
     strh r0,[r7,#0xa]                        @ 080de1ae 7881
@@ -17301,22 +17219,17 @@ LAB_080de1be:
     pop {r4,r5,r6,r7}                        @ 080de1be f0bc
     pop {r0}                                 @ 080de1c0 01bc
     bx r0                                    @ 080de1c2 0047
-DAT_080de1c4:
-    .word  pack_ui_state                  @ 080de1c4 50580003
+pack_selection_motion_ui_state_base_080de1c4:
+    .word  pack_ui_state                  @ 080de1c4 50580003  Selection motion state at UI+44: old/new logical target, from/to XY and two7-frame counters.
 
-@ Per-frame countdown driver for a single pack slot animation frame. No APCS inputs.
-@ Checks gPrng+0x148 bit0; if set, ORs pack_ui_state+0x140 bit3 (OAM update request flag).
-@ Decrements pack_ui_state+0x52 (animation countdown); when countdown reaches 0: clears [+0x48..0x50] (5 OAM attr halfwords), recomputes tile attr via compute_pack_slot_oam_tile_attr and writes to [+0x54], sets r2=1. Returns r2 (0=countdown in progress, 1=countdown elapsed this frame).
-@ Constants: pack_ui_state=0x03005850, gPrng=0x03000040, ANIM_STRUCT_OFFSET=0x44, COUNTDOWN_FIELD_OFFSET=0xe, KEY_STATE_OFFSET=0x148, OAM_REQUEST_OFFSET=0x140, OAM_REQUEST_BIT=0x8.
-@ Inputs: void (r0 overwritten by ldr r3,DAT at entry). Returns: r0=u32 (0=countdown in progress, 1=countdown reached zero).
-@ Side effects: [pack_ui_state+0x140] bit3 set conditionally; [pack_ui_state+0x52] decremented; [pack_ui_state+0x48..0x50]:=0 and [+0x54] recomputed on zero.
+@ Tick the selection-cursor countdown at UI+52 modulo65536. A key sets UI+140 bit3. When the decremented low16 count is zero, clear fromXY/toXY and duration at UI+48..+50, recompute the target type at+54, and return1; otherwise return0. The stored logical coordinates at UI+44/+46 are retained.
 tick_pack_slot_anim_frame:
     push {r4,lr}                             @ 080de1c8 10b5
-    ldr r3, DAT_080de224                     @ 080de1ca 164b
+    ldr r3, pack_selection_tick_ui_state_base_080de224 @ 080de1ca 164b
     adds r4,r3,#0x0    @ 080de1cc 1c1c
     adds r4,#0x44    @ 080de1ce 4434
     movs r2,#0x0    @ 080de1d0 0022
-    ldr r1, PTR_gPrng_080de228               @ 080de1d2 1549
+    ldr r1, pack_selection_input_keys_base_080de228 @ 080de1d2 1549
     movs r0,#0xa4    @ 080de1d4 a420
     lsls r0,r0,#0x1    @ 080de1d6 4000
     adds r1,r1,r0    @ 080de1d8 0918
@@ -17348,7 +17261,7 @@ LAB_080de1f2:
     ldrsh r0,[r4,r1]                         @ 080de20a 605e
     movs r2,#0x2    @ 080de20c 0222
     ldrsh r1,[r4,r2]                         @ 080de20e a15e
-    bl compute_pack_slot_oam_tile_attr       @ 080de210 fff76eff
+    bl encode_pack_selection_target          @ 080de210 fff76eff
     lsrs r0,r0,#0x10    @ 080de214 000c
     strh r0,[r4,#0x10]                       @ 080de216 2082
     movs r2,#0x1    @ 080de218 0122
@@ -17358,32 +17271,26 @@ LAB_080de21a:
     pop {r1}                                 @ 080de21e 02bc
     bx r1                                    @ 080de220 0847
     .zero  0x2
-DAT_080de224:
-    .word  pack_ui_state                  @ 080de224 50580003
-PTR_gPrng_080de228:
-    .word  gPrng                          @ 080de228 40000003
+pack_selection_tick_ui_state_base_080de224:
+    .word  pack_ui_state                  @ 080de224 50580003  Decrement UI+52 modulo65536; on zero clear motion endpoints/duration and update target type.
+pack_selection_input_keys_base_080de228:
+    .word  gPrng                          @ 080de228 40000003  gPrng+148 A bit1 requests UI+140 bit3 while ticking the selection countdown.
 
-@ Updates pack_ui_state OAM attribute sub-struct at offset 0x30 with new slot coordinates.
-@ r0=slot_x (new column position, written to [+0x30]), r1=slot_y (new row position, written to [+0x32] via r8).
-@ Reads old x/y from pack_ui_state+0x30, calls encode_pack_slot_oam_attr to encode OAM xy attr word, splits result into [+0x34]/[+0x36]; writes r0 to [+0x30] and r8 to [+0x32]; reads new x/y, calls encode_pack_slot_oam_attr again, writes to [+0x38]/[+0x3a]; writes fixed value 7 to [+0x3c] and [+0x3e].
-@ Called by pack scene OAM render path to refresh slot OAM during animation.
-@ Constants: pack_ui_state=0x03005850, SLOT_SUBSTRUCT_OFFSET=0x30, OAM_FIXED_ATTR=7.
-@ Inputs: r0=s16 slot_x [1..7], r1=s16 slot_y [-32768..32767]. Returns: void (pop {r0}; bx r0).
-@ Side effects: [pack_ui_state+0x30..0x3e]: x/y fields and OAM attr words updated.
-update_pack_slot_oam_attrs:
+@ Initialize row-cursor motion at UI+30. Convert the previous first logical coordinate to fromXY+34/+36, store low16(r0/r1) at+30/+32, compute toXY+38/+3A from the new first coordinate, and set duration/countdown+3C/+3E to7. The XY helper ignores its r1 argument. No hardware OAM write occurs.
+init_pack_row_cursor_motion:
     push {r4,r5,r6,lr}                       @ 080de22c 70b5
     .hword 0x4646    @ 080de22e 4646
     push {r6}                                @ 080de230 40b4
     adds r6,r0,#0x0    @ 080de232 061c
     .hword 0x4688    @ 080de234 8846
-    ldr r5, DAT_080de278                     @ 080de236 104d
+    ldr r5, pack_row_motion_ui_state_base_080de278 @ 080de236 104d
     adds r4,r5,#0x0    @ 080de238 2c1c
     adds r4,#0x30    @ 080de23a 3034
     movs r1,#0x30    @ 080de23c 3021
     ldrsh r0,[r5,r1]                         @ 080de23e 685e
     movs r2,#0x2    @ 080de240 0222
     ldrsh r1,[r4,r2]                         @ 080de242 a15e
-    bl encode_pack_slot_oam_attr             @ 080de244 fff70eff
+    bl compute_pack_row_slot_xy              @ 080de244 fff70eff
     strh r0,[r4,#0x4]                        @ 080de248 a080
     lsrs r0,r0,#0x10    @ 080de24a 000c
     strh r0,[r4,#0x6]                        @ 080de24c e080
@@ -17394,7 +17301,7 @@ update_pack_slot_oam_attrs:
     ldrsh r0,[r5,r1]                         @ 080de256 685e
     movs r2,#0x2    @ 080de258 0222
     ldrsh r1,[r4,r2]                         @ 080de25a a15e
-    bl encode_pack_slot_oam_attr             @ 080de25c fff702ff
+    bl compute_pack_row_slot_xy              @ 080de25c fff702ff
     strh r0,[r4,#0x8]                        @ 080de260 2081
     lsrs r0,r0,#0x10    @ 080de262 000c
     strh r0,[r4,#0xa]                        @ 080de264 6081
@@ -17407,79 +17314,54 @@ update_pack_slot_oam_attrs:
     pop {r0}                                 @ 080de272 01bc
     bx r0                                    @ 080de274 0047
     .zero  0x2
-DAT_080de278:
-    .word  pack_ui_state                  @ 080de278 50580003
+pack_row_motion_ui_state_base_080de278:
+    .word  pack_ui_state                  @ 080de278 50580003  Row motion state at UI+30; keep previous/new XY and initialize counters7.
 
-@ Huffman-decompresses two compressed GFX streams for the pack scene and DMA-copies palette to PAL RAM.
-@ First ROM stream (0x09ceb930) decompressed to OBJ VRAM 0x06004020.
-@ Second stream (0x09ceb938) decompressed to BG VRAM 0x0600e000.
-@ Then reads 0x40 bytes palette from ROM 0x09ceb934 via copy_memory_dma3_with_cpu_fallback to PAL RAM 0x050001c0 (obj palette slots 28-31).
-@ No parameters; called once by pack scene init path on scene entry.
-@ 
-@ Constants:
-@ - ROM_GFX_A = 0x09ceb930 (OBJ tiles huffman compressed data pointer table entry)
-@ - VRAM_OBJ_DST = 0x06004020 (OBJ VRAM decompress destination)
-@ - ROM_GFX_B = 0x09ceb938 (BG tiles huffman compressed data pointer table entry)
-@ - VRAM_BG_DST = 0x0600e000 (BG VRAM decompress destination)
-@ - ROM_PAL = 0x09ceb934 (palette source address)
-@ - PAL_DST = 0x050001c0 (PAL RAM destination)
-@ - PAL_SIZE = 0x40 (bytes copied = 32 colors * 2 bytes)
+@ Load fixed pack-scene BG assets. Dereference the tile/map resource words and LZ77-decompress through the legacy bios_huff_uncomp symbol(actual SWI12) to BG VRAM06004020 and screenblock28 at0600E000. Dereference the palette word and copy64 bytes to BG palette rows14/15 at050001C0. The streams have10 LZ77 headers; neither destination is OBJ VRAM.
 decompress_pack_scene_gfx:
     push {lr}                                @ 080de27c 00b5
-    ldr r0, DAT_080de2a4                     @ 080de27e 0948
+    ldr r0, pack_scene_bg_tiles_resource_ptr_080de2a4 @ 080de27e 0948
     ldr r0,[r0,#0x0]                         @ 080de280 0068
-    ldr r1, DAT_080de2a8                     @ 080de282 0949
+    ldr r1, pack_scene_bg_tiles_destination_080de2a8 @ 080de282 0949
     bl bios_huff_uncomp                      @ 080de284 30f0c8f8
-    ldr r0, DAT_080de2ac                     @ 080de288 0848
+    ldr r0, pack_scene_bg_map_resource_ptr_080de2ac @ 080de288 0848
     ldr r0,[r0,#0x0]                         @ 080de28a 0068
-    ldr r1, DAT_080de2b0                     @ 080de28c 0849
+    ldr r1, pack_scene_bg_map_destination_080de2b0 @ 080de28c 0849
     bl bios_huff_uncomp                      @ 080de28e 30f0c3f8
-    ldr r0, DAT_080de2b4                     @ 080de292 0848
-    ldr r1, DAT_080de2b8                     @ 080de294 0849
+    ldr r0, pack_scene_bg_palette_destination_080de2b4 @ 080de292 0848
+    ldr r1, pack_scene_bg_palette_resource_ptr_080de2b8 @ 080de294 0849
     ldr r1,[r1,#0x0]                         @ 080de296 0968
     movs r2,#0x40    @ 080de298 4022
     bl copy_memory_dma3_with_cpu_fallback    @ 080de29a 16f035fe
     pop {r0}                                 @ 080de29e 01bc
     bx r0                                    @ 080de2a0 0047
     .zero  0x2
-DAT_080de2a4:
-    .word  0x09ceb930                     @ 080de2a4 30b9ce09
-DAT_080de2a8:
-    .word  0x06004020                     @ 080de2a8 20400006
-DAT_080de2ac:
-    .word  0x09ceb938                     @ 080de2ac 38b9ce09
-DAT_080de2b0:
-    .word  0x0600e000                     @ 080de2b0 00e00006
-DAT_080de2b4:
-    .word  0x050001c0                     @ 080de2b4 c0010005
-DAT_080de2b8:
-    .word  0x09ceb934                     @ 080de2b8 34b9ce09
+pack_scene_bg_tiles_resource_ptr_080de2a4:
+    .word  pack_scene_bg_tiles_resource_ptr @ 080de2a4 30b9ce09  Pointer word for LZ77 BG tiles, header10; dereference before SWI12.
+pack_scene_bg_tiles_destination_080de2a8:
+    .word  vram_bg_tile_base_04020                     @ 080de2a8 20400006  BG charblock1 tile1 at06004020; not OBJ VRAM.
+pack_scene_bg_map_resource_ptr_080de2ac:
+    .word  pack_scene_bg_map_resource_ptr @ 080de2ac 38b9ce09  Pointer word for the LZ77 32x32 BG map; dereference before SWI12.
+pack_scene_bg_map_destination_080de2b0:
+    .word  BG_SCREENBLOCK_28_BASE                     @ 080de2b0 00e00006  Existing BG screenblock28 base for the2048-byte decompressed map.
+pack_scene_bg_palette_destination_080de2b4:
+    .word  BG_PALRAM_SLOT14_BASE                     @ 080de2b4 c0010005  Existing BG palette rows14/15 base; copy64 bytes.
+pack_scene_bg_palette_resource_ptr_080de2b8:
+    .word  pack_scene_bg_palette_resource_ptr @ 080de2b8 34b9ce09  Pointer word for the32-color BG palette data.
 
-@ Renders current pack name text and price digits to OBJ VRAM / sprite line buffer.
-@ Reads pack count from pack_ui_state (capped at 0x5f5e0ff), selects font via font_jp_base_table,
-@ calls render_decimal_digits_jp for quantity, then render_text_with_u16_width for pack name string.
-@ Calls zero_fill_halfword_wrapper to clear OAM tile region, commit_line_buffer_to_sprite_vram to commit.
-@ Finally writes tile index sequence (10 slots x 2 rows) to OAM map region 0x0600f8e8.
-@ Entry r0 is an offset (stored to r8 via .hword 0x4680); no other explicit APCS params.
-@ 
-@ Constants:
-@ - pack_ui_state = 0x03005850 (IWRAM pack scene state base)
-@ - PACK_COUNT_OFFSET = 0x6c38 (pack count field offset within pack_ui_state)
-@ - MAX_PACK_COUNT = 0x5f5e0ff (count clamp upper bound)
-@ - OAM_TILE_BUF = 0x0600f8e8 (OAM tile map write region)
-@ - STR_ID_PACK_NAME = 0x0000138f (pack name string ID)
-render_pack_info_to_vram:
+@ Render current DP balance and localized DP suffix to BG tiles. Ignore caller r0; read02006C38 and clamp to99999999. Use UI+114 as the tile base, draw the number and game-string138F twice for foreground/shadow, clear640 destination bytes, and upload the10x2 text buffer. Write20 sequential tile indices into two10cell BG rows at0600F8E8 with64byte row stride. Return20.
+render_pack_dp_balance_bg:
     push {r4,r5,r6,r7,lr}                    @ 080de2bc f0b5
     .hword 0x4647    @ 080de2be 4746
     push {r7}                                @ 080de2c0 80b4
     sub sp,#0x4                              @ 080de2c2 81b0
-    ldr r1, DAT_080de3b8                     @ 080de2c4 3c49
-    ldr r0, DAT_080de3bc                     @ 080de2c6 3d48
+    ldr r1, pack_dp_balance_ui_state_base_080de3b8 @ 080de2c4 3c49
+    ldr r0, pack_dp_balance_ewram_base_080de3bc @ 080de2c6 3d48
     .hword 0x4680    @ 080de2c8 8046
-    ldr r0, DAT_080de3c0                     @ 080de2ca 3d48
+    ldr r0, pack_dp_balance_money_offset_080de3c0 @ 080de2ca 3d48
     add r0,r8                                @ 080de2cc 4044
     ldr r4,[r0,#0x0]                         @ 080de2ce 0468
-    ldr r0, DAT_080de3c4                     @ 080de2d0 3c48
+    ldr r0, pack_dp_balance_display_max_080de3c4 @ 080de2d0 3c48
     cmp r4,r0                                @ 080de2d2 8442
     bls LAB_080de2d8                         @ 080de2d4 00d9
     adds r4,r0,#0x0    @ 080de2d6 041c
@@ -17493,9 +17375,9 @@ LAB_080de2d8:
     lsls r0,r1,#0x5    @ 080de2e4 4801
     adds r2,r0,r2    @ 080de2e6 8218
     str r2,[sp,#0x0]                         @ 080de2e8 0092
-    ldr r6, DAT_080de3c8                     @ 080de2ea 374e
+    ldr r6, pack_dp_balance_bg_map_cells_080de3c8 @ 080de2ea 374e
     adds r7,r1,#0x0    @ 080de2ec 0f1c
-    ldr r2, DAT_080de3cc                     @ 080de2ee 374a
+    ldr r2, pack_dp_balance_font_ctx_base_080de3cc @ 080de2ee 374a
     movs r0,#0x2    @ 080de2f0 0220
     rsbs r0,r0,#0    @ 080de2f2 4042
     ldrb r1,[r2,#0x15]                       @ 080de2f4 517d
@@ -17511,7 +17393,7 @@ LAB_080de2d8:
     ldrb r3,[r2,#0x14]                       @ 080de308 137d
     ands r0,r3    @ 080de30a 1840
     strb r0,[r2,#0x14]                       @ 080de30c 1075
-    ldr r0, PTR_font_jp_base_table_080de3d0  @ 080de30e 3048
+    ldr r0, pack_dp_balance_font_table_base_080de3d0 @ 080de30e 3048
     lsls r1,r1,#0x1f    @ 080de310 c907
     lsrs r1,r1,#0x1f    @ 080de312 c90f
     lsls r1,r1,#0x3    @ 080de314 c900
@@ -17521,7 +17403,7 @@ LAB_080de2d8:
     movs r0,#0xa    @ 080de31c 0a20
     movs r1,#0x2    @ 080de31e 0221
     bl setup_line_buf_pos_and_font           @ 080de320 12f048fc
-    ldr r5, DAT_080de3d4                     @ 080de324 2b4d
+    ldr r5, pack_dp_balance_first_pass_text_param_080de3d4 @ 080de324 2b4d
     movs r0,#0x32    @ 080de326 3220
     movs r1,#0x3    @ 080de328 0321
     adds r2,r5,#0x0    @ 080de32a 2a1c
@@ -17532,15 +17414,15 @@ LAB_080de2d8:
     movs r2,#0x7    @ 080de336 0722
     adds r3,r4,#0x0    @ 080de338 231c
     bl render_decimal_digits_jp              @ 080de33a 14f0a7fc
-    ldr r0, DAT_080de3d8                     @ 080de33e 2648
+    ldr r0, pack_dp_balance_suffix_string_id_080de3d8 @ 080de33e 2648
     bl game_str_id_to_row                    @ 080de340 16f06afd
-    ldr r2, PTR_game_str_pointer_table_080de3dc @ 080de344 254a
+    ldr r2, pack_dp_balance_string_pointer_table_080de3dc @ 080de344 254a
     lsls r0,r0,#0x10    @ 080de346 0004
     lsrs r0,r0,#0x10    @ 080de348 000c
     lsls r1,r0,#0x1    @ 080de34a 4100
     adds r1,r1,r0    @ 080de34c 0918
     lsls r1,r1,#0x1    @ 080de34e 4900
-    ldr r0, DAT_080de3e0                     @ 080de350 2348
+    ldr r0, pack_dp_balance_settings_offset_080de3e0 @ 080de350 2348
     add r0,r8                                @ 080de352 4044
     ldrb r0,[r0,#0x0]                        @ 080de354 0078
     lsls r0,r0,#0x1d    @ 080de356 4007
@@ -17549,7 +17431,7 @@ LAB_080de2d8:
     lsls r1,r1,#0x2    @ 080de35c 8900
     adds r1,r1,r2    @ 080de35e 8918
     ldr r4,[r1,#0x0]                         @ 080de360 0c68
-    ldr r0, PTR_game_str_ja_080de3e4         @ 080de362 2048
+    ldr r0, pack_dp_balance_game_strings_base_080de3e4 @ 080de362 2048
     adds r4,r4,r0    @ 080de364 2418
     movs r0,#0x38    @ 080de366 3820
     movs r1,#0x3    @ 080de368 0321
@@ -17590,39 +17472,32 @@ LAB_080de396:
     pop {r1}                                 @ 080de3b2 02bc
     bx r1                                    @ 080de3b4 0847
     .zero  0x2
-DAT_080de3b8:
-    .word  pack_ui_state                  @ 080de3b8 50580003
-DAT_080de3bc:
-    .word  0x02000000                     @ 080de3bc 00000002
-DAT_080de3c0:
-    .word  0x00006c38                     @ 080de3c0 386c0000
-DAT_080de3c4:
-    .word  0x05f5e0ff                     @ 080de3c4 ffe0f505
-DAT_080de3c8:
-    .word  0x0600f8e8                     @ 080de3c8 e8f80006
-DAT_080de3cc:
-    .word  0x02006ed0                     @ 080de3cc d06e0002
-PTR_font_jp_base_table_080de3d0:
-    .word  font_jp_base_table             @ 080de3d0 54f8e509
-DAT_080de3d4:
-    .word  0x00008008                     @ 080de3d4 08800000
-DAT_080de3d8:
-    .word  0x0000138f                     @ 080de3d8 8f130000
-PTR_game_str_pointer_table_080de3dc:
-    .word  game_str_pointer_table         @ 080de3dc 400f0008
-DAT_080de3e0:
-    .word  0x00006c2c                     @ 080de3e0 2c6c0000
-PTR_game_str_ja_080de3e4:
-    .word  game_str_ja                    @ 080de3e4 109cdb09
+pack_dp_balance_ui_state_base_080de3b8:
+    .word  pack_ui_state                  @ 080de3b8 50580003  UI+114 supplies the text destination tile index, then20 map cells are filled.
+pack_dp_balance_ewram_base_080de3bc:
+    .word  EWRAM_BASE                     @ 080de3bc 00000002  Existing EWRAM_BASE label; offsets6C38 and6C2C are separate DP/settings fields.
+pack_dp_balance_money_offset_080de3c0:
+    .word  MONEY_DP_EWRAM_OFFSET          @ 080de3c0 386c0000  Offset6C38 from EWRAM_BASE loads current DP.
+pack_dp_balance_display_max_080de3c4:
+    .word  PACK_DP_DISPLAY_MAX            @ 080de3c4 ffe0f505  Clamp unsigned current DP to99999999 before rendering.
+pack_dp_balance_bg_map_cells_080de3c8:
+    .word  vram_bg_map_base_0f8e8                     @ 080de3c8 e8f80006  BG screenblock31 row3 column20; two rows of10 entries with64-byte row stride.
+pack_dp_balance_font_ctx_base_080de3cc:
+    .word  gFontJpCtx                     @ 080de3cc d06e0002  Existing JP font context; clear/select its per-render flags and font pointer.
+pack_dp_balance_font_table_base_080de3d0:
+    .word  font_jp_base_table             @ 080de3d0 54f8e509  Existing JP font base table for the current text-render mode.
+pack_dp_balance_first_pass_text_param_080de3d4:
+    .word  CARD_DESC_RENDER_PARAM         @ 080de3d4 08800000  Packed JP glyph parameter8008 for the first number/suffix pass; the second pass uses7.
+pack_dp_balance_suffix_string_id_080de3d8:
+    .word  GAME_STR_DP_SUFFIX_ID          @ 080de3d8 8f130000  Game-string138F: localized DP suffix, not a card ID.
+pack_dp_balance_string_pointer_table_080de3dc:
+    .word  game_str_pointer_table         @ 080de3dc 400f0008  Existing six-language game-string offset table; row remap then language-column lookup.
+pack_dp_balance_settings_offset_080de3e0:
+    .word  GSETTINGS_OFFSET               @ 080de3e0 2c6c0000  EWRAM settings offset6C2C; low3 language bits select the localized string.
+pack_dp_balance_game_strings_base_080de3e4:
+    .word  game_str_ja                    @ 080de3e4 109cdb09  Existing common game-string data base; add the language-table offset.
 
-@ Pack card list screen render main function. Initializes font, renders pack name text (game_str_id 0x1389), iterates all card slots rendering grid numbers, card info, confirm button labels. Finally calls render_pack_info_to_vram for pack summary info and DMAs palette to VRAM. Function body ~420 asm lines with 10+ named callees. Called by font_jp_080dfc18 (pack list page frame driver) when a full list redraw is needed.
-@ 
-@ Constants:
-@ PACK_NAME_STR_ID = 0x1389
-@ CONFIRM_LABEL_1  = 0x138a
-@ 
-@ Params: r0=void (first instruction ldr r0,DAT_080de720 clobbers r0; caller value discarded)
-@ Return: r0=u32 result (Sub-case E passthrough of last callee return)
+@ Render the card-list screen: initialize font state, draw pack-name string1389, card-grid numbers/details and confirm labels, then call render_pack_dp_balance_bg and copy the palette. Caller r0 is ignored. This function coordinates the existing list-screen render helpers.
 render_pack_card_list_screen:
     push {r4,r5,r6,r7,lr}                    @ 080de3e8 f0b5
     .hword 0x4657    @ 080de3ea 5746
@@ -17852,7 +17727,7 @@ LAB_080de53e:
     movs r1,#0x3    @ 080de5c4 0321
     bl setup_line_buf_pos_and_font           @ 080de5c6 12f0f5fa
     movs r0,#0x1    @ 080de5ca 0120
-    bl encode_pack_confirm_oam_attr          @ 080de5cc fff776fd
+    bl compute_pack_choice_cursor_xy         @ 080de5cc fff776fd
     .hword 0x4680    @ 080de5d0 8046
     movs r1,#0x7    @ 080de5d2 0721
     ands r0,r1    @ 080de5d4 0840
@@ -17938,7 +17813,7 @@ LAB_080de62a:
     movs r1,#0x3    @ 080de67c 0321
     bl setup_line_buf_pos_and_font           @ 080de67e 12f099fa
     movs r0,#0x0    @ 080de682 0020
-    bl encode_pack_confirm_oam_attr          @ 080de684 fff71afd
+    bl compute_pack_choice_cursor_xy         @ 080de684 fff71afd
     .hword 0x4680    @ 080de688 8046
     movs r1,#0x7    @ 080de68a 0721
     ands r0,r1    @ 080de68c 0840
@@ -17997,7 +17872,7 @@ LAB_080de6dc:
     adds r0,r3,r1    @ 080de6fa 5818
     .hword 0x4652    @ 080de6fc 5246
     strh r2,[r0,#0x0]                        @ 080de6fe 0280
-    bl render_pack_info_to_vram              @ 080de700 fff7dcfd
+    bl render_pack_dp_balance_bg             @ 080de700 fff7dcfd
     movs r0,#0xa0    @ 080de704 a020
     lsls r0,r0,#0x13    @ 080de706 c004
     ldr r1, DAT_080de760                     @ 080de708 1549

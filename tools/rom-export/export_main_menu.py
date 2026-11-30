@@ -70,8 +70,8 @@ STR_TEXT = {
 # 数据中存的是 thumb_addr | 1, label 是真实地址 (偶数), 引用时用 .word label + 1
 # ============================================================================
 INIT_FN_LABEL = {
-    0x080dddc4: "enter_exchange_dp_page",
-    0x080dddd4: "enter_password_input_page",
+    0x080dddc4: "tick_pack_list_entry_sequence",
+    0x080dddd4: "tick_pack_shop_entry_sequence",
     0x080e1390: "enter_limited_duel_page",
     0x080e1a50: "enter_duel_puzzle_page",
     0x080e2c34: "enter_survival_duel_page",

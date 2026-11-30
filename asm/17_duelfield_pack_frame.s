@@ -18201,7 +18201,7 @@ LAB_080d488c:
     lsls r2,r6,#0x10    @ 080d48a6 3204
     movs r3,#0x2    @ 080d48a8 0223
     orrs r2,r3    @ 080d48aa 1a43
-    bl scale_pixel_brightness_in_buffer      @ 080d48ac 09f014f9
+    bl attenuate_pixel_saturation_in_buffer  @ 080d48ac 09f014f9
     add sp,#0x1c                             @ 080d48b0 07b0
     pop {r3,r4,r5}                           @ 080d48b2 38bc
     .hword 0x4698    @ 080d48b4 9846
