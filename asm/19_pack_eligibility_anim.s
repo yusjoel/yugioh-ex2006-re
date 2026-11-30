@@ -1195,7 +1195,7 @@ DAT_080dfc10:
 DAT_080dfc14:
     .word  0x0200af20                     @ 080dfc14 20af0002
 
-@ Initialize the card-list display: set BG0/1/2 controls to1F02/1C07/5D89 and reset scroll. Load scene BG assets, draw the card-list interface, and load OBJ palettes for slots0..2. Complete row/text elements and render_pack_dp_balance_bg, then initialize the blend and return1. Caller inputs are ignored.
+@ Initialize the password-entry display: set BG0/1/2 controls to1F02/1C07/5D89 and reset scroll. Load scene BG assets, call render_password_entry_screen and load OBJ palettes for slots0..2. Complete row/text elements, load_decimal_digit_tiles_to_obj_vram and render_pack_dp_balance_bg, then initialize the blend and return1. Caller inputs are ignored.
 init_pack_card_list_scene_display:
     push {lr}                                @ 080dfc18 00b5
     ldr r1, PTR_BG0CNT_080dfc64              @ 080dfc1a 1249
@@ -1209,7 +1209,7 @@ init_pack_card_list_scene_display:
     strh r0,[r1,#0x0]                        @ 080dfc2a 0880
     bl reset_all_bg_scroll_regs_and_shadows  @ 080dfc2c 15f02cff
     bl decompress_pack_scene_gfx             @ 080dfc30 fef724fb
-    bl render_pack_card_list_screen          @ 080dfc34 fef7d8fb
+    bl render_password_entry_screen          @ 080dfc34 fef7d8fb
     movs r0,#0x0    @ 080dfc38 0020
     bl load_pack_palette_by_slot             @ 080dfc3a fef7e7f9
     movs r0,#0x1    @ 080dfc3e 0120
@@ -1217,7 +1217,7 @@ init_pack_card_list_scene_display:
     movs r0,#0x2    @ 080dfc44 0220
     bl load_pack_palette_by_slot             @ 080dfc46 fef7e1f9
     bl copy_card_list_tile_rows_to_vram      @ 080dfc4a fff78dfb
-    bl render_pack_card_atk_rows_to_bg       @ 080dfc4e fff73ffb
+    bl load_decimal_digit_tiles_to_obj_vram       @ 080dfc4e fff73ffb
     bl render_pack_card_list_text_header     @ 080dfc52 fff7cdfb
     bl render_pack_dp_balance_bg             @ 080dfc56 fef731fb
     bl apply_blend_fadeout_flat              @ 080dfc5a 15f0b9fd
@@ -2548,12 +2548,12 @@ LAB_080e05f2:
 DAT_080e0600:
     .word  pack_ui_state                  @ 080e0600 50580003
 
-@ Drives the per-frame logic for the pack card list scene. Reads pack_ui_state+0x24 as the parameter and calls dispatch_pack_card_list_scene to dispatch the scene frame; if the return value is 1 (step complete), writes pack_ui_state+0x10e := 0x14 (total animation frames) / pack_ui_state+0x10c := 0x14 (reset elapsed frames) / pack_ui_state+0x4 := 0x10 (new step ID). Then calls tick_pack_oam_slots_and_overlay(2) to drive OAM animation. Returns the result of dispatch_pack_card_list_scene (r5 passthrough). Used as a step function by the pack scene state machine; indeg=0.
+@ Call render_card_preview_step for the u16 card ID at UI+24. If its result is exactly1, set UI+10C and UI+10E to20 and UI+4 to16. Always call tick_pack_oam_slots_and_overlay(2), then return the preview-helper result. The UI+24 field supplies a card ID, not a pointer to a card list.
 tick_pack_card_list_step:
     push {r4,r5,lr}                          @ 080e0604 30b5
     ldr r4, DAT_080e0638                     @ 080e0606 0c4c
     ldrh r0,[r4,#0x24]                       @ 080e0608 a08c
-    bl dispatch_pack_card_list_scene         @ 080e060a fef78bf9
+    bl render_card_preview_step         @ 080e060a fef78bf9
     adds r5,r0,#0x0    @ 080e060e 051c
     cmp r5,#0x1                              @ 080e0610 012d
     bne LAB_080e062a                         @ 080e0612 0ad1
@@ -3286,7 +3286,7 @@ switchD_080e0b58__caseD_3:
     b LAB_080e0bfa                           @ 080e0bba 1ee0
 switchD_080e0b58__caseD_4:
     ldrh r0,[r4,#0x18]                       @ 080e0bbc 208b
-    bl dispatch_pack_card_list_scene         @ 080e0bbe fdf7b1fe
+    bl render_card_preview_step         @ 080e0bbe fdf7b1fe
     cmp r0,#0x0                              @ 080e0bc2 0028
     beq switchD_080e0b58__default            @ 080e0bc4 36d0
     ldr r1, PTR_BG2X_080e0c04                @ 080e0bc6 0f49

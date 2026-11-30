@@ -17497,19 +17497,19 @@ pack_dp_balance_settings_offset_080de3e0:
 pack_dp_balance_game_strings_base_080de3e4:
     .word  game_str_ja                    @ 080de3e4 109cdb09  Existing common game-string data base; add the language-table offset.
 
-@ Render the card-list screen: initialize font state, draw pack-name string1389, card-grid numbers/details and confirm labels, then call render_pack_dp_balance_bg and copy the palette. Caller r0 is ignored. This function coordinates the existing list-screen render helpers.
-render_pack_card_list_screen:
+@ Render the password-entry screen. Draw localized string1389, a ten-key decimal grid and OK/DEL strings1007/1008 through the configured font buffer. Upload BG text tiles and fill the associated map entries. Call render_pack_dp_balance_bg and copy32 palette bytes from name_o_palette_data. Caller r0 is ignored. String1389 is Enter the password, not a pack-name string.
+render_password_entry_screen:
     push {r4,r5,r6,r7,lr}                    @ 080de3e8 f0b5
     .hword 0x4657    @ 080de3ea 5746
     .hword 0x464e    @ 080de3ec 4e46
     .hword 0x4645    @ 080de3ee 4546
     push {r5,r6,r7}                          @ 080de3f0 e0b4
     sub sp,#0x4                              @ 080de3f2 81b0
-    ldr r0, DAT_080de720                     @ 080de3f4 ca48
+    ldr r0, password_screen_bg_vram_text_base_e720                     @ 080de3f4 ca48
     str r0,[sp,#0x0]                         @ 080de3f6 0090
     movs r1,#0x1    @ 080de3f8 0121
     .hword 0x468a    @ 080de3fa 8a46
-    ldr r2, DAT_080de724                     @ 080de3fc c94a
+    ldr r2, password_screen_gfontjpctx_e724                     @ 080de3fc c94a
     movs r0,#0x2    @ 080de3fe 0220
     rsbs r0,r0,#0    @ 080de400 4042
     ldrb r3,[r2,#0x15]                       @ 080de402 537d
@@ -17524,7 +17524,7 @@ render_pack_card_list_screen:
     ldrb r3,[r2,#0x14]                       @ 080de414 137d
     ands r0,r3    @ 080de416 1840
     strb r0,[r2,#0x14]                       @ 080de418 1075
-    ldr r3, PTR_font_jp_base_table_080de728  @ 080de41a c34b
+    ldr r3, password_screen_font_jp_base_table_e728  @ 080de41a c34b
     lsls r0,r1,#0x1e    @ 080de41c 8807
     lsrs r0,r0,#0x1f    @ 080de41e c00f
     lsls r0,r0,#0x2    @ 080de420 8000
@@ -17538,16 +17538,16 @@ render_pack_card_list_screen:
     movs r0,#0x20    @ 080de430 2020
     movs r1,#0x2    @ 080de432 0221
     bl setup_line_buf_pos_and_font           @ 080de434 12f0befb
-    ldr r0, DAT_080de72c                     @ 080de438 bc48
+    ldr r0, password_screen_prompt_string_id_e72c                     @ 080de438 bc48
     bl game_str_id_to_row                    @ 080de43a 16f0edfc
-    ldr r2, PTR_game_str_pointer_table_080de730 @ 080de43e bc4a
+    ldr r2, password_screen_game_str_pointer_table_e730 @ 080de43e bc4a
     lsls r0,r0,#0x10    @ 080de440 0004
     lsrs r0,r0,#0x10    @ 080de442 000c
     lsls r1,r0,#0x1    @ 080de444 4100
     adds r1,r1,r0    @ 080de446 0918
     lsls r1,r1,#0x1    @ 080de448 4900
-    ldr r0, DAT_080de734                     @ 080de44a ba48
-    ldr r3, DAT_080de738                     @ 080de44c ba4b
+    ldr r0, password_screen_ewram_base_e734                     @ 080de44a ba48
+    ldr r3, password_screen_gsettings_offset_e738                     @ 080de44c ba4b
     adds r0,r0,r3    @ 080de44e c018
     ldrb r0,[r0,#0x0]                        @ 080de450 0078
     lsls r0,r0,#0x1d    @ 080de452 4007
@@ -17556,7 +17556,7 @@ render_pack_card_list_screen:
     lsls r1,r1,#0x2    @ 080de458 8900
     adds r1,r1,r2    @ 080de45a 8918
     ldr r1,[r1,#0x0]                         @ 080de45c 0968
-    ldr r0, PTR_game_str_ja_080de73c         @ 080de45e b748
+    ldr r0, password_screen_game_str_ja_e73c         @ 080de45e b748
     adds r1,r1,r0    @ 080de460 0918
     .hword 0x4689    @ 080de462 8946
     .hword 0x4648    @ 080de464 4846
@@ -17571,7 +17571,7 @@ render_pack_card_list_screen:
     movs r1,#0x3    @ 080de478 0321
     .hword 0x464b    @ 080de47a 4b46
     bl text_render_wrapper                   @ 080de47c 14f0fefa
-    ldr r2, DAT_080de740                     @ 080de480 af4a
+    ldr r2, password_screen_pack_text_foreground_param_e740                     @ 080de480 af4a
     adds r0,r5,#0x0    @ 080de482 281c
     movs r1,#0x2    @ 080de484 0221
     .hword 0x464b    @ 080de486 4b46
@@ -17587,7 +17587,7 @@ render_pack_card_list_screen:
     ldr r0,[sp,#0x0]                         @ 080de4a0 0098
     adds r0,r0,r4    @ 080de4a2 0019
     str r0,[sp,#0x0]                         @ 080de4a4 0090
-    ldr r0, DAT_080de744                     @ 080de4a6 a748
+    ldr r0, password_screen_vram_bg_screenblock31_base_e744                     @ 080de4a6 a748
     movs r1,#0x3f    @ 080de4a8 3f21
     .hword 0x4688    @ 080de4aa 8846
 LAB_080de4ac:
@@ -17626,7 +17626,7 @@ LAB_080de4ca:
     adds r3,r0,#0x0    @ 080de4f0 031c
     adds r0,r5,#0x0    @ 080de4f2 281c
     adds r1,r6,#0x0    @ 080de4f4 311c
-    ldr r2, DAT_080de748                     @ 080de4f6 944a
+    ldr r2, password_screen_keypad_digit_glyph_param_e748                     @ 080de4f6 944a
     bl render_decimal_digits_jp_signed       @ 080de4f8 14f0a8fb
     .hword 0x4640    @ 080de4fc 4046
     movs r1,#0xa    @ 080de4fe 0a21
@@ -17634,7 +17634,7 @@ LAB_080de4ca:
     adds r3,r0,#0x0    @ 080de504 031c
     adds r0,r5,#0x0    @ 080de506 281c
     adds r1,r6,#0x0    @ 080de508 311c
-    ldr r2, DAT_080de740                     @ 080de50a 8d4a
+    ldr r2, password_screen_pack_text_foreground_param_e740                     @ 080de50a 8d4a
     bl render_decimal_digits_jp_signed       @ 080de50c 14f09efb
     ldr r0,[sp,#0x0]                         @ 080de510 0098
     .hword 0x4649    @ 080de512 4946
@@ -17648,7 +17648,7 @@ LAB_080de4ca:
     lsls r0,r7,#0x10    @ 080de526 3804
     lsrs r0,r0,#0x13    @ 080de528 c00c
     lsls r0,r0,#0x1    @ 080de52a 4000
-    ldr r3, DAT_080de744                     @ 080de52c 854b
+    ldr r3, password_screen_vram_bg_screenblock31_base_e744                     @ 080de52c 854b
     adds r0,r3,r0    @ 080de52e 1818
     lsrs r4,r4,#0x3    @ 080de530 e408
     lsls r4,r4,#0x6    @ 080de532 a401
@@ -17674,7 +17674,7 @@ LAB_080de53e:
     .hword 0x46a0    @ 080de556 a046
     cmp r4,#0xa                              @ 080de558 0a2c
     ble LAB_080de4ca                         @ 080de55a b6dd
-    ldr r2, DAT_080de724                     @ 080de55c 714a
+    ldr r2, password_screen_gfontjpctx_e724                     @ 080de55c 714a
     movs r0,#0x2    @ 080de55e 0220
     rsbs r0,r0,#0    @ 080de560 4042
     ldrb r3,[r2,#0x15]                       @ 080de562 537d
@@ -17690,23 +17690,23 @@ LAB_080de53e:
     ldrb r3,[r2,#0x14]                       @ 080de576 137d
     ands r0,r3    @ 080de578 1840
     strb r0,[r2,#0x14]                       @ 080de57a 1075
-    ldr r0, PTR_font_jp_base_table_080de728  @ 080de57c 6a48
+    ldr r0, password_screen_font_jp_base_table_e728  @ 080de57c 6a48
     lsls r1,r1,#0x1f    @ 080de57e c907
     lsrs r1,r1,#0x1f    @ 080de580 c90f
     lsls r1,r1,#0x3    @ 080de582 c900
     adds r1,r1,r0    @ 080de584 0918
     ldr r0,[r1,#0x0]                         @ 080de586 0868
     str r0,[r2,#0x4]                         @ 080de588 5060
-    ldr r0, DAT_080de74c                     @ 080de58a 7048
+    ldr r0, password_screen_ok_string_id_e74c                     @ 080de58a 7048
     bl game_str_id_to_row                    @ 080de58c 16f044fc
-    ldr r2, PTR_game_str_pointer_table_080de730 @ 080de590 674a
+    ldr r2, password_screen_game_str_pointer_table_e730 @ 080de590 674a
     lsls r0,r0,#0x10    @ 080de592 0004
     lsrs r0,r0,#0x10    @ 080de594 000c
     lsls r1,r0,#0x1    @ 080de596 4100
     adds r1,r1,r0    @ 080de598 0918
     lsls r1,r1,#0x1    @ 080de59a 4900
-    ldr r0, DAT_080de734                     @ 080de59c 6548
-    ldr r3, DAT_080de738                     @ 080de59e 664b
+    ldr r0, password_screen_ewram_base_e734                     @ 080de59c 6548
+    ldr r3, password_screen_gsettings_offset_e738                     @ 080de59e 664b
     adds r0,r0,r3    @ 080de5a0 c018
     ldrb r0,[r0,#0x0]                        @ 080de5a2 0078
     lsls r0,r0,#0x1d    @ 080de5a4 4007
@@ -17715,7 +17715,7 @@ LAB_080de53e:
     lsls r1,r1,#0x2    @ 080de5aa 8900
     adds r1,r1,r2    @ 080de5ac 8918
     ldr r1,[r1,#0x0]                         @ 080de5ae 0968
-    ldr r0, PTR_game_str_ja_080de73c         @ 080de5b0 6248
+    ldr r0, password_screen_game_str_ja_e73c         @ 080de5b0 6248
     adds r1,r1,r0    @ 080de5b2 0918
     .hword 0x4689    @ 080de5b4 8946
     .hword 0x4648    @ 080de5b6 4846
@@ -17737,7 +17737,7 @@ LAB_080de53e:
     adds r0,r4,#0x0    @ 080de5dc 201c
     ands r0,r1    @ 080de5de 0840
     adds r6,r0,#0x3    @ 080de5e0 c61c
-    ldr r2, DAT_080de750                     @ 080de5e2 5b4a
+    ldr r2, password_screen_card_desc_render_param_e750                     @ 080de5e2 5b4a
     adds r0,r5,#0x0    @ 080de5e4 281c
     adds r1,r6,#0x0    @ 080de5e6 311c
     .hword 0x464b    @ 080de5e8 4b46
@@ -17762,7 +17762,7 @@ LAB_080de53e:
     lsls r0,r2,#0x10    @ 080de616 1004
     lsrs r0,r0,#0x13    @ 080de618 c00c
     lsls r0,r0,#0x1    @ 080de61a 4000
-    ldr r3, DAT_080de744                     @ 080de61c 494b
+    ldr r3, password_screen_vram_bg_screenblock31_base_e744                     @ 080de61c 494b
     adds r0,r3,r0    @ 080de61e 1818
     lsrs r4,r4,#0x3    @ 080de620 e408
     lsls r4,r4,#0x6    @ 080de622 a401
@@ -17783,16 +17783,16 @@ LAB_080de62a:
     subs r6,#0x1    @ 080de63c 013e
     cmp r6,#0x0                              @ 080de63e 002e
     bge LAB_080de628                         @ 080de640 f2da
-    ldr r0, DAT_080de754                     @ 080de642 4448
+    ldr r0, password_screen_delete_string_id_e754                     @ 080de642 4448
     bl game_str_id_to_row                    @ 080de644 16f0e8fb
-    ldr r2, PTR_game_str_pointer_table_080de730 @ 080de648 394a
+    ldr r2, password_screen_game_str_pointer_table_e730 @ 080de648 394a
     lsls r0,r0,#0x10    @ 080de64a 0004
     lsrs r0,r0,#0x10    @ 080de64c 000c
     lsls r1,r0,#0x1    @ 080de64e 4100
     adds r1,r1,r0    @ 080de650 0918
     lsls r1,r1,#0x1    @ 080de652 4900
-    ldr r0, DAT_080de734                     @ 080de654 3748
-    ldr r3, DAT_080de738                     @ 080de656 384b
+    ldr r0, password_screen_ewram_base_e734                     @ 080de654 3748
+    ldr r3, password_screen_gsettings_offset_e738                     @ 080de656 384b
     adds r0,r0,r3    @ 080de658 c018
     ldrb r0,[r0,#0x0]                        @ 080de65a 0078
     lsls r0,r0,#0x1d    @ 080de65c 4007
@@ -17801,7 +17801,7 @@ LAB_080de62a:
     lsls r1,r1,#0x2    @ 080de662 8900
     adds r1,r1,r2    @ 080de664 8918
     ldr r1,[r1,#0x0]                         @ 080de666 0968
-    ldr r0, PTR_game_str_ja_080de73c         @ 080de668 3448
+    ldr r0, password_screen_game_str_ja_e73c         @ 080de668 3448
     adds r1,r1,r0    @ 080de66a 0918
     .hword 0x4689    @ 080de66c 8946
     .hword 0x4648    @ 080de66e 4846
@@ -17823,12 +17823,12 @@ LAB_080de62a:
     adds r0,r4,#0x0    @ 080de694 201c
     ands r0,r1    @ 080de696 0840
     adds r6,r0,#0x3    @ 080de698 c61c
-    ldr r2, DAT_080de758                     @ 080de69a 2f4a
+    ldr r2, password_screen_pack_text_outline_param_e758                     @ 080de69a 2f4a
     adds r0,r5,#0x0    @ 080de69c 281c
     adds r1,r6,#0x0    @ 080de69e 311c
     .hword 0x464b    @ 080de6a0 4b46
     bl text_render_wrapper                   @ 080de6a2 14f0ebf9
-    ldr r2, DAT_080de740                     @ 080de6a6 264a
+    ldr r2, password_screen_pack_text_foreground_param_e740                     @ 080de6a6 264a
     adds r0,r5,#0x0    @ 080de6a8 281c
     adds r1,r6,#0x0    @ 080de6aa 311c
     .hword 0x464b    @ 080de6ac 4b46
@@ -17844,7 +17844,7 @@ LAB_080de62a:
     lsls r0,r1,#0x10    @ 080de6c6 0804
     lsrs r0,r0,#0x13    @ 080de6c8 c00c
     lsls r0,r0,#0x1    @ 080de6ca 4000
-    ldr r2, DAT_080de744                     @ 080de6cc 1d4a
+    ldr r2, password_screen_vram_bg_screenblock31_base_e744                     @ 080de6cc 1d4a
     adds r0,r2,r0    @ 080de6ce 1018
     lsrs r4,r4,#0x3    @ 080de6d0 e408
     lsls r4,r4,#0x6    @ 080de6d2 a401
@@ -17866,7 +17866,7 @@ LAB_080de6dc:
     adds r6,r1,#0x0    @ 080de6ee 0e1c
     cmp r6,#0x2                              @ 080de6f0 022e
     ble LAB_080de6d8                         @ 080de6f2 f1dd
-    ldr r3, DAT_080de75c                     @ 080de6f4 194b
+    ldr r3, password_screen_pack_scene_state_e75c                     @ 080de6f4 194b
     movs r1,#0x84    @ 080de6f6 8421
     lsls r1,r1,#0x1    @ 080de6f8 4900
     adds r0,r3,r1    @ 080de6fa 5818
@@ -17875,7 +17875,7 @@ LAB_080de6dc:
     bl render_pack_dp_balance_bg             @ 080de700 fff7dcfd
     movs r0,#0xa0    @ 080de704 a020
     lsls r0,r0,#0x13    @ 080de706 c004
-    ldr r1, DAT_080de760                     @ 080de708 1549
+    ldr r1, password_screen_name_o_palette_data_e760                     @ 080de708 1549
     movs r2,#0x20    @ 080de70a 2022
     bl copy_memory_dma3_with_cpu_fallback    @ 080de70c 16f0fcfb
     add sp,#0x4                              @ 080de710 01b0
@@ -17886,52 +17886,43 @@ LAB_080de6dc:
     pop {r4,r5,r6,r7}                        @ 080de71a f0bc
     pop {r0}                                 @ 080de71c 01bc
     bx r0                                    @ 080de71e 0047
-DAT_080de720:
-    .word  0x06000020                     @ 080de720 20000006
-DAT_080de724:
-    .word  0x02006ed0                     @ 080de724 d06e0002
-PTR_font_jp_base_table_080de728:
-    .word  font_jp_base_table             @ 080de728 54f8e509
-DAT_080de72c:
-    .word  0x00001389                     @ 080de72c 89130000
-PTR_game_str_pointer_table_080de730:
-    .word  game_str_pointer_table         @ 080de730 400f0008
-DAT_080de734:
-    .word  0x02000000                     @ 080de734 00000002
-DAT_080de738:
-    .word  0x00006c2c                     @ 080de738 2c6c0000
-PTR_game_str_ja_080de73c:
-    .word  game_str_ja                    @ 080de73c 109cdb09
-DAT_080de740:
-    .word  0x00000107                     @ 080de740 07010000
-DAT_080de744:
-    .word  0x0600f800                     @ 080de744 00f80006
-DAT_080de748:
-    .word  0x0000810f                     @ 080de748 0f810000
-DAT_080de74c:
-    .word  0x00001007                     @ 080de74c 07100000
-DAT_080de750:
-    .word  0x00008008                     @ 080de750 08800000
-DAT_080de754:
-    .word  0x00001008                     @ 080de754 08100000
-DAT_080de758:
-    .word  0x00008108                     @ 080de758 08810000
-DAT_080de75c:
-    .word  0x0300585c                     @ 080de75c 5c580003
-DAT_080de760:
-    .word  0x09ccd290                     @ 080de760 90d2cc09
+password_screen_bg_vram_text_base_e720:
+    .word  BG_VRAM_TEXT_BASE              @ 080de720 20000006  BG_VRAM_TEXT_BASE = 0x06000020; BG text tile destination.
+password_screen_gfontjpctx_e724:
+    .word  gFontJpCtx                     @ 080de724 d06e0002  gFontJpCtx = 0x02006ed0; Existing font_context target, interpreted at its listed LDR consumer.
+password_screen_font_jp_base_table_e728:
+    .word  font_jp_base_table             @ 080de728 54f8e509  font_jp_base_table = 0x09e5f854; Existing font_base_table target, interpreted at its listed LDR consumer.
+password_screen_prompt_string_id_e72c:
+    .word  PASSWORD_PROMPT_STRING_ID      @ 080de72c 89130000  PASSWORD_PROMPT_STRING_ID = 0x00001389; Localized Enter the password string1389.
+password_screen_game_str_pointer_table_e730:
+    .word  game_str_pointer_table         @ 080de730 400f0008  game_str_pointer_table = 0x08000f40; Existing localized_string_pointer_table target, interpreted at its listed LDR consumer.
+password_screen_ewram_base_e734:
+    .word  EWRAM_BASE                     @ 080de734 00000002  EWRAM_BASE = 0x02000000; Existing settings_ewram_base target, interpreted at its listed LDR consumer.
+password_screen_gsettings_offset_e738:
+    .word  GSETTINGS_OFFSET               @ 080de738 2c6c0000  GSETTINGS_OFFSET = 0x00006c2c; Offset from EWRAM_BASE to settings language selector.
+password_screen_game_str_ja_e73c:
+    .word  game_str_ja                    @ 080de73c 109cdb09  game_str_ja = 0x09db9c10; Existing localized_string_data_base target, interpreted at its listed LDR consumer.
+password_screen_pack_text_foreground_param_e740:
+    .word  PACK_TEXT_FOREGROUND_PARAM     @ 080de740 07010000  PACK_TEXT_FOREGROUND_PARAM = 0x00000107; JP/text renderer glyph parameter0107.
+password_screen_vram_bg_screenblock31_base_e744:
+    .word  vram_bg_screenblock31_base                     @ 080de744 00f80006  vram_bg_screenblock31_base = 0x0600f800; Existing text_screenblock31 target, interpreted at its listed LDR consumer.
+password_screen_keypad_digit_glyph_param_e748:
+    .word  PASSWORD_KEYPAD_DIGIT_GLYPH_PARAM @ 080de748 0f810000  PASSWORD_KEYPAD_DIGIT_GLYPH_PARAM = 0x0000810f; Decimal keypad glyph parameter810F.
+password_screen_ok_string_id_e74c:
+    .word  PASSWORD_OK_STRING_ID          @ 080de74c 07100000  PASSWORD_OK_STRING_ID = 0x00001007; Localized OK string1007.
+password_screen_card_desc_render_param_e750:
+    .word  CARD_DESC_RENDER_PARAM         @ 080de750 08800000  CARD_DESC_RENDER_PARAM = 0x00008008; Text renderer glyph parameter8008.
+password_screen_delete_string_id_e754:
+    .word  PASSWORD_DELETE_STRING_ID      @ 080de754 08100000  PASSWORD_DELETE_STRING_ID = 0x00001008; Localized DEL string1008.
+password_screen_pack_text_outline_param_e758:
+    .word  PACK_TEXT_OUTLINE_PARAM        @ 080de758 08810000  PACK_TEXT_OUTLINE_PARAM = 0x00008108; Text renderer glyph parameter8108.
+password_screen_pack_scene_state_e75c:
+    .word  pack_scene_state               @ 080de75c 5c580003  pack_scene_state = 0x0300585c; Existing preview_step_state target, interpreted at its listed LDR consumer.
+password_screen_name_o_palette_data_e760:
+    .word  name_o_palette_data            @ 080de760 90d2cc09  name_o_palette_data = 0x09ccd290; Existing name_palette_source target, interpreted at its listed LDR consumer.
 
-@ Renders pack card thumbnail grid to OBJ VRAM.
-@ r0=data_src_ptr, r1=packed_xy1 (lo16=x1, hi16=row_count), r2=packed_xy2 (lo16=x2, hi16=col_stride), r3=step_count.
-@ First calls zero_fill_halfword_wrapper to clear target VRAM buffer.
-@ Then iterates in 2D loop over card grid, reading each card tile ID from EWRAM card data (0x0200af20),
-@ writing tile data to OBJ VRAM 0x06008040 region.
-@ Outer loop by row (hi16 of r2), inner loop by column (hi16 of r1).
-@ 
-@ Constants:
-@ - EWRAM_CARD_GRID = 0x0200af20 (EWRAM card grid data start)
-@ - OBJ_VRAM_GRID = 0x06008040 (OBJ VRAM card grid write region)
-render_pack_card_grid_to_obj_vram:
+@ Blit a4bpp tile grid from r0 through gFsDecompBuf to BG VRAM06008040. r1 packs u16 X/Y pixel offsets; r2 packs tile width/height. Add r3<<4 to nonzero source nibbles, leave zero pixels transparent, then merge only nonzero bytes into the existing destination. Handle non-tile-aligned X/Y through edge tiles. The destination is BG character data, not OBJ VRAM; no palette-bank clamp is performed.
+blit_4bpp_tile_grid_to_bg_vram:
     push {r4,r5,r6,r7,lr}                    @ 080de764 f0b5
     .hword 0x4657    @ 080de766 5746
     .hword 0x464e    @ 080de768 4e46
@@ -17958,13 +17949,13 @@ render_pack_card_grid_to_obj_vram:
     adds r1,r6,#0x0    @ 080de792 311c
     muls r1,r0    @ 080de794 4143
     lsls r1,r1,#0x3    @ 080de796 c900
-    ldr r0, DAT_080de918                     @ 080de798 5f48
+    ldr r0, tile_grid_blit_gfsdecompbuf_e918                     @ 080de798 5f48
     bl zero_fill_halfword_wrapper            @ 080de79a 16f07dfb
     lsls r4,r4,#0x4    @ 080de79e 2401
     movs r2,#0x7    @ 080de7a0 0722
     ldr r1,[sp,#0x4]                         @ 080de7a2 0199
     ands r1,r2    @ 080de7a4 1140
-    ldr r0, DAT_080de918                     @ 080de7a6 5c48
+    ldr r0, tile_grid_blit_gfsdecompbuf_e918                     @ 080de7a6 5c48
     adds r1,r1,r0    @ 080de7a8 0918
     ldr r0,[sp,#0x8]                         @ 080de7aa 0298
     ands r0,r2    @ 080de7ac 1040
@@ -18061,7 +18052,7 @@ LAB_080de842:
     adds r3,#0x1    @ 080de850 0133
     str r3,[sp,#0xc]                         @ 080de852 0393
 LAB_080de854:
-    ldr r5, DAT_080de918                     @ 080de854 304d
+    ldr r5, tile_grid_blit_gfsdecompbuf_e918                     @ 080de854 304d
     ldr r7,[sp,#0x4]                         @ 080de856 019f
     lsrs r0,r7,#0x3    @ 080de858 f808
     ldr r1,[sp,#0x8]                         @ 080de85a 0299
@@ -18071,7 +18062,7 @@ LAB_080de854:
     lsls r1,r1,#0x1    @ 080de862 4900
     adds r0,r0,r1    @ 080de864 4018
     lsls r0,r0,#0x6    @ 080de866 8001
-    ldr r2, DAT_080de91c                     @ 080de868 2c4a
+    ldr r2, tile_grid_blit_bg_character_block2_tile1_8bpp_e91c                     @ 080de868 2c4a
     adds r1,r0,r2    @ 080de86a 8118
     movs r2,#0x0    @ 080de86c 0022
     ldr r3,[sp,#0xc]                         @ 080de86e 039b
@@ -18110,7 +18101,7 @@ LAB_080de8aa:
     adds r6,r0,#0x1    @ 080de8aa 461c
     movs r2,#0x3    @ 080de8ac 0322
 LAB_080de8ae:
-    ldr r4, DAT_080de920                     @ 080de8ae 1c4c
+    ldr r4, tile_grid_blit_keep_both_bytes_mask_e920                     @ 080de8ae 1c4c
     movs r3,#0x0    @ 080de8b0 0023
     ldrb r0,[r5,#0x0]                        @ 080de8b2 2878
     cmp r0,#0x0                              @ 080de8b4 0028
@@ -18167,19 +18158,15 @@ LAB_080de908:
     pop {r4,r5,r6,r7}                        @ 080de912 f0bc
     pop {r0}                                 @ 080de914 01bc
     bx r0                                    @ 080de916 0047
-DAT_080de918:
-    .word  0x0200af20                     @ 080de918 20af0002
-DAT_080de91c:
-    .word  0x06008040                     @ 080de91c 40800006
-DAT_080de920:
-    .word  0x0000ffff                     @ 080de920 ffff0000
+tile_grid_blit_gfsdecompbuf_e918:
+    .word  gFsDecompBuf                   @ 080de918 20af0002  gFsDecompBuf = 0x0200af20; Existing tile_staging_buffer target, interpreted at its listed LDR consumer.
+tile_grid_blit_bg_character_block2_tile1_8bpp_e91c:
+    .word  bg_character_block2_tile1_8bpp                     @ 080de91c 40800006  bg_character_block2_tile1_8bpp = 0x06008040; Existing bg_character_tile1 target, interpreted at its listed LDR consumer.
+tile_grid_blit_keep_both_bytes_mask_e920:
+    .word  TILE_GRID_KEEP_BOTH_BYTES_MASK @ 080de920 ffff0000  TILE_GRID_KEEP_BOTH_BYTES_MASK = 0x0000ffff; Initial16-bit destination-preservation mask for transparent source pixels.
 
-@ Pack card list scene main state machine dispatch. Called each frame by pack scene hub.
-@ r0=ctx_val (stored in r7 for case functions). Reads step index from pack_ui_state+0xc (0x0300585c); if index > 5 calls store_pack_selection_to_state (returns 1 via parent epilogue). Otherwise dispatches via ROM function pointer table 0x080de954 (6 entries, bx r15 tail-call) for cases 0..5 covering pack card list sub-flows (init/card-select/confirm/exit etc.).
-@ Constants: pack_ui_state+0xc (0x0300585c+2=step_index), FUNC_TABLE=0x080de954, TERMINAL_STATE=5.
-@ Inputs: r0=u32 ctx_val. Returns: r0=u32 (out-of-bounds state>5 path: store_pack_selection_to_state writes r0=1 via parent epilogue; normal dispatch case path: 0=sub-step in progress, 1=sub-step complete; symmetric with dispatch_pack_page_state).
-@ Side effects: [pack_ui_state+0xc step field] modified by case functions or store_pack_selection_to_state.
-dispatch_pack_card_list_scene:
+@ Render one of six card-preview stages for card ID r0 using u16 pack_scene_state+2. The stages build the affine map, frame, art, text, symbols and stats. Dispatch through the existing even-address MOV-PC table. Stages advance the counter and return0 through the inherited frame; when the counter exceeds5, call finish_card_preview_render to reset it and return1. Cases share this prologue and stack frame.
+render_card_preview_step:
     push {r4,r5,r6,r7,lr}                    @ 080de924 f0b5
     .hword 0x4657    @ 080de926 5746
     .hword 0x464e    @ 080de928 4e46
@@ -18189,47 +18176,1257 @@ dispatch_pack_card_list_scene:
     adds r7,r0,#0x0    @ 080de930 071c
     movs r0,#0x0    @ 080de932 0020
     str r0,[sp,#0x0]                         @ 080de934 0090
-    ldr r1, DAT_080de94c                     @ 080de936 0549
+    ldr r1, card_preview_pack_scene_state_e94c                     @ 080de936 0549
     ldrh r0,[r1,#0x2]                        @ 080de938 4888
     cmp r0,#0x5                              @ 080de93a 0528
     bls LAB_080de942                         @ 080de93c 01d9
-    bl store_pack_selection_to_state         @ 080de93e 00f0b5fc
+    bl finish_card_preview_render         @ 080de93e 00f0b5fc
 LAB_080de942:
     lsls r0,r0,#0x2    @ 080de942 8000
-    ldr r1, DAT_080de950                     @ 080de944 0249
+    ldr r1, card_preview_case_table_e950                     @ 080de944 0249
     adds r0,r0,r1    @ 080de946 4018
     ldr r0,[r0,#0x0]                         @ 080de948 0068
     .hword 0x4687    @ 080de94a 8746
-DAT_080de94c:
-    .word  0x0300585c                     @ 080de94c 5c580003
-DAT_080de950:
-    .word  0x080de954                     @ 080de950 54e90d08
-PTR_DAT_080de954:
-    .word  0x080de96c                     @ 080de954 6ce90d08
-    .word  0x080de9d0                     @ 080de958 d0e90d08
-    .word  0x080dec28                     @ 080de95c 28ec0d08
-    .word  0x080ded74                     @ 080de960 74ed0d08
-    .word  0x080def34                     @ 080de964 34ef0d08
-    .word  0x080df078                     @ 080de968 78f00d08
-DAT_080de96c:
-    ROM_INCBIN 0xde96c, 0x940
+card_preview_pack_scene_state_e94c:
+    .word  pack_scene_state               @ 080de94c 5c580003  pack_scene_state = 0x0300585c; Existing preview_step_state target, interpreted at its listed LDR consumer.
+card_preview_case_table_e950:
+    .word  card_preview_case_table        @ 080de950 54e90d08  card_preview_case_table = 0x080de954; Existing six-entry even-address MOV-PC table; first cell also owns its base label.
+card_preview_case_table:
+    .word  card_preview_build_affine_map  @ 080de954 6ce90d08  card_preview_build_affine_map = 0x080de96c; Case0 builds affine tilemap at screenblock29 and advances the shared step.
+    .word  card_preview_draw_frame        @ 080de958 d0e90d08  card_preview_draw_frame = 0x080de9d0; Case1 chooses Monster versus Spell/Trap frame descriptors and expands frame tiles.
+    .word  card_preview_draw_art          @ 080de95c 28ec0d08  card_preview_draw_art = 0x080dec28; Case2 selects localized card art, expands pixels and uploads the palette.
+    .word  card_preview_draw_name         @ 080de960 74ed0d08  card_preview_draw_name = 0x080ded74; Case3 renders localized card-name text with JP/SJIS handling.
+    .word  card_preview_draw_symbols      @ 080de964 34ef0d08  card_preview_draw_symbols = 0x080def34; Case4 renders attribute, subtype or monster-level symbols.
+    .word  card_preview_draw_stats        @ 080de968 78f00d08  card_preview_draw_stats = 0x080df078; Case5 renders ATK/DEF and signature fields.
+card_preview_build_affine_map:
+    ldr r5, card_preview_bg_screenblock_29_base_e9c8 @ 080de96c 164d
+    movs r4,#0x0    @ 080de96e 0024
+    movs r7,#0x80    @ 080de970 8027
+    lsls r7,r7,#0x12    @ 080de972 bf04
+    movs r6,#0x80    @ 080de974 8026
+    lsls r6,r6,#0x11    @ 080de976 7604
+LAB_080de978:
+    movs r3,#0x0    @ 080de978 0023
+    adds r4,#0x1    @ 080de97a 0134
+    movs r0,#0x80    @ 080de97c 8020
+    lsls r0,r0,#0x11    @ 080de97e 4004
+    adds r2,r6,r0    @ 080de980 3218
+LAB_080de982:
+    lsrs r1,r6,#0x18    @ 080de982 310e
+    lsrs r0,r2,#0x18    @ 080de984 100e
+    lsls r0,r0,#0x8    @ 080de986 0002
+    orrs r1,r0    @ 080de988 0143
+    strh r1,[r5,#0x0]                        @ 080de98a 2980
+    adds r2,r2,r7    @ 080de98c d219
+    movs r1,#0x80    @ 080de98e 8021
+    lsls r1,r1,#0x12    @ 080de990 8904
+    adds r6,r6,r1    @ 080de992 7618
+    adds r5,#0x2    @ 080de994 0235
+    adds r3,#0x2    @ 080de996 0233
+    cmp r3,#0xd                              @ 080de998 0d2b
+    bls LAB_080de982                         @ 080de99a f2d9
+    adds r0,r5,#0x0    @ 080de99c 281c
+    movs r1,#0x12    @ 080de99e 1221
+    bl zero_fill_halfword_wrapper            @ 080de9a0 16f07afa
+    adds r5,#0x12    @ 080de9a4 1235
+    cmp r4,#0x11                             @ 080de9a6 112c
+    bls LAB_080de978                         @ 080de9a8 e6d9
+    cmp r4,#0x1f                             @ 080de9aa 1f2c
+    bhi LAB_080de9bc                         @ 080de9ac 06d8
+LAB_080de9ae:
+    adds r0,r5,#0x0    @ 080de9ae 281c
+    movs r1,#0x20    @ 080de9b0 2021
+    bl zero_fill_halfword_wrapper            @ 080de9b2 16f071fa
+    adds r4,#0x1    @ 080de9b6 0134
+    cmp r4,#0x1f                             @ 080de9b8 1f2c
+    bls LAB_080de9ae                         @ 080de9ba f8d9
+LAB_080de9bc:
+    ldr r2, card_preview_pack_scene_state_e9cc @ 080de9bc 034a
+    ldrh r0,[r2,#0x2]                        @ 080de9be 5088
+    adds r0,#0x1    @ 080de9c0 0130
+    strh r0,[r2,#0x2]                        @ 080de9c2 5080
+    bl SUB_080df2b8                          @ 080de9c4 00f078fc
+card_preview_bg_screenblock_29_base_e9c8:
+    .word  BG_SCREENBLOCK_29_BASE                     @ 080de9c8 00e80006  BG_SCREENBLOCK_29_BASE = 0x0600e800; Existing affine_screenblock29 target, interpreted at its listed LDR consumer.
+card_preview_pack_scene_state_e9cc:
+    .word  pack_scene_state               @ 080de9cc 5c580003  pack_scene_state = 0x0300585c; Existing preview_step_state target, interpreted at its listed LDR consumer.
+card_preview_draw_frame:
+    ldr r1, card_preview_card_stats_table_ea5c @ 080de9d0 2249
+    movs r0,#0xb    @ 080de9d2 0b20
+    muls r0,r7    @ 080de9d4 7843
+    adds r0,#0x6    @ 080de9d6 0630
+    lsls r0,r0,#0x1    @ 080de9d8 4000
+    adds r0,r0,r1    @ 080de9da 4018
+    ldrh r0,[r0,#0x0]                        @ 080de9dc 0088
+    ldr r2, card_preview_card_frame_tile_src_monster_ea60 @ 080de9de 204a
+    cmp r0,#0x17                             @ 080de9e0 1728
+    bgt LAB_080de9ea                         @ 080de9e2 02dc
+    cmp r0,#0x16                             @ 080de9e4 1628
+    blt LAB_080de9ea                         @ 080de9e6 00db
+    ldr r2, card_preview_card_frame_tile_src_spell_ea64 @ 080de9e8 1e4a
+LAB_080de9ea:
+    ldrh r3,[r2,#0x0]                        @ 080de9ea 1388
+    lsls r0,r3,#0x1    @ 080de9ec 5800
+    adds r1,r0,#0x0    @ 080de9ee 011c
+    adds r1,#0x8    @ 080de9f0 0831
+    adds r1,r2,r1    @ 080de9f2 5118
+    adds r0,#0x10    @ 080de9f4 1030
+    adds r2,r2,r0    @ 080de9f6 1218
+    str r2,[sp,#0x4]                         @ 080de9f8 0192
+    ldrh r1,[r1,#0x0]                        @ 080de9fa 0988
+    lsls r0,r1,#0x5    @ 080de9fc 4801
+    adds r0,r2,r0    @ 080de9fe 1018
+    str r0,[sp,#0x8]                         @ 080dea00 0290
+    adds r5,r0,#0x0    @ 080dea02 051c
+    adds r5,#0x8    @ 080dea04 0835
+    movs r4,#0x50    @ 080dea06 5024
+    .hword 0x46a1    @ 080dea08 a146
+    movs r6,#0x0    @ 080dea0a 0026
+    lsls r0,r7,#0x10    @ 080dea0c 3804
+    str r0,[sp,#0x20]                        @ 080dea0e 0890
+    ldr r1,[sp,#0x8]                         @ 080dea10 0299
+    ldrh r1,[r1,#0x0]                        @ 080dea12 0988
+    cmp r6,r1                                @ 080dea14 8e42
+    blt LAB_080dea1a                         @ 080dea16 00db
+    b LAB_080dec0e                           @ 080dea18 f9e0
+LAB_080dea1a:
+    ldrb r3,[r5,#0x0]                        @ 080dea1a 2b78
+    ldrh r2,[r5,#0x0]                        @ 080dea1c 2a88
+    lsrs r1,r2,#0x8    @ 080dea1e 110a
+    adds r5,#0x2    @ 080dea20 0235
+    ldrh r2,[r5,#0x0]                        @ 080dea22 2a88
+    ldr r0, card_preview_card_frame_tile_index_mask_ea68 @ 080dea24 1048
+    ands r0,r2    @ 080dea26 1040
+    lsls r0,r0,#0x5    @ 080dea28 4001
+    ldr r7,[sp,#0x4]                         @ 080dea2a 019f
+    adds r4,r7,r0    @ 080dea2c 3c18
+    lsls r0,r1,#0x3    @ 080dea2e c800
+    subs r0,r0,r1    @ 080dea30 401a
+    lsls r0,r0,#0x1    @ 080dea32 4000
+    adds r0,r0,r3    @ 080dea34 c018
+    lsls r0,r0,#0x6    @ 080dea36 8001
+    ldr r1, card_preview_bg_character_block2_tile1_8bpp_ea6c @ 080dea38 0c49
+    adds r0,r1,r0    @ 080dea3a 0818
+    str r0,[sp,#0x34]                        @ 080dea3c 0d90
+    movs r3,#0xc0    @ 080dea3e c023
+    lsls r3,r3,#0x4    @ 080dea40 1b01
+    ands r3,r2    @ 080dea42 1340
+    str r3,[sp,#0x10]                        @ 080dea44 0493
+    movs r0,#0x80    @ 080dea46 8020
+    lsls r0,r0,#0x4    @ 080dea48 0001
+    ands r0,r3    @ 080dea4a 1840
+    cmp r0,#0x0                              @ 080dea4c 0028
+    beq LAB_080dea70                         @ 080dea4e 0fd0
+    movs r7,#0x8    @ 080dea50 0827
+    rsbs r7,r7,#0    @ 080dea52 7f42
+    str r7,[sp,#0x14]                        @ 080dea54 0597
+    adds r4,#0x1c    @ 080dea56 1c34
+    b LAB_080dea74                           @ 080dea58 0ce0
+    .zero  0x2
+card_preview_card_stats_table_ea5c:
+    .word  card_stats_table               @ 080dea5c b8698109  card_stats_table = 0x098169b8; Existing card_stats_table target, interpreted at its listed LDR consumer.
+card_preview_card_frame_tile_src_monster_ea60:
+    .word  CARD_FRAME_TILE_SRC_MONSTER    @ 080dea60 fca38409  CARD_FRAME_TILE_SRC_MONSTER = 0x0984a3fc; Monster frame resource base.
+card_preview_card_frame_tile_src_spell_ea64:
+    .word  CARD_FRAME_TILE_SRC_SPELL      @ 080dea64 94b98409  CARD_FRAME_TILE_SRC_SPELL = 0x0984b994; Shared Spell/Trap frame resource base.
+card_preview_card_frame_tile_index_mask_ea68:
+    .word  CARD_FRAME_TILE_INDEX_MASK     @ 080dea68 ff030000  CARD_FRAME_TILE_INDEX_MASK = 0x000003ff; Low10 tile index from frame descriptor.
+card_preview_bg_character_block2_tile1_8bpp_ea6c:
+    .word  bg_character_block2_tile1_8bpp                     @ 080dea6c 40800006  bg_character_block2_tile1_8bpp = 0x06008040; Existing bg_character_tile1 target, interpreted at its listed LDR consumer.
+LAB_080dea70:
+    movs r0,#0x0    @ 080dea70 0020
+    str r0,[sp,#0x14]                        @ 080dea72 0590
+LAB_080dea74:
+    ldr r1,[sp,#0x8]                         @ 080dea74 0299
+    ldrh r1,[r1,#0x0]                        @ 080dea76 0988
+    str r1,[sp,#0x2c]                        @ 080dea78 0b91
+    adds r5,#0x2    @ 080dea7a 0235
+    str r5,[sp,#0x24]                        @ 080dea7c 0995
+    adds r6,#0x1    @ 080dea7e 0136
+    str r6,[sp,#0x28]                        @ 080dea80 0a96
+    movs r2,#0x7    @ 080dea82 0722
+    str r2,[sp,#0xc]                         @ 080dea84 0392
+LAB_080dea86:
+    ldrb r1,[r4,#0x0]                        @ 080dea86 2178
+    movs r3,#0xf    @ 080dea88 0f23
+    .hword 0x4698    @ 080dea8a 9846
+    .hword 0x4640    @ 080dea8c 4046
+    ands r0,r1    @ 080dea8e 0840
+    movs r6,#0x0    @ 080dea90 0026
+    cmp r0,#0x0                              @ 080dea92 0028
+    beq LAB_080dea9a                         @ 080dea94 01d0
+    .hword 0x464f    @ 080dea96 4f46
+    adds r6,r0,r7    @ 080dea98 c619
+LAB_080dea9a:
+    movs r0,#0xf0    @ 080dea9a f020
+    .hword 0x4684    @ 080dea9c 8446
+    ands r0,r1    @ 080dea9e 0840
+    lsls r0,r0,#0x18    @ 080deaa0 0006
+    cmp r0,#0x0                              @ 080deaa2 0028
+    beq LAB_080deaae                         @ 080deaa4 03d0
+    lsrs r0,r0,#0x1c    @ 080deaa6 000f
+    add r0,r9                                @ 080deaa8 4844
+    lsls r0,r0,#0x8    @ 080deaaa 0002
+    orrs r6,r0    @ 080deaac 0643
+LAB_080deaae:
+    adds r4,#0x1    @ 080deaae 0134
+    ldrb r1,[r4,#0x0]                        @ 080deab0 2178
+    movs r0,#0xf    @ 080deab2 0f20
+    ands r0,r1    @ 080deab4 0840
+    cmp r0,#0x0                              @ 080deab6 0028
+    beq LAB_080deac0                         @ 080deab8 02d0
+    add r0,r9                                @ 080deaba 4844
+    lsls r0,r0,#0x10    @ 080deabc 0004
+    orrs r6,r0    @ 080deabe 0643
+LAB_080deac0:
+    .hword 0x4660    @ 080deac0 6046
+    ands r0,r1    @ 080deac2 0840
+    lsls r0,r0,#0x18    @ 080deac4 0006
+    cmp r0,#0x0                              @ 080deac6 0028
+    beq LAB_080dead2                         @ 080deac8 03d0
+    lsrs r0,r0,#0x1c    @ 080deaca 000f
+    add r0,r9                                @ 080deacc 4844
+    lsls r0,r0,#0x18    @ 080deace 0006
+    orrs r6,r0    @ 080dead0 0643
+LAB_080dead2:
+    adds r4,#0x1    @ 080dead2 0134
+    ldrb r1,[r4,#0x0]                        @ 080dead4 2178
+    .hword 0x4640    @ 080dead6 4046
+    ands r0,r1    @ 080dead8 0840
+    movs r2,#0x0    @ 080deada 0022
+    cmp r0,#0x0                              @ 080deadc 0028
+    beq LAB_080deae4                         @ 080deade 01d0
+    .hword 0x464b    @ 080deae0 4b46
+    adds r2,r0,r3    @ 080deae2 c218
+LAB_080deae4:
+    movs r7,#0xf0    @ 080deae4 f027
+    .hword 0x46ba    @ 080deae6 ba46
+    movs r3,#0xf0    @ 080deae8 f023
+    adds r0,r3,#0x0    @ 080deaea 181c
+    ands r0,r1    @ 080deaec 0840
+    lsls r0,r0,#0x18    @ 080deaee 0006
+    cmp r0,#0x0                              @ 080deaf0 0028
+    beq LAB_080deafc                         @ 080deaf2 03d0
+    lsrs r0,r0,#0x1c    @ 080deaf4 000f
+    add r0,r9                                @ 080deaf6 4844
+    lsls r0,r0,#0x8    @ 080deaf8 0002
+    orrs r2,r0    @ 080deafa 0243
+LAB_080deafc:
+    adds r4,#0x1    @ 080deafc 0134
+    ldrb r1,[r4,#0x0]                        @ 080deafe 2178
+    movs r5,#0xf    @ 080deb00 0f25
+    movs r0,#0xf    @ 080deb02 0f20
+    ands r0,r1    @ 080deb04 0840
+    cmp r0,#0x0                              @ 080deb06 0028
+    beq LAB_080deb10                         @ 080deb08 02d0
+    add r0,r9                                @ 080deb0a 4844
+    lsls r0,r0,#0x10    @ 080deb0c 0004
+    orrs r2,r0    @ 080deb0e 0243
+LAB_080deb10:
+    adds r0,r3,#0x0    @ 080deb10 181c
+    ands r0,r1    @ 080deb12 0840
+    lsls r0,r0,#0x18    @ 080deb14 0006
+    cmp r0,#0x0                              @ 080deb16 0028
+    beq LAB_080deb22                         @ 080deb18 03d0
+    lsrs r0,r0,#0x1c    @ 080deb1a 000f
+    add r0,r9                                @ 080deb1c 4844
+    lsls r0,r0,#0x18    @ 080deb1e 0006
+    orrs r2,r0    @ 080deb20 0243
+LAB_080deb22:
+    adds r4,#0x1    @ 080deb22 0134
+    movs r0,#0x80    @ 080deb24 8020
+    lsls r0,r0,#0x3    @ 080deb26 c000
+    ldr r1,[sp,#0x10]                        @ 080deb28 0499
+    ands r0,r1    @ 080deb2a 0840
+    cmp r0,#0x0                              @ 080deb2c 0028
+    beq LAB_080debe6                         @ 080deb2e 5ad0
+    lsrs r1,r2,#0x10    @ 080deb30 110c
+    lsrs r0,r1,#0x8    @ 080deb32 080a
+    adds r3,r0,#0x0    @ 080deb34 031c
+    .hword 0x4667    @ 080deb36 6746
+    ands r3,r7    @ 080deb38 3b40
+    lsrs r3,r3,#0x4    @ 080deb3a 1b09
+    ands r3,r5    @ 080deb3c 2b40
+    .hword 0x4647    @ 080deb3e 4746
+    ands r0,r7    @ 080deb40 3840
+    lsls r0,r0,#0x4    @ 080deb42 0001
+    orrs r3,r0    @ 080deb44 0343
+    adds r0,r1,#0x0    @ 080deb46 081c
+    .hword 0x4667    @ 080deb48 6746
+    ands r0,r7    @ 080deb4a 3840
+    lsrs r0,r0,#0x4    @ 080deb4c 0009
+    ands r0,r5    @ 080deb4e 2840
+    .hword 0x4647    @ 080deb50 4746
+    ands r1,r7    @ 080deb52 3940
+    lsls r1,r1,#0x4    @ 080deb54 0901
+    orrs r0,r1    @ 080deb56 0843
+    lsls r0,r0,#0x8    @ 080deb58 0002
+    orrs r3,r0    @ 080deb5a 0343
+    lsls r0,r2,#0x10    @ 080deb5c 1004
+    lsrs r0,r0,#0x18    @ 080deb5e 000e
+    adds r1,r0,#0x0    @ 080deb60 011c
+    .hword 0x4667    @ 080deb62 6746
+    ands r1,r7    @ 080deb64 3940
+    lsrs r1,r1,#0x4    @ 080deb66 0909
+    ands r1,r5    @ 080deb68 2940
+    .hword 0x4647    @ 080deb6a 4746
+    ands r0,r7    @ 080deb6c 3840
+    lsls r0,r0,#0x4    @ 080deb6e 0001
+    orrs r1,r0    @ 080deb70 0143
+    adds r0,r2,#0x0    @ 080deb72 101c
+    .hword 0x4657    @ 080deb74 5746
+    ands r0,r7    @ 080deb76 3840
+    lsrs r0,r0,#0x4    @ 080deb78 0009
+    ands r0,r5    @ 080deb7a 2840
+    ands r2,r5    @ 080deb7c 2a40
+    lsls r2,r2,#0x4    @ 080deb7e 1201
+    orrs r0,r2    @ 080deb80 1043
+    lsls r0,r0,#0x8    @ 080deb82 0002
+    orrs r1,r0    @ 080deb84 0143
+    lsls r1,r1,#0x10    @ 080deb86 0904
+    orrs r3,r1    @ 080deb88 0b43
+    ldr r0,[sp,#0x34]                        @ 080deb8a 0d98
+    str r3,[r0,#0x0]                         @ 080deb8c 0360
+    lsrs r1,r6,#0x10    @ 080deb8e 310c
+    lsrs r0,r1,#0x8    @ 080deb90 080a
+    adds r3,r0,#0x0    @ 080deb92 031c
+    .hword 0x4662    @ 080deb94 6246
+    ands r3,r2    @ 080deb96 1340
+    lsrs r3,r3,#0x4    @ 080deb98 1b09
+    ands r3,r5    @ 080deb9a 2b40
+    .hword 0x4647    @ 080deb9c 4746
+    ands r0,r7    @ 080deb9e 3840
+    lsls r0,r0,#0x4    @ 080deba0 0001
+    orrs r3,r0    @ 080deba2 0343
+    adds r0,r1,#0x0    @ 080deba4 081c
+    ands r0,r2    @ 080deba6 1040
+    lsrs r0,r0,#0x4    @ 080deba8 0009
+    ands r0,r5    @ 080debaa 2840
+    ands r1,r7    @ 080debac 3940
+    lsls r1,r1,#0x4    @ 080debae 0901
+    orrs r0,r1    @ 080debb0 0843
+    lsls r0,r0,#0x8    @ 080debb2 0002
+    orrs r3,r0    @ 080debb4 0343
+    lsls r0,r6,#0x10    @ 080debb6 3004
+    lsrs r0,r0,#0x18    @ 080debb8 000e
+    adds r1,r0,#0x0    @ 080debba 011c
+    ands r1,r2    @ 080debbc 1140
+    lsrs r1,r1,#0x4    @ 080debbe 0909
+    ands r1,r5    @ 080debc0 2940
+    ands r0,r7    @ 080debc2 3840
+    lsls r0,r0,#0x4    @ 080debc4 0001
+    orrs r1,r0    @ 080debc6 0143
+    adds r0,r6,#0x0    @ 080debc8 301c
+    .hword 0x4652    @ 080debca 5246
+    ands r0,r2    @ 080debcc 1040
+    lsrs r0,r0,#0x4    @ 080debce 0009
+    ands r0,r5    @ 080debd0 2840
+    ands r6,r5    @ 080debd2 2e40
+    lsls r2,r6,#0x4    @ 080debd4 3201
+    orrs r0,r2    @ 080debd6 1043
+    lsls r0,r0,#0x8    @ 080debd8 0002
+    orrs r1,r0    @ 080debda 0143
+    lsls r1,r1,#0x10    @ 080debdc 0904
+    orrs r3,r1    @ 080debde 0b43
+    ldr r7,[sp,#0x34]                        @ 080debe0 0d9f
+    str r3,[r7,#0x4]                         @ 080debe2 7b60
+    b LAB_080debec                           @ 080debe4 02e0
+LAB_080debe6:
+    ldr r0,[sp,#0x34]                        @ 080debe6 0d98
+    str r6,[r0,#0x0]                         @ 080debe8 0660
+    str r2,[r0,#0x4]                         @ 080debea 4260
+LAB_080debec:
+    ldr r1,[sp,#0x14]                        @ 080debec 0599
+    adds r4,r4,r1    @ 080debee 6418
+    ldr r2,[sp,#0x34]                        @ 080debf0 0d9a
+    adds r2,#0x8    @ 080debf2 0832
+    str r2,[sp,#0x34]                        @ 080debf4 0d92
+    ldr r3,[sp,#0xc]                         @ 080debf6 039b
+    subs r3,#0x1    @ 080debf8 013b
+    str r3,[sp,#0xc]                         @ 080debfa 0393
+    cmp r3,#0x0                              @ 080debfc 002b
+    blt LAB_080dec02                         @ 080debfe 00db
+    b LAB_080dea86                           @ 080dec00 41e7
+LAB_080dec02:
+    ldr r5,[sp,#0x24]                        @ 080dec02 099d
+    ldr r6,[sp,#0x28]                        @ 080dec04 0a9e
+    ldr r4,[sp,#0x2c]                        @ 080dec06 0b9c
+    cmp r6,r4                                @ 080dec08 a642
+    bge LAB_080dec0e                         @ 080dec0a 00da
+    b LAB_080dea1a                           @ 080dec0c 05e7
+LAB_080dec0e:
+    ldr r4, card_preview_card_frame_bg_pal_base_ec24 @ 080dec0e 054c
+    ldr r7,[sp,#0x20]                        @ 080dec10 089f
+    lsrs r0,r7,#0x10    @ 080dec12 380c
+    bl resolve_card_type_icon_ptr            @ 080dec14 10f05afb
+    adds r1,r0,#0x0    @ 080dec18 011c
+    adds r0,r4,#0x0    @ 080dec1a 201c
+    movs r2,#0x20    @ 080dec1c 2022
+    bl copy_memory_dma3_with_cpu_fallback    @ 080dec1e 16f073f9
+    b LAB_080df294                           @ 080dec22 37e3
+card_preview_card_frame_bg_pal_base_ec24:
+    .word  CARD_FRAME_BG_PAL_BASE         @ 080dec24 a0000005  CARD_FRAME_BG_PAL_BASE = 0x050000a0; Destination BG palette bank5.
+card_preview_draw_art:
+    ldr r4, card_preview_card_image_index_ed4c @ 080dec28 484c
+    lsls r2,r7,#0x1    @ 080dec2a 7a00
+    movs r3,#0x0    @ 080dec2c 0023
+    ldr r0, card_preview_rom_region_code_addr_ed50 @ 080dec2e 4848
+    ldrh r0,[r0,#0x0]                        @ 080dec30 0088
+    lsrs r0,r0,#0x8    @ 080dec32 000a
+    str r2,[sp,#0x1c]                        @ 080dec34 0792
+    cmp r0,#0x4a                             @ 080dec36 4a28
+    bne LAB_080dec4a                         @ 080dec38 07d1
+    ldr r1, card_preview_ewram_base_ed54     @ 080dec3a 4649
+    ldr r7, card_preview_gsettings_offset_ed58 @ 080dec3c 464f
+    adds r1,r1,r7    @ 080dec3e c919
+    movs r0,#0x7    @ 080dec40 0720
+    ldrb r1,[r1,#0x0]                        @ 080dec42 0978
+    ands r0,r1    @ 080dec44 0840
+    cmp r0,#0x0                              @ 080dec46 0028
+    beq LAB_080dec4c                         @ 080dec48 00d0
+LAB_080dec4a:
+    movs r3,#0x1    @ 080dec4a 0123
+LAB_080dec4c:
+    orrs r2,r3    @ 080dec4c 1a43
+    lsls r0,r2,#0x1    @ 080dec4e 5000
+    adds r0,r4,r0    @ 080dec50 2018
+    ldrh r2,[r0,#0x0]                        @ 080dec52 0288
+    lsls r1,r2,#0x2    @ 080dec54 9100
+    adds r1,r1,r2    @ 080dec56 8918
+    lsls r0,r1,#0x4    @ 080dec58 0801
+    subs r0,r0,r1    @ 080dec5a 401a
+    lsls r0,r0,#0x6    @ 080dec5c 8001
+    ldr r1, card_preview_card_image_tiles_ed5c @ 080dec5e 3f49
+    adds r6,r0,r1    @ 080dec60 4618
+    ldr r5, card_preview_bg_character_block2_tile59_8bpp_ed60 @ 080dec62 3f4d
+    movs r1,#0x0    @ 080dec64 0021
+    movs r3,#0x3f    @ 080dec66 3f23
+    .hword 0x4698    @ 080dec68 9846
+    movs r4,#0xfc    @ 080dec6a fc24
+    lsls r4,r4,#0x4    @ 080dec6c 2401
+    .hword 0x46a4    @ 080dec6e a446
+    movs r0,#0x10    @ 080dec70 1020
+    lsls r7,r0,#0x8    @ 080dec72 0702
+    adds r2,r7,#0x0    @ 080dec74 3a1c
+    orrs r2,r0    @ 080dec76 0243
+    .hword 0x4691    @ 080dec78 9146
+LAB_080dec7a:
+    movs r3,#0x0    @ 080dec7a 0023
+    str r3,[sp,#0x34]                        @ 080dec7c 0d93
+    adds r1,#0x1    @ 080dec7e 0131
+    .hword 0x468a    @ 080dec80 8a46
+LAB_080dec82:
+    ldrh r3,[r6,#0x0]                        @ 080dec82 3388
+    ldrh r2,[r6,#0x2]                        @ 080dec84 7288
+    ldrh r4,[r6,#0x4]                        @ 080dec86 b488
+    adds r1,r3,#0x0    @ 080dec88 191c
+    .hword 0x4647    @ 080dec8a 4746
+    ands r1,r7    @ 080dec8c 3940
+    adds r0,r3,#0x0    @ 080dec8e 181c
+    .hword 0x4667    @ 080dec90 6746
+    ands r0,r7    @ 080dec92 3840
+    lsls r0,r0,#0x2    @ 080dec94 8000
+    orrs r1,r0    @ 080dec96 0143
+    strh r1,[r5,#0x0]                        @ 080dec98 2980
+    lsrs r3,r3,#0xc    @ 080dec9a 1b0b
+    movs r1,#0x3    @ 080dec9c 0321
+    adds r0,r2,#0x0    @ 080dec9e 101c
+    ands r0,r1    @ 080deca0 0840
+    lsls r0,r0,#0x4    @ 080deca2 0001
+    orrs r3,r0    @ 080deca4 0343
+    movs r0,#0xfc    @ 080deca6 fc20
+    ands r0,r2    @ 080deca8 1040
+    lsls r0,r0,#0x6    @ 080decaa 8001
+    orrs r3,r0    @ 080decac 0343
+    strh r3,[r5,#0x2]                        @ 080decae 6b80
+    lsrs r2,r2,#0x8    @ 080decb0 120a
+    adds r1,r2,#0x0    @ 080decb2 111c
+    .hword 0x4640    @ 080decb4 4046
+    ands r1,r0    @ 080decb6 0140
+    lsrs r2,r2,#0x6    @ 080decb8 9209
+    movs r3,#0xf    @ 080decba 0f23
+    adds r0,r4,#0x0    @ 080decbc 201c
+    ands r0,r3    @ 080decbe 1840
+    lsls r0,r0,#0x2    @ 080decc0 8000
+    orrs r2,r0    @ 080decc2 0243
+    lsls r2,r2,#0x8    @ 080decc4 1202
+    orrs r1,r2    @ 080decc6 1143
+    strh r1,[r5,#0x4]                        @ 080decc8 a980
+    lsrs r4,r4,#0x4    @ 080decca 2409
+    adds r0,r4,#0x0    @ 080deccc 201c
+    .hword 0x4641    @ 080decce 4146
+    ands r0,r1    @ 080decd0 0840
+    ands r4,r7    @ 080decd2 3c40
+    lsls r4,r4,#0x2    @ 080decd4 a400
+    orrs r0,r4    @ 080decd6 2043
+    strh r0,[r5,#0x6]                        @ 080decd8 e880
+    movs r1,#0x0    @ 080decda 0021
+    adds r3,r6,#0x6    @ 080decdc b31d
+    ldr r2,[sp,#0x34]                        @ 080decde 0d9a
+    adds r2,#0x1    @ 080dece0 0132
+LAB_080dece2:
+    ldr r0, card_preview_art_pixel_pair_mask_ed64 @ 080dece2 2048
+    ldrh r4,[r5,#0x0]                        @ 080dece4 2c88
+    ands r0,r4    @ 080dece6 2040
+    add r0,r9                                @ 080dece8 4844
+    strh r0,[r5,#0x0]                        @ 080decea 2880
+    adds r5,#0x2    @ 080decec 0235
+    adds r1,#0x1    @ 080decee 0131
+    cmp r1,#0x3                              @ 080decf0 0329
+    bls LAB_080dece2                         @ 080decf2 f6d9
+    adds r6,r3,#0x0    @ 080decf4 1e1c
+    str r2,[sp,#0x34]                        @ 080decf6 0d92
+    cmp r2,#0x4f                             @ 080decf8 4f2a
+    bls LAB_080dec82                         @ 080decfa c2d9
+    movs r7,#0x80    @ 080decfc 8027
+    lsls r7,r7,#0x1    @ 080decfe 7f00
+    adds r5,r5,r7    @ 080ded00 ed19
+    .hword 0x4651    @ 080ded02 5146
+    cmp r1,#0x9                              @ 080ded04 0929
+    bls LAB_080dec7a                         @ 080ded06 b8d9
+    ldr r4, card_preview_card_image_index_ed4c @ 080ded08 104c
+    ldr r3,[sp,#0x1c]                        @ 080ded0a 079b
+    movs r2,#0x0    @ 080ded0c 0022
+    ldr r0, card_preview_rom_region_code_addr_ed50 @ 080ded0e 1048
+    ldrh r0,[r0,#0x0]                        @ 080ded10 0088
+    lsrs r0,r0,#0x8    @ 080ded12 000a
+    cmp r0,#0x4a                             @ 080ded14 4a28
+    bne LAB_080ded28                         @ 080ded16 07d1
+    ldr r1, card_preview_ewram_base_ed54     @ 080ded18 0e49
+    ldr r0, card_preview_gsettings_offset_ed58 @ 080ded1a 0f48
+    adds r1,r1,r0    @ 080ded1c 0918
+    movs r0,#0x7    @ 080ded1e 0720
+    ldrb r1,[r1,#0x0]                        @ 080ded20 0978
+    ands r0,r1    @ 080ded22 0840
+    cmp r0,#0x0                              @ 080ded24 0028
+    beq LAB_080ded2a                         @ 080ded26 00d0
+LAB_080ded28:
+    movs r2,#0x1    @ 080ded28 0122
+LAB_080ded2a:
+    orrs r2,r3    @ 080ded2a 1a43
+    lsls r0,r2,#0x1    @ 080ded2c 5000
+    adds r0,r4,r0    @ 080ded2e 2018
+    ldrh r0,[r0,#0x0]                        @ 080ded30 0088
+    lsls r1,r0,#0x7    @ 080ded32 c101
+    ldr r2, card_preview_card_image_palettes_ed68 @ 080ded34 0c4a
+    adds r1,r1,r2    @ 080ded36 8918
+    ldr r0, card_preview_bg_palram_slot_1_ed6c @ 080ded38 0c48
+    movs r2,#0x80    @ 080ded3a 8022
+    bl copy_memory_dma3_with_cpu_fallback    @ 080ded3c 16f0e4f8
+    ldr r3, card_preview_pack_scene_state_ed70 @ 080ded40 0b4b
+    ldrh r0,[r3,#0x2]                        @ 080ded42 5888
+    adds r0,#0x1    @ 080ded44 0130
+    strh r0,[r3,#0x2]                        @ 080ded46 5880
+    b SUB_080df2b8                           @ 080ded48 b6e2
+    .zero  0x2
+card_preview_card_image_index_ed4c:
+    .word  card_image_index               @ 080ded4c 005c5b09  card_image_index = 0x095b5c00; Existing card_art_index target, interpreted at its listed LDR consumer.
+card_preview_rom_region_code_addr_ed50:
+    .word  ROM_REGION_CODE_ADDR           @ 080ded50 ae000008  ROM_REGION_CODE_ADDR = 0x080000ae; Existing rom_language_code target, interpreted at its listed LDR consumer.
+card_preview_ewram_base_ed54:
+    .word  EWRAM_BASE                     @ 080ded54 00000002  EWRAM_BASE = 0x02000000; Existing settings_ewram_base target, interpreted at its listed LDR consumer.
+card_preview_gsettings_offset_ed58:
+    .word  GSETTINGS_OFFSET               @ 080ded58 2c6c0000  GSETTINGS_OFFSET = 0x00006c2c; Language-selector offset.
+card_preview_card_image_tiles_ed5c:
+    .word  card_image_tiles               @ 080ded5c 40065108  card_image_tiles = 0x08510640; Existing card_art_tiles target, interpreted at its listed LDR consumer.
+card_preview_bg_character_block2_tile59_8bpp_ed60:
+    .word  bg_character_block2_tile59_8bpp                     @ 080ded60 c08e0006  bg_character_block2_tile59_8bpp = 0x06008ec0; Physical8bpp BG character-block2 tile59 base; card-art output here.
+card_preview_art_pixel_pair_mask_ed64:
+    .word  CARD_PREVIEW_ART_PIXEL_PAIR_MASK @ 080ded64 3f3f0000  CARD_PREVIEW_ART_PIXEL_PAIR_MASK = 0x00003f3f; Keep low6 bits in each of two decompressed art pixels before palette-base addition.
+card_preview_card_image_palettes_ed68:
+    .word  card_image_palettes            @ 080ded68 c0764c08  card_image_palettes = 0x084c76c0; Existing card_art_palettes target, interpreted at its listed LDR consumer.
+card_preview_bg_palram_slot_1_ed6c:
+    .word  BG_PALRAM_SLOT_1                     @ 080ded6c 20000005  BG_PALRAM_SLOT_1 = 0x05000020; Existing card_art_palette_bank1 target, interpreted at its listed LDR consumer.
+card_preview_pack_scene_state_ed70:
+    .word  pack_scene_state               @ 080ded70 5c580003  pack_scene_state = 0x0300585c; Existing preview_step_state target, interpreted at its listed LDR consumer.
+card_preview_draw_name:
+    movs r0,#0xe    @ 080ded74 0e20
+    movs r1,#0x2    @ 080ded76 0221
+    bl init_line_buf_with_jp_font_flag       @ 080ded78 12f01cf8
+    ldr r4, card_preview_gfontjpctx_edfc     @ 080ded7c 1f4c
+    movs r0,#0x1    @ 080ded7e 0120
+    ldrb r1,[r4,#0x15]                       @ 080ded80 617d
+    orrs r0,r1    @ 080ded82 0843
+    strb r0,[r4,#0x15]                       @ 080ded84 6075
+    movs r1,#0x2    @ 080ded86 0221
+    ldrb r2,[r4,#0x8]                        @ 080ded88 227a
+    orrs r1,r2    @ 080ded8a 1143
+    strb r1,[r4,#0x8]                        @ 080ded8c 2172
+    movs r0,#0x7d    @ 080ded8e 7d20
+    rsbs r0,r0,#0    @ 080ded90 4042
+    ldrb r3,[r4,#0x14]                       @ 080ded92 237d
+    ands r0,r3    @ 080ded94 1840
+    movs r2,#0x40    @ 080ded96 4022
+    orrs r0,r2    @ 080ded98 1043
+    strb r0,[r4,#0x14]                       @ 080ded9a 2075
+    ldr r2, card_preview_font_jp_base_table_ee00 @ 080ded9c 184a
+    lsls r0,r1,#0x1e    @ 080ded9e 8807
+    lsrs r0,r0,#0x1f    @ 080deda0 c00f
+    lsls r0,r0,#0x2    @ 080deda2 8000
+    lsls r1,r1,#0x1f    @ 080deda4 c907
+    lsrs r1,r1,#0x1f    @ 080deda6 c90f
+    lsls r1,r1,#0x3    @ 080deda8 c900
+    adds r0,r0,r1    @ 080dedaa 4018
+    adds r0,r0,r2    @ 080dedac 8018
+    ldr r0,[r0,#0x0]                         @ 080dedae 0068
+    str r0,[r4,#0x4]                         @ 080dedb0 6060
+    ldr r0, card_preview_ewram_base_ee04     @ 080dedb2 1448
+    ldr r1, card_preview_gsettings_offset_ee08 @ 080dedb4 1449
+    adds r0,r0,r1    @ 080dedb6 4018
+    ldrb r0,[r0,#0x0]                        @ 080dedb8 0078
+    lsls r1,r0,#0x1d    @ 080dedba 4107
+    lsrs r1,r1,#0x1d    @ 080dedbc 490f
+    adds r0,r7,#0x0    @ 080dedbe 381c
+    bl select_charset_then_load_name         @ 080dedc0 0ff0f4fc
+    .hword 0x4680    @ 080dedc4 8046
+    ldrh r2,[r4,#0xa]                        @ 080dedc6 6289
+    lsls r1,r2,#0x14    @ 080dedc8 1105
+    lsrs r1,r1,#0x16    @ 080dedca 890d
+    subs r1,#0xc    @ 080dedcc 0c39
+    ldr r3, card_preview_font_jp_x_limit_mask_ee0c @ 080dedce 0f4b
+    adds r0,r3,#0x0    @ 080dedd0 181c
+    ands r1,r0    @ 080dedd2 0140
+    lsls r1,r1,#0x2    @ 080dedd4 8900
+    ldr r0, card_preview_font_jp_x_limit_clear_mask_ee10 @ 080dedd6 0e48
+    ands r0,r2    @ 080dedd8 1040
+    orrs r0,r1    @ 080dedda 0843
+    strh r0,[r4,#0xa]                        @ 080deddc 6081
+    ldr r1, card_preview_card_stats_table_ee14 @ 080dedde 0d49
+    movs r0,#0xb    @ 080dede0 0b20
+    muls r0,r7    @ 080dede2 7843
+    adds r0,#0x6    @ 080dede4 0630
+    lsls r0,r0,#0x1    @ 080dede6 4000
+    adds r0,r0,r1    @ 080dede8 4018
+    ldrh r0,[r0,#0x0]                        @ 080dedea 0088
+    cmp r0,#0x17                             @ 080dedec 1728
+    bgt LAB_080dedf4                         @ 080dedee 01dc
+    cmp r0,#0x16                             @ 080dedf0 1628
+    bge LAB_080dee18                         @ 080dedf2 11da
+LAB_080dedf4:
+    movs r4,#0x8    @ 080dedf4 0824
+    .hword 0x46a1    @ 080dedf6 a146
+    b LAB_080dee1c                           @ 080dedf8 10e0
+    .zero  0x2
+card_preview_gfontjpctx_edfc:
+    .word  gFontJpCtx                     @ 080dedfc d06e0002  gFontJpCtx = 0x02006ed0; Existing font_context target, interpreted at its listed LDR consumer.
+card_preview_font_jp_base_table_ee00:
+    .word  font_jp_base_table             @ 080dee00 54f8e509  font_jp_base_table = 0x09e5f854; Existing font_base_table target, interpreted at its listed LDR consumer.
+card_preview_ewram_base_ee04:
+    .word  EWRAM_BASE                     @ 080dee04 00000002  EWRAM_BASE = 0x02000000; Existing settings_ewram_base target, interpreted at its listed LDR consumer.
+card_preview_gsettings_offset_ee08:
+    .word  GSETTINGS_OFFSET               @ 080dee08 2c6c0000  GSETTINGS_OFFSET = 0x00006c2c; Language-selector offset.
+card_preview_font_jp_x_limit_mask_ee0c:
+    .word  FONT_JP_X_LIMIT_MASK           @ 080dee0c ff030000  FONT_JP_X_LIMIT_MASK = 0x000003ff; Low10 bits of adjusted font X-limit field.
+card_preview_font_jp_x_limit_clear_mask_ee10:
+    .word  FONT_JP_X_LIMIT_CLEAR_MASK     @ 080dee10 03f0ffff  FONT_JP_X_LIMIT_CLEAR_MASK = 0xfffff003; Clear font X-limit bits11:2 while retaining other packed fields.
+card_preview_card_stats_table_ee14:
+    .word  card_stats_table               @ 080dee14 b8698109  card_stats_table = 0x098169b8; Existing card_stats_table target, interpreted at its listed LDR consumer.
+LAB_080dee18:
+    movs r7,#0x7    @ 080dee18 0727
+    .hword 0x46b9    @ 080dee1a b946
+LAB_080dee1c:
+    ldr r1, card_preview_ewram_base_ee44     @ 080dee1c 0949
+    ldr r0, card_preview_gsettings_offset_ee48 @ 080dee1e 0a48
+    adds r1,r1,r0    @ 080dee20 0918
+    movs r0,#0x7    @ 080dee22 0720
+    ldrb r1,[r1,#0x0]                        @ 080dee24 0978
+    ands r0,r1    @ 080dee26 0840
+    cmp r0,#0x0                              @ 080dee28 0028
+    bne LAB_080dee4c                         @ 080dee2a 0fd1
+    movs r1,#0x80    @ 080dee2c 8021
+    lsls r1,r1,#0x1    @ 080dee2e 4900
+    adds r0,r1,#0x0    @ 080dee30 081c
+    .hword 0x464a    @ 080dee32 4a46
+    orrs r2,r0    @ 080dee34 0243
+    .hword 0x4691    @ 080dee36 9146
+    movs r0,#0xc    @ 080dee38 0c20
+    movs r1,#0x1    @ 080dee3a 0121
+    .hword 0x4643    @ 080dee3c 4346
+    bl text_render_wrapper                   @ 080dee3e 13f01dfe
+    b LAB_080deef6                           @ 080dee42 58e0
+card_preview_ewram_base_ee44:
+    .word  EWRAM_BASE                     @ 080dee44 00000002  EWRAM_BASE = 0x02000000; Existing settings_ewram_base target, interpreted at its listed LDR consumer.
+card_preview_gsettings_offset_ee48:
+    .word  GSETTINGS_OFFSET               @ 080dee48 2c6c0000  GSETTINGS_OFFSET = 0x00006c2c; Language-selector offset.
+LAB_080dee4c:
+    movs r3,#0x1    @ 080dee4c 0123
+    str r3,[sp,#0x18]                        @ 080dee4e 0693
+    movs r2,#0xc    @ 080dee50 0c22
+    .hword 0x4644    @ 080dee52 4446
+    ldrb r0,[r4,#0x0]                        @ 080dee54 2078
+    cmp r0,#0x0                              @ 080dee56 0028
+    beq LAB_080deef6                         @ 080dee58 4dd0
+    ldr r7, card_preview_gfontjpctx_ee8c     @ 080dee5a 0c4f
+    ldr r0, card_preview_font_jp_base_table_ee90 @ 080dee5c 0c48
+    .hword 0x4682    @ 080dee5e 8246
+LAB_080dee60:
+    .hword 0x4641    @ 080dee60 4146
+    ldrb r5,[r1,#0x0]                        @ 080dee62 0d78
+    ldr r0, card_preview_sjis_char_fold_table_ee94 @ 080dee64 0b48
+    adds r0,r5,r0    @ 080dee66 2818
+    ldrb r3,[r0,#0x0]                        @ 080dee68 0378
+    cmp r3,r5                                @ 080dee6a ab42
+    beq LAB_080dee98                         @ 080dee6c 14d0
+    ldrb r5,[r0,#0x0]                        @ 080dee6e 0578
+    movs r4,#0x3    @ 080dee70 0324
+    rsbs r4,r4,#0    @ 080dee72 6442
+    adds r0,r4,#0x0    @ 080dee74 201c
+    ldrb r1,[r7,#0x8]                        @ 080dee76 397a
+    ands r0,r1    @ 080dee78 0840
+    strb r0,[r7,#0x8]                        @ 080dee7a 3872
+    lsls r0,r0,#0x1f    @ 080dee7c c007
+    lsrs r0,r0,#0x1f    @ 080dee7e c00f
+    lsls r0,r0,#0x3    @ 080dee80 c000
+    add r0,r10                               @ 080dee82 5044
+    ldr r0,[r0,#0x0]                         @ 080dee84 0068
+    str r0,[r7,#0x4]                         @ 080dee86 7860
+    movs r6,#0x2    @ 080dee88 0226
+    b LAB_080deeb6                           @ 080dee8a 14e0
+card_preview_gfontjpctx_ee8c:
+    .word  gFontJpCtx                     @ 080dee8c d06e0002  gFontJpCtx = 0x02006ed0; Existing font_context target, interpreted at its listed LDR consumer.
+card_preview_font_jp_base_table_ee90:
+    .word  font_jp_base_table             @ 080dee90 54f8e509  font_jp_base_table = 0x09e5f854; Existing font_base_table target, interpreted at its listed LDR consumer.
+card_preview_sjis_char_fold_table_ee94:
+    .word  sjis_char_fold_table           @ 080dee94 c489e509  sjis_char_fold_table = 0x09e589c4; Existing sjis_fold_table target, interpreted at its listed LDR consumer.
+LAB_080dee98:
+    movs r0,#0x2    @ 080dee98 0220
+    ldrb r3,[r7,#0x8]                        @ 080dee9a 3b7a
+    orrs r0,r3    @ 080dee9c 1843
+    strb r0,[r7,#0x8]                        @ 080dee9e 3872
+    lsls r1,r0,#0x1e    @ 080deea0 8107
+    lsrs r1,r1,#0x1f    @ 080deea2 c90f
+    lsls r1,r1,#0x2    @ 080deea4 8900
+    lsls r0,r0,#0x1f    @ 080deea6 c007
+    lsrs r0,r0,#0x1f    @ 080deea8 c00f
+    lsls r0,r0,#0x3    @ 080deeaa c000
+    adds r1,r1,r0    @ 080deeac 0918
+    add r1,r10                               @ 080deeae 5144
+    ldr r0,[r1,#0x0]                         @ 080deeb0 0868
+    str r0,[r7,#0x4]                         @ 080deeb2 7860
+    movs r6,#0x1    @ 080deeb4 0126
+LAB_080deeb6:
+    adds r0,r5,#0x0    @ 080deeb6 281c
+    str r2,[sp,#0x30]                        @ 080deeb8 0c92
+    bl char_width_narrow_5                   @ 080deeba 11f0a1f9
+    ldr r2,[sp,#0x30]                        @ 080deebe 0c9a
+    adds r4,r2,r0    @ 080deec0 1418
+    ldrh r1,[r7,#0xa]                        @ 080deec2 7989
+    lsls r0,r1,#0x14    @ 080deec4 0805
+    lsrs r0,r0,#0x16    @ 080deec6 800d
+    cmp r4,r0                                @ 080deec8 8442
+    bge LAB_080deee0                         @ 080deeca 09da
+    .hword 0x4648    @ 080deecc 4846
+    lsls r3,r0,#0x10    @ 080deece 0304
+    adds r0,r5,#0x0    @ 080deed0 281c
+    adds r1,r2,#0x0    @ 080deed2 111c
+    adds r2,r6,#0x0    @ 080deed4 321c
+    lsrs r3,r3,#0x10    @ 080deed6 1b0c
+    bl render_glyph_jp_single_layer          @ 080deed8 12f064fd
+    adds r2,r4,#0x0    @ 080deedc 221c
+    b LAB_080deee4                           @ 080deede 01e0
+LAB_080deee0:
+    movs r1,#0x0    @ 080deee0 0021
+    str r1,[sp,#0x18]                        @ 080deee2 0691
+LAB_080deee4:
+    movs r3,#0x1    @ 080deee4 0123
+    add r8,r3                                @ 080deee6 9844
+    .hword 0x4644    @ 080deee8 4446
+    ldrb r0,[r4,#0x0]                        @ 080deeea 2078
+    cmp r0,#0x0                              @ 080deeec 0028
+    beq LAB_080deef6                         @ 080deeee 02d0
+    ldr r0,[sp,#0x18]                        @ 080deef0 0698
+    cmp r0,#0x0                              @ 080deef2 0028
+    bne LAB_080dee60                         @ 080deef4 b4d1
+LAB_080deef6:
+    ldr r3, card_preview_gfontjpctx_ef20     @ 080deef6 0a4b
+    ldrh r2,[r3,#0xa]                        @ 080deef8 5a89
+    lsls r1,r2,#0x14    @ 080deefa 1105
+    lsrs r1,r1,#0x16    @ 080deefc 890d
+    adds r1,#0xc    @ 080deefe 0c31
+    ldr r4, card_preview_font_jp_x_limit_mask_ef24 @ 080def00 084c
+    adds r0,r4,#0x0    @ 080def02 201c
+    ands r1,r0    @ 080def04 0140
+    lsls r1,r1,#0x2    @ 080def06 8900
+    ldr r0, card_preview_font_jp_x_limit_clear_mask_ef28 @ 080def08 0748
+    ands r0,r2    @ 080def0a 1040
+    orrs r0,r1    @ 080def0c 0843
+    strh r0,[r3,#0xa]                        @ 080def0e 5881
+    ldr r0, card_preview_bg_character_block2_tile15_8bpp_ef2c @ 080def10 0648
+    bl blit_tile_byte_row                    @ 080def12 14f0b7fb
+    ldr r7, card_preview_pack_scene_state_ef30 @ 080def16 064f
+    ldrh r0,[r7,#0x2]                        @ 080def18 7888
+    adds r0,#0x1    @ 080def1a 0130
+    strh r0,[r7,#0x2]                        @ 080def1c 7880
+    b SUB_080df2b8                           @ 080def1e cbe1
+card_preview_gfontjpctx_ef20:
+    .word  gFontJpCtx                     @ 080def20 d06e0002  gFontJpCtx = 0x02006ed0; Existing font_context target, interpreted at its listed LDR consumer.
+card_preview_font_jp_x_limit_mask_ef24:
+    .word  FONT_JP_X_LIMIT_MASK           @ 080def24 ff030000  FONT_JP_X_LIMIT_MASK = 0x000003ff; Low10 bits of adjusted font X-limit field.
+card_preview_font_jp_x_limit_clear_mask_ef28:
+    .word  FONT_JP_X_LIMIT_CLEAR_MASK     @ 080def28 03f0ffff  FONT_JP_X_LIMIT_CLEAR_MASK = 0xfffff003; Clear font X-limit bits11:2 while retaining other packed fields.
+card_preview_bg_character_block2_tile15_8bpp_ef2c:
+    .word  bg_character_block2_tile15_8bpp                     @ 080def2c c0830006  bg_character_block2_tile15_8bpp = 0x060083c0; Physical8bpp BG character-block2 tile15 base; card-name output here.
+card_preview_pack_scene_state_ef30:
+    .word  pack_scene_state               @ 080def30 5c580003  pack_scene_state = 0x0300585c; Existing preview_step_state target, interpreted at its listed LDR consumer.
+card_preview_draw_symbols:
+    ldr r2, card_preview_card_stats_table_ef90 @ 080def34 164a
+    movs r0,#0xb    @ 080def36 0b20
+    adds r1,r7,#0x0    @ 080def38 391c
+    muls r1,r0    @ 080def3a 4143
+    adds r0,r1,#0x6    @ 080def3c 881d
+    lsls r0,r0,#0x1    @ 080def3e 4000
+    adds r0,r0,r2    @ 080def40 8018
+    ldrh r0,[r0,#0x0]                        @ 080def42 0088
+    cmp r0,#0x16                             @ 080def44 1628
+    beq LAB_080defae                         @ 080def46 32d0
+    cmp r0,#0x16                             @ 080def48 1628
+    bgt LAB_080defa8                         @ 080def4a 2ddc
+    cmp r0,#0x1                              @ 080def4c 0128
+    bge LAB_080def52                         @ 080def4e 00da
+    b LAB_080df294                           @ 080def50 a0e1
+LAB_080def52:
+    adds r0,r1,#0x7    @ 080def52 c81d
+    lsls r0,r0,#0x1    @ 080def54 4000
+    adds r0,r0,r2    @ 080def56 8018
+    ldrh r4,[r0,#0x0]                        @ 080def58 0488
+    subs r4,#0x1    @ 080def5a 013c
+    adds r0,r1,#0x5    @ 080def5c 481d
+    lsls r0,r0,#0x1    @ 080def5e 4000
+    adds r0,r0,r2    @ 080def60 8018
+    ldrh r5,[r0,#0x0]                        @ 080def62 0588
+    lsls r0,r4,#0x7    @ 080def64 e001
+    ldr r1, card_preview_card_frame_tile_src_monster_a_ef94 @ 080def66 0b49
+    adds r0,r0,r1    @ 080def68 4018
+    ldr r1, card_preview_attribute_icon_xy_ef98 @ 080def6a 0b49
+    ldr r2, card_preview_tile_grid_2x2_dimensions_ef9c @ 080def6c 0b4a
+    movs r3,#0x6    @ 080def6e 0623
+    bl blit_4bpp_tile_grid_to_bg_vram        @ 080def70 fff7f8fb
+    ldr r0, card_preview_bg_palette_bank6_base_efa0 @ 080def74 0a48
+    lsls r4,r4,#0x5    @ 080def76 6401
+    ldr r1, card_preview_card_frame_pal_src_monster_a_efa4 @ 080def78 0a49
+    adds r4,r4,r1    @ 080def7a 6418
+    adds r1,r4,#0x0    @ 080def7c 211c
+    movs r2,#0x20    @ 080def7e 2022
+    bl copy_bytes_by_halfword                @ 080def80 15f090ff
+    movs r4,#0x0    @ 080def84 0024
+    cmp r4,r5                                @ 080def86 ac42
+    blt LAB_080def8c                         @ 080def88 00db
+    b LAB_080df294                           @ 080def8a 83e1
+LAB_080def8c:
+    b LAB_080df04c                           @ 080def8c 5ee0
+    .zero  0x2
+card_preview_card_stats_table_ef90:
+    .word  card_stats_table               @ 080def90 b8698109  card_stats_table = 0x098169b8; Existing card_stats_table target, interpreted at its listed LDR consumer.
+card_preview_card_frame_tile_src_monster_a_ef94:
+    .word  CARD_FRAME_TILE_SRC_MONSTER_A  @ 080def94 ecd88409  CARD_FRAME_TILE_SRC_MONSTER_A = 0x0984d8ec; Monster attribute icon table base.
+card_preview_attribute_icon_xy_ef98:
+    .word  CARD_PREVIEW_ATTRIBUTE_ICON_XY @ 080def98 56000600  CARD_PREVIEW_ATTRIBUTE_ICON_XY = 0x00060056; Packed pixel X86 Y6 for a BG attribute icon.
+card_preview_tile_grid_2x2_dimensions_ef9c:
+    .word  TILE_GRID_2X2_DIMENSIONS       @ 080def9c 02000200  TILE_GRID_2X2_DIMENSIONS = 0x00020002; Packed tile width2 height2.
+card_preview_bg_palette_bank6_base_efa0:
+    .word  bg_palette_bank6_base                     @ 080defa0 c0000005  bg_palette_bank6_base = 0x050000c0; Physical BG palette bank6 base, shared by attribute icons.
+card_preview_card_frame_pal_src_monster_a_efa4:
+    .word  CARD_FRAME_PAL_SRC_MONSTER_A   @ 080defa4 6cdd8409  CARD_FRAME_PAL_SRC_MONSTER_A = 0x0984dd6c; Monster attribute palette table base.
+LAB_080defa8:
+    cmp r0,#0x17                             @ 080defa8 1728
+    beq LAB_080defe0                         @ 080defaa 19d0
+    b LAB_080df294                           @ 080defac 72e1
+LAB_080defae:
+    adds r0,r1,#0x0    @ 080defae 081c
+    adds r0,#0x9    @ 080defb0 0930
+    lsls r0,r0,#0x1    @ 080defb2 4000
+    adds r0,r0,r2    @ 080defb4 8018
+    ldrh r4,[r0,#0x0]                        @ 080defb6 0488
+    ldr r0, card_preview_spell_icon_tiles_efcc @ 080defb8 0448
+    ldr r1, card_preview_attribute_icon_xy_efd0 @ 080defba 0549
+    ldr r2, card_preview_tile_grid_2x2_dimensions_efd4 @ 080defbc 054a
+    movs r3,#0x6    @ 080defbe 0623
+    bl blit_4bpp_tile_grid_to_bg_vram        @ 080defc0 fff7d0fb
+    ldr r0, card_preview_bg_palette_bank6_base_efd8 @ 080defc4 0448
+    ldr r1, card_preview_spell_icon_palette_efdc @ 080defc6 0549
+    b LAB_080deffa                           @ 080defc8 17e0
+    .zero  0x2
+card_preview_spell_icon_tiles_efcc:
+    .word  card_preview_spell_icon_tiles  @ 080defcc 6cdc8409  card_preview_spell_icon_tiles = 0x0984dc6c; The decoded attribute icon is Spell/MA; type22 selects this branch.
+card_preview_attribute_icon_xy_efd0:
+    .word  CARD_PREVIEW_ATTRIBUTE_ICON_XY @ 080defd0 56000600  CARD_PREVIEW_ATTRIBUTE_ICON_XY = 0x00060056; Packed pixel X86 Y6 for the Spell icon.
+card_preview_tile_grid_2x2_dimensions_efd4:
+    .word  TILE_GRID_2X2_DIMENSIONS       @ 080defd4 02000200  TILE_GRID_2X2_DIMENSIONS = 0x00020002; Packed tile width2 height2.
+card_preview_bg_palette_bank6_base_efd8:
+    .word  bg_palette_bank6_base                     @ 080defd8 c0000005  bg_palette_bank6_base = 0x050000c0; Physical BG palette bank6 base, shared by attribute icons.
+card_preview_spell_icon_palette_efdc:
+    .word  card_preview_spell_icon_palette @ 080defdc 4cde8409  card_preview_spell_icon_palette = 0x0984de4c; Palette paired with the decoded Spell icon in the type22 branch.
+LAB_080defe0:
+    adds r0,r1,#0x0    @ 080defe0 081c
+    adds r0,#0x9    @ 080defe2 0930
+    lsls r0,r0,#0x1    @ 080defe4 4000
+    adds r0,r0,r2    @ 080defe6 8018
+    ldrh r4,[r0,#0x0]                        @ 080defe8 0488
+    ldr r0, card_preview_trap_icon_tiles_f024 @ 080defea 0e48
+    ldr r1, card_preview_attribute_icon_xy_f028 @ 080defec 0e49
+    ldr r2, card_preview_tile_grid_2x2_dimensions_f02c @ 080defee 0f4a
+    movs r3,#0x6    @ 080deff0 0623
+    bl blit_4bpp_tile_grid_to_bg_vram        @ 080deff2 fff7b7fb
+    ldr r0, card_preview_bg_palette_bank6_base_f030 @ 080deff6 0e48
+    ldr r1, card_preview_trap_icon_palette_f034 @ 080deff8 0e49
+LAB_080deffa:
+    movs r2,#0x20    @ 080deffa 2022
+    bl copy_bytes_by_halfword                @ 080deffc 15f052ff
+    cmp r4,#0x0                              @ 080df000 002c
+    bne LAB_080df006                         @ 080df002 00d1
+    b LAB_080df294                           @ 080df004 46e1
+LAB_080df006:
+    subs r0,r4,#0x1    @ 080df006 601e
+    lsls r0,r0,#0x5    @ 080df008 4001
+    ldr r1, card_preview_subtype_icon_tiles_f038 @ 080df00a 0b49
+    adds r0,r0,r1    @ 080df00c 4018
+    ldr r1, card_preview_subtype_icon_xy_f03c @ 080df00e 0b49
+    ldr r2, card_preview_tile_grid_1x1_dimensions_f040 @ 080df010 0b4a
+    movs r3,#0x7    @ 080df012 0723
+    bl blit_4bpp_tile_grid_to_bg_vram        @ 080df014 fff7a6fb
+    ldr r0, card_preview_bg_palette_bank7_base_f044 @ 080df018 0a48
+    ldr r1, card_preview_subtype_icon_palette_f048 @ 080df01a 0b49
+    movs r2,#0x20    @ 080df01c 2022
+    bl copy_bytes_by_halfword                @ 080df01e 15f041ff
+    b LAB_080df294                           @ 080df022 37e1
+card_preview_trap_icon_tiles_f024:
+    .word  card_preview_trap_icon_tiles   @ 080df024 ecdc8409  card_preview_trap_icon_tiles = 0x0984dcec; The decoded attribute icon is Trap/WANA; type23 selects this branch.
+card_preview_attribute_icon_xy_f028:
+    .word  CARD_PREVIEW_ATTRIBUTE_ICON_XY @ 080df028 56000600  CARD_PREVIEW_ATTRIBUTE_ICON_XY = 0x00060056; Packed pixel X86 Y6 for the Trap icon.
+card_preview_tile_grid_2x2_dimensions_f02c:
+    .word  TILE_GRID_2X2_DIMENSIONS       @ 080df02c 02000200  TILE_GRID_2X2_DIMENSIONS = 0x00020002; Packed tile width2 height2.
+card_preview_bg_palette_bank6_base_f030:
+    .word  bg_palette_bank6_base                     @ 080df030 c0000005  bg_palette_bank6_base = 0x050000c0; Physical BG palette bank6 base, shared by attribute icons.
+card_preview_trap_icon_palette_f034:
+    .word  card_preview_trap_icon_palette @ 080df034 6cde8409  card_preview_trap_icon_palette = 0x0984de6c; Palette paired with the decoded Trap icon in the type23 branch.
+card_preview_subtype_icon_tiles_f038:
+    .word  card_preview_subtype_icon_tiles @ 080df038 6cf48409  card_preview_subtype_icon_tiles = 0x0984f46c; Spell/Trap nonzero subtype selects (subtype-1)*32 bytes; monster level stars instead read CARD_OVERLAY_TILE_SRC at080df04c.
+card_preview_subtype_icon_xy_f03c:
+    .word  CARD_PREVIEW_SUBTYPE_ICON_XY   @ 080df03c 58001500  CARD_PREVIEW_SUBTYPE_ICON_XY = 0x00150058; Packed pixel X88 Y21 for a nonzero Spell/Trap subtype icon.
+card_preview_tile_grid_1x1_dimensions_f040:
+    .word  TILE_GRID_1X1_DIMENSIONS       @ 080df040 01000100  TILE_GRID_1X1_DIMENSIONS = 0x00010001; Packed tile width1 height1.
+card_preview_bg_palette_bank7_base_f044:
+    .word  bg_palette_bank7_base                     @ 080df044 e0000005  bg_palette_bank7_base = 0x050000e0; Physical BG palette bank7 base, used here by subtype icons.
+card_preview_subtype_icon_palette_f048:
+    .word  card_preview_subtype_icon_palette @ 080df048 2cf58409  card_preview_subtype_icon_palette = 0x0984f52c; Palette paired with the nonzero Spell/Trap subtype icon table.
+LAB_080df04c:
+    ldr r0, card_preview_card_overlay_tile_src_f070 @ 080df04c 0848
+    lsls r2,r4,#0x3    @ 080df04e e200
+    movs r1,#0x5b    @ 080df050 5b21
+    subs r1,r1,r2    @ 080df052 891a
+    lsls r1,r1,#0x10    @ 080df054 0904
+    lsrs r1,r1,#0x10    @ 080df056 090c
+    movs r2,#0xa8    @ 080df058 a822
+    lsls r2,r2,#0xd    @ 080df05a 5203
+    orrs r1,r2    @ 080df05c 1143
+    ldr r2, card_preview_tile_grid_1x1_dimensions_f074 @ 080df05e 054a
+    movs r3,#0x0    @ 080df060 0023
+    bl blit_4bpp_tile_grid_to_bg_vram        @ 080df062 fff77ffb
+    adds r4,#0x1    @ 080df066 0134
+    cmp r4,r5                                @ 080df068 ac42
+    blt LAB_080df04c                         @ 080df06a efdb
+    b LAB_080df294                           @ 080df06c 12e1
+    .zero  0x2
+card_preview_card_overlay_tile_src_f070:
+    .word  CARD_OVERLAY_TILE_SRC          @ 080df070 d0d2cc09  CARD_OVERLAY_TILE_SRC = 0x09ccd2d0; Existing CARD_OVERLAY_TILE_SRC target, interpreted at its listed LDR consumer.
+card_preview_tile_grid_1x1_dimensions_f074:
+    .word  TILE_GRID_1X1_DIMENSIONS       @ 080df074 01000100  TILE_GRID_1X1_DIMENSIONS = 0x00010001; Packed tile width1 height1 for repeated monster level stars.
+card_preview_draw_stats:
+    ldr r6, card_preview_card_stats_table_f1c0 @ 080df078 514e
+    movs r0,#0xb    @ 080df07a 0b20
+    adds r5,r7,#0x0    @ 080df07c 3d1c
+    muls r5,r0    @ 080df07e 4543
+    adds r0,r5,#0x6    @ 080df080 a81d
+    lsls r0,r0,#0x1    @ 080df082 4000
+    adds r0,r0,r6    @ 080df084 8019
+    ldrh r0,[r0,#0x0]                        @ 080df086 0088
+    cmp r0,#0x15                             @ 080df088 1528
+    ble LAB_080df08e                         @ 080df08a 00dd
+    b LAB_080df294                           @ 080df08c 02e1
+LAB_080df08e:
+    cmp r0,#0x1                              @ 080df08e 0128
+    bge LAB_080df094                         @ 080df090 00da
+    b LAB_080df294                           @ 080df092 ffe0
+LAB_080df094:
+    movs r0,#0xe    @ 080df094 0e20
+    movs r1,#0x2    @ 080df096 0221
+    bl init_line_buf_with_jp_font_flag       @ 080df098 11f08cfe
+    ldr r3, card_preview_gfontjpctx_f1c4     @ 080df09c 494b
+    movs r0,#0x1    @ 080df09e 0120
+    ldrb r2,[r3,#0x15]                       @ 080df0a0 5a7d
+    orrs r0,r2    @ 080df0a2 1043
+    strb r0,[r3,#0x15]                       @ 080df0a4 5875
+    movs r1,#0x2    @ 080df0a6 0221
+    ldrb r4,[r3,#0x8]                        @ 080df0a8 1c7a
+    orrs r1,r4    @ 080df0aa 2143
+    strb r1,[r3,#0x8]                        @ 080df0ac 1972
+    movs r0,#0x7d    @ 080df0ae 7d20
+    rsbs r0,r0,#0    @ 080df0b0 4042
+    ldrb r2,[r3,#0x14]                       @ 080df0b2 1a7d
+    ands r0,r2    @ 080df0b4 1040
+    movs r2,#0x40    @ 080df0b6 4022
+    orrs r0,r2    @ 080df0b8 1043
+    strb r0,[r3,#0x14]                       @ 080df0ba 1875
+    ldr r2, card_preview_font_jp_base_table_f1c8 @ 080df0bc 424a
+    lsls r0,r1,#0x1e    @ 080df0be 8807
+    lsrs r0,r0,#0x1f    @ 080df0c0 c00f
+    lsls r0,r0,#0x2    @ 080df0c2 8000
+    lsls r1,r1,#0x1f    @ 080df0c4 c907
+    lsrs r1,r1,#0x1f    @ 080df0c6 c90f
+    lsls r1,r1,#0x3    @ 080df0c8 c900
+    adds r0,r0,r1    @ 080df0ca 4018
+    adds r0,r0,r2    @ 080df0cc 8018
+    ldr r0,[r0,#0x0]                         @ 080df0ce 0068
+    str r0,[r3,#0x4]                         @ 080df0d0 5860
+    ldr r4, card_preview_card_label_glyph_buf_f1cc @ 080df0d2 3e4c
+    adds r0,r4,#0x0    @ 080df0d4 201c
+    movs r1,#0x1a    @ 080df0d6 1a21
+    movs r2,#0x1    @ 080df0d8 0122
+    movs r3,#0x8    @ 080df0da 0823
+    bl blit_glyph_columns_to_buf             @ 080df0dc 12f016fd
+    adds r0,r4,#0x0    @ 080df0e0 201c
+    adds r0,#0x8    @ 080df0e2 0830
+    movs r1,#0x22    @ 080df0e4 2221
+    movs r2,#0x1    @ 080df0e6 0122
+    movs r3,#0x8    @ 080df0e8 0823
+    bl blit_glyph_columns_to_buf             @ 080df0ea 12f00ffd
+    adds r0,r4,#0x0    @ 080df0ee 201c
+    adds r0,#0x10    @ 080df0f0 1030
+    movs r1,#0x40    @ 080df0f2 4021
+    movs r2,#0x1    @ 080df0f4 0122
+    movs r3,#0x8    @ 080df0f6 0823
+    bl blit_glyph_columns_to_buf             @ 080df0f8 12f008fd
+    adds r4,#0x18    @ 080df0fc 1834
+    adds r0,r4,#0x0    @ 080df0fe 201c
+    movs r1,#0x48    @ 080df100 4821
+    movs r2,#0x1    @ 080df102 0122
+    movs r3,#0x8    @ 080df104 0823
+    bl blit_glyph_columns_to_buf             @ 080df106 12f001fd
+    movs r3,#0x1    @ 080df10a 0123
+    rsbs r3,r3,#0    @ 080df10c 5b42
+    .hword 0x4698    @ 080df10e 9846
+    lsls r0,r7,#0x10    @ 080df110 3804
+    lsrs r4,r0,#0x10    @ 080df112 040c
+    adds r0,r4,#0x0    @ 080df114 201c
+    bl check_card_atk_in_valid_range         @ 080df116 10f051f9
+    cmp r0,#0x0                              @ 080df11a 0028
+    beq LAB_080df126                         @ 080df11c 03d0
+    adds r0,r4,#0x0    @ 080df11e 201c
+    bl lookup_level_glyph_index              @ 080df120 10f098f9
+    .hword 0x4680    @ 080df124 8046
+LAB_080df126:
+    movs r0,#0x1    @ 080df126 0120
+    rsbs r0,r0,#0    @ 080df128 4042
+    cmp r8,r0                                @ 080df12a 8045
+    bne LAB_080df1d8                         @ 080df12c 54d1
+    adds r0,r5,#0x3    @ 080df12e e81c
+    lsls r0,r0,#0x1    @ 080df130 4000
+    adds r0,r0,r6    @ 080df132 8019
+    ldr r1, card_preview_card_stat_value_missing_f1d0 @ 080df134 2649
+    movs r4,#0x0    @ 080df136 0024
+    ldrh r7,[r0,#0x0]                        @ 080df138 0788
+    cmp r7,r1                                @ 080df13a 8f42
+    beq LAB_080df140                         @ 080df13c 00d0
+    ldrh r4,[r0,#0x0]                        @ 080df13e 0488
+LAB_080df140:
+    adds r0,r5,#0x4    @ 080df140 281d
+    lsls r0,r0,#0x1    @ 080df142 4000
+    adds r0,r0,r6    @ 080df144 8019
+    movs r5,#0x0    @ 080df146 0025
+    ldrh r2,[r0,#0x0]                        @ 080df148 0288
+    cmp r2,r1                                @ 080df14a 8a42
+    beq LAB_080df150                         @ 080df14c 00d0
+    ldrh r5,[r0,#0x0]                        @ 080df14e 0588
+LAB_080df150:
+    movs r6,#0x0    @ 080df150 0026
+LAB_080df152:
+    cmp r6,#0x0                              @ 080df152 002e
+    beq LAB_080df15a                         @ 080df154 01d0
+    cmp r4,#0x0                              @ 080df156 002c
+    beq LAB_080df176                         @ 080df158 0dd0
+LAB_080df15a:
+    adds r0,r4,#0x0    @ 080df15a 201c
+    movs r1,#0xa    @ 080df15c 0a21
+    bl __umodsi3                             @ 080df15e 2ff079fb
+    lsls r0,r0,#0x3    @ 080df162 c000
+    ldr r1, card_preview_card_digit_glyph_data_f1d4 @ 080df164 1b49
+    adds r0,r0,r1    @ 080df166 4018
+    lsls r2,r6,#0x2    @ 080df168 b200
+    movs r1,#0x36    @ 080df16a 3621
+    subs r1,r1,r2    @ 080df16c 891a
+    movs r2,#0x1    @ 080df16e 0122
+    movs r3,#0x8    @ 080df170 0823
+    bl blit_glyph_columns_to_buf             @ 080df172 12f0cbfc
+LAB_080df176:
+    adds r0,r4,#0x0    @ 080df176 201c
+    movs r1,#0xa    @ 080df178 0a21
+    bl __udivsi3                             @ 080df17a 2ff02ffb
+    adds r4,r0,#0x0    @ 080df17e 041c
+    adds r6,#0x1    @ 080df180 0136
+    cmp r6,#0x3                              @ 080df182 032e
+    ble LAB_080df152                         @ 080df184 e5dd
+    movs r6,#0x0    @ 080df186 0026
+LAB_080df188:
+    cmp r6,#0x0                              @ 080df188 002e
+    beq LAB_080df190                         @ 080df18a 01d0
+    cmp r5,#0x0                              @ 080df18c 002d
+    beq LAB_080df1ac                         @ 080df18e 0dd0
+LAB_080df190:
+    adds r0,r5,#0x0    @ 080df190 281c
+    movs r1,#0xa    @ 080df192 0a21
+    bl __umodsi3                             @ 080df194 2ff05efb
+    lsls r0,r0,#0x3    @ 080df198 c000
+    ldr r1, card_preview_card_digit_glyph_data_f1d4 @ 080df19a 0e49
+    adds r0,r0,r1    @ 080df19c 4018
+    lsls r2,r6,#0x2    @ 080df19e b200
+    movs r1,#0x5c    @ 080df1a0 5c21
+    subs r1,r1,r2    @ 080df1a2 891a
+    movs r2,#0x1    @ 080df1a4 0122
+    movs r3,#0x8    @ 080df1a6 0823
+    bl blit_glyph_columns_to_buf             @ 080df1a8 12f0b0fc
+LAB_080df1ac:
+    adds r0,r5,#0x0    @ 080df1ac 281c
+    movs r1,#0xa    @ 080df1ae 0a21
+    bl __udivsi3                             @ 080df1b0 2ff014fb
+    adds r5,r0,#0x0    @ 080df1b4 051c
+    adds r6,#0x1    @ 080df1b6 0136
+    cmp r6,#0x3                              @ 080df1b8 032e
+    ble LAB_080df188                         @ 080df1ba e5dd
+    b LAB_080df28e                           @ 080df1bc 67e0
+    .zero  0x2
+card_preview_card_stats_table_f1c0:
+    .word  card_stats_table               @ 080df1c0 b8698109  card_stats_table = 0x098169b8; Existing card_stats_table target, interpreted at its listed LDR consumer.
+card_preview_gfontjpctx_f1c4:
+    .word  gFontJpCtx                     @ 080df1c4 d06e0002  gFontJpCtx = 0x02006ed0; Existing font_context target, interpreted at its listed LDR consumer.
+card_preview_font_jp_base_table_f1c8:
+    .word  font_jp_base_table             @ 080df1c8 54f8e509  font_jp_base_table = 0x09e5f854; Existing font_base_table target, interpreted at its listed LDR consumer.
+card_preview_card_label_glyph_buf_f1cc:
+    .word  card_label_glyph_buf           @ 080df1cc 9cf58409  card_label_glyph_buf = 0x0984f59c; Existing stat_label_glyph_buffer target, interpreted at its listed LDR consumer.
+card_preview_card_stat_value_missing_f1d0:
+    .word  CARD_STAT_VALUE_MISSING        @ 080df1d0 ffff0000  CARD_STAT_VALUE_MISSING = 0x0000ffff; FFFF sentinel for an unavailable ATK/DEF value.
+card_preview_card_digit_glyph_data_f1d4:
+    .word  card_digit_glyph_data          @ 080df1d4 4cf58409  card_digit_glyph_data = 0x0984f54c; Existing decimal_digit_glyph_data target, interpreted at its listed LDR consumer.
+LAB_080df1d8:
+    .hword 0x4643    @ 080df1d8 4346
+    lsls r5,r3,#0x2    @ 080df1da 9d00
+    adds r4,r5,r3    @ 080df1dc ec18
+    lsls r4,r4,#0x2    @ 080df1de a400
+    ldr r0, card_preview_level_signature_table_field_a_f20c @ 080df1e0 0a48
+    adds r4,r4,r0    @ 080df1e2 2418
+    adds r0,r4,#0x0    @ 080df1e4 201c
+    bl count_bytes_until_null                @ 080df1e6 16f07bf9
+    adds r7,r0,#0x0    @ 080df1ea 071c
+    subs r0,r7,#0x1    @ 080df1ec 781e
+    adds r4,r4,r0    @ 080df1ee 2418
+    movs r6,#0x0    @ 080df1f0 0026
+    cmp r6,r7                                @ 080df1f2 be42
+    bcs LAB_080df232                         @ 080df1f4 1dd2
+LAB_080df1f6:
+    ldrb r0,[r4,#0x0]                        @ 080df1f6 2078
+    cmp r0,#0x3f                             @ 080df1f8 3f28
+    beq LAB_080df210                         @ 080df1fa 09d0
+    cmp r0,#0x58                             @ 080df1fc 5828
+    beq LAB_080df214                         @ 080df1fe 09d0
+    subs r0,#0x30    @ 080df200 3038
+    movs r1,#0xa    @ 080df202 0a21
+    bl __modsi3                              @ 080df204 2ff04afa
+    b LAB_080df216                           @ 080df208 05e0
+    .zero  0x2
+card_preview_level_signature_table_field_a_f20c:
+    .word  level_signature_table_field_a  @ 080df20c 1ef7e509  level_signature_table_field_a = 0x09e5f71e; Existing signature_field_a target, interpreted at its listed LDR consumer.
+LAB_080df210:
+    movs r0,#0xe    @ 080df210 0e20
+    b LAB_080df216                           @ 080df212 00e0
+LAB_080df214:
+    movs r0,#0xf    @ 080df214 0f20
+LAB_080df216:
+    lsls r0,r0,#0x3    @ 080df216 c000
+    ldr r1, card_preview_card_digit_glyph_data_f264 @ 080df218 1249
+    adds r0,r0,r1    @ 080df21a 4018
+    lsls r2,r6,#0x2    @ 080df21c b200
+    movs r1,#0x36    @ 080df21e 3621
+    subs r1,r1,r2    @ 080df220 891a
+    movs r2,#0x1    @ 080df222 0122
+    movs r3,#0x8    @ 080df224 0823
+    bl blit_glyph_columns_to_buf             @ 080df226 12f071fc
+    subs r4,#0x1    @ 080df22a 013c
+    adds r6,#0x1    @ 080df22c 0136
+    cmp r6,r7                                @ 080df22e be42
+    bcc LAB_080df1f6                         @ 080df230 e1d3
+LAB_080df232:
+    .hword 0x4647    @ 080df232 4746
+    adds r4,r5,r7    @ 080df234 ec19
+    lsls r4,r4,#0x2    @ 080df236 a400
+    ldr r0, card_preview_level_signature_table_field_b_f268 @ 080df238 0b48
+    adds r4,r4,r0    @ 080df23a 2418
+    adds r0,r4,#0x0    @ 080df23c 201c
+    bl count_bytes_until_null                @ 080df23e 16f04ff9
+    adds r7,r0,#0x0    @ 080df242 071c
+    subs r0,r7,#0x1    @ 080df244 781e
+    adds r4,r4,r0    @ 080df246 2418
+    adds r4,r4,r0    @ 080df248 2418
+    movs r6,#0x0    @ 080df24a 0026
+    cmp r6,r7                                @ 080df24c be42
+    bcs LAB_080df28e                         @ 080df24e 1ed2
+LAB_080df250:
+    ldrb r0,[r4,#0x0]                        @ 080df250 2078
+    cmp r0,#0x3f                             @ 080df252 3f28
+    beq LAB_080df26c                         @ 080df254 0ad0
+    cmp r0,#0x58                             @ 080df256 5828
+    beq LAB_080df270                         @ 080df258 0ad0
+    subs r0,#0x30    @ 080df25a 3038
+    movs r1,#0xa    @ 080df25c 0a21
+    bl __modsi3                              @ 080df25e 2ff01dfa
+    b LAB_080df272                           @ 080df262 06e0
+card_preview_card_digit_glyph_data_f264:
+    .word  card_digit_glyph_data          @ 080df264 4cf58409  card_digit_glyph_data = 0x0984f54c; Existing decimal_digit_glyph_data target, interpreted at its listed LDR consumer.
+card_preview_level_signature_table_field_b_f268:
+    .word  level_signature_table_field_b  @ 080df268 26f7e509  level_signature_table_field_b = 0x09e5f726; Existing signature_field_b target, interpreted at its listed LDR consumer.
+LAB_080df26c:
+    movs r0,#0xe    @ 080df26c 0e20
+    b LAB_080df272                           @ 080df26e 00e0
+LAB_080df270:
+    movs r0,#0xf    @ 080df270 0f20
+LAB_080df272:
+    lsls r0,r0,#0x3    @ 080df272 c000
+    ldr r1, card_preview_card_digit_glyph_data_f2a0 @ 080df274 0a49
+    adds r0,r0,r1    @ 080df276 4018
+    lsls r2,r6,#0x2    @ 080df278 b200
+    movs r1,#0x5c    @ 080df27a 5c21
+    subs r1,r1,r2    @ 080df27c 891a
+    movs r2,#0x1    @ 080df27e 0122
+    movs r3,#0x8    @ 080df280 0823
+    bl blit_glyph_columns_to_buf             @ 080df282 12f043fc
+    subs r4,#0x1    @ 080df286 013c
+    adds r6,#0x1    @ 080df288 0136
+    cmp r6,r7                                @ 080df28a be42
+    bcc LAB_080df250                         @ 080df28c e0d3
+LAB_080df28e:
+    ldr r0, card_preview_bg_character_block2_tile225_8bpp_f2a4 @ 080df28e 0548
+    bl blit_tile_byte_row                    @ 080df290 14f0f8f9
+LAB_080df294:
+    ldr r1, card_preview_pack_scene_state_f2a8 @ 080df294 0449
+    ldrh r0,[r1,#0x2]                        @ 080df296 4888
+    adds r0,#0x1    @ 080df298 0130
+    strh r0,[r1,#0x2]                        @ 080df29a 4880
+    b SUB_080df2b8                           @ 080df29c 0ce0
+    .zero  0x2
+card_preview_card_digit_glyph_data_f2a0:
+    .word  card_digit_glyph_data          @ 080df2a0 4cf58409  card_digit_glyph_data = 0x0984f54c; Existing decimal_digit_glyph_data target, interpreted at its listed LDR consumer.
+card_preview_bg_character_block2_tile225_8bpp_f2a4:
+    .word  bg_character_block2_tile225_8bpp                     @ 080df2a4 40b80006  bg_character_block2_tile225_8bpp = 0x0600b840; Physical8bpp BG character-block2 tile225 base; stat text output here.
+card_preview_pack_scene_state_f2a8:
+    .word  pack_scene_state               @ 080df2a8 5c580003  pack_scene_state = 0x0300585c; Existing preview_step_state target, interpreted at its listed LDR consumer.
 
-@ Inline exit fragment: writes parent-frame sp[0] pack selection result to pack_ui_state+0xe, returns 1.
-@ No independent push/pop; inherits parent function 080de924 stack frame.
-@ Parent stores pack type code at sp[0] on entry; this fragment reads it via .hword 0x466a (mov r2,sp) + ldrh,
-@ writes to pack_ui_state+0xe (selection result field), then runs parent-frame epilogue.
-@ Triggered when parent function 080de924 switch has [pack_ui_state+2] > 5 (0x080de93e bl site).
-@ 
-@ Constants:
-@ - PACK_UI_STATE_BASE = 0x0300585c (= pack_ui_state + 0xc, sub-struct offset)
-@ - PACK_SELECT_FIELD = +0x2 (strh target = pack_ui_state+0xe, pack selection result field)
-store_pack_selection_to_state:
+@ Use the existing parent stack frame: copy its temporary low16 at sp into u16 pack_scene_state+2, then set the return slot to1 and restore the inherited frame/registers. The sole direct caller initializes this temporary to0, so the fragment resets/completes the card-preview render counter. It does not store a selected-card result or establish an independent stack frame.
+finish_card_preview_render:
     .hword 0x466a    @ 080df2ac 6a46
     ldrh r3,[r2,#0x0]                        @ 080df2ae 1388
-    ldr r2, DAT_080df2cc                     @ 080df2b0 064a
+    ldr r2, finish_card_preview_pack_scene_state_f2cc                     @ 080df2b0 064a
     strh r3,[r2,#0x2]                        @ 080df2b2 5380
     movs r4,#0x1    @ 080df2b4 0124
     str r4,[sp,#0x0]                         @ 080df2b6 0094
+SUB_080df2b8:
     ldr r0,[sp,#0x0]                         @ 080df2b8 0098
     add sp,#0x38                             @ 080df2ba 0eb0
     pop {r3,r4,r5}                           @ 080df2bc 38bc
@@ -18240,25 +19437,13 @@ store_pack_selection_to_state:
     pop {r1}                                 @ 080df2c6 02bc
     bx r1                                    @ 080df2c8 0847
     .zero  0x2
-DAT_080df2cc:
-    .word  0x0300585c                     @ 080df2cc 5c580003
+finish_card_preview_pack_scene_state_f2cc:
+    .word  pack_scene_state               @ 080df2cc 5c580003  pack_scene_state = 0x0300585c; Existing preview_step_state target, interpreted at its listed LDR consumer.
 
-@ Renders ATK values of 10 pack cards as JP digit tiles and writes to BG VRAM.
-@ No parameters. Selects font from pack_ui_state (IWRAM 0x02006ed0 display state struct).
-@ Loops 10 times (r4=0..9), reads each card ATK from ROM ATK table (0x09cebf64, 0x40 bytes/entry),
-@ copies tile template via tile_2d_row_copy, sets position via setup_line_buf_pos_and_font,
-@ draws signed decimal via render_decimal_digits_jp_signed, writes row to BG VRAM 0x06012000.
-@ After index 9, copies one extra tail row to 0x060113a0.
-@ 
-@ Constants:
-@ - FONT_STATE_BASE = 0x02006ed0 (IWRAM font/display state struct base)
-@ - ROM_PACK_ATK_TABLE = 0x09cebf64 (ROM pack ATK data table, 0x40 bytes/entry)
-@ - BG_VRAM_DIGITS = 0x06012000 (BG VRAM ATK digit row write base)
-@ - BG_VRAM_TAIL = 0x060113a0 (last row tile copy destination)
-@ - LOOP_COUNT = 10 ([0..9], cmp r4,#9; bls)
-render_pack_card_atk_rows_to_bg:
+@ Configure the JP font context, render decimal values0 through9 and upload their prepared tiles at06012000+64*i. Copy template data from resource-pointer field+0C for each digit and field+10 once to060113A0. Both destinations are in OBJ VRAM; no per-card ATK field is read. Caller inputs are ignored.
+load_decimal_digit_tiles_to_obj_vram:
     push {r4,r5,r6,lr}                       @ 080df2d0 70b5
-    ldr r2, DAT_080df350                     @ 080df2d2 1f4a
+    ldr r2, decimal_digit_tiles_gfontjpctx_f350                     @ 080df2d2 1f4a
     movs r0,#0x2    @ 080df2d4 0220
     rsbs r0,r0,#0    @ 080df2d6 4042
     ldrb r1,[r2,#0x15]                       @ 080df2d8 517d
@@ -18273,7 +19458,7 @@ render_pack_card_atk_rows_to_bg:
     ldrb r3,[r2,#0x14]                       @ 080df2ea 137d
     ands r0,r3    @ 080df2ec 1840
     strb r0,[r2,#0x14]                       @ 080df2ee 1075
-    ldr r3, PTR_font_jp_base_table_080df354  @ 080df2f0 184b
+    ldr r3, decimal_digit_tiles_font_jp_base_table_f354  @ 080df2f0 184b
     lsls r0,r1,#0x1e    @ 080df2f2 8807
     lsrs r0,r0,#0x1f    @ 080df2f4 c00f
     lsls r0,r0,#0x2    @ 080df2f6 8000
@@ -18284,10 +19469,10 @@ render_pack_card_atk_rows_to_bg:
     adds r0,r0,r3    @ 080df300 c018
     ldr r0,[r0,#0x0]                         @ 080df302 0068
     str r0,[r2,#0x4]                         @ 080df304 5060
-    ldr r5, DAT_080df358                     @ 080df306 144d
+    ldr r5, decimal_digit_tiles_vram_obj_tile_base_12000_f358                     @ 080df306 144d
     movs r4,#0x0    @ 080df308 0024
 LAB_080df30a:
-    ldr r6, DAT_080df35c                     @ 080df30a 144e
+    ldr r6, decimal_digit_tiles_card_ui_tile_resource_ptrs_f35c                     @ 080df30a 144e
     ldr r1,[r6,#0xc]                         @ 080df30c f168
     adds r0,r5,#0x0    @ 080df30e 281c
     movs r2,#0x2    @ 080df310 0222
@@ -18298,7 +19483,7 @@ LAB_080df30a:
     bl setup_line_buf_pos_and_font           @ 080df31c 11f04afc
     movs r0,#0x1    @ 080df320 0120
     movs r1,#0x3    @ 080df322 0321
-    ldr r2, DAT_080df360                     @ 080df324 0e4a
+    ldr r2, decimal_digit_tiles_pack_text_foreground_param_f360                     @ 080df324 0e4a
     adds r3,r4,#0x0    @ 080df326 231c
     bl render_decimal_digits_jp_signed       @ 080df328 13f090fc
     adds r0,r5,#0x0    @ 080df32c 281c
@@ -18308,7 +19493,7 @@ LAB_080df30a:
     adds r4,#0x1    @ 080df336 0134
     cmp r4,#0x9                              @ 080df338 092c
     bls LAB_080df30a                         @ 080df33a e6d9
-    ldr r0, DAT_080df364                     @ 080df33c 0948
+    ldr r0, decimal_digit_tiles_vram_obj_tile_base_113a0_f364                     @ 080df33c 0948
     ldr r1,[r6,#0x10]                        @ 080df33e 3169
     movs r2,#0x2    @ 080df340 0222
     movs r3,#0x2    @ 080df342 0223
@@ -18317,16 +19502,16 @@ LAB_080df30a:
     pop {r0}                                 @ 080df34a 01bc
     bx r0                                    @ 080df34c 0047
     .zero  0x2
-DAT_080df350:
-    .word  0x02006ed0                     @ 080df350 d06e0002
-PTR_font_jp_base_table_080df354:
-    .word  font_jp_base_table             @ 080df354 54f8e509
-DAT_080df358:
-    .word  0x06012000                     @ 080df358 00200106
-DAT_080df35c:
-    .word  0x09cebf64                     @ 080df35c 64bfce09
-DAT_080df360:
-    .word  0x00000107                     @ 080df360 07010000
-DAT_080df364:
-    .word  0x060113a0                     @ 080df364 a0130106
+decimal_digit_tiles_gfontjpctx_f350:
+    .word  gFontJpCtx                     @ 080df350 d06e0002  gFontJpCtx = 0x02006ed0; Existing font_context target, interpreted at its listed LDR consumer.
+decimal_digit_tiles_font_jp_base_table_f354:
+    .word  font_jp_base_table             @ 080df354 54f8e509  font_jp_base_table = 0x09e5f854; Existing font_base_table target, interpreted at its listed LDR consumer.
+decimal_digit_tiles_vram_obj_tile_base_12000_f358:
+    .word  OPP_CARD_NAME_TILE_VRAM                     @ 080df358 00200106  OPP_CARD_NAME_TILE_VRAM = 0x06012000; Shared physical OBJ VRAM address06012000, decimal digit tiles here and opponent-name tiles in source02.
+decimal_digit_tiles_card_ui_tile_resource_ptrs_f35c:
+    .word  card_ui_tile_resource_ptrs     @ 080df35c 64bfce09  card_ui_tile_resource_ptrs = 0x09cebf64; Shared card-UI tile pointer group: fields00/04/08/14 used by header renderer,0C/10 by digit loader.
+decimal_digit_tiles_pack_text_foreground_param_f360:
+    .word  PACK_TEXT_FOREGROUND_PARAM     @ 080df360 07010000  PACK_TEXT_FOREGROUND_PARAM = 0x00000107; JP decimal glyph parameter0107.
+decimal_digit_tiles_vram_obj_tile_base_113a0_f364:
+    .word  vram_obj_tile_base_113a0                     @ 080df364 a0130106  vram_obj_tile_base_113a0 = 0x060113a0; Physical OBJ VRAM address060113A0; template field+10 copied here.
 

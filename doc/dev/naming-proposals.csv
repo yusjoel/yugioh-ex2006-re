@@ -4025,11 +4025,11 @@ address,name,proposed_name,score,tags
 0x080de22c,init_pack_row_cursor_motion,,,scene_pack
 0x080de27c,decompress_pack_scene_gfx,,,vram;palette;scene_pack
 0x080de2bc,render_pack_dp_balance_bg,font_jp_080de2bc,2,vram;font_jp;game_str
-0x080de3e8,render_pack_card_list_screen,game_str_080de3e8,3,vram;palette;font_jp;game_str;pass_input
-0x080de764,render_pack_card_grid_to_obj_vram,,,vram
-0x080de924,dispatch_pack_card_list_scene,,,scene_card_list;scene_pack
-0x080df2ac,store_pack_selection_to_state,,,scene_card_list;scene_pack
-0x080df2d0,render_pack_card_atk_rows_to_bg,font_jp_080df2d0,3,vram;font_jp
+0x080de3e8,render_password_entry_screen,game_str_080de3e8,3,vram;palette;font_jp;game_str;pass_input
+0x080de764,blit_4bpp_tile_grid_to_bg_vram,,,vram
+0x080de924,render_card_preview_step,,,scene_card_list;scene_pack
+0x080df2ac,finish_card_preview_render,,,scene_card_list;scene_pack
+0x080df2d0,load_decimal_digit_tiles_to_obj_vram,font_jp_080df2d0,3,vram;font_jp
 0x080df368,copy_card_list_tile_rows_to_vram,,,vram;scene_pack
 0x080df3f0,render_pack_card_list_text_header,font_jp_080df3f0,2,vram;font_jp;game_str
 0x080df5c4,tick_pack_oam_slots_and_overlay,,,

@@ -8,12 +8,13 @@
 > `doc/dev/methodology/refine-loop.md`。这是 refine-loop 的**跨文件状态镜像** (类比 analysis-loop 的
 > `eval/PROGRESS.md`)。
 >
-> **当前文件** `18_pack_card_info.s`（`0x080d5e84..0x080df368`），完整函数边界已核验，连续拆分10段。
-> **当前任务** F18-Seg-10 [0x080de3e8,0x080df368), 3968B/路线图既有5Function/35word/31源码自动名/raw1共2368B; F18已验收9/10. 每段验收提交后按地址序继续, 不push.
+> **当前文件** `19_pack_eligibility_anim.s`（`0x080df368..0x080e90a0`）, 40248B. 模块18已验收10/10并完成本段提交后续接; module19活动文档/分段尚未建立.
+> **当前任务** 文件19建立新基线与活动文档, 按地址序完成分段后再启动首段; 不在本记录预设Seg范围. 文件18完成10/10, 主序19/25; 历史正引用backlog仍1, 历史R5-F18-PASSWORD-ENTRY-DDDD4-01仍OPEN, 独立于历史正引用backlog1, 本段不回改Seg-9历史函数名. 每段验收提交后继续, 不push.
 > **模块18建档** 连续10段覆盖38116B，220个完整Function全部body_ranges无跨段；源码218声明和raw内2个既有函数分栏记录。990word、910源码自动名（DAT692/DWORD4/PTR214）、917原生自动名形态和5块raw2574B；两hidden odd及五raw入口ID单独保护。独立源码逐字节重构、原生前态及地址分段复核通过，§5.1新增0，按所属段完整分类处理。
 > **模块16建档** 10段连续覆盖43716B；独立只读核112个Function完整body，无跨段函数；1580word、1136自动数据名、8个未分类原始块3410B。原始块分布Seg4/5/7，分类由所属段全ROM扫描与消费者证据确定。
-> **本次续接** F18-Seg-9已验收, 当前9/10; 实测模块221Fn/221声明/991word, sourceauto31(DAT26/DWORD0/PTR5/UNK0)/native36. 原118B已分类为98code/4pool/三片16B KEEP; 显式raw源码4块/2468B, §5.1累计5片104B, 仅Seg-10原2368B待分类. 主序18/25/backlog1, 下一段Seg-10, 每段验收提交后继续, 不push.
+> **本次续接** F18-Seg-10已验收, 文件18完成10/10; 模块实测221原生Function/221源码声明/1061word, sourceauto0(DAT0/DWORD0/PTR0/UNK0)/native0, 显式raw1块/72B. 原最后2368B已分类为2070code/280pool/九片18B KEEP, §5.1累计14片122B, 本模块原正引用raw未分类余量0. 主序19/25/backlog1, 下一文件19_pack_eligibility_anim [0x080df368,0x080e90a0); 历史R5-F18-PASSWORD-ENTRY-DDDD4-01仍OPEN, 独立于历史正引用backlog1, 本段不回改Seg-9历史函数名. 本段提交后按地址序继续, 不push.
 > **file 18 Seg-9结果** [0x080dd5e4,0x080de3e8)3588B, 原37Fn77word->38Fn78word: R4真实45Instr/98code+DDE18 DWORD4, 唯一新4B leaf, 两旧hidden Fn仅源码显式化. EQ14/总新DATA29/PRESERVE37、82USER(75原DEFAULT+4实测DEFAULT+3EMPTY)、14Fnrename/51PLATE+80EOL=131ASCII, 普通type/derived/newDefault0. R7三处108B/21word/18ASCII6pad, 旧96word32hword和NULL词法保持, §5.1新三片16B. 原trialFAIL保留, 实际有限R4经独审纳模型, 保存后三树563Fn/2901word/29957slots/29968states/57770Props/47106Tiny/2349edge/22750incoming, 新82label+1Fn实际ID核验. GNU11/ROMlabel8/470pins(462前缀+8新数值)/79ANA(66旧+13)/2CAMP, 148表达式146code+2rom, registry4+47至2092、CSV/TXT14+1、12source全逆. 49/49资产及33554432B整ROM逐字节相等, SHA1 9689337d6aac1ce9699ab60aac73fc2cfdccad9b, source gate f901740174363ff1e6efe9c2809fe4317e505222a62dd83944b99a81c10b9c01. F18完成9/10, 实测221Fn/221声明/991word/sourceauto31(DAT26/DWORD0/PTR5/UNK0)/native36, 显式raw4/2468B, §5.1累计5片104B, 仅Seg-10原2368B待分类; 主序18/25/backlog1, 提交后继续Seg-10, 不push.
+> **file 18 Seg-10结果** [0x080de3e8,0x080df368)3968B: R4真实995Instr/2070code+70DWORD280B, 原5Function body/ABI保持/新Function0; 九片padding18B完整KEEP. 普通105word=35EQ/60DATA新增/10PRESERVE, 120USER(114有效DEFAULT+6EMPTY; source100+target-only20), 5Fnrename/8PLATE+105EOL=113ASCII, GNU23和当前alias1/历史CAMP2分栏, registry3REPLACE+5APPEND至2097/两CSV各5name-only与TXT5. 保存后完整三树/global/E1通过, saved gate output/refine-run-20261128-f18/root-f18-seg10-saved-native-gate-v2.json SHA256 1956caae39e6652e032222b8a402322915bfb4e533f81b4a53784037c3c4f0bf; 49/49资产及33554432B整ROM逐字节相等/SHA1 9689337d6aac1ce9699ab60aac73fc2cfdccad9b, source gate output/refine-run-20261128-f18/f18-seg10-source-pipeline-v1-final.json SHA256 361941c496b4b77649dc11e93cf22516a8e146c589df5a58a0dfb795e4e6cc6c. 模块实测221原生Function/221源码声明/1061word, sourceauto0(DAT0/DWORD0/PTR0/UNK0)/native0, 显式raw1块/72B. §5.1累计14片122B/正引用未分类0, 主序19/25/backlog1. 历史R5-F18-PASSWORD-ENTRY-DDDD4-01仍OPEN, 独立于历史正引用backlog1, 本段不回改Seg-9历史函数名.
 
 > **file 18 Seg-8结果** [0x080dc6bc,0x080dd5e4)3880B/110word:34EQ/34REF_ADD/42PRESERVE+外部DATA/EOL3, 115USER全DEFAULT替换, 16Fnrename/27PLATE+113EOL=140ASCII, Native type/derived/newDEFAULT0. 32B矩阵+16B回调仅sourcecarve, 旧92word/16mask及原生混合dtype精确保留, 292独立DEFAULT仅DD3A4DATA/批准owner变化, prior17/06010020/Entry缺键全KEEP; raw72按§5.1保留. 完整三树/实际115 distinct-disjoint ID且不要求连续/ownedFalse全84465旧ID还原/唯一保存/新进程/Java5通过:550Fn2821word27486slots27508allstates484target/56789Props+3876nullable/44624Tiny2326edge22481incoming27487seed; 全局39570static44895dynamic84465. GNU19/ROMlabel2、462pins(446旧前缀+15硬件+DD3A4offcut1)、66ANALYSIS/2CAMP另核、registry13replace14append至2045、两CSV各16/TXT16、11source/5ASM+6support全逆. 49/49资产和33554432B整ROM逐字节相等, SHA1 9689337d6aac1ce9699ab60aac73fc2cfdccad9b, 源码门禁42e1577cf59a3f8db68f3e97dcdf9d7f02fe8ed7ae14984111c950c4854fa755. F18完成8/10, sourceauto94(DAT77/DWORD3/PTR14)/native101, 5raw/2574B中2块88B已分类, 余3/2486B待所属段; 主序18/25/backlog1, 下一段Seg-9, 不push.
 
@@ -183,8 +184,8 @@
 | 15 | equip_target_summon_zoom | 0x080b5348..0x080c1448 | Seg-1..10 全完成 | ✅ 全模块验收通过；自动名/raw 均 0 | `doc/dev/refine/15_equip_target_summon_zoom.md` |
 | 16 | duelfield_zone | 0x080c1448..0x080cbf0c | Seg-1..10 ✅ 全10段完成 | ✅ 自动名/raw均0，整ROM逐字节一致 | `doc/dev/refine/16_duelfield_zone.md` |
 | 17 | duelfield_pack_frame | 0x080cbf0c..0x080d5e84 | Seg-1..10 ✅ 全10段完成 | ✅ 自动名0，§5.1两块56B保留，整ROM逐字节一致 | [活动文档](refine/17_duelfield_pack_frame.md) |
-| 18 | pack_card_info | 0x080d5e84..0x080df368 | 10, 已完成9/10 | 🟡 Seg-10复核与落地; 实测auto31, 仅原raw2368B待分类 | [活动文档](refine/18_pack_card_info.md) |
-| 19 | pack_eligibility_anim | 0x080df368..0x080e90a0 | 未拆 | ⬜ | |
+| 18 | pack_card_info | 0x080d5e84..0x080df368 | Seg-1..10, 已完成10/10 | ✅ 全模块验收通过; §5.1共14片122B保留; 实测auto0/Native0, 正引用未分类0 | [活动文档](refine/18_pack_card_info.md) |
+| 19 | pack_eligibility_anim | 0x080df368..0x080e90a0 | 未拆 | ⬜ 下一文件, 建档/分段尚未启动 | |
 | 20 | anim_jp_tileblit | 0x080e90a0..0x080f413c | 未拆 | ⬜ | |
 | 21 | font_title_scene | 0x080f413c..0x080fdd3c | 未拆 | ⬜ | |
 | 22 | cardlist_scene | 0x080fdd3c..0x081078d4 | 未拆 | ⬜ | |
@@ -309,3 +310,15 @@
 | `output/2343.gba` SHA1 == 9689337d… | byte-identical 红线 |
 
 **历史更新**: 2026-06-18 **file 09 Seg-2 完成** (EQ=71(61 REUSE+10 NEW: GUARDIAN_BAOU_CID/LEGENDARY_FIEND_CID/INSECT_PRINCESS_CID/AQUA_SPIRIT_CID/THUNDER_CRASH_CID/ENCHANTED_ARROW_CID/TOKEN_THANKSGIVING_CID/TOKEN_FEASTEVIL_CID/GRYPHONS_FEATHER_DUSTER_CID/CYCLONE_BOOMERANG_CID)/REF=3/RENAME=3(fnptr)/FUNC_RENAME=1(check_zone_tile_count_and_set_summon_restriction_flag@0x08070900)/PLATE=0; DISASM=1 block fn_eligible_bazoo_the_soul_eater@0x08070476+literal pool@0x08070514/18; BAZOO_THE_SOUL_EATER_CID=0x1482 EOL; 新常量: card_info.inc +11; CSV +1 row (0x08070900); byte-identical 9689337d; 下一任务 Seg-3 0x7104c..0x719fc). file 09 Seg-1 完成: EQ=40/REF=34/RENAME=3/PLATE=2/DISASM=6 blocks(25 stubs + 3 dispatch tables); 新常量: card_info.inc +4/ewram.inc +2/oam_attr.inc +1; Literal pool fix: FixF08Seg10AndF09Seg1LiteralPools(43 DWORDs)+FixF08Seg10CidStateLiteralPools2(8 DWORDs)+FixF08ThumbPlusOneLabels(2 THUMB+1 labels); byte-identical 9689337d; 下一任务 Seg-2 0x6ff50..0x7104c). file 08 Seg-8a 完成: EQ=22(1 NEW GIANT_GERM_CID)/REF=1/RENAME=5/FUNC_RENAME=2(dispatch_neo_daedalus_*→dispatch_germ_momonga_*/dispatch_spear_cretin_*)/PLATE=6/DISASM=21(3 blocks: Block1 8 stubs + Block2 7 stubs + Block3 6 stubs); §5.1 +1 (0x6adb6/0x3e); CSV +21 rows (new stubs) + 2 FUNC_RENAME 行手改; 附带修正: FixF08Seg8aLiteralPools(21 DWORD)/FixF08Seg8aPlateIds/fn-ptr+1 check_equip_activation_at_slot11 x2 + GAS .equ fixes x2; 跨模块 plate asm/05 line 4; byte-identical 9689337d; 下一任务 Seg-8b 0x6b56c..0x6cbe8)。 **Seg-7 完成** (EQ=40/3 new const (EQUIP_ZONE_COUNT_TABLE_OFF=0x1cb8/OAM_ZONE_SPRITE_PAIR_P2_FIRST=0x8028/LP_ROW_TYPE8_ALL_SLOTS_MASK=0xffff); §5.1 +1 (0x0806a544 4B orphan); fn-ptr+1 periodic fix 4 slots (check_equip_activation_at_slot11 x2 + check_activation_ctx_zone11_match_cb + check_zone_activation_ctx_match_cb); CSV sync: 无; byte-identical 9689337d). **file 08 Seg-6 完成** (EQ=82+7/REF=3/RENAME_ONLY=8/PLATE=1/DISASM=1/CREATE_FUNC=1; 新建 card_info +4 CID + ewram +1 LP_ACTIVATION_LINK_FLAG_OFF + oam_attr +2 OAM_SPRITE_CODE_P1_ACTIVATION/ZONE_ENTRY_FLAGS_CLR_MASK; CSV +2 rows; byte-identical 9689337d; 附带修正: RepairF08Seg3DataLabels/FixF08Seg6ThumbPlusPtrLabels/fn-ptr+1 check_equip_activation_at_slot11; 下一任务 Seg-7 0x6a118..0x6ab0c)。
+
+## 五、历史R5命名followup (独立于正引用backlog)
+
+历史positive-reference backlog保持1项. 下表属于已完成段的命名复核登记, 不增减该backlog计数; 本段不回改旧段.
+
+| ID | 状态 | 已证调用链与待复核范围 | 后续执行约束 |
+|---|---|---|---|
+| R5-F18-PASSWORD-ENTRY-DDDD4-01 | OPEN | Password菜单0BCD -> 080DDDD4 -> 080DDD3C(UI+2=2) -> 080DDD5C -> 09E495A8[2]=080E0FB9 -> 09E495F4的080DFB51/080DFC19 -> 080DFC18 -> 080DE3E8密码标题. 待分别复核DDDD4 `tick_pack_shop_entry_sequence` 与DDD3C `enter_pack_scene_from_shop`, 不将整个family自动判错. | 独立按历史任务准入; 若批准更名, 必须同步真实producer与generatedconsumer(`export_main_menu.py`/`data/main-menu.s`)、调用/表项、registry/CSV/TXT. 不用兼容alias掩盖旧名. 当前Native动作0, 正引用backlog_delta=0. |
+
+证据: `output/refine-run-20261128-f18/f18-seg10-historical-password-r5-followup-v1.json`, SHA256 `904541a14abfe8a6258ab0e38c17d6c9b9d68c129624269c22b683016398f2ab`; 原语P1 `historical_R5_followups`. 模块18完成10/10不关闭此项.
+
+计数口径: auto 统计仅包含 DAT_/DWORD_/PTR_/UNK_; 保留的 LAB_/SUB_ 分支标签另列。显式 raw 统计仅包含 ROM_INCBIN 指令。

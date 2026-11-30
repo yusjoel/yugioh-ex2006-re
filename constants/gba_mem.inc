@@ -218,3 +218,9 @@
 .equ pack_scene_bg_palette_resource_ptr, 0x09ceb934
 .equ pack_scene_bg_map_resource_ptr, 0x09ceb938
 .equ pack_slot_obj_palette_resource_ptrs, 0x09cebf30
+.equ bg_palette_bank6_base, 0x050000c0
+.equ bg_palette_bank7_base, 0x050000e0
+.equ bg_character_block2_tile15_8bpp, 0x060083c0
+.equ bg_character_block2_tile59_8bpp, 0x06008ec0
+.equ bg_character_block2_tile225_8bpp, 0x0600b840
+.equ vram_obj_tile_base_113a0, 0x060113a0

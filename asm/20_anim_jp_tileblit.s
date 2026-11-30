@@ -18864,7 +18864,7 @@ render_text_with_u16_width_b:
     bx r1                                    @ 080f2c48 0847
     .zero  0x2
 
-@ Render signed decimal integer as digit tiles in JP glyph style. r0: value (s32 signed integer); r1: dest_ptr (sprite VRAM or BG tile dest). Decomposes value into decimal digits, maps each digit to JP tile index, writes tiles to dest. Handles sign (negative prefix tile). Returns void. Side effects: dest_ptr region written with digit tiles. Constants: JP digit tile base index in glyph tile set.
+@ Render signed-arithmetic decimal r3 right-to-left into the configured font buffer, emitting at least one digit. Use signed remainder/division by10 and addFFFF824F to each remainder for the JP glyph code. Pass X=r0, Y=r1 and u16(r2) glyph parameter to render_glyph_jp_dual_layer; subtract its returned advance from X. r0/r1 are coordinates, not value/destination. There is no explicit minus-sign or absolute-value conversion.
 render_decimal_digits_jp_signed:
     push {r4,r5,r6,r7,lr}                    @ 080f2c4c f0b5
     adds r5,r0,#0x0    @ 080f2c4e 051c
