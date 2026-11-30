@@ -4089,10 +4089,11 @@ address,name,proposed_name,score,tags
 0x080e1e3c,load_challenge_bitmap_and_obj_resources,,,
 0x080e1f00,render_centered_text_to_obj_tiles,,,
 0x080e2050,render_survival_duel_menu_labels,,,
-0x080e2224,render_duel_puzzle_score_text_to_bg,,,
-0x080e24b4,render_pack_card_oam_sprites,,,
-0x080e27d4,copy_icon_palette_and_tile_to_vram,,,
-0x080e2c34,enter_survival_duel_page,,,
+0x080e2224,render_survival_duel_result_text,,,
+0x080e24b4,render_survival_duel_oam_sprites,,,
+0x080e27d4,load_survival_icon_tiles_and_palette,,,
+0x080e2828,tick_survival_opponent_selection,,,
+0x080e2c34,tick_survival_duel_page,,,
 0x080e3258,get_duel_puzzle_count,,,scene_duel_puzzle
 0x080e325c,find_puzzle_slot_by_id,,,
 0x080e328c,check_duel_puzzle_unlock_condition_by_index,card_ids_080e328c,2,card_ids;duel_puzzle;opp_wins

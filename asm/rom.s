@@ -2352,7 +2352,12 @@ standard_challenge_record_array:                    @ 0x09e5e620: 41 challenge r
 	.incbin "roms/2343.gba", 0x1E5E620, 0x1EC       @ 41 x 12B = 0x1EC
 expert_challenge_record_array:                      @ 0x09e5e80c: 35 challenge records
 	.incbin "roms/2343.gba", 0x1E5E80C, 0x1A4       @ 35 x 12B = 0x1A4
-	.incbin "roms/2343.gba", 0x1E5E9B0, 0x1C        @ gap between expert end and puzzle start
+.global survival_page_slide_y_positions
+survival_page_slide_y_positions:
+    .hword 160, 152, 137, 115, 85, 62, 47, 40
+.global survival_icon_scroll_steps
+survival_icon_scroll_steps:
+    .hword 1, 2, 3, 4, 6, 8
 puzzle_challenge_record_array:                      @ 0x09e5e9cc: 49 challenge records
 	.incbin "roms/2343.gba", 0x1E5E9CC, 0x24C       @ 49 x 12B = 0x24C
 	.incbin "roms/2343.gba", 0x1E5EC18, 0xBC        @ remainder (0x1E5E618+0x6BC=0x1E5ECD4)

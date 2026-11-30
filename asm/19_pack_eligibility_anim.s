@@ -6048,13 +6048,13 @@ render_survival_duel_menu_labels_survival_duel_start_text_en_slot_080e221c:
 render_survival_duel_menu_labels_challenge_text_attr_pair_0a_01_slot_080e2220:
     .word  CHALLENGE_TEXT_ATTR_PAIR_0A_01 @ 080e2220 010a0000  Packed text attributes: high byte0x0A and low byte0x01 are separately forwarded by render_centered_text_to_obj_tiles.
 
-@ Render five localized Survival Duel result rows through render_centered_text_to_obj_tiles: title, Best record:%d win(s), LP:%d / %d win(s), Finish and Continue. Expand the record row from saved EWRAM+6E34. For the LP/win row, unsigned-clamp gMenuState+24C to99999999 and use u16(gMenuState+24A) in two formatting stages. Preserve the existing OBJ tile indices and packed line/text-attribute arguments; retain this Function's legacy name.
-render_duel_puzzle_score_text_to_bg:
+@ Render five localized Survival Duel result rows through render_centered_text_to_obj_tiles: title, Best record:%d win(s), LP:%d / %d win(s), Finish and Continue. Expand the saved u16 at EWRAM+6E34 for the record row. Unsigned-clamp gMenuState+24C to99999999 and combine it with u16(+24A) in two formatting stages for the LP/win row. Preserve OBJ tile indices and packed text attributes.
+render_survival_duel_result_text:
     push {r4,r5,lr}                          @ 080e2224 30b5
-    ldr r4, DWORD_080e2254                   @ 080e2226 0b4c
+    ldr r4, survival_result_result_stack_frame_neg_e2254                   @ 080e2226 0b4c
     add sp,r4                                @ 080e2228 a544
-    ldr r0, DWORD_080e2258                   @ 080e222a 0b48
-    ldr r1, DWORD_080e225c                   @ 080e222c 0b49
+    ldr r0, survival_result_ewram_base_e2258                   @ 080e222a 0b48
+    ldr r1, survival_result_gsettings_offset_e225c                   @ 080e222c 0b49
     adds r0,r0,r1    @ 080e222e 4018
     movs r1,#0x7    @ 080e2230 0721
     ldrb r0,[r0,#0x0]                        @ 080e2232 0078
@@ -6067,40 +6067,40 @@ render_duel_puzzle_score_text_to_bg:
     beq LAB_080e2270                         @ 080e2240 16d0
     cmp r1,#0x4                              @ 080e2242 0429
     beq LAB_080e2268                         @ 080e2244 10d0
-    ldr r0, DWORD_080e2260                   @ 080e2246 0648
+    ldr r0, survival_result_title_jp_e2260                   @ 080e2246 0648
     cmp r1,#0x5                              @ 080e2248 0529
     bne LAB_080e2282                         @ 080e224a 1ad1
-    ldr r2, DWORD_080e2264                   @ 080e224c 054a
+    ldr r2, survival_result_challenge_title_es_from_jp_off_e2264                   @ 080e224c 054a
     adds r0,r0,r2    @ 080e224e 8018
     b LAB_080e2282                           @ 080e2250 17e0
     .zero  0x2
-DWORD_080e2254:
-    .word  0xfffffdfc                     @ 080e2254 fcfdffff
-DWORD_080e2258:
-    .word  0x02000000                     @ 080e2258 00000002
-DWORD_080e225c:
-    .word  0x00006c2c                     @ 080e225c 2c6c0000
-DWORD_080e2260:
-    .word  0x09dc0006                     @ 080e2260 0600dc09
-DWORD_080e2264:
-    .word  0x0003ab32                     @ 080e2264 32ab0300
+survival_result_result_stack_frame_neg_e2254:
+    .word  SURVIVAL_RESULT_STACK_FRAME_NEG @ 080e2254 fcfdffff  Negative516-byte local stack-frame adjustment used by add sp at the result-text renderer entry.
+survival_result_ewram_base_e2258:
+    .word  EWRAM_BASE                     @ 080e2258 00000002  Reuse the exact physical EWRAM_BASE address equate and preserve its existing USER identity.
+survival_result_gsettings_offset_e225c:
+    .word  GSETTINGS_OFFSET               @ 080e225c 2c6c0000  Physical EWRAM-relative gSettings offset; low3 bits select the localized string.
+survival_result_title_jp_e2260:
+    .word  survival_duel_title_jp         @ 080e2260 0600dc09  Address of survival_duel_title_jp; keep its type/value and use only the approved target intent or existing USER identity.
+survival_result_challenge_title_es_from_jp_off_e2264:
+    .word  CHALLENGE_TITLE_ES_FROM_JP_OFF @ 080e2264 32ab0300  Spanish Survival Duel title pointer minus the exact same Japanese base used by the approved title renderer.
 LAB_080e2268:
-    ldr r0, DWORD_080e226c                   @ 080e2268 0048
+    ldr r0, survival_result_title_it_e226c                   @ 080e2268 0048
     b LAB_080e2282                           @ 080e226a 0ae0
-DWORD_080e226c:
-    .word  0x09deef70                     @ 080e226c 70efde09
+survival_result_title_it_e226c:
+    .word  survival_duel_title_it         @ 080e226c 70efde09  Address of survival_duel_title_it; keep its type/value and use only the approved target intent or existing USER identity.
 LAB_080e2270:
-    ldr r0, DWORD_080e2274                   @ 080e2270 0048
+    ldr r0, survival_result_title_fr_e2274                   @ 080e2270 0048
     b LAB_080e2282                           @ 080e2272 06e0
-DWORD_080e2274:
-    .word  0x09de2ac8                     @ 080e2274 c82ade09
+survival_result_title_fr_e2274:
+    .word  survival_duel_title_fr         @ 080e2274 c82ade09  Address of survival_duel_title_fr; keep its type/value and use only the approved target intent or existing USER identity.
 LAB_080e2278:
-    ldr r0, DWORD_080e227c                   @ 080e2278 0048
+    ldr r0, survival_result_title_de_e227c                   @ 080e2278 0048
     b LAB_080e2282                           @ 080e227a 02e0
-DWORD_080e227c:
-    .word  0x09dd6740                     @ 080e227c 4067dd09
+survival_result_title_de_e227c:
+    .word  survival_duel_title_de         @ 080e227c 4067dd09  Address of survival_duel_title_de; keep its type/value and use only the approved target intent or existing USER identity.
 LAB_080e2280:
-    ldr r0, DWORD_080e22c0                   @ 080e2280 0f48
+    ldr r0, survival_result_title_en_e22c0                   @ 080e2280 0f48
 LAB_080e2282:
     str r0,[sp,#0x0]                         @ 080e2282 0090
     movs r0,#0x87    @ 080e2284 8720
@@ -6108,11 +6108,11 @@ LAB_080e2282:
     movs r1,#0x81    @ 080e2288 8121
     lsls r1,r1,#0x2    @ 080e228a 8900
     movs r2,#0x0    @ 080e228c 0022
-    ldr r3, DWORD_080e22c4                   @ 080e228e 0d4b
+    ldr r3, survival_result_challenge_text_attr_pair_01_0f_e22c4                   @ 080e228e 0d4b
     bl render_centered_text_to_obj_tiles          @ 080e2290 fff736fe
     add r3,sp,#0x4                           @ 080e2294 01ab
-    ldr r0, DWORD_080e22c8                   @ 080e2296 0c48
-    ldr r1, DWORD_080e22cc                   @ 080e2298 0c49
+    ldr r0, survival_result_ewram_base_e22c8                   @ 080e2296 0c48
+    ldr r1, survival_result_gsettings_offset_e22cc                   @ 080e2298 0c49
     adds r0,r0,r1    @ 080e229a 4018
     movs r2,#0x7    @ 080e229c 0722
     ldrb r0,[r0,#0x0]                        @ 080e229e 0078
@@ -6125,45 +6125,45 @@ LAB_080e2282:
     beq LAB_080e22e0                         @ 080e22ac 18d0
     cmp r2,#0x4                              @ 080e22ae 042a
     beq LAB_080e22d8                         @ 080e22b0 12d0
-    ldr r1, DWORD_080e22d0                   @ 080e22b2 0749
+    ldr r1, survival_result_best_record_format_jp_e22d0                   @ 080e22b2 0749
     cmp r2,#0x5                              @ 080e22b4 052a
     bne LAB_080e22f2                         @ 080e22b6 1cd1
-    ldr r2, DWORD_080e22d4                   @ 080e22b8 064a
+    ldr r2, survival_result_record_es_from_jp_off_e22d4                   @ 080e22b8 064a
     adds r1,r1,r2    @ 080e22ba 8918
     b LAB_080e22f2                           @ 080e22bc 19e0
     .zero  0x2
-DWORD_080e22c0:
-    .word  0x09dcade8                     @ 080e22c0 e8addc09
-DWORD_080e22c4:
-    .word  0x0000010f                     @ 080e22c4 0f010000
-DWORD_080e22c8:
-    .word  0x02000000                     @ 080e22c8 00000002
-DWORD_080e22cc:
-    .word  0x00006c2c                     @ 080e22cc 2c6c0000
-DWORD_080e22d0:
-    .word  0x09dc0188                     @ 080e22d0 8801dc09
-DWORD_080e22d4:
-    .word  0x0003ab6e                     @ 080e22d4 6eab0300
+survival_result_title_en_e22c0:
+    .word  survival_duel_title_en         @ 080e22c0 e8addc09  Address of survival_duel_title_en; keep its type/value and use only the approved target intent or existing USER identity.
+survival_result_challenge_text_attr_pair_01_0f_e22c4:
+    .word  CHALLENGE_TEXT_ATTR_PAIR_01_0F @ 080e22c4 0f010000  Packed text attribute bytes high01/low0F forwarded to the existing text renderer.
+survival_result_ewram_base_e22c8:
+    .word  EWRAM_BASE                     @ 080e22c8 00000002  Reuse the exact physical EWRAM_BASE address equate and preserve its existing USER identity.
+survival_result_gsettings_offset_e22cc:
+    .word  GSETTINGS_OFFSET               @ 080e22cc 2c6c0000  Physical EWRAM-relative gSettings offset; low3 bits select the localized string.
+survival_result_best_record_format_jp_e22d0:
+    .word  survival_duel_best_record_format_jp @ 080e22d0 8801dc09  Address of survival_duel_best_record_format_jp; keep its type/value and use only the approved target intent or existing USER identity.
+survival_result_record_es_from_jp_off_e22d4:
+    .word  SURVIVAL_RECORD_ES_FROM_JP_OFF @ 080e22d4 6eab0300  Spanish Best record format pointer minus its exact Japanese base.
 LAB_080e22d8:
-    ldr r1, DWORD_080e22dc                   @ 080e22d8 0049
+    ldr r1, survival_result_best_record_format_it_e22dc                   @ 080e22d8 0049
     b LAB_080e22f2                           @ 080e22da 0ae0
-DWORD_080e22dc:
-    .word  0x09def128                     @ 080e22dc 28f1de09
+survival_result_best_record_format_it_e22dc:
+    .word  survival_duel_best_record_format_it @ 080e22dc 28f1de09  Address of survival_duel_best_record_format_it; keep its type/value and use only the approved target intent or existing USER identity.
 LAB_080e22e0:
-    ldr r1, DWORD_080e22e4                   @ 080e22e0 0049
+    ldr r1, survival_result_best_record_format_fr_e22e4                   @ 080e22e0 0049
     b LAB_080e22f2                           @ 080e22e2 06e0
-DWORD_080e22e4:
-    .word  0x09de2c94                     @ 080e22e4 942cde09
+survival_result_best_record_format_fr_e22e4:
+    .word  survival_duel_best_record_format_fr @ 080e22e4 942cde09  Address of survival_duel_best_record_format_fr; keep its type/value and use only the approved target intent or existing USER identity.
 LAB_080e22e8:
-    ldr r1, DWORD_080e22ec                   @ 080e22e8 0049
+    ldr r1, survival_result_best_record_format_de_e22ec                   @ 080e22e8 0049
     b LAB_080e22f2                           @ 080e22ea 02e0
-DWORD_080e22ec:
-    .word  0x09dd6912                     @ 080e22ec 1269dd09
+survival_result_best_record_format_de_e22ec:
+    .word  survival_duel_best_record_format_de @ 080e22ec 1269dd09  Address of survival_duel_best_record_format_de; keep its type/value and use only the approved target intent or existing USER identity.
 LAB_080e22f0:
-    ldr r1, DWORD_080e2350                   @ 080e22f0 1749
+    ldr r1, survival_result_best_record_format_en_e2350                   @ 080e22f0 1749
 LAB_080e22f2:
-    ldr r5, DWORD_080e2354                   @ 080e22f2 184d
-    ldr r2, DWORD_080e2358                   @ 080e22f4 184a
+    ldr r5, survival_result_ewram_base_e2354                   @ 080e22f2 184d
+    ldr r2, survival_result_pack_unlock_counter_ewram_off_e2358                   @ 080e22f4 184a
     adds r0,r5,r2    @ 080e22f6 a818
     ldrh r2,[r0,#0x0]                        @ 080e22f8 0288
     adds r0,r3,#0x0    @ 080e22fa 181c
@@ -6172,23 +6172,23 @@ LAB_080e22f2:
     lsls r0,r0,#0x2    @ 080e2302 8000
     movs r1,#0x90    @ 080e2304 9021
     lsls r1,r1,#0x2    @ 080e2306 8900
-    ldr r3, DWORD_080e235c                   @ 080e2308 144b
+    ldr r3, survival_result_challenge_text_attr_pair_0a_01_e235c                   @ 080e2308 144b
     add r2,sp,#0x4                           @ 080e230a 01aa
     str r2,[sp,#0x0]                         @ 080e230c 0092
     movs r2,#0x1    @ 080e230e 0122
     bl render_centered_text_to_obj_tiles          @ 080e2310 fff7f6fd
-    ldr r0, DWORD_080e2360                   @ 080e2314 1248
+    ldr r0, survival_result_g_menu_state_e2360                   @ 080e2314 1248
     movs r1,#0x93    @ 080e2316 9321
     lsls r1,r1,#0x2    @ 080e2318 8900
     adds r0,r0,r1    @ 080e231a 4018
     ldr r2,[r0,#0x0]                         @ 080e231c 0268
-    ldr r0, DWORD_080e2364                   @ 080e231e 1148
+    ldr r0, survival_result_lp_display_max_e2364                   @ 080e231e 1148
     cmp r2,r0                                @ 080e2320 8242
     bls LAB_080e2326                         @ 080e2322 00d9
     adds r2,r0,#0x0    @ 080e2324 021c
 LAB_080e2326:
     add r4,sp,#0x104                         @ 080e2326 41ac
-    ldr r1, DWORD_080e2368                   @ 080e2328 0f49
+    ldr r1, survival_result_gsettings_offset_e2368                   @ 080e2328 0f49
     adds r0,r5,r1    @ 080e232a 6818
     movs r3,#0x7    @ 080e232c 0723
     ldrb r0,[r0,#0x0]                        @ 080e232e 0078
@@ -6201,48 +6201,48 @@ LAB_080e2326:
     beq LAB_080e237c                         @ 080e233c 1ed0
     cmp r3,#0x4                              @ 080e233e 042b
     beq LAB_080e2374                         @ 080e2340 18d0
-    ldr r1, DWORD_080e236c                   @ 080e2342 0a49
+    ldr r1, survival_result_lp_win_format_jp_e236c                   @ 080e2342 0a49
     cmp r3,#0x5                              @ 080e2344 052b
     bne LAB_080e238e                         @ 080e2346 22d1
-    ldr r0, DWORD_080e2370                   @ 080e2348 0948
+    ldr r0, survival_result_lp_win_format_es_from_jp_off_e2370                   @ 080e2348 0948
     adds r1,r1,r0    @ 080e234a 0918
     b LAB_080e238e                           @ 080e234c 1fe0
     .zero  0x2
-DWORD_080e2350:
-    .word  0x09dcaf5a                     @ 080e2350 5aafdc09
-DWORD_080e2354:
-    .word  0x02000000                     @ 080e2354 00000002
-DWORD_080e2358:
-    .word  0x00006e34                     @ 080e2358 346e0000
-DWORD_080e235c:
-    .word  0x00000a01                     @ 080e235c 010a0000
-DWORD_080e2360:
-    .word  gMenuState                     @ 080e2360 90950202
-DWORD_080e2364:
-    .word  0x05f5e0ff                     @ 080e2364 ffe0f505
-DWORD_080e2368:
-    .word  0x00006c2c                     @ 080e2368 2c6c0000
-DWORD_080e236c:
-    .word  0x09dc0196                     @ 080e236c 9601dc09
-DWORD_080e2370:
-    .word  0x0003ab7c                     @ 080e2370 7cab0300
+survival_result_best_record_format_en_e2350:
+    .word  survival_duel_best_record_format_en @ 080e2350 5aafdc09  Address of survival_duel_best_record_format_en; keep its type/value and use only the approved target intent or existing USER identity.
+survival_result_ewram_base_e2354:
+    .word  EWRAM_BASE                     @ 080e2354 00000002  Reuse the exact physical EWRAM_BASE address equate and preserve its existing USER identity.
+survival_result_pack_unlock_counter_ewram_off_e2358:
+    .word  PACK_UNLOCK_COUNTER_EWRAM_OFF  @ 080e2358 346e0000  The exact shared physical saved u16 at EWRAM+6E34; Survival Duel reads or updates its best win count here.
+survival_result_challenge_text_attr_pair_0a_01_e235c:
+    .word  CHALLENGE_TEXT_ATTR_PAIR_0A_01 @ 080e235c 010a0000  Packed text attribute bytes high0A/low01 forwarded to the existing text renderer.
+survival_result_g_menu_state_e2360:
+    .word  gMenuState                     @ 080e2360 90950202  Address of gMenuState; keep its type/value and use only the approved target intent or existing USER identity.
+survival_result_lp_display_max_e2364:
+    .word  SURVIVAL_LP_DISPLAY_MAX        @ 080e2364 ffe0f505  Unsigned99999999 cap applied to the current LP number before formatting; this is not the DP-display domain.
+survival_result_gsettings_offset_e2368:
+    .word  GSETTINGS_OFFSET               @ 080e2368 2c6c0000  Physical EWRAM-relative gSettings offset; low3 bits select the localized string.
+survival_result_lp_win_format_jp_e236c:
+    .word  survival_duel_lp_win_format_jp @ 080e236c 9601dc09  Address of survival_duel_lp_win_format_jp; keep its type/value and use only the approved target intent or existing USER identity.
+survival_result_lp_win_format_es_from_jp_off_e2370:
+    .word  SURVIVAL_LP_WIN_FORMAT_ES_FROM_JP_OFF @ 080e2370 7cab0300  Spanish LP/win-count format pointer minus the Japanese format base.
 LAB_080e2374:
-    ldr r1, DWORD_080e2378                   @ 080e2374 0049
+    ldr r1, survival_result_lp_win_format_it_e2378                   @ 080e2374 0049
     b LAB_080e238e                           @ 080e2376 0ae0
-DWORD_080e2378:
-    .word  0x09def148                     @ 080e2378 48f1de09
+survival_result_lp_win_format_it_e2378:
+    .word  survival_duel_lp_win_format_it @ 080e2378 48f1de09  Address of survival_duel_lp_win_format_it; keep its type/value and use only the approved target intent or existing USER identity.
 LAB_080e237c:
-    ldr r1, DWORD_080e2380                   @ 080e237c 0049
+    ldr r1, survival_result_lp_win_format_fr_e2380                   @ 080e237c 0049
     b LAB_080e238e                           @ 080e237e 06e0
-DWORD_080e2380:
-    .word  0x09de2cb6                     @ 080e2380 b62cde09
+survival_result_lp_win_format_fr_e2380:
+    .word  survival_duel_lp_win_format_fr @ 080e2380 b62cde09  Address of survival_duel_lp_win_format_fr; keep its type/value and use only the approved target intent or existing USER identity.
 LAB_080e2384:
-    ldr r1, DWORD_080e2388                   @ 080e2384 0049
+    ldr r1, survival_result_lp_win_format_de_e2388                   @ 080e2384 0049
     b LAB_080e238e                           @ 080e2386 02e0
-DWORD_080e2388:
-    .word  0x09dd692e                     @ 080e2388 2e69dd09
+survival_result_lp_win_format_de_e2388:
+    .word  survival_duel_lp_win_format_de @ 080e2388 2e69dd09  Address of survival_duel_lp_win_format_de; keep its type/value and use only the approved target intent or existing USER identity.
 LAB_080e238c:
-    ldr r1, DWORD_080e23ec                   @ 080e238c 1749
+    ldr r1, survival_result_lp_win_format_en_e23ec                   @ 080e238c 1749
 LAB_080e238e:
     movs r0,#0x1    @ 080e238e 0120
     str r0,[sp,#0x0]                         @ 080e2390 0090
@@ -6250,8 +6250,8 @@ LAB_080e238e:
     movs r3,#0x0    @ 080e2394 0023
     bl expand_format_decimal_width_to_buf    @ 080e2396 12f079ff
     add r1,sp,#0x104                         @ 080e239a 41a9
-    ldr r0, DWORD_080e23f0                   @ 080e239c 1448
-    ldr r2, DWORD_080e23f4                   @ 080e239e 154a
+    ldr r0, survival_result_g_menu_state_e23f0                   @ 080e239c 1448
+    ldr r2, survival_result_run_win_count_off_e23f4                   @ 080e239e 154a
     adds r0,r0,r2    @ 080e23a0 8018
     ldrh r2,[r0,#0x0]                        @ 080e23a2 0288
     add r0,sp,#0x4                           @ 080e23a4 01a8
@@ -6260,15 +6260,15 @@ LAB_080e238e:
     lsls r0,r0,#0x2    @ 080e23ac 8000
     movs r1,#0xa0    @ 080e23ae a021
     lsls r1,r1,#0x2    @ 080e23b0 8900
-    ldr r4, DWORD_080e23f8                   @ 080e23b2 114c
+    ldr r4, survival_result_challenge_text_attr_pair_0a_01_e23f8                   @ 080e23b2 114c
     add r2,sp,#0x4                           @ 080e23b4 01aa
     str r2,[sp,#0x0]                         @ 080e23b6 0092
     movs r2,#0x1    @ 080e23b8 0122
     adds r3,r4,#0x0    @ 080e23ba 231c
     bl render_centered_text_to_obj_tiles          @ 080e23bc fff7a0fd
     adds r3,r4,#0x0    @ 080e23c0 231c
-    ldr r0, DWORD_080e23fc                   @ 080e23c2 0e48
-    ldr r1, DWORD_080e2400                   @ 080e23c4 0e49
+    ldr r0, survival_result_ewram_base_e23fc                   @ 080e23c2 0e48
+    ldr r1, survival_result_gsettings_offset_e2400                   @ 080e23c4 0e49
     adds r0,r0,r1    @ 080e23c6 4018
     movs r1,#0x7    @ 080e23c8 0721
     ldrb r0,[r0,#0x0]                        @ 080e23ca 0078
@@ -6281,46 +6281,46 @@ LAB_080e238e:
     beq LAB_080e2414                         @ 080e23d8 1cd0
     cmp r1,#0x4                              @ 080e23da 0429
     beq LAB_080e240c                         @ 080e23dc 16d0
-    ldr r0, DWORD_080e2404                   @ 080e23de 0948
+    ldr r0, survival_result_finish_jp_e2404                   @ 080e23de 0948
     cmp r1,#0x5                              @ 080e23e0 0529
     bne LAB_080e2426                         @ 080e23e2 20d1
-    ldr r2, DWORD_080e2408                   @ 080e23e4 084a
+    ldr r2, survival_result_finish_es_from_jp_off_e2408                   @ 080e23e4 084a
     adds r0,r0,r2    @ 080e23e6 8018
     b LAB_080e2426                           @ 080e23e8 1de0
     .zero  0x2
-DWORD_080e23ec:
-    .word  0x09dcaf70                     @ 080e23ec 70afdc09
-DWORD_080e23f0:
-    .word  gMenuState                     @ 080e23f0 90950202
-DWORD_080e23f4:
-    .word  0x0000024a                     @ 080e23f4 4a020000
-DWORD_080e23f8:
-    .word  0x00000a01                     @ 080e23f8 010a0000
-DWORD_080e23fc:
-    .word  0x02000000                     @ 080e23fc 00000002
-DWORD_080e2400:
-    .word  0x00006c2c                     @ 080e2400 2c6c0000
-DWORD_080e2404:
-    .word  0x09dc0180                     @ 080e2404 8001dc09
-DWORD_080e2408:
-    .word  0x0003ab6c                     @ 080e2408 6cab0300
+survival_result_lp_win_format_en_e23ec:
+    .word  survival_duel_lp_win_format_en @ 080e23ec 70afdc09  Address of survival_duel_lp_win_format_en; keep its type/value and use only the approved target intent or existing USER identity.
+survival_result_g_menu_state_e23f0:
+    .word  gMenuState                     @ 080e23f0 90950202  Address of gMenuState; keep its type/value and use only the approved target intent or existing USER identity.
+survival_result_run_win_count_off_e23f4:
+    .word  SURVIVAL_RUN_WIN_COUNT_OFF     @ 080e23f4 4a020000  u16 run-win count at gMenuState+24A used by result formatting, increment and saved-record comparison.
+survival_result_challenge_text_attr_pair_0a_01_e23f8:
+    .word  CHALLENGE_TEXT_ATTR_PAIR_0A_01 @ 080e23f8 010a0000  Packed text attribute bytes high0A/low01 forwarded to the existing text renderer.
+survival_result_ewram_base_e23fc:
+    .word  EWRAM_BASE                     @ 080e23fc 00000002  Reuse the exact physical EWRAM_BASE address equate and preserve its existing USER identity.
+survival_result_gsettings_offset_e2400:
+    .word  GSETTINGS_OFFSET               @ 080e2400 2c6c0000  Physical EWRAM-relative gSettings offset; low3 bits select the localized string.
+survival_result_finish_jp_e2404:
+    .word  survival_duel_finish_jp        @ 080e2404 8001dc09  Address of survival_duel_finish_jp; keep its type/value and use only the approved target intent or existing USER identity.
+survival_result_finish_es_from_jp_off_e2408:
+    .word  SURVIVAL_FINISH_ES_FROM_JP_OFF @ 080e2408 6cab0300  Spanish Finish string pointer minus its Japanese base.
 LAB_080e240c:
-    ldr r0, DWORD_080e2410                   @ 080e240c 0048
+    ldr r0, survival_result_finish_it_e2410                   @ 080e240c 0048
     b LAB_080e2426                           @ 080e240e 0ae0
-DWORD_080e2410:
-    .word  0x09def120                     @ 080e2410 20f1de09
+survival_result_finish_it_e2410:
+    .word  survival_duel_finish_it        @ 080e2410 20f1de09  Address of survival_duel_finish_it; keep its type/value and use only the approved target intent or existing USER identity.
 LAB_080e2414:
-    ldr r0, DWORD_080e2418                   @ 080e2414 0048
+    ldr r0, survival_result_finish_fr_e2418                   @ 080e2414 0048
     b LAB_080e2426                           @ 080e2416 06e0
-DWORD_080e2418:
-    .word  0x09de2c8e                     @ 080e2418 8e2cde09
+survival_result_finish_fr_e2418:
+    .word  survival_duel_finish_fr        @ 080e2418 8e2cde09  Address of survival_duel_finish_fr; keep its type/value and use only the approved target intent or existing USER identity.
 LAB_080e241c:
-    ldr r0, DWORD_080e2420                   @ 080e241c 0048
+    ldr r0, survival_result_finish_de_e2420                   @ 080e241c 0048
     b LAB_080e2426                           @ 080e241e 02e0
-DWORD_080e2420:
-    .word  0x09dd6904                     @ 080e2420 0469dd09
+survival_result_finish_de_e2420:
+    .word  survival_duel_finish_de        @ 080e2420 0469dd09  Address of survival_duel_finish_de; keep its type/value and use only the approved target intent or existing USER identity.
 LAB_080e2424:
-    ldr r0, DWORD_080e2460                   @ 080e2424 0e48
+    ldr r0, survival_result_finish_en_e2460                   @ 080e2424 0e48
 LAB_080e2426:
     str r0,[sp,#0x0]                         @ 080e2426 0090
     movs r0,#0x83    @ 080e2428 8320
@@ -6329,8 +6329,8 @@ LAB_080e2426:
     lsls r1,r1,#0x2    @ 080e242e 8900
     movs r2,#0x1    @ 080e2430 0122
     bl render_centered_text_to_obj_tiles          @ 080e2432 fff765fd
-    ldr r0, DWORD_080e2464                   @ 080e2436 0b48
-    ldr r1, DWORD_080e2468                   @ 080e2438 0b49
+    ldr r0, survival_result_ewram_base_e2464                   @ 080e2436 0b48
+    ldr r1, survival_result_gsettings_offset_e2468                   @ 080e2438 0b49
     adds r0,r0,r1    @ 080e243a 4018
     movs r1,#0x7    @ 080e243c 0721
     ldrb r0,[r0,#0x0]                        @ 080e243e 0078
@@ -6343,40 +6343,40 @@ LAB_080e2426:
     beq LAB_080e247c                         @ 080e244c 16d0
     cmp r1,#0x4                              @ 080e244e 0429
     beq LAB_080e2474                         @ 080e2450 10d0
-    ldr r0, DWORD_080e246c                   @ 080e2452 0648
+    ldr r0, survival_result_continue_jp_e246c                   @ 080e2452 0648
     cmp r1,#0x5                              @ 080e2454 0529
     bne LAB_080e248e                         @ 080e2456 1ad1
-    ldr r2, DWORD_080e2470                   @ 080e2458 054a
+    ldr r2, survival_result_continue_es_from_jp_off_e2470                   @ 080e2458 054a
     adds r0,r0,r2    @ 080e245a 8018
     b LAB_080e248e                           @ 080e245c 17e0
     .zero  0x2
-DWORD_080e2460:
-    .word  0x09dcaf52                     @ 080e2460 52afdc09
-DWORD_080e2464:
-    .word  0x02000000                     @ 080e2464 00000002
-DWORD_080e2468:
-    .word  0x00006c2c                     @ 080e2468 2c6c0000
-DWORD_080e246c:
-    .word  0x09dc0178                     @ 080e246c 7801dc09
-DWORD_080e2470:
-    .word  0x0003ab6a                     @ 080e2470 6aab0300
+survival_result_finish_en_e2460:
+    .word  survival_duel_finish_en        @ 080e2460 52afdc09  Address of survival_duel_finish_en; keep its type/value and use only the approved target intent or existing USER identity.
+survival_result_ewram_base_e2464:
+    .word  EWRAM_BASE                     @ 080e2464 00000002  Reuse the exact physical EWRAM_BASE address equate and preserve its existing USER identity.
+survival_result_gsettings_offset_e2468:
+    .word  GSETTINGS_OFFSET               @ 080e2468 2c6c0000  Physical EWRAM-relative gSettings offset; low3 bits select the localized string.
+survival_result_continue_jp_e246c:
+    .word  survival_duel_continue_jp      @ 080e246c 7801dc09  Address of survival_duel_continue_jp; keep its type/value and use only the approved target intent or existing USER identity.
+survival_result_continue_es_from_jp_off_e2470:
+    .word  SURVIVAL_CONTINUE_ES_FROM_JP_OFF @ 080e2470 6aab0300  Spanish Continue string pointer minus its Japanese base.
 LAB_080e2474:
-    ldr r0, DWORD_080e2478                   @ 080e2474 0048
+    ldr r0, survival_result_continue_it_e2478                   @ 080e2474 0048
     b LAB_080e248e                           @ 080e2476 0ae0
-DWORD_080e2478:
-    .word  0x09def116                     @ 080e2478 16f1de09
+survival_result_continue_it_e2478:
+    .word  survival_duel_continue_it      @ 080e2478 16f1de09  Address of survival_duel_continue_it; keep its type/value and use only the approved target intent or existing USER identity.
 LAB_080e247c:
-    ldr r0, DWORD_080e2480                   @ 080e247c 0048
+    ldr r0, survival_result_continue_fr_e2480                   @ 080e247c 0048
     b LAB_080e248e                           @ 080e247e 06e0
-DWORD_080e2480:
-    .word  0x09de2c84                     @ 080e2480 842cde09
+survival_result_continue_fr_e2480:
+    .word  survival_duel_continue_fr      @ 080e2480 842cde09  Address of survival_duel_continue_fr; keep its type/value and use only the approved target intent or existing USER identity.
 LAB_080e2484:
-    ldr r0, DWORD_080e2488                   @ 080e2484 0048
+    ldr r0, survival_result_continue_de_e2488                   @ 080e2484 0048
     b LAB_080e248e                           @ 080e2486 02e0
-DWORD_080e2488:
-    .word  0x09dd68f8                     @ 080e2488 f868dd09
+survival_result_continue_de_e2488:
+    .word  survival_duel_continue_de      @ 080e2488 f868dd09  Address of survival_duel_continue_de; keep its type/value and use only the approved target intent or existing USER identity.
 LAB_080e248c:
-    ldr r0, DWORD_080e24ac                   @ 080e248c 0748
+    ldr r0, survival_result_continue_en_e24ac                   @ 080e248c 0748
 LAB_080e248e:
     str r0,[sp,#0x0]                         @ 080e248e 0090
     movs r0,#0x83    @ 080e2490 8320
@@ -6384,7 +6384,7 @@ LAB_080e248e:
     movs r1,#0xb4    @ 080e2494 b421
     lsls r1,r1,#0x2    @ 080e2496 8900
     movs r2,#0x1    @ 080e2498 0122
-    ldr r3, DWORD_080e24b0                   @ 080e249a 054b
+    ldr r3, survival_result_challenge_text_attr_pair_0a_01_e24b0                   @ 080e249a 054b
     bl render_centered_text_to_obj_tiles          @ 080e249c fff730fd
     movs r3,#0x81    @ 080e24a0 8123
     lsls r3,r3,#0x2    @ 080e24a2 9b00
@@ -6392,34 +6392,13 @@ LAB_080e248e:
     pop {r4,r5}                              @ 080e24a6 30bc
     pop {r0}                                 @ 080e24a8 01bc
     bx r0                                    @ 080e24aa 0047
-DWORD_080e24ac:
-    .word  0x09dcaf48                     @ 080e24ac 48afdc09
-DWORD_080e24b0:
-    .word  0x00000a01                     @ 080e24b0 010a0000
+survival_result_continue_en_e24ac:
+    .word  survival_duel_continue_en      @ 080e24ac 48afdc09  Address of survival_duel_continue_en; keep its type/value and use only the approved target intent or existing USER identity.
+survival_result_challenge_text_attr_pair_0a_01_e24b0:
+    .word  CHALLENGE_TEXT_ATTR_PAIR_0A_01 @ 080e24b0 010a0000  Packed text attribute bytes high0A/low01 forwarded to the existing text renderer.
 
-@ Renders card OAM sprite entries for the card pack scene.
-@ No APCS parameters (indeg=0, r8 from caller frame).
-@ First writes 7 blank OAM entries (r6=0..6); reads gMenuState[0x240] mode field bits[15:8].
-@ Mode 0: exit immediately.
-@ Mode 1..3: uses sprite param table A (0x09e5e9b0) to write 3 groups of OAM entries.
-@ Mode 4..5: uses sprite param table B; writes 3 groups plus extra sprite.
-@ Mode 6+: exit.
-@ Calls write_oam_entry_from_packed_args extensively to configure OAM attr0/attr1/attr2.
-@ 
-@ Constants:
-@   SPRITE_TABLE_A  = 0x09e5e9b0     (sprite parameter table A)
-@   MODE_FIELD_OFF  = 0x90*4 = 0x240 (gMenuState[0x240] mode field offset)
-@   MASK_CARD_IDX   = 0x000007fe     (card index mask)
-@   OAM_Y_BASE_A    = 0x000080c0     (OAM attr0 Y base)
-@   OAM_X_MAIN      = 0x00001308     (OAM attr1 X main position)
-@   OAM_X_ALT       = 0x0000130b     (OAM attr1 X alternate position)
-@   MODE_CHECK_OFF  = 0x00000242     (mode additional check offset)
-@ 
-@ Inputs: none (indeg=0, r8=gMenuState base from caller frame).
-@ Returns: void (pop {r3,r4,r5}; restore r8/r9/r10; pop; bx r0).
-@ Side effects: writes multiple OAM entries to OAM region 0x07000000
-@               via write_oam_entry_from_packed_args.
-render_pack_card_oam_sprites:
+@ Append Survival Duel frame/control sprites and the three-icon strip to the buffered OAM list. Load gMenuState locally; u32(+240) bits18:11 choose the mode and u16(+240)&0x7FE is a byte offset into the vertical-position table. Modes1..3 draw the icon strip; modes4..5 draw the result controls. Pass low16 X/high16 Y, OBJ shape/size flags and attr2 separately to write_oam_entry_from_packed_args.
+render_survival_duel_oam_sprites:
     push {r4,r5,r6,r7,lr}                    @ 080e24b4 f0b5
     .hword 0x4657    @ 080e24b6 5746
     .hword 0x464e    @ 080e24b8 4e46
@@ -6443,7 +6422,7 @@ LAB_080e24c2:
     adds r6,#0x1    @ 080e24dc 0136
     cmp r6,#0x6                              @ 080e24de 062e
     ble LAB_080e24c2                         @ 080e24e0 efdd
-    ldr r2, DWORD_080e2574                   @ 080e24e2 244a
+    ldr r2, survival_oam_g_menu_state_e2574                   @ 080e24e2 244a
     .hword 0x4690    @ 080e24e4 9046
     movs r7,#0x90    @ 080e24e6 9027
     lsls r7,r7,#0x2    @ 080e24e8 bf00
@@ -6461,8 +6440,8 @@ LAB_080e24f8:
     ble LAB_080e2502                         @ 080e24fe 00dd
     b LAB_080e26ec                           @ 080e2500 f4e0
 LAB_080e2502:
-    ldr r4, DWORD_080e2578                   @ 080e2502 1d4c
-    ldr r0, DWORD_080e257c                   @ 080e2504 1d48
+    ldr r4, survival_oam_page_slide_y_positions_e2578                   @ 080e2502 1d4c
+    ldr r0, survival_oam_slide_byte_offset_mask_e257c                   @ 080e2504 1d48
     ldrh r1,[r7,#0x0]                        @ 080e2506 3988
     ands r0,r1    @ 080e2508 0840
     adds r0,r0,r4    @ 080e250a 0019
@@ -6474,7 +6453,7 @@ LAB_080e2502:
     lsls r2,r2,#0x5    @ 080e2516 5201
     movs r1,#0xc0    @ 080e2518 c021
     bl write_oam_entry_from_packed_args      @ 080e251a 13f027fe
-    ldr r0, DWORD_080e257c                   @ 080e251e 1748
+    ldr r0, survival_oam_slide_byte_offset_mask_e257c                   @ 080e251e 1748
     ldrh r2,[r7,#0x0]                        @ 080e2520 3a88
     ands r0,r2    @ 080e2522 1040
     adds r0,r0,r4    @ 080e2524 0019
@@ -6482,11 +6461,11 @@ LAB_080e2502:
     lsls r0,r0,#0x10    @ 080e2528 0004
     movs r1,#0x80    @ 080e252a 8021
     orrs r0,r1    @ 080e252c 0843
-    ldr r5, DWORD_080e2580                   @ 080e252e 144d
-    ldr r2, DWORD_080e2584                   @ 080e2530 144a
+    ldr r5, survival_oam_pack_outline_obj_32x64_packed_attr_e2580                   @ 080e252e 144d
+    ldr r2, survival_oam_obj_attr2_tile308_pal1_e2584                   @ 080e2530 144a
     adds r1,r5,#0x0    @ 080e2532 291c
     bl write_oam_entry_from_packed_args      @ 080e2534 13f01afe
-    ldr r0, DWORD_080e257c                   @ 080e2538 1048
+    ldr r0, survival_oam_slide_byte_offset_mask_e257c                   @ 080e2538 1048
     ldrh r1,[r7,#0x0]                        @ 080e253a 3988
     ands r0,r1    @ 080e253c 0840
     adds r0,r0,r4    @ 080e253e 0019
@@ -6494,7 +6473,7 @@ LAB_080e2502:
     lsls r0,r0,#0x10    @ 080e2542 0004
     movs r1,#0x98    @ 080e2544 9821
     orrs r0,r1    @ 080e2546 0843
-    ldr r2, DWORD_080e2588                   @ 080e2548 0f4a
+    ldr r2, survival_oam_obj_attr2_tile30b_pal1_e2588                   @ 080e2548 0f4a
     adds r1,r5,#0x0    @ 080e254a 291c
     bl write_oam_entry_from_packed_args      @ 080e254c 13f00efe
     ldr r0,[r7,#0x0]                         @ 080e2550 3868
@@ -6504,7 +6483,7 @@ LAB_080e2502:
     bls LAB_080e255c                         @ 080e2558 00d9
     b LAB_080e2684                           @ 080e255a 93e0
 LAB_080e255c:
-    ldr r0, DWORD_080e258c                   @ 080e255c 0b48
+    ldr r0, survival_oam_icon_control_off_e258c                   @ 080e255c 0b48
     add r0,r8                                @ 080e255e 4044
     ldrh r0,[r0,#0x0]                        @ 080e2560 0088
     lsls r1,r0,#0x12    @ 080e2562 8104
@@ -6517,23 +6496,23 @@ LAB_080e255c:
 LAB_080e2570:
     b LAB_080e2684                           @ 080e2570 88e0
     .zero  0x2
-DWORD_080e2574:
-    .word  gMenuState                     @ 080e2574 90950202
-DWORD_080e2578:
-    .word  0x09e5e9b0                     @ 080e2578 b0e9e509
-DWORD_080e257c:
-    .word  0x000007fe                     @ 080e257c fe070000
-DWORD_080e2580:
-    .word  0x000080c0                     @ 080e2580 c0800000
-DWORD_080e2584:
-    .word  0x00001308                     @ 080e2584 08130000
-DWORD_080e2588:
-    .word  0x0000130b                     @ 080e2588 0b130000
-DWORD_080e258c:
-    .word  0x00000242                     @ 080e258c 42020000
+survival_oam_g_menu_state_e2574:
+    .word  gMenuState                     @ 080e2574 90950202  Address of gMenuState; keep its type/value and use only the approved target intent or existing USER identity.
+survival_oam_page_slide_y_positions_e2578:
+    .word  survival_page_slide_y_positions @ 080e2578 b0e9e509  Address of survival_page_slide_y_positions; keep its type/value and use only the approved target intent or existing USER identity.
+survival_oam_slide_byte_offset_mask_e257c:
+    .word  SURVIVAL_SLIDE_BYTE_OFFSET_MASK @ 080e257c fe070000  Select bits10:1 of u16(gMenuState+240) as the byte offset into the u16 Y-position table.
+survival_oam_pack_outline_obj_32x64_packed_attr_e2580:
+    .word  PACK_OUTLINE_OBJ_32X64_PACKED_ATTR @ 080e2580 c0800000  Exact same packed OBJ shape2/size3 descriptor for32x64 sprites; highbyte80 supplies attr0 upper bits and lowbyteC0 supplies attr1 upper bits.
+survival_oam_obj_attr2_tile308_pal1_e2584:
+    .word  SURVIVAL_OBJ_ATTR2_TILE308_PAL1 @ 080e2584 08130000  OAM attr2 tile index308 and palette bank1; passed as attr2, not an X coordinate.
+survival_oam_obj_attr2_tile30b_pal1_e2588:
+    .word  SURVIVAL_OBJ_ATTR2_TILE30B_PAL1 @ 080e2588 0b130000  OAM attr2 tile index30B and palette bank1; the same-value UNHAPPY_MAIDEN_CID has a different domain.
+survival_oam_icon_control_off_e258c:
+    .word  SURVIVAL_ICON_CONTROL_OFF      @ 080e258c 42020000  Packed icon-control field at gMenuState+242; consumers use its byte and halfword views.
 LAB_080e2590:
-    ldr r4, DWORD_080e2668                   @ 080e2590 354c
-    ldr r0, DWORD_080e266c                   @ 080e2592 3648
+    ldr r4, survival_oam_page_slide_y_positions_e2668                   @ 080e2590 354c
+    ldr r0, survival_oam_slide_byte_offset_mask_e266c                   @ 080e2592 3648
     ldrh r2,[r7,#0x0]                        @ 080e2594 3a88
     ands r0,r2    @ 080e2596 1040
     adds r0,r0,r4    @ 080e2598 0019
@@ -6545,7 +6524,7 @@ LAB_080e2590:
     lsls r2,r2,#0x5    @ 080e25a4 5201
     movs r1,#0xc0    @ 080e25a6 c021
     bl write_oam_entry_from_packed_args      @ 080e25a8 13f0e0fd
-    ldr r0, DWORD_080e266c                   @ 080e25ac 2f48
+    ldr r0, survival_oam_slide_byte_offset_mask_e266c                   @ 080e25ac 2f48
     ldrh r1,[r7,#0x0]                        @ 080e25ae 3988
     ands r0,r1    @ 080e25b0 0840
     adds r0,r0,r4    @ 080e25b2 0019
@@ -6553,11 +6532,11 @@ LAB_080e2590:
     lsls r0,r0,#0x10    @ 080e25b6 0004
     movs r1,#0x80    @ 080e25b8 8021
     orrs r0,r1    @ 080e25ba 0843
-    ldr r5, DWORD_080e2670                   @ 080e25bc 2c4d
-    ldr r2, DWORD_080e2674                   @ 080e25be 2d4a
+    ldr r5, survival_oam_pack_outline_obj_32x64_packed_attr_e2670                   @ 080e25bc 2c4d
+    ldr r2, survival_oam_obj_attr2_tile308_pal1_e2674                   @ 080e25be 2d4a
     adds r1,r5,#0x0    @ 080e25c0 291c
     bl write_oam_entry_from_packed_args      @ 080e25c2 13f0d3fd
-    ldr r0, DWORD_080e266c                   @ 080e25c6 2948
+    ldr r0, survival_oam_slide_byte_offset_mask_e266c                   @ 080e25c6 2948
     ldrh r2,[r7,#0x0]                        @ 080e25c8 3a88
     ands r0,r2    @ 080e25ca 1040
     adds r0,r0,r4    @ 080e25cc 0019
@@ -6565,7 +6544,7 @@ LAB_080e2590:
     lsls r0,r0,#0x10    @ 080e25d0 0004
     movs r1,#0x98    @ 080e25d2 9821
     orrs r0,r1    @ 080e25d4 0843
-    ldr r2, DWORD_080e2678                   @ 080e25d6 284a
+    ldr r2, survival_oam_obj_attr2_tile30b_pal1_e2678                   @ 080e25d6 284a
     adds r1,r5,#0x0    @ 080e25d8 291c
     bl write_oam_entry_from_packed_args      @ 080e25da 13f0c7fd
     movs r6,#0x0    @ 080e25de 0026
@@ -6583,7 +6562,7 @@ LAB_080e25e6:
     movs r1,#0x3    @ 080e25f4 0321
     bl __modsi3                              @ 080e25f6 2cf051f8
     adds r1,r0,#0x0    @ 080e25fa 011c
-    ldr r0, DWORD_080e267c                   @ 080e25fc 1f48
+    ldr r0, survival_oam_icon_control_off_e267c                   @ 080e25fc 1f48
     add r0,r8                                @ 080e25fe 4044
     ldrh r0,[r0,#0x0]                        @ 080e2600 0088
     lsls r0,r0,#0x12    @ 080e2602 8004
@@ -6594,7 +6573,7 @@ LAB_080e25e6:
     subs r0,#0x59    @ 080e260c 5938
     cmp r0,#0x2f                             @ 080e260e 2f28
     bhi LAB_080e2640                         @ 080e2610 16d8
-    ldr r0, DWORD_080e266c                   @ 080e2612 1648
+    ldr r0, survival_oam_slide_byte_offset_mask_e266c                   @ 080e2612 1648
     .hword 0x4652    @ 080e2614 5246
     ldrh r2,[r2,#0x0]                        @ 080e2616 1288
     ands r0,r2    @ 080e2618 1040
@@ -6621,9 +6600,9 @@ LAB_080e2640:
     adds r6,#0x1    @ 080e2642 0136
     cmp r6,#0x2                              @ 080e2644 022e
     ble LAB_080e25e6                         @ 080e2646 cedd
-    ldr r2, DWORD_080e2668                   @ 080e2648 074a
+    ldr r2, survival_oam_page_slide_y_positions_e2668                   @ 080e2648 074a
     subs r1,r7,#0x4    @ 080e264a 391f
-    ldr r0, DWORD_080e266c                   @ 080e264c 0748
+    ldr r0, survival_oam_slide_byte_offset_mask_e266c                   @ 080e264c 0748
     ldrh r1,[r1,#0x0]                        @ 080e264e 0988
     ands r0,r1    @ 080e2650 0840
     adds r0,r0,r2    @ 080e2652 8018
@@ -6632,31 +6611,31 @@ LAB_080e2640:
     lsls r0,r0,#0x10    @ 080e2658 0004
     movs r1,#0x6c    @ 080e265a 6c21
     orrs r0,r1    @ 080e265c 0843
-    ldr r2, DWORD_080e2680                   @ 080e265e 084a
+    ldr r2, survival_oam_obj_attr2_tile310_pal2_e2680                   @ 080e265e 084a
     movs r1,#0x80    @ 080e2660 8021
     bl write_oam_entry_from_packed_args      @ 080e2662 13f083fd
     b LAB_080e26ec                           @ 080e2666 41e0
-DWORD_080e2668:
-    .word  0x09e5e9b0                     @ 080e2668 b0e9e509
-DWORD_080e266c:
-    .word  0x000007fe                     @ 080e266c fe070000
-DWORD_080e2670:
-    .word  0x000080c0                     @ 080e2670 c0800000
-DWORD_080e2674:
-    .word  0x00001308                     @ 080e2674 08130000
-DWORD_080e2678:
-    .word  0x0000130b                     @ 080e2678 0b130000
-DWORD_080e267c:
-    .word  0x00000242                     @ 080e267c 42020000
-DWORD_080e2680:
-    .word  0x00002310                     @ 080e2680 10230000
+survival_oam_page_slide_y_positions_e2668:
+    .word  survival_page_slide_y_positions @ 080e2668 b0e9e509  Address of survival_page_slide_y_positions; keep its type/value and use only the approved target intent or existing USER identity.
+survival_oam_slide_byte_offset_mask_e266c:
+    .word  SURVIVAL_SLIDE_BYTE_OFFSET_MASK @ 080e266c fe070000  Select bits10:1 of u16(gMenuState+240) as the byte offset into the u16 Y-position table.
+survival_oam_pack_outline_obj_32x64_packed_attr_e2670:
+    .word  PACK_OUTLINE_OBJ_32X64_PACKED_ATTR @ 080e2670 c0800000  Exact same packed OBJ shape2/size3 descriptor for32x64 sprites; highbyte80 supplies attr0 upper bits and lowbyteC0 supplies attr1 upper bits.
+survival_oam_obj_attr2_tile308_pal1_e2674:
+    .word  SURVIVAL_OBJ_ATTR2_TILE308_PAL1 @ 080e2674 08130000  OAM attr2 tile index308 and palette bank1; passed as attr2, not an X coordinate.
+survival_oam_obj_attr2_tile30b_pal1_e2678:
+    .word  SURVIVAL_OBJ_ATTR2_TILE30B_PAL1 @ 080e2678 0b130000  OAM attr2 tile index30B and palette bank1; the same-value UNHAPPY_MAIDEN_CID has a different domain.
+survival_oam_icon_control_off_e267c:
+    .word  SURVIVAL_ICON_CONTROL_OFF      @ 080e267c 42020000  Packed icon-control field at gMenuState+242; consumers use its byte and halfword views.
+survival_oam_obj_attr2_tile310_pal2_e2680:
+    .word  SURVIVAL_OBJ_ATTR2_TILE310_PAL2 @ 080e2680 10230000  OAM attr2 tile index310 and palette bank2 for the selection overlay.
 LAB_080e2684:
-    ldr r2, DWORD_080e27c0                   @ 080e2684 4e4a
-    ldr r3, DWORD_080e27c4                   @ 080e2686 4f4b
+    ldr r2, survival_oam_page_slide_y_positions_e27c0                   @ 080e2684 4e4a
+    ldr r3, survival_oam_g_menu_state_e27c4                   @ 080e2686 4f4b
     movs r0,#0x90    @ 080e2688 9020
     lsls r0,r0,#0x2    @ 080e268a 8000
     adds r1,r3,r0    @ 080e268c 1918
-    ldr r0, DWORD_080e27c8                   @ 080e268e 4e48
+    ldr r0, survival_oam_slide_byte_offset_mask_e27c8                   @ 080e268e 4e48
     ldrh r1,[r1,#0x0]                        @ 080e2690 0988
     ands r0,r1    @ 080e2692 0840
     adds r0,r0,r2    @ 080e2694 8018
@@ -6685,12 +6664,12 @@ LAB_080e2684:
     movs r1,#0x80    @ 080e26c2 8021
     bl write_oam_entry_from_packed_args      @ 080e26c4 13f052fd
 LAB_080e26c8:
-    ldr r2, DWORD_080e27c0                   @ 080e26c8 3d4a
-    ldr r1, DWORD_080e27c4                   @ 080e26ca 3e49
+    ldr r2, survival_oam_page_slide_y_positions_e27c0                   @ 080e26c8 3d4a
+    ldr r1, survival_oam_g_menu_state_e27c4                   @ 080e26ca 3e49
     movs r0,#0x90    @ 080e26cc 9020
     lsls r0,r0,#0x2    @ 080e26ce 8000
     adds r1,r1,r0    @ 080e26d0 0918
-    ldr r0, DWORD_080e27c8                   @ 080e26d2 3d48
+    ldr r0, survival_oam_slide_byte_offset_mask_e27c8                   @ 080e26d2 3d48
     ldrh r1,[r1,#0x0]                        @ 080e26d4 0988
     ands r0,r1    @ 080e26d6 0840
     adds r0,r0,r2    @ 080e26d8 8018
@@ -6699,7 +6678,7 @@ LAB_080e26c8:
     lsls r0,r0,#0x10    @ 080e26de 0004
     movs r1,#0x6c    @ 080e26e0 6c21
     orrs r0,r1    @ 080e26e2 0843
-    ldr r2, DWORD_080e27cc                   @ 080e26e4 394a
+    ldr r2, survival_oam_obj_attr2_tile310_pal2_e27cc                   @ 080e26e4 394a
     movs r1,#0x80    @ 080e26e6 8021
     bl write_oam_entry_from_packed_args      @ 080e26e8 13f040fd
 LAB_080e26ec:
@@ -6733,7 +6712,7 @@ LAB_080e26f4:
     adds r6,#0x1    @ 080e2724 0136
     cmp r6,#0x6                              @ 080e2726 062e
     ble LAB_080e26f4                         @ 080e2728 e4dd
-    ldr r4, DWORD_080e27c4                   @ 080e272a 264c
+    ldr r4, survival_oam_g_menu_state_e27c4                   @ 080e272a 264c
     movs r2,#0x90    @ 080e272c 9022
     lsls r2,r2,#0x2    @ 080e272e 9200
     adds r4,r4,r2    @ 080e2730 a418
@@ -6760,7 +6739,7 @@ LAB_080e26f4:
     lsls r0,r0,#0x3    @ 080e275c c000
     adds r0,#0x6c    @ 080e275e 6c30
     orrs r0,r5    @ 080e2760 2843
-    ldr r2, DWORD_080e27d0                   @ 080e2762 1b4a
+    ldr r2, survival_oam_obj_attr2_tile202_pal0_e27d0                   @ 080e2762 1b4a
     adds r1,r6,#0x0    @ 080e2764 311c
     bl write_oam_entry_from_packed_args      @ 080e2766 13f001fd
     movs r6,#0x0    @ 080e276a 0026
@@ -6805,39 +6784,19 @@ LAB_080e2778:
     pop {r0}                                 @ 080e27ba 01bc
     bx r0                                    @ 080e27bc 0047
     .zero  0x2
-DWORD_080e27c0:
-    .word  0x09e5e9b0                     @ 080e27c0 b0e9e509
-DWORD_080e27c4:
-    .word  gMenuState                     @ 080e27c4 90950202
-DWORD_080e27c8:
-    .word  0x000007fe                     @ 080e27c8 fe070000
-DWORD_080e27cc:
-    .word  0x00002310                     @ 080e27cc 10230000
-DWORD_080e27d0:
-    .word  0x00000202                     @ 080e27d0 02020000
+survival_oam_page_slide_y_positions_e27c0:
+    .word  survival_page_slide_y_positions @ 080e27c0 b0e9e509  Address of survival_page_slide_y_positions; keep its type/value and use only the approved target intent or existing USER identity.
+survival_oam_g_menu_state_e27c4:
+    .word  gMenuState                     @ 080e27c4 90950202  Address of gMenuState; keep its type/value and use only the approved target intent or existing USER identity.
+survival_oam_slide_byte_offset_mask_e27c8:
+    .word  SURVIVAL_SLIDE_BYTE_OFFSET_MASK @ 080e27c8 fe070000  Select bits10:1 of u16(gMenuState+240) as the byte offset into the u16 Y-position table.
+survival_oam_obj_attr2_tile310_pal2_e27cc:
+    .word  SURVIVAL_OBJ_ATTR2_TILE310_PAL2 @ 080e27cc 10230000  OAM attr2 tile index310 and palette bank2 for the selection overlay.
+survival_oam_obj_attr2_tile202_pal0_e27d0:
+    .word  SURVIVAL_OBJ_ATTR2_TILE202_PAL0 @ 080e27d0 02020000  OAM attr2 tile index202 and palette bank0; this is an attr2 argument, not the same-value gPrng field offset.
 
-@ Copies card pack icon palette and tile data to VRAM.
-@ r0=pack_row_index [0..4], r1=icon_slot [0..4].
-@ First copies 0x20 halfwords from icon_palettes_base[icon_slot+0xa] to CGRAM 0x05000260 + row*0x20.
-@ Then copies tile data from icon_tiles_base[icon_slot*9*0x20] via tile_2d_row_copy to
-@ OBJ tile VRAM 0x06010000 + row*0x20, with 3 rows and 3 columns.
-@ indeg=0, no direct callers (fn-ptr entry).
-@ 
-@ Constants:
-@   CGRAM_PAL_BASE     = 0x05000260              (CGRAM icon palette start slot)
-@   PAL_STRIDE         = row * 0x20              (0x20 halfwords = 0x40 bytes per row)
-@   icon_palettes_base = 0x09896290              (ROM icon palette array)
-@   OBJ_TILE_BASE      = 0x06010000              (OBJ tile VRAM base)
-@   TILE_STRIDE        = row * 0x20              (lsls r4,r4,#0x5 = *0x20)
-@   icon_tiles_base    = 0x0988cf30              (ROM icon tile array)
-@   ICON_TILE_BYTES    = icon_slot*9*0x20 = slot*0x120
-@   TILE_ROWS          = 3, TILE_COLS = 3        (tile_2d_row_copy row/col args)
-@ 
-@ Inputs: r0=u16 pack_row_index [0..4], r1=u16 icon_slot [0..4].
-@ Returns: void (pop {r0}; bx r0).
-@ Side effects: writes icon palette to CGRAM 0x05000260+row*0x40;
-@               writes icon tile to OBJ tile VRAM 0x06010000+row*0x20.
-copy_icon_palette_and_tile_to_vram:
+@ Load source icon index r1+10 into display slot r0. Copy32 palette bytes from icon_palettes_base+(r1+10)*32 to05000260+r0*32. Copy a3x3-tile block from icon_tiles_base+(r1+10)*288 with96 source bytes per row and1024 destination bytes per row. For the observed slots0..2, destination tile VRAM starts at06016280+r0*128. Preserve the full input-register arithmetic and existing globals.
+load_survival_icon_tiles_and_palette:
     push {r4,r5,lr}                          @ 080e27d4 30b5
     adds r5,r1,#0x0    @ 080e27d6 0d1c
     lsls r4,r0,#0x12    @ 080e27d8 8404
@@ -6846,21 +6805,21 @@ copy_icon_palette_and_tile_to_vram:
     adds r4,r4,r1    @ 080e27de 6418
     lsrs r4,r4,#0x10    @ 080e27e0 240c
     lsls r0,r0,#0x5    @ 080e27e2 4001
-    ldr r1, DWORD_080e2818                   @ 080e27e4 0c49
+    ldr r1, survival_icon_load_obj_palram_slot_3_e2818                   @ 080e27e4 0c49
     adds r0,r0,r1    @ 080e27e6 4018
     adds r5,#0xa    @ 080e27e8 0a35
     lsls r1,r5,#0x5    @ 080e27ea 6901
-    ldr r2, DWORD_080e281c                   @ 080e27ec 0b4a
+    ldr r2, survival_icon_load_icon_palettes_base_e281c                   @ 080e27ec 0b4a
     adds r1,r1,r2    @ 080e27ee 8918
     movs r2,#0x20    @ 080e27f0 2022
     bl copy_bytes_by_halfword                @ 080e27f2 12f057fb
     lsls r4,r4,#0x5    @ 080e27f6 6401
-    ldr r0, DWORD_080e2820                   @ 080e27f8 0948
+    ldr r0, survival_icon_load_obj_tile_vram_base_e2820                   @ 080e27f8 0948
     adds r4,r4,r0    @ 080e27fa 2418
     lsls r1,r5,#0x3    @ 080e27fc e900
     adds r1,r1,r5    @ 080e27fe 4919
     lsls r1,r1,#0x5    @ 080e2800 4901
-    ldr r0, DWORD_080e2824                   @ 080e2802 0848
+    ldr r0, survival_icon_load_icon_tiles_base_e2824                   @ 080e2802 0848
     adds r1,r1,r0    @ 080e2804 0918
     adds r0,r4,#0x0    @ 080e2806 201c
     movs r2,#0x3    @ 080e2808 0322
@@ -6870,27 +6829,548 @@ copy_icon_palette_and_tile_to_vram:
     pop {r0}                                 @ 080e2812 01bc
     bx r0                                    @ 080e2814 0047
     .zero  0x2
-DWORD_080e2818:
-    .word  0x05000260                     @ 080e2818 60020005
-DWORD_080e281c:
-    .word  icon_palettes_base             @ 080e281c 90628909
-DWORD_080e2820:
-    .word  0x06010000                     @ 080e2820 00000106
-DWORD_080e2824:
-    .word  icon_tiles_base                @ 080e2824 30cf8809
-    ROM_INCBIN 0xe2828, 0x30
-    .word  0x080e2870                     @ 080e2858 70280e08
-    .word  0x080e28e8                     @ 080e285c e8280e08
-    .word  0x080e2946                     @ 080e2860 46290e08
-    .word  0x080e2aa8                     @ 080e2864 a82a0e08
-    .word  0x080e2b90                     @ 080e2868 902b0e08
-    .word  0x080e2bd0                     @ 080e286c d02b0e08
-DAT_080e2870:
-    ROM_INCBIN 0xe2870, 0x3c4
-enter_survival_duel_page:
+survival_icon_load_obj_palram_slot_3_e2818:
+    .word  OBJ_PALRAM_SLOT_3                     @ 080e2818 60020005  Address of OBJ_PALRAM_SLOT_3; keep its type/value and use only the approved target intent or existing USER identity.
+survival_icon_load_icon_palettes_base_e281c:
+    .word  icon_palettes_base             @ 080e281c 90628909  Address of icon_palettes_base; keep its type/value and use only the approved target intent or existing USER identity.
+survival_icon_load_obj_tile_vram_base_e2820:
+    .word  OBJ_TILE_VRAM_BASE             @ 080e2820 00000106  Reuse the exact physical OBJ_TILE_VRAM_BASE address equate and preserve its existing USER identity.
+survival_icon_load_icon_tiles_base_e2824:
+    .word  icon_tiles_base                @ 080e2824 30cf8809  Address of icon_tiles_base; keep its type/value and use only the approved target intent or existing USER identity.
+
+@ Advance the six-phase Survival Duel opponent-icon selection using gMenuState+240..247. Initialize three icon selectors, cycle slots with random values modulo25, apply scroll steps, and load changed icon graphics. Preserve the selected-slot and animation counters in their packed fields. The caller copies the chosen selector to gDuelSceneBase+2 low5 bits for opponent deck-record selection. Return0 for active phases0..5 and1 when the phase index exceeds5.
+tick_survival_opponent_selection:
+    push {r4,r5,r6,r7,lr}                    @ 080e2828 f0b5
+    .hword 0x4647    @ 080e282a 4746
+    push {r7}                                @ 080e282c 80b4
+    ldr r1, survival_opponent_g_menu_state_e2850 @ 080e282e 0849
+    movs r2,#0x90    @ 080e2830 9022
+    lsls r2,r2,#0x2    @ 080e2832 9200
+    adds r0,r1,r2    @ 080e2834 8818
+    ldr r0,[r0,#0x0]                         @ 080e2836 0068
+    lsls r0,r0,#0xd    @ 080e2838 4003
+    lsrs r0,r0,#0x18    @ 080e283a 000e
+    adds r6,r1,#0x0    @ 080e283c 0e1c
+    cmp r0,#0x5                              @ 080e283e 0528
+    bls LAB_080e2844                         @ 080e2840 00d9
+    b LAB_080e2c28                           @ 080e2842 f1e1
+LAB_080e2844:
+    lsls r0,r0,#0x2    @ 080e2844 8000
+    ldr r1, survival_opponent_opponent_case_table_e2854 @ 080e2846 0349
+    adds r0,r0,r1    @ 080e2848 4018
+    ldr r0,[r0,#0x0]                         @ 080e284a 0068
+    .hword 0x4687    @ 080e284c 8746
+    .zero  0x2
+survival_opponent_g_menu_state_e2850:
+    .word  gMenuState                     @ 080e2850 90950202  Address of gMenuState; keep its type/value and use only the approved target intent or existing USER identity.
+survival_opponent_opponent_case_table_e2854:
+    .word  survival_opponent_case_table   @ 080e2854 58280e08  Address of survival_opponent_case_table; keep its type/value and use only the approved target intent or existing USER identity.
+survival_opponent_case_table:
+    .word  survival_opponent_case_initialize @ 080e2858 70280e08  Initialize packed icon fields and three selectors, then load the initial icon graphics. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_opponent_case_slide_in @ 080e285c e8280e08  Advance the slide counter across the eight Y positions. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_opponent_case_cycle_icons @ 080e2860 46290e08  Cycle modulo25 opponent icons and accelerate the initialized scroll. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_opponent_case_decelerate @ 080e2864 a82a0e08  Decrement the scroll amount; at boundaries reduce the nonzero speed index and refresh a modulo3 slot. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_opponent_case_hold_selection @ 080e2868 902b0e08  Advance the packed wait counter through64. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_opponent_case_slide_out @ 080e286c d02b0e08  Decrement the slide counter, then advance beyond active phase5. Even Thumb MOV-PC target; preserve bit0clear.
+survival_opponent_case_initialize:
+    ldr r3, survival_opponent_g_menu_state_e28fc @ 080e2870 224b
+    movs r4,#0x90    @ 080e2872 9024
+    lsls r4,r4,#0x2    @ 080e2874 a400
+    adds r1,r3,r4    @ 080e2876 1919
+    ldr r0, survival_opponent_slide_counter_clear_mask_e2900 @ 080e2878 2148
+    ldrh r5,[r1,#0x0]                        @ 080e287a 0d88
+    ands r0,r5    @ 080e287c 2840
+    strh r0,[r1,#0x0]                        @ 080e287e 0880
+    ldr r0, survival_opponent_icon_control_off_e2904 @ 080e2880 2048
+    adds r2,r3,r0    @ 080e2882 1a18
+    movs r0,#0x39    @ 080e2884 3920
+    rsbs r0,r0,#0    @ 080e2886 4042
+    ldrb r1,[r2,#0x0]                        @ 080e2888 1178
+    ands r0,r1    @ 080e288a 0840
+    strb r0,[r2,#0x0]                        @ 080e288c 1070
+    ldr r0, survival_opponent_scroll_counter_clear_mask_e2908 @ 080e288e 1e48
+    ldrh r4,[r2,#0x0]                        @ 080e2890 1488
+    ands r0,r4    @ 080e2892 2040
+    movs r5,#0xc0    @ 080e2894 c025
+    lsls r5,r5,#0x3    @ 080e2896 ed00
+    adds r1,r5,#0x0    @ 080e2898 291c
+    orrs r0,r1    @ 080e289a 0843
+    strh r0,[r2,#0x0]                        @ 080e289c 1080
+    movs r0,#0x91    @ 080e289e 9120
+    lsls r0,r0,#0x2    @ 080e28a0 8000
+    adds r2,r3,r0    @ 080e28a2 1a18
+    movs r0,#0x3f    @ 080e28a4 3f20
+    ldrb r1,[r2,#0x0]                        @ 080e28a6 1178
+    ands r0,r1    @ 080e28a8 0840
+    movs r1,#0x80    @ 080e28aa 8021
+    orrs r0,r1    @ 080e28ac 0843
+    strb r0,[r2,#0x0]                        @ 080e28ae 1070
+    movs r4,#0x0    @ 080e28b0 0024
+    ldr r2, survival_opponent_icon_selectors_off_e290c @ 080e28b2 164a
+    adds r5,r3,r2    @ 080e28b4 9d18
+LAB_080e28b6:
+    adds r0,r4,r5    @ 080e28b6 6019
+    strb r4,[r0,#0x0]                        @ 080e28b8 0470
+    adds r0,r4,#0x0    @ 080e28ba 201c
+    adds r1,r4,#0x0    @ 080e28bc 211c
+    bl load_survival_icon_tiles_and_palette  @ 080e28be fff789ff
+    adds r4,#0x1    @ 080e28c2 0134
+    cmp r4,#0x2                              @ 080e28c4 022c
+    ble LAB_080e28b6                         @ 080e28c6 f6dd
+    ldr r4, survival_opponent_g_menu_state_e28fc @ 080e28c8 0c4c
+    movs r5,#0x90    @ 080e28ca 9025
+    lsls r5,r5,#0x2    @ 080e28cc ad00
+    adds r3,r4,r5    @ 080e28ce 6319
+    ldr r2,[r3,#0x0]                         @ 080e28d0 1a68
+    lsls r1,r2,#0xd    @ 080e28d2 5103
+    lsrs r1,r1,#0x18    @ 080e28d4 090e
+    adds r1,#0x1    @ 080e28d6 0131
+    movs r0,#0xff    @ 080e28d8 ff20
+    ands r1,r0    @ 080e28da 0140
+    lsls r1,r1,#0xb    @ 080e28dc c902
+    ldr r0, survival_opponent_icon_phase_clear_mask_e2910 @ 080e28de 0c48
+    ands r0,r2    @ 080e28e0 1040
+    orrs r0,r1    @ 080e28e2 0843
+    str r0,[r3,#0x0]                         @ 080e28e4 1860
+    adds r6,r4,#0x0    @ 080e28e6 261c
+survival_opponent_case_slide_in:
+    movs r0,#0x90    @ 080e28e8 9020
+    lsls r0,r0,#0x2    @ 080e28ea 8000
+    adds r3,r6,r0    @ 080e28ec 3318
+    ldrh r2,[r3,#0x0]                        @ 080e28ee 1a88
+    lsls r1,r2,#0x15    @ 080e28f0 5105
+    lsrs r0,r1,#0x16    @ 080e28f2 880d
+    cmp r0,#0x6                              @ 080e28f4 0628
+    bhi LAB_080e2914                         @ 080e28f6 0dd8
+    adds r0,#0x1    @ 080e28f8 0130
+    b LAB_080e2be6                           @ 080e28fa 74e1
+survival_opponent_g_menu_state_e28fc:
+    .word  gMenuState                     @ 080e28fc 90950202  Address of gMenuState; keep its type/value and use only the approved target intent or existing USER identity.
+survival_opponent_slide_counter_clear_mask_e2900:
+    .word  SURVIVAL_SLIDE_COUNTER_CLEAR_MASK @ 080e2900 01f8ffff  Clear bits10:1 of gMenuState+240 while preserving bit0 and the phase field.
+survival_opponent_icon_control_off_e2904:
+    .word  SURVIVAL_ICON_CONTROL_OFF      @ 080e2904 42020000  Packed icon-control field at gMenuState+242; consumers use its byte and halfword views.
+survival_opponent_scroll_counter_clear_mask_e2908:
+    .word  SURVIVAL_SCROLL_COUNTER_CLEAR_MASK @ 080e2908 3fc0ffff  Clear bits13:6 of the gMenuState+242 icon-control halfword; preserve both surrounding fields.
+survival_opponent_icon_selectors_off_e290c:
+    .word  SURVIVAL_ICON_SELECTORS_OFF    @ 080e290c 45020000  Base of the three selector bytes at gMenuState+245, indexed by the current slot.
+survival_opponent_icon_phase_clear_mask_e2910:
+    .word  SURVIVAL_ICON_PHASE_CLEAR_MASK @ 080e2910 ff07f8ff  Clear bits18:11 of the u32 at gMenuState+240; this function uses that field as its icon-selection phase.
+LAB_080e2914:
+    ldr r5, survival_opponent_icon_input_control_off_e2a10 @ 080e2914 3e4d
+    adds r1,r6,r5    @ 080e2916 7119
+    movs r0,#0x3f    @ 080e2918 3f20
+    ldrb r2,[r1,#0x0]                        @ 080e291a 0a78
+    ands r0,r2    @ 080e291c 1040
+    strb r0,[r1,#0x0]                        @ 080e291e 0870
+    movs r4,#0x91    @ 080e2920 9124
+    lsls r4,r4,#0x2    @ 080e2922 a400
+    adds r1,r6,r4    @ 080e2924 3119
+    movs r0,#0x40    @ 080e2926 4020
+    rsbs r0,r0,#0    @ 080e2928 4042
+    ldrb r5,[r1,#0x0]                        @ 080e292a 0d78
+    ands r0,r5    @ 080e292c 2840
+    strb r0,[r1,#0x0]                        @ 080e292e 0870
+    ldr r2,[r3,#0x0]                         @ 080e2930 1a68
+    lsls r1,r2,#0xd    @ 080e2932 5103
+    lsrs r1,r1,#0x18    @ 080e2934 090e
+    adds r1,#0x1    @ 080e2936 0131
+    movs r0,#0xff    @ 080e2938 ff20
+    ands r1,r0    @ 080e293a 0140
+    lsls r1,r1,#0xb    @ 080e293c c902
+    ldr r0, survival_opponent_icon_phase_clear_mask_e2a14 @ 080e293e 3548
+    ands r0,r2    @ 080e2940 1040
+    orrs r0,r1    @ 080e2942 0843
+    str r0,[r3,#0x0]                         @ 080e2944 1860
+survival_opponent_case_cycle_icons:
+    ldr r0, survival_opponent_g_menu_state_e2a18 @ 080e2946 3448
+    .hword 0x4680    @ 080e2948 8046
+    ldr r1, survival_opponent_icon_control_off_e2a1c @ 080e294a 3449
+    add r1,r8                                @ 080e294c 4144
+    movs r0,#0x38    @ 080e294e 3820
+    ldrb r1,[r1,#0x0]                        @ 080e2950 0978
+    ands r0,r1    @ 080e2952 0840
+    cmp r0,#0x28                             @ 080e2954 2828
+    bne LAB_080e29d8                         @ 080e2956 3fd1
+    ldr r4, survival_opponent_icon_input_control_off_e2a10 @ 080e2958 2d4c
+    add r4,r8                                @ 080e295a 4444
+    ldrb r3,[r4,#0x0]                        @ 080e295c 2378
+    lsrs r0,r3,#0x6    @ 080e295e 9809
+    movs r6,#0x91    @ 080e2960 9126
+    lsls r6,r6,#0x2    @ 080e2962 b600
+    add r6,r8                                @ 080e2964 4644
+    movs r7,#0x3f    @ 080e2966 3f27
+    adds r1,r7,#0x0    @ 080e2968 391c
+    ldrb r2,[r6,#0x0]                        @ 080e296a 3278
+    ands r1,r2    @ 080e296c 1140
+    lsls r1,r1,#0x2    @ 080e296e 8900
+    orrs r1,r0    @ 080e2970 0143
+    adds r1,#0x1    @ 080e2972 0131
+    movs r2,#0x3    @ 080e2974 0322
+    adds r0,r1,#0x0    @ 080e2976 081c
+    ands r0,r2    @ 080e2978 1040
+    lsls r0,r0,#0x6    @ 080e297a 8001
+    adds r5,r7,#0x0    @ 080e297c 3d1c
+    ands r5,r3    @ 080e297e 1d40
+    orrs r5,r0    @ 080e2980 0543
+    strb r5,[r4,#0x0]                        @ 080e2982 2570
+    lsrs r1,r1,#0x2    @ 080e2984 8908
+    ands r1,r7    @ 080e2986 3940
+    movs r0,#0x40    @ 080e2988 4020
+    rsbs r0,r0,#0    @ 080e298a 4042
+    ldrb r3,[r6,#0x0]                        @ 080e298c 3378
+    ands r0,r3    @ 080e298e 1840
+    orrs r0,r1    @ 080e2990 0843
+    strb r0,[r6,#0x0]                        @ 080e2992 3070
+    ldr r0, survival_opponent_g_prng_e2a20   @ 080e2994 2248
+    movs r4,#0xa4    @ 080e2996 a424
+    lsls r4,r4,#0x1    @ 080e2998 6400
+    adds r0,r0,r4    @ 080e299a 0019
+    ldrh r0,[r0,#0x0]                        @ 080e299c 0088
+    ands r2,r0    @ 080e299e 0240
+    cmp r2,#0x0                              @ 080e29a0 002a
+    bne LAB_080e29b6                         @ 080e29a2 08d1
+    lsls r1,r5,#0x18    @ 080e29a4 2906
+    lsrs r1,r1,#0x1e    @ 080e29a6 890f
+    adds r0,r7,#0x0    @ 080e29a8 381c
+    ldrb r6,[r6,#0x0]                        @ 080e29aa 3678
+    ands r0,r6    @ 080e29ac 3040
+    lsls r0,r0,#0x2    @ 080e29ae 8000
+    orrs r0,r1    @ 080e29b0 0843
+    cmp r0,#0xf0                             @ 080e29b2 f028
+    bls LAB_080e29d8                         @ 080e29b4 10d9
+LAB_080e29b6:
+    movs r0,#0x24    @ 080e29b6 2420
+    bl sync_state_and_init_sprite            @ 080e29b8 17f07cf8
+    movs r3,#0x90    @ 080e29bc 9023
+    lsls r3,r3,#0x2    @ 080e29be 9b00
+    add r3,r8                                @ 080e29c0 4344
+    ldr r2,[r3,#0x0]                         @ 080e29c2 1a68
+    lsls r1,r2,#0xd    @ 080e29c4 5103
+    lsrs r1,r1,#0x18    @ 080e29c6 090e
+    adds r1,#0x1    @ 080e29c8 0131
+    movs r0,#0xff    @ 080e29ca ff20
+    ands r1,r0    @ 080e29cc 0140
+    lsls r1,r1,#0xb    @ 080e29ce c902
+    ldr r0, survival_opponent_icon_phase_clear_mask_e2a14 @ 080e29d0 1048
+    ands r0,r2    @ 080e29d2 1040
+    orrs r0,r1    @ 080e29d4 0843
+    str r0,[r3,#0x0]                         @ 080e29d6 1860
+LAB_080e29d8:
+    ldr r6, survival_opponent_g_menu_state_e2a18 @ 080e29d8 0f4e
+    ldr r5, survival_opponent_icon_control_off_e2a1c @ 080e29da 104d
+    adds r4,r6,r5    @ 080e29dc 7419
+    ldrh r3,[r4,#0x0]                        @ 080e29de 2388
+    movs r0,#0xff    @ 080e29e0 ff20
+    lsls r0,r0,#0x6    @ 080e29e2 8001
+    ands r0,r3    @ 080e29e4 1840
+    cmp r0,#0x0                              @ 080e29e6 0028
+    beq LAB_080e2a2c                         @ 080e29e8 20d0
+    lsrs r1,r3,#0x6    @ 080e29ea 9909
+    lsls r1,r1,#0x18    @ 080e29ec 0906
+    lsrs r1,r1,#0x18    @ 080e29ee 090e
+    ldr r2, survival_opponent_icon_scroll_steps_e2a24 @ 080e29f0 0c4a
+    ldrb r5,[r4,#0x0]                        @ 080e29f2 2578
+    lsls r0,r5,#0x1a    @ 080e29f4 a806
+    lsrs r0,r0,#0x1d    @ 080e29f6 400f
+    lsls r0,r0,#0x1    @ 080e29f8 4000
+    adds r0,r0,r2    @ 080e29fa 8018
+    ldrh r0,[r0,#0x0]                        @ 080e29fc 0088
+    subs r1,r1,r0    @ 080e29fe 091a
+    movs r0,#0xff    @ 080e2a00 ff20
+    ands r1,r0    @ 080e2a02 0140
+    lsls r1,r1,#0x6    @ 080e2a04 8901
+    ldr r0, survival_opponent_scroll_counter_clear_mask_e2a28 @ 080e2a06 0848
+    ands r0,r3    @ 080e2a08 1840
+    orrs r0,r1    @ 080e2a0a 0843
+    strh r0,[r4,#0x0]                        @ 080e2a0c 2080
+    b LAB_080e2bf6                           @ 080e2a0e f2e0
+survival_opponent_icon_input_control_off_e2a10:
+    .word  SURVIVAL_ICON_INPUT_CONTROL_OFF @ 080e2a10 43020000  Byte view at gMenuState+243 used for packed selected-icon input/control bits.
+survival_opponent_icon_phase_clear_mask_e2a14:
+    .word  SURVIVAL_ICON_PHASE_CLEAR_MASK @ 080e2a14 ff07f8ff  Clear bits18:11 of the u32 at gMenuState+240; this function uses that field as its icon-selection phase.
+survival_opponent_g_menu_state_e2a18:
+    .word  gMenuState                     @ 080e2a18 90950202  Address of gMenuState; keep its type/value and use only the approved target intent or existing USER identity.
+survival_opponent_icon_control_off_e2a1c:
+    .word  SURVIVAL_ICON_CONTROL_OFF      @ 080e2a1c 42020000  Packed icon-control field at gMenuState+242; consumers use its byte and halfword views.
+survival_opponent_g_prng_e2a20:
+    .word  gPrng                          @ 080e2a20 40000003  Address of gPrng; keep its type/value and use only the approved target intent or existing USER identity.
+survival_opponent_icon_scroll_steps_e2a24:
+    .word  survival_icon_scroll_steps     @ 080e2a24 c0e9e509  Address of survival_icon_scroll_steps; keep its type/value and use only the approved target intent or existing USER identity.
+survival_opponent_scroll_counter_clear_mask_e2a28:
+    .word  SURVIVAL_SCROLL_COUNTER_CLEAR_MASK @ 080e2a28 3fc0ffff  Clear bits13:6 of the gMenuState+242 icon-control halfword; preserve both surrounding fields.
+LAB_080e2a2c:
+    ldrb r2,[r4,#0x0]                        @ 080e2a2c 2278
+    lsls r1,r2,#0x1a    @ 080e2a2e 9106
+    lsrs r0,r1,#0x1d    @ 080e2a30 480f
+    cmp r0,#0x4                              @ 080e2a32 0428
+    bhi LAB_080e2a48                         @ 080e2a34 08d8
+    adds r0,#0x1    @ 080e2a36 0130
+    movs r1,#0x7    @ 080e2a38 0721
+    ands r0,r1    @ 080e2a3a 0840
+    lsls r0,r0,#0x3    @ 080e2a3c c000
+    movs r1,#0x39    @ 080e2a3e 3921
+    rsbs r1,r1,#0    @ 080e2a40 4942
+    ands r1,r2    @ 080e2a42 1140
+    orrs r1,r0    @ 080e2a44 0143
+    strb r1,[r4,#0x0]                        @ 080e2a46 2170
+LAB_080e2a48:
+    ldr r0, survival_opponent_scroll_counter_clear_mask_e2aa0 @ 080e2a48 1548
+    ldrh r1,[r4,#0x0]                        @ 080e2a4a 2188
+    ands r0,r1    @ 080e2a4c 0840
+    movs r2,#0xc0    @ 080e2a4e c022
+    lsls r2,r2,#0x3    @ 080e2a50 d200
+    adds r1,r2,#0x0    @ 080e2a52 111c
+    orrs r0,r1    @ 080e2a54 0843
+    strh r0,[r4,#0x0]                        @ 080e2a56 2080
+    movs r3,#0x91    @ 080e2a58 9123
+    lsls r3,r3,#0x2    @ 080e2a5a 9b00
+    adds r5,r6,r3    @ 080e2a5c f518
+    ldrb r4,[r5,#0x0]                        @ 080e2a5e 2c78
+    lsrs r0,r4,#0x6    @ 080e2a60 a009
+    adds r0,#0x1    @ 080e2a62 0130
+    movs r1,#0x3    @ 080e2a64 0321
+    bl __modsi3                              @ 080e2a66 2bf019fe
+    lsls r0,r0,#0x6    @ 080e2a6a 8001
+    movs r1,#0x3f    @ 080e2a6c 3f21
+    ands r1,r4    @ 080e2a6e 2140
+    orrs r1,r0    @ 080e2a70 0143
+    strb r1,[r5,#0x0]                        @ 080e2a72 2970
+    bl tick_prng_lcg_rand15                  @ 080e2a74 16f03efa
+    ldrb r1,[r5,#0x0]                        @ 080e2a78 2978
+    lsrs r4,r1,#0x6    @ 080e2a7a 8c09
+    ldr r2, survival_opponent_icon_selectors_off_e2aa4 @ 080e2a7c 094a
+    adds r6,r6,r2    @ 080e2a7e b618
+    adds r4,r4,r6    @ 080e2a80 a419
+    lsls r0,r0,#0x10    @ 080e2a82 0004
+    lsrs r0,r0,#0x10    @ 080e2a84 000c
+    movs r1,#0x19    @ 080e2a86 1921
+    bl __umodsi3                             @ 080e2a88 2bf0e4fe
+    strb r0,[r4,#0x0]                        @ 080e2a8c 2070
+    ldrb r5,[r5,#0x0]                        @ 080e2a8e 2d78
+    lsls r1,r5,#0x18    @ 080e2a90 2906
+    lsrs r0,r1,#0x1e    @ 080e2a92 880f
+    adds r1,r0,#0x0    @ 080e2a94 011c
+    adds r1,r1,r6    @ 080e2a96 8919
+    ldrb r1,[r1,#0x0]                        @ 080e2a98 0978
+    bl load_survival_icon_tiles_and_palette  @ 080e2a9a fff79bfe
+    b LAB_080e2bf6                           @ 080e2a9e aae0
+survival_opponent_scroll_counter_clear_mask_e2aa0:
+    .word  SURVIVAL_SCROLL_COUNTER_CLEAR_MASK @ 080e2aa0 3fc0ffff  Clear bits13:6 of the gMenuState+242 icon-control halfword; preserve both surrounding fields.
+survival_opponent_icon_selectors_off_e2aa4:
+    .word  SURVIVAL_ICON_SELECTORS_OFF    @ 080e2aa4 45020000  Base of the three selector bytes at gMenuState+245, indexed by the current slot.
+survival_opponent_case_decelerate:
+    ldr r3, survival_opponent_icon_control_off_e2ae0 @ 080e2aa8 0d4b
+    adds r4,r6,r3    @ 080e2aaa f418
+    ldrh r3,[r4,#0x0]                        @ 080e2aac 2388
+    movs r0,#0xff    @ 080e2aae ff20
+    lsls r0,r0,#0x6    @ 080e2ab0 8001
+    ands r0,r3    @ 080e2ab2 1840
+    cmp r0,#0x0                              @ 080e2ab4 0028
+    beq LAB_080e2aec                         @ 080e2ab6 19d0
+    lsrs r1,r3,#0x6    @ 080e2ab8 9909
+    lsls r1,r1,#0x18    @ 080e2aba 0906
+    lsrs r1,r1,#0x18    @ 080e2abc 090e
+    ldr r2, survival_opponent_icon_scroll_steps_e2ae4 @ 080e2abe 094a
+    ldrb r5,[r4,#0x0]                        @ 080e2ac0 2578
+    lsls r0,r5,#0x1a    @ 080e2ac2 a806
+    lsrs r0,r0,#0x1d    @ 080e2ac4 400f
+    lsls r0,r0,#0x1    @ 080e2ac6 4000
+    adds r0,r0,r2    @ 080e2ac8 8018
+    ldrh r0,[r0,#0x0]                        @ 080e2aca 0088
+    subs r1,r1,r0    @ 080e2acc 091a
+    movs r0,#0xff    @ 080e2ace ff20
+    ands r1,r0    @ 080e2ad0 0140
+    lsls r1,r1,#0x6    @ 080e2ad2 8901
+    ldr r0, survival_opponent_scroll_counter_clear_mask_e2ae8 @ 080e2ad4 0448
+    ands r0,r3    @ 080e2ad6 1840
+    orrs r0,r1    @ 080e2ad8 0843
+    strh r0,[r4,#0x0]                        @ 080e2ada 2080
+    b LAB_080e2bf6                           @ 080e2adc 8be0
+    .zero  0x2
+survival_opponent_icon_control_off_e2ae0:
+    .word  SURVIVAL_ICON_CONTROL_OFF      @ 080e2ae0 42020000  Packed icon-control field at gMenuState+242; consumers use its byte and halfword views.
+survival_opponent_icon_scroll_steps_e2ae4:
+    .word  survival_icon_scroll_steps     @ 080e2ae4 c0e9e509  Address of survival_icon_scroll_steps; keep its type/value and use only the approved target intent or existing USER identity.
+survival_opponent_scroll_counter_clear_mask_e2ae8:
+    .word  SURVIVAL_SCROLL_COUNTER_CLEAR_MASK @ 080e2ae8 3fc0ffff  Clear bits13:6 of the gMenuState+242 icon-control halfword; preserve both surrounding fields.
+LAB_080e2aec:
+    ldrb r2,[r4,#0x0]                        @ 080e2aec 2278
+    movs r0,#0x38    @ 080e2aee 3820
+    ands r0,r2    @ 080e2af0 1040
+    cmp r0,#0x0                              @ 080e2af2 0028
+    beq LAB_080e2b6c                         @ 080e2af4 3ad0
+    lsls r1,r2,#0x1a    @ 080e2af6 9106
+    lsrs r1,r1,#0x1d    @ 080e2af8 490f
+    subs r1,#0x1    @ 080e2afa 0139
+    movs r0,#0x7    @ 080e2afc 0720
+    ands r1,r0    @ 080e2afe 0140
+    lsls r1,r1,#0x3    @ 080e2b00 c900
+    movs r0,#0x39    @ 080e2b02 3920
+    rsbs r0,r0,#0    @ 080e2b04 4042
+    ands r0,r2    @ 080e2b06 1040
+    orrs r0,r1    @ 080e2b08 0843
+    strb r0,[r4,#0x0]                        @ 080e2b0a 2070
+    ldr r0, survival_opponent_scroll_counter_clear_mask_e2b64 @ 080e2b0c 1548
+    ldrh r1,[r4,#0x0]                        @ 080e2b0e 2188
+    ands r0,r1    @ 080e2b10 0840
+    movs r2,#0xc0    @ 080e2b12 c022
+    lsls r2,r2,#0x3    @ 080e2b14 d200
+    adds r1,r2,#0x0    @ 080e2b16 111c
+    orrs r0,r1    @ 080e2b18 0843
+    strh r0,[r4,#0x0]                        @ 080e2b1a 2080
+    movs r3,#0x91    @ 080e2b1c 9123
+    lsls r3,r3,#0x2    @ 080e2b1e 9b00
+    adds r5,r6,r3    @ 080e2b20 f518
+    ldrb r4,[r5,#0x0]                        @ 080e2b22 2c78
+    lsrs r0,r4,#0x6    @ 080e2b24 a009
+    adds r0,#0x1    @ 080e2b26 0130
+    movs r1,#0x3    @ 080e2b28 0321
+    bl __modsi3                              @ 080e2b2a 2bf0b7fd
+    lsls r0,r0,#0x6    @ 080e2b2e 8001
+    movs r1,#0x3f    @ 080e2b30 3f21
+    ands r1,r4    @ 080e2b32 2140
+    orrs r1,r0    @ 080e2b34 0143
+    strb r1,[r5,#0x0]                        @ 080e2b36 2970
+    bl tick_prng_lcg_rand15                  @ 080e2b38 16f0dcf9
+    ldrb r1,[r5,#0x0]                        @ 080e2b3c 2978
+    lsrs r4,r1,#0x6    @ 080e2b3e 8c09
+    ldr r2, survival_opponent_icon_selectors_off_e2b68 @ 080e2b40 094a
+    adds r6,r6,r2    @ 080e2b42 b618
+    adds r4,r4,r6    @ 080e2b44 a419
+    lsls r0,r0,#0x10    @ 080e2b46 0004
+    lsrs r0,r0,#0x10    @ 080e2b48 000c
+    movs r1,#0x19    @ 080e2b4a 1921
+    bl __umodsi3                             @ 080e2b4c 2bf082fe
+    strb r0,[r4,#0x0]                        @ 080e2b50 2070
+    ldrb r5,[r5,#0x0]                        @ 080e2b52 2d78
+    lsls r1,r5,#0x18    @ 080e2b54 2906
+    lsrs r0,r1,#0x1e    @ 080e2b56 880f
+    adds r1,r0,#0x0    @ 080e2b58 011c
+    adds r1,r1,r6    @ 080e2b5a 8919
+    ldrb r1,[r1,#0x0]                        @ 080e2b5c 0978
+    bl load_survival_icon_tiles_and_palette  @ 080e2b5e fff739fe
+    b LAB_080e2bf6                           @ 080e2b62 48e0
+survival_opponent_scroll_counter_clear_mask_e2b64:
+    .word  SURVIVAL_SCROLL_COUNTER_CLEAR_MASK @ 080e2b64 3fc0ffff  Clear bits13:6 of the gMenuState+242 icon-control halfword; preserve both surrounding fields.
+survival_opponent_icon_selectors_off_e2b68:
+    .word  SURVIVAL_ICON_SELECTORS_OFF    @ 080e2b68 45020000  Base of the three selector bytes at gMenuState+245, indexed by the current slot.
+LAB_080e2b6c:
+    movs r4,#0x90    @ 080e2b6c 9024
+    lsls r4,r4,#0x2    @ 080e2b6e a400
+    adds r3,r6,r4    @ 080e2b70 3319
+    ldr r2,[r3,#0x0]                         @ 080e2b72 1a68
+    lsls r1,r2,#0xd    @ 080e2b74 5103
+    lsrs r1,r1,#0x18    @ 080e2b76 090e
+    adds r1,#0x1    @ 080e2b78 0131
+    movs r0,#0xff    @ 080e2b7a ff20
+    ands r1,r0    @ 080e2b7c 0140
+    lsls r1,r1,#0xb    @ 080e2b7e c902
+    ldr r0, survival_opponent_icon_phase_clear_mask_e2b8c @ 080e2b80 0248
+    ands r0,r2    @ 080e2b82 1040
+    orrs r0,r1    @ 080e2b84 0843
+    str r0,[r3,#0x0]                         @ 080e2b86 1860
+    b LAB_080e2bf6                           @ 080e2b88 35e0
+    .zero  0x2
+survival_opponent_icon_phase_clear_mask_e2b8c:
+    .word  SURVIVAL_ICON_PHASE_CLEAR_MASK @ 080e2b8c ff07f8ff  Clear bits18:11 of the u32 at gMenuState+240; this function uses that field as its icon-selection phase.
+survival_opponent_case_hold_selection:
+    ldr r5, survival_opponent_icon_control_off_e2bac @ 080e2b90 064d
+    adds r3,r6,r5    @ 080e2b92 7319
+    ldrh r2,[r3,#0x0]                        @ 080e2b94 1a88
+    lsls r1,r2,#0x12    @ 080e2b96 9104
+    lsrs r0,r1,#0x18    @ 080e2b98 080e
+    cmp r0,#0x3f                             @ 080e2b9a 3f28
+    bhi LAB_080e2bb4                         @ 080e2b9c 0ad8
+    adds r0,#0x1    @ 080e2b9e 0130
+    movs r1,#0xff    @ 080e2ba0 ff21
+    ands r0,r1    @ 080e2ba2 0840
+    lsls r0,r0,#0x6    @ 080e2ba4 8001
+    ldr r1, survival_opponent_scroll_counter_clear_mask_e2bb0 @ 080e2ba6 0249
+    b LAB_080e2bf0                           @ 080e2ba8 22e0
+    .zero  0x2
+survival_opponent_icon_control_off_e2bac:
+    .word  SURVIVAL_ICON_CONTROL_OFF      @ 080e2bac 42020000  Packed icon-control field at gMenuState+242; consumers use its byte and halfword views.
+survival_opponent_scroll_counter_clear_mask_e2bb0:
+    .word  SURVIVAL_SCROLL_COUNTER_CLEAR_MASK @ 080e2bb0 3fc0ffff  Clear bits13:6 of the gMenuState+242 icon-control halfword; preserve both surrounding fields.
+LAB_080e2bb4:
+    movs r0,#0x90    @ 080e2bb4 9020
+    lsls r0,r0,#0x2    @ 080e2bb6 8000
+    adds r3,r6,r0    @ 080e2bb8 3318
+    ldr r2,[r3,#0x0]                         @ 080e2bba 1a68
+    lsls r1,r2,#0xd    @ 080e2bbc 5103
+    lsrs r1,r1,#0x18    @ 080e2bbe 090e
+    adds r1,#0x1    @ 080e2bc0 0131
+    movs r0,#0xff    @ 080e2bc2 ff20
+    ands r1,r0    @ 080e2bc4 0140
+    lsls r1,r1,#0xb    @ 080e2bc6 c902
+    ldr r0, survival_opponent_icon_phase_clear_mask_e2bfc @ 080e2bc8 0c48
+    ands r0,r2    @ 080e2bca 1040
+    orrs r0,r1    @ 080e2bcc 0843
+    str r0,[r3,#0x0]                         @ 080e2bce 1860
+survival_opponent_case_slide_out:
+    movs r1,#0x90    @ 080e2bd0 9021
+    lsls r1,r1,#0x2    @ 080e2bd2 8900
+    adds r3,r6,r1    @ 080e2bd4 7318
+    ldrh r2,[r3,#0x0]                        @ 080e2bd6 1a88
+    ldr r0, survival_opponent_slide_byte_offset_mask_e2c00 @ 080e2bd8 0948
+    ands r0,r2    @ 080e2bda 1040
+    cmp r0,#0x0                              @ 080e2bdc 0028
+    beq LAB_080e2c0c                         @ 080e2bde 15d0
+    lsls r0,r2,#0x15    @ 080e2be0 5005
+    lsrs r0,r0,#0x16    @ 080e2be2 800d
+    subs r0,#0x1    @ 080e2be4 0138
+LAB_080e2be6:
+    ldr r4, survival_opponent_slide_counter_value_mask_e2c04 @ 080e2be6 074c
+    adds r1,r4,#0x0    @ 080e2be8 211c
+    ands r0,r1    @ 080e2bea 0840
+    lsls r0,r0,#0x1    @ 080e2bec 4000
+    ldr r1, survival_opponent_slide_counter_clear_mask_e2c08 @ 080e2bee 0649
+LAB_080e2bf0:
+    ands r1,r2    @ 080e2bf0 1140
+    orrs r1,r0    @ 080e2bf2 0143
+    strh r1,[r3,#0x0]                        @ 080e2bf4 1980
+LAB_080e2bf6:
+    movs r0,#0x0    @ 080e2bf6 0020
+    b LAB_080e2c2a                           @ 080e2bf8 17e0
+    .zero  0x2
+survival_opponent_icon_phase_clear_mask_e2bfc:
+    .word  SURVIVAL_ICON_PHASE_CLEAR_MASK @ 080e2bfc ff07f8ff  Clear bits18:11 of the u32 at gMenuState+240; this function uses that field as its icon-selection phase.
+survival_opponent_slide_byte_offset_mask_e2c00:
+    .word  SURVIVAL_SLIDE_BYTE_OFFSET_MASK @ 080e2c00 fe070000  Select bits10:1 of u16(gMenuState+240) as the byte offset into the u16 Y-position table.
+survival_opponent_slide_counter_value_mask_e2c04:
+    .word  SURVIVAL_SLIDE_COUNTER_VALUE_MASK @ 080e2c04 ff030000  Ten-bit value mask before shifting the slide counter into bits10:1; not an OAM tile-index operation.
+survival_opponent_slide_counter_clear_mask_e2c08:
+    .word  SURVIVAL_SLIDE_COUNTER_CLEAR_MASK @ 080e2c08 01f8ffff  Clear bits10:1 of gMenuState+240 while preserving bit0 and the phase field.
+LAB_080e2c0c:
+    ldr r2,[r3,#0x0]                         @ 080e2c0c 1a68
+    lsls r1,r2,#0xd    @ 080e2c0e 5103
+    lsrs r1,r1,#0x18    @ 080e2c10 090e
+    adds r1,#0x1    @ 080e2c12 0131
+    movs r0,#0xff    @ 080e2c14 ff20
+    ands r1,r0    @ 080e2c16 0140
+    lsls r1,r1,#0xb    @ 080e2c18 c902
+    ldr r0, survival_opponent_icon_phase_clear_mask_e2c24 @ 080e2c1a 0248
+    ands r0,r2    @ 080e2c1c 1040
+    orrs r0,r1    @ 080e2c1e 0843
+    str r0,[r3,#0x0]                         @ 080e2c20 1860
+    b LAB_080e2bf6                           @ 080e2c22 e8e7
+survival_opponent_icon_phase_clear_mask_e2c24:
+    .word  SURVIVAL_ICON_PHASE_CLEAR_MASK @ 080e2c24 ff07f8ff  Clear bits18:11 of the u32 at gMenuState+240; this function uses that field as its icon-selection phase.
+LAB_080e2c28:
+    movs r0,#0x1    @ 080e2c28 0120
+LAB_080e2c2a:
+    pop {r3}                                 @ 080e2c2a 08bc
+    .hword 0x4698    @ 080e2c2c 9846
+    pop {r4,r5,r6,r7}                        @ 080e2c2e f0bc
+    pop {r1}                                 @ 080e2c30 02bc
+    bx r1                                    @ 080e2c32 0847
+
+@ Advance the Survival Duel page using the24-way state index in u32(gPrng+200) bits21:14. Initialize graphics, title, LP8000 and win count; handle Start/Finish input and fades; run the icon-selection animation and selected scene callback. On a win, retain current LP, increment the run count and update the saved best record. Render result rows or grant the prepared DP reward through accrue_money_with_cap. Return0 while active and1 on terminal/fallback states.
+tick_survival_duel_page:
     push {r4,r5,r6,lr}                       @ 080e2c34 70b5
     sub sp,#0x80                             @ 080e2c36 a0b0
-    ldr r1, DWORD_080e2c58                   @ 080e2c38 0749
+    ldr r1, survival_page_g_prng_e2c58                   @ 080e2c38 0749
     movs r2,#0x80    @ 080e2c3a 8022
     lsls r2,r2,#0x2    @ 080e2c3c 9200
     adds r0,r1,r2    @ 080e2c3e 8818
@@ -6900,29 +7380,769 @@ enter_survival_duel_page:
     adds r6,r1,#0x0    @ 080e2c46 0e1c
     cmp r0,#0x17                             @ 080e2c48 1728
     bls LAB_080e2c4e                         @ 080e2c4a 00d9
-    b LAB_080e3238                           @ 080e2c4c f4e2
+    b survival_page_case_return_complete                           @ 080e2c4c f4e2
 LAB_080e2c4e:
     lsls r0,r0,#0x2    @ 080e2c4e 8000
-    ldr r1, DWORD_080e2c5c                   @ 080e2c50 0249
+    ldr r1, survival_page_page_case_table_e2c5c                   @ 080e2c50 0249
     adds r0,r0,r1    @ 080e2c52 4018
     ldr r0,[r0,#0x0]                         @ 080e2c54 0068
     .hword 0x4687    @ 080e2c56 8746
-DWORD_080e2c58:
-    .word  gPrng                          @ 080e2c58 40000003
-DWORD_080e2c5c:
-    .word  0x080e2c60                     @ 080e2c5c 602c0e08
-    ROM_INCBIN 0xe2c60, 0x54
-    .word  0x080e3184                     @ 080e2cb4 84310e08
-    .word  0x080e31d8                     @ 080e2cb8 d8310e08
-    .word  0x080e320c                     @ 080e2cbc 0c320e08
-    ROM_INCBIN 0xe2cc0, 0x578
-LAB_080e3238:
+survival_page_g_prng_e2c58:
+    .word  gPrng                          @ 080e2c58 40000003  Address of gPrng; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_page_case_table_e2c5c:
+    .word  survival_page_case_table       @ 080e2c5c 602c0e08  Address of survival_page_case_table; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_case_table:
+    .word  survival_page_case_initialize  @ 080e2c60 c02c0e08  Initialize graphics/title, LP8000 and run-win count0. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_fade_in     @ 080e2c64 042d0e08  Render OAM and wait for fade-in; shared by initial/result steps. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_wait_menu_choice @ 080e2c68 4c2d0e08  Handle menu choice and confirm/cancel input; render OAM. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_fade_out_exit @ 080e2c6c 242e0e08  Wait for fade-out, clear DISPCNT and return completion. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_return_complete @ 080e2c70 38320e08  Return1 for terminal, unused and out-of-range steps. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_return_complete @ 080e2c74 38320e08  Return1 for terminal, unused and out-of-range steps. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_return_complete @ 080e2c78 38320e08  Return1 for terminal, unused and out-of-range steps. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_return_complete @ 080e2c7c 38320e08  Return1 for terminal, unused and out-of-range steps. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_return_complete @ 080e2c80 38320e08  Return1 for terminal, unused and out-of-range steps. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_return_complete @ 080e2c84 38320e08  Return1 for terminal, unused and out-of-range steps. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_reset_icon_phase @ 080e2c88 6c2e0e08  Reset the icon phase and advance to selection. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_select_opponent @ 080e2c8c 982e0e08  Tick selection and transfer the chosen selector to gDuelSceneBase+2 low5 bits. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_fade_before_duel @ 080e2c90 002f0e08  Wait for fade-out and install Thumb callback08020301 at gMenuState+234. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_initialize_duel @ 080e2c94 4c2f0e08  Copy retained LP into callback argument and reset shared packed callback fields. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_wait_duel_result @ 080e2c98 d22f0e08  Wait for the callback; on a win preserve LP, increment run count and update the saved record. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_draw_results @ 080e2c9c 94300e08  Initialize graphics and render the five result rows. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_fade_in     @ 080e2ca0 042d0e08  Render OAM and wait for fade-in; shared by initial/result steps. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_wait_menu_choice @ 080e2ca4 4c2d0e08  Handle menu choice and confirm/cancel input; render OAM. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_fade_to_reward @ 080e2ca8 3c2e0e08  Wait for fade-out, then set page step20. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_return_complete @ 080e2cac 38320e08  Return1 for terminal, unused and out-of-range steps. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_prepare_dp_reward @ 080e2cb0 9e300e08  Prepare localized count-only text and run-win-count times100 for the shared display sequence. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_fade_in_reward @ 080e2cb4 84310e08  Tick the number display and blend; reset display-control fields when done. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_wait_reward_sequence @ 080e2cb8 d8310e08  Tick the shared queued-number display sequence until complete. Even Thumb MOV-PC target; preserve bit0clear.
+    .word  survival_page_case_commit_reward @ 080e2cbc 0c320e08  Finish fade, add the prepared amount to capped money, and update the saved record. Even Thumb MOV-PC target; preserve bit0clear.
+survival_page_case_initialize:
+    bl load_challenge_bitmap_and_obj_resources @ 080e2cc0 fff7bcf8
+    bl render_survival_duel_menu_labels      @ 080e2cc4 fff7c4f9
+    ldr r1, survival_page_g_menu_state_e2cf8 @ 080e2cc8 0b49
+    movs r3,#0x93    @ 080e2cca 9323
+    lsls r3,r3,#0x2    @ 080e2ccc 9b00
+    adds r2,r1,r3    @ 080e2cce ca18
+    movs r0,#0xfa    @ 080e2cd0 fa20
+    lsls r0,r0,#0x5    @ 080e2cd2 4001
+    str r0,[r2,#0x0]                         @ 080e2cd4 1060
+    ldr r0, survival_page_run_win_count_off_e2cfc @ 080e2cd6 0948
+    adds r2,r1,r0    @ 080e2cd8 0a18
+    movs r0,#0x0    @ 080e2cda 0020
+    strh r0,[r2,#0x0]                        @ 080e2cdc 1080
+    movs r2,#0x90    @ 080e2cde 9022
+    lsls r2,r2,#0x2    @ 080e2ce0 9200
+    adds r1,r1,r2    @ 080e2ce2 8918
+    movs r0,#0x1    @ 080e2ce4 0120
+    ldrb r3,[r1,#0x0]                        @ 080e2ce6 0b78
+    orrs r0,r3    @ 080e2ce8 1843
+    strb r0,[r1,#0x0]                        @ 080e2cea 0870
+    ldr r2, survival_page_g_prng_e2d00       @ 080e2cec 044a
+    movs r0,#0x80    @ 080e2cee 8020
+    lsls r0,r0,#0x2    @ 080e2cf0 8000
+    adds r2,r2,r0    @ 080e2cf2 1218
+    b LAB_080e31ea                           @ 080e2cf4 79e2
+    .zero  0x2
+survival_page_g_menu_state_e2cf8:
+    .word  gMenuState                     @ 080e2cf8 90950202  Address of gMenuState; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_run_win_count_off_e2cfc:
+    .word  SURVIVAL_RUN_WIN_COUNT_OFF     @ 080e2cfc 4a020000  u16 run-win count at gMenuState+24A used by result formatting, increment and saved-record comparison.
+survival_page_g_prng_e2d00:
+    .word  gPrng                          @ 080e2d00 40000003  Address of gPrng; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_case_fade_in:
+    movs r2,#0x80    @ 080e2d04 8022
+    lsls r2,r2,#0x13    @ 080e2d06 d204
+    ldrh r0,[r2,#0x0]                        @ 080e2d08 1088
+    movs r3,#0xa0    @ 080e2d0a a023
+    lsls r3,r3,#0x5    @ 080e2d0c 5b01
+    adds r1,r3,#0x0    @ 080e2d0e 191c
+    orrs r0,r1    @ 080e2d10 0843
+    strh r0,[r2,#0x0]                        @ 080e2d12 1080
+    bl render_survival_duel_oam_sprites      @ 080e2d14 fff7cefb
+    movs r0,#0x8    @ 080e2d18 0820
+    bl tick_blend_step_by_delta              @ 080e2d1a 12f0cdfd
+    cmp r0,#0x0                              @ 080e2d1e 0028
+    beq LAB_080e2dae                         @ 080e2d20 45d0
+    ldr r2, survival_page_g_prng_e2d44       @ 080e2d22 084a
+    movs r0,#0x80    @ 080e2d24 8020
+    lsls r0,r0,#0x2    @ 080e2d26 8000
+    adds r2,r2,r0    @ 080e2d28 1218
+    ldr r3,[r2,#0x0]                         @ 080e2d2a 1368
+    lsls r1,r3,#0xa    @ 080e2d2c 9902
+    lsrs r1,r1,#0x18    @ 080e2d2e 090e
+    adds r1,#0x1    @ 080e2d30 0131
+    movs r0,#0xff    @ 080e2d32 ff20
+    ands r1,r0    @ 080e2d34 0140
+    lsls r1,r1,#0xe    @ 080e2d36 8903
+    ldr r0, survival_page_challenge_page_step_clear_mask_e2d48 @ 080e2d38 0348
+    ands r0,r3    @ 080e2d3a 1840
+    orrs r0,r1    @ 080e2d3c 0843
+    str r0,[r2,#0x0]                         @ 080e2d3e 1060
+    b LAB_080e2dae                           @ 080e2d40 35e0
+    .zero  0x2
+survival_page_g_prng_e2d44:
+    .word  gPrng                          @ 080e2d44 40000003  Address of gPrng; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_challenge_page_step_clear_mask_e2d48:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e2d48 ff3fc0ff  Clear the exact same bits21:14 page-step field in u32(gPrng+200) used by the other challenge pages.
+survival_page_case_wait_menu_choice:
+    movs r1,#0xa4    @ 080e2d4c a421
+    lsls r1,r1,#0x1    @ 080e2d4e 4900
+    adds r4,r6,r1    @ 080e2d50 7418
+    movs r0,#0x30    @ 080e2d52 3020
+    ldrh r2,[r4,#0x0]                        @ 080e2d54 2288
+    ands r0,r2    @ 080e2d56 1040
+    cmp r0,#0x0                              @ 080e2d58 0028
+    beq LAB_080e2d82                         @ 080e2d5a 12d0
+    movs r0,#0x0    @ 080e2d5c 0020
+    bl sync_state_and_init_sprite            @ 080e2d5e 16f0a9fe
+    ldr r2, survival_page_g_menu_state_e2db4 @ 080e2d62 144a
+    movs r3,#0x90    @ 080e2d64 9023
+    lsls r3,r3,#0x2    @ 080e2d66 9b00
+    adds r2,r2,r3    @ 080e2d68 d218
+    ldrb r3,[r2,#0x0]                        @ 080e2d6a 1378
+    lsls r0,r3,#0x1f    @ 080e2d6c d807
+    lsrs r0,r0,#0x1f    @ 080e2d6e c00f
+    movs r1,#0x1    @ 080e2d70 0121
+    subs r1,r1,r0    @ 080e2d72 091a
+    movs r0,#0x1    @ 080e2d74 0120
+    ands r1,r0    @ 080e2d76 0140
+    movs r0,#0x2    @ 080e2d78 0220
+    rsbs r0,r0,#0    @ 080e2d7a 4042
+    ands r0,r3    @ 080e2d7c 1840
+    orrs r0,r1    @ 080e2d7e 0843
+    strb r0,[r2,#0x0]                        @ 080e2d80 1070
+LAB_080e2d82:
+    ldrh r1,[r4,#0x0]                        @ 080e2d82 2188
+    movs r0,#0x2    @ 080e2d84 0220
+    ands r0,r1    @ 080e2d86 0840
+    cmp r0,#0x0                              @ 080e2d88 0028
+    beq LAB_080e2dbc                         @ 080e2d8a 17d0
+    movs r0,#0x1    @ 080e2d8c 0120
+    bl sync_state_and_init_sprite            @ 080e2d8e 16f091fe
+    movs r0,#0x80    @ 080e2d92 8020
+    lsls r0,r0,#0x2    @ 080e2d94 8000
+    adds r3,r6,r0    @ 080e2d96 3318
+    ldr r2,[r3,#0x0]                         @ 080e2d98 1a68
+    lsls r1,r2,#0xa    @ 080e2d9a 9102
+    lsrs r1,r1,#0x18    @ 080e2d9c 090e
+    adds r1,#0x1    @ 080e2d9e 0131
+    movs r0,#0xff    @ 080e2da0 ff20
+    ands r1,r0    @ 080e2da2 0140
+    lsls r1,r1,#0xe    @ 080e2da4 8903
+    ldr r0, survival_page_challenge_page_step_clear_mask_e2db8 @ 080e2da6 0448
+    ands r0,r2    @ 080e2da8 1040
+    orrs r0,r1    @ 080e2daa 0843
+    str r0,[r3,#0x0]                         @ 080e2dac 1860
+LAB_080e2dae:
+    movs r0,#0x0    @ 080e2dae 0020
+    b LAB_080e323a                           @ 080e2db0 43e2
+    .zero  0x2
+survival_page_g_menu_state_e2db4:
+    .word  gMenuState                     @ 080e2db4 90950202  Address of gMenuState; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_challenge_page_step_clear_mask_e2db8:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e2db8 ff3fc0ff  Clear the exact same bits21:14 page-step field in u32(gPrng+200) used by the other challenge pages.
+LAB_080e2dbc:
+    movs r4,#0x1    @ 080e2dbc 0124
+    adds r0,r4,#0x0    @ 080e2dbe 201c
+    ands r0,r1    @ 080e2dc0 0840
+    cmp r0,#0x0                              @ 080e2dc2 0028
+    beq LAB_080e2e18                         @ 080e2dc4 28d0
+    movs r0,#0x24    @ 080e2dc6 2420
+    bl sync_state_and_init_sprite            @ 080e2dc8 16f074fe
+    ldr r1, survival_page_g_menu_state_e2df4 @ 080e2dcc 0949
+    movs r2,#0x90    @ 080e2dce 9022
+    lsls r2,r2,#0x2    @ 080e2dd0 9200
+    adds r1,r1,r2    @ 080e2dd2 8918
+    adds r0,r4,#0x0    @ 080e2dd4 201c
+    ldrb r1,[r1,#0x0]                        @ 080e2dd6 0978
+    ands r0,r1    @ 080e2dd8 0840
+    cmp r0,#0x0                              @ 080e2dda 0028
+    beq LAB_080e2dfc                         @ 080e2ddc 0ed0
+    movs r3,#0x80    @ 080e2dde 8023
+    lsls r3,r3,#0x2    @ 080e2de0 9b00
+    adds r2,r6,r3    @ 080e2de2 f218
+    ldr r0,[r2,#0x0]                         @ 080e2de4 1068
+    ldr r1, survival_page_challenge_page_step_clear_mask_e2df8 @ 080e2de6 0449
+    ands r0,r1    @ 080e2de8 0840
+    movs r1,#0xa0    @ 080e2dea a021
+    lsls r1,r1,#0xa    @ 080e2dec 8902
+    orrs r0,r1    @ 080e2dee 0843
+    str r0,[r2,#0x0]                         @ 080e2df0 1060
+    b LAB_080e2e18                           @ 080e2df2 11e0
+survival_page_g_menu_state_e2df4:
+    .word  gMenuState                     @ 080e2df4 90950202  Address of gMenuState; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_challenge_page_step_clear_mask_e2df8:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e2df8 ff3fc0ff  Clear the exact same bits21:14 page-step field in u32(gPrng+200) used by the other challenge pages.
+LAB_080e2dfc:
+    movs r0,#0x80    @ 080e2dfc 8020
+    lsls r0,r0,#0x2    @ 080e2dfe 8000
+    adds r3,r6,r0    @ 080e2e00 3318
+    ldr r2,[r3,#0x0]                         @ 080e2e02 1a68
+    lsls r1,r2,#0xa    @ 080e2e04 9102
+    lsrs r1,r1,#0x18    @ 080e2e06 090e
+    adds r1,#0x1    @ 080e2e08 0131
+    movs r0,#0xff    @ 080e2e0a ff20
+    ands r1,r0    @ 080e2e0c 0140
+    lsls r1,r1,#0xe    @ 080e2e0e 8903
+    ldr r0, survival_page_challenge_page_step_clear_mask_e2e20 @ 080e2e10 0348
+    ands r0,r2    @ 080e2e12 1040
+    orrs r0,r1    @ 080e2e14 0843
+    str r0,[r3,#0x0]                         @ 080e2e16 1860
+LAB_080e2e18:
+    bl render_survival_duel_oam_sprites      @ 080e2e18 fff74cfb
+    b LAB_080e2dae                           @ 080e2e1c c7e7
+    .zero  0x2
+survival_page_challenge_page_step_clear_mask_e2e20:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e2e20 ff3fc0ff  Clear the exact same bits21:14 page-step field in u32(gPrng+200) used by the other challenge pages.
+survival_page_case_fade_out_exit:
+    bl render_survival_duel_oam_sprites      @ 080e2e24 fff746fb
+    movs r0,#0x8    @ 080e2e28 0820
+    bl start_blend_fadein_with_target        @ 080e2e2a 12f009fd
+    cmp r0,#0x0                              @ 080e2e2e 0028
+    beq LAB_080e2dae                         @ 080e2e30 bdd0
+    movs r1,#0x80    @ 080e2e32 8021
+    lsls r1,r1,#0x13    @ 080e2e34 c904
+    movs r0,#0x0    @ 080e2e36 0020
+    strh r0,[r1,#0x0]                        @ 080e2e38 0880
+    b survival_page_case_return_complete     @ 080e2e3a fde1
+survival_page_case_fade_to_reward:
+    bl render_survival_duel_oam_sprites      @ 080e2e3c fff73afb
+    movs r0,#0x8    @ 080e2e40 0820
+    bl start_blend_fadein_with_target        @ 080e2e42 12f0fdfc
+    cmp r0,#0x0                              @ 080e2e46 0028
+    beq LAB_080e2dae                         @ 080e2e48 b1d0
+    ldr r2, survival_page_g_prng_e2e64       @ 080e2e4a 064a
+    movs r1,#0x80    @ 080e2e4c 8021
+    lsls r1,r1,#0x2    @ 080e2e4e 8900
+    adds r2,r2,r1    @ 080e2e50 5218
+    ldr r0,[r2,#0x0]                         @ 080e2e52 1068
+    ldr r1, survival_page_challenge_page_step_clear_mask_e2e68 @ 080e2e54 0449
+    ands r0,r1    @ 080e2e56 0840
+    movs r1,#0xa0    @ 080e2e58 a021
+    lsls r1,r1,#0xb    @ 080e2e5a c902
+    orrs r0,r1    @ 080e2e5c 0843
+    str r0,[r2,#0x0]                         @ 080e2e5e 1060
+    b LAB_080e2dae                           @ 080e2e60 a5e7
+    .zero  0x2
+survival_page_g_prng_e2e64:
+    .word  gPrng                          @ 080e2e64 40000003  Address of gPrng; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_challenge_page_step_clear_mask_e2e68:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e2e68 ff3fc0ff  Clear the exact same bits21:14 page-step field in u32(gPrng+200) used by the other challenge pages.
+survival_page_case_reset_icon_phase:
+    ldr r1, survival_page_g_menu_state_e2eec @ 080e2e6c 1f49
+    movs r2,#0x90    @ 080e2e6e 9022
+    lsls r2,r2,#0x2    @ 080e2e70 9200
+    adds r1,r1,r2    @ 080e2e72 8918
+    ldr r0,[r1,#0x0]                         @ 080e2e74 0868
+    ldr r2, survival_page_icon_phase_clear_mask_e2ef0 @ 080e2e76 1e4a
+    ands r0,r2    @ 080e2e78 1040
+    str r0,[r1,#0x0]                         @ 080e2e7a 0860
+    movs r0,#0x80    @ 080e2e7c 8020
+    lsls r0,r0,#0x2    @ 080e2e7e 8000
+    adds r3,r6,r0    @ 080e2e80 3318
+    ldr r2,[r3,#0x0]                         @ 080e2e82 1a68
+    lsls r1,r2,#0xa    @ 080e2e84 9102
+    lsrs r1,r1,#0x18    @ 080e2e86 090e
+    adds r1,#0x1    @ 080e2e88 0131
+    movs r0,#0xff    @ 080e2e8a ff20
+    ands r1,r0    @ 080e2e8c 0140
+    lsls r1,r1,#0xe    @ 080e2e8e 8903
+    ldr r0, survival_page_challenge_page_step_clear_mask_e2ef4 @ 080e2e90 1848
+    ands r0,r2    @ 080e2e92 1040
+    orrs r0,r1    @ 080e2e94 0843
+    str r0,[r3,#0x0]                         @ 080e2e96 1860
+survival_page_case_select_opponent:
+    bl render_survival_duel_oam_sprites      @ 080e2e98 fff70cfb
+    bl tick_survival_opponent_selection      @ 080e2e9c fff7c4fc
+    cmp r0,#0x0                              @ 080e2ea0 0028
+    bne LAB_080e2ea6                         @ 080e2ea2 00d1
+    b LAB_080e2dae                           @ 080e2ea4 83e7
+LAB_080e2ea6:
+    ldr r3, survival_page_g_duel_scene_base_e2ef8 @ 080e2ea6 144b
+    ldr r0, survival_page_g_menu_state_e2eec @ 080e2ea8 1048
+    movs r2,#0x91    @ 080e2eaa 9122
+    lsls r2,r2,#0x2    @ 080e2eac 9200
+    adds r1,r0,r2    @ 080e2eae 8118
+    ldrb r1,[r1,#0x0]                        @ 080e2eb0 0978
+    lsrs r1,r1,#0x6    @ 080e2eb2 8909
+    adds r2,#0x1    @ 080e2eb4 0132
+    adds r0,r0,r2    @ 080e2eb6 8018
+    adds r1,r1,r0    @ 080e2eb8 0918
+    movs r2,#0x1f    @ 080e2eba 1f22
+    ldrb r1,[r1,#0x0]                        @ 080e2ebc 0978
+    ands r2,r1    @ 080e2ebe 0a40
+    movs r0,#0x20    @ 080e2ec0 2020
+    rsbs r0,r0,#0    @ 080e2ec2 4042
+    ldrb r1,[r3,#0x2]                        @ 080e2ec4 9978
+    ands r0,r1    @ 080e2ec6 0840
+    orrs r0,r2    @ 080e2ec8 1043
+    strb r0,[r3,#0x2]                        @ 080e2eca 9870
+    ldr r2, survival_page_g_prng_e2efc       @ 080e2ecc 0b4a
+    movs r3,#0x80    @ 080e2ece 8023
+    lsls r3,r3,#0x2    @ 080e2ed0 9b00
+    adds r2,r2,r3    @ 080e2ed2 d218
+    ldr r3,[r2,#0x0]                         @ 080e2ed4 1368
+    lsls r1,r3,#0xa    @ 080e2ed6 9902
+    lsrs r1,r1,#0x18    @ 080e2ed8 090e
+    adds r1,#0x1    @ 080e2eda 0131
+    movs r0,#0xff    @ 080e2edc ff20
+    ands r1,r0    @ 080e2ede 0140
+    lsls r1,r1,#0xe    @ 080e2ee0 8903
+    ldr r0, survival_page_challenge_page_step_clear_mask_e2ef4 @ 080e2ee2 0448
+    ands r0,r3    @ 080e2ee4 1840
+    orrs r0,r1    @ 080e2ee6 0843
+    str r0,[r2,#0x0]                         @ 080e2ee8 1060
+    b LAB_080e2dae                           @ 080e2eea 60e7
+survival_page_g_menu_state_e2eec:
+    .word  gMenuState                     @ 080e2eec 90950202  Address of gMenuState; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_icon_phase_clear_mask_e2ef0:
+    .word  SURVIVAL_ICON_PHASE_CLEAR_MASK @ 080e2ef0 ff07f8ff  Clear bits18:11 of the u32 at gMenuState+240; this function uses that field as its icon-selection phase.
+survival_page_challenge_page_step_clear_mask_e2ef4:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e2ef4 ff3fc0ff  Clear the exact same bits21:14 page-step field in u32(gPrng+200) used by the other challenge pages.
+survival_page_g_duel_scene_base_e2ef8:
+    .word  gDuelSceneBase                 @ 080e2ef8 60330202  Address of gDuelSceneBase; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_g_prng_e2efc:
+    .word  gPrng                          @ 080e2efc 40000003  Address of gPrng; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_case_fade_before_duel:
+    bl render_survival_duel_oam_sprites      @ 080e2f00 fff7d8fa
+    movs r0,#0x8    @ 080e2f04 0820
+    bl start_blend_fadein_with_target        @ 080e2f06 12f09bfc
+    cmp r0,#0x0                              @ 080e2f0a 0028
+    bne LAB_080e2f10                         @ 080e2f0c 00d1
+    b LAB_080e2dae                           @ 080e2f0e 4ee7
+LAB_080e2f10:
+    ldr r0, survival_page_g_menu_state_e2f3c @ 080e2f10 0a48
+    movs r1,#0x8d    @ 080e2f12 8d21
+    lsls r1,r1,#0x2    @ 080e2f14 8900
+    adds r0,r0,r1    @ 080e2f16 4018
+    ldr r1, survival_page_scene_callback_e2f40 @ 080e2f18 0949
+    str r1,[r0,#0x0]                         @ 080e2f1a 0160
+    ldr r2, survival_page_g_prng_e2f44       @ 080e2f1c 094a
+    movs r3,#0x80    @ 080e2f1e 8023
+    lsls r3,r3,#0x2    @ 080e2f20 9b00
+    adds r2,r2,r3    @ 080e2f22 d218
+    ldr r3,[r2,#0x0]                         @ 080e2f24 1368
+    lsls r1,r3,#0xa    @ 080e2f26 9902
+    lsrs r1,r1,#0x18    @ 080e2f28 090e
+    adds r1,#0x1    @ 080e2f2a 0131
+    movs r0,#0xff    @ 080e2f2c ff20
+    ands r1,r0    @ 080e2f2e 0140
+    lsls r1,r1,#0xe    @ 080e2f30 8903
+    ldr r0, survival_page_challenge_page_step_clear_mask_e2f48 @ 080e2f32 0548
+    ands r0,r3    @ 080e2f34 1840
+    orrs r0,r1    @ 080e2f36 0843
+    str r0,[r2,#0x0]                         @ 080e2f38 1060
+    b LAB_080e2dae                           @ 080e2f3a 38e7
+survival_page_g_menu_state_e2f3c:
+    .word  gMenuState                     @ 080e2f3c 90950202  Address of gMenuState; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_scene_callback_e2f40:
+    .word  tick_lp_record_scene_step+1                     @ 080e2f40 01030208  Existing Thumb callback at gMenuState+234; any new DEFAULT offcut symbol requires independent SDK ref-effects admission.
+survival_page_g_prng_e2f44:
+    .word  gPrng                          @ 080e2f44 40000003  Address of gPrng; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_challenge_page_step_clear_mask_e2f48:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e2f48 ff3fc0ff  Clear the exact same bits21:14 page-step field in u32(gPrng+200) used by the other challenge pages.
+survival_page_case_initialize_duel:
+    ldr r0, survival_page_g_menu_state_e3040 @ 080e2f4c 3c48
+    movs r2,#0x8e    @ 080e2f4e 8e22
+    lsls r2,r2,#0x2    @ 080e2f50 9200
+    adds r1,r0,r2    @ 080e2f52 8118
+    movs r3,#0x93    @ 080e2f54 9323
+    lsls r3,r3,#0x2    @ 080e2f56 9b00
+    adds r0,r0,r3    @ 080e2f58 c018
+    ldr r0,[r0,#0x0]                         @ 080e2f5a 0068
+    str r0,[r1,#0x0]                         @ 080e2f5c 0860
+    ldr r0, survival_page_gprng_step_idx_off_e3044 @ 080e2f5e 3948
+    adds r1,r6,r0    @ 080e2f60 3118
+    ldr r3, survival_page_gprng_step_ctr_mask_e3048 @ 080e2f62 394b
+    adds r0,r3,#0x0    @ 080e2f64 181c
+    ldrh r2,[r1,#0x0]                        @ 080e2f66 0a88
+    ands r0,r2    @ 080e2f68 1040
+    strh r0,[r1,#0x0]                        @ 080e2f6a 0880
+    ldr r0, survival_page_gprng_frame_ctrl_off_203_e304c @ 080e2f6c 3748
+    adds r1,r6,r0    @ 080e2f6e 3118
+    movs r5,#0x3f    @ 080e2f70 3f25
+    adds r0,r5,#0x0    @ 080e2f72 281c
+    ldrb r2,[r1,#0x0]                        @ 080e2f74 0a78
+    ands r0,r2    @ 080e2f76 1040
+    strb r0,[r1,#0x0]                        @ 080e2f78 0870
+    movs r0,#0x81    @ 080e2f7a 8120
+    lsls r0,r0,#0x2    @ 080e2f7c 8000
+    adds r1,r6,r0    @ 080e2f7e 3118
+    movs r4,#0x40    @ 080e2f80 4024
+    rsbs r4,r4,#0    @ 080e2f82 6442
+    adds r0,r4,#0x0    @ 080e2f84 201c
+    ldrb r2,[r1,#0x0]                        @ 080e2f86 0a78
+    ands r0,r2    @ 080e2f88 1040
+    strb r0,[r1,#0x0]                        @ 080e2f8a 0870
+    adds r0,r3,#0x0    @ 080e2f8c 181c
+    ldrh r2,[r1,#0x0]                        @ 080e2f8e 0a88
+    ands r0,r2    @ 080e2f90 1040
+    strh r0,[r1,#0x0]                        @ 080e2f92 0880
+    ldr r0,[r1,#0x0]                         @ 080e2f94 0868
+    ldr r2, survival_page_challenge_page_step_clear_mask_e3050 @ 080e2f96 2e4a
+    ands r0,r2    @ 080e2f98 1040
+    str r0,[r1,#0x0]                         @ 080e2f9a 0860
+    ldr r1, survival_page_gprng_pack_page_high_u16_offset_e3054 @ 080e2f9c 2d49
+    adds r0,r6,r1    @ 080e2f9e 7018
+    ldrh r1,[r0,#0x0]                        @ 080e2fa0 0188
+    ands r3,r1    @ 080e2fa2 0b40
+    strh r3,[r0,#0x0]                        @ 080e2fa4 0380
+    ldr r3, survival_page_gprng_pack_page_high_u8_offset_e3058 @ 080e2fa6 2c4b
+    adds r0,r6,r3    @ 080e2fa8 f018
+    ldrb r1,[r0,#0x0]                        @ 080e2faa 0178
+    ands r5,r1    @ 080e2fac 0d40
+    strb r5,[r0,#0x0]                        @ 080e2fae 0570
+    adds r3,#0x1    @ 080e2fb0 0133
+    adds r0,r6,r3    @ 080e2fb2 f018
+    ldrb r1,[r0,#0x0]                        @ 080e2fb4 0178
+    ands r4,r1    @ 080e2fb6 0c40
+    strb r4,[r0,#0x0]                        @ 080e2fb8 0470
+    subs r3,#0x8    @ 080e2fba 083b
+    adds r4,r6,r3    @ 080e2fbc f418
+    ldr r3,[r4,#0x0]                         @ 080e2fbe 2368
+    lsls r0,r3,#0xa    @ 080e2fc0 9802
+    lsrs r0,r0,#0x18    @ 080e2fc2 000e
+    adds r0,#0x1    @ 080e2fc4 0130
+    movs r1,#0xff    @ 080e2fc6 ff21
+    ands r0,r1    @ 080e2fc8 0840
+    lsls r0,r0,#0xe    @ 080e2fca 8003
+    ands r2,r3    @ 080e2fcc 1a40
+    orrs r2,r0    @ 080e2fce 0243
+    str r2,[r4,#0x0]                         @ 080e2fd0 2260
+survival_page_case_wait_duel_result:
+    bl invoke_pack_scene_frame_callback      @ 080e2fd2 04f0bffc
+    cmp r0,#0x0                              @ 080e2fd6 0028
+    bne LAB_080e2fdc                         @ 080e2fd8 00d1
+    b LAB_080e2dae                           @ 080e2fda e8e6
+LAB_080e2fdc:
+    movs r0,#0x4    @ 080e2fdc 0420
+    bl set_channel_if_changed                @ 080e2fde 16f07dfd
+    ldr r0, survival_page_g_duel_card_ctx_base_e305c @ 080e2fe2 1e48
+    movs r1,#0x89    @ 080e2fe4 8921
+    lsls r1,r1,#0x2    @ 080e2fe6 8900
+    adds r0,r0,r1    @ 080e2fe8 4018
+    ldr r0,[r0,#0x0]                         @ 080e2fea 0068
+    cmp r0,#0x1                              @ 080e2fec 0128
+    bne LAB_080e3074                         @ 080e2fee 41d1
+    ldr r1, survival_page_g_menu_state_e3040 @ 080e2ff0 1349
+    movs r3,#0x93    @ 080e2ff2 9323
+    lsls r3,r3,#0x2    @ 080e2ff4 9b00
+    adds r2,r1,r3    @ 080e2ff6 ca18
+    ldr r0, survival_page_g_p1_life_points_e3060 @ 080e2ff8 1948
+    ldr r0,[r0,#0x0]                         @ 080e2ffa 0068
+    str r0,[r2,#0x0]                         @ 080e2ffc 1060
+    ldr r0, survival_page_run_win_count_off_e3064 @ 080e2ffe 1948
+    adds r1,r1,r0    @ 080e3000 0918
+    ldrh r4,[r1,#0x0]                        @ 080e3002 0c88
+    adds r4,#0x1    @ 080e3004 0134
+    strh r4,[r1,#0x0]                        @ 080e3006 0c80
+    ldr r2, survival_page_g_prng_e3068       @ 080e3008 174a
+    movs r1,#0x80    @ 080e300a 8021
+    lsls r1,r1,#0x2    @ 080e300c 8900
+    adds r2,r2,r1    @ 080e300e 5218
+    ldr r3,[r2,#0x0]                         @ 080e3010 1368
+    lsls r1,r3,#0xa    @ 080e3012 9902
+    lsrs r1,r1,#0x18    @ 080e3014 090e
+    adds r1,#0x1    @ 080e3016 0131
+    movs r0,#0xff    @ 080e3018 ff20
+    ands r1,r0    @ 080e301a 0140
+    lsls r1,r1,#0xe    @ 080e301c 8903
+    ldr r0, survival_page_challenge_page_step_clear_mask_e3050 @ 080e301e 0c48
+    ands r0,r3    @ 080e3020 1840
+    orrs r0,r1    @ 080e3022 0843
+    str r0,[r2,#0x0]                         @ 080e3024 1060
+    ldr r0, survival_page_ewram_base_e306c   @ 080e3026 1148
+    ldr r2, survival_page_pack_unlock_counter_ewram_off_e3070 @ 080e3028 114a
+    adds r1,r0,r2    @ 080e302a 8118
+    lsls r0,r4,#0x10    @ 080e302c 2004
+    lsrs r0,r0,#0x10    @ 080e302e 000c
+    ldrh r3,[r1,#0x0]                        @ 080e3030 0b88
+    cmp r0,r3                                @ 080e3032 9842
+    bhi LAB_080e3038                         @ 080e3034 00d8
+    b LAB_080e2dae                           @ 080e3036 bae6
+LAB_080e3038:
+    strh r4,[r1,#0x0]                        @ 080e3038 0c80
+    bl init_puzzle_wram_then_copy            @ 080e303a 16f025fe
+    b LAB_080e2dae                           @ 080e303e b6e6
+survival_page_g_menu_state_e3040:
+    .word  gMenuState                     @ 080e3040 90950202  Address of gMenuState; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_gprng_step_idx_off_e3044:
+    .word  GPRNG_STEP_IDX_OFF             @ 080e3044 02020000  Exact physical gPrng+202 halfword packed-control offset.
+survival_page_gprng_step_ctr_mask_e3048:
+    .word  GPRNG_STEP_CTR_MASK            @ 080e3048 3fc0ffff  Clear bits13:6 of the gPrng+202, +204 and +206 halfwords during shared callback-field reset; preserve the surrounding bits.
+survival_page_gprng_frame_ctrl_off_203_e304c:
+    .word  GPRNG_FRAME_CTRL_OFF_203       @ 080e304c 03020000  Exact physical gPrng+203 packed frame-control byte offset.
+survival_page_challenge_page_step_clear_mask_e3050:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e3050 ff3fc0ff  Clear bits21:14 of u32(gPrng+204) during shared callback-field reset and of u32(gPrng+200) during page-step transitions; preserve all other bits.
+survival_page_gprng_pack_page_high_u16_offset_e3054:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080e3054 06020000  Exact physical gPrng+206 halfword view of the shared page-control word.
+survival_page_gprng_pack_page_high_u8_offset_e3058:
+    .word  GPRNG_PACK_PAGE_HIGH_U8_OFFSET @ 080e3058 07020000  Exact physical gPrng+207 byte view of the shared page-control word.
+survival_page_g_duel_card_ctx_base_e305c:
+    .word  gDuelCardCtxBase               @ 080e305c a0e20102  Address of gDuelCardCtxBase; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_g_p1_life_points_e3060:
+    .word  gP1LifePoints                  @ 080e3060 e0c40102  Address of gP1LifePoints; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_run_win_count_off_e3064:
+    .word  SURVIVAL_RUN_WIN_COUNT_OFF     @ 080e3064 4a020000  u16 run-win count at gMenuState+24A used by result formatting, increment and saved-record comparison.
+survival_page_g_prng_e3068:
+    .word  gPrng                          @ 080e3068 40000003  Address of gPrng; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_ewram_base_e306c:
+    .word  EWRAM_BASE                     @ 080e306c 00000002  Reuse the exact physical EWRAM_BASE address equate and preserve its existing USER identity.
+survival_page_pack_unlock_counter_ewram_off_e3070:
+    .word  PACK_UNLOCK_COUNTER_EWRAM_OFF  @ 080e3070 346e0000  The exact shared physical saved u16 at EWRAM+6E34; Survival Duel reads or updates its best win count here.
+LAB_080e3074:
+    ldr r2, survival_page_g_prng_e308c       @ 080e3074 054a
+    movs r0,#0x80    @ 080e3076 8020
+    lsls r0,r0,#0x2    @ 080e3078 8000
+    adds r2,r2,r0    @ 080e307a 1218
+    ldr r0,[r2,#0x0]                         @ 080e307c 1068
+    ldr r1, survival_page_challenge_page_step_clear_mask_e3090 @ 080e307e 0449
+    ands r0,r1    @ 080e3080 0840
+    movs r1,#0xa0    @ 080e3082 a021
+    lsls r1,r1,#0xb    @ 080e3084 c902
+    orrs r0,r1    @ 080e3086 0843
+    str r0,[r2,#0x0]                         @ 080e3088 1060
+    b LAB_080e2dae                           @ 080e308a 90e6
+survival_page_g_prng_e308c:
+    .word  gPrng                          @ 080e308c 40000003  Address of gPrng; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_challenge_page_step_clear_mask_e3090:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e3090 ff3fc0ff  Clear the exact same bits21:14 page-step field in u32(gPrng+200) used by the other challenge pages.
+survival_page_case_draw_results:
+    bl load_challenge_bitmap_and_obj_resources @ 080e3094 fef7d2fe
+    bl render_survival_duel_result_text      @ 080e3098 fff7c4f8
+    b LAB_080e31e2                           @ 080e309c a1e0
+survival_page_case_prepare_dp_reward:
+    ldr r0, survival_page_ewram_base_e30c8   @ 080e309e 0a48
+    ldr r2, survival_page_gsettings_offset_e30cc @ 080e30a0 0a4a
+    adds r0,r0,r2    @ 080e30a2 8018
+    movs r1,#0x7    @ 080e30a4 0721
+    ldrb r0,[r0,#0x0]                        @ 080e30a6 0078
+    ands r1,r0    @ 080e30a8 0140
+    cmp r1,#0x1                              @ 080e30aa 0129
+    beq LAB_080e30f0                         @ 080e30ac 20d0
+    cmp r1,#0x2                              @ 080e30ae 0229
+    beq LAB_080e30e8                         @ 080e30b0 1ad0
+    cmp r1,#0x3                              @ 080e30b2 0329
+    beq LAB_080e30e0                         @ 080e30b4 14d0
+    cmp r1,#0x4                              @ 080e30b6 0429
+    beq LAB_080e30d8                         @ 080e30b8 0ed0
+    ldr r0, survival_page_title_jp_e30d0     @ 080e30ba 0548
+    cmp r1,#0x5                              @ 080e30bc 0529
+    bne LAB_080e30f2                         @ 080e30be 18d1
+    ldr r3, survival_page_challenge_title_es_from_jp_off_e30d4 @ 080e30c0 044b
+    adds r0,r0,r3    @ 080e30c2 c018
+    b LAB_080e30f2                           @ 080e30c4 15e0
+    .zero  0x2
+survival_page_ewram_base_e30c8:
+    .word  EWRAM_BASE                     @ 080e30c8 00000002  Reuse the exact physical EWRAM_BASE address equate and preserve its existing USER identity.
+survival_page_gsettings_offset_e30cc:
+    .word  GSETTINGS_OFFSET               @ 080e30cc 2c6c0000  Physical EWRAM-relative gSettings offset; low3 bits select the localized string.
+survival_page_title_jp_e30d0:
+    .word  survival_duel_title_jp         @ 080e30d0 0600dc09  Address of survival_duel_title_jp; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_challenge_title_es_from_jp_off_e30d4:
+    .word  CHALLENGE_TITLE_ES_FROM_JP_OFF @ 080e30d4 32ab0300  Spanish Survival Duel title pointer minus the exact same Japanese base used by the approved title renderer.
+LAB_080e30d8:
+    ldr r0, survival_page_title_it_e30dc     @ 080e30d8 0048
+    b LAB_080e30f2                           @ 080e30da 0ae0
+survival_page_title_it_e30dc:
+    .word  survival_duel_title_it         @ 080e30dc 70efde09  Address of survival_duel_title_it; keep its type/value and use only the approved target intent or existing USER identity.
+LAB_080e30e0:
+    ldr r0, survival_page_title_fr_e30e4     @ 080e30e0 0048
+    b LAB_080e30f2                           @ 080e30e2 06e0
+survival_page_title_fr_e30e4:
+    .word  survival_duel_title_fr         @ 080e30e4 c82ade09  Address of survival_duel_title_fr; keep its type/value and use only the approved target intent or existing USER identity.
+LAB_080e30e8:
+    ldr r0, survival_page_title_de_e30ec     @ 080e30e8 0048
+    b LAB_080e30f2                           @ 080e30ea 02e0
+survival_page_title_de_e30ec:
+    .word  survival_duel_title_de         @ 080e30ec 4067dd09  Address of survival_duel_title_de; keep its type/value and use only the approved target intent or existing USER identity.
+LAB_080e30f0:
+    ldr r0, survival_page_title_en_e3128     @ 080e30f0 0d48
+LAB_080e30f2:
+    movs r1,#0x1    @ 080e30f2 0121
+    bl init_pack_card_info_screen_vram       @ 080e30f4 48f74cfa
+    bl init_puzzle_card_name_line_buf        @ 080e30f8 48f7e0fb
+    .hword 0x466b    @ 080e30fc 6b46
+    ldr r0, survival_page_ewram_base_e312c   @ 080e30fe 0b48
+    ldr r1, survival_page_gsettings_offset_e3130 @ 080e3100 0b49
+    adds r0,r0,r1    @ 080e3102 4018
+    movs r2,#0x7    @ 080e3104 0722
+    ldrb r0,[r0,#0x0]                        @ 080e3106 0078
+    ands r2,r0    @ 080e3108 0240
+    cmp r2,#0x1                              @ 080e310a 012a
+    beq LAB_080e3154                         @ 080e310c 22d0
+    cmp r2,#0x2                              @ 080e310e 022a
+    beq LAB_080e314c                         @ 080e3110 1cd0
+    cmp r2,#0x3                              @ 080e3112 032a
+    beq LAB_080e3144                         @ 080e3114 16d0
+    cmp r2,#0x4                              @ 080e3116 042a
+    beq LAB_080e313c                         @ 080e3118 10d0
+    ldr r1, survival_page_win_count_format_jp_e3134 @ 080e311a 0649
+    cmp r2,#0x5                              @ 080e311c 052a
+    bne LAB_080e3156                         @ 080e311e 1ad1
+    ldr r2, survival_page_win_format_es_from_jp_off_e3138 @ 080e3120 054a
+    adds r1,r1,r2    @ 080e3122 8918
+    b LAB_080e3156                           @ 080e3124 17e0
+    .zero  0x2
+survival_page_title_en_e3128:
+    .word  survival_duel_title_en         @ 080e3128 e8addc09  Address of survival_duel_title_en; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_ewram_base_e312c:
+    .word  EWRAM_BASE                     @ 080e312c 00000002  Reuse the exact physical EWRAM_BASE address equate and preserve its existing USER identity.
+survival_page_gsettings_offset_e3130:
+    .word  GSETTINGS_OFFSET               @ 080e3130 2c6c0000  Physical EWRAM-relative gSettings offset; low3 bits select the localized string.
+survival_page_win_count_format_jp_e3134:
+    .word  survival_duel_win_count_format_jp @ 080e3134 6201dc09  Address of survival_duel_win_count_format_jp; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_win_format_es_from_jp_off_e3138:
+    .word  SURVIVAL_WIN_FORMAT_ES_FROM_JP_OFF @ 080e3138 60ab0300  Spanish count-only consecutive-wins format pointer minus its Japanese base.
+LAB_080e313c:
+    ldr r1, survival_page_win_count_format_it_e3140 @ 080e313c 0049
+    b LAB_080e3156                           @ 080e313e 0ae0
+survival_page_win_count_format_it_e3140:
+    .word  survival_duel_win_count_format_it @ 080e3140 f2f0de09  Address of survival_duel_win_count_format_it; keep its type/value and use only the approved target intent or existing USER identity.
+LAB_080e3144:
+    ldr r1, survival_page_win_count_format_fr_e3148 @ 080e3144 0049
+    b LAB_080e3156                           @ 080e3146 06e0
+survival_page_win_count_format_fr_e3148:
+    .word  survival_duel_win_count_format_fr @ 080e3148 622cde09  Address of survival_duel_win_count_format_fr; keep its type/value and use only the approved target intent or existing USER identity.
+LAB_080e314c:
+    ldr r1, survival_page_win_count_format_de_e3150 @ 080e314c 0049
+    b LAB_080e3156                           @ 080e314e 02e0
+survival_page_win_count_format_de_e3150:
+    .word  survival_duel_win_count_format_de @ 080e3150 dc68dd09  Address of survival_duel_win_count_format_de; keep its type/value and use only the approved target intent or existing USER identity.
+LAB_080e3154:
+    ldr r1, survival_page_win_count_format_en_e3178 @ 080e3154 0849
+LAB_080e3156:
+    ldr r4, survival_page_g_menu_state_e317c @ 080e3156 094c
+    ldr r0, survival_page_run_win_count_off_e3180 @ 080e3158 0948
+    adds r4,r4,r0    @ 080e315a 2418
+    ldrh r2,[r4,#0x0]                        @ 080e315c 2288
+    adds r0,r3,#0x0    @ 080e315e 181c
+    bl expand_format_decimal_to_buf          @ 080e3160 12f062f8
+    movs r0,#0x64    @ 080e3164 6420
+    ldrh r4,[r4,#0x0]                        @ 080e3166 2488
+    adds r1,r4,#0x0    @ 080e3168 211c
+    muls r1,r0    @ 080e316a 4143
+    .hword 0x4668    @ 080e316c 6846
+    bl render_card_stat_with_number_alt      @ 080e316e 48f78bfd
+    bl zero_sprite_vram_with_tile_seq        @ 080e3172 48f7f7fd
+    b LAB_080e31e2                           @ 080e3176 34e0
+survival_page_win_count_format_en_e3178:
+    .word  survival_duel_win_count_format_en @ 080e3178 30afdc09  Address of survival_duel_win_count_format_en; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_g_menu_state_e317c:
+    .word  gMenuState                     @ 080e317c 90950202  Address of gMenuState; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_run_win_count_off_e3180:
+    .word  SURVIVAL_RUN_WIN_COUNT_OFF     @ 080e3180 4a020000  u16 run-win count at gMenuState+24A used by result formatting, increment and saved-record comparison.
+survival_page_case_fade_in_reward:
+    bl tick_lp_display_and_blend_step        @ 080e3184 48f71efe
+    cmp r0,#0x0                              @ 080e3188 0028
+    bne LAB_080e318e                         @ 080e318a 00d1
+    b LAB_080e2dae                           @ 080e318c 0fe6
+LAB_080e318e:
+    ldr r2, survival_page_g_prng_e31cc       @ 080e318e 0f4a
+    ldr r3, survival_page_gprng_frame_ctrl_off_203_e31d0 @ 080e3190 0f4b
+    adds r1,r2,r3    @ 080e3192 d118
+    movs r0,#0x3f    @ 080e3194 3f20
+    ldrb r3,[r1,#0x0]                        @ 080e3196 0b78
+    ands r0,r3    @ 080e3198 1840
+    strb r0,[r1,#0x0]                        @ 080e319a 0870
+    movs r0,#0x81    @ 080e319c 8120
+    lsls r0,r0,#0x2    @ 080e319e 8000
+    adds r1,r2,r0    @ 080e31a0 1118
+    movs r0,#0x40    @ 080e31a2 4020
+    rsbs r0,r0,#0    @ 080e31a4 4042
+    ldrb r3,[r1,#0x0]                        @ 080e31a6 0b78
+    ands r0,r3    @ 080e31a8 1840
+    strb r0,[r1,#0x0]                        @ 080e31aa 0870
+    movs r0,#0x80    @ 080e31ac 8020
+    lsls r0,r0,#0x2    @ 080e31ae 8000
+    adds r2,r2,r0    @ 080e31b0 1218
+    ldr r3,[r2,#0x0]                         @ 080e31b2 1368
+    lsls r1,r3,#0xa    @ 080e31b4 9902
+    lsrs r1,r1,#0x18    @ 080e31b6 090e
+    adds r1,#0x1    @ 080e31b8 0131
+    movs r0,#0xff    @ 080e31ba ff20
+    ands r1,r0    @ 080e31bc 0140
+    lsls r1,r1,#0xe    @ 080e31be 8903
+    ldr r0, survival_page_challenge_page_step_clear_mask_e31d4 @ 080e31c0 0448
+    ands r0,r3    @ 080e31c2 1840
+    orrs r0,r1    @ 080e31c4 0843
+    str r0,[r2,#0x0]                         @ 080e31c6 1060
+    b LAB_080e2dae                           @ 080e31c8 f1e5
+    .zero  0x2
+survival_page_g_prng_e31cc:
+    .word  gPrng                          @ 080e31cc 40000003  Address of gPrng; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_gprng_frame_ctrl_off_203_e31d0:
+    .word  GPRNG_FRAME_CTRL_OFF_203       @ 080e31d0 03020000  Exact physical gPrng+203 packed frame-control byte offset.
+survival_page_challenge_page_step_clear_mask_e31d4:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e31d4 ff3fc0ff  Clear the exact same bits21:14 page-step field in u32(gPrng+200) used by the other challenge pages.
+survival_page_case_wait_reward_sequence:
+    bl dispatch_puzzle_display_mode          @ 080e31d8 48f716fe
+    cmp r0,#0x0                              @ 080e31dc 0028
+    bne LAB_080e31e2                         @ 080e31de 00d1
+    b LAB_080e2dae                           @ 080e31e0 e5e5
+LAB_080e31e2:
+    ldr r2, survival_page_g_prng_e3204       @ 080e31e2 084a
+    movs r1,#0x80    @ 080e31e4 8021
+    lsls r1,r1,#0x2    @ 080e31e6 8900
+    adds r2,r2,r1    @ 080e31e8 5218
+LAB_080e31ea:
+    ldr r3,[r2,#0x0]                         @ 080e31ea 1368
+    lsls r1,r3,#0xa    @ 080e31ec 9902
+    lsrs r1,r1,#0x18    @ 080e31ee 090e
+    adds r1,#0x1    @ 080e31f0 0131
+    movs r0,#0xff    @ 080e31f2 ff20
+    ands r1,r0    @ 080e31f4 0140
+    lsls r1,r1,#0xe    @ 080e31f6 8903
+    ldr r0, survival_page_challenge_page_step_clear_mask_e3208 @ 080e31f8 0348
+    ands r0,r3    @ 080e31fa 1840
+    orrs r0,r1    @ 080e31fc 0843
+    str r0,[r2,#0x0]                         @ 080e31fe 1060
+    b LAB_080e2dae                           @ 080e3200 d5e5
+    .zero  0x2
+survival_page_g_prng_e3204:
+    .word  gPrng                          @ 080e3204 40000003  Address of gPrng; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_challenge_page_step_clear_mask_e3208:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e3208 ff3fc0ff  Clear the exact same bits21:14 page-step field in u32(gPrng+200) used by the other challenge pages.
+survival_page_case_commit_reward:
+    bl tick_lp_display_and_fadein_check      @ 080e320c 48f7eafd
+    cmp r0,#0x0                              @ 080e3210 0028
+    bne LAB_080e3216                         @ 080e3212 00d1
+    b LAB_080e2dae                           @ 080e3214 cbe5
+LAB_080e3216:
+    ldr r0, survival_page_g_duel_scene_base_e3244 @ 080e3216 0b48
+    ldr r0,[r0,#0x68]                        @ 080e3218 806e
+    bl accrue_money_with_cap                 @ 080e321a 15f07ffe
+    ldr r0, survival_page_g_menu_state_e3248 @ 080e321e 0a48
+    ldr r2, survival_page_run_win_count_off_e324c @ 080e3220 0a4a
+    adds r0,r0,r2    @ 080e3222 8018
+    ldr r1, survival_page_ewram_base_e3250   @ 080e3224 0a49
+    ldr r3, survival_page_pack_unlock_counter_ewram_off_e3254 @ 080e3226 0b4b
+    adds r1,r1,r3    @ 080e3228 c918
+    ldrh r0,[r0,#0x0]                        @ 080e322a 0088
+    ldrh r2,[r1,#0x0]                        @ 080e322c 0a88
+    cmp r0,r2                                @ 080e322e 9042
+    bls LAB_080e3234                         @ 080e3230 00d9
+    strh r0,[r1,#0x0]                        @ 080e3232 0880
+LAB_080e3234:
+    bl init_puzzle_wram_then_copy            @ 080e3234 16f028fd
+survival_page_case_return_complete:
     movs r0,#0x1    @ 080e3238 0120
+LAB_080e323a:
     add sp,#0x80                             @ 080e323a 20b0
     pop {r4,r5,r6}                           @ 080e323c 70bc
     pop {r1}                                 @ 080e323e 02bc
     bx r1                                    @ 080e3240 0847
-    ROM_INCBIN 0xe3242, 0x16
+    .zero  0x2
+survival_page_g_duel_scene_base_e3244:
+    .word  gDuelSceneBase                 @ 080e3244 60330202  Address of gDuelSceneBase; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_g_menu_state_e3248:
+    .word  gMenuState                     @ 080e3248 90950202  Address of gMenuState; keep its type/value and use only the approved target intent or existing USER identity.
+survival_page_run_win_count_off_e324c:
+    .word  SURVIVAL_RUN_WIN_COUNT_OFF     @ 080e324c 4a020000  u16 run-win count at gMenuState+24A used by result formatting, increment and saved-record comparison.
+survival_page_ewram_base_e3250:
+    .word  EWRAM_BASE                     @ 080e3250 00000002  Reuse the exact physical EWRAM_BASE address equate and preserve its existing USER identity.
+survival_page_pack_unlock_counter_ewram_off_e3254:
+    .word  PACK_UNLOCK_COUNTER_EWRAM_OFF  @ 080e3254 346e0000  The exact shared physical saved u16 at EWRAM+6E34; Survival Duel reads or updates its best win count here.
 
 @ Return the hardcoded total count of duel puzzles: movs r0,#0x32 -> bx lr. 0x32=50, matching the 50 built-in duel puzzles. No parameters. No side effects. Called by find_puzzle_slot_by_id as loop bound and by scene_duel_puzzle callers as upper limit. Constants: DUEL_PUZZLE_COUNT=0x32 (=50).
 get_duel_puzzle_count:
