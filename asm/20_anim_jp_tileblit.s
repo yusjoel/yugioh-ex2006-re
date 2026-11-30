@@ -18811,10 +18811,7 @@ DAT_080f2c14:
 DAT_080f2c18:
     .word  0xfffffc00                     @ 080f2c18 00fcffff
 
-@ Symmetric sibling of render_text_with_u16_width (0x080f2c2c). Identical function body: push {lr}; lsls r2,r2,#0x10; lsrs r2,r2,#0x10; bl text_render_wrapper; pop {r1}; bx r1. Zero-extends r2 (width/column offset) to u16 then calls text_render_wrapper, clearing sign-extended high 16 bits. Called by FUN_080df3f0 (vram,font_jp,game_str) and two font_jp helper functions for Japanese font rendering path width-safety wrapping. Forms three-sibling cluster with render_text_with_u16_width and FUN_080f2c3c.
-@ 
-@ Side effects:
-@ - Inherits text_render_wrapper side effects (BG tile write / sprite VRAM write)
+@ Zero-extend r2 from its low16 bits, then delegate to text_render_wrapper with r0, r1 and r3 unchanged. The delegated glyph loop consumes r2 as a packed render parameter, not a column width. Return the delegated r0 byte count. The function name remains a historical alias and the Native ABI/body is unchanged.
 render_text_with_u16_width_a:
     push {lr}                                @ 080f2c1c 00b5
     lsls r2,r2,#0x10    @ 080f2c1e 1204

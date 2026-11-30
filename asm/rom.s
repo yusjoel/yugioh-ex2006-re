@@ -1710,7 +1710,79 @@ pack_exchange_page_callbacks:
     .word tick_pack_exchange_fadeout_step+1
     .word finalize_pack_exchange_page_state+1
     .word 0
-    .incbin "roms/2343.gba", 0x1E495F4, 0x718
+@ F19-Seg-1 reviewed callbacks and OBJ resource metadata
+.global password_entry_step_callbacks
+password_entry_step_callbacks:
+    .word init_password_ui_animation_state+1
+    .word init_password_entry_display+1
+    .word tick_password_display_fadein+1
+    .word tick_password_keypad_input+1
+    .word tick_password_digit_cursor_slide+1
+    .word tick_password_selection_focus_motion+1
+    .word tick_password_digit_insertion+1
+    .word tick_password_digit_ejection+1
+    .word tick_password_display_shutdown+1
+    .word tick_password_return_action_scroll+1
+    .word commit_password_digits_to_packed_value+1
+    .word advance_pack_card_list_cursor+1
+    .word tick_pack_slot_overlay_anim_frame+1
+    .word create_pack_purchase_text_overlay+1
+    .word tick_pack_overlay_animation_step+1
+    .word tick_pack_card_select_cover_hide_step+1
+    .word tick_pack_card_list_step+1
+    .word tick_pack_cover_scroll_anim+1
+    .word tick_pack_blend_fadeout_step+1
+    .word create_pack_purchase_confirm_overlay+1
+    .word tick_pack_confirm_overlay_step+1
+    .word create_pack_purchase_result_overlay+1
+    .word tick_pack_result_overlay_step+1
+    .word tick_pack_card_select_overlay_init_step+1
+    .word tick_pack_card_select_anim_overlay_step+1
+    .word tick_pack_card_list_scene_step+1
+    .word tick_pack_cover_fadein_blend+1
+    .word tick_pack_reveal_card_name_step+1
+    .word tick_pack_name_reveal_anim+1
+    .word set_pack_page_result_cancel+1
+    .word 0
+.global card_ui_obj_tile_pair_resource_indices
+card_ui_obj_tile_pair_resource_indices:
+.hword 2
+.hword 3
+.hword 4
+.hword 5
+.hword 6
+.hword 7
+.hword 8
+.hword 9
+.hword 0
+.hword 1
+.global card_ui_obj_tile_pair_tile_starts
+card_ui_obj_tile_pair_tile_starts:
+.hword 128
+.hword 192
+.hword 0
+.hword 64
+.hword 16
+.hword 80
+.hword 7
+.hword 71
+.hword 130
+.hword 194
+.global card_ui_obj_tile_pair_dimensions
+card_ui_obj_tile_pair_dimensions:
+.hword 2
+.global card_ui_obj_tile_pair_heights
+card_ui_obj_tile_pair_heights:
+.hword 2
+.hword 7
+.hword 2
+.hword 13
+.hword 2
+.hword 9
+.hword 2
+.hword 14
+.hword 2
+    .incbin "roms/2343.gba", 0x1E496AC, 0x660
 assert_pdst_null:
 	.asciz "(pDst) != NULL"
 	.incbin "roms/2343.gba", 0x1E49D1B, 0x1

@@ -8,8 +8,10 @@
 > `doc/dev/methodology/refine-loop.md`。这是 refine-loop 的**跨文件状态镜像** (类比 analysis-loop 的
 > `eval/PROGRESS.md`)。
 >
-> **当前文件** `19_pack_eligibility_anim.s`（`0x080df368..0x080e90a0`）, 40248B. 模块18已验收10/10并完成本段提交后续接; module19活动文档/分段尚未建立.
-> **当前任务** 文件19建立新基线与活动文档, 按地址序完成分段后再启动首段; 不在本记录预设Seg范围. 文件18完成10/10, 主序19/25; 历史正引用backlog仍1, 历史R5-F18-PASSWORD-ENTRY-DDDD4-01仍OPEN, 独立于历史正引用backlog1, 本段不回改Seg-9历史函数名. 每段验收提交后继续, 不push.
+> **当前文件** `19_pack_eligibility_anim.s`（`0x080df368..0x080e90a0`），40248B。F19-Seg-1完整验收通过，当前1/10；主序19/25。
+> **当前任务** F19-Seg-2 `[0x080e02c8,0x080e1310)`：4168B、23个既有Function、154word/106数据auto、raw0。按refine-loop顺序推进，每段验收提交后继续，不push；历史正引用backlog1和独立R5-DDDD4 followup OPEN保持。
+> **file 19建档** 169原生Fn=169源码声明(119push/50非push)，1538word/1263数据auto，6raw2546B尚未分类；40248B源码/ROM全字节重构一致。实际171Fn/485body_ranges与ROM哈希核验、十段无跨界、全global和Previous17/18继承通过独审`be8b7007e0c32a99695c8ace687101db6175e5cf0a9a124fe3a40e137eaef2a2`。F19已完成1/10，Seg-1数据auto0，模块余1187；按地址序继续Seg-2。
+> **file 19 Seg-1结果** 3936B：29EQ/22新DATA/26引用保持、87USER、25Fn改名、41PLATE+77EOL；R7源码184B=31word+30halfword，Native类型保持。实际完整模型、回滚、唯一保存、新进程和独立Java7通过；源10文件完整正逆/保护340，49/49资源、33554432B整ROM逐字节一致，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。保存门`5f1e0649ab39b2354a52c4c3626d6ba9ed6e7d2eacd7a09302708e5e13867cd1`，源码/ROM门`7bff588c09b4388ee0bf32daff5f3b19998ff43fe3486acc876f291e8f1fde75`。Seg-1 auto0，模块余1187，继续Seg-2。
 > **模块18建档** 连续10段覆盖38116B，220个完整Function全部body_ranges无跨段；源码218声明和raw内2个既有函数分栏记录。990word、910源码自动名（DAT692/DWORD4/PTR214）、917原生自动名形态和5块raw2574B；两hidden odd及五raw入口ID单独保护。独立源码逐字节重构、原生前态及地址分段复核通过，§5.1新增0，按所属段完整分类处理。
 > **模块16建档** 10段连续覆盖43716B；独立只读核112个Function完整body，无跨段函数；1580word、1136自动数据名、8个未分类原始块3410B。原始块分布Seg4/5/7，分类由所属段全ROM扫描与消费者证据确定。
 > **本次续接** F18-Seg-10已验收, 文件18完成10/10; 模块实测221原生Function/221源码声明/1061word, sourceauto0(DAT0/DWORD0/PTR0/UNK0)/native0, 显式raw1块/72B. 原最后2368B已分类为2070code/280pool/九片18B KEEP, §5.1累计14片122B, 本模块原正引用raw未分类余量0. 主序19/25/backlog1, 下一文件19_pack_eligibility_anim [0x080df368,0x080e90a0); 历史R5-F18-PASSWORD-ENTRY-DDDD4-01仍OPEN, 独立于历史正引用backlog1, 本段不回改Seg-9历史函数名. 本段提交后按地址序继续, 不push.
@@ -185,7 +187,7 @@
 | 16 | duelfield_zone | 0x080c1448..0x080cbf0c | Seg-1..10 ✅ 全10段完成 | ✅ 自动名/raw均0，整ROM逐字节一致 | `doc/dev/refine/16_duelfield_zone.md` |
 | 17 | duelfield_pack_frame | 0x080cbf0c..0x080d5e84 | Seg-1..10 ✅ 全10段完成 | ✅ 自动名0，§5.1两块56B保留，整ROM逐字节一致 | [活动文档](refine/17_duelfield_pack_frame.md) |
 | 18 | pack_card_info | 0x080d5e84..0x080df368 | Seg-1..10, 已完成10/10 | ✅ 全模块验收通过; §5.1共14片122B保留; 实测auto0/Native0, 正引用未分类0 | [活动文档](refine/18_pack_card_info.md) |
-| 19 | pack_eligibility_anim | 0x080df368..0x080e90a0 | 未拆 | ⬜ 下一文件, 建档/分段尚未启动 | |
+| 19 | pack_eligibility_anim | 0x080df368..0x080e90a0 | Seg-1..10，已完成1/10 | 🔄 Seg-1保存/源码/整ROM验收通过；169Fn/1538word/1187auto，6raw2546B留所属段分类；下一Seg-2 | [活动文档](refine/19_pack_eligibility_anim.md) |
 | 20 | anim_jp_tileblit | 0x080e90a0..0x080f413c | 未拆 | ⬜ | |
 | 21 | font_title_scene | 0x080f413c..0x080fdd3c | 未拆 | ⬜ | |
 | 22 | cardlist_scene | 0x080fdd3c..0x081078d4 | 未拆 | ⬜ | |

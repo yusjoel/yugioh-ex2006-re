@@ -224,3 +224,9 @@
 .equ bg_character_block2_tile59_8bpp, 0x06008ec0
 .equ bg_character_block2_tile225_8bpp, 0x0600b840
 .equ vram_obj_tile_base_113a0, 0x060113a0
+
+@ F19-Seg-1 reviewed numeric/address constants
+.equ vram_obj_tile_base_103a0, 0x060103a0
+.equ vram_obj_tile_base_10ba0, 0x06010ba0
+.equ vram_obj_tile_base_11200, 0x06011200
+.equ vram_obj_tile_base_11260, 0x06011260

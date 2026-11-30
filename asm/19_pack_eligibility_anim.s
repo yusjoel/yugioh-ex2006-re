@@ -1,22 +1,8 @@
 @ ==== 19_pack_eligibility_anim.s ====
 @ 卡表 tile 拷贝 + pack 候选表资格门 + anim_ctrl
 .thumb
-@ Copies pack card list tile rows from ROM to BG VRAM.
-@ No independent APCS params; entry immediately loads ROM table address via ldr r0,DAT, spills to r10.
-@ Outer loop 5 iterations (r1 from 0 to 4, cmp r1,#4; bls), inner loop 2 iterations each (r6=0..1).
-@ Each iteration reads tile source address from ROM card gfx table (0x09e49698) and card sequence table (0x09cebf3c),
-@ calls tile_2d_row_copy to write rows to BG VRAM 0x06010000.
-@ Called by pack card list render sequence.
-@ 
-@ Constants:
-@ - ROM_CARD_GFX_IDX = 0x09e49698 (card gfx index table)
-@ - ROM_CARD_GFX_A = 0x09e4969a (card gfx table A)
-@ - ROM_CARD_GFX_B = 0x09e49684 (card gfx table B)
-@ - BG_VRAM_CARD_LIST = 0x06010000 (BG VRAM card list row write base)
-@ - ROM_CARD_SEQ = 0x09cebf3c (card sequence lookup table)
-@ - OUTER_LOOP = 5 (outer 5 iters, cmp r1,#4; bls)
-@ - INNER_LOOP = 2 (inner 2 iters, cmp r6,#1; bls)
-copy_card_list_tile_rows_to_vram:
+@ Load five pairs of OBJ tile rectangles. For each part and variant, index09CEBF3C using u16 at09E49670+4*part+2*variant. Copy width/height from09E49698+4*part into06010000+32*u16(09E49684+4*part+2*variant). Destination row stride is1024 bytes. Caller inputs are ignored.
+load_card_ui_obj_tile_pairs:
     push {r4,r5,r6,r7,lr}                    @ 080df368 f0b5
     .hword 0x4657    @ 080df36a 5746
     .hword 0x464e    @ 080df36c 4e46
@@ -24,17 +10,17 @@ copy_card_list_tile_rows_to_vram:
     push {r5,r6,r7}                          @ 080df370 e0b4
     sub sp,#0x4                              @ 080df372 81b0
     movs r1,#0x0    @ 080df374 0021
-    ldr r0, DAT_080df3d8                     @ 080df376 1848
+    ldr r0, password_tile_pair_dimensions_080df3d8                     @ 080df376 1848
     .hword 0x4682    @ 080df378 8246
 LAB_080df37a:
     movs r6,#0x0    @ 080df37a 0026
     lsls r0,r1,#0x2    @ 080df37c 8800
     adds r1,#0x1    @ 080df37e 0131
     .hword 0x4689    @ 080df380 8946
-    ldr r1, DAT_080df3dc                     @ 080df382 1649
+    ldr r1, password_tile_pair_heights_080df3dc                     @ 080df382 1649
     adds r1,r1,r0    @ 080df384 0918
     .hword 0x4688    @ 080df386 8846
-    ldr r2, DAT_080df3e0                     @ 080df388 154a
+    ldr r2, password_tile_pair_start_tiles_080df3e0                     @ 080df388 154a
     adds r5,r0,r2    @ 080df38a 8518
     adds r4,r0,#0x0    @ 080df38c 041c
     .hword 0x4653    @ 080df38e 5346
@@ -43,13 +29,13 @@ LAB_080df37a:
 LAB_080df394:
     ldrh r7,[r5,#0x0]                        @ 080df394 2f88
     lsls r0,r7,#0x5    @ 080df396 7801
-    ldr r1, DAT_080df3e4                     @ 080df398 1249
+    ldr r1, password_obj_tile_vram_base_080df3e4                     @ 080df398 1249
     adds r0,r0,r1    @ 080df39a 4018
-    ldr r1, DAT_080df3e8                     @ 080df39c 1249
+    ldr r1, password_tile_pair_resource_indices_080df3e8                     @ 080df39c 1249
     adds r1,r4,r1    @ 080df39e 6118
     ldrh r1,[r1,#0x0]                        @ 080df3a0 0988
     lsls r1,r1,#0x2    @ 080df3a2 8900
-    ldr r2, DAT_080df3ec                     @ 080df3a4 114a
+    ldr r2, password_tile_pair_resources_080df3ec                     @ 080df3a4 114a
     adds r1,r1,r2    @ 080df3a6 8918
     ldr r1,[r1,#0x0]                         @ 080df3a8 0968
     ldr r3,[sp,#0x0]                         @ 080df3aa 009b
@@ -74,43 +60,38 @@ LAB_080df394:
     pop {r0}                                 @ 080df3d2 01bc
     bx r0                                    @ 080df3d4 0047
     .zero  0x2
-DAT_080df3d8:
-    .word  0x09e49698                     @ 080df3d8 9896e409
-DAT_080df3dc:
-    .word  0x09e4969a                     @ 080df3dc 9a96e409
-DAT_080df3e0:
-    .word  0x09e49684                     @ 080df3e0 8496e409
-DAT_080df3e4:
-    .word  0x06010000                     @ 080df3e4 00000106
-DAT_080df3e8:
-    .word  0x09e49670                     @ 080df3e8 7096e409
-DAT_080df3ec:
-    .word  0x09cebf3c                     @ 080df3ec 3cbfce09
+password_tile_pair_dimensions_080df3d8:
+    .word  card_ui_obj_tile_pair_dimensions @ 080df3d8 9896e409  Five u16 width/height pairs, measured in8pixel tiles.
+password_tile_pair_heights_080df3dc:
+    .word  card_ui_obj_tile_pair_heights  @ 080df3dc 9a96e409  First height member, stride4; independent existing DEFAULT/undefined2, not an invented offcut.
+password_tile_pair_start_tiles_080df3e0:
+    .word  card_ui_obj_tile_pair_tile_starts @ 080df3e0 8496e409  Ten OBJ first-tile indices, two variants per part.
+password_obj_tile_vram_base_080df3e4:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080df3e4 00000106  Reuse existing OBJ_TILE_VRAM_BASE target; preserve its identity/type/reference core.
+password_tile_pair_resource_indices_080df3e8:
+    .word  card_ui_obj_tile_pair_resource_indices @ 080df3e8 7096e409  Ten resource indices, two variants per part.
+password_tile_pair_resources_080df3ec:
+    .word  card_ui_obj_tile_pair_resource_ptrs @ 080df3ec 3cbfce09  Ten existing graphics pointers selected by the reviewed index table; no pixel/child type/name changes.
 
-@ Renders pack card list scene text header row to BG tile VRAM; processes 3 pack slot positions.
-@ Copies pack icon tile data from ROM addresses 0x09cebf64/0x09cebf6c/0x09cebf78 via tile_2d_row_copy to BG VRAM rows (width 3, height 2); configures font context (setup_line_buf_pos_and_font), fetches pack name string (game_str_id 0x1390) and renders via render_text_with_u16_width_a, submits via blit_tile_nibble_row_lsb; increments VRAM by 0x120 per slot.
-@ Called by pack scene init path (0x080dfc18) to draw the title area.
-@ Constants: VRAM_HEADER_A=0x060103a0, VRAM_HEADER_B=0x06010ba0, VRAM_HEADER_C=0x06011200, ROM_PACK_TILE_TABLE=0x09cebf64, FONT_CTX=0x02006ed0, GAME_STR_ID=0x1390, VRAM_STEP=0x120.
-@ Inputs: void. Returns: void (pop {r0}; bx r0).
-@ Side effects: BG VRAM 0x060103a0/0x06010ba0/0x06011200 written with pack icon tiles; font flag bytes temporarily modified.
-render_pack_card_list_text_header:
+@ Generate OBJ tiles for localized Return and YES/NO/DETAIL actions. Copy3x2,3x2,13x2 resources at060103A0/06010BA0/06011200; render Return with0108/0107 glyph parameters and commit at06011260. For each action, copy9x2 backing tiles at06012800+288*i, center text using signed(68-pixelWidth)>>1, render two glyph passes and commit. Update the existing font-context flags/base.
+render_card_action_labels_to_obj_vram:
     push {r4,r5,r6,r7,lr}                    @ 080df3f0 f0b5
     .hword 0x4657    @ 080df3f2 5746
     .hword 0x464e    @ 080df3f4 4e46
     .hword 0x4645    @ 080df3f6 4546
     push {r5,r6,r7}                          @ 080df3f8 e0b4
-    ldr r0, DAT_080df500                     @ 080df3fa 4148
-    ldr r4, DAT_080df504                     @ 080df3fc 414c
+    ldr r0, password_left_overlay_obj_tiles_080df500                     @ 080df3fa 4148
+    ldr r4, password_card_ui_resource_group_080df504                     @ 080df3fc 414c
     ldr r1,[r4,#0x0]                         @ 080df3fe 2168
     movs r2,#0x3    @ 080df400 0322
     movs r3,#0x2    @ 080df402 0223
     bl tile_2d_row_copy                      @ 080df404 18f066f8
-    ldr r0, DAT_080df508                     @ 080df408 3f48
+    ldr r0, password_right_overlay_obj_tiles_080df508                     @ 080df408 3f48
     ldr r1,[r4,#0x4]                         @ 080df40a 6168
     movs r2,#0x3    @ 080df40c 0322
     movs r3,#0x2    @ 080df40e 0223
     bl tile_2d_row_copy                      @ 080df410 18f060f8
-    ldr r0, DAT_080df50c                     @ 080df414 3d48
+    ldr r0, password_return_backing_obj_tiles_080df50c                     @ 080df414 3d48
     ldr r1,[r4,#0x8]                         @ 080df416 a168
     movs r2,#0xd    @ 080df418 0d22
     movs r3,#0x2    @ 080df41a 0223
@@ -118,7 +99,7 @@ render_pack_card_list_text_header:
     movs r0,#0xa    @ 080df420 0a20
     movs r1,#0x2    @ 080df422 0221
     bl setup_line_buf_pos_and_font           @ 080df424 11f0c6fb
-    ldr r4, DAT_080df510                     @ 080df428 394c
+    ldr r4, password_font_context_080df510                     @ 080df428 394c
     movs r6,#0x2    @ 080df42a 0226
     rsbs r6,r6,#0    @ 080df42c 7642
     adds r0,r6,#0x0    @ 080df42e 301c
@@ -142,22 +123,22 @@ render_pack_card_list_text_header:
     lsrs r1,r1,#0x1f    @ 080df452 c90f
     lsls r1,r1,#0x3    @ 080df454 c900
     adds r0,r0,r1    @ 080df456 4018
-    ldr r1, PTR_font_jp_base_table_080df514  @ 080df458 2e49
+    ldr r1, password_font_base_table_080df514  @ 080df458 2e49
     adds r0,r0,r1    @ 080df45a 4018
     ldr r0,[r0,#0x0]                         @ 080df45c 0068
     str r0,[r4,#0x4]                         @ 080df45e 6060
-    ldr r0, DAT_080df518                     @ 080df460 2d48
+    ldr r0, password_return_string_id_080df518                     @ 080df460 2d48
     bl game_str_id_to_row                    @ 080df462 15f0d9fc
-    ldr r2, PTR_game_str_pointer_table_080df51c @ 080df466 2d4a
+    ldr r2, password_localized_pointer_table_080df51c @ 080df466 2d4a
     .hword 0x4692    @ 080df468 9246
     lsls r0,r0,#0x10    @ 080df46a 0004
     lsrs r0,r0,#0x10    @ 080df46c 000c
     lsls r1,r0,#0x1    @ 080df46e 4100
     adds r1,r1,r0    @ 080df470 0918
     lsls r1,r1,#0x1    @ 080df472 4900
-    ldr r3, DAT_080df520                     @ 080df474 2a4b
+    ldr r3, password_settings_ewram_base_080df520                     @ 080df474 2a4b
     .hword 0x4698    @ 080df476 9846
-    ldr r0, DAT_080df524                     @ 080df478 2a48
+    ldr r0, password_settings_offset_080df524                     @ 080df478 2a48
     add r8,r0                                @ 080df47a 8044
     .hword 0x4642    @ 080df47c 4246
     ldrb r2,[r2,#0x0]                        @ 080df47e 1278
@@ -167,7 +148,7 @@ render_pack_card_list_text_header:
     lsls r1,r1,#0x2    @ 080df486 8900
     add r1,r10                               @ 080df488 5144
     ldr r0,[r1,#0x0]                         @ 080df48a 0868
-    ldr r3, PTR_game_str_ja_080df528         @ 080df48c 264b
+    ldr r3, password_localized_string_base_080df528         @ 080df48c 264b
     adds r7,r0,r3    @ 080df48e c718
     movs r2,#0x84    @ 080df490 8422
     lsls r2,r2,#0x1    @ 080df492 5200
@@ -175,12 +156,12 @@ render_pack_card_list_text_header:
     movs r1,#0x3    @ 080df496 0321
     adds r3,r7,#0x0    @ 080df498 3b1c
     bl render_text_with_u16_width_a          @ 080df49a 13f0bffb
-    ldr r2, DAT_080df52c                     @ 080df49e 234a
+    ldr r2, password_foreground_glyph_param_080df52c                     @ 080df49e 234a
     movs r0,#0x0    @ 080df4a0 0020
     movs r1,#0x2    @ 080df4a2 0221
     adds r3,r7,#0x0    @ 080df4a4 3b1c
     bl render_text_with_u16_width_a          @ 080df4a6 13f0b9fb
-    ldr r0, DAT_080df530                     @ 080df4aa 2148
+    ldr r0, password_return_text_obj_tiles_080df530                     @ 080df4aa 2148
     movs r1,#0x0    @ 080df4ac 0021
     bl blit_tile_nibble_row_lsb              @ 080df4ae 14f01dfd
     ldrb r0,[r4,#0x15]                       @ 080df4b2 607d
@@ -197,18 +178,18 @@ render_pack_card_list_text_header:
     lsls r0,r0,#0x1f    @ 080df4c8 c007
     lsrs r0,r0,#0x1f    @ 080df4ca c00f
     lsls r0,r0,#0x3    @ 080df4cc c000
-    ldr r3, PTR_font_jp_base_table_080df514  @ 080df4ce 114b
+    ldr r3, password_font_base_table_080df514  @ 080df4ce 114b
     adds r0,r0,r3    @ 080df4d0 c018
     ldr r0,[r0,#0x0]                         @ 080df4d2 0068
     str r0,[r4,#0x4]                         @ 080df4d4 6060
     movs r5,#0x0    @ 080df4d6 0025
     .hword 0x46d1    @ 080df4d8 d146
     .hword 0x46c2    @ 080df4da c246
-    ldr r6, DAT_080df534                     @ 080df4dc 154e
-    ldr r0, PTR_game_str_ja_080df528         @ 080df4de 1248
+    ldr r6, password_shared_footer_obj_tiles_080df534                     @ 080df4dc 154e
+    ldr r0, password_localized_string_base_080df528         @ 080df4de 1248
     .hword 0x4680    @ 080df4e0 8046
 LAB_080df4e2:
-    ldr r0, DAT_080df538                     @ 080df4e2 1548
+    ldr r0, password_footer_backing_resource_080df538                     @ 080df4e2 1548
     ldr r1,[r0,#0x0]                         @ 080df4e4 0168
     adds r0,r6,#0x0    @ 080df4e6 301c
     movs r2,#0x9    @ 080df4e8 0922
@@ -222,48 +203,48 @@ LAB_080df4e2:
     beq LAB_080df54c                         @ 080df4fa 27d0
     b LAB_080df570                           @ 080df4fc 38e0
     .zero  0x2
-DAT_080df500:
-    .word  0x060103a0                     @ 080df500 a0030106
-DAT_080df504:
-    .word  0x09cebf64                     @ 080df504 64bfce09
-DAT_080df508:
-    .word  0x06010ba0                     @ 080df508 a00b0106
-DAT_080df50c:
-    .word  0x06011200                     @ 080df50c 00120106
-DAT_080df510:
-    .word  0x02006ed0                     @ 080df510 d06e0002
-PTR_font_jp_base_table_080df514:
-    .word  font_jp_base_table             @ 080df514 54f8e509
-DAT_080df518:
-    .word  0x00001390                     @ 080df518 90130000
-PTR_game_str_pointer_table_080df51c:
-    .word  game_str_pointer_table         @ 080df51c 400f0008
-DAT_080df520:
-    .word  0x02000000                     @ 080df520 00000002
-DAT_080df524:
-    .word  0x00006c2c                     @ 080df524 2c6c0000
-PTR_game_str_ja_080df528:
-    .word  game_str_ja                    @ 080df528 109cdb09
-DAT_080df52c:
-    .word  0x00000107                     @ 080df52c 07010000
-DAT_080df530:
-    .word  0x06011260                     @ 080df530 60120106
-DAT_080df534:
-    .word  0x06012800                     @ 080df534 00280106
-DAT_080df538:
-    .word  0x09cebf78                     @ 080df538 78bfce09
+password_left_overlay_obj_tiles_080df500:
+    .word  vram_obj_tile_base_103a0                     @ 080df500 a0030106  Physical OBJ tile destination060103A0; current left-side overlay resource.
+password_card_ui_resource_group_080df504:
+    .word  card_ui_tile_resource_ptrs     @ 080df504 64bfce09  Reuse existing card_ui_tile_resource_ptrs target; preserve its identity/type/reference core.
+password_right_overlay_obj_tiles_080df508:
+    .word  vram_obj_tile_base_10ba0                     @ 080df508 a00b0106  Physical OBJ tile destination06010BA0; current right-side overlay resource.
+password_return_backing_obj_tiles_080df50c:
+    .word  vram_obj_tile_base_11200                     @ 080df50c 00120106  Physical OBJ tile destination06011200; current13x2 Return backing.
+password_font_context_080df510:
+    .word  gFontJpCtx                     @ 080df510 d06e0002  Reuse existing gFontJpCtx target; preserve its identity/type/reference core.
+password_font_base_table_080df514:
+    .word  font_jp_base_table             @ 080df514 54f8e509  Reuse existing font_jp_base_table target; preserve its identity/type/reference core.
+password_return_string_id_080df518:
+    .word  PACK_ACTION_RETURN_STRING_ID   @ 080df518 90130000  Localized Return action ID; remap row1074.
+password_localized_pointer_table_080df51c:
+    .word  game_str_pointer_table         @ 080df51c 400f0008  Reuse existing game_str_pointer_table target; preserve its identity/type/reference core.
+password_settings_ewram_base_080df520:
+    .word  EWRAM_BASE                     @ 080df520 00000002  Reuse existing EWRAM_BASE target; preserve its identity/type/reference core.
+password_settings_offset_080df524:
+    .word  GSETTINGS_OFFSET               @ 080df524 2c6c0000  Offset from EWRAM_BASE to settings; low3 language bits are read.
+password_localized_string_base_080df528:
+    .word  game_str_ja                    @ 080df528 109cdb09  Reuse existing game_str_ja target; preserve its identity/type/reference core.
+password_foreground_glyph_param_080df52c:
+    .word  PACK_TEXT_FOREGROUND_PARAM     @ 080df52c 07010000  Packed glyph-render parameter0107, not a width or BG control.
+password_return_text_obj_tiles_080df530:
+    .word  vram_obj_tile_base_11260                     @ 080df530 60120106  Physical OBJ tile destination06011260; current Return glyph buffer commit.
+password_shared_footer_obj_tiles_080df534:
+    .word  shared_obj_text_tiles_12800                     @ 080df534 00280106  Reuse existing shared_obj_text_tiles_12800 target; preserve its identity/type/reference core.
+password_footer_backing_resource_080df538:
+    .word  card_action_text_backing_tile_resource_ptr @ 080df538 78bfce09  Existing pointer to09CEDC1C copied as9x2 backing before localized footer text. Preserve full edge/child core.
 LAB_080df53c:
-    ldr r0, DAT_080df540                     @ 080df53c 0048
+    ldr r0, password_yes_string_id_080df540                     @ 080df53c 0048
     b LAB_080df54e                           @ 080df53e 06e0
-DAT_080df540:
-    .word  0x000007d2                     @ 080df540 d2070000
+password_yes_string_id_080df540:
+    .word  PACK_DIALOG_YES_STRING_ID      @ 080df540 d2070000  Localized YES action ID; remap row817.
 LAB_080df544:
-    ldr r0, DAT_080df548                     @ 080df544 0048
+    ldr r0, password_no_string_id_080df548                     @ 080df544 0048
     b LAB_080df54e                           @ 080df546 02e0
-DAT_080df548:
-    .word  0x000007d3                     @ 080df548 d3070000
+password_no_string_id_080df548:
+    .word  PACK_DIALOG_NO_STRING_ID       @ 080df548 d3070000  Localized NO action ID; remap row818.
 LAB_080df54c:
-    ldr r0, DAT_080df5c0                     @ 080df54c 1c48
+    ldr r0, password_detail_string_id_080df5c0                     @ 080df54c 1c48
 LAB_080df54e:
     bl game_str_id_to_row                    @ 080df54e 15f063fc
     lsls r0,r0,#0x10    @ 080df552 0004
@@ -317,17 +298,17 @@ LAB_080df570:
     pop {r0}                                 @ 080df5ba 01bc
     bx r0                                    @ 080df5bc 0047
     .zero  0x2
-DAT_080df5c0:
-    .word  0x000007ee                     @ 080df5c0 ee070000
+password_detail_string_id_080df5c0:
+    .word  PACK_ACTION_DETAIL_STRING_ID   @ 080df5c0 ee070000  Localized DETAIL action ID; remap row825.
 
-@ Append eight row-slot OAM entries using compute_pack_row_slot_xy. OR caller r0<<10 into the packed attr2 together with palette2 and the selected tile value. Render either auxiliary cover overlay while its countdown is nonzero, then decrement that countdown. The shared UI+0C pointer is computed internally. No caller context pointer is used.
-tick_pack_oam_slots_and_overlay:
+@ Append eight digit OAM entries from u16 values at UI+10 with2byte stride. Each uses packed row XY, attr1 upper bits40, tile256+2*digit and palette2; OR caller r0<<10 as priority. The outer loop executes once. If UI+110/+112 is nonzero, draw the corresponding right/left side overlay with priority1 and decrement that timer. No caller context pointer is used.
+render_password_digits_and_side_overlays:
     push {r4,r5,r6,r7,lr}                    @ 080df5c4 f0b5
     .hword 0x4657    @ 080df5c6 5746
     .hword 0x464e    @ 080df5c8 4e46
     .hword 0x4645    @ 080df5ca 4546
     push {r5,r6,r7}                          @ 080df5cc e0b4
-    ldr r1, DAT_080df660                     @ 080df5ce 2449
+    ldr r1, password_ui_state_base_080df660                     @ 080df5ce 2449
     movs r2,#0xc    @ 080df5d0 0c22
     adds r2,r2,r1    @ 080df5d2 5218
     .hword 0x4692    @ 080df5d4 9246
@@ -375,7 +356,7 @@ LAB_080df5ea:
     cmp r0,#0x0                              @ 080df628 0028
     beq LAB_080df638                         @ 080df62a 05d0
     movs r0,#0x1    @ 080df62c 0120
-    bl render_overlay_sprite_pack_cover_right @ 080df62e 00f0f9f9
+    bl render_right_ui_obj_overlay @ 080df62e 00f0f9f9
     ldrh r0,[r4,#0x0]                        @ 080df632 2088
     subs r0,#0x1    @ 080df634 0138
     strh r0,[r4,#0x0]                        @ 080df636 2080
@@ -387,7 +368,7 @@ LAB_080df638:
     cmp r0,#0x0                              @ 080df640 0028
     beq LAB_080df650                         @ 080df642 05d0
     movs r0,#0x1    @ 080df644 0120
-    bl render_overlay_sprite_pack_cover_left @ 080df646 00f0ddf9
+    bl render_left_ui_obj_overlay @ 080df646 00f0ddf9
     ldrh r0,[r4,#0x0]                        @ 080df64a 2088
     subs r0,#0x1    @ 080df64c 0138
     strh r0,[r4,#0x0]                        @ 080df64e 2080
@@ -400,25 +381,14 @@ LAB_080df650:
     pop {r0}                                 @ 080df65a 01bc
     bx r0                                    @ 080df65c 0047
     .zero  0x2
-DAT_080df660:
-    .word  pack_ui_state                  @ 080df660 50580003
+password_ui_state_base_080df660:
+    .word  pack_ui_state                  @ 080df660 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
 
-@ Per-frame OAM update for a single animation slot in the pack scene (r0=slot_index).
-@ Reads animation sub-struct from pack_ui_state (0x03005850) offset 0x58:
-@ [+0xc]=countdown, [+0x4]=x_start, [+0x8]=x_end, [+0xe]=elapsed, [+0x6]=y_start, [+0xa]=y_end.
-@ Skips update if countdown==0.
-@ Otherwise linearly interpolates current x/y (x_start + (x_end-x_start)*elapsed/total via bios_div),
-@ assembles OAM attr (tile_idx<<1 + 0x100 | 0x2000), calls write_oam_entry_from_packed_args.
-@ 
-@ Constants:
-@ - pack_ui_state = 0x03005850
-@ - ANIM_SUBSTRUCT_OFFSET = 0x58 (animation sub-struct start in pack_ui_state)
-@ - OAM_ATTR_X_BASE = 0x100 (0x80<<1; OAM attr x-coord base offset)
-@ - OAM_ATTR_FLAGS = 0x2000 (0x80<<6; OAM attr2 priority/palette flags)
-tick_pack_anim_slot_oam:
+@ Render the digit-motion state at UI+58 when signed duration(+C) is nonzero. Interpolate each stored XY endpoint pair using signed remaining(+E)/duration through bios_div. Use tile256+2*u16(+10), palette2 and caller r0<<10 priority with attr1 bits40. This renderer does not decrement the remaining field and consumes no caller context pointer.
+render_password_moving_digit_oam:
     push {r4,r5,r6,lr}                       @ 080df664 70b5
     adds r6,r0,#0x0    @ 080df666 061c
-    ldr r0, DAT_080df6e4                     @ 080df668 1e48
+    ldr r0, password_ui_state_base_080df6e4                     @ 080df668 1e48
     adds r5,r0,#0x0    @ 080df66a 051c
     adds r5,#0x58    @ 080df66c 5835
     movs r1,#0xc    @ 080df66e 0c21
@@ -478,27 +448,15 @@ LAB_080df6de:
     pop {r4,r5,r6}                           @ 080df6de 70bc
     pop {r0}                                 @ 080df6e0 01bc
     bx r0                                    @ 080df6e2 0047
-DAT_080df6e4:
-    .word  pack_ui_state                  @ 080df6e4 50580003
+password_ui_state_base_080df6e4:
+    .word  pack_ui_state                  @ 080df6e4 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
 
-@ Per-frame animation update for a row of 8 card sprites (OAM) in the pack scene.
-@ Entry r0 = slot_id (saved to r8 via .hword 0x4680=mov r8,r0).
-@ From pack_ui_state+0x6c iterates 8 animation slot structs (0x14 bytes each):
-@ if [+0xc] countdown > 0, linearly interpolates x/y (via bios_div), assembles OAM attr,
-@ calls write_oam_entry_from_packed_args. Outer loop 8 times (r7=0..7, cmp r7,#7; bls).
-@ 
-@ Constants:
-@ - pack_ui_state = 0x03005850
-@ - CARD_ROW_SUBSTRUCT_OFFSET = 0x6c (card row animation sub-struct offset in pack_ui_state)
-@ - SUBSTRUCT_STRIDE = 0x14 (per animation slot size)
-@ - ROW_COUNT = 8 (outer loop, cmp r7,#7; bls)
-@ - OAM_ATTR_X_BASE = 0x100 (0x80<<1; OAM attr x-coord base offset)
-@ - OAM_ATTR_FLAGS = 0x2000 (0x80<<6; OAM attr2 priority/palette flags)
-tick_pack_card_row_oam:
+@ Visit eight20byte digit-motion records at UI+6C. Skip zero signed duration. Interpolate X with elapsed=duration-remaining and compute the two-phase vertical path from fields+0/+2 through triangular ratios and bios_div. Emit tile256+2*u16(+10), palette2 and caller r0<<10 priority, using attr1 bits40. Do not tick or clear the records here.
+render_password_ejected_digits_oam:
     push {r4,r5,r6,r7,lr}                    @ 080df6e8 f0b5
     .hword 0x4647    @ 080df6ea 4746
     push {r7}                                @ 080df6ec 80b4
-    ldr r1, DAT_080df74c                     @ 080df6ee 1749
+    ldr r1, password_ui_state_base_080df74c                     @ 080df6ee 1749
     adds r5,r1,#0x0    @ 080df6f0 0d1c
     adds r5,#0x6c    @ 080df6f2 6c35
     movs r7,#0x0    @ 080df6f4 0027
@@ -544,8 +502,8 @@ LAB_080df6fa:
     subs r1,r1,r0    @ 080df746 091a
     b LAB_080df77c                           @ 080df748 18e0
     .zero  0x2
-DAT_080df74c:
-    .word  pack_ui_state                  @ 080df74c 50580003
+password_ui_state_base_080df74c:
+    .word  pack_ui_state                  @ 080df74c 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
 LAB_080df750:
     subs r4,r4,r1    @ 080df750 641a
     adds r0,r4,#0x1    @ 080df752 601c
@@ -602,11 +560,11 @@ LAB_080df7aa:
     pop {r0}                                 @ 080df7b8 01bc
     bx r0                                    @ 080df7ba 0047
 
-@ Render the row-cursor motion state at UI+30. With zero duration, advance the blink phase modulo40 and emit compute_pack_row_slot_xy for its first20 phases; otherwise interpolate stored XY endpoints using elapsed/duration. OR caller r0<<10 with209D for the OAM entry. The row helper returns packed XY, not tile attributes.
-tick_pack_slot_cover_oam:
+@ Render the digit cursor from UI+30. With zero duration, increment the signed blink phase, emit packed row-slot XY for phases<=19, and reduce phases>39 by40 until in range. Otherwise interpolate stored XY with signed remaining/duration. OR caller r0<<10 with209D for attr2 and use attr1 bits40. The coordinate helper returns XY, not tile attributes.
+render_password_digit_cursor_oam:
     push {r4,r5,r6,lr}                       @ 080df7bc 70b5
     adds r6,r0,#0x0    @ 080df7be 061c
-    ldr r1, DAT_080df818                     @ 080df7c0 1549
+    ldr r1, password_ui_state_base_080df818                     @ 080df7c0 1549
     adds r5,r1,#0x0    @ 080df7c2 0d1c
     adds r5,#0x30    @ 080df7c4 3035
     movs r2,#0xc    @ 080df7c6 0c22
@@ -626,7 +584,7 @@ tick_pack_slot_cover_oam:
     ldrsh r1,[r5,r2]                         @ 080df7e2 a95e
     bl compute_pack_row_slot_xy              @ 080df7e4 fef73efc
     lsls r2,r6,#0xa    @ 080df7e8 b202
-    ldr r3, DAT_080df81c                     @ 080df7ea 0c4b
+    ldr r3, password_digit_cursor_tile_palette_080df81c                     @ 080df7ea 0c4b
     adds r1,r3,#0x0    @ 080df7ec 191c
     orrs r2,r1    @ 080df7ee 0a43
     lsls r2,r2,#0x10    @ 080df7f0 1204
@@ -650,10 +608,10 @@ LAB_080df804:
     bgt LAB_080df804                         @ 080df812 f7dc
     b LAB_080df87a                           @ 080df814 31e0
     .zero  0x2
-DAT_080df818:
-    .word  pack_ui_state                  @ 080df818 50580003
-DAT_080df81c:
-    .word  0x0000209d                     @ 080df81c 9d200000
+password_ui_state_base_080df818:
+    .word  pack_ui_state                  @ 080df818 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
+password_digit_cursor_tile_palette_080df81c:
+    .word  PASSWORD_DIGIT_CURSOR_TILE_PALETTE @ 080df81c 9d200000  Digit cursor OAM tile157/palette2; caller priority is ORed separately.
 LAB_080df820:
     movs r2,#0x4    @ 080df820 0422
     ldrsh r0,[r5,r2]                         @ 080df822 a85e
@@ -689,7 +647,7 @@ LAB_080df820:
     lsls r0,r0,#0x10    @ 080df862 0004
     orrs r4,r0    @ 080df864 0443
     lsls r2,r6,#0xa    @ 080df866 b202
-    ldr r3, DAT_080df880                     @ 080df868 054b
+    ldr r3, password_digit_cursor_tile_palette_080df880                     @ 080df868 054b
     adds r0,r3,#0x0    @ 080df86a 181c
     orrs r2,r0    @ 080df86c 0243
     lsls r2,r2,#0x10    @ 080df86e 1204
@@ -701,11 +659,11 @@ LAB_080df87a:
     pop {r4,r5,r6}                           @ 080df87a 70bc
     pop {r0}                                 @ 080df87c 01bc
     bx r0                                    @ 080df87e 0047
-DAT_080df880:
-    .word  0x0000209d                     @ 080df880 9d200000
+password_digit_cursor_tile_palette_080df880:
+    .word  PASSWORD_DIGIT_CURSOR_TILE_PALETTE @ 080df880 9d200000  Digit cursor OAM tile157/palette2; caller priority is ORed separately.
 
-@ Brightness-blend render for the pack slot cover sprite. Reads current x/y from pack_ui_state+0xc+0x44 OAM substructure to compute tile attributes. If [+0x44+0xc] (animation state) is 0: loads color data from ROM cover data table (0x09cebf30) into palette 0x05000220, increments frame counter [+0x44+0xe] (resets after 0x27=39 frames), computes a brightness coefficient based on frame count (linear for <=0x13, reflected from 0x28 above 0x13), and performs per-channel RGB linear interpolation blend on 6 pixels written back to the palette. If [+0xc] != 0: computes smooth x/y via bios_div interpolation using target/current position delta and frame count. Finally calls render_overlay_oam_sprite_tiled to write the OAM entry. Called by 6 pack scene step handler functions.
-render_pack_slot_brightness_blend:
+@ Render the selection focus from UI+44 using the five ROM width/height and tile-start pairs. With zero duration, advance a40phase pulse and whiten seven OBJ palette1 colors at05000232..23E toward31 per RGB channel. Otherwise interpolate stored XY with signed remaining/duration. Select the appropriate tile variant and forward caller r0 as OAM priority. No caller context pointer is consumed.
+render_password_selection_focus_oam:
     push {r4,r5,r6,r7,lr}                    @ 080df884 f0b5
     .hword 0x4657    @ 080df886 5746
     .hword 0x464e    @ 080df888 4e46
@@ -713,7 +671,7 @@ render_pack_slot_brightness_blend:
     push {r5,r6,r7}                          @ 080df88c e0b4
     sub sp,#0xc                              @ 080df88e 83b0
     str r0,[sp,#0x0]                         @ 080df890 0090
-    ldr r0, DAT_080df8ec                     @ 080df892 1648
+    ldr r0, password_ui_state_base_080df8ec                     @ 080df892 1648
     adds r6,r0,#0x0    @ 080df894 061c
     adds r6,#0x44    @ 080df896 4436
     movs r1,#0x0    @ 080df898 0021
@@ -726,10 +684,10 @@ render_pack_slot_brightness_blend:
     ldrsh r5,[r6,r0]                         @ 080df8a8 355e
     cmp r5,#0x0                              @ 080df8aa 002d
     bne LAB_080df970                         @ 080df8ac 60d1
-    ldr r0, DAT_080df8f0                     @ 080df8ae 1048
+    ldr r0, password_obj_palette_resources_080df8f0                     @ 080df8ae 1048
     ldr r0,[r0,#0x0]                         @ 080df8b0 0068
     .hword 0x4680    @ 080df8b2 8046
-    ldr r2, DAT_080df8f4                     @ 080df8b4 0f4a
+    ldr r2, password_obj_palette_bank1_080df8f4                     @ 080df8b4 0f4a
     .hword 0x4691    @ 080df8b6 9146
     adds r0,r1,#0x0    @ 080df8b8 081c
     bl compute_pack_selection_target_xy      @ 080df8ba fef735fc
@@ -757,12 +715,12 @@ LAB_080df8de:
     adds r1,r0,#0x0    @ 080df8e6 011c
     b LAB_080df900                           @ 080df8e8 0ae0
     .zero  0x2
-DAT_080df8ec:
-    .word  pack_ui_state                  @ 080df8ec 50580003
-DAT_080df8f0:
-    .word  0x09cebf30                     @ 080df8f0 30bfce09
-DAT_080df8f4:
-    .word  0x05000220                     @ 080df8f4 20020005
+password_ui_state_base_080df8ec:
+    .word  pack_ui_state                  @ 080df8ec 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
+password_obj_palette_resources_080df8f0:
+    .word  pack_slot_obj_palette_resource_ptrs @ 080df8f0 30bfce09  Reuse existing pack_slot_obj_palette_resource_ptrs target; preserve its identity/type/reference core.
+password_obj_palette_bank1_080df8f4:
+    .word  OBJ_PAL_SLOT_1                 @ 080df8f4 20020005  Existing exact hardware OBJ PALRAM bank1; reuse this equate and preserve its DEFAULT target identity.
 LAB_080df8f8:
     movs r5,#0xe    @ 080df8f8 0e25
     ldrsh r0,[r6,r5]                         @ 080df8fa 705f
@@ -865,7 +823,7 @@ LAB_080df9b4:
     .hword 0x4652    @ 080df9ba 5246
     lsls r1,r2,#0x10    @ 080df9bc 1104
     orrs r0,r1    @ 080df9be 0843
-    ldr r1, DAT_080df9fc                     @ 080df9c0 0e49
+    ldr r1, password_tile_pair_dimensions_080df9fc                     @ 080df9c0 0e49
     ldrh r6,[r6,#0x10]                       @ 080df9c2 368a
     lsls r2,r6,#0x2    @ 080df9c4 b200
     adds r3,r2,r1    @ 080df9c6 5318
@@ -875,7 +833,7 @@ LAB_080df9b4:
     lsls r1,r1,#0x10    @ 080df9ce 0904
     ldrh r3,[r3,#0x0]                        @ 080df9d0 1b88
     orrs r1,r3    @ 080df9d2 1943
-    ldr r4, DAT_080dfa00                     @ 080df9d4 0a4c
+    ldr r4, password_tile_pair_start_tiles_080dfa00                     @ 080df9d4 0a4c
     ldr r5,[sp,#0x4]                         @ 080df9d6 019d
     lsls r3,r5,#0x1    @ 080df9d8 6b00
     adds r3,r3,r2    @ 080df9da 9b18
@@ -894,60 +852,52 @@ LAB_080df9b4:
     pop {r4,r5,r6,r7}                        @ 080df9f6 f0bc
     pop {r0}                                 @ 080df9f8 01bc
     bx r0                                    @ 080df9fa 0047
-DAT_080df9fc:
-    .word  0x09e49698                     @ 080df9fc 9896e409
-DAT_080dfa00:
-    .word  0x09e49684                     @ 080dfa00 8496e409
+password_tile_pair_dimensions_080df9fc:
+    .word  card_ui_obj_tile_pair_dimensions @ 080df9fc 9896e409  Five u16 width/height pairs, measured in8pixel tiles.
+password_tile_pair_start_tiles_080dfa00:
+    .word  card_ui_obj_tile_pair_tile_starts @ 080dfa00 8496e409  Ten OBJ first-tile indices, two variants per part.
 
-@ Renders pack scene left cover overlay OAM sprite. Writes a 2-col x 3-row tile overlay sprite at screen (x=0x1a=26, y=0x32=50), tile_attr/palette 0x001d/2. r0=ctx_ptr passed as r3 to render_overlay_oam_sprite_tiled for OAM write context.
-@ Called by pack scene per-frame OAM render paths (FUN_080df5c4 and pack_080dffdc) for the left cover sprite layer.
-@ Constants: SPRITE_XY=0x0032001a, SPRITE_WH=0x00030002, SPRITE_ATTR=0x0002001d.
-@ Inputs: r0=ptr ctx_ptr. Returns: void (pop {r0}; bx r0).
-@ Side effects: OAM entry written via render_overlay_oam_sprite_tiled (x=26, y=50, 2x3 tiles).
-render_overlay_sprite_pack_cover_left:
+@ Draw a3x2-tile OBJ overlay at packed X26/Y50 using starting tile29 and palette2. Forward caller r0 as the tiled-OAM helper priority.
+render_left_ui_obj_overlay:
     push {lr}                                @ 080dfa04 00b5
     adds r3,r0,#0x0    @ 080dfa06 031c
-    ldr r0, DAT_080dfa18                     @ 080dfa08 0348
-    ldr r1, DAT_080dfa1c                     @ 080dfa0a 0449
-    ldr r2, DAT_080dfa20                     @ 080dfa0c 044a
+    ldr r0, password_left_overlay_xy_080dfa18                     @ 080dfa08 0348
+    ldr r1, password_side_overlay_dimensions_080dfa1c                     @ 080dfa0a 0449
+    ldr r2, password_left_overlay_tile_palette_080dfa20                     @ 080dfa0c 044a
     bl render_overlay_oam_sprite_tiled       @ 080dfa0e fdf7affe
     pop {r0}                                 @ 080dfa12 01bc
     bx r0                                    @ 080dfa14 0047
     .zero  0x2
-DAT_080dfa18:
-    .word  0x0032001a                     @ 080dfa18 1a003200
-DAT_080dfa1c:
-    .word  0x00020003                     @ 080dfa1c 03000200
-DAT_080dfa20:
-    .word  0x0002001d                     @ 080dfa20 1d000200
+password_left_overlay_xy_080dfa18:
+    .word  PASSWORD_LEFT_OVERLAY_PACKED_XY @ 080dfa18 1a003200  Packed OBJ position X26/Y50.
+password_side_overlay_dimensions_080dfa1c:
+    .word  PASSWORD_SIDE_OVERLAY_TILE_DIMENSIONS @ 080dfa1c 03000200  Tiled OBJ rectangle width3/height2, in8pixel tiles.
+password_left_overlay_tile_palette_080dfa20:
+    .word  PASSWORD_LEFT_OVERLAY_TILE_PALETTE @ 080dfa20 1d000200  Starting OBJ tile29/palette2.
 
-@ Renders pack scene right cover overlay OAM sprite. Writes a 2-col x 3-row tile overlay sprite at screen (x=0xc0=192, y=0x32=50), tile_attr/palette 0x005d/2. r0=ctx_ptr passed as r3 to render_overlay_oam_sprite_tiled for OAM write context.
-@ Called by pack scene per-frame OAM render paths (FUN_080df5c4 and pack_080dffdc) for the right cover sprite layer (x=192 vs left x=26).
-@ Constants: SPRITE_XY=0x003200c0, SPRITE_WH=0x00030002, SPRITE_ATTR=0x0002005d.
-@ Inputs: r0=ptr ctx_ptr. Returns: void (pop {r0}; bx r0).
-@ Side effects: OAM entry written via render_overlay_oam_sprite_tiled (x=192, y=50, 2x3 tiles).
-render_overlay_sprite_pack_cover_right:
+@ Draw a3x2-tile OBJ overlay at packed X192/Y50 using starting tile93 and palette2. Forward caller r0 as the tiled-OAM helper priority.
+render_right_ui_obj_overlay:
     push {lr}                                @ 080dfa24 00b5
     adds r3,r0,#0x0    @ 080dfa26 031c
-    ldr r0, DAT_080dfa38                     @ 080dfa28 0348
-    ldr r1, DAT_080dfa3c                     @ 080dfa2a 0449
-    ldr r2, DAT_080dfa40                     @ 080dfa2c 044a
+    ldr r0, password_right_overlay_xy_080dfa38                     @ 080dfa28 0348
+    ldr r1, password_side_overlay_dimensions_080dfa3c                     @ 080dfa2a 0449
+    ldr r2, password_right_overlay_tile_palette_080dfa40                     @ 080dfa2c 044a
     bl render_overlay_oam_sprite_tiled       @ 080dfa2e fdf79ffe
     pop {r0}                                 @ 080dfa32 01bc
     bx r0                                    @ 080dfa34 0047
     .zero  0x2
-DAT_080dfa38:
-    .word  0x003200c0                     @ 080dfa38 c0003200
-DAT_080dfa3c:
-    .word  0x00020003                     @ 080dfa3c 03000200
-DAT_080dfa40:
-    .word  0x0002005d                     @ 080dfa40 5d000200
+password_right_overlay_xy_080dfa38:
+    .word  PASSWORD_RIGHT_OVERLAY_PACKED_XY @ 080dfa38 c0003200  Packed OBJ position X192/Y50.
+password_side_overlay_dimensions_080dfa3c:
+    .word  PASSWORD_SIDE_OVERLAY_TILE_DIMENSIONS @ 080dfa3c 03000200  Tiled OBJ rectangle width3/height2, in8pixel tiles.
+password_right_overlay_tile_palette_080dfa40:
+    .word  PASSWORD_RIGHT_OVERLAY_TILE_PALETTE @ 080dfa40 5d000200  Starting OBJ tile93/palette2.
 
-@ Draw13x2 tiles at the type2 selection target from compute_pack_selection_target_xy, using tile144/palette2. If UI+10E is nonzero, interpolate X from143 toward240 with UI+10C/UI+10E; Y stays145. Forward caller r0 as the tiled-OAM helper priority, not a context pointer.
-render_pack_slot_cover_oam_sprite:
+@ Draw the13x2-tile Return action generated at06011200, using tile144/palette2 and the type2 target XY. If UI+10E is nonzero, interpolate X from143 toward240 using UI+10C/UI+10E while Y stays145. Forward caller r0 as tiled-OAM priority. This is the Return text backing and not an unspecified card cover.
+render_password_return_action_oam:
     push {r4,r5,r6,r7,lr}                    @ 080dfa44 f0b5
     adds r7,r0,#0x0    @ 080dfa46 071c
-    ldr r6, DAT_080dfa7c                     @ 080dfa48 0c4e
+    ldr r6, password_ui_state_base_080dfa7c                     @ 080dfa48 0c4e
     movs r0,#0x80    @ 080dfa4a 8020
     lsls r0,r0,#0xa    @ 080dfa4c 8002
     bl compute_pack_selection_target_xy      @ 080dfa4e fef76bfb
@@ -971,8 +921,8 @@ render_pack_slot_cover_oam_sprite:
     bl bios_div                              @ 080dfa74 2ef0c2fc
     adds r0,r0,r4    @ 080dfa78 0019
     b LAB_080dfa84                           @ 080dfa7a 03e0
-DAT_080dfa7c:
-    .word  pack_ui_state                  @ 080dfa7c 50580003
+password_ui_state_base_080dfa7c:
+    .word  pack_ui_state                  @ 080dfa7c 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
 LAB_080dfa80:
     lsls r0,r5,#0x10    @ 080dfa80 2804
     lsrs r0,r0,#0x10    @ 080dfa82 000c
@@ -982,34 +932,34 @@ LAB_080dfa84:
     lsrs r0,r0,#0x10    @ 080dfa88 000c
     lsls r1,r1,#0x10    @ 080dfa8a 0904
     orrs r0,r1    @ 080dfa8c 0843
-    ldr r1, DAT_080dfaa0                     @ 080dfa8e 0449
-    ldr r2, DAT_080dfaa4                     @ 080dfa90 044a
+    ldr r1, password_return_dimensions_080dfaa0                     @ 080dfa8e 0449
+    ldr r2, password_return_tile_palette_080dfaa4                     @ 080dfa90 044a
     adds r3,r7,#0x0    @ 080dfa92 3b1c
     bl render_overlay_oam_sprite_tiled       @ 080dfa94 fdf76cfe
     pop {r4,r5,r6,r7}                        @ 080dfa98 f0bc
     pop {r0}                                 @ 080dfa9a 01bc
     bx r0                                    @ 080dfa9c 0047
     .zero  0x2
-DAT_080dfaa0:
-    .word  0x0002000d                     @ 080dfaa0 0d000200
-DAT_080dfaa4:
-    .word  0x00020090                     @ 080dfaa4 90000200
+password_return_dimensions_080dfaa0:
+    .word  PACK_ACTION_LABEL_TILE_DIMENSIONS @ 080dfaa0 0d000200  Return action rectangle width13/height2, same reviewed action-label domain.
+password_return_tile_palette_080dfaa4:
+    .word  PASSWORD_RETURN_LABEL_TILE_PALETTE @ 080dfaa4 90000200  Return backing starts at OBJ tile144/palette2.
 
-@ Draw the slot0 overlay at compute_pack_row_slot_xy(0) plus X10/Y2. Read width/height from09E49698+10/+12 and the tile base from09E49684+12, with palette1. Forward caller r0 as the tiled-OAM helper priority. These parameters describe the existing ROM metadata, not a caller context pointer.
-render_pack_slot_overlay_oam0:
+@ Draw the ROM-selected14x2-tile row overlay at row-slot0 XY plus X10/Y2. Use width/height from09E49698+10/+12, tile start from09E49684+12 and palette1. Forward caller r0 as tiled-OAM priority; do not interpret it as a context pointer or infer the graphic content from the legacy slot0 name.
+render_password_digit_row_overlay:
     push {r4,lr}                             @ 080dfaa8 10b5
     adds r4,r0,#0x0    @ 080dfaaa 041c
     movs r0,#0x0    @ 080dfaac 0020
     movs r1,#0x0    @ 080dfaae 0021
     bl compute_pack_row_slot_xy              @ 080dfab0 fef7d8fa
-    ldr r1, DAT_080dfad8                     @ 080dfab4 0849
+    ldr r1, password_digit_row_overlay_xy_offset_080dfad8                     @ 080dfab4 0849
     adds r0,r0,r1    @ 080dfab6 4018
-    ldr r2, DAT_080dfadc                     @ 080dfab8 084a
+    ldr r2, password_tile_pair_dimensions_080dfadc                     @ 080dfab8 084a
     ldrh r3,[r2,#0x12]                       @ 080dfaba 538a
     lsls r1,r3,#0x10    @ 080dfabc 1904
     ldrh r2,[r2,#0x10]                       @ 080dfabe 128a
     orrs r1,r2    @ 080dfac0 1143
-    ldr r3, DAT_080dfae0                     @ 080dfac2 074b
+    ldr r3, password_tile_pair_start_tiles_080dfae0                     @ 080dfac2 074b
     movs r2,#0x80    @ 080dfac4 8022
     lsls r2,r2,#0x9    @ 080dfac6 5202
     ldrh r3,[r3,#0x12]                       @ 080dfac8 5b8a
@@ -1019,85 +969,75 @@ render_pack_slot_overlay_oam0:
     pop {r4}                                 @ 080dfad2 10bc
     pop {r0}                                 @ 080dfad4 01bc
     bx r0                                    @ 080dfad6 0047
-DAT_080dfad8:
-    .word  0x0002000a                     @ 080dfad8 0a000200
-DAT_080dfadc:
-    .word  0x09e49698                     @ 080dfadc 9896e409
-DAT_080dfae0:
-    .word  0x09e49684                     @ 080dfae0 8496e409
+password_digit_row_overlay_xy_offset_080dfad8:
+    .word  PASSWORD_DIGIT_ROW_OVERLAY_OFFSET_XY @ 080dfad8 0a000200  Add X10/Y2 to packed row-slot0 coordinate.
+password_tile_pair_dimensions_080dfadc:
+    .word  card_ui_obj_tile_pair_dimensions @ 080dfadc 9896e409  Five u16 width/height pairs, measured in8pixel tiles.
+password_tile_pair_start_tiles_080dfae0:
+    .word  card_ui_obj_tile_pair_tile_starts @ 080dfae0 8496e409  Ten OBJ first-tile indices, two variants per part.
 
-@ Draw a9x2-tile overlay at compute_pack_preview_slot_xy(0), using tile320/palette2. Forward caller r0 as the tiled-OAM helper priority. The coordinate helper varies X and returns Y146; it does not supply a Y-only OAM attribute.
-render_pack_slot_overlay_oam1:
+@ Draw the9x2-tile YES action at preview-slot0 XY X8/Y146 with tile320/palette2. These tiles are generated by the localized07D2 pass at06012800. Forward caller r0 as tiled-OAM priority, not a context pointer.
+render_password_yes_action_oam:
     push {r4,lr}                             @ 080dfae4 10b5
     adds r4,r0,#0x0    @ 080dfae6 041c
     movs r0,#0x0    @ 080dfae8 0020
     bl compute_pack_preview_slot_xy          @ 080dfaea fef7f3fa
-    ldr r1, DAT_080dfb00                     @ 080dfaee 0449
-    ldr r2, DAT_080dfb04                     @ 080dfaf0 044a
+    ldr r1, password_footer_action_dimensions_080dfb00                     @ 080dfaee 0449
+    ldr r2, password_yes_tile_palette_080dfb04                     @ 080dfaf0 044a
     adds r3,r4,#0x0    @ 080dfaf2 231c
     bl render_overlay_oam_sprite_tiled       @ 080dfaf4 fdf73cfe
     pop {r4}                                 @ 080dfaf8 10bc
     pop {r0}                                 @ 080dfafa 01bc
     bx r0                                    @ 080dfafc 0047
     .zero  0x2
-DAT_080dfb00:
-    .word  0x00020009                     @ 080dfb00 09000200
-DAT_080dfb04:
-    .word  0x00020140                     @ 080dfb04 40010200
+password_footer_action_dimensions_080dfb00:
+    .word  PASSWORD_FOOTER_ACTION_TILE_DIMENSIONS @ 080dfb00 09000200  YES/NO/DETAIL rectangle width9/height2.
+password_yes_tile_palette_080dfb04:
+    .word  PASSWORD_YES_LABEL_TILE_PALETTE @ 080dfb04 40010200  YES action starts at OBJ tile320/palette2.
 
-@ Draw a9x2-tile overlay at compute_pack_preview_slot_xy(1), using tile329/palette2. Forward caller r0 as the tiled-OAM helper priority. The coordinate helper varies X and returns Y146; it does not supply a Y-only OAM attribute.
-render_pack_slot_overlay_oam2:
+@ Draw the9x2-tile NO action at preview-slot1 XY X88/Y146 with tile329/palette2. These tiles are generated by the localized07D3 pass at06012920. Forward caller r0 as tiled-OAM priority, not a context pointer.
+render_password_no_action_oam:
     push {r4,lr}                             @ 080dfb08 10b5
     adds r4,r0,#0x0    @ 080dfb0a 041c
     movs r0,#0x1    @ 080dfb0c 0120
     bl compute_pack_preview_slot_xy          @ 080dfb0e fef7e1fa
-    ldr r1, DAT_080dfb24                     @ 080dfb12 0449
-    ldr r2, DAT_080dfb28                     @ 080dfb14 044a
+    ldr r1, password_footer_action_dimensions_080dfb24                     @ 080dfb12 0449
+    ldr r2, password_no_tile_palette_080dfb28                     @ 080dfb14 044a
     adds r3,r4,#0x0    @ 080dfb16 231c
     bl render_overlay_oam_sprite_tiled       @ 080dfb18 fdf72afe
     pop {r4}                                 @ 080dfb1c 10bc
     pop {r0}                                 @ 080dfb1e 01bc
     bx r0                                    @ 080dfb20 0047
     .zero  0x2
-DAT_080dfb24:
-    .word  0x00020009                     @ 080dfb24 09000200
-DAT_080dfb28:
-    .word  0x00020149                     @ 080dfb28 49010200
+password_footer_action_dimensions_080dfb24:
+    .word  PASSWORD_FOOTER_ACTION_TILE_DIMENSIONS @ 080dfb24 09000200  YES/NO/DETAIL rectangle width9/height2.
+password_no_tile_palette_080dfb28:
+    .word  PASSWORD_NO_LABEL_TILE_PALETTE @ 080dfb28 49010200  NO action starts at OBJ tile329/palette2.
 
-@ Draw a9x2-tile overlay at compute_pack_preview_slot_xy(2), using tile338/palette2. Forward caller r0 as the tiled-OAM helper priority. The three sibling overlays use successive9-tile source ranges.
-render_pack_slot_overlay_oam3:
+@ Draw the9x2-tile DETAIL action at preview-slot2 XY X168/Y146 with tile338/palette2. These tiles are generated by the localized07EE pass at06012A40. Forward caller r0 as tiled-OAM priority, not a context pointer.
+render_password_detail_action_oam:
     push {r4,lr}                             @ 080dfb2c 10b5
     adds r4,r0,#0x0    @ 080dfb2e 041c
     movs r0,#0x2    @ 080dfb30 0220
     bl compute_pack_preview_slot_xy          @ 080dfb32 fef7cffa
-    ldr r1, DAT_080dfb48                     @ 080dfb36 0449
-    ldr r2, DAT_080dfb4c                     @ 080dfb38 044a
+    ldr r1, password_footer_action_dimensions_080dfb48                     @ 080dfb36 0449
+    ldr r2, password_detail_tile_palette_080dfb4c                     @ 080dfb38 044a
     adds r3,r4,#0x0    @ 080dfb3a 231c
     bl render_overlay_oam_sprite_tiled       @ 080dfb3c fdf718fe
     pop {r4}                                 @ 080dfb40 10bc
     pop {r0}                                 @ 080dfb42 01bc
     bx r0                                    @ 080dfb44 0047
     .zero  0x2
-DAT_080dfb48:
-    .word  0x00020009                     @ 080dfb48 09000200
-DAT_080dfb4c:
-    .word  0x00020152                     @ 080dfb4c 52010200
+password_footer_action_dimensions_080dfb48:
+    .word  PASSWORD_FOOTER_ACTION_TILE_DIMENSIONS @ 080dfb48 09000200  YES/NO/DETAIL rectangle width9/height2.
+password_detail_tile_palette_080dfb4c:
+    .word  PASSWORD_DETAIL_LABEL_TILE_PALETTE @ 080dfb4c 52010200  DETAIL action starts at OBJ tile338/palette2.
 
-@ Pack scene OAM animation struct initialization. Zero-fills pack_ui_state+0xc for 0x138 halfwords, calls reset_pack_scene_display, zeroes OAM animation sub-struct arrays at pack_ui_state+0x10/+0x30/+0x44, calls init_overlay_struct_and_palette to initialize overlay struct and palette, clears pack_ui_state+0x134 mode flag. Returns 1 on completion. indeg=0, no callgraph caller; fn-ptr or init path entry.
-@ 
-@ Constants:
-@ ZERO_COUNT    = 0x138
-@ OAM_OFF_1     = 0x10
-@ OAM_OFF_2     = 0x30
-@ OAM_OFF_3     = 0x44
-@ MODE_FLAG_OFF = 0x134
-@ 
-@ Params: r0=void
-@ Return: r0=1 (fixed; Sub-case E: pop {r4-r7}; pop {r1}; bx r1)
-init_pack_scene_oam_structs:
+@ Zero exactly312 bytes at UI+0C, then reset display/OBJ resources. Clear the digit row and cursor/focus motion fields. Initialize the overlay at UI+118 with gFsDecompBuf, tile384, palette15 and fifth flags6. Clear timers UI+10C..112 and low4 mode bits at UI+140. Return1. The zero-fill count is bytes, not halfwords; no caller inputs are used.
+init_password_ui_animation_state:
     push {r4,r5,r6,r7,lr}                    @ 080dfb50 f0b5
     sub sp,#0x4                              @ 080dfb52 81b0
-    ldr r4, DAT_080dfc10                     @ 080dfb54 2e4c
+    ldr r4, password_ui_state_base_080dfc10                     @ 080dfb54 2e4c
     adds r6,r4,#0x0    @ 080dfb56 261c
     adds r6,#0xc    @ 080dfb58 0c36
     movs r1,#0x9c    @ 080dfb5a 9c21
@@ -1112,7 +1052,7 @@ init_pack_scene_oam_structs:
     adds r3,#0x30    @ 080dfb70 3033
     adds r5,r4,#0x0    @ 080dfb72 251c
     adds r5,#0x44    @ 080dfb74 4435
-    ldr r0, DAT_080dfc14                     @ 080dfb76 2748
+    ldr r0, password_overlay_work_buffer_080dfc14                     @ 080dfb76 2748
     .hword 0x4684    @ 080dfb78 8446
     movs r4,#0x0    @ 080dfb7a 0024
 LAB_080dfb7c:
@@ -1190,22 +1130,22 @@ LAB_080dfb84:
     pop {r4,r5,r6,r7}                        @ 080dfc0a f0bc
     pop {r1}                                 @ 080dfc0c 02bc
     bx r1                                    @ 080dfc0e 0847
-DAT_080dfc10:
-    .word  pack_ui_state                  @ 080dfc10 50580003
-DAT_080dfc14:
-    .word  0x0200af20                     @ 080dfc14 20af0002
+password_ui_state_base_080dfc10:
+    .word  pack_ui_state                  @ 080dfc10 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
+password_overlay_work_buffer_080dfc14:
+    .word  gFsDecompBuf                   @ 080dfc14 20af0002  Reuse existing gFsDecompBuf target; preserve its identity/type/reference core.
 
 @ Initialize the password-entry display: set BG0/1/2 controls to1F02/1C07/5D89 and reset scroll. Load scene BG assets, call render_password_entry_screen and load OBJ palettes for slots0..2. Complete row/text elements, load_decimal_digit_tiles_to_obj_vram and render_pack_dp_balance_bg, then initialize the blend and return1. Caller inputs are ignored.
-init_pack_card_list_scene_display:
+init_password_entry_display:
     push {lr}                                @ 080dfc18 00b5
-    ldr r1, PTR_BG0CNT_080dfc64              @ 080dfc1a 1249
-    ldr r0, DAT_080dfc68                     @ 080dfc1c 1248
+    ldr r1, password_bg0_control_register_080dfc64              @ 080dfc1a 1249
+    ldr r0, password_bg0_control_080dfc68                     @ 080dfc1c 1248
     strh r0,[r1,#0x0]                        @ 080dfc1e 0880
     adds r1,#0x2    @ 080dfc20 0231
-    ldr r0, DAT_080dfc6c                     @ 080dfc22 1248
+    ldr r0, password_bg1_control_080dfc6c                     @ 080dfc22 1248
     strh r0,[r1,#0x0]                        @ 080dfc24 0880
     adds r1,#0x2    @ 080dfc26 0231
-    ldr r0, DAT_080dfc70                     @ 080dfc28 1148
+    ldr r0, password_bg2_control_080dfc70                     @ 080dfc28 1148
     strh r0,[r1,#0x0]                        @ 080dfc2a 0880
     bl reset_all_bg_scroll_regs_and_shadows  @ 080dfc2c 15f02cff
     bl decompress_pack_scene_gfx             @ 080dfc30 fef724fb
@@ -1216,44 +1156,30 @@ init_pack_card_list_scene_display:
     bl load_pack_palette_by_slot             @ 080dfc40 fef7e4f9
     movs r0,#0x2    @ 080dfc44 0220
     bl load_pack_palette_by_slot             @ 080dfc46 fef7e1f9
-    bl copy_card_list_tile_rows_to_vram      @ 080dfc4a fff78dfb
+    bl load_card_ui_obj_tile_pairs      @ 080dfc4a fff78dfb
     bl load_decimal_digit_tiles_to_obj_vram       @ 080dfc4e fff73ffb
-    bl render_pack_card_list_text_header     @ 080dfc52 fff7cdfb
+    bl render_card_action_labels_to_obj_vram     @ 080dfc52 fff7cdfb
     bl render_pack_dp_balance_bg             @ 080dfc56 fef731fb
     bl apply_blend_fadeout_flat              @ 080dfc5a 15f0b9fd
     movs r0,#0x1    @ 080dfc5e 0120
     pop {r1}                                 @ 080dfc60 02bc
     bx r1                                    @ 080dfc62 0847
-PTR_BG0CNT_080dfc64:
-    .word  BG0CNT                         @ 080dfc64 08000004
-DAT_080dfc68:
-    .word  0x00001f02                     @ 080dfc68 021f0000
-DAT_080dfc6c:
-    .word  0x00001c07                     @ 080dfc6c 071c0000
-DAT_080dfc70:
-    .word  0x00005d89                     @ 080dfc70 895d0000
+password_bg0_control_register_080dfc64:
+    .word  BG0CNT                         @ 080dfc64 08000004  Reuse existing BG0CNT target; preserve its identity/type/reference core.
+password_bg0_control_080dfc68:
+    .word  PASSWORD_BG0_CONTROL           @ 080dfc68 021f0000  BG0 control at04000008; DEMO_BG2CNT_INIT is a different register/context.
+password_bg1_control_080dfc6c:
+    .word  PASSWORD_BG1_CONTROL           @ 080dfc6c 071c0000  BG1 control at0400000A.
+password_bg2_control_080dfc70:
+    .word  PASSWORD_BG2_CONTROL           @ 080dfc70 895d0000  BG2 control at0400000C.
 
-@ Called via step-table dispatch from dispatch_pack_card_select_substep (0x080e0fb8), step index 2.
-@ Single-frame driver for the pack slot cover fade-in animation. First writes DISPCNT=0x1301
-@ (BG0+BG3+OBJ, mode 1). Calls tick_blend_step_by_delta(4) to advance blend fade-in (r4=return);
-@ if complete (r4==1): continues. Unconditionally calls tick_pack_slot_cover_oam(1) to update
-@ cover OAM, render_pack_slot_brightness_blend(1) to render brightness blend,
-@ render_pack_slot_cover_oam_sprite(1) to render cover sprite, tick_pack_oam_slots_and_overlay(2)
-@ to advance OAM slots and overlay. Returns r4 (0=fading, 1=complete; Sub-case E).
-@ 
-@ Params: none (r4 initialized internally via movs r4,#0)
-@ Returns: r0=u8 (0=fading, 1=complete; Sub-case E adds r0,r4 @ 080dfca4)
-@ Side effects:
-@   [DISPCNT] (0x04000000): := 0x1301
-@ Constants:
-@   DISPCNT = 0x04000000, DISPCNT_VAL = 0x1301
-@   BLEND_DELTA = 4
-tick_pack_slot_cover_fadein:
+@ Set DISPCNT=1301: mode1 with BG0/BG1/OBJ enabled. Advance the existing blend by delta4 and return1 exactly when its helper returns1. Always render the digit cursor, selection focus, Return action and digit row with their stated priorities. Do not alter the Native signature or treat1301 as BG0+BG3.
+tick_password_display_fadein:
     push {r4,lr}                             @ 080dfc74 10b5
     movs r4,#0x0    @ 080dfc76 0024
     movs r0,#0x80    @ 080dfc78 8020
     lsls r0,r0,#0x13    @ 080dfc7a c004
-    ldr r1, DAT_080dfcac                     @ 080dfc7c 0b49
+    ldr r1, password_active_display_control_080dfcac                     @ 080dfc7c 0b49
     strh r1,[r0,#0x0]                        @ 080dfc7e 0180
     movs r0,#0x4    @ 080dfc80 0420
     bl tick_blend_step_by_delta              @ 080dfc82 15f019fe
@@ -1262,28 +1188,28 @@ tick_pack_slot_cover_fadein:
     movs r4,#0x1    @ 080dfc8a 0124
 LAB_080dfc8c:
     movs r0,#0x1    @ 080dfc8c 0120
-    bl tick_pack_slot_cover_oam              @ 080dfc8e fff795fd
+    bl render_password_digit_cursor_oam              @ 080dfc8e fff795fd
     movs r0,#0x1    @ 080dfc92 0120
-    bl render_pack_slot_brightness_blend     @ 080dfc94 fff7f6fd
+    bl render_password_selection_focus_oam     @ 080dfc94 fff7f6fd
     movs r0,#0x1    @ 080dfc98 0120
-    bl render_pack_slot_cover_oam_sprite     @ 080dfc9a fff7d3fe
+    bl render_password_return_action_oam     @ 080dfc9a fff7d3fe
     movs r0,#0x2    @ 080dfc9e 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080dfca0 fff790fc
+    bl render_password_digits_and_side_overlays       @ 080dfca0 fff790fc
     adds r0,r4,#0x0    @ 080dfca4 201c
     pop {r4}                                 @ 080dfca6 10bc
     pop {r1}                                 @ 080dfca8 02bc
     bx r1                                    @ 080dfcaa 0847
-DAT_080dfcac:
-    .word  0x00001301                     @ 080dfcac 01130000
+password_active_display_control_080dfcac:
+    .word  PASSWORD_ACTIVE_DISPLAY_CONTROL @ 080dfcac 01130000  DISPCNT mode1 with BG0/BG1/OBJ enabled.
 
-@ Initialize card-select cursor and overlay animation state, including init_pack_selection_cursor_motion on its existing flag path. Finish by updating the cover, brightness blend, cover sprite and row-slot OAM hub. Update UI animation/substep fields and return the completion flag.
-tick_pack_card_select_slot_init_step:
+@ Handle key masks from u16(gPrng+148) using the selection at UI+44 and digit cursor at UI+30. B/A paths choose keypad, clear-row, confirmation or return transitions; directional keys initialize selection motion, and shoulder keys move the digit cursor. Update UI+4 substeps and motion records, then draw cursor/focus/Return/digits. Return whether a transition began.00010005 compares raw selector X5/Y1, not an encoded selection target.
+tick_password_keypad_input:
     push {r4,r5,r6,r7,lr}                    @ 080dfcb0 f0b5
     .hword 0x4657    @ 080dfcb2 5746
     .hword 0x464e    @ 080dfcb4 4e46
     .hword 0x4645    @ 080dfcb6 4546
     push {r5,r6,r7}                          @ 080dfcb8 e0b4
-    ldr r6, DAT_080dfd0c                     @ 080dfcba 144e
+    ldr r6, password_ui_state_base_080dfd0c                     @ 080dfcba 144e
     adds r4,r6,#0x0    @ 080dfcbc 341c
     adds r4,#0xc    @ 080dfcbe 0c34
     movs r0,#0x30    @ 080dfcc0 3020
@@ -1303,7 +1229,7 @@ tick_pack_card_select_slot_init_step:
     ldrb r2,[r3,#0x0]                        @ 080dfcdc 1a78
     ands r1,r2    @ 080dfcde 1140
     strb r1,[r3,#0x0]                        @ 080dfce0 1970
-    ldr r0, PTR_gPrng_080dfd10               @ 080dfce2 0b48
+    ldr r0, password_input_global_state_base_080dfd10               @ 080dfce2 0b48
     movs r2,#0xa4    @ 080dfce4 a422
     lsls r2,r2,#0x1    @ 080dfce6 5200
     adds r7,r0,r2    @ 080dfce8 8718
@@ -1323,10 +1249,10 @@ tick_pack_card_select_slot_init_step:
     movs r6,#0x1    @ 080dfd06 0126
     .hword 0x46b2    @ 080dfd08 b246
     b LAB_080dffb2                           @ 080dfd0a 52e1
-DAT_080dfd0c:
-    .word  pack_ui_state                  @ 080dfd0c 50580003
-PTR_gPrng_080dfd10:
-    .word  gPrng                          @ 080dfd10 40000003
+password_ui_state_base_080dfd0c:
+    .word  pack_ui_state                  @ 080dfd0c 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
+password_input_global_state_base_080dfd10:
+    .word  gPrng                          @ 080dfd10 40000003  Reuse existing gPrng target; preserve its identity/type/reference core.
 LAB_080dfd14:
     movs r0,#0x1    @ 080dfd14 0120
     bl sync_state_and_init_sprite            @ 080dfd16 19f0cdfe
@@ -1448,7 +1374,7 @@ LAB_080dfdae:
     adds r1,r7,r1    @ 080dfe0a 7918
     movs r0,#0x0    @ 080dfe0c 0020
     strh r0,[r1,#0x0]                        @ 080dfe0e 0880
-    ldr r1, DAT_080dfe24                     @ 080dfe10 0449
+    ldr r1, password_ui_state_base_080dfe24                     @ 080dfe10 0449
     movs r0,#0x6    @ 080dfe12 0620
     strh r0,[r1,#0x4]                        @ 080dfe14 8880
     adds r5,#0x14    @ 080dfe16 1435
@@ -1457,10 +1383,10 @@ LAB_080dfdae:
     bls LAB_080dfdae                         @ 080dfe1c c7d9
     bl sync_state_and_init_sprite            @ 080dfe1e 19f049fe
     b LAB_080dfe52                           @ 080dfe22 16e0
-DAT_080dfe24:
-    .word  pack_ui_state                  @ 080dfe24 50580003
+password_ui_state_base_080dfe24:
+    .word  pack_ui_state                  @ 080dfe24 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
 LAB_080dfe28:
-    ldr r0, DAT_080dfe70                     @ 080dfe28 1148
+    ldr r0, password_lower_right_selection_xy_080dfe70                     @ 080dfe28 1148
     cmp r1,r0                                @ 080dfe2a 8142
     bne LAB_080dfe52                         @ 080dfe2c 11d1
     movs r2,#0x80    @ 080dfe2e 8022
@@ -1475,7 +1401,7 @@ LAB_080dfe28:
     strh r0,[r1,#0x0]                        @ 080dfe40 0880
     movs r0,#0x24    @ 080dfe42 2420
     bl sync_state_and_init_sprite            @ 080dfe44 19f036fe
-    ldr r1, DAT_080dfe74                     @ 080dfe48 0a49
+    ldr r1, password_ui_state_base_080dfe74                     @ 080dfe48 0a49
     movs r0,#0x8    @ 080dfe4a 0820
     strh r0,[r1,#0x4]                        @ 080dfe4c 8880
 LAB_080dfe4e:
@@ -1490,17 +1416,17 @@ LAB_080dfe52:
 LAB_080dfe5c:
     movs r0,#0x1    @ 080dfe5c 0120
     bl sync_state_and_init_sprite            @ 080dfe5e 19f029fe
-    ldr r1, DAT_080dfe74                     @ 080dfe62 0449
+    ldr r1, password_ui_state_base_080dfe74                     @ 080dfe62 0449
     movs r0,#0x7    @ 080dfe64 0720
     strh r0,[r1,#0x4]                        @ 080dfe66 8880
     movs r1,#0x1    @ 080dfe68 0121
     .hword 0x468a    @ 080dfe6a 8a46
     b LAB_080dffb2                           @ 080dfe6c a1e0
     .zero  0x2
-DAT_080dfe70:
-    .word  0x00010005                     @ 080dfe70 05000100
-DAT_080dfe74:
-    .word  pack_ui_state                  @ 080dfe74 50580003
+password_lower_right_selection_xy_080dfe70:
+    .word  PASSWORD_KEYPAD_RIGHT_LOWER_SELECTION_XY @ 080dfe70 05000100  Raw selector u32 X5/Y1; not encoded selection type/data or hardware OAM flags.
+password_ui_state_base_080dfe74:
+    .word  pack_ui_state                  @ 080dfe74 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
 LAB_080dfe78:
     movs r0,#0xf0    @ 080dfe78 f020
     ands r0,r2    @ 080dfe7a 1040
@@ -1535,13 +1461,13 @@ LAB_080dfe78:
     bgt LAB_080dfec8                         @ 080dfeb8 06dc
     adds r3,#0x1    @ 080dfeba 0133
     movs r5,#0x1    @ 080dfebc 0125
-    ldr r2, PTR_gPrng_080dfec4               @ 080dfebe 014a
+    ldr r2, password_input_global_state_base_080dfec4               @ 080dfebe 014a
     b LAB_080dfef4                           @ 080dfec0 18e0
     .zero  0x2
-PTR_gPrng_080dfec4:
-    .word  gPrng                          @ 080dfec4 40000003
+password_input_global_state_base_080dfec4:
+    .word  gPrng                          @ 080dfec4 40000003  Reuse existing gPrng target; preserve its identity/type/reference core.
 LAB_080dfec8:
-    ldr r2, PTR_gPrng_080dff14               @ 080dfec8 124a
+    ldr r2, password_input_global_state_base_080dff14               @ 080dfec8 124a
     movs r0,#0xa4    @ 080dfeca a420
     lsls r0,r0,#0x1    @ 080dfecc 4000
     adds r1,r2,r0    @ 080dfece 1118
@@ -1580,8 +1506,8 @@ LAB_080dfef4:
     subs r4,r0,#0x1    @ 080dff0e 441e
     b LAB_080dff34                           @ 080dff10 10e0
     .zero  0x2
-PTR_gPrng_080dff14:
-    .word  gPrng                          @ 080dff14 40000003
+password_input_global_state_base_080dff14:
+    .word  gPrng                          @ 080dff14 40000003  Reuse existing gPrng target; preserve its identity/type/reference core.
 LAB_080dff18:
     movs r6,#0xa4    @ 080dff18 a426
     lsls r6,r6,#0x1    @ 080dff1a 7600
@@ -1607,15 +1533,15 @@ LAB_080dff36:
     bl init_pack_selection_cursor_motion     @ 080dff3e fef711f9
     movs r0,#0x0    @ 080dff42 0020
     bl sync_state_and_init_sprite            @ 080dff44 19f0b6fd
-    ldr r1, DAT_080dff54                     @ 080dff48 0249
+    ldr r1, password_ui_state_base_080dff54                     @ 080dff48 0249
     movs r0,#0x4    @ 080dff4a 0420
     strh r0,[r1,#0x4]                        @ 080dff4c 8880
 LAB_080dff4e:
     movs r0,#0x1    @ 080dff4e 0120
     .hword 0x4682    @ 080dff50 8246
     b LAB_080dffb2                           @ 080dff52 2ee0
-DAT_080dff54:
-    .word  pack_ui_state                  @ 080dff54 50580003
+password_ui_state_base_080dff54:
+    .word  pack_ui_state                  @ 080dff54 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
 LAB_080dff58:
     movs r0,#0x0    @ 080dff58 0020
     .hword 0x4641    @ 080dff5a 4146
@@ -1665,13 +1591,13 @@ LAB_080dff9c:
     .hword 0x469a    @ 080dffb0 9a46
 LAB_080dffb2:
     movs r0,#0x1    @ 080dffb2 0120
-    bl tick_pack_slot_cover_oam              @ 080dffb4 fff702fc
+    bl render_password_digit_cursor_oam              @ 080dffb4 fff702fc
     movs r0,#0x1    @ 080dffb8 0120
-    bl render_pack_slot_brightness_blend     @ 080dffba fff763fc
+    bl render_password_selection_focus_oam     @ 080dffba fff763fc
     movs r0,#0x1    @ 080dffbe 0120
-    bl render_pack_slot_cover_oam_sprite     @ 080dffc0 fff740fd
+    bl render_password_return_action_oam     @ 080dffc0 fff740fd
     movs r0,#0x2    @ 080dffc4 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080dffc6 fff7fdfa
+    bl render_password_digits_and_side_overlays       @ 080dffc6 fff7fdfa
     .hword 0x4650    @ 080dffca 5046
     pop {r3,r4,r5}                           @ 080dffcc 38bc
     .hword 0x4698    @ 080dffce 9846
@@ -1682,14 +1608,14 @@ LAB_080dffb2:
     bx r1                                    @ 080dffd8 0847
     .zero  0x2
 
-@ Pack card-select scene overlay scroll step function. Dispatched indirectly by dispatch_pack_card_select_substep (0x080e0fb8) via ROM step-table 0x09e495f4. Reads gPrng+0x148 bit0; if 1 sets pack_ui_state+0x1c0 bit3. Decrements frame counter +0x30+0xe; on zero bulk-clears +0x4..+0xc and writes step ID := 2. Calls tick_pack_slot_cover_oam/render_pack_slot_cover_oam_sprite/tick_pack_oam_slots_and_overlay. Right/left overlay branches call render_overlay_sprite_pack_cover_right/left and write +0x110/+0x112 := 5. Returns r0=r6 (0=continue/1=done).
-tick_pack_card_select_overlay_scroll_step:
+@ Decrement remaining at UI+30+E. On zero, clear stored XY/duration fields, select UI+4=2 and report completion. If key bit0 is set, set UI+140 bit3. Draw cursor/Return/digits; choose the right or left side overlay by startX versus endX and set UI+110 or UI+112 to5. These side fields are countdowns, not OAM pointers.
+tick_password_digit_cursor_slide:
     push {r4,r5,r6,lr}                       @ 080dffdc 70b5
-    ldr r5, DAT_080e0050                     @ 080dffde 1c4d
+    ldr r5, password_ui_state_base_080e0050                     @ 080dffde 1c4d
     adds r4,r5,#0x0    @ 080dffe0 2c1c
     adds r4,#0x30    @ 080dffe2 3034
     movs r6,#0x0    @ 080dffe4 0026
-    ldr r1, PTR_gPrng_080e0054               @ 080dffe6 1b49
+    ldr r1, password_input_global_state_base_080e0054               @ 080dffe6 1b49
     movs r0,#0xa4    @ 080dffe8 a420
     lsls r0,r0,#0x1    @ 080dffea 4000
     adds r1,r1,r0    @ 080dffec 0918
@@ -1722,11 +1648,11 @@ LAB_080e0006:
     movs r6,#0x1    @ 080e0020 0126
 LAB_080e0022:
     movs r0,#0x1    @ 080e0022 0120
-    bl tick_pack_slot_cover_oam              @ 080e0024 fff7cafb
+    bl render_password_digit_cursor_oam              @ 080e0024 fff7cafb
     movs r0,#0x1    @ 080e0028 0120
-    bl render_pack_slot_cover_oam_sprite     @ 080e002a fff70bfd
+    bl render_password_return_action_oam     @ 080e002a fff70bfd
     movs r0,#0x2    @ 080e002e 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e0030 fff7c8fa
+    bl render_password_digits_and_side_overlays       @ 080e0030 fff7c8fa
     movs r0,#0x4    @ 080e0034 0420
     ldrsh r1,[r4,r0]                         @ 080e0036 215e
     movs r2,#0x8    @ 080e0038 0822
@@ -1734,21 +1660,21 @@ LAB_080e0022:
     cmp r1,r0                                @ 080e003c 8142
     bge LAB_080e0058                         @ 080e003e 0bda
     movs r0,#0x1    @ 080e0040 0120
-    bl render_overlay_sprite_pack_cover_right @ 080e0042 fff7effc
+    bl render_right_ui_obj_overlay @ 080e0042 fff7effc
     movs r0,#0x88    @ 080e0046 8820
     lsls r0,r0,#0x1    @ 080e0048 4000
     adds r1,r5,r0    @ 080e004a 2918
     b LAB_080e0068                           @ 080e004c 0ce0
     .zero  0x2
-DAT_080e0050:
-    .word  pack_ui_state                  @ 080e0050 50580003
-PTR_gPrng_080e0054:
-    .word  gPrng                          @ 080e0054 40000003
+password_ui_state_base_080e0050:
+    .word  pack_ui_state                  @ 080e0050 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
+password_input_global_state_base_080e0054:
+    .word  gPrng                          @ 080e0054 40000003  Reuse existing gPrng target; preserve its identity/type/reference core.
 LAB_080e0058:
     cmp r1,r0                                @ 080e0058 8142
     ble LAB_080e006c                         @ 080e005a 07dd
     movs r0,#0x1    @ 080e005c 0120
-    bl render_overlay_sprite_pack_cover_left @ 080e005e fff7d1fc
+    bl render_left_ui_obj_overlay @ 080e005e fff7d1fc
     movs r2,#0x89    @ 080e0062 8922
     lsls r2,r2,#0x1    @ 080e0064 5200
     adds r1,r5,r2    @ 080e0066 a918
@@ -1761,37 +1687,37 @@ LAB_080e006c:
     pop {r1}                                 @ 080e0070 02bc
     bx r1                                    @ 080e0072 0847
 
-@ Pack card-select scene anim frame switch step function. Dispatched by dispatch_pack_card_select_substep (0x080e0fb8) via ROM step-table 0x09e495f4. Calls tick_pack_slot_anim_frame; if it returns 1 (anim frame switch done), writes pack_ui_state+0x4 := 2 (next step ID) and sets r4=1. Regardless calls tick_pack_slot_cover_oam(1)/render_pack_slot_brightness_blend(1)/render_pack_slot_cover_oam_sprite(1)/tick_pack_oam_slots_and_overlay(2). Returns r4 (0=continue/1=done).
-tick_pack_card_select_anim_frame_step:
+@ Call tick_pack_slot_anim_frame for the existing selection-motion state. If it returns1, set UI+4=2 and return1; otherwise return0. Always draw the digit cursor, selection focus, Return action and digit row. Keep the delegated historical helper name and its Native ABI/body unchanged.
+tick_password_selection_focus_motion:
     push {r4,lr}                             @ 080e0074 10b5
     movs r4,#0x0    @ 080e0076 0024
     bl tick_pack_slot_anim_frame             @ 080e0078 fef7a6f8
     cmp r0,#0x1                              @ 080e007c 0128
     bne LAB_080e0088                         @ 080e007e 03d1
-    ldr r1, DAT_080e00a8                     @ 080e0080 0949
+    ldr r1, password_ui_state_base_080e00a8                     @ 080e0080 0949
     movs r0,#0x2    @ 080e0082 0220
     strh r0,[r1,#0x4]                        @ 080e0084 8880
     movs r4,#0x1    @ 080e0086 0124
 LAB_080e0088:
     movs r0,#0x1    @ 080e0088 0120
-    bl tick_pack_slot_cover_oam              @ 080e008a fff797fb
+    bl render_password_digit_cursor_oam              @ 080e008a fff797fb
     movs r0,#0x1    @ 080e008e 0120
-    bl render_pack_slot_brightness_blend     @ 080e0090 fff7f8fb
+    bl render_password_selection_focus_oam     @ 080e0090 fff7f8fb
     movs r0,#0x1    @ 080e0094 0120
-    bl render_pack_slot_cover_oam_sprite     @ 080e0096 fff7d5fc
+    bl render_password_return_action_oam     @ 080e0096 fff7d5fc
     movs r0,#0x2    @ 080e009a 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e009c fff792fa
+    bl render_password_digits_and_side_overlays       @ 080e009c fff792fa
     adds r0,r4,#0x0    @ 080e00a0 201c
     pop {r4}                                 @ 080e00a2 10bc
     pop {r1}                                 @ 080e00a4 02bc
     bx r1                                    @ 080e00a6 0847
-DAT_080e00a8:
-    .word  pack_ui_state                  @ 080e00a8 50580003
+password_ui_state_base_080e00a8:
+    .word  pack_ui_state                  @ 080e00a8 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
 
-@ Tick the card-select OAM-motion step. On countdown expiry, clear motion fields and use init_pack_row_cursor_motion for row<=6, selecting substep3; otherwise call init_pack_selection_cursor_motion(5,1) and select substep4. Finish with the cover/animation/row-slot draw helpers and return the completion flag.
-tick_pack_card_select_oam_attrs_step:
+@ Decrement remaining in the digit-motion record at UI+58. On zero, store its digit into UI+10+2*column+16*row and clear motion fields. For column<=6 start the next digit cursor and choose substep3; otherwise start selection(5,1) and choose substep4. Draw cursor/moving digit/Return/digits and return the completion flag.
+tick_password_digit_insertion:
     push {r4,r5,r6,lr}                       @ 080e00ac 70b5
-    ldr r4, DAT_080e0100                     @ 080e00ae 144c
+    ldr r4, password_ui_state_base_080e0100                     @ 080e00ae 144c
     adds r2,r4,#0x0    @ 080e00b0 221c
     adds r2,#0x58    @ 080e00b2 5832
     movs r5,#0x0    @ 080e00b4 0025
@@ -1831,8 +1757,8 @@ tick_pack_card_select_oam_attrs_step:
     bl init_pack_row_cursor_motion           @ 080e00f8 fef798f8
     movs r0,#0x3    @ 080e00fc 0320
     b LAB_080e010e                           @ 080e00fe 06e0
-DAT_080e0100:
-    .word  pack_ui_state                  @ 080e0100 50580003
+password_ui_state_base_080e0100:
+    .word  pack_ui_state                  @ 080e0100 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
 LAB_080e0104:
     movs r0,#0x5    @ 080e0104 0520
     movs r1,#0x1    @ 080e0106 0121
@@ -1843,23 +1769,23 @@ LAB_080e010e:
     movs r5,#0x1    @ 080e0110 0125
 LAB_080e0112:
     movs r0,#0x1    @ 080e0112 0120
-    bl tick_pack_slot_cover_oam              @ 080e0114 fff752fb
+    bl render_password_digit_cursor_oam              @ 080e0114 fff752fb
     movs r0,#0x1    @ 080e0118 0120
-    bl tick_pack_anim_slot_oam               @ 080e011a fff7a3fa
+    bl render_password_moving_digit_oam               @ 080e011a fff7a3fa
     movs r0,#0x1    @ 080e011e 0120
-    bl render_pack_slot_cover_oam_sprite     @ 080e0120 fff790fc
+    bl render_password_return_action_oam     @ 080e0120 fff790fc
     movs r0,#0x2    @ 080e0124 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e0126 fff74dfa
+    bl render_password_digits_and_side_overlays       @ 080e0126 fff74dfa
     adds r0,r5,#0x0    @ 080e012a 281c
     pop {r4,r5,r6}                           @ 080e012c 70bc
     pop {r1}                                 @ 080e012e 02bc
     bx r1                                    @ 080e0130 0847
     .zero  0x2
 
-@ Pack card-select scene card row anim step function. Dispatched by dispatch_pack_card_select_substep (0x080e0fb8) via ROM step-table 0x09e495f4. Iterates 7 overlay sub-slots at pack_ui_state+0x6c (stride 0x14 bytes); for each active sub-slot (frame > 0, decrement; on zero bulk-clears +0x4..+0x10 and clears r4). If all sub-slots done (r4=1) clears pack_ui_state+0xc+0x24 and writes pack_ui_state+0x4 := 2. Finishes by calling tick_pack_slot_cover_oam(1)/tick_pack_card_row_oam(1)/render_pack_slot_cover_oam_sprite(1)/tick_pack_oam_slots_and_overlay(2). Returns r4 (0=still active/1=all done).
-tick_pack_card_select_card_row_step:
+@ Visit all eight digit-motion records at UI+6C, stride20. Decrement positive signed remaining counts and clear fields+4..+10 when each reaches0. When all records finish, clear UI+30 and select UI+4=2. Draw cursor/ejected digits/Return/digits and return the all-finished flag. The loop is eight records, not seven.
+tick_password_digit_ejection:
     push {r4,r5,r6,r7,lr}                    @ 080e0134 f0b5
-    ldr r0, DAT_080e016c                     @ 080e0136 0d48
+    ldr r0, password_ui_state_base_080e016c                     @ 080e0136 0d48
     adds r6,r0,#0x0    @ 080e0138 061c
     adds r6,#0xc    @ 080e013a 0c36
     adds r1,r0,#0x0    @ 080e013c 011c
@@ -1887,8 +1813,8 @@ LAB_080e0146:
     strh r0,[r1,#0xe]                        @ 080e0166 c881
     strh r0,[r1,#0x10]                       @ 080e0168 0882
     b LAB_080e0172                           @ 080e016a 02e0
-DAT_080e016c:
-    .word  pack_ui_state                  @ 080e016c 50580003
+password_ui_state_base_080e016c:
+    .word  pack_ui_state                  @ 080e016c 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
 LAB_080e0170:
     movs r4,#0x0    @ 080e0170 0024
 LAB_080e0172:
@@ -1904,21 +1830,21 @@ LAB_080e0172:
     strh r0,[r5,#0x4]                        @ 080e0184 a880
 LAB_080e0186:
     movs r0,#0x1    @ 080e0186 0120
-    bl tick_pack_slot_cover_oam              @ 080e0188 fff718fb
+    bl render_password_digit_cursor_oam              @ 080e0188 fff718fb
     movs r0,#0x1    @ 080e018c 0120
-    bl tick_pack_card_row_oam                @ 080e018e fff7abfa
+    bl render_password_ejected_digits_oam                @ 080e018e fff7abfa
     movs r0,#0x1    @ 080e0192 0120
-    bl render_pack_slot_cover_oam_sprite     @ 080e0194 fff756fc
+    bl render_password_return_action_oam     @ 080e0194 fff756fc
     movs r0,#0x2    @ 080e0198 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e019a fff713fa
+    bl render_password_digits_and_side_overlays       @ 080e019a fff713fa
     adds r0,r4,#0x0    @ 080e019e 201c
     pop {r4,r5,r6,r7}                        @ 080e01a0 f0bc
     pop {r1}                                 @ 080e01a2 02bc
     bx r1                                    @ 080e01a4 0847
     .zero  0x2
 
-@ Pack card-select scene fadein complete step function. Dispatched by dispatch_pack_card_select_substep (0x080e0fb8) via ROM step-table 0x09e495f4. Calls start_blend_fadein_with_target(4); if returns 1 (fadein done), writes DISPCNT (0x04000000) := 0 (disable display), writes pack_ui_state+0x4 := 0x1c (next step ID), sets r4=1. Regardless calls tick_pack_slot_cover_oam(1)/render_pack_slot_brightness_blend(1)/render_pack_slot_cover_oam_sprite(1)/tick_pack_oam_slots_and_overlay(2). Returns r4 (0=fadein in progress/1=fadein done).
-tick_pack_card_select_fadein_step:
+@ Advance the existing blend helper with4. Once it returns1, disable DISPCNT, choose UI+4=28 and return1; otherwise return0. Always draw cursor/focus/Return/digits. The completion behavior is display shutdown, and is not inferred from the delegated helper historical fadein name.
+tick_password_display_shutdown:
     push {r4,lr}                             @ 080e01a8 10b5
     movs r4,#0x0    @ 080e01aa 0024
     movs r0,#0x4    @ 080e01ac 0420
@@ -1928,30 +1854,30 @@ tick_pack_card_select_fadein_step:
     movs r0,#0x80    @ 080e01b6 8020
     lsls r0,r0,#0x13    @ 080e01b8 c004
     strh r4,[r0,#0x0]                        @ 080e01ba 0480
-    ldr r1, DAT_080e01e4                     @ 080e01bc 0949
+    ldr r1, password_ui_state_base_080e01e4                     @ 080e01bc 0949
     movs r0,#0x1c    @ 080e01be 1c20
     strh r0,[r1,#0x4]                        @ 080e01c0 8880
     movs r4,#0x1    @ 080e01c2 0124
 LAB_080e01c4:
     movs r0,#0x1    @ 080e01c4 0120
-    bl tick_pack_slot_cover_oam              @ 080e01c6 fff7f9fa
+    bl render_password_digit_cursor_oam              @ 080e01c6 fff7f9fa
     movs r0,#0x1    @ 080e01ca 0120
-    bl render_pack_slot_brightness_blend     @ 080e01cc fff75afb
+    bl render_password_selection_focus_oam     @ 080e01cc fff75afb
     movs r0,#0x1    @ 080e01d0 0120
-    bl render_pack_slot_cover_oam_sprite     @ 080e01d2 fff737fc
+    bl render_password_return_action_oam     @ 080e01d2 fff737fc
     movs r0,#0x2    @ 080e01d6 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e01d8 fff7f4f9
+    bl render_password_digits_and_side_overlays       @ 080e01d8 fff7f4f9
     adds r0,r4,#0x0    @ 080e01dc 201c
     pop {r4}                                 @ 080e01de 10bc
     pop {r1}                                 @ 080e01e0 02bc
     bx r1                                    @ 080e01e2 0847
-DAT_080e01e4:
-    .word  pack_ui_state                  @ 080e01e4 50580003
+password_ui_state_base_080e01e4:
+    .word  pack_ui_state                  @ 080e01e4 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
 
-@ Pack card-select scene frame count advance step function. Dispatched by dispatch_pack_card_select_substep (0x080e0fb8) via ROM step-table 0x09e495f4. Increments pack_ui_state+0x10c (elapsed frames) and writes back; if incremented value >= pack_ui_state+0x10e (target frames), clears both fields and sets r5=1 (step done). If not done calls render_pack_slot_cover_oam_sprite(1), then reads elapsed frame count mod 0xc (get_bios_div_remainder); if remainder <= 5 calls tick_pack_oam_slots_and_overlay(2). Returns r5 (0=continue/1=target reached).
-tick_pack_card_select_frame_count_step:
+@ Increment elapsed UI+10C. At unsigned elapsed>=UI+10E, clear both fields and return1. Otherwise render the Return action scrolling toward X240, and draw the digit row only when the signed remainder of elapsed/12 is<=5. Return0 while the scroll is in progress.
+tick_password_return_action_scroll:
     push {r4,r5,lr}                          @ 080e01e8 30b5
-    ldr r1, DAT_080e0214                     @ 080e01ea 0a49
+    ldr r1, password_ui_state_base_080e0214                     @ 080e01ea 0a49
     movs r5,#0x0    @ 080e01ec 0025
     movs r0,#0x86    @ 080e01ee 8620
     lsls r0,r0,#0x1    @ 080e01f0 4000
@@ -1972,42 +1898,32 @@ tick_pack_card_select_frame_count_step:
     movs r5,#0x1    @ 080e020e 0125
     b LAB_080e0230                           @ 080e0210 0ee0
     .zero  0x2
-DAT_080e0214:
-    .word  pack_ui_state                  @ 080e0214 50580003
+password_ui_state_base_080e0214:
+    .word  pack_ui_state                  @ 080e0214 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
 LAB_080e0218:
     movs r0,#0x1    @ 080e0218 0120
-    bl render_pack_slot_cover_oam_sprite     @ 080e021a fff713fc
+    bl render_password_return_action_oam     @ 080e021a fff713fc
     ldrh r0,[r4,#0x0]                        @ 080e021e 2088
     movs r1,#0xc    @ 080e0220 0c21
     bl get_bios_div_remainder                @ 080e0222 2ef0edf8
     cmp r0,#0x5                              @ 080e0226 0528
     bgt LAB_080e0230                         @ 080e0228 02dc
     movs r0,#0x2    @ 080e022a 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e022c fff7caf9
+    bl render_password_digits_and_side_overlays       @ 080e022c fff7caf9
 LAB_080e0230:
     adds r0,r5,#0x0    @ 080e0230 281c
     pop {r4,r5}                              @ 080e0232 30bc
     pop {r1}                                 @ 080e0234 02bc
     bx r1                                    @ 080e0236 0847
 
-@ Initializes pack slot structs within pack_ui_state.
-@ No static bl callers (indeg=0); invoked via function pointer.
-@ Single outer pass (r6 from 0 increments to 1 then exits): clears 4 fields (str r7/strh r7 x3),
-@ then 8 inner iterations accumulate bit fields (ldrh+lsls+adds+str),
-@ finally writes initial values: [r1+0x20]:=1 (enable flag), [r1+4]:=0xa (initial count 10).
-@ 
-@ Constants:
-@ - pack_ui_state = 0x03005850
-@ - SLOT_ENABLE_FIELD = 0x20 (slot enable flag field offset, strh 1)
-@ - SLOT_COUNT_FIELD = 0x4 (slot initial count field offset, strh 0xa=10)
-@ - INNER_LOOP = 8 (sub-field zero passes per slot)
-init_pack_slot_structs:
+@ Build the password word from eight u16 digits at UI+10..1E. Clear UI+20/+24/+26/+28; read the last digit first and add each value shifted by0,4,...,28 into UI+20, without inserting an extra nibble mask. Set UI+2C=1 and substep UI+4=10, then return1. The outer loop executes once and caller inputs are ignored.
+commit_password_digits_to_packed_value:
     push {r4,r5,r6,r7,lr}                    @ 080e0238 f0b5
     .hword 0x4657    @ 080e023a 5746
     .hword 0x464e    @ 080e023c 4e46
     .hword 0x4645    @ 080e023e 4546
     push {r5,r6,r7}                          @ 080e0240 e0b4
-    ldr r0, DAT_080e02c4                     @ 080e0242 2048
+    ldr r0, password_ui_state_base_080e02c4                     @ 080e0242 2048
     movs r1,#0xc    @ 080e0244 0c21
     adds r1,r1,r0    @ 080e0246 0918
     .hword 0x468c    @ 080e0248 8c46
@@ -2074,8 +1990,8 @@ LAB_080e028a:
     pop {r1}                                 @ 080e02be 02bc
     bx r1                                    @ 080e02c0 0847
     .zero  0x2
-DAT_080e02c4:
-    .word  pack_ui_state                  @ 080e02c4 50580003
+password_ui_state_base_080e02c4:
+    .word  pack_ui_state                  @ 080e02c4 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
 
 @ Advances the cursor/selected position in the pack card list. Reads pack_ui_state+0xc+0x20 (current display card index), calls get_card_passcode_hash to get the passcode hash for the current card. Compares index against total card count (0x095b7cca[0]) to choose the traversal path: if index > total, searches a larger range for a slot matching the passcode and writes to [+0x18]; otherwise searches the local slot list [+0x18..] for an empty slot. On match, writes slot_id and marks bit1 in [+0x1a+slot*2]. On no match, increments [+0x20] and loops (upper bound 0x12b=299). After a match, triggers palette load (load_pack_palette_by_slot) and state field update (pack_ui_state+0x4 := 0xb or 0xf). Called directly by the pack scene; indeg=0 in callgraph.
 advance_pack_card_list_cursor:
@@ -2287,17 +2203,7 @@ LAB_080e0432:
 DAT_080e0444:
     .word  pack_ui_state                  @ 080e0444 50580003
 
-@ Pack slot overlay animation frame advance. Increments pack_ui_state+0x10c (elapsed frames), compares with [+0x10e] (total frames); if end frame reached resets counter, calls render_pack_slot_overlay_oam0 to refresh OAM, sets state to 0xc and returns 1; otherwise calls render_pack_slot_overlay_oam0 every 6 frames. indeg=0, no callgraph caller; fn-ptr entry or pack animation state machine case.
-@ 
-@ Constants:
-@ ELAPSED_OFF     = 0x10c
-@ TOTAL_OFF       = 0x10e
-@ FRAME_SKIP      = 6
-@ STATE_OFF       = 0x4
-@ ANIM_END_STATE  = 0xc
-@ 
-@ Params: r0=void
-@ Return: r0=1 if end frame reached; r0=0 or render return value otherwise (Sub-case E passthrough)
+@ Advance u16 UI+10C and compare it with UI+10E. At the target, clear both counts, call render_password_digit_row_overlay(2), choose substep12 and return1. Otherwise draw that row overlay only when the signed remainder of elapsed/12 is greater than5, then return0. Caller inputs are ignored.
 tick_pack_slot_overlay_anim_frame:
     push {r4,r5,lr}                          @ 080e0448 30b5
     ldr r4, DAT_080e047c                     @ 080e044a 0c4c
@@ -2319,7 +2225,7 @@ tick_pack_slot_overlay_anim_frame:
     strh r5,[r1,#0x0]                        @ 080e046a 0d80
     strh r5,[r2,#0x0]                        @ 080e046c 1580
     movs r0,#0x2    @ 080e046e 0220
-    bl render_pack_slot_overlay_oam0         @ 080e0470 fff71afb
+    bl render_password_digit_row_overlay         @ 080e0470 fff71afb
     movs r0,#0xc    @ 080e0474 0c20
     strh r0,[r4,#0x4]                        @ 080e0476 a080
     movs r5,#0x1    @ 080e0478 0125
@@ -2333,7 +2239,7 @@ LAB_080e0480:
     cmp r0,#0x5                              @ 080e0488 0528
     ble LAB_080e0492                         @ 080e048a 02dd
     movs r0,#0x2    @ 080e048c 0220
-    bl render_pack_slot_overlay_oam0         @ 080e048e fff70bfb
+    bl render_password_digit_row_overlay         @ 080e048e fff70bfb
 LAB_080e0492:
     adds r0,r5,#0x0    @ 080e0492 281c
     pop {r4,r5}                              @ 080e0494 30bc
@@ -2341,16 +2247,7 @@ LAB_080e0492:
     bx r1                                    @ 080e0498 0847
     .zero  0x2
 
-@ Pack purchase confirm text overlay creation. Calls game_str_id_to_row(0x138a) to get purchase confirm string row, calls text_overlay_create at screen coords (0x1e, 0x14) to display text overlay, calls render_pack_slot_overlay_oam0 to refresh OAM, then writes pack_ui_state+0x4 := 0xd (purchase confirm display state). Returns 1 fixed. indeg=0; purchase confirm flow entry.
-@ 
-@ Constants:
-@ PURCHASE_STR_ID = 0x138a
-@ OVERLAY_X       = 0x1e
-@ OVERLAY_Y       = 0x14
-@ STATE_PURCHASE  = 0xd
-@ 
-@ Params: r0=void
-@ Return: r0=1 (fixed; Sub-case E: pop {r4}; pop {r1}; bx r1)
+@ Create the localized138A text overlay at X30/Y20, clear UI+140 bit4, and call render_password_digit_row_overlay(2). Set substep UI+4=13 and return1. Caller inputs are ignored; the localized string remains selected through the existing language table.
 create_pack_purchase_text_overlay:
     push {r4,lr}                             @ 080e049c 10b5
     ldr r4, DAT_080e04f4                     @ 080e049e 154c
@@ -2386,7 +2283,7 @@ create_pack_purchase_text_overlay:
     ands r0,r2    @ 080e04de 1040
     strb r0,[r1,#0x0]                        @ 080e04e0 0870
     movs r0,#0x2    @ 080e04e2 0220
-    bl render_pack_slot_overlay_oam0         @ 080e04e4 fff7e0fa
+    bl render_password_digit_row_overlay         @ 080e04e4 fff7e0fa
     movs r0,#0xd    @ 080e04e8 0d20
     strh r0,[r4,#0x4]                        @ 080e04ea a080
     movs r0,#0x1    @ 080e04ec 0120
@@ -2408,17 +2305,7 @@ PTR_game_str_ja_080e0508:
 DAT_080e050c:
     .word  0x0014001e                     @ 080e050c 1e001400
 
-@ Pack overlay animation step tick. Checks gPrng duel state field [+0x1c]==4; if 4 triggers display clear sequence: DISPCNT &= ~0x400 (disable OBJ layer), writes pack_ui_state+0x100/+0x102 := 0x1e (reset anim params). Calls tick_overlay_animation_step to advance overlay animation. Finally calls render_pack_slot_overlay_oam0 to refresh OAM. Returns r6 (1 if duel-end clear was triggered, 0 otherwise). indeg=0; pack overlay animation drive entry.
-@ 
-@ Constants:
-@ DUEL_STATE_DONE  = 0x4
-@ DISPCNT_OBJ_BIT  = 0x400
-@ ANIM_RESET_VAL   = 0x1e
-@ ANIM_OFF_A       = 0x100
-@ ANIM_OFF_B       = 0x102
-@ 
-@ Params: r0=void
-@ Return: r0=u32 triggered_flag (Sub-case E: adds r0,r6,#0; r6=0 if no trigger, r6=1 if duel-end clear triggered)
+@ Determine the overlay trigger from u16(*(gPrng+1D0)+1C), UI+140 bit4 and key bit0. For state4, clear bit4, set UI+10C/UI+10E=30, disable DISPCNT OBJ and select substep14. Always advance the overlay with the computed trigger and call render_password_digit_row_overlay(2). Return1 for the state4 branch, otherwise0.
 tick_pack_overlay_animation_step:
     push {r4,r5,r6,r7,lr}                    @ 080e0510 f0b5
     ldr r0, DAT_080e0534                     @ 080e0512 0848
@@ -2505,7 +2392,7 @@ LAB_080e05aa:
     adds r0,r3,#0x0    @ 080e05aa 181c
     bl tick_overlay_animation_step           @ 080e05ac fdf71af8
     movs r0,#0x2    @ 080e05b0 0220
-    bl render_pack_slot_overlay_oam0         @ 080e05b2 fff779fa
+    bl render_password_digit_row_overlay         @ 080e05b2 fff779fa
     adds r0,r6,#0x0    @ 080e05b6 301c
     pop {r4,r5,r6,r7}                        @ 080e05b8 f0bc
     pop {r1}                                 @ 080e05ba 02bc
@@ -2514,7 +2401,7 @@ LAB_080e05aa:
 DAT_080e05c0:
     .word  0xfffffbff                     @ 080e05c0 fffbffff
 
-@ Pack card-select scene cover hide step function. Dispatched by dispatch_pack_card_select_substep (0x080e0fb8) via ROM step-table 0x09e495f4. Decrements pack_ui_state+0x10c (frame count) and renders cover sprite render_pack_slot_cover_oam_sprite(1). On zero: clears pack_ui_state+0x10c; clears pack_ui_state+0x10e (target frame); writes pack_ui_state+0x4 := 2 (next step); sets r6=1 (done). Regardless calls tick_pack_oam_slots_and_overlay(2). Returns r6 (0=count not reached/1=done).
+@ Decrement u16 UI+10C and call render_password_return_action_oam(1). When the count reaches0, clear UI+10C/UI+10E, choose substep2 and return1. Always call render_password_digits_and_side_overlays(2); return0 while the count remains nonzero. Caller inputs are ignored.
 tick_pack_card_select_cover_hide_step:
     push {r4,r5,r6,lr}                       @ 080e05c4 70b5
     ldr r4, DAT_080e0600                     @ 080e05c6 0e4c
@@ -2526,7 +2413,7 @@ tick_pack_card_select_cover_hide_step:
     subs r0,#0x1    @ 080e05d2 0138
     strh r0,[r5,#0x0]                        @ 080e05d4 2880
     movs r0,#0x1    @ 080e05d6 0120
-    bl render_pack_slot_cover_oam_sprite     @ 080e05d8 fff734fa
+    bl render_password_return_action_oam     @ 080e05d8 fff734fa
     ldrh r0,[r5,#0x0]                        @ 080e05dc 2888
     cmp r0,#0x0                              @ 080e05de 0028
     bne LAB_080e05f2                         @ 080e05e0 07d1
@@ -2540,7 +2427,7 @@ tick_pack_card_select_cover_hide_step:
     movs r6,#0x1    @ 080e05f0 0126
 LAB_080e05f2:
     movs r0,#0x2    @ 080e05f2 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e05f4 fef7e6ff
+    bl render_password_digits_and_side_overlays       @ 080e05f4 fef7e6ff
     adds r0,r6,#0x0    @ 080e05f8 301c
     pop {r4,r5,r6}                           @ 080e05fa 70bc
     pop {r1}                                 @ 080e05fc 02bc
@@ -2548,7 +2435,7 @@ LAB_080e05f2:
 DAT_080e0600:
     .word  pack_ui_state                  @ 080e0600 50580003
 
-@ Call render_card_preview_step for the u16 card ID at UI+24. If its result is exactly1, set UI+10C and UI+10E to20 and UI+4 to16. Always call tick_pack_oam_slots_and_overlay(2), then return the preview-helper result. The UI+24 field supplies a card ID, not a pointer to a card list.
+@ Call render_card_preview_step for the u16 card ID at UI+24. If its result is exactly1, set UI+10C and UI+10E to20 and UI+4 to16. Always call render_password_digits_and_side_overlays(2), then return the preview-helper result. The UI+24 field supplies a card ID, not a pointer to a card list.
 tick_pack_card_list_step:
     push {r4,r5,lr}                          @ 080e0604 30b5
     ldr r4, DAT_080e0638                     @ 080e0606 0c4c
@@ -2570,7 +2457,7 @@ tick_pack_card_list_step:
     strh r0,[r4,#0x4]                        @ 080e0628 a080
 LAB_080e062a:
     movs r0,#0x2    @ 080e062a 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e062c fef7caff
+    bl render_password_digits_and_side_overlays       @ 080e062c fef7caff
     adds r0,r5,#0x0    @ 080e0630 281c
     pop {r4,r5}                              @ 080e0632 30bc
     pop {r1}                                 @ 080e0634 02bc
@@ -2578,7 +2465,7 @@ LAB_080e062a:
 DAT_080e0638:
     .word  pack_ui_state                  @ 080e0638 50580003
 
-@ Per-frame driver for the pack cover card scroll animation. Sets DISPCNT OBJ enable bit (orr 0x80<<3=0x400). Reads pack_ui_state+0x10c (elapsed frames), decrements by 1 and writes back; computes the current BG2 horizontal scale (affine scale) as (total-elapsed)*0x800/total, then writes BG2X (0x04000028) and BG2PA/BG2PB (affine matrix) via multi-step linear mapping. Calls tick_pack_oam_slots_and_overlay(2) to drive OAM. When elapsed reaches zero, calls sync_state_and_init_sprite to init the sprite slot, writes pack_ui_state+0x4 := 0x11, and returns r7=1. Otherwise returns r7=0. Used by the pack scene state machine as the cover scroll-in animation step; indeg=0.
+@ Enable DISPCNT OBJ, decrement UI+10C and recompute the BG2 affine origin/matrix from remaining and UI+10E. Call render_password_digits_and_side_overlays(2). At zero, set both counts to60, call sync_state_and_init_sprite(13), select substep17 and return1; otherwise return0. Caller inputs are ignored.
 tick_pack_cover_scroll_anim:
     push {r4,r5,r6,r7,lr}                    @ 080e063c f0b5
     .hword 0x4647    @ 080e063e 4746
@@ -2631,7 +2518,7 @@ tick_pack_cover_scroll_anim:
     adds r0,#0x2    @ 080e069e 0230
     strh r4,[r0,#0x0]                        @ 080e06a0 0480
     movs r0,#0x2    @ 080e06a2 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e06a4 fef78eff
+    bl render_password_digits_and_side_overlays       @ 080e06a4 fef78eff
     ldrh r0,[r6,#0x0]                        @ 080e06a8 3088
     cmp r0,#0x0                              @ 080e06aa 0028
     bne LAB_080e06c2                         @ 080e06ac 09d1
@@ -2657,7 +2544,7 @@ DAT_080e06d0:
 PTR_BG2X_080e06d4:
     .word  BG2X                           @ 080e06d4 28000004
 
-@ Per-frame driver for the pack scene blend fadeout animation. Reads pack_ui_state+0x10c (elapsed frames), decrements, then computes the current blend brightness coefficient as elapsed*16/total. Writes BLDCNT := 0x3f84 (all layers blend to white) and BLDY := computed coefficient. When elapsed reaches zero: resets pack_ui_state+0x10e/0x10c to 0, reads pack_ui_state+0xc+0x1a (status field) bits 0/1 to select next step: bit0=1 -> state 0x12, bit1=1 -> state 0x14, else -> state 0x14. Writes pack_ui_state+0x4 := next_state and returns r6=1. Otherwise calls tick_pack_oam_slots_and_overlay(2) and returns 0. indeg=0, fn-ptr entry.
+@ Decrement UI+10C and write BLDY=remaining*16/UI+10E with BLDCNT=3F84. At zero, clear both counts and choose substep18 if either low status bit at UI+26 is set, otherwise20. Always call render_password_digits_and_side_overlays(2). Return1 at zero and0 otherwise; caller inputs are ignored.
 tick_pack_blend_fadeout_step:
     push {r4,r5,r6,r7,lr}                    @ 080e06d8 f0b5
     .hword 0x4647    @ 080e06da 4746
@@ -2718,7 +2605,7 @@ LAB_080e0742:
     movs r6,#0x1    @ 080e0744 0126
 LAB_080e0746:
     movs r0,#0x2    @ 080e0746 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e0748 fef73cff
+    bl render_password_digits_and_side_overlays       @ 080e0748 fef73cff
     adds r0,r6,#0x0    @ 080e074c 301c
     pop {r3}                                 @ 080e074e 08bc
     .hword 0x4698    @ 080e0750 9846
@@ -2726,7 +2613,7 @@ LAB_080e0746:
     pop {r1}                                 @ 080e0754 02bc
     bx r1                                    @ 080e0756 0847
 
-@ Creates the pack purchase confirmation text overlay. Reads pack_ui_state+0xc+0x1a bit0/bit1 for the current purchase flags and selects the matching game string (str_id=0x138a confirm / 0x138b already-purchased / 0x138d price format). If bit1 is set, additionally reads price data from 0x02035eb0 and calls expand_format_decimal_width_to_buf to format the price into a stack buffer. Calls text_overlay_create at position (0x1e, 0x14) to display the text. Clears bit4 of the pack_ui_state+0x9a*2 (OAM enable byte), calls tick_pack_oam_slots_and_overlay(2), and writes pack_ui_state+0x4 := 0x13 (confirmation overlay display state). Returns fixed 1. indeg=0.
+@ Create a localized overlay at X30/Y20: use138A by default,138B when UI+26 bit0 is set, or expand138D with u32 UI+28 when only bit1 is set. Clear UI+140 bit4, call render_password_digits_and_side_overlays(2), set substep19 and return1. Caller inputs are ignored.
 create_pack_purchase_confirm_overlay:
     push {r4,r5,r6,r7,lr}                    @ 080e0758 f0b5
     .hword 0x4647    @ 080e075a 4746
@@ -2833,7 +2720,7 @@ LAB_080e0816:
     ands r0,r2    @ 080e082a 1040
     strb r0,[r1,#0x0]                        @ 080e082c 0870
     movs r0,#0x2    @ 080e082e 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e0830 fef7c8fe
+    bl render_password_digits_and_side_overlays       @ 080e0830 fef7c8fe
     ldr r1, DAT_080e0854                     @ 080e0834 0749
     movs r0,#0x13    @ 080e0836 1320
     strh r0,[r1,#0x4]                        @ 080e0838 8880
@@ -2853,7 +2740,7 @@ DAT_080e0850:
 DAT_080e0854:
     .word  pack_ui_state                  @ 080e0854 50580003
 
-@ Drives the per-frame logic for the pack purchase confirmation overlay. Checks gPrng+0x148 (key state field) bit0 (A button); if pressed, clears bit4 of pack_ui_state+0x140 (OAM display control byte; rsbs = -0x11 = ~0x10), writes pack_ui_state+0x4 := 0x19 (confirmation complete state), sets r4=1 (done flag). Regardless of key state, calls tick_overlay_animation_step(0) to advance the overlay animation, then calls tick_pack_oam_slots_and_overlay(2). Returns r4 (0=waiting for key, 1=confirmed). indeg=0, fn-ptr entry.
+@ On key bit0 from u16(gPrng+148), clear UI+140 bit4, select substep25 and set the completion result to1. Always call tick_overlay_animation_step(0) and render_password_digits_and_side_overlays(2). Return0 without that key; caller inputs are ignored.
 tick_pack_confirm_overlay_step:
     push {r4,lr}                             @ 080e0858 10b5
     ldr r2, DAT_080e089c                     @ 080e085a 104a
@@ -2882,7 +2769,7 @@ LAB_080e0886:
     movs r0,#0x0    @ 080e0886 0020
     bl tick_overlay_animation_step           @ 080e0888 fcf7acfe
     movs r0,#0x2    @ 080e088c 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e088e fef799fe
+    bl render_password_digits_and_side_overlays       @ 080e088e fef799fe
     adds r0,r4,#0x0    @ 080e0892 201c
     pop {r4}                                 @ 080e0894 10bc
     pop {r1}                                 @ 080e0896 02bc
@@ -2893,7 +2780,7 @@ DAT_080e089c:
 PTR_gPrng_080e08a0:
     .word  gPrng                          @ 080e08a0 40000003
 
-@ Creates the pack purchase result text overlay. Calls game_str_id_to_row with str_id=0x138c (purchase result format string), reads price data from 0x02035eb0 and calls expand_format_decimal_width_to_buf to format the value into a stack buffer. Calls text_overlay_create at overlay position (0x1e, 0x14) to display the formatted purchase result text. Clears bit4 of pack_ui_state+0x140 (OAM enable; rsbs = -0x11 = ~0x10), calls tick_pack_oam_slots_and_overlay(2) to refresh OAM, and writes pack_ui_state+0x4 := 0x15 (result display state). Returns fixed 1. indeg=0.
+@ Expand localized138C with the u32 value at UI+28 into the existing text buffer, then create an overlay at X30/Y20. Clear UI+140 bit4, call render_password_digits_and_side_overlays(2), select substep21 and return1. Caller inputs are ignored.
 create_pack_purchase_result_overlay:
     push {r4,r5,r6,lr}                       @ 080e08a4 70b5
     sub sp,#0x4                              @ 080e08a6 81b0
@@ -2940,7 +2827,7 @@ create_pack_purchase_result_overlay:
     ands r0,r2    @ 080e08fe 1040
     strb r0,[r1,#0x0]                        @ 080e0900 0870
     movs r0,#0x2    @ 080e0902 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e0904 fef75efe
+    bl render_password_digits_and_side_overlays       @ 080e0904 fef75efe
     movs r0,#0x15    @ 080e0908 1520
     strh r0,[r6,#0x4]                        @ 080e090a b080
     movs r0,#0x1    @ 080e090c 0120
@@ -2966,7 +2853,7 @@ DAT_080e0930:
 DAT_080e0934:
     .word  0x0014001e                     @ 080e0934 1e001400
 
-@ Drives the per-frame logic for the pack purchase result overlay. Reads gPrng+0x1d0 (duel state field pointer) and loads halfword [+0x1c] (duel_state); if equal to 2 (result confirmation signal): resets pack_ui_state+0xc+0x44 fields [+0x0:=0 / +0x2:=3 / +0x10:=3] (reset OAM slot animation params), writes pack_ui_state+0x4 := 0x16 (result complete state), sets r4=1. Regardless, calls tick_overlay_animation_step(0) then tick_pack_oam_slots_and_overlay(2). Returns r4. indeg=0.
+@ Read u16(*(gPrng+1D0)+1C). For value2, set the UI+44 record fields+0/+2/+10 to0/3/3, choose substep22 and report1. Always call tick_overlay_animation_step(0) and render_password_digits_and_side_overlays(2). Return0 for other values; caller inputs are ignored.
 tick_pack_result_overlay_step:
     push {r4,lr}                             @ 080e0938 10b5
     ldr r2, DAT_080e0974                     @ 080e093a 0e4a
@@ -2992,7 +2879,7 @@ LAB_080e0960:
     movs r0,#0x0    @ 080e0960 0020
     bl tick_overlay_animation_step           @ 080e0962 fcf73ffe
     movs r0,#0x2    @ 080e0966 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e0968 fef72cfe
+    bl render_password_digits_and_side_overlays       @ 080e0968 fef72cfe
     adds r0,r4,#0x0    @ 080e096c 201c
     pop {r4}                                 @ 080e096e 10bc
     pop {r1}                                 @ 080e0970 02bc
@@ -3002,7 +2889,7 @@ DAT_080e0974:
 PTR_gPrng_080e0978:
     .word  gPrng                          @ 080e0978 40000003
 
-@ Pack card-select scene overlay init step function. Dispatched indirectly by dispatch_pack_card_select_substep (0x080e0fb8) via ROM step-table 0x09e495f4. When bit1=1 branches by slot value to call sync_state_and_init_sprite and writes step ID. When bit0=1 three-way slot branch; slot=0 path writes +0x1c0 bit4 and +0x10c/+0x10e := 0x3c. When 0xf0 mask nonzero computes OAM attr and updates +0x4/+0x6. Finishes by calling tick_overlay_animation_step/tick_pack_oam_slots_and_overlay/render_pack_slot_brightness_blend/overlay_oam1/2/3. Side-effects: +0x10c/+0x10e frame target, +0x1c0 bit4, +0x44+0x4/+0x6 OAM attr, +0x4 step ID. Returns r0=r6 (0=continue/1=done).
+@ Handle A/B and directional keys using the selection at UI+44, updating its motion fields and substep UI+4. Advance the text overlay, then draw render_password_digits_and_side_overlays(2), render_password_selection_focus_oam(1) and the YES/NO/DETAIL action OAM at priority1. Return whether a transition began. Caller inputs are ignored.
 tick_pack_card_select_overlay_init_step:
     push {r4,r5,r6,r7,lr}                    @ 080e097c f0b5
     .hword 0x4657    @ 080e097e 5746
@@ -3172,15 +3059,15 @@ LAB_080e0ac2:
     .hword 0x4650    @ 080e0ac2 5046
     bl tick_overlay_animation_step           @ 080e0ac4 fcf78efd
     movs r0,#0x2    @ 080e0ac8 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e0aca fef77bfd
+    bl render_password_digits_and_side_overlays       @ 080e0aca fef77bfd
     movs r0,#0x1    @ 080e0ace 0120
-    bl render_pack_slot_brightness_blend     @ 080e0ad0 fef7d8fe
+    bl render_password_selection_focus_oam     @ 080e0ad0 fef7d8fe
     movs r0,#0x1    @ 080e0ad4 0120
-    bl render_pack_slot_overlay_oam1         @ 080e0ad6 fff705f8
+    bl render_password_yes_action_oam         @ 080e0ad6 fff705f8
     movs r0,#0x1    @ 080e0ada 0120
-    bl render_pack_slot_overlay_oam2         @ 080e0adc fff714f8
+    bl render_password_no_action_oam         @ 080e0adc fff714f8
     movs r0,#0x1    @ 080e0ae0 0120
-    bl render_pack_slot_overlay_oam3         @ 080e0ae2 fff723f8
+    bl render_password_detail_action_oam         @ 080e0ae2 fff723f8
     adds r0,r6,#0x0    @ 080e0ae6 301c
     pop {r3,r4,r5}                           @ 080e0ae8 38bc
     .hword 0x4698    @ 080e0aea 9846
@@ -3191,7 +3078,7 @@ LAB_080e0ac2:
     bx r1                                    @ 080e0af4 0847
     .zero  0x2
 
-@ Pack card-select scene anim+overlay combined step function. Dispatched by dispatch_pack_card_select_substep (0x080e0fb8) via ROM step-table 0x09e495f4. Calls tick_pack_slot_anim_frame; if returns 1 (anim frame switch done) writes pack_ui_state+0x4 := 0x16 and sets r4=1. Then calls tick_overlay_animation_step(0)/tick_pack_oam_slots_and_overlay(2)/render_pack_slot_brightness_blend(1)/render_pack_slot_overlay_oam1/2/3(1). Returns r4 (0=anim in progress/1=done).
+@ Call tick_pack_slot_anim_frame; when it returns1, choose substep22 and report1. Always advance the text overlay with0, then draw render_password_digits_and_side_overlays(2), render_password_selection_focus_oam(1) and YES/NO/DETAIL action OAM at priority1. Return0 while the motion helper is incomplete; caller inputs are ignored.
 tick_pack_card_select_anim_overlay_step:
     push {r4,lr}                             @ 080e0af8 10b5
     movs r4,#0x0    @ 080e0afa 0024
@@ -3206,15 +3093,15 @@ LAB_080e0b0c:
     movs r0,#0x0    @ 080e0b0c 0020
     bl tick_overlay_animation_step           @ 080e0b0e fcf769fd
     movs r0,#0x2    @ 080e0b12 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e0b14 fef756fd
+    bl render_password_digits_and_side_overlays       @ 080e0b14 fef756fd
     movs r0,#0x1    @ 080e0b18 0120
-    bl render_pack_slot_brightness_blend     @ 080e0b1a fef7b3fe
+    bl render_password_selection_focus_oam     @ 080e0b1a fef7b3fe
     movs r0,#0x1    @ 080e0b1e 0120
-    bl render_pack_slot_overlay_oam1         @ 080e0b20 fef7e0ff
+    bl render_password_yes_action_oam         @ 080e0b20 fef7e0ff
     movs r0,#0x1    @ 080e0b24 0120
-    bl render_pack_slot_overlay_oam2         @ 080e0b26 fef7efff
+    bl render_password_no_action_oam         @ 080e0b26 fef7efff
     movs r0,#0x1    @ 080e0b2a 0120
-    bl render_pack_slot_overlay_oam3         @ 080e0b2c fef7feff
+    bl render_password_detail_action_oam         @ 080e0b2c fef7feff
     adds r0,r4,#0x0    @ 080e0b30 201c
     pop {r4}                                 @ 080e0b32 10bc
     pop {r1}                                 @ 080e0b34 02bc
@@ -3280,7 +3167,7 @@ switchD_080e0b58__caseD_2:
     strh r1,[r0,#0x0]                        @ 080e0bae 0180
     b LAB_080e0bfa                           @ 080e0bb0 23e0
 switchD_080e0b58__caseD_3:
-    bl init_pack_card_list_scene_display     @ 080e0bb2 fff731f8
+    bl init_password_entry_display     @ 080e0bb2 fff731f8
     movs r0,#0x0    @ 080e0bb6 0020
     strh r0,[r4,#0x2]                        @ 080e0bb8 6080
     b LAB_080e0bfa                           @ 080e0bba 1ee0
@@ -3350,7 +3237,7 @@ switchD_080e0b58__default:
     movs r0,#0x0    @ 080e0c38 0020
     bl tick_overlay_animation_step           @ 080e0c3a fcf7d3fc
     movs r0,#0x2    @ 080e0c3e 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e0c40 fef7c0fc
+    bl render_password_digits_and_side_overlays       @ 080e0c40 fef7c0fc
 LAB_080e0c44:
     adds r0,r6,#0x0    @ 080e0c44 301c
     add sp,#0x4                              @ 080e0c46 01b0
@@ -3363,7 +3250,7 @@ DAT_080e0c50:
 DAT_080e0c54:
     .word  pack_ui_state                  @ 080e0c54 50580003
 
-@ Per-frame driver for the pack cover display fade-in blend animation. Reads pack_ui_state+0x136 (remaining frames); if non-zero: computes BG2 affine X coefficient as (0xf-elapsed)*0x800/0xf and writes BG2X (0x04000028); computes BLDALPHA weight as elapsed<<4/0xf and writes to BLDALPHA (0x04000052) and BLDCNT (0x04000050:=0x1b44); also writes BG2PA/BG2PB/BG2PC/BG2PD affine matrix. Regardless of elapsed state, calls tick_overlay_animation_step(1). If tick_overlay_animation_step returns 1 (animation done): clears DISPCNT OBJ bit (~0x400), writes BLDCNT:=0x3f3f and BLDALPHA:=0x10 (full opaque), resets OAM substructure [+0x44+0x0:=5/+0x2:=1/+0x10:=1], writes pack_ui_state+0x10c/+0x10e:=0x1e and pack_ui_state+0x4:=0xe. Calls tick_pack_oam_slots_and_overlay(2). Returns r6. indeg=0.
+@ When UI+136 is nonzero, update BG2 affine values and BLDCNT/BLDALPHA from its15-frame interpolation. Call tick_overlay_animation_step(1). On completion, disable OBJ, write BLDCNT=3F3F/BLDALPHA=10, set the UI+44 record to5/1/1, set UI+10C/UI+10E=30 and choose substep14. Always call render_password_digits_and_side_overlays(2); return the completion flag.
 tick_pack_cover_fadein_blend:
     push {r4,r5,r6,lr}                       @ 080e0c58 70b5
     ldr r5, DAT_080e0d24                     @ 080e0c5a 324d
@@ -3459,7 +3346,7 @@ LAB_080e0cca:
     movs r6,#0x1    @ 080e0d12 0126
 LAB_080e0d14:
     movs r0,#0x2    @ 080e0d14 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e0d16 fef755fc
+    bl render_password_digits_and_side_overlays       @ 080e0d16 fef755fc
     adds r0,r6,#0x0    @ 080e0d1a 301c
     pop {r4,r5,r6}                           @ 080e0d1c 70bc
     pop {r1}                                 @ 080e0d1e 02bc
@@ -3664,7 +3551,7 @@ LAB_080e0e9c:
     strb r0,[r1,#0x0]                        @ 080e0eb4 0870
 LAB_080e0eb6:
     movs r0,#0x2    @ 080e0eb6 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e0eb8 fef784fb
+    bl render_password_digits_and_side_overlays       @ 080e0eb8 fef784fb
     adds r0,r7,#0x0    @ 080e0ebc 381c
     pop {r3,r4,r5}                           @ 080e0ebe 38bc
     .hword 0x4698    @ 080e0ec0 9846
@@ -3704,7 +3591,7 @@ PTR_game_str_ja_080e0f00:
 DAT_080e0f04:
     .word  0x0014001e                     @ 080e0f04 1e001400
 
-@ Per-frame driver for the pack reveal card name overlay fade-out animation. Checks pack_ui_state+0x140 bit4; if not set, checks gPrng+0x148 bit0 (A button) and sets bit4 if pressed to trigger display. Calls tick_overlay_animation_step with r2=0 (no trigger) or r2=1 (A pressed) to advance animation. If the animation step completes (return 1): resets pack_ui_state+0xc+0x38/+0x3a/+0x3c substructure, writes pack_ui_state+0x10c/0x10e:=0x1e (animation frame counts), writes pack_ui_state+0xc+0x24:=0 (card display position field reset), writes pack_ui_state+0x4:=0xe (next state). Calls tick_pack_oam_slots_and_overlay(2) each frame to refresh OAM. Returns r6 (0=in progress, 1=complete). indeg=0.
+@ Latch key bit0 into UI+140 bit4 and pass that trigger to tick_overlay_animation_step. On completion, clear UI+44 fields+0/+2/+10, the UI+30 cursor index and all eight entered digits, set UI+10C/UI+10E=30, select substep14 and return1. Always call render_password_digits_and_side_overlays(2); otherwise return0. Caller inputs are ignored.
 tick_pack_name_reveal_anim:
     push {r4,r5,r6,lr}                       @ 080e0f08 70b5
     ldr r0, DAT_080e0fa0                     @ 080e0f0a 2548
@@ -3780,7 +3667,7 @@ LAB_080e0f7a:
     movs r6,#0x1    @ 080e0f90 0126
 LAB_080e0f92:
     movs r0,#0x2    @ 080e0f92 0220
-    bl tick_pack_oam_slots_and_overlay       @ 080e0f94 fef716fb
+    bl render_password_digits_and_side_overlays       @ 080e0f94 fef716fb
     adds r0,r6,#0x0    @ 080e0f98 301c
     pop {r4,r5,r6}                           @ 080e0f9a 70bc
     pop {r1}                                 @ 080e0f9c 02bc
@@ -3806,12 +3693,7 @@ set_pack_page_result_cancel:
 DAT_080e0fb4:
     .word  pack_ui_state                  @ 080e0fb4 50580003
 
-@ Pack card selection sub-state-machine dispatch, symmetric with dispatch_pack_exchange_substep (0x080ddfd8).
-@ Reads sub-step index from pack_ui_state+0x4, dispatches via ROM function pointer table 0x09e495f4 (different sub-scene step table from 0x09e495d8); returns 1 if pointer is null (sequence complete). On non-zero return from step function increments sub-step index.
-@ Called indirectly as one of the step handlers of the pack main state machine (FUN_080ddd5c via indirect_table).
-@ Constants: pack_ui_state=0x03005850, FUNC_TABLE=0x09e495f4.
-@ Inputs: void (r0 overwritten by ldr r4,DAT at entry). Returns: r0=u32 (1=sub-sequence complete/null ptr, 0=in progress).
-@ Side effects: [pack_ui_state+0x4]: sub-step index +1 on step complete.
+@ Dispatch the u16 substep at UI+4 through the fixed30callback table at09E495F4, using index*4. Return1 for a NULL pointer. Otherwise invoke the callback and increment UI+4 when its result is nonzero; return0. The table base is loaded from literal080E0FE0 and is not stored into UI+4. No index clamp is performed.
 dispatch_pack_card_select_substep:
     push {r4,lr}                             @ 080e0fb8 10b5
     ldr r4, DAT_080e0fdc                     @ 080e0fba 084c
@@ -3834,7 +3716,7 @@ LAB_080e0fd8:
 DAT_080e0fdc:
     .word  pack_ui_state                  @ 080e0fdc 50580003
 DAT_080e0fe0:
-    .word  0x09e495f4                     @ 080e0fe0 f495e409
+    .word  password_entry_step_callbacks  @ 080e0fe0 f495e409  Fixed password-entry callback table base; the driver reads u16 UI+4 as index and returns1 on NULL.
 LAB_080e0fe4:
     movs r0,#0x1    @ 080e0fe4 0120
 LAB_080e0fe6:
