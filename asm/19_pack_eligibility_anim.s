@@ -9783,33 +9783,8 @@ LAB_080e3ede:
 card_requirement_card_requirement_message_en_080e3ee4:
     .word  card_requirement_message_en    @ 080e3ee4 7aaedc09  English format: "%s" is required in your Deck.
 
-@ Called by tick_duel_card_select_page (0x080e73b4) with r0=ruleset_id (u16, zero-extended via lsls/lsrs #0x10) and r1=scratch_buf (0x0203a2c0, pre-zeroed). Dispatches via BST: 0x27XX segment checks required card presence in main/extra deck; 0x4eXX segment (0x4e1f..0x4e47) routes to check_deck_banlist_compliance_mode5-9 or enforce_pack_cand_* attribute gates. IDs outside known range tail-call return_pack_handler_success (unconditional pass). Returns r0=1 (pass) via return_pack_handler_success, or r0=0 (fail) via fail_pack_with_card_name or fail_pack_eligibility.
-@ 
-@ Constants:
-@ - RULESET_MAX = 0x4e28 (DAT_080e3f48; upper bound of handled rulesets)
-@ - BANLIST_MODE_BASE = 0x4e1f (0x4e28-0x9; first banlist-mode ruleset handled)
-@ - PACK_NODE_272c = 0x272c (DAT_080e3f60)
-@ - PACK_NODE_2734 = 0x2734 (DAT_080e3f7c)
-@ - PACK_NODE_2736 = 0x2736 (DAT_080e3fa4)
-@ - PACK_NODE_2739 = 0x2739 (DAT_080e3f4c)
-@ - PACK_NODE_2740 = 0x2740 (computed 0x9d<<6)
-@ - PACK_NODE_2743 = 0x2743 (DAT_080e3fd8)
-@ - BANLIST_NODE_4e22 = 0x4e22 (DAT_080e4020)
-@ - BANLIST_NODE_4e24 = 0x4e24 (DAT_080e4050)
-@ - BANLIST_NODE_4e2e = 0x4e2e (DWORD_080e40c8)
-@ - BANLIST_NODE_4e35 = 0x4e35 (DAT_080e410c)
-@ - BANLIST_NODE_4e37 = 0x4e37 (DAT_080e4140)
-@ - BANLIST_NODE_4e39 = 0x4e39 (DAT_080e409c)
-@ - BANLIST_NODE_4e3f = 0x4e3f (DAT_080e41c4)
-@ - BANLIST_NODE_4e41 = 0x4e41 (DAT_080e4190)
-@ - BANLIST_NODE_4e45 = 0x4e45 (DAT_080e4208)
-@ - BANLIST_NODE_4e47 = 0x4e47 (DAT_080e4240)
-@ - CARD_0FB7 = 0x0fb7 (DAT_080e3f50; loop start for 0x0fb7..0x0fbb range)
-@ - CARD_0FBB = 0x0fbb (DAT_080e4260; loop end sentinel)
-@ - CARD_1468 = 0x1468 (DWORD_080e42b8)
-@ - CARD_169C = 0x169c (DAT_080e42d0)
-@ - CARD_14FF = 0x14ff (DAT_080e42d8)
-eval_pack_card_eligibility_by_ruleset_id:
+@ Check low16(r0) as a deck-rule key using the loaded ICID lists and r1 output buffer. Dispatch required-card combinations, banlist modes and stat/type constraints; unhandled keys pass. Missing cards format a localized requirement message. Gates share this entry's stack frame and return Boolean through the common epilogue at080e560a. Preserve the existing noncontiguous body, including its internal dispatcher fragments.
+check_deck_rule_eligibility:
     push {r4,r5,r6,r7,lr}                    @ 080e3ee8 f0b5
     .hword 0x464f    @ 080e3eea 4f46
     .hword 0x4646    @ 080e3eec 4646
@@ -9818,7 +9793,7 @@ eval_pack_card_eligibility_by_ruleset_id:
     adds r4,r1,#0x0    @ 080e3ef2 0c1c
     lsls r0,r0,#0x10    @ 080e3ef4 0004
     lsrs r1,r0,#0x10    @ 080e3ef6 010c
-    ldr r0, DAT_080e3f48                     @ 080e3ef8 1348
+    ldr r0, deck_rule_key_20008_080e3f48                     @ 080e3ef8 1348
     cmp r1,r0                                @ 080e3efa 8142
     ble LAB_080e3f00                         @ 080e3efc 00dd
     b LAB_080e4054                           @ 080e3efe a9e0
@@ -9828,7 +9803,7 @@ LAB_080e3f00:
     blt LAB_080e3f0a                         @ 080e3f04 01db
     bl return_pack_handler_success           @ 080e3f06 01f07ffb
 LAB_080e3f0a:
-    ldr r0, DAT_080e3f4c                     @ 080e3f0a 1048
+    ldr r0, deck_rule_key_10041_080e3f4c                     @ 080e3f0a 1048
     cmp r1,r0                                @ 080e3f0c 8142
     bne LAB_080e3f12                         @ 080e3f0e 00d1
     b LAB_080e4438                           @ 080e3f10 92e2
@@ -9859,26 +9834,26 @@ LAB_080e3f38:
     bgt LAB_080e3f42                         @ 080e3f3c 01dc
     bl return_pack_handler_success           @ 080e3f3e 01f063fb
 LAB_080e3f42:
-    ldr r5, DAT_080e3f50                     @ 080e3f42 034d
+    ldr r5, deck_rule_right_leg_forbidden_one_cid_080e3f50                     @ 080e3f42 034d
     b LAB_080e4244                           @ 080e3f44 7ee1
     .zero  0x2
-DAT_080e3f48:
-    .word  0x00004e28                     @ 080e3f48 284e0000
-DAT_080e3f4c:
-    .word  0x00002739                     @ 080e3f4c 39270000
-DAT_080e3f50:
-    .word  0x00000fb7                     @ 080e3f50 b70f0000
+deck_rule_key_20008_080e3f48:
+    .word  DECK_RULE_KEY_20008            @ 080e3f48 284e0000  Rule-key comparison anchor 20008; evaluator uses low16 of input. Not a card ID.
+deck_rule_key_10041_080e3f4c:
+    .word  DECK_RULE_KEY_10041            @ 080e3f4c 39270000  Rule-key comparison anchor 10041; evaluator uses low16 of input. Not a card ID.
+deck_rule_right_leg_forbidden_one_cid_080e3f50:
+    .word  RIGHT_LEG_FORBIDDEN_ONE_CID    @ 080e3f50 b70f0000  Required card ID RIGHT_LEG_FORBIDDEN_ONE_CID; preserve its canonical CID domain.
 LAB_080e3f54:
-    ldr r0, DAT_080e3f60                     @ 080e3f54 0248
+    ldr r0, deck_rule_key_10028_080e3f60                     @ 080e3f54 0248
     cmp r1,r0                                @ 080e3f56 8142
     bne LAB_080e3f5c                         @ 080e3f58 00d1
     b LAB_080e42cc                           @ 080e3f5a b7e1
 LAB_080e3f5c:
     bl return_pack_handler_success           @ 080e3f5c 01f054fb
-DAT_080e3f60:
-    .word  0x0000272c                     @ 080e3f60 2c270000
+deck_rule_key_10028_080e3f60:
+    .word  DECK_RULE_KEY_10028            @ 080e3f60 2c270000  Rule-key comparison anchor 10028; evaluator uses low16 of input. Not a card ID.
 LAB_080e3f64:
-    ldr r0, DAT_080e3f7c                     @ 080e3f64 0548
+    ldr r0, deck_rule_key_10036_080e3f7c                     @ 080e3f64 0548
     cmp r1,r0                                @ 080e3f66 8142
     bne LAB_080e3f6c                         @ 080e3f68 00d1
     b LAB_080e430c                           @ 080e3f6a cfe1
@@ -9891,10 +9866,10 @@ LAB_080e3f6c:
     b LAB_080e42dc                           @ 080e3f76 b1e1
 LAB_080e3f78:
     bl return_pack_handler_success           @ 080e3f78 01f046fb
-DAT_080e3f7c:
-    .word  0x00002734                     @ 080e3f7c 34270000
+deck_rule_key_10036_080e3f7c:
+    .word  DECK_RULE_KEY_10036            @ 080e3f7c 34270000  Rule-key comparison anchor 10036; evaluator uses low16 of input. Not a card ID.
 LAB_080e3f80:
-    ldr r0, DAT_080e3fa4                     @ 080e3f80 0848
+    ldr r0, deck_rule_key_10038_080e3fa4                     @ 080e3f80 0848
     cmp r1,r0                                @ 080e3f82 8142
     bne LAB_080e3f88                         @ 080e3f84 00d1
     b LAB_080e43a8                           @ 080e3f86 0fe2
@@ -9915,10 +9890,10 @@ LAB_080e3f96:
 LAB_080e3f9e:
     bl return_pack_handler_success           @ 080e3f9e 01f033fb
     .zero  0x2
-DAT_080e3fa4:
-    .word  0x00002736                     @ 080e3fa4 36270000
+deck_rule_key_10038_080e3fa4:
+    .word  DECK_RULE_KEY_10038            @ 080e3fa4 36270000  Rule-key comparison anchor 10038; evaluator uses low16 of input. Not a card ID.
 LAB_080e3fa8:
-    ldr r0, DAT_080e3fd8                     @ 080e3fa8 0b48
+    ldr r0, deck_rule_key_10051_080e3fd8                     @ 080e3fa8 0b48
     cmp r1,r0                                @ 080e3faa 8142
     bne LAB_080e3fb0                         @ 080e3fac 00d1
     b LAB_080e45c0                           @ 080e3fae 07e3
@@ -9944,8 +9919,8 @@ LAB_080e3fcc:
     b LAB_080e4484                           @ 080e3fd2 57e2
 LAB_080e3fd4:
     bl return_pack_handler_success           @ 080e3fd4 01f018fb
-DAT_080e3fd8:
-    .word  0x00002743                     @ 080e3fd8 43270000
+deck_rule_key_10051_080e3fd8:
+    .word  DECK_RULE_KEY_10051            @ 080e3fd8 43270000  Rule-key comparison anchor 10051; evaluator uses low16 of input. Not a card ID.
 LAB_080e3fdc:
     movs r0,#0x9d    @ 080e3fdc 9d20
     lsls r0,r0,#0x6    @ 080e3fde 8001
@@ -9969,7 +9944,7 @@ LAB_080e3ff4:
 LAB_080e3ffc:
     bl return_pack_handler_success           @ 080e3ffc 01f004fb
 LAB_080e4000:
-    ldr r0, DAT_080e4020                     @ 080e4000 0748
+    ldr r0, deck_rule_key_20002_080e4020                     @ 080e4000 0748
     cmp r1,r0                                @ 080e4002 8142
     bne LAB_080e4008                         @ 080e4004 00d1
     b LAB_080e4744                           @ 080e4006 9de3
@@ -9987,37 +9962,37 @@ LAB_080e4014:
 LAB_080e401a:
     bl return_pack_handler_success           @ 080e401a 01f0f5fa
     .zero  0x2
-DAT_080e4020:
-    .word  0x00004e22                     @ 080e4020 224e0000
+deck_rule_key_20002_080e4020:
+    .word  DECK_RULE_KEY_20002            @ 080e4020 224e0000  Rule-key comparison anchor 20002; evaluator uses low16 of input. Not a card ID.
 LAB_080e4024:
-    ldr r0, DAT_080e4050                     @ 080e4024 0a48
+    ldr r0, deck_rule_key_20004_080e4050                     @ 080e4024 0a48
     cmp r1,r0                                @ 080e4026 8142
     bne LAB_080e402e                         @ 080e4028 01d1
-    bl enforce_pack_cand_lists_atk_min_1500  @ 080e402a 00f023fc
+    bl require_deck_defense_at_least_1500  @ 080e402a 00f023fc
 LAB_080e402e:
     cmp r1,r0                                @ 080e402e 8142
     bge LAB_080e4036                         @ 080e4030 01da
-    bl check_pack_card_eligibility_by_atk    @ 080e4032 00f0cdfb
+    bl require_deck_attack_below_1500    @ 080e4032 00f0cdfb
 LAB_080e4036:
     adds r0,#0x1    @ 080e4036 0130
     cmp r1,r0                                @ 080e4038 8142
     bne LAB_080e4040                         @ 080e403a 01d1
-    bl enforce_pack_cand_list_a_summon_restriction_0 @ 080e403c 00f078fc
+    bl reject_deck_list_a_flip_effect_cards @ 080e403c 00f078fc
 LAB_080e4040:
     adds r0,#0x1    @ 080e4040 0130
     cmp r1,r0                                @ 080e4042 8142
     bne LAB_080e404a                         @ 080e4044 01d1
-    bl enforce_pack_cand_lists_field8_not_normal @ 080e4046 00f09dfc
+    bl reject_deck_effect_monster_subtypes @ 080e4046 00f09dfc
 LAB_080e404a:
     bl return_pack_handler_success           @ 080e404a 01f0ddfa
     .zero  0x2
-DAT_080e4050:
-    .word  0x00004e24                     @ 080e4050 244e0000
+deck_rule_key_20004_080e4050:
+    .word  DECK_RULE_KEY_20004            @ 080e4050 244e0000  Rule-key comparison anchor 20004; evaluator uses low16 of input. Not a card ID.
 LAB_080e4054:
-    ldr r0, DAT_080e409c                     @ 080e4054 1148
+    ldr r0, deck_rule_key_20025_080e409c                     @ 080e4054 1148
     cmp r1,r0                                @ 080e4056 8142
     bne LAB_080e405e                         @ 080e4058 01d1
-    bl enforce_pack_cand_lists_field6_is_0x11 @ 080e405a 00f02bff
+    bl require_deck_fairy_monsters @ 080e405a 00f02bff
 LAB_080e405e:
     cmp r1,r0                                @ 080e405e 8142
     bgt LAB_080e414c                         @ 080e4060 74dc
@@ -10040,110 +10015,107 @@ LAB_080e4082:
     subs r0,#0x2    @ 080e4082 0238
     cmp r1,r0                                @ 080e4084 8142
     bne LAB_080e408c                         @ 080e4086 01d1
-    bl enforce_pack_cand_list_a_field8_not_0xd @ 080e4088 00f0c8fc
+    bl reject_deck_list_a_spells @ 080e4088 00f0c8fc
 LAB_080e408c:
     adds r0,#0x1    @ 080e408c 0130
     cmp r1,r0                                @ 080e408e 8142
     bne LAB_080e4096                         @ 080e4090 01d1
-    bl enforce_pack_cand_list_a_field8_not_0xe @ 080e4092 00f0ebfc
+    bl reject_deck_list_a_traps @ 080e4092 00f0ebfc
 LAB_080e4096:
     bl return_pack_handler_success           @ 080e4096 01f0b7fa
     .zero  0x2
-DAT_080e409c:
-    .word  0x00004e39                     @ 080e409c 394e0000
+deck_rule_key_20025_080e409c:
+    .word  DECK_RULE_KEY_20025            @ 080e409c 394e0000  Rule-key comparison anchor 20025; evaluator uses low16 of input. Not a card ID.
 LAB_080e40a0:
-    ldr r0, DWORD_080e40c8                   @ 080e40a0 0948
+    ldr r0, deck_rule_key_20014_080e40c8                   @ 080e40a0 0948
     cmp r1,r0                                @ 080e40a2 8142
     bne LAB_080e40aa                         @ 080e40a4 01d1
-    bl enforce_pack_cand_list_a_count_min_80 @ 080e40a6 00f009fd
+    bl require_deck_list_a_at_least_80_cards @ 080e40a6 00f009fd
 LAB_080e40aa:
     cmp r1,r0                                @ 080e40aa 8142
     ble LAB_080e40b2                         @ 080e40ac 01dd
-    bl enforce_pack_cand_list_a_count_max_20 @ 080e40ae 00f013fd
+    bl require_deck_list_a_at_most_20_cards @ 080e40ae 00f013fd
 LAB_080e40b2:
-    ldr r0, DWORD_080e40cc                   @ 080e40b2 0648
-    ldr r1, DWORD_080e40d0                   @ 080e40b4 0649
+    ldr r0, deck_rule_ewram_base_080e40cc                   @ 080e40b2 0648
+    ldr r1, deck_rule_list_a_count_offset_080e40d0                   @ 080e40b4 0649
     adds r0,r0,r1    @ 080e40b6 4018
     ldrb r0,[r0,#0x0]                        @ 080e40b8 0078
     cmp r0,#0x3b                             @ 080e40ba 3b28
-    bls fail_pack_eligibility                @ 080e40bc 01d9
+    bls return_deck_rule_failure                @ 080e40bc 01d9
     bl return_pack_handler_success           @ 080e40be 01f0a3fa
 
-@ Pack scene card eligibility check fail exit. When any candidate card fails the constraint enforced by the calling gate, the gate branches here via `b fail_pack_eligibility`; sets r0=0 then tail-calls exit_pack_scene_handler(0), forcing the pack eligibility check to terminate with a failure status. All 32 callers are pack candidate list attribute enforcement functions. No parameters read; no side effects; serves only as the unified failure exit point.
-@ 
-@ Constants:
-@ - FAIL_CODE=0 (movs r0,#0x0; exit_pack_scene_handler treats this value as failure)
-fail_pack_eligibility:
+@ Set r0=0 and enter the common evaluator epilogue at080e560a. It unwinds the stack frame established by check_deck_rule_eligibility rather than returning locally to the gate's BL. This Function also owns existing dispatcher fragments at later addresses; preserve its complete current body and ABI.
+return_deck_rule_failure:
     movs r0,#0x0    @ 080e40c2 0020
     bl exit_pack_scene_handler               @ 080e40c4 01f0a1fa
-DWORD_080e40c8:
-    .word  0x00004e2e                     @ 080e40c8 2e4e0000
-DWORD_080e40cc:
-    .word  0x02000000                     @ 080e40cc 00000002
-DWORD_080e40d0:
-    .word  0x00001150                     @ 080e40d0 50110000
+deck_rule_key_20014_080e40c8:
+    .word  DECK_RULE_KEY_20014            @ 080e40c8 2e4e0000  Rule-key comparison anchor 20014; evaluator uses low16 of input. Not a card ID.
+deck_rule_ewram_base_080e40cc:
+    .word  EWRAM_BASE                     @ 080e40cc 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e40d0:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e40d0 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
 LAB_080e40d4:
-    ldr r0, DAT_080e410c                     @ 080e40d4 0d48
+    ldr r0, deck_rule_key_20021_080e410c                     @ 080e40d4 0d48
     cmp r1,r0                                @ 080e40d6 8142
     bne LAB_080e40de                         @ 080e40d8 01d1
-    bl enforce_pack_cand_lists_normal_summon_type @ 080e40da 00f0a5fd
+    bl require_deck_elemental_hero_monsters @ 080e40da 00f0a5fd
 LAB_080e40de:
     cmp r1,r0                                @ 080e40de 8142
     bgt LAB_080e4118                         @ 080e40e0 1adc
     subs r0,#0x2    @ 080e40e2 0238
     cmp r1,r0                                @ 080e40e4 8142
     bne LAB_080e40ec                         @ 080e40e6 01d1
-    bl enforce_pack_cand_list_a_field8_is_7  @ 080e40e8 00f032fd
+    bl require_deck_list_a_spirit_monsters  @ 080e40e8 00f032fd
 LAB_080e40ec:
     cmp r1,r0                                @ 080e40ec 8142
     ble LAB_080e40f4                         @ 080e40ee 01dd
-    bl enforce_pack_cand_list_a_effect_type_b @ 080e40f0 00f064fd
+    bl require_deck_list_a_lv_monsters @ 080e40f0 00f064fd
 LAB_080e40f4:
     movs r5,#0x0    @ 080e40f4 0025
-    ldr r0, DAT_080e4110                     @ 080e40f6 0648
-    ldr r2, DAT_080e4114                     @ 080e40f8 064a
+    ldr r0, deck_rule_ewram_base_080e4110                     @ 080e40f6 0648
+    ldr r2, deck_rule_list_a_count_offset_080e4114                     @ 080e40f8 064a
     adds r1,r0,r2    @ 080e40fa 8118
     ldrb r1,[r1,#0x0]                        @ 080e40fc 0978
     cmp r5,r1                                @ 080e40fe 8d42
     blt LAB_080e4106                         @ 080e4100 01db
-    bl enforce_pack_cand_list_b_empty        @ 080e4102 00f015fd
+    bl require_empty_deck_list_b        @ 080e4102 00f015fd
 LAB_080e4106:
-    bl enforce_pack_cand_list_a_field8_is_6  @ 080e4106 00f0f5fc
+    bl require_deck_list_a_toon_monsters  @ 080e4106 00f0f5fc
     .zero  0x2
-DAT_080e410c:
-    .word  0x00004e35                     @ 080e410c 354e0000
-DAT_080e4110:
-    .word  0x02000000                     @ 080e4110 00000002
-DAT_080e4114:
-    .word  0x00001150                     @ 080e4114 50110000
+deck_rule_key_20021_080e410c:
+    .word  DECK_RULE_KEY_20021            @ 080e410c 354e0000  Rule-key comparison anchor 20021; evaluator uses low16 of input. Not a card ID.
+deck_rule_ewram_base_080e4110:
+    .word  EWRAM_BASE                     @ 080e4110 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4114:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4114 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
 LAB_080e4118:
-    ldr r0, DAT_080e4140                     @ 080e4118 0948
+    ldr r0, deck_rule_key_20023_080e4140                     @ 080e4118 0948
     cmp r1,r0                                @ 080e411a 8142
     bne LAB_080e4122                         @ 080e411c 01d1
-    bl enforce_pack_cand_lists_field6_is_0xf @ 080e411e 00f023fe
+    bl require_deck_warrior_monsters @ 080e411e 00f023fe
 LAB_080e4122:
     cmp r1,r0                                @ 080e4122 8142
     ble LAB_080e412a                         @ 080e4124 01dd
-    bl enforce_pack_cand_lists_field6_is_0x12 @ 080e4126 00f073fe
+    bl require_deck_spellcaster_monsters @ 080e4126 00f073fe
 LAB_080e412a:
     movs r5,#0x0    @ 080e412a 0025
-    ldr r0, DAT_080e4144                     @ 080e412c 0548
-    ldr r3, DAT_080e4148                     @ 080e412e 064b
+    ldr r0, deck_rule_ewram_base_080e4144                     @ 080e412c 0548
+    ldr r3, deck_rule_list_a_count_offset_080e4148                     @ 080e412e 064b
     adds r1,r0,r3    @ 080e4130 c118
     ldrb r1,[r1,#0x0]                        @ 080e4132 0978
     cmp r5,r1                                @ 080e4134 8d42
     blt LAB_080e413c                         @ 080e4136 01db
-    bl enforce_pack_cand_list_b_field6_is_1  @ 080e4138 00f0e8fd
+    bl require_deck_list_b_dragon_monsters  @ 080e4138 00f0e8fd
 LAB_080e413c:
-    bl enforce_pack_cand_list_a_field6_is_1  @ 080e413c 00f0c8fd
-DAT_080e4140:
-    .word  0x00004e37                     @ 080e4140 374e0000
-DAT_080e4144:
-    .word  0x02000000                     @ 080e4144 00000002
-DAT_080e4148:
-    .word  0x00001150                     @ 080e4148 50110000
+    bl require_deck_list_a_dragon_monsters  @ 080e413c 00f0c8fd
+deck_rule_key_20023_080e4140:
+    .word  DECK_RULE_KEY_20023            @ 080e4140 374e0000  Rule-key comparison anchor 20023; evaluator uses low16 of input. Not a card ID.
+deck_rule_ewram_base_080e4144:
+    .word  EWRAM_BASE                     @ 080e4144 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4148:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4148 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
 LAB_080e414c:
-    ldr r0, DAT_080e4190                     @ 080e414c 1048
+    ldr r0, deck_rule_key_20033_080e4190                     @ 080e414c 1048
     cmp r1,r0                                @ 080e414e 8142
     bne LAB_080e4156                         @ 080e4150 01d1
     bl enforce_pack_cand_lists_pair_type_code_3 @ 080e4152 01f02ff9
@@ -10153,35 +10125,37 @@ LAB_080e4156:
     subs r0,#0x4    @ 080e415a 0438
     cmp r1,r0                                @ 080e415c 8142
     bne LAB_080e4164                         @ 080e415e 01d1
-    bl enforce_pack_cand_lists_field7_is_6   @ 080e4160 00f0e8ff
+    bl require_deck_wind_monsters   @ 080e4160 00f0e8ff
 LAB_080e4164:
     cmp r1,r0                                @ 080e4164 8142
     bgt LAB_080e419c                         @ 080e4166 19dc
     subs r0,#0x2    @ 080e4168 0238
     cmp r1,r0                                @ 080e416a 8142
     bne LAB_080e4172                         @ 080e416c 01d1
-    bl enforce_pack_cand_lists_field7_is_1   @ 080e416e 00f03dff
+    bl require_deck_light_monsters   @ 080e416e 00f03dff
 LAB_080e4172:
     cmp r1,r0                                @ 080e4172 8142
     ble LAB_080e417a                         @ 080e4174 01dd
-    bl enforce_pack_cand_lists_field7_is_2   @ 080e4176 00f08bff
+    bl require_deck_dark_monsters   @ 080e4176 00f08bff
 LAB_080e417a:
     movs r5,#0x0    @ 080e417a 0025
-    ldr r0, DAT_080e4194                     @ 080e417c 0548
-    ldr r4, DAT_080e4198                     @ 080e417e 064c
+    ldr r0, deck_rule_ewram_base_080e4194                     @ 080e417c 0548
+    ldr r4, deck_rule_list_a_count_offset_080e4198                     @ 080e417e 064c
     adds r1,r0,r4    @ 080e4180 0119
     ldrb r1,[r1,#0x0]                        @ 080e4182 0978
-    .word  0xdb01428d                     @ 080e4184 8d4201db
-    bl enforce_pack_cand_list_b_field6_is_2  @ 080e4188 00f004ff
-    bl enforce_pack_cand_list_a_field6_is_2  @ 080e418c 00f0e4fe
-DAT_080e4190:
-    .word  0x00004e41                     @ 080e4190 414e0000
-DAT_080e4194:
-    .word  0x02000000                     @ 080e4194 00000002
-DAT_080e4198:
-    .word  0x00001150                     @ 080e4198 50110000
+    cmp r5,r1                                @ 080e4184 8d42
+    blt LAB_080e418c                         @ 080e4186 01db
+    bl require_deck_list_b_zombie_monsters  @ 080e4188 00f004ff
+LAB_080e418c:
+    bl require_deck_list_a_zombie_monsters  @ 080e418c 00f0e4fe
+deck_rule_key_20033_080e4190:
+    .word  DECK_RULE_KEY_20033            @ 080e4190 414e0000  Rule-key comparison anchor 20033; evaluator uses low16 of input. Not a card ID.
+deck_rule_ewram_base_080e4194:
+    .word  EWRAM_BASE                     @ 080e4194 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4198:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4198 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
 LAB_080e419c:
-    ldr r0, DAT_080e41c4                     @ 080e419c 0948
+    ldr r0, deck_rule_key_20031_080e41c4                     @ 080e419c 0948
     cmp r1,r0                                @ 080e419e 8142
     bne LAB_080e41a6                         @ 080e41a0 01d1
     bl enforce_pack_cand_lists_field7_is_5   @ 080e41a2 01f063f8
@@ -10191,8 +10165,8 @@ LAB_080e41a6:
     bl enforce_pack_cand_lists_field7_is_3   @ 080e41aa 01f0b1f8
 LAB_080e41ae:
     movs r5,#0x0    @ 080e41ae 0025
-    ldr r0, DAT_080e41c8                     @ 080e41b0 0548
-    ldr r6, DAT_080e41cc                     @ 080e41b2 064e
+    ldr r0, deck_rule_ewram_base_080e41c8                     @ 080e41b0 0548
+    ldr r6, deck_rule_list_a_count_offset_080e41cc                     @ 080e41b2 064e
     adds r1,r0,r6    @ 080e41b4 8119
     ldrb r1,[r1,#0x0]                        @ 080e41b6 0978
     cmp r5,r1                                @ 080e41b8 8d42
@@ -10200,14 +10174,14 @@ LAB_080e41ae:
     bl enforce_pack_cand_list_b_field7_is_4  @ 080e41bc 01f02af8
 LAB_080e41c0:
     bl enforce_pack_cand_list_a_field7_is_4  @ 080e41c0 01f00af8
-DAT_080e41c4:
-    .word  0x00004e3f                     @ 080e41c4 3f4e0000
-DAT_080e41c8:
-    .word  0x02000000                     @ 080e41c8 00000002
-DAT_080e41cc:
-    .word  0x00001150                     @ 080e41cc 50110000
+deck_rule_key_20031_080e41c4:
+    .word  DECK_RULE_KEY_20031            @ 080e41c4 3f4e0000  Rule-key comparison anchor 20031; evaluator uses low16 of input. Not a card ID.
+deck_rule_ewram_base_080e41c8:
+    .word  EWRAM_BASE                     @ 080e41c8 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e41cc:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e41cc 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
 LAB_080e41d0:
-    ldr r0, DAT_080e4208                     @ 080e41d0 0d48
+    ldr r0, deck_rule_key_20037_080e4208                     @ 080e41d0 0d48
     cmp r1,r0                                @ 080e41d2 8142
     bne LAB_080e41da                         @ 080e41d4 01d1
     bl check_deck_banlist_compliance_mode9   @ 080e41d6 01f0fdf9
@@ -10224,8 +10198,8 @@ LAB_080e41e8:
     bl enforce_pack_cand_list_a_field5_is_zero @ 080e41ec 01f0c2f9
 LAB_080e41f0:
     movs r5,#0x0    @ 080e41f0 0025
-    ldr r0, DAT_080e420c                     @ 080e41f2 0648
-    ldr r7, DAT_080e4210                     @ 080e41f4 064f
+    ldr r0, deck_rule_ewram_base_080e420c                     @ 080e41f2 0648
+    ldr r7, deck_rule_list_a_count_offset_080e4210                     @ 080e41f4 064f
     adds r1,r0,r7    @ 080e41f6 c119
     ldrb r1,[r1,#0x0]                        @ 080e41f8 0978
     subs r1,#0x1    @ 080e41fa 0139
@@ -10234,14 +10208,14 @@ LAB_080e41f0:
     bl enforce_pack_cand_list_b_all_pairs_allowed @ 080e4200 01f04df9
 LAB_080e4204:
     bl enforce_pack_cand_list_a_all_pairs_allowed @ 080e4204 01f018f9
-DAT_080e4208:
-    .word  0x00004e45                     @ 080e4208 454e0000
-DAT_080e420c:
-    .word  0x02000000                     @ 080e420c 00000002
-DAT_080e4210:
-    .word  0x00001150                     @ 080e4210 50110000
+deck_rule_key_20037_080e4208:
+    .word  DECK_RULE_KEY_20037            @ 080e4208 454e0000  Rule-key comparison anchor 20037; evaluator uses low16 of input. Not a card ID.
+deck_rule_ewram_base_080e420c:
+    .word  EWRAM_BASE                     @ 080e420c 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4210:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4210 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
 LAB_080e4214:
-    ldr r0, DAT_080e4240                     @ 080e4214 0a48
+    ldr r0, deck_rule_key_20039_080e4240                     @ 080e4214 0a48
     cmp r1,r0                                @ 080e4216 8142
     bne LAB_080e421e                         @ 080e4218 01d1
     bl check_deck_banlist_compliance_mode7   @ 080e421a 01f0e3f9
@@ -10262,8 +10236,8 @@ LAB_080e4230:
 LAB_080e423a:
     bl return_pack_handler_success           @ 080e423a 01f0e5f9
     .zero  0x2
-DAT_080e4240:
-    .word  0x00004e47                     @ 080e4240 474e0000
+deck_rule_key_20039_080e4240:
+    .word  DECK_RULE_KEY_20039            @ 080e4240 474e0000  Rule-key comparison anchor 20039; evaluator uses low16 of input. Not a card ID.
 LAB_080e4244:
     adds r0,r5,#0x0    @ 080e4244 281c
     bl count_card_in_main_extra_deck         @ 080e4246 14f0dfff
@@ -10272,43 +10246,43 @@ LAB_080e4244:
     bl fail_pack_with_card_name              @ 080e424e 01f0d5f9
 LAB_080e4252:
     adds r5,#0x1    @ 080e4252 0135
-    ldr r0, DAT_080e4260                     @ 080e4254 0248
+    ldr r0, deck_rule_exodia_the_forbidden_one_cid_080e4260                     @ 080e4254 0248
     cmp r5,r0                                @ 080e4256 8542
     ble LAB_080e4244                         @ 080e4258 f4dd
     bl return_pack_handler_success           @ 080e425a 01f0d5f9
     .zero  0x2
-DAT_080e4260:
-    .word  0x00000fbb                     @ 080e4260 bb0f0000
+deck_rule_exodia_the_forbidden_one_cid_080e4260:
+    .word  EXODIA_THE_FORBIDDEN_ONE_CID   @ 080e4260 bb0f0000  Required card ID EXODIA_THE_FORBIDDEN_ONE_CID; preserve its canonical CID domain.
 LAB_080e4264:
-    ldr r5, DWORD_080e42b8                   @ 080e4264 144d
+    ldr r5, deck_rule_destiny_board_cid_080e42b8                   @ 080e4264 144d
     adds r0,r5,#0x0    @ 080e4266 281c
     bl count_card_in_main_extra_deck         @ 080e4268 14f0ceff
     cmp r0,#0x0                              @ 080e426c 0028
     bne LAB_080e4274                         @ 080e426e 01d1
     bl fail_pack_with_card_name              @ 080e4270 01f0c4f9
 LAB_080e4274:
-    ldr r5, DWORD_080e42bc                   @ 080e4274 114d
+    ldr r5, deck_rule_spirit_message_i_cid_080e42bc                   @ 080e4274 114d
     adds r0,r5,#0x0    @ 080e4276 281c
     bl count_card_in_main_extra_deck         @ 080e4278 14f0c6ff
     cmp r0,#0x0                              @ 080e427c 0028
     bne LAB_080e4284                         @ 080e427e 01d1
     bl fail_pack_with_card_name              @ 080e4280 01f0bcf9
 LAB_080e4284:
-    ldr r5, DWORD_080e42c0                   @ 080e4284 0e4d
+    ldr r5, deck_rule_spirit_message_n_cid_080e42c0                   @ 080e4284 0e4d
     adds r0,r5,#0x0    @ 080e4286 281c
     bl count_card_in_main_extra_deck         @ 080e4288 14f0beff
     cmp r0,#0x0                              @ 080e428c 0028
     bne LAB_080e4294                         @ 080e428e 01d1
     bl fail_pack_with_card_name              @ 080e4290 01f0b4f9
 LAB_080e4294:
-    ldr r5, DWORD_080e42c4                   @ 080e4294 0b4d
+    ldr r5, deck_rule_spirit_message_a_cid_080e42c4                   @ 080e4294 0b4d
     adds r0,r5,#0x0    @ 080e4296 281c
     bl count_card_in_main_extra_deck         @ 080e4298 14f0b6ff
     cmp r0,#0x0                              @ 080e429c 0028
     bne LAB_080e42a4                         @ 080e429e 01d1
     bl fail_pack_with_card_name              @ 080e42a0 01f0acf9
 LAB_080e42a4:
-    ldr r5, DWORD_080e42c8                   @ 080e42a4 084d
+    ldr r5, deck_rule_spirit_message_l_cid_080e42c8                   @ 080e42a4 084d
 LAB_080e42a6:
     adds r0,r5,#0x0    @ 080e42a6 281c
     bl count_card_in_main_extra_deck         @ 080e42a8 14f0aeff
@@ -10317,54 +10291,54 @@ LAB_080e42a6:
     bl return_pack_handler_success           @ 080e42b0 01f0aaf9
 LAB_080e42b4:
     bl fail_pack_with_card_name              @ 080e42b4 01f0a2f9
-DWORD_080e42b8:
-    .word  0x00001468                     @ 080e42b8 68140000
-DWORD_080e42bc:
-    .word  0x00001497                     @ 080e42bc 97140000
-DWORD_080e42c0:
-    .word  0x00001498                     @ 080e42c0 98140000
-DWORD_080e42c4:
-    .word  0x00001499                     @ 080e42c4 99140000
-DWORD_080e42c8:
-    .word  0x0000149a                     @ 080e42c8 9a140000
+deck_rule_destiny_board_cid_080e42b8:
+    .word  DESTINY_BOARD_CID              @ 080e42b8 68140000  Required card ID DESTINY_BOARD_CID; preserve its canonical CID domain.
+deck_rule_spirit_message_i_cid_080e42bc:
+    .word  SPIRIT_MESSAGE_I_CID           @ 080e42bc 97140000  Required card ID SPIRIT_MESSAGE_I_CID; preserve its canonical CID domain.
+deck_rule_spirit_message_n_cid_080e42c0:
+    .word  SPIRIT_MESSAGE_N_CID           @ 080e42c0 98140000  Required card ID SPIRIT_MESSAGE_N_CID; preserve its canonical CID domain.
+deck_rule_spirit_message_a_cid_080e42c4:
+    .word  SPIRIT_MESSAGE_A_CID           @ 080e42c4 99140000  Required card ID SPIRIT_MESSAGE_A_CID; preserve its canonical CID domain.
+deck_rule_spirit_message_l_cid_080e42c8:
+    .word  SPIRIT_MESSAGE_L_CID           @ 080e42c8 9a140000  Required card ID SPIRIT_MESSAGE_L_CID; preserve its canonical CID domain.
 LAB_080e42cc:
-    ldr r5, DAT_080e42d0                     @ 080e42cc 004d
+    ldr r5, deck_rule_final_countdown_cid_080e42d0                     @ 080e42cc 004d
     b LAB_080e42a6                           @ 080e42ce eae7
-DAT_080e42d0:
-    .word  0x0000169c                     @ 080e42d0 9c160000
+deck_rule_final_countdown_cid_080e42d0:
+    .word  FINAL_COUNTDOWN_CID            @ 080e42d0 9c160000  Required card ID FINAL_COUNTDOWN_CID; preserve its canonical CID domain.
 LAB_080e42d4:
-    ldr r5, DAT_080e42d8                     @ 080e42d4 004d
+    ldr r5, deck_rule_yata_garasu_cid_080e42d8                     @ 080e42d4 004d
     b LAB_080e42a6                           @ 080e42d6 e6e7
-DAT_080e42d8:
-    .word  0x000014ff                     @ 080e42d8 ff140000
+deck_rule_yata_garasu_cid_080e42d8:
+    .word  YATA_GARASU_CID                @ 080e42d8 ff140000  Required card ID YATA_GARASU_CID; preserve its canonical CID domain.
 LAB_080e42dc:
-    ldr r5, DAT_080e4300                     @ 080e42dc 084d
+    ldr r5, deck_rule_makyura_the_destructor_cid_080e4300                     @ 080e42dc 084d
     adds r0,r5,#0x0    @ 080e42de 281c
     bl count_card_in_main_extra_deck         @ 080e42e0 14f092ff
     cmp r0,#0x0                              @ 080e42e4 0028
     bne LAB_080e42ec                         @ 080e42e6 01d1
     bl fail_pack_with_card_name              @ 080e42e8 01f088f9
 LAB_080e42ec:
-    ldr r5, DAT_080e4304                     @ 080e42ec 054d
+    ldr r5, deck_rule_dark_scorpion_chick_cid_080e4304                     @ 080e42ec 054d
     adds r0,r5,#0x0    @ 080e42ee 281c
     bl count_card_in_main_extra_deck         @ 080e42f0 14f08aff
     cmp r0,#0x0                              @ 080e42f4 0028
     bne LAB_080e42fc                         @ 080e42f6 01d1
     bl fail_pack_with_card_name              @ 080e42f8 01f080f9
 LAB_080e42fc:
-    ldr r5, DAT_080e4308                     @ 080e42fc 024d
+    ldr r5, deck_rule_call_of_the_haunted_cid_080e4308                     @ 080e42fc 024d
     b LAB_080e42a6                           @ 080e42fe d2e7
-DAT_080e4300:
-    .word  0x000014a5                     @ 080e4300 a5140000
-DAT_080e4304:
-    .word  0x00001656                     @ 080e4304 56160000
-DAT_080e4308:
-    .word  0x0000137d                     @ 080e4308 7d130000
+deck_rule_makyura_the_destructor_cid_080e4300:
+    .word  MAKYURA_THE_DESTRUCTOR_CID     @ 080e4300 a5140000  Required card ID MAKYURA_THE_DESTRUCTOR_CID; preserve its canonical CID domain.
+deck_rule_dark_scorpion_chick_cid_080e4304:
+    .word  DARK_SCORPION_CHICK_CID        @ 080e4304 56160000  Required card ID DARK_SCORPION_CHICK_CID; preserve its canonical CID domain.
+deck_rule_call_of_the_haunted_cid_080e4308:
+    .word  CALL_OF_THE_HAUNTED_CID        @ 080e4308 7d130000  Required card ID CALL_OF_THE_HAUNTED_CID; preserve its canonical CID domain.
 LAB_080e430c:
-    ldr r5, DAT_080e4310                     @ 080e430c 004d
+    ldr r5, deck_rule_victory_d_cid_080e4310                     @ 080e430c 004d
     b LAB_080e42a6                           @ 080e430e cae7
-DAT_080e4310:
-    .word  0x000016ec                     @ 080e4310 ec160000
+deck_rule_victory_d_cid_080e4310:
+    .word  VICTORY_D_CID                  @ 080e4310 ec160000  Required card ID VICTORY_D_CID; preserve its canonical CID domain.
 LAB_080e4314:
     movs r5,#0xac    @ 080e4314 ac25
     lsls r5,r5,#0x5    @ 080e4316 6d01
@@ -10374,65 +10348,65 @@ LAB_080e4314:
     bne LAB_080e4326                         @ 080e4320 01d1
     bl fail_pack_with_card_name              @ 080e4322 01f06bf9
 LAB_080e4326:
-    ldr r5, DAT_080e438c                     @ 080e4326 194d
+    ldr r5, deck_rule_y_dragon_head_cid_080e438c                     @ 080e4326 194d
     adds r0,r5,#0x0    @ 080e4328 281c
     bl count_card_in_main_extra_deck         @ 080e432a 14f06dff
     cmp r0,#0x0                              @ 080e432e 0028
     bne LAB_080e4336                         @ 080e4330 01d1
     bl fail_pack_with_card_name              @ 080e4332 01f063f9
 LAB_080e4336:
-    ldr r5, DAT_080e4390                     @ 080e4336 164d
+    ldr r5, deck_rule_z_metal_tank_cid_080e4390                     @ 080e4336 164d
     adds r0,r5,#0x0    @ 080e4338 281c
     bl count_card_in_main_extra_deck         @ 080e433a 14f065ff
     cmp r0,#0x0                              @ 080e433e 0028
     bne LAB_080e4346                         @ 080e4340 01d1
     bl fail_pack_with_card_name              @ 080e4342 01f05bf9
 LAB_080e4346:
-    ldr r5, DAT_080e4394                     @ 080e4346 134d
+    ldr r5, deck_rule_xyz_dragon_cannon_cid_080e4394                     @ 080e4346 134d
     adds r0,r5,#0x0    @ 080e4348 281c
     bl count_card_in_main_extra_deck         @ 080e434a 14f05dff
     cmp r0,#0x0                              @ 080e434e 0028
     bne LAB_080e4356                         @ 080e4350 01d1
     bl fail_pack_with_card_name              @ 080e4352 01f053f9
 LAB_080e4356:
-    ldr r5, DAT_080e4398                     @ 080e4356 104d
+    ldr r5, deck_rule_v_tiger_jet_cid_080e4398                     @ 080e4356 104d
     adds r0,r5,#0x0    @ 080e4358 281c
     bl count_card_in_main_extra_deck         @ 080e435a 14f055ff
     cmp r0,#0x0                              @ 080e435e 0028
     bne LAB_080e4366                         @ 080e4360 01d1
     bl fail_pack_with_card_name              @ 080e4362 01f04bf9
 LAB_080e4366:
-    ldr r5, DAT_080e439c                     @ 080e4366 0d4d
+    ldr r5, deck_rule_w_wing_catapult_cid_080e439c                     @ 080e4366 0d4d
     adds r0,r5,#0x0    @ 080e4368 281c
     bl count_card_in_main_extra_deck         @ 080e436a 14f04dff
     cmp r0,#0x0                              @ 080e436e 0028
     bne LAB_080e4376                         @ 080e4370 01d1
     bl fail_pack_with_card_name              @ 080e4372 01f043f9
 LAB_080e4376:
-    ldr r5, DAT_080e43a0                     @ 080e4376 0a4d
+    ldr r5, deck_rule_vw_tiger_catapult_cid_080e43a0                     @ 080e4376 0a4d
     adds r0,r5,#0x0    @ 080e4378 281c
     bl count_card_in_main_extra_deck         @ 080e437a 14f045ff
     cmp r0,#0x0                              @ 080e437e 0028
     bne LAB_080e4386                         @ 080e4380 01d1
     bl fail_pack_with_card_name              @ 080e4382 01f03bf9
 LAB_080e4386:
-    ldr r5, DAT_080e43a4                     @ 080e4386 074d
+    ldr r5, deck_rule_vwxyz_dragon_catapult_cannon_cid_080e43a4                     @ 080e4386 074d
     b LAB_080e42a6                           @ 080e4388 8de7
     .zero  0x2
-DAT_080e438c:
-    .word  0x000015b0                     @ 080e438c b0150000
-DAT_080e4390:
-    .word  0x000015b3                     @ 080e4390 b3150000
-DAT_080e4394:
-    .word  0x000015b4                     @ 080e4394 b4150000
-DAT_080e4398:
-    .word  0x00001947                     @ 080e4398 47190000
-DAT_080e439c:
-    .word  0x0000194b                     @ 080e439c 4b190000
-DAT_080e43a0:
-    .word  0x00001953                     @ 080e43a0 53190000
-DAT_080e43a4:
-    .word  0x00001954                     @ 080e43a4 54190000
+deck_rule_y_dragon_head_cid_080e438c:
+    .word  Y_DRAGON_HEAD_CID              @ 080e438c b0150000  Required card ID Y_DRAGON_HEAD_CID; preserve its canonical CID domain.
+deck_rule_z_metal_tank_cid_080e4390:
+    .word  Z_METAL_TANK_CID               @ 080e4390 b3150000  Required card ID Z_METAL_TANK_CID; preserve its canonical CID domain.
+deck_rule_xyz_dragon_cannon_cid_080e4394:
+    .word  XYZ_DRAGON_CANNON_CID          @ 080e4394 b4150000  Required card ID XYZ_DRAGON_CANNON_CID; preserve its canonical CID domain.
+deck_rule_v_tiger_jet_cid_080e4398:
+    .word  V_TIGER_JET_CID                @ 080e4398 47190000  Required card ID V_TIGER_JET_CID; preserve its canonical CID domain.
+deck_rule_w_wing_catapult_cid_080e439c:
+    .word  W_WING_CATAPULT_CID            @ 080e439c 4b190000  Required card ID W_WING_CATAPULT_CID; preserve its canonical CID domain.
+deck_rule_vw_tiger_catapult_cid_080e43a0:
+    .word  VW_TIGER_CATAPULT_CID          @ 080e43a0 53190000  Required card ID VW_TIGER_CATAPULT_CID; preserve its canonical CID domain.
+deck_rule_vwxyz_dragon_catapult_cannon_cid_080e43a4:
+    .word  VWXYZ_DRAGON_CATAPULT_CANNON_CID @ 080e43a4 54190000  Required card ID VWXYZ_DRAGON_CATAPULT_CANNON_CID; preserve its canonical CID domain.
 LAB_080e43a8:
     movs r5,#0xac    @ 080e43a8 ac25
     lsls r5,r5,#0x5    @ 080e43aa 6d01
@@ -10442,314 +10416,314 @@ LAB_080e43a8:
     bne LAB_080e43ba                         @ 080e43b4 01d1
     bl fail_pack_with_card_name              @ 080e43b6 01f021f9
 LAB_080e43ba:
-    ldr r5, DAT_080e4410                     @ 080e43ba 154d
+    ldr r5, deck_rule_y_dragon_head_cid_080e4410                     @ 080e43ba 154d
     adds r0,r5,#0x0    @ 080e43bc 281c
     bl count_card_in_main_extra_deck         @ 080e43be 14f023ff
     cmp r0,#0x0                              @ 080e43c2 0028
     bne LAB_080e43ca                         @ 080e43c4 01d1
     bl fail_pack_with_card_name              @ 080e43c6 01f019f9
 LAB_080e43ca:
-    ldr r5, DAT_080e4414                     @ 080e43ca 124d
+    ldr r5, deck_rule_z_metal_tank_cid_080e4414                     @ 080e43ca 124d
     adds r0,r5,#0x0    @ 080e43cc 281c
     bl count_card_in_main_extra_deck         @ 080e43ce 14f01bff
     cmp r0,#0x0                              @ 080e43d2 0028
     bne LAB_080e43da                         @ 080e43d4 01d1
     bl fail_pack_with_card_name              @ 080e43d6 01f011f9
 LAB_080e43da:
-    ldr r5, DAT_080e4418                     @ 080e43da 0f4d
+    ldr r5, deck_rule_xy_dragon_cannon_cid_080e4418                     @ 080e43da 0f4d
     adds r0,r5,#0x0    @ 080e43dc 281c
     bl count_card_in_main_extra_deck         @ 080e43de 14f013ff
     cmp r0,#0x0                              @ 080e43e2 0028
     bne LAB_080e43ea                         @ 080e43e4 01d1
     bl fail_pack_with_card_name              @ 080e43e6 01f009f9
 LAB_080e43ea:
-    ldr r5, DAT_080e441c                     @ 080e43ea 0c4d
+    ldr r5, deck_rule_xz_tank_cannon_cid_080e441c                     @ 080e43ea 0c4d
     adds r0,r5,#0x0    @ 080e43ec 281c
     bl count_card_in_main_extra_deck         @ 080e43ee 14f00bff
     cmp r0,#0x0                              @ 080e43f2 0028
     bne LAB_080e43fa                         @ 080e43f4 01d1
     bl fail_pack_with_card_name              @ 080e43f6 01f001f9
 LAB_080e43fa:
-    ldr r5, DAT_080e4420                     @ 080e43fa 094d
+    ldr r5, deck_rule_yz_tank_dragon_cid_080e4420                     @ 080e43fa 094d
     adds r0,r5,#0x0    @ 080e43fc 281c
     bl count_card_in_main_extra_deck         @ 080e43fe 14f003ff
     cmp r0,#0x0                              @ 080e4402 0028
     bne LAB_080e440a                         @ 080e4404 01d1
     bl fail_pack_with_card_name              @ 080e4406 01f0f9f8
 LAB_080e440a:
-    ldr r5, DAT_080e4424                     @ 080e440a 064d
+    ldr r5, deck_rule_xyz_dragon_cannon_cid_080e4424                     @ 080e440a 064d
     b LAB_080e42a6                           @ 080e440c 4be7
     .zero  0x2
-DAT_080e4410:
-    .word  0x000015b0                     @ 080e4410 b0150000
-DAT_080e4414:
-    .word  0x000015b3                     @ 080e4414 b3150000
-DAT_080e4418:
-    .word  0x000015b1                     @ 080e4418 b1150000
-DAT_080e441c:
-    .word  0x000015f9                     @ 080e441c f9150000
-DAT_080e4420:
-    .word  0x000015fa                     @ 080e4420 fa150000
-DAT_080e4424:
-    .word  0x000015b4                     @ 080e4424 b4150000
+deck_rule_y_dragon_head_cid_080e4410:
+    .word  Y_DRAGON_HEAD_CID              @ 080e4410 b0150000  Required card ID Y_DRAGON_HEAD_CID; preserve its canonical CID domain.
+deck_rule_z_metal_tank_cid_080e4414:
+    .word  Z_METAL_TANK_CID               @ 080e4414 b3150000  Required card ID Z_METAL_TANK_CID; preserve its canonical CID domain.
+deck_rule_xy_dragon_cannon_cid_080e4418:
+    .word  XY_DRAGON_CANNON_CID           @ 080e4418 b1150000  Required card ID XY_DRAGON_CANNON_CID; preserve its canonical CID domain.
+deck_rule_xz_tank_cannon_cid_080e441c:
+    .word  XZ_TANK_CANNON_CID             @ 080e441c f9150000  Required card ID XZ_TANK_CANNON_CID; preserve its canonical CID domain.
+deck_rule_yz_tank_dragon_cid_080e4420:
+    .word  YZ_TANK_DRAGON_CID             @ 080e4420 fa150000  Required card ID YZ_TANK_DRAGON_CID; preserve its canonical CID domain.
+deck_rule_xyz_dragon_cannon_cid_080e4424:
+    .word  XYZ_DRAGON_CANNON_CID          @ 080e4424 b4150000  Required card ID XYZ_DRAGON_CANNON_CID; preserve its canonical CID domain.
 LAB_080e4428:
-    ldr r5, DAT_080e442c                     @ 080e4428 004d
+    ldr r5, deck_rule_uria_lord_cid_080e442c                     @ 080e4428 004d
     b LAB_080e42a6                           @ 080e442a 3ce7
-DAT_080e442c:
-    .word  0x000019a3                     @ 080e442c a3190000
+deck_rule_uria_lord_cid_080e442c:
+    .word  URIA_LORD_CID                  @ 080e442c a3190000  Required card ID URIA_LORD_CID; preserve its canonical CID domain.
 LAB_080e4430:
-    ldr r5, DAT_080e4434                     @ 080e4430 004d
+    ldr r5, deck_rule_hamon_lord_cid_080e4434                     @ 080e4430 004d
     b LAB_080e42a6                           @ 080e4432 38e7
-DAT_080e4434:
-    .word  0x000019a4                     @ 080e4434 a4190000
+deck_rule_hamon_lord_cid_080e4434:
+    .word  HAMON_LORD_CID                 @ 080e4434 a4190000  Required card ID HAMON_LORD_CID; preserve its canonical CID domain.
 LAB_080e4438:
-    ldr r5, DAT_080e443c                     @ 080e4438 004d
+    ldr r5, deck_rule_raviel_lord_cid_080e443c                     @ 080e4438 004d
     b LAB_080e42a6                           @ 080e443a 34e7
-DAT_080e443c:
-    .word  0x000019a5                     @ 080e443c a5190000
+deck_rule_raviel_lord_cid_080e443c:
+    .word  RAVIEL_LORD_CID                @ 080e443c a5190000  Required card ID RAVIEL_LORD_CID; preserve its canonical CID domain.
 LAB_080e4440:
-    ldr r5, DAT_080e4474                     @ 080e4440 0c4d
+    ldr r5, deck_rule_ojama_green_cid_080e4474                     @ 080e4440 0c4d
     adds r0,r5,#0x0    @ 080e4442 281c
     bl count_card_in_main_extra_deck         @ 080e4444 14f0e0fe
     cmp r0,#0x0                              @ 080e4448 0028
     bne LAB_080e4450                         @ 080e444a 01d1
     bl fail_pack_with_card_name              @ 080e444c 01f0d6f8
 LAB_080e4450:
-    ldr r5, DAT_080e4478                     @ 080e4450 094d
+    ldr r5, deck_rule_ojama_yellow_cid_080e4478                     @ 080e4450 094d
     adds r0,r5,#0x0    @ 080e4452 281c
     bl count_card_in_main_extra_deck         @ 080e4454 14f0d8fe
     cmp r0,#0x0                              @ 080e4458 0028
     bne LAB_080e4460                         @ 080e445a 01d1
     bl fail_pack_with_card_name              @ 080e445c 01f0cef8
 LAB_080e4460:
-    ldr r5, DAT_080e447c                     @ 080e4460 064d
+    ldr r5, deck_rule_ojama_black_cid_080e447c                     @ 080e4460 064d
     adds r0,r5,#0x0    @ 080e4462 281c
     bl count_card_in_main_extra_deck         @ 080e4464 14f0d0fe
     cmp r0,#0x0                              @ 080e4468 0028
     bne LAB_080e4470                         @ 080e446a 01d1
     bl fail_pack_with_card_name              @ 080e446c 01f0c6f8
 LAB_080e4470:
-    ldr r5, DAT_080e4480                     @ 080e4470 034d
+    ldr r5, deck_rule_ojama_delta_hurricane_cid_080e4480                     @ 080e4470 034d
     b LAB_080e42a6                           @ 080e4472 18e7
-DAT_080e4474:
-    .word  0x00001681                     @ 080e4474 81160000
-DAT_080e4478:
-    .word  0x000016b3                     @ 080e4478 b3160000
-DAT_080e447c:
-    .word  0x000016b4                     @ 080e447c b4160000
-DAT_080e4480:
-    .word  0x000016cf                     @ 080e4480 cf160000
+deck_rule_ojama_green_cid_080e4474:
+    .word  OJAMA_GREEN_CID                @ 080e4474 81160000  Required card ID OJAMA_GREEN_CID; preserve its canonical CID domain.
+deck_rule_ojama_yellow_cid_080e4478:
+    .word  OJAMA_YELLOW_CID               @ 080e4478 b3160000  Required card ID OJAMA_YELLOW_CID; preserve its canonical CID domain.
+deck_rule_ojama_black_cid_080e447c:
+    .word  OJAMA_BLACK_CID                @ 080e447c b4160000  Required card ID OJAMA_BLACK_CID; preserve its canonical CID domain.
+deck_rule_ojama_delta_hurricane_cid_080e4480:
+    .word  OJAMA_DELTA_HURRICANE_CID      @ 080e4480 cf160000  Required card ID OJAMA_DELTA_HURRICANE_CID; preserve its canonical CID domain.
 LAB_080e4484:
-    ldr r5, DAT_080e44b8                     @ 080e4484 0c4d
+    ldr r5, deck_rule_people_running_about_cid_080e44b8                     @ 080e4484 0c4d
     adds r0,r5,#0x0    @ 080e4486 281c
     bl count_card_in_main_extra_deck         @ 080e4488 14f0befe
     cmp r0,#0x0                              @ 080e448c 0028
     bne LAB_080e4494                         @ 080e448e 01d1
     bl fail_pack_with_card_name              @ 080e4490 01f0b4f8
 LAB_080e4494:
-    ldr r5, DAT_080e44bc                     @ 080e4494 094d
+    ldr r5, deck_rule_oppressed_people_cid_080e44bc                     @ 080e4494 094d
     adds r0,r5,#0x0    @ 080e4496 281c
     bl count_card_in_main_extra_deck         @ 080e4498 14f0b6fe
     cmp r0,#0x0                              @ 080e449c 0028
     bne LAB_080e44a4                         @ 080e449e 01d1
     bl fail_pack_with_card_name              @ 080e44a0 01f0acf8
 LAB_080e44a4:
-    ldr r5, DAT_080e44c0                     @ 080e44a4 064d
+    ldr r5, deck_rule_united_resistance_cid_080e44c0                     @ 080e44a4 064d
     adds r0,r5,#0x0    @ 080e44a6 281c
     bl count_card_in_main_extra_deck         @ 080e44a8 14f0aefe
     cmp r0,#0x0                              @ 080e44ac 0028
     bne LAB_080e44b4                         @ 080e44ae 01d1
     bl fail_pack_with_card_name              @ 080e44b0 01f0a4f8
 LAB_080e44b4:
-    ldr r5, DAT_080e44c4                     @ 080e44b4 034d
+    ldr r5, deck_rule_huge_revolution_cid_080e44c4                     @ 080e44b4 034d
     b LAB_080e42a6                           @ 080e44b6 f6e6
-DAT_080e44b8:
-    .word  0x000015ca                     @ 080e44b8 ca150000
-DAT_080e44bc:
-    .word  0x000015cb                     @ 080e44bc cb150000
-DAT_080e44c0:
-    .word  0x000015cc                     @ 080e44c0 cc150000
-DAT_080e44c4:
-    .word  0x000015ef                     @ 080e44c4 ef150000
+deck_rule_people_running_about_cid_080e44b8:
+    .word  PEOPLE_RUNNING_ABOUT_CID       @ 080e44b8 ca150000  Required card ID PEOPLE_RUNNING_ABOUT_CID; preserve its canonical CID domain.
+deck_rule_oppressed_people_cid_080e44bc:
+    .word  OPPRESSED_PEOPLE_CID           @ 080e44bc cb150000  Required card ID OPPRESSED_PEOPLE_CID; preserve its canonical CID domain.
+deck_rule_united_resistance_cid_080e44c0:
+    .word  UNITED_RESISTANCE_CID          @ 080e44c0 cc150000  Required card ID UNITED_RESISTANCE_CID; preserve its canonical CID domain.
+deck_rule_huge_revolution_cid_080e44c4:
+    .word  HUGE_REVOLUTION_CID            @ 080e44c4 ef150000  Required card ID HUGE_REVOLUTION_CID; preserve its canonical CID domain.
 LAB_080e44c8:
-    ldr r5, DAT_080e44ec                     @ 080e44c8 084d
+    ldr r5, deck_rule_petit_moth_cid_080e44ec                     @ 080e44c8 084d
     adds r0,r5,#0x0    @ 080e44ca 281c
     bl count_card_in_main_extra_deck         @ 080e44cc 14f09cfe
     cmp r0,#0x0                              @ 080e44d0 0028
     bne LAB_080e44d8                         @ 080e44d2 01d1
     bl fail_pack_with_card_name              @ 080e44d4 01f092f8
 LAB_080e44d8:
-    ldr r5, DAT_080e44f0                     @ 080e44d8 054d
+    ldr r5, deck_rule_cocoon_of_evolution_cid_080e44f0                     @ 080e44d8 054d
     adds r0,r5,#0x0    @ 080e44da 281c
     bl count_card_in_main_extra_deck         @ 080e44dc 14f094fe
     cmp r0,#0x0                              @ 080e44e0 0028
     bne LAB_080e44e8                         @ 080e44e2 01d1
     bl fail_pack_with_card_name              @ 080e44e4 01f08af8
 LAB_080e44e8:
-    ldr r5, DAT_080e44f4                     @ 080e44e8 024d
+    ldr r5, deck_rule_perfectly_ultimate_great_moth_cid_080e44f4                     @ 080e44e8 024d
     b LAB_080e42a6                           @ 080e44ea dce6
-DAT_080e44ec:
-    .word  0x000010bc                     @ 080e44ec bc100000
-DAT_080e44f0:
-    .word  0x00000fee                     @ 080e44f0 ee0f0000
-DAT_080e44f4:
-    .word  0x00000fe9                     @ 080e44f4 e90f0000
+deck_rule_petit_moth_cid_080e44ec:
+    .word  PETIT_MOTH_CID                 @ 080e44ec bc100000  Required card ID PETIT_MOTH_CID; preserve its canonical CID domain.
+deck_rule_cocoon_of_evolution_cid_080e44f0:
+    .word  COCOON_OF_EVOLUTION_CID        @ 080e44f0 ee0f0000  Required card ID COCOON_OF_EVOLUTION_CID; preserve its canonical CID domain.
+deck_rule_perfectly_ultimate_great_moth_cid_080e44f4:
+    .word  PERFECTLY_ULTIMATE_GREAT_MOTH_CID @ 080e44f4 e90f0000  Required card ID PERFECTLY_ULTIMATE_GREAT_MOTH_CID; preserve its canonical CID domain.
 LAB_080e44f8:
-    ldr r5, DAT_080e452c                     @ 080e44f8 0c4d
+    ldr r5, deck_rule_sanga_of_thunder_cid_080e452c                     @ 080e44f8 0c4d
     adds r0,r5,#0x0    @ 080e44fa 281c
     bl count_card_in_main_extra_deck         @ 080e44fc 14f084fe
     cmp r0,#0x0                              @ 080e4500 0028
     bne LAB_080e4508                         @ 080e4502 01d1
     bl fail_pack_with_card_name              @ 080e4504 01f07af8
 LAB_080e4508:
-    ldr r5, DAT_080e4530                     @ 080e4508 094d
+    ldr r5, deck_rule_kazejin_cid_080e4530                     @ 080e4508 094d
     adds r0,r5,#0x0    @ 080e450a 281c
     bl count_card_in_main_extra_deck         @ 080e450c 14f07cfe
     cmp r0,#0x0                              @ 080e4510 0028
     bne LAB_080e4518                         @ 080e4512 01d1
     bl fail_pack_with_card_name              @ 080e4514 01f072f8
 LAB_080e4518:
-    ldr r5, DAT_080e4534                     @ 080e4518 064d
+    ldr r5, deck_rule_suijin_cid_080e4534                     @ 080e4518 064d
     adds r0,r5,#0x0    @ 080e451a 281c
     bl count_card_in_main_extra_deck         @ 080e451c 14f074fe
     cmp r0,#0x0                              @ 080e4520 0028
     bne LAB_080e4528                         @ 080e4522 01d1
     bl fail_pack_with_card_name              @ 080e4524 01f06af8
 LAB_080e4528:
-    ldr r5, DAT_080e4538                     @ 080e4528 034d
+    ldr r5, deck_rule_gate_guardian_cid_080e4538                     @ 080e4528 034d
     b LAB_080e42a6                           @ 080e452a bce6
-DAT_080e452c:
-    .word  0x00001119                     @ 080e452c 19110000
-DAT_080e4530:
-    .word  0x0000111a                     @ 080e4530 1a110000
-DAT_080e4534:
-    .word  0x0000111b                     @ 080e4534 1b110000
-DAT_080e4538:
-    .word  0x0000111c                     @ 080e4538 1c110000
+deck_rule_sanga_of_thunder_cid_080e452c:
+    .word  SANGA_OF_THUNDER_CID           @ 080e452c 19110000  Required card ID SANGA_OF_THUNDER_CID; preserve its canonical CID domain.
+deck_rule_kazejin_cid_080e4530:
+    .word  KAZEJIN_CID                    @ 080e4530 1a110000  Required card ID KAZEJIN_CID; preserve its canonical CID domain.
+deck_rule_suijin_cid_080e4534:
+    .word  SUIJIN_CID                     @ 080e4534 1b110000  Required card ID SUIJIN_CID; preserve its canonical CID domain.
+deck_rule_gate_guardian_cid_080e4538:
+    .word  GATE_GUARDIAN_CID              @ 080e4538 1c110000  Required card ID GATE_GUARDIAN_CID; preserve its canonical CID domain.
 LAB_080e453c:
-    ldr r5, DAT_080e4570                     @ 080e453c 0c4d
+    ldr r5, deck_rule_alpha_magnet_warrior_cid_080e4570                     @ 080e453c 0c4d
     adds r0,r5,#0x0    @ 080e453e 281c
     bl count_card_in_main_extra_deck         @ 080e4540 14f062fe
     cmp r0,#0x0                              @ 080e4544 0028
     bne LAB_080e454c                         @ 080e4546 01d1
     bl fail_pack_with_card_name              @ 080e4548 01f058f8
 LAB_080e454c:
-    ldr r5, DAT_080e4574                     @ 080e454c 094d
+    ldr r5, deck_rule_beta_magnet_warrior_cid_080e4574                     @ 080e454c 094d
     adds r0,r5,#0x0    @ 080e454e 281c
     bl count_card_in_main_extra_deck         @ 080e4550 14f05afe
     cmp r0,#0x0                              @ 080e4554 0028
     bne LAB_080e455c                         @ 080e4556 01d1
     bl fail_pack_with_card_name              @ 080e4558 01f050f8
 LAB_080e455c:
-    ldr r5, DAT_080e4578                     @ 080e455c 064d
+    ldr r5, deck_rule_gamma_magnet_warrior_cid_080e4578                     @ 080e455c 064d
     adds r0,r5,#0x0    @ 080e455e 281c
     bl count_card_in_main_extra_deck         @ 080e4560 14f052fe
     cmp r0,#0x0                              @ 080e4564 0028
     bne LAB_080e456c                         @ 080e4566 01d1
     bl fail_pack_with_card_name              @ 080e4568 01f048f8
 LAB_080e456c:
-    ldr r5, DAT_080e457c                     @ 080e456c 034d
+    ldr r5, deck_rule_valkyrion_the_magna_warrior_cid_080e457c                     @ 080e456c 034d
     b LAB_080e42a6                           @ 080e456e 9ae6
-DAT_080e4570:
-    .word  0x00001288                     @ 080e4570 88120000
-DAT_080e4574:
-    .word  0x0000129b                     @ 080e4574 9b120000
-DAT_080e4578:
-    .word  0x000012b8                     @ 080e4578 b8120000
-DAT_080e457c:
-    .word  0x0000138a                     @ 080e457c 8a130000
+deck_rule_alpha_magnet_warrior_cid_080e4570:
+    .word  ALPHA_MAGNET_WARRIOR_CID       @ 080e4570 88120000  Required card ID ALPHA_MAGNET_WARRIOR_CID; preserve its canonical CID domain.
+deck_rule_beta_magnet_warrior_cid_080e4574:
+    .word  BETA_MAGNET_WARRIOR_CID        @ 080e4574 9b120000  Required card ID BETA_MAGNET_WARRIOR_CID; preserve its canonical CID domain.
+deck_rule_gamma_magnet_warrior_cid_080e4578:
+    .word  GAMMA_MAGNET_WARRIOR_CID       @ 080e4578 b8120000  Required card ID GAMMA_MAGNET_WARRIOR_CID; preserve its canonical CID domain.
+deck_rule_valkyrion_the_magna_warrior_cid_080e457c:
+    .word  VALKYRION_THE_MAGNA_WARRIOR_CID @ 080e457c 8a130000  Required card ID VALKYRION_THE_MAGNA_WARRIOR_CID; preserve its canonical CID domain.
 LAB_080e4580:
-    ldr r5, DAT_080e45b0                     @ 080e4580 0b4d
+    ldr r5, deck_rule_time_wizard_cid_080e45b0                     @ 080e4580 0b4d
     adds r0,r5,#0x0    @ 080e4582 281c
     bl count_card_in_main_extra_deck         @ 080e4584 14f040fe
     cmp r0,#0x0                              @ 080e4588 0028
     bne LAB_080e4590                         @ 080e458a 01d1
     bl fail_pack_with_card_name              @ 080e458c 01f036f8
 LAB_080e4590:
-    ldr r5, DAT_080e45b4                     @ 080e4590 084d
+    ldr r5, deck_rule_dark_magician_cid_0fc9_080e45b4                     @ 080e4590 084d
     adds r0,r5,#0x0    @ 080e4592 281c
     bl count_card_in_main_extra_deck         @ 080e4594 14f038fe
     cmp r0,#0x0                              @ 080e4598 0028
     bne LAB_080e45aa                         @ 080e459a 06d1
-    ldr r0, DAT_080e45b8                     @ 080e459c 0648
+    ldr r0, deck_rule_dark_magician_cid_142d_080e45b8                     @ 080e459c 0648
     bl count_card_in_main_extra_deck         @ 080e459e 14f033fe
     cmp r0,#0x0                              @ 080e45a2 0028
     bne LAB_080e45aa                         @ 080e45a4 01d1
     bl fail_pack_with_card_name              @ 080e45a6 01f029f8
 LAB_080e45aa:
-    ldr r5, DAT_080e45bc                     @ 080e45aa 044d
+    ldr r5, deck_rule_dark_sage_cid_080e45bc                     @ 080e45aa 044d
     b LAB_080e42a6                           @ 080e45ac 7be6
     .zero  0x2
-DAT_080e45b0:
-    .word  0x00000fb6                     @ 080e45b0 b60f0000
-DAT_080e45b4:
-    .word  0x00000fc9                     @ 080e45b4 c90f0000
-DAT_080e45b8:
-    .word  0x0000142d                     @ 080e45b8 2d140000
-DAT_080e45bc:
-    .word  0x0000146e                     @ 080e45bc 6e140000
+deck_rule_time_wizard_cid_080e45b0:
+    .word  TIME_WIZARD_CID                @ 080e45b0 b60f0000  Required card ID TIME_WIZARD_CID; preserve its canonical CID domain.
+deck_rule_dark_magician_cid_0fc9_080e45b4:
+    .word  DARK_MAGICIAN_CID_0FC9         @ 080e45b4 c90f0000  Required card ID DARK_MAGICIAN_CID_0FC9; preserve its canonical CID domain.
+deck_rule_dark_magician_cid_142d_080e45b8:
+    .word  DARK_MAGICIAN_CID_142D         @ 080e45b8 2d140000  Required card ID DARK_MAGICIAN_CID_142D; preserve its canonical CID domain.
+deck_rule_dark_sage_cid_080e45bc:
+    .word  DARK_SAGE_CID                  @ 080e45bc 6e140000  Required card ID DARK_SAGE_CID; preserve its canonical CID domain.
 LAB_080e45c0:
-    ldr r5, DAT_080e4614                     @ 080e45c0 144d
+    ldr r5, deck_rule_dark_scorpion_combo_cid_080e4614                     @ 080e45c0 144d
     adds r0,r5,#0x0    @ 080e45c2 281c
     bl count_card_in_main_extra_deck         @ 080e45c4 14f020fe
     cmp r0,#0x0                              @ 080e45c8 0028
     bne LAB_080e45d0                         @ 080e45ca 01d1
     bl fail_pack_with_card_name              @ 080e45cc 01f016f8
 LAB_080e45d0:
-    ldr r5, DAT_080e4618                     @ 080e45d0 114d
+    ldr r5, deck_rule_don_zaloog_cid_080e4618                     @ 080e45d0 114d
     adds r0,r5,#0x0    @ 080e45d2 281c
     bl count_card_in_main_extra_deck         @ 080e45d4 14f018fe
     cmp r0,#0x0                              @ 080e45d8 0028
     bne LAB_080e45e0                         @ 080e45da 01d1
     bl fail_pack_with_card_name              @ 080e45dc 01f00ef8
 LAB_080e45e0:
-    ldr r5, DAT_080e461c                     @ 080e45e0 0e4d
+    ldr r5, deck_rule_cliff_the_trap_remover_cid_080e461c                     @ 080e45e0 0e4d
     adds r0,r5,#0x0    @ 080e45e2 281c
     bl count_card_in_main_extra_deck         @ 080e45e4 14f010fe
     cmp r0,#0x0                              @ 080e45e8 0028
     bne LAB_080e45f0                         @ 080e45ea 01d1
     bl fail_pack_with_card_name              @ 080e45ec 01f006f8
 LAB_080e45f0:
-    ldr r5, DAT_080e4620                     @ 080e45f0 0b4d
+    ldr r5, deck_rule_dark_scorpion_chick_cid_080e4620                     @ 080e45f0 0b4d
     adds r0,r5,#0x0    @ 080e45f2 281c
     bl count_card_in_main_extra_deck         @ 080e45f4 14f008fe
     cmp r0,#0x0                              @ 080e45f8 0028
     bne LAB_080e4600                         @ 080e45fa 01d1
     bl fail_pack_with_card_name              @ 080e45fc 00f0feff
 LAB_080e4600:
-    ldr r5, DAT_080e4624                     @ 080e4600 084d
+    ldr r5, deck_rule_dark_scorpion_gorg_the_strong_cid_080e4624                     @ 080e4600 084d
     adds r0,r5,#0x0    @ 080e4602 281c
     bl count_card_in_main_extra_deck         @ 080e4604 14f000fe
     cmp r0,#0x0                              @ 080e4608 0028
     bne LAB_080e4610                         @ 080e460a 01d1
     bl fail_pack_with_card_name              @ 080e460c 00f0f6ff
 LAB_080e4610:
-    ldr r5, DAT_080e4628                     @ 080e4610 054d
+    ldr r5, deck_rule_dark_scorpion_meanae_cid_080e4628                     @ 080e4610 054d
     b LAB_080e42a6                           @ 080e4612 48e6
-DAT_080e4614:
-    .word  0x000016a3                     @ 080e4614 a3160000
-DAT_080e4618:
-    .word  0x00001532                     @ 080e4618 32150000
-DAT_080e461c:
-    .word  0x0000161e                     @ 080e461c 1e160000
-DAT_080e4620:
-    .word  0x00001656                     @ 080e4620 56160000
-DAT_080e4624:
-    .word  0x00001685                     @ 080e4624 85160000
-DAT_080e4628:
-    .word  0x00001686                     @ 080e4628 86160000
+deck_rule_dark_scorpion_combo_cid_080e4614:
+    .word  DARK_SCORPION_COMBO_CID        @ 080e4614 a3160000  Required card ID DARK_SCORPION_COMBO_CID; preserve its canonical CID domain.
+deck_rule_don_zaloog_cid_080e4618:
+    .word  DON_ZALOOG_CID                 @ 080e4618 32150000  Required card ID DON_ZALOOG_CID; preserve its canonical CID domain.
+deck_rule_cliff_the_trap_remover_cid_080e461c:
+    .word  CLIFF_THE_TRAP_REMOVER_CID     @ 080e461c 1e160000  Required card ID CLIFF_THE_TRAP_REMOVER_CID; preserve its canonical CID domain.
+deck_rule_dark_scorpion_chick_cid_080e4620:
+    .word  DARK_SCORPION_CHICK_CID        @ 080e4620 56160000  Required card ID DARK_SCORPION_CHICK_CID; preserve its canonical CID domain.
+deck_rule_dark_scorpion_gorg_the_strong_cid_080e4624:
+    .word  DARK_SCORPION_GORG_THE_STRONG_CID @ 080e4624 85160000  Required card ID DARK_SCORPION_GORG_THE_STRONG_CID; preserve its canonical CID domain.
+deck_rule_dark_scorpion_meanae_cid_080e4628:
+    .word  DARK_SCORPION_MEANAE_CID       @ 080e4628 86160000  Required card ID DARK_SCORPION_MEANAE_CID; preserve its canonical CID domain.
 LAB_080e462c:
     movs r5,#0x0    @ 080e462c 0025
-    ldr r1, DAT_080e46a4                     @ 080e462e 1d49
-    ldr r2, DAT_080e46a8                     @ 080e4630 1d4a
+    ldr r1, deck_rule_ewram_base_080e46a4                     @ 080e462e 1d49
+    ldr r2, deck_rule_list_a_count_offset_080e46a8                     @ 080e4630 1d4a
     adds r0,r1,r2    @ 080e4632 8818
     ldrb r0,[r0,#0x0]                        @ 080e4634 0078
     cmp r5,r0                                @ 080e4636 8542
     bge LAB_080e4668                         @ 080e4638 16da
-    ldr r4, PTR_card_stats_table_080e46ac    @ 080e463a 1c4c
+    ldr r4, deck_rule_card_stats_080e46ac    @ 080e463a 1c4c
     adds r2,r0,#0x0    @ 080e463c 021c
     adds r3,r1,#0x0    @ 080e463e 0b1c
-    ldr r6, DAT_080e46b0                     @ 080e4640 1b4e
+    ldr r6, deck_rule_list_a_icids_offset_080e46b0                     @ 080e4640 1b4e
     adds r1,r3,r6    @ 080e4642 9919
     movs r3,#0xb    @ 080e4644 0b23
 LAB_080e4646:
@@ -10765,7 +10739,7 @@ LAB_080e4646:
     lsrs r0,r0,#0x10    @ 080e4658 000c
     cmp r0,#0x2                              @ 080e465a 0228
     bhi LAB_080e4660                         @ 080e465c 00d8
-    b fail_pack_eligibility                  @ 080e465e 30e5
+    b return_deck_rule_failure                  @ 080e465e 30e5
 LAB_080e4660:
     adds r1,#0x2    @ 080e4660 0231
     adds r5,#0x1    @ 080e4662 0135
@@ -10773,17 +10747,17 @@ LAB_080e4660:
     blt LAB_080e4646                         @ 080e4666 eedb
 LAB_080e4668:
     movs r5,#0x0    @ 080e4668 0025
-    ldr r1, DAT_080e46a4                     @ 080e466a 0e49
-    ldr r2, DAT_080e46b4                     @ 080e466c 114a
+    ldr r1, deck_rule_ewram_base_080e46a4                     @ 080e466a 0e49
+    ldr r2, deck_rule_list_b_count_offset_080e46b4                     @ 080e466c 114a
     adds r0,r1,r2    @ 080e466e 8818
     ldrb r0,[r0,#0x0]                        @ 080e4670 0078
     cmp r5,r0                                @ 080e4672 8542
     blt LAB_080e467a                         @ 080e4674 01db
     bl return_pack_handler_success           @ 080e4676 00f0c7ff
 LAB_080e467a:
-    ldr r4, PTR_card_stats_table_080e46ac    @ 080e467a 0c4c
+    ldr r4, deck_rule_card_stats_080e46ac    @ 080e467a 0c4c
     adds r2,r0,#0x0    @ 080e467c 021c
-    ldr r3, DAT_080e46b0                     @ 080e467e 0c4b
+    ldr r3, deck_rule_list_a_icids_offset_080e46b0                     @ 080e467e 0c4b
     adds r1,r1,r3    @ 080e4680 c918
     movs r3,#0xb    @ 080e4682 0b23
 LAB_080e4684:
@@ -10796,35 +10770,35 @@ LAB_080e4684:
     ldrh r0,[r0,#0x0]                        @ 080e4690 0088
     cmp r0,#0x3                              @ 080e4692 0328
     bhi LAB_080e4698                         @ 080e4694 00d8
-    b fail_pack_eligibility                  @ 080e4696 14e5
+    b return_deck_rule_failure                  @ 080e4696 14e5
 LAB_080e4698:
     adds r1,#0x2    @ 080e4698 0231
     adds r5,#0x1    @ 080e469a 0135
     cmp r5,r2                                @ 080e469c 9542
     blt LAB_080e4684                         @ 080e469e f1db
     bl return_pack_handler_success           @ 080e46a0 00f0b2ff
-DAT_080e46a4:
-    .word  0x02000000                     @ 080e46a4 00000002
-DAT_080e46a8:
-    .word  0x00001150                     @ 080e46a8 50110000
-PTR_card_stats_table_080e46ac:
-    .word  card_stats_table               @ 080e46ac b8698109
-DAT_080e46b0:
-    .word  0x00001154                     @ 080e46b0 54110000
-DAT_080e46b4:
-    .word  0x00001152                     @ 080e46b4 52110000
+deck_rule_ewram_base_080e46a4:
+    .word  EWRAM_BASE                     @ 080e46a4 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e46a8:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e46a8 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_card_stats_080e46ac:
+    .word  card_stats_table               @ 080e46ac b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_list_a_icids_offset_080e46b0:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e46b0 54110000  A ICID array offset; both loops reuse A here, with A then B count. Do not substitute B array.
+deck_rule_list_b_count_offset_080e46b4:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e46b4 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
 LAB_080e46b8:
     movs r5,#0x0    @ 080e46b8 0025
-    ldr r1, DAT_080e4730                     @ 080e46ba 1d49
-    ldr r7, DAT_080e4734                     @ 080e46bc 1d4f
+    ldr r1, deck_rule_ewram_base_080e4730                     @ 080e46ba 1d49
+    ldr r7, deck_rule_list_a_count_offset_080e4734                     @ 080e46bc 1d4f
     adds r0,r1,r7    @ 080e46be c819
     ldrb r0,[r0,#0x0]                        @ 080e46c0 0078
     cmp r5,r0                                @ 080e46c2 8542
     bge LAB_080e46f2                         @ 080e46c4 15da
-    ldr r4, PTR_card_stats_table_080e4738    @ 080e46c6 1c4c
+    ldr r4, deck_rule_card_stats_080e4738    @ 080e46c6 1c4c
     adds r2,r0,#0x0    @ 080e46c8 021c
     adds r0,r1,#0x0    @ 080e46ca 081c
-    ldr r3, DAT_080e473c                     @ 080e46cc 1b4b
+    ldr r3, deck_rule_list_a_icids_offset_080e473c                     @ 080e46cc 1b4b
     adds r1,r0,r3    @ 080e46ce c118
     movs r3,#0xb    @ 080e46d0 0b23
 LAB_080e46d2:
@@ -10839,7 +10813,7 @@ LAB_080e46d2:
     beq LAB_080e46ea                         @ 080e46e2 02d0
     cmp r0,#0x4                              @ 080e46e4 0428
     beq LAB_080e46ea                         @ 080e46e6 00d0
-    b fail_pack_eligibility                  @ 080e46e8 ebe4
+    b return_deck_rule_failure                  @ 080e46e8 ebe4
 LAB_080e46ea:
     adds r1,#0x2    @ 080e46ea 0231
     adds r5,#0x1    @ 080e46ec 0135
@@ -10847,17 +10821,17 @@ LAB_080e46ea:
     blt LAB_080e46d2                         @ 080e46f0 efdb
 LAB_080e46f2:
     movs r5,#0x0    @ 080e46f2 0025
-    ldr r7, DAT_080e4730                     @ 080e46f4 0e4f
-    ldr r1, DAT_080e4740                     @ 080e46f6 1249
+    ldr r7, deck_rule_ewram_base_080e4730                     @ 080e46f4 0e4f
+    ldr r1, deck_rule_list_b_count_offset_080e4740                     @ 080e46f6 1249
     adds r0,r7,r1    @ 080e46f8 7818
     ldrb r0,[r0,#0x0]                        @ 080e46fa 0078
     cmp r5,r0                                @ 080e46fc 8542
     blt LAB_080e4704                         @ 080e46fe 01db
     bl return_pack_handler_success           @ 080e4700 00f082ff
 LAB_080e4704:
-    ldr r4, PTR_card_stats_table_080e4738    @ 080e4704 0c4c
+    ldr r4, deck_rule_card_stats_080e4738    @ 080e4704 0c4c
     adds r2,r0,#0x0    @ 080e4706 021c
-    ldr r3, DAT_080e473c                     @ 080e4708 0c4b
+    ldr r3, deck_rule_list_a_icids_offset_080e473c                     @ 080e4708 0c4b
     adds r1,r7,r3    @ 080e470a f918
     movs r3,#0xb    @ 080e470c 0b23
 LAB_080e470e:
@@ -10870,7 +10844,7 @@ LAB_080e470e:
     ldrh r0,[r0,#0x0]                        @ 080e471a 0088
     cmp r0,#0x4                              @ 080e471c 0428
     beq LAB_080e4722                         @ 080e471e 00d0
-    b fail_pack_eligibility                  @ 080e4720 cfe4
+    b return_deck_rule_failure                  @ 080e4720 cfe4
 LAB_080e4722:
     adds r1,#0x2    @ 080e4722 0231
     adds r5,#0x1    @ 080e4724 0135
@@ -10878,28 +10852,28 @@ LAB_080e4722:
     blt LAB_080e470e                         @ 080e4728 f1db
     bl return_pack_handler_success           @ 080e472a 00f06dff
     .zero  0x2
-DAT_080e4730:
-    .word  0x02000000                     @ 080e4730 00000002
-DAT_080e4734:
-    .word  0x00001150                     @ 080e4734 50110000
-PTR_card_stats_table_080e4738:
-    .word  card_stats_table               @ 080e4738 b8698109
-DAT_080e473c:
-    .word  0x00001154                     @ 080e473c 54110000
-DAT_080e4740:
-    .word  0x00001152                     @ 080e4740 52110000
+deck_rule_ewram_base_080e4730:
+    .word  EWRAM_BASE                     @ 080e4730 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4734:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4734 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_card_stats_080e4738:
+    .word  card_stats_table               @ 080e4738 b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_list_a_icids_offset_080e473c:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e473c 54110000  A ICID array offset; both loops reuse A here, with A then B count. Do not substitute B array.
+deck_rule_list_b_count_offset_080e4740:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e4740 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
 LAB_080e4744:
     movs r5,#0x0    @ 080e4744 0025
-    ldr r1, DAT_080e47b8                     @ 080e4746 1c49
-    ldr r7, DAT_080e47bc                     @ 080e4748 1c4f
+    ldr r1, deck_rule_ewram_base_080e47b8                     @ 080e4746 1c49
+    ldr r7, deck_rule_list_a_count_offset_080e47bc                     @ 080e4748 1c4f
     adds r0,r1,r7    @ 080e474a c819
     ldrb r0,[r0,#0x0]                        @ 080e474c 0078
     cmp r5,r0                                @ 080e474e 8542
     bge LAB_080e477a                         @ 080e4750 13da
-    ldr r4, PTR_card_stats_table_080e47c0    @ 080e4752 1b4c
+    ldr r4, deck_rule_card_stats_080e47c0    @ 080e4752 1b4c
     adds r2,r0,#0x0    @ 080e4754 021c
     adds r0,r1,#0x0    @ 080e4756 081c
-    ldr r3, DAT_080e47c4                     @ 080e4758 1a4b
+    ldr r3, deck_rule_list_a_icids_offset_080e47c4                     @ 080e4758 1a4b
     adds r1,r0,r3    @ 080e475a c118
     movs r3,#0xb    @ 080e475c 0b23
 LAB_080e475e:
@@ -10912,7 +10886,7 @@ LAB_080e475e:
     ldrh r0,[r0,#0x0]                        @ 080e476a 0088
     cmp r0,#0x4                              @ 080e476c 0428
     bls LAB_080e4772                         @ 080e476e 00d9
-    b fail_pack_eligibility                  @ 080e4770 a7e4
+    b return_deck_rule_failure                  @ 080e4770 a7e4
 LAB_080e4772:
     adds r1,#0x2    @ 080e4772 0231
     adds r5,#0x1    @ 080e4774 0135
@@ -10920,17 +10894,17 @@ LAB_080e4772:
     blt LAB_080e475e                         @ 080e4778 f1db
 LAB_080e477a:
     movs r5,#0x0    @ 080e477a 0025
-    ldr r7, DAT_080e47b8                     @ 080e477c 0e4f
-    ldr r1, DAT_080e47c8                     @ 080e477e 1249
+    ldr r7, deck_rule_ewram_base_080e47b8                     @ 080e477c 0e4f
+    ldr r1, deck_rule_list_b_count_offset_080e47c8                     @ 080e477e 1249
     adds r0,r7,r1    @ 080e4780 7818
     ldrb r0,[r0,#0x0]                        @ 080e4782 0078
     cmp r5,r0                                @ 080e4784 8542
     blt LAB_080e478c                         @ 080e4786 01db
     bl return_pack_handler_success           @ 080e4788 00f03eff
 LAB_080e478c:
-    ldr r4, PTR_card_stats_table_080e47c0    @ 080e478c 0c4c
+    ldr r4, deck_rule_card_stats_080e47c0    @ 080e478c 0c4c
     adds r2,r0,#0x0    @ 080e478e 021c
-    ldr r3, DAT_080e47cc                     @ 080e4790 0e4b
+    ldr r3, deck_rule_list_b_icids_offset_080e47cc                     @ 080e4790 0e4b
     adds r1,r7,r3    @ 080e4792 f918
     movs r3,#0xb    @ 080e4794 0b23
 LAB_080e4796:
@@ -10943,7 +10917,7 @@ LAB_080e4796:
     ldrh r0,[r0,#0x0]                        @ 080e47a2 0088
     cmp r0,#0x4                              @ 080e47a4 0428
     bls LAB_080e47aa                         @ 080e47a6 00d9
-    b fail_pack_eligibility                  @ 080e47a8 8be4
+    b return_deck_rule_failure                  @ 080e47a8 8be4
 LAB_080e47aa:
     adds r1,#0x2    @ 080e47aa 0231
     adds r5,#0x1    @ 080e47ac 0135
@@ -10951,52 +10925,31 @@ LAB_080e47aa:
     blt LAB_080e4796                         @ 080e47b0 f1db
     bl return_pack_handler_success           @ 080e47b2 00f029ff
     .zero  0x2
-DAT_080e47b8:
-    .word  0x02000000                     @ 080e47b8 00000002
-DAT_080e47bc:
-    .word  0x00001150                     @ 080e47bc 50110000
-PTR_card_stats_table_080e47c0:
-    .word  card_stats_table               @ 080e47c0 b8698109
-DAT_080e47c4:
-    .word  0x00001154                     @ 080e47c4 54110000
-DAT_080e47c8:
-    .word  0x00001152                     @ 080e47c8 52110000
-DAT_080e47cc:
-    .word  0x00001212                     @ 080e47cc 12120000
+deck_rule_ewram_base_080e47b8:
+    .word  EWRAM_BASE                     @ 080e47b8 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e47bc:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e47bc 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_card_stats_080e47c0:
+    .word  card_stats_table               @ 080e47c0 b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_list_a_icids_offset_080e47c4:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e47c4 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
+deck_rule_list_b_count_offset_080e47c8:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e47c8 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
+deck_rule_list_b_icids_offset_080e47cc:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e47cc 12120000  List-B halfword ICID array at EWRAM+0x1212; keep separate from EWRAM origin.
 
-@ Validates ATK thresholds of two candidate card sets for pack eligibility;
-@ calls return_pack_handler_success on pass.
-@ Phase A: reads EWRAM[0x2001150] candidate count A; iterates EWRAM[0x2001154] icid list;
-@   for each icid, looks up card_stats_table (stride=0xb words); if atk==0xffff or atk<=0x5db,
-@   skip; otherwise calls FUN_080e40c2 (pack failure handler).
-@ Phase B: reads EWRAM[0x2001152] candidate count B; same check on EWRAM[0x2001212] list.
-@ If all pass: bl return_pack_handler_success.
-@ Called by FUN_080e3ee8 (pack draw main controller).
-@ 
-@ Constants:
-@   EWRAM_CAND_COUNT_A = 0x02001150   (candidate count A, byte)
-@   EWRAM_CAND_LIST_A  = 0x02001154   (candidate icid list A, halfword array)
-@   EWRAM_CAND_COUNT_B = 0x02001152   (candidate count B, byte)
-@   EWRAM_CAND_LIST_B  = 0x02001212   (candidate icid list B, halfword array)
-@   card_stats_table   = 0x098169b8   (card attribute table)
-@   ATK_INVALID        = 0x0000ffff   (atk=0xffff means invalid/empty entry)
-@   ATK_MIN_THRESHOLD  = 0x000005db   (minimum ATK threshold = 1499)
-@   CARD_STAT_STRIDE   = 0xb          (11 words per card_stats entry)
-@ 
-@ Inputs: none (entry movs r5,#0x0; no push; r1/r7/r6 all loaded internally).
-@ Returns: void (exits via bl return_pack_handler_success or bl FUN_080e40c2).
-@ Side effects: none direct; exits via callee.
-check_pack_card_eligibility_by_atk:
+@ Within the deck-rule evaluator frame, scan list A then list B. Read ATK from logical card-stats halfword3 for each ICID. Reject ATK>1499 except the0xFFFF missing-stat sentinel, which passes. Use the shared failure or success exit; this gate has no independent prologue.
+require_deck_attack_below_1500:
     movs r5,#0x0    @ 080e47d0 0025
-    ldr r1, DAT_080e4854                     @ 080e47d2 2049
-    ldr r7, DAT_080e4858                     @ 080e47d4 204f
+    ldr r1, deck_rule_ewram_base_080e4854                     @ 080e47d2 2049
+    ldr r7, deck_rule_list_a_count_offset_080e4858                     @ 080e47d4 204f
     adds r0,r1,r7    @ 080e47d6 c819
     ldrb r0,[r0,#0x0]                        @ 080e47d8 0078
     cmp r5,r0                                @ 080e47da 8542
     bge LAB_080e480e                         @ 080e47dc 17da
-    ldr r7, PTR_card_stats_table_080e485c    @ 080e47de 1f4f
-    ldr r6, DAT_080e4860                     @ 080e47e0 1f4e
-    ldr r3, DAT_080e4864                     @ 080e47e2 204b
+    ldr r7, deck_rule_card_stats_080e485c    @ 080e47de 1f4f
+    ldr r6, deck_rule_stat_missing_080e4860                     @ 080e47e0 1f4e
+    ldr r3, deck_rule_list_a_icids_offset_080e4864                     @ 080e47e2 204b
     adds r2,r1,r3    @ 080e47e4 ca18
     movs r4,#0xb    @ 080e47e6 0b24
     adds r3,r0,#0x0    @ 080e47e8 031c
@@ -11010,11 +10963,11 @@ LAB_080e47ea:
     ldrh r0,[r1,#0x0]                        @ 080e47f6 0888
     cmp r0,r6                                @ 080e47f8 b042
     beq LAB_080e4806                         @ 080e47fa 04d0
-    ldr r0, DAT_080e4868                     @ 080e47fc 1a48
+    ldr r0, deck_rule_atk_max_1499_080e4868                     @ 080e47fc 1a48
     ldrh r1,[r1,#0x0]                        @ 080e47fe 0988
     cmp r1,r0                                @ 080e4800 8142
     ble LAB_080e4806                         @ 080e4802 00dd
-    b fail_pack_eligibility                  @ 080e4804 5de4
+    b return_deck_rule_failure                  @ 080e4804 5de4
 LAB_080e4806:
     adds r2,#0x2    @ 080e4806 0232
     adds r5,#0x1    @ 080e4808 0135
@@ -11022,17 +10975,17 @@ LAB_080e4806:
     blt LAB_080e47ea                         @ 080e480c eddb
 LAB_080e480e:
     movs r5,#0x0    @ 080e480e 0025
-    ldr r1, DAT_080e4854                     @ 080e4810 1049
-    ldr r2, DAT_080e486c                     @ 080e4812 164a
+    ldr r1, deck_rule_ewram_base_080e4854                     @ 080e4810 1049
+    ldr r2, deck_rule_list_b_count_offset_080e486c                     @ 080e4812 164a
     adds r0,r1,r2    @ 080e4814 8818
     ldrb r0,[r0,#0x0]                        @ 080e4816 0078
     cmp r5,r0                                @ 080e4818 8542
     blt LAB_080e4820                         @ 080e481a 01db
     bl return_pack_handler_success           @ 080e481c 00f0f4fe
 LAB_080e4820:
-    ldr r7, PTR_card_stats_table_080e485c    @ 080e4820 0e4f
-    ldr r6, DAT_080e4860                     @ 080e4822 0f4e
-    ldr r3, DAT_080e4870                     @ 080e4824 124b
+    ldr r7, deck_rule_card_stats_080e485c    @ 080e4820 0e4f
+    ldr r6, deck_rule_stat_missing_080e4860                     @ 080e4822 0f4e
+    ldr r3, deck_rule_list_b_icids_offset_080e4870                     @ 080e4824 124b
     adds r1,r1,r3    @ 080e4826 c918
     movs r4,#0xb    @ 080e4828 0b24
     adds r3,r0,#0x0    @ 080e482a 031c
@@ -11046,47 +10999,47 @@ LAB_080e482c:
     ldrh r0,[r2,#0x0]                        @ 080e4838 1088
     cmp r0,r6                                @ 080e483a b042
     beq LAB_080e4848                         @ 080e483c 04d0
-    ldr r0, DAT_080e4868                     @ 080e483e 0a48
+    ldr r0, deck_rule_atk_max_1499_080e4868                     @ 080e483e 0a48
     ldrh r2,[r2,#0x0]                        @ 080e4840 1288
     cmp r2,r0                                @ 080e4842 8242
     ble LAB_080e4848                         @ 080e4844 00dd
-    b fail_pack_eligibility                  @ 080e4846 3ce4
+    b return_deck_rule_failure                  @ 080e4846 3ce4
 LAB_080e4848:
     adds r1,#0x2    @ 080e4848 0231
     adds r5,#0x1    @ 080e484a 0135
     cmp r5,r3                                @ 080e484c 9d42
     blt LAB_080e482c                         @ 080e484e eddb
     bl return_pack_handler_success           @ 080e4850 00f0dafe
-DAT_080e4854:
-    .word  0x02000000                     @ 080e4854 00000002
-DAT_080e4858:
-    .word  0x00001150                     @ 080e4858 50110000
-PTR_card_stats_table_080e485c:
-    .word  card_stats_table               @ 080e485c b8698109
-DAT_080e4860:
-    .word  0x0000ffff                     @ 080e4860 ffff0000
-DAT_080e4864:
-    .word  0x00001154                     @ 080e4864 54110000
-DAT_080e4868:
-    .word  0x000005db                     @ 080e4868 db050000
-DAT_080e486c:
-    .word  0x00001152                     @ 080e486c 52110000
-DAT_080e4870:
-    .word  0x00001212                     @ 080e4870 12120000
+deck_rule_ewram_base_080e4854:
+    .word  EWRAM_BASE                     @ 080e4854 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4858:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4858 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_card_stats_080e485c:
+    .word  card_stats_table               @ 080e485c b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_stat_missing_080e4860:
+    .word  CARD_STAT_VALUE_MISSING        @ 080e4860 ffff0000  Missing card-stat sentinel0xFFFF; ATK gate accepts it, DEF minimum gate rejects it.
+deck_rule_list_a_icids_offset_080e4864:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e4864 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
+deck_rule_atk_max_1499_080e4868:
+    .word  CARD_FIELD3_THRESHOLD_1499     @ 080e4868 db050000  ATK>1499 fails, except0xFFFF; this is the ATK domain of CARD_FIELD3_THRESHOLD_1499.
+deck_rule_list_b_count_offset_080e486c:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e486c 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
+deck_rule_list_b_icids_offset_080e4870:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e4870 12120000  List-B halfword ICID array at EWRAM+0x1212; keep separate from EWRAM origin.
 
-@ Pack draw candidate ATK minimum gate. Iterates candidate list A (+0x1154, count +0x1150) and list B (+0x1212, count +0x1152). For each card: reads card_stats_table[(icid*0xb+5)*2] to check field5 nonzero (effect card); if effect card reads field4 (raw ATK); ATK==0xffff (no ATK) or ATK<=0x5db (1499) -> tail-call fail_pack_eligibility. ATK>=1500 passes. Called by FUN_080e3ee8 (pack scene dispatch). Constants: CARD_STATS_STRIDE=0xb; ATK_NO_VALUE=0xffff; ATK_THRESHOLD=0x5db=1499; CAND_COUNT_A=0x02001150; CAND_LIST_A=0x02001154; CAND_COUNT_B=0x02001152; CAND_LIST_B=0x02001212.
-enforce_pack_cand_lists_atk_min_1500:
+@ Within the evaluator frame, require DEF>1499 and DEF!=0xFFFF. List A first checks logical halfword5(level) and exempts level0; list B checks every entry without that precheck. DEF is logical halfword4, not ATK. Use the shared failure or success exit.
+require_deck_defense_at_least_1500:
     movs r5,#0x0    @ 080e4874 0025
-    ldr r1, DAT_080e4910                     @ 080e4876 2649
-    ldr r2, DAT_080e4914                     @ 080e4878 264a
+    ldr r1, deck_rule_ewram_base_080e4910                     @ 080e4876 2649
+    ldr r2, deck_rule_list_a_count_offset_080e4914                     @ 080e4878 264a
     adds r0,r1,r2    @ 080e487a 8818
     ldrb r0,[r0,#0x0]                        @ 080e487c 0078
     cmp r5,r0                                @ 080e487e 8542
     bge LAB_080e48c6                         @ 080e4880 21da
-    ldr r3, PTR_card_stats_table_080e4918    @ 080e4882 254b
-    ldr r6, DAT_080e491c                     @ 080e4884 254e
+    ldr r3, deck_rule_card_stats_080e4918    @ 080e4882 254b
+    ldr r6, deck_rule_stat_missing_080e491c                     @ 080e4884 254e
     adds r4,r1,#0x0    @ 080e4886 0c1c
-    ldr r7, DAT_080e4920                     @ 080e4888 254f
+    ldr r7, deck_rule_list_a_icids_offset_080e4920                     @ 080e4888 254f
     adds r2,r4,r7    @ 080e488a e219
     adds r4,r0,#0x0    @ 080e488c 041c
 LAB_080e488e:
@@ -11106,13 +11059,13 @@ LAB_080e488e:
     ldrh r0,[r1,#0x0]                        @ 080e48a8 0888
     cmp r0,r6                                @ 080e48aa b042
     bne LAB_080e48b2                         @ 080e48ac 01d1
-    bl fail_pack_eligibility                 @ 080e48ae fff708fc
+    bl return_deck_rule_failure                 @ 080e48ae fff708fc
 LAB_080e48b2:
-    ldr r0, DAT_080e4924                     @ 080e48b2 1c48
+    ldr r0, deck_rule_def_min_minus_one_080e4924                     @ 080e48b2 1c48
     ldrh r1,[r1,#0x0]                        @ 080e48b4 0988
     cmp r1,r0                                @ 080e48b6 8142
     bgt LAB_080e48be                         @ 080e48b8 01dc
-    bl fail_pack_eligibility                 @ 080e48ba fff702fc
+    bl return_deck_rule_failure                 @ 080e48ba fff702fc
 LAB_080e48be:
     adds r2,#0x2    @ 080e48be 0232
     adds r5,#0x1    @ 080e48c0 0135
@@ -11120,17 +11073,17 @@ LAB_080e48be:
     blt LAB_080e488e                         @ 080e48c4 e3db
 LAB_080e48c6:
     movs r5,#0x0    @ 080e48c6 0025
-    ldr r1, DAT_080e4910                     @ 080e48c8 1149
-    ldr r2, DAT_080e4928                     @ 080e48ca 174a
+    ldr r1, deck_rule_ewram_base_080e4910                     @ 080e48c8 1149
+    ldr r2, deck_rule_list_b_count_offset_080e4928                     @ 080e48ca 174a
     adds r0,r1,r2    @ 080e48cc 8818
     ldrb r0,[r0,#0x0]                        @ 080e48ce 0078
     cmp r5,r0                                @ 080e48d0 8542
     blt LAB_080e48d8                         @ 080e48d2 01db
     bl return_pack_handler_success           @ 080e48d4 00f098fe
 LAB_080e48d8:
-    ldr r6, PTR_card_stats_table_080e4918    @ 080e48d8 0f4e
-    ldr r4, DAT_080e491c                     @ 080e48da 104c
-    ldr r3, DAT_080e492c                     @ 080e48dc 134b
+    ldr r6, deck_rule_card_stats_080e4918    @ 080e48d8 0f4e
+    ldr r4, deck_rule_stat_missing_080e491c                     @ 080e48da 104c
+    ldr r3, deck_rule_list_b_icids_offset_080e492c                     @ 080e48dc 134b
     adds r1,r1,r3    @ 080e48de c918
     adds r3,r0,#0x0    @ 080e48e0 031c
 LAB_080e48e2:
@@ -11143,53 +11096,53 @@ LAB_080e48e2:
     ldrh r0,[r2,#0x0]                        @ 080e48ee 1088
     cmp r0,r4                                @ 080e48f0 a042
     bne LAB_080e48f8                         @ 080e48f2 01d1
-    bl fail_pack_eligibility                 @ 080e48f4 fff7e5fb
+    bl return_deck_rule_failure                 @ 080e48f4 fff7e5fb
 LAB_080e48f8:
-    ldr r0, DAT_080e4924                     @ 080e48f8 0a48
+    ldr r0, deck_rule_def_min_minus_one_080e4924                     @ 080e48f8 0a48
     ldrh r2,[r2,#0x0]                        @ 080e48fa 1288
     cmp r2,r0                                @ 080e48fc 8242
     bgt LAB_080e4904                         @ 080e48fe 01dc
-    bl fail_pack_eligibility                 @ 080e4900 fff7dffb
+    bl return_deck_rule_failure                 @ 080e4900 fff7dffb
 LAB_080e4904:
     adds r1,#0x2    @ 080e4904 0231
     adds r5,#0x1    @ 080e4906 0135
     cmp r5,r3                                @ 080e4908 9d42
     blt LAB_080e48e2                         @ 080e490a eadb
     bl return_pack_handler_success           @ 080e490c 00f07cfe
-DAT_080e4910:
-    .word  0x02000000                     @ 080e4910 00000002
-DAT_080e4914:
-    .word  0x00001150                     @ 080e4914 50110000
-PTR_card_stats_table_080e4918:
-    .word  card_stats_table               @ 080e4918 b8698109
-DAT_080e491c:
-    .word  0x0000ffff                     @ 080e491c ffff0000
-DAT_080e4920:
-    .word  0x00001154                     @ 080e4920 54110000
-DAT_080e4924:
-    .word  0x000005db                     @ 080e4924 db050000
-DAT_080e4928:
-    .word  0x00001152                     @ 080e4928 52110000
-DAT_080e492c:
-    .word  0x00001212                     @ 080e492c 12120000
+deck_rule_ewram_base_080e4910:
+    .word  EWRAM_BASE                     @ 080e4910 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4914:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4914 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_card_stats_080e4918:
+    .word  card_stats_table               @ 080e4918 b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_stat_missing_080e491c:
+    .word  CARD_STAT_VALUE_MISSING        @ 080e491c ffff0000  Missing card-stat sentinel0xFFFF; ATK gate accepts it, DEF minimum gate rejects it.
+deck_rule_list_a_icids_offset_080e4920:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e4920 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
+deck_rule_def_min_minus_one_080e4924:
+    .word  CARD_DEF_MIN_1500_MINUS_ONE    @ 080e4924 db050000  DEF must exceed1499 after rejecting0xFFFF. List A first exempts level0; list B does not.
+deck_rule_list_b_count_offset_080e4928:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e4928 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
+deck_rule_list_b_icids_offset_080e492c:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e492c 12120000  List-B halfword ICID array at EWRAM+0x1212; keep separate from EWRAM origin.
 
-@ Pack candidate list eligibility gate. Iterates candidate list A (EWRAM+0x1154, count +0x1150). For each card: reads card_stats_table[icid*0x16] to get card_id (halfword field 0), calls get_card_field_summon_restriction(card_id); if return nonzero (summon restriction type 1 or 2) -> tail-call fail_pack_eligibility. All pass -> tail-call return_pack_handler_success. Called by FUN_080e3ee8 (pack scene dispatch). Enforces summon_restriction==0 for all cards in candidate list A. Constants: EWRAM_BASE=0x02000000; CAND_COUNT_A=EWRAM_BASE+0x1150; CAND_LIST_A=EWRAM_BASE+0x1154; CARD_STATS_STRIDE=0x16; RESTRICTION_NONE=0.
-enforce_pack_cand_list_a_summon_restriction_0:
+@ For rule20005(Flip Effects forbidden), scan list A and convert each ICID to its canonical card ID. Require the legacy get_card_field_summon_restriction classifier to return0; both nonzero codes1 and2 enter the shared failure exit. The localized rule, not the legacy callee name, identifies the purpose. An empty or exhausted list reaches shared evaluator success. Preserve the actual classifier and shared-frame behavior.
+reject_deck_list_a_flip_effect_cards:
     movs r5,#0x0    @ 080e4930 0025
-    ldr r0, DAT_080e4974                     @ 080e4932 1048
-    ldr r2, DAT_080e4978                     @ 080e4934 104a
+    ldr r0, deck_rule_ewram_base_080e4974                     @ 080e4932 1048
+    ldr r2, deck_rule_list_a_count_offset_080e4978                     @ 080e4934 104a
     adds r1,r0,r2    @ 080e4936 8118
     ldrb r3,[r1,#0x0]                        @ 080e4938 0b78
     cmp r5,r3                                @ 080e493a 9d42
     blt LAB_080e4942                         @ 080e493c 01db
     bl return_pack_handler_success           @ 080e493e 00f063fe
 LAB_080e4942:
-    ldr r7, PTR_card_stats_table_080e497c    @ 080e4942 0e4f
+    ldr r7, deck_rule_card_stats_080e497c    @ 080e4942 0e4f
     adds r6,r0,#0x0    @ 080e4944 061c
     adds r4,r1,#0x0    @ 080e4946 0c1c
 LAB_080e4948:
     lsls r1,r5,#0x1    @ 080e4948 6900
-    ldr r2, DAT_080e4980                     @ 080e494a 0d4a
+    ldr r2, deck_rule_list_a_icids_offset_080e4980                     @ 080e494a 0d4a
     adds r0,r6,r2    @ 080e494c b018
     adds r1,r1,r0    @ 080e494e 0918
     movs r0,#0x16    @ 080e4950 1620
@@ -11200,7 +11153,7 @@ LAB_080e4948:
     bl get_card_field_summon_restriction     @ 080e495a 66f7cbfd
     cmp r0,#0x0                              @ 080e495e 0028
     beq LAB_080e4966                         @ 080e4960 01d0
-    bl fail_pack_eligibility                 @ 080e4962 fff7aefb
+    bl return_deck_rule_failure                 @ 080e4962 fff7aefb
 LAB_080e4966:
     adds r5,#0x1    @ 080e4966 0135
     ldrb r3,[r4,#0x0]                        @ 080e4968 2378
@@ -11208,29 +11161,29 @@ LAB_080e4966:
     blt LAB_080e4948                         @ 080e496c ecdb
     bl return_pack_handler_success           @ 080e496e 00f04bfe
     .zero  0x2
-DAT_080e4974:
-    .word  0x02000000                     @ 080e4974 00000002
-DAT_080e4978:
-    .word  0x00001150                     @ 080e4978 50110000
-PTR_card_stats_table_080e497c:
-    .word  card_stats_table               @ 080e497c b8698109
-DAT_080e4980:
-    .word  0x00001154                     @ 080e4980 54110000
+deck_rule_ewram_base_080e4974:
+    .word  EWRAM_BASE                     @ 080e4974 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4978:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4978 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_card_stats_080e497c:
+    .word  card_stats_table               @ 080e497c b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_list_a_icids_offset_080e4980:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e4980 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
 
-@ Pack candidate dual-list field8 gate: exclude normal summon types. Two segments: segment A iterates list A (EWRAM+0x1154, count +0x1150), segment B iterates list B (EWRAM+0x1212, count +0x1152). For each card calls check_card_field8_is_normal(card_id); if returns 1 (field8 in normal summon type set) -> tail-call fail_pack_eligibility. All pass -> tail-call return_pack_handler_success. Called by FUN_080e3ee8. Enforces field8 not in normal type set (i.e., excludes field8 values {1,3,5,6,7,8,10,11,12}). Constants: EWRAM_BASE=0x02000000; CAND offsets 0x1150/0x1154/0x1152/0x1212; CARD_STATS_STRIDE=0x16; FIELD8_NORMAL_RETURN=1.
-enforce_pack_cand_lists_field8_not_normal:
+@ Scan both deck ICID lists and reject any card for which check_card_field8_is_normal returns1. Its exact rejected subtype set is{1,3,5,6,7,8,10,11,12}; the legacy predicate name is not a normal-summon classification. There is no level precheck in either loop. Use the shared evaluator exits.
+reject_deck_effect_monster_subtypes:
     movs r5,#0x0    @ 080e4984 0025
-    ldr r0, DAT_080e4a04                     @ 080e4986 1f48
-    ldr r4, DAT_080e4a08                     @ 080e4988 1f4c
+    ldr r0, deck_rule_ewram_base_080e4a04                     @ 080e4986 1f48
+    ldr r4, deck_rule_list_a_count_offset_080e4a08                     @ 080e4988 1f4c
     adds r1,r0,r4    @ 080e498a 0119
     ldrb r1,[r1,#0x0]                        @ 080e498c 0978
     cmp r5,r1                                @ 080e498e 8d42
     bge LAB_080e49c0                         @ 080e4990 16da
-    ldr r6, PTR_card_stats_table_080e4a0c    @ 080e4992 1e4e
+    ldr r6, deck_rule_card_stats_080e4a0c    @ 080e4992 1e4e
 LAB_080e4994:
     lsls r1,r5,#0x1    @ 080e4994 6900
-    ldr r7, DAT_080e4a04                     @ 080e4996 1b4f
-    ldr r0, DAT_080e4a10                     @ 080e4998 1d48
+    ldr r7, deck_rule_ewram_base_080e4a04                     @ 080e4996 1b4f
+    ldr r0, deck_rule_list_a_icids_offset_080e4a10                     @ 080e4998 1d48
     adds r4,r7,r0    @ 080e499a 3c18
     adds r1,r1,r4    @ 080e499c 0919
     movs r0,#0x16    @ 080e499e 1620
@@ -11241,30 +11194,30 @@ LAB_080e4994:
     bl check_card_field8_is_normal           @ 080e49a8 66f7e2f9
     cmp r0,#0x0                              @ 080e49ac 0028
     beq LAB_080e49b4                         @ 080e49ae 01d0
-    bl fail_pack_eligibility                 @ 080e49b0 fff787fb
+    bl return_deck_rule_failure                 @ 080e49b0 fff787fb
 LAB_080e49b4:
     adds r5,#0x1    @ 080e49b4 0135
-    ldr r1, DAT_080e4a08                     @ 080e49b6 1449
+    ldr r1, deck_rule_list_a_count_offset_080e4a08                     @ 080e49b6 1449
     adds r0,r7,r1    @ 080e49b8 7818
     ldrb r0,[r0,#0x0]                        @ 080e49ba 0078
     cmp r5,r0                                @ 080e49bc 8542
     blt LAB_080e4994                         @ 080e49be e9db
 LAB_080e49c0:
     movs r5,#0x0    @ 080e49c0 0025
-    ldr r2, DAT_080e4a04                     @ 080e49c2 104a
-    ldr r3, DAT_080e4a14                     @ 080e49c4 134b
+    ldr r2, deck_rule_ewram_base_080e4a04                     @ 080e49c2 104a
+    ldr r3, deck_rule_list_b_count_offset_080e4a14                     @ 080e49c4 134b
     adds r0,r2,r3    @ 080e49c6 d018
     ldrb r4,[r0,#0x0]                        @ 080e49c8 0478
     cmp r5,r4                                @ 080e49ca a542
     blt LAB_080e49d2                         @ 080e49cc 01db
     bl return_pack_handler_success           @ 080e49ce 00f01bfe
 LAB_080e49d2:
-    ldr r7, PTR_card_stats_table_080e4a0c    @ 080e49d2 0e4f
+    ldr r7, deck_rule_card_stats_080e4a0c    @ 080e49d2 0e4f
     adds r6,r2,#0x0    @ 080e49d4 161c
     adds r4,r0,#0x0    @ 080e49d6 041c
 LAB_080e49d8:
     lsls r1,r5,#0x1    @ 080e49d8 6900
-    ldr r2, DAT_080e4a18                     @ 080e49da 0f4a
+    ldr r2, deck_rule_list_b_icids_offset_080e4a18                     @ 080e49da 0f4a
     adds r0,r6,r2    @ 080e49dc b018
     adds r1,r1,r0    @ 080e49de 0918
     movs r0,#0x16    @ 080e49e0 1620
@@ -11275,7 +11228,7 @@ LAB_080e49d8:
     bl check_card_field8_is_normal           @ 080e49ea 66f7c1f9
     cmp r0,#0x0                              @ 080e49ee 0028
     beq LAB_080e49f6                         @ 080e49f0 01d0
-    bl fail_pack_eligibility                 @ 080e49f2 fff766fb
+    bl return_deck_rule_failure                 @ 080e49f2 fff766fb
 LAB_080e49f6:
     adds r5,#0x1    @ 080e49f6 0135
     ldrb r3,[r4,#0x0]                        @ 080e49f8 2378
@@ -11283,34 +11236,34 @@ LAB_080e49f6:
     blt LAB_080e49d8                         @ 080e49fc ecdb
     bl return_pack_handler_success           @ 080e49fe 00f003fe
     .zero  0x2
-DAT_080e4a04:
-    .word  0x02000000                     @ 080e4a04 00000002
-DAT_080e4a08:
-    .word  0x00001150                     @ 080e4a08 50110000
-PTR_card_stats_table_080e4a0c:
-    .word  card_stats_table               @ 080e4a0c b8698109
-DAT_080e4a10:
-    .word  0x00001154                     @ 080e4a10 54110000
-DAT_080e4a14:
-    .word  0x00001152                     @ 080e4a14 52110000
-DAT_080e4a18:
-    .word  0x00001212                     @ 080e4a18 12120000
+deck_rule_ewram_base_080e4a04:
+    .word  EWRAM_BASE                     @ 080e4a04 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4a08:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4a08 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_card_stats_080e4a0c:
+    .word  card_stats_table               @ 080e4a0c b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_list_a_icids_offset_080e4a10:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e4a10 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
+deck_rule_list_b_count_offset_080e4a14:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e4a14 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
+deck_rule_list_b_icids_offset_080e4a18:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e4a18 12120000  List-B halfword ICID array at EWRAM+0x1212; keep separate from EWRAM origin.
 
-@ Pack candidate list A field8 exclusion gate. Iterates candidate list A (EWRAM+0x1154, count +0x1150). For each card: inline reads card_stats_table[(icid*0xb+8)*2] to get field8 (type code). If field8==0xd (13, ritual effect monster) -> tail-call fail_pack_eligibility. All pass -> tail-call return_pack_handler_success. Called by FUN_080e3ee8. Enforces field8 != 0xd for all cards in list A. Constants: EWRAM_BASE=0x02000000; CAND_COUNT_A=EWRAM_BASE+0x1150; CAND_LIST_A=EWRAM_BASE+0x1154; CARD_STATS_HALFWORD_STRIDE=0xb; FIELD8_IDX=8; EXCLUDED_TYPE=0xd=13.
-enforce_pack_cand_list_a_field8_not_0xd:
+@ Scan list A and read logical card-stats halfword8(subtype) directly for each ICID. Subtype13(Spell card) enters the shared evaluator failure exit. Empty or exhausted list A enters the shared success exit. No independent stack frame or type mutation.
+reject_deck_list_a_spells:
     movs r5,#0x0    @ 080e4a1c 0025
-    ldr r1, DAT_080e4a5c                     @ 080e4a1e 0f49
-    ldr r4, DAT_080e4a60                     @ 080e4a20 0f4c
+    ldr r1, deck_rule_ewram_base_080e4a5c                     @ 080e4a1e 0f49
+    ldr r4, deck_rule_list_a_count_offset_080e4a60                     @ 080e4a20 0f4c
     adds r0,r1,r4    @ 080e4a22 0819
     ldrb r0,[r0,#0x0]                        @ 080e4a24 0078
     cmp r5,r0                                @ 080e4a26 8542
     blt LAB_080e4a2e                         @ 080e4a28 01db
     bl return_pack_handler_success           @ 080e4a2a 00f0edfd
 LAB_080e4a2e:
-    ldr r4, PTR_card_stats_table_080e4a64    @ 080e4a2e 0d4c
+    ldr r4, deck_rule_card_stats_080e4a64    @ 080e4a2e 0d4c
     adds r2,r0,#0x0    @ 080e4a30 021c
     adds r6,r1,#0x0    @ 080e4a32 0e1c
-    ldr r7, DAT_080e4a68                     @ 080e4a34 0c4f
+    ldr r7, deck_rule_list_a_icids_offset_080e4a68                     @ 080e4a34 0c4f
     adds r1,r6,r7    @ 080e4a36 f119
     movs r3,#0xb    @ 080e4a38 0b23
 LAB_080e4a3a:
@@ -11323,37 +11276,37 @@ LAB_080e4a3a:
     ldrh r0,[r0,#0x0]                        @ 080e4a46 0088
     cmp r0,#0xd                              @ 080e4a48 0d28
     bne LAB_080e4a50                         @ 080e4a4a 01d1
-    bl fail_pack_eligibility                 @ 080e4a4c fff739fb
+    bl return_deck_rule_failure                 @ 080e4a4c fff739fb
 LAB_080e4a50:
     adds r1,#0x2    @ 080e4a50 0231
     adds r5,#0x1    @ 080e4a52 0135
     cmp r5,r2                                @ 080e4a54 9542
     blt LAB_080e4a3a                         @ 080e4a56 f0db
     bl return_pack_handler_success           @ 080e4a58 00f0d6fd
-DAT_080e4a5c:
-    .word  0x02000000                     @ 080e4a5c 00000002
-DAT_080e4a60:
-    .word  0x00001150                     @ 080e4a60 50110000
-PTR_card_stats_table_080e4a64:
-    .word  card_stats_table               @ 080e4a64 b8698109
-DAT_080e4a68:
-    .word  0x00001154                     @ 080e4a68 54110000
+deck_rule_ewram_base_080e4a5c:
+    .word  EWRAM_BASE                     @ 080e4a5c 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4a60:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4a60 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_card_stats_080e4a64:
+    .word  card_stats_table               @ 080e4a64 b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_list_a_icids_offset_080e4a68:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e4a68 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
 
-@ Pack candidate list A field8 exclusion gate. Symmetric sibling of enforce_pack_cand_list_a_field8_not_0xd (0x080e4a1c); only difference is excluded type 0xd -> 0xe. Iterates list A (EWRAM+0x1154, count +0x1150). For each card: inline reads card_stats_table[(icid*0xb+8)*2] to get field8. If field8==0xe (14, fusion effect monster) -> tail-call fail_pack_eligibility. All pass -> tail-call return_pack_handler_success. Called by FUN_080e3ee8. Constants: EWRAM_BASE=0x02000000; CAND_COUNT_A=EWRAM_BASE+0x1150; CAND_LIST_A=EWRAM_BASE+0x1154; CARD_STATS_HALFWORD_STRIDE=0xb; FIELD8_IDX=8; EXCLUDED_TYPE=0xe=14.
-enforce_pack_cand_list_a_field8_not_0xe:
+@ Scan list A and read logical card-stats halfword8(subtype) directly for each ICID. Subtype14(Trap card) enters the shared evaluator failure exit. Empty or exhausted list A enters the shared success exit. No independent stack frame or type mutation.
+reject_deck_list_a_traps:
     movs r5,#0x0    @ 080e4a6c 0025
-    ldr r1, DAT_080e4aac                     @ 080e4a6e 0f49
-    ldr r7, DAT_080e4ab0                     @ 080e4a70 0f4f
+    ldr r1, deck_rule_ewram_base_080e4aac                     @ 080e4a6e 0f49
+    ldr r7, deck_rule_list_a_count_offset_080e4ab0                     @ 080e4a70 0f4f
     adds r0,r1,r7    @ 080e4a72 c819
     ldrb r0,[r0,#0x0]                        @ 080e4a74 0078
     cmp r5,r0                                @ 080e4a76 8542
     blt LAB_080e4a7e                         @ 080e4a78 01db
     bl return_pack_handler_success           @ 080e4a7a 00f0c5fd
 LAB_080e4a7e:
-    ldr r4, PTR_card_stats_table_080e4ab4    @ 080e4a7e 0d4c
+    ldr r4, deck_rule_card_stats_080e4ab4    @ 080e4a7e 0d4c
     adds r2,r0,#0x0    @ 080e4a80 021c
     adds r0,r1,#0x0    @ 080e4a82 081c
-    ldr r3, DAT_080e4ab8                     @ 080e4a84 0c4b
+    ldr r3, deck_rule_list_a_icids_offset_080e4ab8                     @ 080e4a84 0c4b
     adds r1,r0,r3    @ 080e4a86 c118
     movs r3,#0xb    @ 080e4a88 0b23
 LAB_080e4a8a:
@@ -11366,66 +11319,60 @@ LAB_080e4a8a:
     ldrh r0,[r0,#0x0]                        @ 080e4a96 0088
     cmp r0,#0xe                              @ 080e4a98 0e28
     bne LAB_080e4aa0                         @ 080e4a9a 01d1
-    bl fail_pack_eligibility                 @ 080e4a9c fff711fb
+    bl return_deck_rule_failure                 @ 080e4a9c fff711fb
 LAB_080e4aa0:
     adds r1,#0x2    @ 080e4aa0 0231
     adds r5,#0x1    @ 080e4aa2 0135
     cmp r5,r2                                @ 080e4aa4 9542
     blt LAB_080e4a8a                         @ 080e4aa6 f0db
     bl return_pack_handler_success           @ 080e4aa8 00f0aefd
-DAT_080e4aac:
-    .word  0x02000000                     @ 080e4aac 00000002
-DAT_080e4ab0:
-    .word  0x00001150                     @ 080e4ab0 50110000
-PTR_card_stats_table_080e4ab4:
-    .word  card_stats_table               @ 080e4ab4 b8698109
-DAT_080e4ab8:
-    .word  0x00001154                     @ 080e4ab8 54110000
+deck_rule_ewram_base_080e4aac:
+    .word  EWRAM_BASE                     @ 080e4aac 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4ab0:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4ab0 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_card_stats_080e4ab4:
+    .word  card_stats_table               @ 080e4ab4 b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_list_a_icids_offset_080e4ab8:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e4ab8 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
 
-@ Pack candidate list A count minimum gate. Reads EWRAM+0x1150 (list A byte count), compares with 0x4f (79): if count <= 79 (bls) -> tail-call fail_pack_eligibility; if count > 79 (i.e., >= 80) -> tail-call return_pack_handler_success. 5-instruction body (20 bytes), no loop, pure count threshold gate. Called by FUN_080e3ee8 (pack scene main dispatch). Enforces candidate list A has at least 80 cards. Constants: EWRAM_BASE=0x02000000; CAND_COUNT_A=EWRAM_BASE+0x1150; COUNT_MIN=0x4f+1=80.
-enforce_pack_cand_list_a_count_min_80:
-    ldr r0, DAT_080e4ad0                     @ 080e4abc 0448
-    ldr r7, DAT_080e4ad4                     @ 080e4abe 054f
+@ Read the unsigned list-A count byte at EWRAM+0x1150. Counts>=80 enter the shared evaluator success exit; counts<=79 enter the shared failure exit. This gate shares the evaluator frame and does not return locally from either exit call.
+require_deck_list_a_at_least_80_cards:
+    ldr r0, deck_rule_ewram_base_080e4ad0                     @ 080e4abc 0448
+    ldr r7, deck_rule_list_a_count_offset_080e4ad4                     @ 080e4abe 054f
     adds r0,r0,r7    @ 080e4ac0 c019
     ldrb r0,[r0,#0x0]                        @ 080e4ac2 0078
     cmp r0,#0x4f                             @ 080e4ac4 4f28
     bls LAB_080e4acc                         @ 080e4ac6 01d9
     bl return_pack_handler_success           @ 080e4ac8 00f09efd
 LAB_080e4acc:
-    bl fail_pack_eligibility                 @ 080e4acc fff7f9fa
-DAT_080e4ad0:
-    .word  0x02000000                     @ 080e4ad0 00000002
-DAT_080e4ad4:
-    .word  0x00001150                     @ 080e4ad4 50110000
+    bl return_deck_rule_failure                 @ 080e4acc fff7f9fa
+deck_rule_ewram_base_080e4ad0:
+    .word  EWRAM_BASE                     @ 080e4ad0 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4ad4:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4ad4 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
 
-@ Pack candidate list A count maximum gate. Complement of enforce_pack_cand_list_a_count_min_80 (0x080e4abc). Reads EWRAM+0x1150 (list A byte count), compares with 0x14 (20): if count > 20 (bhi) -> tail-call fail_pack_eligibility; if count <= 20 -> tail-call return_pack_handler_success. 5-instruction body (20 bytes), no loop. Called by FUN_080e3ee8. Enforces candidate list A has at most 20 cards. Constants: EWRAM_BASE=0x02000000; CAND_COUNT_A=EWRAM_BASE+0x1150; COUNT_MAX=0x14=20.
-enforce_pack_cand_list_a_count_max_20:
-    ldr r0, DAT_080e4aec                     @ 080e4ad8 0448
-    ldr r1, DAT_080e4af0                     @ 080e4ada 0549
+@ Read the unsigned list-A count byte at EWRAM+0x1150. Counts<=20 enter the shared evaluator success exit; counts>20 enter the shared failure exit. This gate shares the evaluator frame and does not return locally from either exit call.
+require_deck_list_a_at_most_20_cards:
+    ldr r0, deck_rule_ewram_base_080e4aec                     @ 080e4ad8 0448
+    ldr r1, deck_rule_list_a_count_offset_080e4af0                     @ 080e4ada 0549
     adds r0,r0,r1    @ 080e4adc 4018
     ldrb r0,[r0,#0x0]                        @ 080e4ade 0078
     cmp r0,#0x14                             @ 080e4ae0 1428
     bhi LAB_080e4ae8                         @ 080e4ae2 01d8
     bl return_pack_handler_success           @ 080e4ae4 00f090fd
 LAB_080e4ae8:
-    bl fail_pack_eligibility                 @ 080e4ae8 fff7ebfa
-DAT_080e4aec:
-    .word  0x02000000                     @ 080e4aec 00000002
-DAT_080e4af0:
-    .word  0x00001150                     @ 080e4af0 50110000
+    bl return_deck_rule_failure                 @ 080e4ae8 fff7ebfa
+deck_rule_ewram_base_080e4aec:
+    .word  EWRAM_BASE                     @ 080e4aec 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4af0:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4af0 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
 
-@ Pack eligibility check: all active cards (field5!=0) in candidate list A must have field8==6 (Spell type). Iterates EWRAM+0x1154 icid array (count at EWRAM+0x1150); active cards with field8!=6 cause tail-call to fail_pack_eligibility. On full pass, falls through to enforce_pack_cand_list_b_empty. Called by FUN_080e3ee8.
-@ 
-@ Constants:
-@ - EWRAM_CAND_COUNT_A=0x02001150 (candidate list A count, byte)
-@ - EWRAM_CAND_LIST_A=0x02001154 (candidate icid array A, halfword stride 2)
-@ - CARD_STATS_STRIDE=0x16 (card_stats_table entry size in halfwords = 0x2c bytes)
-@ - FIELD8_SPELL=6 (Spell card type code)
-enforce_pack_cand_list_a_field8_is_6:
-    ldr r2, PTR_card_stats_table_080e4b3c    @ 080e4af4 114a
+@ Enter the list-A loop with the caller's r5 index. For each positive-level card, require subtype6(Toon), not Spell. Level0 cards bypass that predicate. When list A is exhausted, fall through to require_empty_deck_list_b. A predicate failure uses the common evaluator failure exit; no independent frame is created.
+require_deck_list_a_toon_monsters:
+    ldr r2, deck_rule_card_stats_080e4b3c    @ 080e4af4 114a
     lsls r1,r5,#0x1    @ 080e4af6 6900
-    ldr r3, DAT_080e4b40                     @ 080e4af8 114b
-    ldr r4, DAT_080e4b44                     @ 080e4afa 124c
+    ldr r3, deck_rule_ewram_base_080e4b40                     @ 080e4af8 114b
+    ldr r4, deck_rule_list_a_icids_offset_080e4b44                     @ 080e4afa 124c
     adds r0,r3,r4    @ 080e4afc 1819
     adds r1,r1,r0    @ 080e4afe 0918
     movs r0,#0x16    @ 080e4b00 1620
@@ -11441,58 +11388,47 @@ enforce_pack_cand_list_a_field8_is_6:
     bl check_card_stat_field8_is_6           @ 080e4b16 66f775f9
     cmp r0,#0x0                              @ 080e4b1a 0028
     bne LAB_080e4b22                         @ 080e4b1c 01d1
-    bl fail_pack_eligibility                 @ 080e4b1e fff7d0fa
+    bl return_deck_rule_failure                 @ 080e4b1e fff7d0fa
 LAB_080e4b22:
     adds r5,#0x1    @ 080e4b22 0135
-    ldr r6, DAT_080e4b40                     @ 080e4b24 064e
-    ldr r7, DAT_080e4b48                     @ 080e4b26 084f
+    ldr r6, deck_rule_ewram_base_080e4b40                     @ 080e4b24 064e
+    ldr r7, deck_rule_list_a_count_offset_080e4b48                     @ 080e4b26 084f
     adds r0,r6,r7    @ 080e4b28 f019
     ldrb r0,[r0,#0x0]                        @ 080e4b2a 0078
     cmp r5,r0                                @ 080e4b2c 8542
-    blt enforce_pack_cand_list_a_field8_is_6 @ 080e4b2e e1db
+    blt require_deck_list_a_toon_monsters @ 080e4b2e e1db
 
-@ Pack eligibility gate: requires candidate list B count to be zero to pass. Loads EWRAM+0x1152 address then tail-calls fail_pack_if_cand_list_b_nonempty; if count byte is 0 (list B empty), branches to return_pack_handler_success; otherwise tail-calls fail_pack_eligibility. This function is the successor step after enforce_pack_cand_list_a_field8_is_6 (0x080e4af4) loop completion, and also an independent entry for enforce_pack_cand_list_a_field8_is_7 (0x080e4b50). Called directly by three SCC sibling members.
-@ 
-@ Constants:
-@ - EWRAM_CAND_COUNT_B=0x02001152 (candidate list B count byte)
-enforce_pack_cand_list_b_empty:
-    ldr r1, DAT_080e4b40                     @ 080e4b30 0349
-    ldr r2, DAT_080e4b4c                     @ 080e4b32 064a
+@ Form the address EWRAM+0x1152 and transfer to fail_pack_if_cand_list_b_nonempty. That helper selects shared evaluator success for a zero count byte and shared failure for a nonzero byte. Reached after Toon/Spirit/LV list-A checks as well as by the existing entry flow; no local return is made.
+require_empty_deck_list_b:
+    ldr r1, deck_rule_ewram_base_080e4b40                     @ 080e4b30 0349
+    ldr r2, deck_rule_list_b_count_offset_080e4b4c                     @ 080e4b32 064a
     adds r0,r1,r2    @ 080e4b34 8818
     bl fail_pack_if_cand_list_b_nonempty     @ 080e4b36 00f03efd
     .zero  0x2
-PTR_card_stats_table_080e4b3c:
-    .word  card_stats_table               @ 080e4b3c b8698109
-DAT_080e4b40:
-    .word  0x02000000                     @ 080e4b40 00000002
-DAT_080e4b44:
-    .word  0x00001154                     @ 080e4b44 54110000
-DAT_080e4b48:
-    .word  0x00001150                     @ 080e4b48 50110000
-DAT_080e4b4c:
-    .word  0x00001152                     @ 080e4b4c 52110000
+deck_rule_card_stats_080e4b3c:
+    .word  card_stats_table               @ 080e4b3c b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_ewram_base_080e4b40:
+    .word  EWRAM_BASE                     @ 080e4b40 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_icids_offset_080e4b44:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e4b44 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
+deck_rule_list_a_count_offset_080e4b48:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4b48 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_list_b_count_offset_080e4b4c:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e4b4c 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
 
-@ Pack eligibility check: all active candidate list A cards must have field8==7 (Fusion/Ritual type). Initializes r5=0, reads EWRAM+0x1150 as loop bound, iterates EWRAM+0x1154 icid array; calls check_card_field5_is_nonzero per card, then check_card_stat_field8_is_7 for active cards; field8!=7 causes tail-call to fail_pack_eligibility. On full pass, tail-calls fail_pack_if_cand_list_b_nonempty to check list B is empty. Called by FUN_080e3ee8 (pack scene dispatcher) via branch.
-@ 
-@ Constants:
-@ - EWRAM_CAND_COUNT_A=0x02001150
-@ - EWRAM_CAND_LIST_A=0x02001154
-@ - EWRAM_CAND_COUNT_A_ALT_OFFSET=0xffffeeac (DAT_080e4bb4, address step compensation)
-@ - EWRAM_CAND_COUNT_B=0x02001152
-@ - CARD_STATS_STRIDE=0x16
-@ - FIELD8_FUSION=7 (Fusion/Ritual card type code)
-enforce_pack_cand_list_a_field8_is_7:
+@ Scan list A from index0. Positive-level cards must have subtype7(Spirit), not Fusion/Ritual; level0 cards bypass the subtype test. On completion, require the list-B count byte to be zero via fail_pack_if_cand_list_b_nonempty. Uses the evaluator's shared frame and failure/success exits.
+require_deck_list_a_spirit_monsters:
     movs r5,#0x0    @ 080e4b50 0025
-    ldr r2, DAT_080e4ba4                     @ 080e4b52 144a
-    ldr r3, DAT_080e4ba8                     @ 080e4b54 144b
+    ldr r2, deck_rule_ewram_base_080e4ba4                     @ 080e4b52 144a
+    ldr r3, deck_rule_list_a_count_offset_080e4ba8                     @ 080e4b54 144b
     adds r0,r2,r3    @ 080e4b56 d018
     ldrb r0,[r0,#0x0]                        @ 080e4b58 0078
     cmp r5,r0                                @ 080e4b5a 8542
     bge LAB_080e4b98                         @ 080e4b5c 1cda
-    ldr r7, PTR_card_stats_table_080e4bac    @ 080e4b5e 134f
+    ldr r7, deck_rule_card_stats_080e4bac    @ 080e4b5e 134f
 LAB_080e4b60:
     lsls r1,r5,#0x1    @ 080e4b60 6900
-    ldr r4, DAT_080e4bb0                     @ 080e4b62 134c
+    ldr r4, deck_rule_list_a_icids_offset_080e4bb0                     @ 080e4b62 134c
     adds r6,r2,r4    @ 080e4b64 1619
     adds r1,r1,r6    @ 080e4b66 8919
     movs r0,#0x16    @ 080e4b68 1620
@@ -11508,53 +11444,47 @@ LAB_080e4b60:
     bl check_card_stat_field8_is_7           @ 080e4b7e 66f74bf9
     cmp r0,#0x0                              @ 080e4b82 0028
     bne LAB_080e4b8a                         @ 080e4b84 01d1
-    bl fail_pack_eligibility                 @ 080e4b86 fff79cfa
+    bl return_deck_rule_failure                 @ 080e4b86 fff79cfa
 LAB_080e4b8a:
     adds r5,#0x1    @ 080e4b8a 0135
-    ldr r0, DAT_080e4bb4                     @ 080e4b8c 0948
+    ldr r0, deck_rule_list_a_base_neg_adjust_080e4bb4                     @ 080e4b8c 0948
     adds r2,r6,r0    @ 080e4b8e 3218
     subs r0,r6,#0x4    @ 080e4b90 301f
     ldrb r0,[r0,#0x0]                        @ 080e4b92 0078
     cmp r5,r0                                @ 080e4b94 8542
     blt LAB_080e4b60                         @ 080e4b96 e3db
 LAB_080e4b98:
-    ldr r1, DAT_080e4ba4                     @ 080e4b98 0249
-    ldr r2, DAT_080e4bb8                     @ 080e4b9a 074a
+    ldr r1, deck_rule_ewram_base_080e4ba4                     @ 080e4b98 0249
+    ldr r2, deck_rule_list_b_count_offset_080e4bb8                     @ 080e4b9a 074a
     adds r0,r1,r2    @ 080e4b9c 8818
     bl fail_pack_if_cand_list_b_nonempty     @ 080e4b9e 00f00afd
     .zero  0x2
-DAT_080e4ba4:
-    .word  0x02000000                     @ 080e4ba4 00000002
-DAT_080e4ba8:
-    .word  0x00001150                     @ 080e4ba8 50110000
-PTR_card_stats_table_080e4bac:
-    .word  card_stats_table               @ 080e4bac b8698109
-DAT_080e4bb0:
-    .word  0x00001154                     @ 080e4bb0 54110000
-DAT_080e4bb4:
-    .word  0xffffeeac                     @ 080e4bb4 aceeffff
-DAT_080e4bb8:
-    .word  0x00001152                     @ 080e4bb8 52110000
+deck_rule_ewram_base_080e4ba4:
+    .word  EWRAM_BASE                     @ 080e4ba4 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4ba8:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4ba8 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_card_stats_080e4bac:
+    .word  card_stats_table               @ 080e4bac b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_list_a_icids_offset_080e4bb0:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e4bb0 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
+deck_rule_list_a_base_neg_adjust_080e4bb4:
+    .word  DECK_RULE_LIST_A_BASE_NEG_ADJUST @ 080e4bb4 aceeffff  Subtract 0x1154 from the list-A array base to recover the EWRAM origin.
+deck_rule_list_b_count_offset_080e4bb8:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e4bb8 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
 
-@ Pack eligibility check: all active cards in candidate list A must pass check_card_id_is_effect_monster_type_b. Iterates EWRAM+0x1154 icid list (count at EWRAM+0x1150); per card first checks field5 nonzero (active), then calls check_card_id_is_effect_monster_type_b; if return==0, tail-calls fail_pack_eligibility to terminate. On full pass, tail-calls fail_pack_if_cand_list_b_nonempty to check list B. Called by FUN_080e3ee8 (pack scene dispatcher) via LAB_080e40f0 branch.
-@ 
-@ Constants:
-@ - EWRAM_CAND_COUNT_A=0x02001150
-@ - EWRAM_CAND_LIST_A=0x02001154
-@ - EWRAM_CAND_COUNT_A_STEP_OFFSET=0xffffeeac
-@ - EWRAM_CAND_COUNT_B=0x02001152
-enforce_pack_cand_list_a_effect_type_b:
+@ Scan list A from index0. Positive-level cards must belong to the22-card LV whitelist implemented by check_card_id_is_effect_monster_type_b; level0 cards bypass it. Then require list B to be empty. The predicate name is legacy; its exact accepted card IDs are recorded separately. Uses shared evaluator exits.
+require_deck_list_a_lv_monsters:
     movs r5,#0x0    @ 080e4bbc 0025
-    ldr r2, DAT_080e4c10                     @ 080e4bbe 144a
-    ldr r3, DAT_080e4c14                     @ 080e4bc0 144b
+    ldr r2, deck_rule_ewram_base_080e4c10                     @ 080e4bbe 144a
+    ldr r3, deck_rule_list_a_count_offset_080e4c14                     @ 080e4bc0 144b
     adds r0,r2,r3    @ 080e4bc2 d018
     ldrb r0,[r0,#0x0]                        @ 080e4bc4 0078
     cmp r5,r0                                @ 080e4bc6 8542
     bge LAB_080e4c04                         @ 080e4bc8 1cda
-    ldr r7, PTR_card_stats_table_080e4c18    @ 080e4bca 134f
+    ldr r7, deck_rule_card_stats_080e4c18    @ 080e4bca 134f
 LAB_080e4bcc:
     lsls r1,r5,#0x1    @ 080e4bcc 6900
-    ldr r4, DAT_080e4c1c                     @ 080e4bce 134c
+    ldr r4, deck_rule_list_a_icids_offset_080e4c1c                     @ 080e4bce 134c
     adds r6,r2,r4    @ 080e4bd0 1619
     adds r1,r1,r6    @ 080e4bd2 8919
     movs r0,#0x16    @ 080e4bd4 1620
@@ -11570,55 +11500,47 @@ LAB_080e4bcc:
     bl check_card_id_is_effect_monster_type_b @ 080e4bea 66f77bfa
     cmp r0,#0x0                              @ 080e4bee 0028
     bne LAB_080e4bf6                         @ 080e4bf0 01d1
-    bl fail_pack_eligibility                 @ 080e4bf2 fff766fa
+    bl return_deck_rule_failure                 @ 080e4bf2 fff766fa
 LAB_080e4bf6:
     adds r5,#0x1    @ 080e4bf6 0135
-    ldr r0, DAT_080e4c20                     @ 080e4bf8 0948
+    ldr r0, deck_rule_list_a_base_neg_adjust_080e4c20                     @ 080e4bf8 0948
     adds r2,r6,r0    @ 080e4bfa 3218
     subs r0,r6,#0x4    @ 080e4bfc 301f
     ldrb r0,[r0,#0x0]                        @ 080e4bfe 0078
     cmp r5,r0                                @ 080e4c00 8542
     blt LAB_080e4bcc                         @ 080e4c02 e3db
 LAB_080e4c04:
-    ldr r1, DAT_080e4c10                     @ 080e4c04 0249
-    ldr r2, DAT_080e4c24                     @ 080e4c06 074a
+    ldr r1, deck_rule_ewram_base_080e4c10                     @ 080e4c04 0249
+    ldr r2, deck_rule_list_b_count_offset_080e4c24                     @ 080e4c06 074a
     adds r0,r1,r2    @ 080e4c08 8818
     bl fail_pack_if_cand_list_b_nonempty     @ 080e4c0a 00f0d4fc
     .zero  0x2
-DAT_080e4c10:
-    .word  0x02000000                     @ 080e4c10 00000002
-DAT_080e4c14:
-    .word  0x00001150                     @ 080e4c14 50110000
-PTR_card_stats_table_080e4c18:
-    .word  card_stats_table               @ 080e4c18 b8698109
-DAT_080e4c1c:
-    .word  0x00001154                     @ 080e4c1c 54110000
-DAT_080e4c20:
-    .word  0xffffeeac                     @ 080e4c20 aceeffff
-DAT_080e4c24:
-    .word  0x00001152                     @ 080e4c24 52110000
+deck_rule_ewram_base_080e4c10:
+    .word  EWRAM_BASE                     @ 080e4c10 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4c14:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4c14 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_card_stats_080e4c18:
+    .word  card_stats_table               @ 080e4c18 b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_list_a_icids_offset_080e4c1c:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e4c1c 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
+deck_rule_list_a_base_neg_adjust_080e4c20:
+    .word  DECK_RULE_LIST_A_BASE_NEG_ADJUST @ 080e4c20 aceeffff  Subtract 0x1154 from the list-A array base to recover the EWRAM origin.
+deck_rule_list_b_count_offset_080e4c24:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e4c24 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
 
-@ Pack eligibility dual-list check: all cards in both candidate lists must pass check_card_id_is_normal_summon_type. Phase A: iterates list A (EWRAM+0x1154, count +0x1150), active (field5!=0) cards that are not normal_summon type cause fail. Phase B: iterates list B (EWRAM+0x1212, count +0x1152), no field5 precondition, non-normal_summon cards cause fail. On full pass, tail-calls return_pack_handler_success. Called by FUN_080e3ee8.
-@ 
-@ Constants:
-@ - EWRAM_CAND_COUNT_A=0x02001150
-@ - EWRAM_CAND_LIST_A=0x02001154
-@ - EWRAM_CAND_COUNT_B=0x02001152
-@ - EWRAM_CAND_LIST_B=0x02001212
-@ - CARD_STATS_STRIDE=0x16
-@ - STEP_OFFSET=0xffffeeac (address step compensation constant)
-enforce_pack_cand_lists_normal_summon_type:
+@ Require the19-card Elemental Hero whitelist implemented by the legacy check_card_id_is_normal_summon_type. List A applies it only to positive-level cards; list B applies it to every card. The accepted set includes Fusion Elemental Heroes, so it is not a normal-summon predicate. Uses the evaluator frame and shared exits.
+require_deck_elemental_hero_monsters:
     movs r5,#0x0    @ 080e4c28 0025
-    ldr r2, DAT_080e4cb4                     @ 080e4c2a 224a
-    ldr r3, DAT_080e4cb8                     @ 080e4c2c 224b
+    ldr r2, deck_rule_ewram_base_080e4cb4                     @ 080e4c2a 224a
+    ldr r3, deck_rule_list_a_count_offset_080e4cb8                     @ 080e4c2c 224b
     adds r0,r2,r3    @ 080e4c2e d018
     ldrb r0,[r0,#0x0]                        @ 080e4c30 0078
     cmp r5,r0                                @ 080e4c32 8542
     bge LAB_080e4c70                         @ 080e4c34 1cda
-    ldr r7, PTR_card_stats_table_080e4cbc    @ 080e4c36 214f
+    ldr r7, deck_rule_card_stats_080e4cbc    @ 080e4c36 214f
 LAB_080e4c38:
     lsls r1,r5,#0x1    @ 080e4c38 6900
-    ldr r4, DAT_080e4cc0                     @ 080e4c3a 214c
+    ldr r4, deck_rule_list_a_icids_offset_080e4cc0                     @ 080e4c3a 214c
     adds r6,r2,r4    @ 080e4c3c 1619
     adds r1,r1,r6    @ 080e4c3e 8919
     movs r0,#0x16    @ 080e4c40 1620
@@ -11634,10 +11556,10 @@ LAB_080e4c38:
     bl check_card_id_is_normal_summon_type   @ 080e4c56 66f785fa
     cmp r0,#0x0                              @ 080e4c5a 0028
     bne LAB_080e4c62                         @ 080e4c5c 01d1
-    bl fail_pack_eligibility                 @ 080e4c5e fff730fa
+    bl return_deck_rule_failure                 @ 080e4c5e fff730fa
 LAB_080e4c62:
     adds r5,#0x1    @ 080e4c62 0135
-    ldr r0, DAT_080e4cc4                     @ 080e4c64 1748
+    ldr r0, deck_rule_list_a_base_neg_adjust_080e4cc4                     @ 080e4c64 1748
     adds r2,r6,r0    @ 080e4c66 3218
     subs r0,r6,#0x4    @ 080e4c68 301f
     ldrb r0,[r0,#0x0]                        @ 080e4c6a 0078
@@ -11645,20 +11567,20 @@ LAB_080e4c62:
     blt LAB_080e4c38                         @ 080e4c6e e3db
 LAB_080e4c70:
     movs r5,#0x0    @ 080e4c70 0025
-    ldr r1, DAT_080e4cb4                     @ 080e4c72 1049
-    ldr r2, DAT_080e4cc8                     @ 080e4c74 144a
+    ldr r1, deck_rule_ewram_base_080e4cb4                     @ 080e4c72 1049
+    ldr r2, deck_rule_list_b_count_offset_080e4cc8                     @ 080e4c74 144a
     adds r0,r1,r2    @ 080e4c76 8818
     ldrb r3,[r0,#0x0]                        @ 080e4c78 0378
     cmp r5,r3                                @ 080e4c7a 9d42
     blt LAB_080e4c82                         @ 080e4c7c 01db
     bl return_pack_handler_success           @ 080e4c7e 00f0c3fc
 LAB_080e4c82:
-    ldr r7, PTR_card_stats_table_080e4cbc    @ 080e4c82 0e4f
+    ldr r7, deck_rule_card_stats_080e4cbc    @ 080e4c82 0e4f
     adds r6,r1,#0x0    @ 080e4c84 0e1c
     adds r4,r0,#0x0    @ 080e4c86 041c
 LAB_080e4c88:
     lsls r1,r5,#0x1    @ 080e4c88 6900
-    ldr r2, DAT_080e4ccc                     @ 080e4c8a 104a
+    ldr r2, deck_rule_list_b_icids_offset_080e4ccc                     @ 080e4c8a 104a
     adds r0,r6,r2    @ 080e4c8c b018
     adds r1,r1,r0    @ 080e4c8e 0918
     movs r0,#0x16    @ 080e4c90 1620
@@ -11669,7 +11591,7 @@ LAB_080e4c88:
     bl check_card_id_is_normal_summon_type   @ 080e4c9a 66f763fa
     cmp r0,#0x0                              @ 080e4c9e 0028
     bne LAB_080e4ca6                         @ 080e4ca0 01d1
-    bl fail_pack_eligibility                 @ 080e4ca2 fff70efa
+    bl return_deck_rule_failure                 @ 080e4ca2 fff70efa
 LAB_080e4ca6:
     adds r5,#0x1    @ 080e4ca6 0135
     ldrb r3,[r4,#0x0]                        @ 080e4ca8 2378
@@ -11677,33 +11599,27 @@ LAB_080e4ca6:
     blt LAB_080e4c88                         @ 080e4cac ecdb
     bl return_pack_handler_success           @ 080e4cae 00f0abfc
     .zero  0x2
-DAT_080e4cb4:
-    .word  0x02000000                     @ 080e4cb4 00000002
-DAT_080e4cb8:
-    .word  0x00001150                     @ 080e4cb8 50110000
-PTR_card_stats_table_080e4cbc:
-    .word  card_stats_table               @ 080e4cbc b8698109
-DAT_080e4cc0:
-    .word  0x00001154                     @ 080e4cc0 54110000
-DAT_080e4cc4:
-    .word  0xffffeeac                     @ 080e4cc4 aceeffff
-DAT_080e4cc8:
-    .word  0x00001152                     @ 080e4cc8 52110000
-DAT_080e4ccc:
-    .word  0x00001212                     @ 080e4ccc 12120000
+deck_rule_ewram_base_080e4cb4:
+    .word  EWRAM_BASE                     @ 080e4cb4 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4cb8:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4cb8 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_card_stats_080e4cbc:
+    .word  card_stats_table               @ 080e4cbc b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_list_a_icids_offset_080e4cc0:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e4cc0 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
+deck_rule_list_a_base_neg_adjust_080e4cc4:
+    .word  DECK_RULE_LIST_A_BASE_NEG_ADJUST @ 080e4cc4 aceeffff  Subtract 0x1154 from the list-A array base to recover the EWRAM origin.
+deck_rule_list_b_count_offset_080e4cc8:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e4cc8 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
+deck_rule_list_b_icids_offset_080e4ccc:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e4ccc 12120000  List-B halfword ICID array at EWRAM+0x1212; keep separate from EWRAM origin.
 
-@ Pack eligibility check: all active candidate list A cards must have get_card_extended_stat_field6 return value==1. Reads icid from EWRAM+0x1154 (count at EWRAM+0x1150); per card checks field5!=0 (active), then calls get_card_extended_stat_field6; if return!=1, tail-calls fail_pack_eligibility. On full pass, falls through to enforce_pack_cand_list_b_field6_is_1 to continue checking list B. Called by FUN_080e3ee8 via LAB_080e413c branch.
-@ 
-@ Constants:
-@ - EWRAM_CAND_COUNT_A=0x02001150
-@ - EWRAM_CAND_LIST_A=0x02001154
-@ - FIELD6_TARGET=1 (extended stat field6 must equal 1)
-@ - CARD_STATS_STRIDE=0x16
-enforce_pack_cand_list_a_field6_is_1:
-    ldr r2, PTR_card_stats_table_080e4d50    @ 080e4cd0 1f4a
+@ Enter the list-A loop with caller-provided r5. For each positive-level card, require extended logical race1(Dragon); level0 cards bypass this test. When the list is exhausted, fall through to require_deck_list_b_dragon_monsters. A mismatch uses the shared evaluator failure exit; no independent frame.
+require_deck_list_a_dragon_monsters:
+    ldr r2, deck_rule_card_stats_080e4d50    @ 080e4cd0 1f4a
     lsls r1,r5,#0x1    @ 080e4cd2 6900
-    ldr r4, DAT_080e4d54                     @ 080e4cd4 1f4c
-    ldr r6, DAT_080e4d58                     @ 080e4cd6 204e
+    ldr r4, deck_rule_ewram_base_080e4d54                     @ 080e4cd4 1f4c
+    ldr r6, deck_rule_list_a_icids_offset_080e4d58                     @ 080e4cd6 204e
     adds r0,r4,r6    @ 080e4cd8 a019
     adds r1,r1,r0    @ 080e4cda 0918
     movs r0,#0x16    @ 080e4cdc 1620
@@ -11719,38 +11635,33 @@ enforce_pack_cand_list_a_field6_is_1:
     bl get_card_extended_stat_field6         @ 080e4cf2 0af081f8
     cmp r0,#0x1                              @ 080e4cf6 0128
     beq LAB_080e4cfe                         @ 080e4cf8 01d0
-    bl fail_pack_eligibility                 @ 080e4cfa fff7e2f9
+    bl return_deck_rule_failure                 @ 080e4cfa fff7e2f9
 LAB_080e4cfe:
     adds r5,#0x1    @ 080e4cfe 0135
-    ldr r7, DAT_080e4d54                     @ 080e4d00 144f
-    ldr r1, DAT_080e4d5c                     @ 080e4d02 1649
+    ldr r7, deck_rule_ewram_base_080e4d54                     @ 080e4d00 144f
+    ldr r1, deck_rule_list_a_count_offset_080e4d5c                     @ 080e4d02 1649
     adds r0,r7,r1    @ 080e4d04 7818
     ldrb r0,[r0,#0x0]                        @ 080e4d06 0078
     cmp r5,r0                                @ 080e4d08 8542
-    blt enforce_pack_cand_list_a_field6_is_1 @ 080e4d0a e1db
+    blt require_deck_list_a_dragon_monsters @ 080e4d0a e1db
 
-@ Pack eligibility check: all candidate list B cards must have extended_stat_field6==1. Reads EWRAM+0x1152 count; if 0, immediately calls return_pack_handler_success. Otherwise iterates EWRAM+0x1212 icid array; field6!=1 causes tail-call to fail_pack_eligibility. Called by fall-through from enforce_pack_cand_list_a_field6_is_1 or directly by FUN_080e3ee8.
-@ 
-@ Constants:
-@ - EWRAM_CAND_COUNT_B=0x02001152
-@ - EWRAM_CAND_LIST_B=0x02001212
-@ - FIELD6_TARGET=1
-enforce_pack_cand_list_b_field6_is_1:
+@ Scan list B from index0 and require logical race1(Dragon) for every canonical card ID. This loop has no list-A level precheck. A mismatch uses the shared evaluator failure exit; empty or exhausted list B uses the shared success exit. No independent stack frame.
+require_deck_list_b_dragon_monsters:
     movs r5,#0x0    @ 080e4d0c 0025
-    ldr r2, DAT_080e4d54                     @ 080e4d0e 114a
-    ldr r3, DAT_080e4d60                     @ 080e4d10 134b
+    ldr r2, deck_rule_ewram_base_080e4d54                     @ 080e4d0e 114a
+    ldr r3, deck_rule_list_b_count_offset_080e4d60                     @ 080e4d10 134b
     adds r0,r2,r3    @ 080e4d12 d018
     ldrb r4,[r0,#0x0]                        @ 080e4d14 0478
     cmp r5,r4                                @ 080e4d16 a542
     blt LAB_080e4d1e                         @ 080e4d18 01db
     bl return_pack_handler_success           @ 080e4d1a 00f075fc
 LAB_080e4d1e:
-    ldr r7, PTR_card_stats_table_080e4d50    @ 080e4d1e 0c4f
+    ldr r7, deck_rule_card_stats_080e4d50    @ 080e4d1e 0c4f
     adds r6,r2,#0x0    @ 080e4d20 161c
     adds r4,r0,#0x0    @ 080e4d22 041c
 LAB_080e4d24:
     lsls r1,r5,#0x1    @ 080e4d24 6900
-    ldr r2, DAT_080e4d64                     @ 080e4d26 0f4a
+    ldr r2, deck_rule_list_b_icids_offset_080e4d64                     @ 080e4d26 0f4a
     adds r0,r6,r2    @ 080e4d28 b018
     adds r1,r1,r0    @ 080e4d2a 0918
     movs r0,#0x16    @ 080e4d2c 1620
@@ -11761,7 +11672,7 @@ LAB_080e4d24:
     bl get_card_extended_stat_field6         @ 080e4d36 0af05ff8
     cmp r0,#0x1                              @ 080e4d3a 0128
     beq LAB_080e4d42                         @ 080e4d3c 01d0
-    bl fail_pack_eligibility                 @ 080e4d3e fff7c0f9
+    bl return_deck_rule_failure                 @ 080e4d3e fff7c0f9
 LAB_080e4d42:
     adds r5,#0x1    @ 080e4d42 0135
     ldrb r3,[r4,#0x0]                        @ 080e4d44 2378
@@ -11769,41 +11680,32 @@ LAB_080e4d42:
     blt LAB_080e4d24                         @ 080e4d48 ecdb
     bl return_pack_handler_success           @ 080e4d4a 00f05dfc
     .zero  0x2
-PTR_card_stats_table_080e4d50:
-    .word  card_stats_table               @ 080e4d50 b8698109
-DAT_080e4d54:
-    .word  0x02000000                     @ 080e4d54 00000002
-DAT_080e4d58:
-    .word  0x00001154                     @ 080e4d58 54110000
-DAT_080e4d5c:
-    .word  0x00001150                     @ 080e4d5c 50110000
-DAT_080e4d60:
-    .word  0x00001152                     @ 080e4d60 52110000
-DAT_080e4d64:
-    .word  0x00001212                     @ 080e4d64 12120000
+deck_rule_card_stats_080e4d50:
+    .word  card_stats_table               @ 080e4d50 b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_ewram_base_080e4d54:
+    .word  EWRAM_BASE                     @ 080e4d54 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_icids_offset_080e4d58:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e4d58 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
+deck_rule_list_a_count_offset_080e4d5c:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4d5c 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_list_b_count_offset_080e4d60:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e4d60 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
+deck_rule_list_b_icids_offset_080e4d64:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e4d64 12120000  List-B halfword ICID array at EWRAM+0x1212; keep separate from EWRAM origin.
 
-@ Pack eligibility dual-list check: all candidate list cards must have extended_stat_field6==0xf (15). Phase A: iterates list A, active (field5!=0) cards with field6!=0xf cause fail. Phase B: iterates list B (EWRAM+0x1212), no field5 precondition, field6!=0xf causes fail. On full pass, tail-calls return_pack_handler_success. Called by FUN_080e3ee8.
-@ 
-@ Constants:
-@ - EWRAM_CAND_COUNT_A=0x02001150
-@ - EWRAM_CAND_LIST_A=0x02001154
-@ - EWRAM_CAND_COUNT_B=0x02001152
-@ - EWRAM_CAND_LIST_B=0x02001212
-@ - FIELD6_TARGET=0xf (15, extended stat field6 type code)
-@ - STEP_OFFSET_A=0xffffeeac
-@ - CARD_STATS_STRIDE=0x16
-enforce_pack_cand_lists_field6_is_0xf:
+@ Require logical race15(Warrior). Scan list A with a positive-level precheck, then list B without that precheck; derive each canonical card ID from its ICID row first. Level0 list-A entries bypass the race test. A mismatch fails through the shared evaluator exit; both loops complete through shared success.
+require_deck_warrior_monsters:
     movs r5,#0x0    @ 080e4d68 0025
-    ldr r2, DAT_080e4df4                     @ 080e4d6a 224a
-    ldr r4, DAT_080e4df8                     @ 080e4d6c 224c
+    ldr r2, deck_rule_ewram_base_080e4df4                     @ 080e4d6a 224a
+    ldr r4, deck_rule_list_a_count_offset_080e4df8                     @ 080e4d6c 224c
     adds r0,r2,r4    @ 080e4d6e 1019
     ldrb r0,[r0,#0x0]                        @ 080e4d70 0078
     cmp r5,r0                                @ 080e4d72 8542
     bge LAB_080e4db0                         @ 080e4d74 1cda
-    ldr r7, PTR_card_stats_table_080e4dfc    @ 080e4d76 214f
+    ldr r7, deck_rule_card_stats_080e4dfc    @ 080e4d76 214f
 LAB_080e4d78:
     lsls r1,r5,#0x1    @ 080e4d78 6900
-    ldr r0, DAT_080e4e00                     @ 080e4d7a 2148
+    ldr r0, deck_rule_list_a_icids_offset_080e4e00                     @ 080e4d7a 2148
     adds r6,r2,r0    @ 080e4d7c 1618
     adds r1,r1,r6    @ 080e4d7e 8919
     movs r0,#0x16    @ 080e4d80 1620
@@ -11819,10 +11721,10 @@ LAB_080e4d78:
     bl get_card_extended_stat_field6         @ 080e4d96 0af02ff8
     cmp r0,#0xf                              @ 080e4d9a 0f28
     beq LAB_080e4da2                         @ 080e4d9c 01d0
-    bl fail_pack_eligibility                 @ 080e4d9e fff790f9
+    bl return_deck_rule_failure                 @ 080e4d9e fff790f9
 LAB_080e4da2:
     adds r5,#0x1    @ 080e4da2 0135
-    ldr r1, DAT_080e4e04                     @ 080e4da4 1749
+    ldr r1, deck_rule_list_a_base_neg_adjust_080e4e04                     @ 080e4da4 1749
     adds r2,r6,r1    @ 080e4da6 7218
     subs r0,r6,#0x4    @ 080e4da8 301f
     ldrb r0,[r0,#0x0]                        @ 080e4daa 0078
@@ -11830,20 +11732,20 @@ LAB_080e4da2:
     blt LAB_080e4d78                         @ 080e4dae e3db
 LAB_080e4db0:
     movs r5,#0x0    @ 080e4db0 0025
-    ldr r2, DAT_080e4df4                     @ 080e4db2 104a
-    ldr r3, DAT_080e4e08                     @ 080e4db4 144b
+    ldr r2, deck_rule_ewram_base_080e4df4                     @ 080e4db2 104a
+    ldr r3, deck_rule_list_b_count_offset_080e4e08                     @ 080e4db4 144b
     adds r0,r2,r3    @ 080e4db6 d018
     ldrb r4,[r0,#0x0]                        @ 080e4db8 0478
     cmp r5,r4                                @ 080e4dba a542
     blt LAB_080e4dc2                         @ 080e4dbc 01db
     bl return_pack_handler_success           @ 080e4dbe 00f023fc
 LAB_080e4dc2:
-    ldr r7, PTR_card_stats_table_080e4dfc    @ 080e4dc2 0e4f
+    ldr r7, deck_rule_card_stats_080e4dfc    @ 080e4dc2 0e4f
     adds r6,r2,#0x0    @ 080e4dc4 161c
     adds r4,r0,#0x0    @ 080e4dc6 041c
 LAB_080e4dc8:
     lsls r1,r5,#0x1    @ 080e4dc8 6900
-    ldr r2, DAT_080e4e0c                     @ 080e4dca 104a
+    ldr r2, deck_rule_list_b_icids_offset_080e4e0c                     @ 080e4dca 104a
     adds r0,r6,r2    @ 080e4dcc b018
     adds r1,r1,r0    @ 080e4dce 0918
     movs r0,#0x16    @ 080e4dd0 1620
@@ -11854,7 +11756,7 @@ LAB_080e4dc8:
     bl get_card_extended_stat_field6         @ 080e4dda 0af00df8
     cmp r0,#0xf                              @ 080e4dde 0f28
     beq LAB_080e4de6                         @ 080e4de0 01d0
-    bl fail_pack_eligibility                 @ 080e4de2 fff76ef9
+    bl return_deck_rule_failure                 @ 080e4de2 fff76ef9
 LAB_080e4de6:
     adds r5,#0x1    @ 080e4de6 0135
     ldrb r3,[r4,#0x0]                        @ 080e4de8 2378
@@ -11862,42 +11764,34 @@ LAB_080e4de6:
     blt LAB_080e4dc8                         @ 080e4dec ecdb
     bl return_pack_handler_success           @ 080e4dee 00f00bfc
     .zero  0x2
-DAT_080e4df4:
-    .word  0x02000000                     @ 080e4df4 00000002
-DAT_080e4df8:
-    .word  0x00001150                     @ 080e4df8 50110000
-PTR_card_stats_table_080e4dfc:
-    .word  card_stats_table               @ 080e4dfc b8698109
-DAT_080e4e00:
-    .word  0x00001154                     @ 080e4e00 54110000
-DAT_080e4e04:
-    .word  0xffffeeac                     @ 080e4e04 aceeffff
-DAT_080e4e08:
-    .word  0x00001152                     @ 080e4e08 52110000
-DAT_080e4e0c:
-    .word  0x00001212                     @ 080e4e0c 12120000
+deck_rule_ewram_base_080e4df4:
+    .word  EWRAM_BASE                     @ 080e4df4 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4df8:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4df8 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_card_stats_080e4dfc:
+    .word  card_stats_table               @ 080e4dfc b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_list_a_icids_offset_080e4e00:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e4e00 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
+deck_rule_list_a_base_neg_adjust_080e4e04:
+    .word  DECK_RULE_LIST_A_BASE_NEG_ADJUST @ 080e4e04 aceeffff  Subtract 0x1154 from the list-A array base to recover the EWRAM origin.
+deck_rule_list_b_count_offset_080e4e08:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e4e08 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
+deck_rule_list_b_icids_offset_080e4e0c:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e4e0c 12120000  List-B halfword ICID array at EWRAM+0x1212; keep separate from EWRAM origin.
 
-@ Pack eligibility dual-list check: all qualifying cards in both candidate lists must have get_card_extended_stat_field6 return value==0x12 (18). Structure is fully symmetric with enforce_pack_cand_lists_field6_is_0xf, only constraint value changes from 0xf to 0x12. Phase A: iterates list A, checks field6==0x12 for active (field5!=0) cards; fail if not satisfied. Phase B: iterates list B, no field5 precondition, checks field6==0x12. On full pass, branches to return_pack_handler_success. Called by FUN_080e3ee8 via LAB_080e4126.
-@ 
-@ Constants:
-@ - EWRAM_CAND_COUNT_A=0x02001150
-@ - EWRAM_CAND_LIST_A=0x02001154
-@ - EWRAM_CAND_COUNT_B=0x02001152
-@ - EWRAM_CAND_LIST_B=0x02001212
-@ - FIELD6_TARGET=0x12 (18)
-@ - STEP_OFFSET_A=0xffffeeac
-enforce_pack_cand_lists_field6_is_0x12:
+@ Require logical race18(Spellcaster). Scan list A with a positive-level precheck, then list B without that precheck; derive each canonical card ID from its ICID row first. Level0 list-A entries bypass the race test. A mismatch fails through the shared evaluator exit; both loops complete through shared success.
+require_deck_spellcaster_monsters:
     movs r5,#0x0    @ 080e4e10 0025
-    ldr r2, DAT_080e4e98                     @ 080e4e12 214a
-    ldr r4, DAT_080e4e9c                     @ 080e4e14 214c
+    ldr r2, deck_rule_ewram_base_080e4e98                     @ 080e4e12 214a
+    ldr r4, deck_rule_list_a_count_offset_080e4e9c                     @ 080e4e14 214c
     adds r0,r2,r4    @ 080e4e16 1019
     ldrb r0,[r0,#0x0]                        @ 080e4e18 0078
     cmp r5,r0                                @ 080e4e1a 8542
     bge LAB_080e4e58                         @ 080e4e1c 1cda
-    ldr r7, PTR_card_stats_table_080e4ea0    @ 080e4e1e 204f
+    ldr r7, deck_rule_card_stats_080e4ea0    @ 080e4e1e 204f
 LAB_080e4e20:
     lsls r1,r5,#0x1    @ 080e4e20 6900
-    ldr r0, DAT_080e4ea4                     @ 080e4e22 2048
+    ldr r0, deck_rule_list_a_icids_offset_080e4ea4                     @ 080e4e22 2048
     adds r6,r2,r0    @ 080e4e24 1618
     adds r1,r1,r6    @ 080e4e26 8919
     movs r0,#0x16    @ 080e4e28 1620
@@ -11913,10 +11807,10 @@ LAB_080e4e20:
     bl get_card_extended_stat_field6         @ 080e4e3e 09f0dbff
     cmp r0,#0x12                             @ 080e4e42 1228
     beq LAB_080e4e4a                         @ 080e4e44 01d0
-    bl fail_pack_eligibility                 @ 080e4e46 fff73cf9
+    bl return_deck_rule_failure                 @ 080e4e46 fff73cf9
 LAB_080e4e4a:
     adds r5,#0x1    @ 080e4e4a 0135
-    ldr r1, DAT_080e4ea8                     @ 080e4e4c 1649
+    ldr r1, deck_rule_list_a_base_neg_adjust_080e4ea8                     @ 080e4e4c 1649
     adds r2,r6,r1    @ 080e4e4e 7218
     subs r0,r6,#0x4    @ 080e4e50 301f
     ldrb r0,[r0,#0x0]                        @ 080e4e52 0078
@@ -11924,20 +11818,20 @@ LAB_080e4e4a:
     blt LAB_080e4e20                         @ 080e4e56 e3db
 LAB_080e4e58:
     movs r5,#0x0    @ 080e4e58 0025
-    ldr r2, DAT_080e4e98                     @ 080e4e5a 0f4a
-    ldr r3, DAT_080e4eac                     @ 080e4e5c 134b
+    ldr r2, deck_rule_ewram_base_080e4e98                     @ 080e4e5a 0f4a
+    ldr r3, deck_rule_list_b_count_offset_080e4eac                     @ 080e4e5c 134b
     adds r0,r2,r3    @ 080e4e5e d018
     ldrb r4,[r0,#0x0]                        @ 080e4e60 0478
     cmp r5,r4                                @ 080e4e62 a542
     blt LAB_080e4e68                         @ 080e4e64 00db
     b return_pack_handler_success            @ 080e4e66 cfe3
 LAB_080e4e68:
-    ldr r7, PTR_card_stats_table_080e4ea0    @ 080e4e68 0d4f
+    ldr r7, deck_rule_card_stats_080e4ea0    @ 080e4e68 0d4f
     adds r6,r2,#0x0    @ 080e4e6a 161c
     adds r4,r0,#0x0    @ 080e4e6c 041c
 LAB_080e4e6e:
     lsls r1,r5,#0x1    @ 080e4e6e 6900
-    ldr r2, DAT_080e4eb0                     @ 080e4e70 0f4a
+    ldr r2, deck_rule_list_b_icids_offset_080e4eb0                     @ 080e4e70 0f4a
     adds r0,r6,r2    @ 080e4e72 b018
     adds r1,r1,r0    @ 080e4e74 0918
     movs r0,#0x16    @ 080e4e76 1620
@@ -11948,7 +11842,7 @@ LAB_080e4e6e:
     bl get_card_extended_stat_field6         @ 080e4e80 09f0baff
     cmp r0,#0x12                             @ 080e4e84 1228
     beq LAB_080e4e8c                         @ 080e4e86 01d0
-    bl fail_pack_eligibility                 @ 080e4e88 fff71bf9
+    bl return_deck_rule_failure                 @ 080e4e88 fff71bf9
 LAB_080e4e8c:
     adds r5,#0x1    @ 080e4e8c 0135
     ldrb r3,[r4,#0x0]                        @ 080e4e8e 2378
@@ -11956,34 +11850,34 @@ LAB_080e4e8c:
     blt LAB_080e4e6e                         @ 080e4e92 ecdb
     b return_pack_handler_success            @ 080e4e94 b8e3
     .zero  0x2
-DAT_080e4e98:
-    .word  0x02000000                     @ 080e4e98 00000002
-DAT_080e4e9c:
-    .word  0x00001150                     @ 080e4e9c 50110000
-PTR_card_stats_table_080e4ea0:
-    .word  card_stats_table               @ 080e4ea0 b8698109
-DAT_080e4ea4:
-    .word  0x00001154                     @ 080e4ea4 54110000
-DAT_080e4ea8:
-    .word  0xffffeeac                     @ 080e4ea8 aceeffff
-DAT_080e4eac:
-    .word  0x00001152                     @ 080e4eac 52110000
-DAT_080e4eb0:
-    .word  0x00001212                     @ 080e4eb0 12120000
+deck_rule_ewram_base_080e4e98:
+    .word  EWRAM_BASE                     @ 080e4e98 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4e9c:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4e9c 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_card_stats_080e4ea0:
+    .word  card_stats_table               @ 080e4ea0 b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_list_a_icids_offset_080e4ea4:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e4ea4 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
+deck_rule_list_a_base_neg_adjust_080e4ea8:
+    .word  DECK_RULE_LIST_A_BASE_NEG_ADJUST @ 080e4ea8 aceeffff  Subtract 0x1154 from the list-A array base to recover the EWRAM origin.
+deck_rule_list_b_count_offset_080e4eac:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e4eac 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
+deck_rule_list_b_icids_offset_080e4eb0:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e4eb0 12120000  List-B halfword ICID array at EWRAM+0x1212; keep separate from EWRAM origin.
 
-@ Pack candidate dual-list field6 gate: require 0x11. Two segments: segment A iterates list A (EWRAM+0x1154, count +0x1150), for each card checks field5 nonzero first (effect card check) then calls get_card_extended_stat_field6(card_id); if != 0x11 (17) -> fail_pack_eligibility. Segment B iterates list B (EWRAM+0x1212, count +0x1152), no field5 pre-condition, directly checks field6==0x11. All pass -> tail-call return_pack_handler_success. Called by FUN_080e3ee8. Enforces extended_stat_field6==0x11 for all (effect) cards in both candidate lists. Constants: EWRAM_BASE=0x02000000; CAND offsets 0x1150/0x1154/0x1152/0x1212; CARD_STATS_STRIDE=0x16; FIELD6_TARGET=0x11=17.
-enforce_pack_cand_lists_field6_is_0x11:
+@ Require logical race17(Fairy). Scan list A with a positive-level precheck, then list B without that precheck; derive each canonical card ID from its ICID row first. Level0 list-A entries bypass the race test. A mismatch fails through the shared evaluator exit; both loops complete through shared success.
+require_deck_fairy_monsters:
     movs r5,#0x0    @ 080e4eb4 0025
-    ldr r2, DAT_080e4f3c                     @ 080e4eb6 214a
-    ldr r4, DAT_080e4f40                     @ 080e4eb8 214c
+    ldr r2, deck_rule_ewram_base_080e4f3c                     @ 080e4eb6 214a
+    ldr r4, deck_rule_list_a_count_offset_080e4f40                     @ 080e4eb8 214c
     adds r0,r2,r4    @ 080e4eba 1019
     ldrb r0,[r0,#0x0]                        @ 080e4ebc 0078
     cmp r5,r0                                @ 080e4ebe 8542
     bge LAB_080e4efc                         @ 080e4ec0 1cda
-    ldr r7, PTR_card_stats_table_080e4f44    @ 080e4ec2 204f
+    ldr r7, deck_rule_card_stats_080e4f44    @ 080e4ec2 204f
 LAB_080e4ec4:
     lsls r1,r5,#0x1    @ 080e4ec4 6900
-    ldr r0, DAT_080e4f48                     @ 080e4ec6 2048
+    ldr r0, deck_rule_list_a_icids_offset_080e4f48                     @ 080e4ec6 2048
     adds r6,r2,r0    @ 080e4ec8 1618
     adds r1,r1,r6    @ 080e4eca 8919
     movs r0,#0x16    @ 080e4ecc 1620
@@ -11999,10 +11893,10 @@ LAB_080e4ec4:
     bl get_card_extended_stat_field6         @ 080e4ee2 09f089ff
     cmp r0,#0x11                             @ 080e4ee6 1128
     beq LAB_080e4eee                         @ 080e4ee8 01d0
-    bl fail_pack_eligibility                 @ 080e4eea fff7eaf8
+    bl return_deck_rule_failure                 @ 080e4eea fff7eaf8
 LAB_080e4eee:
     adds r5,#0x1    @ 080e4eee 0135
-    ldr r1, DAT_080e4f4c                     @ 080e4ef0 1649
+    ldr r1, deck_rule_list_a_base_neg_adjust_080e4f4c                     @ 080e4ef0 1649
     adds r2,r6,r1    @ 080e4ef2 7218
     subs r0,r6,#0x4    @ 080e4ef4 301f
     ldrb r0,[r0,#0x0]                        @ 080e4ef6 0078
@@ -12010,20 +11904,20 @@ LAB_080e4eee:
     blt LAB_080e4ec4                         @ 080e4efa e3db
 LAB_080e4efc:
     movs r5,#0x0    @ 080e4efc 0025
-    ldr r2, DAT_080e4f3c                     @ 080e4efe 0f4a
-    ldr r3, DAT_080e4f50                     @ 080e4f00 134b
+    ldr r2, deck_rule_ewram_base_080e4f3c                     @ 080e4efe 0f4a
+    ldr r3, deck_rule_list_b_count_offset_080e4f50                     @ 080e4f00 134b
     adds r0,r2,r3    @ 080e4f02 d018
     ldrb r4,[r0,#0x0]                        @ 080e4f04 0478
     cmp r5,r4                                @ 080e4f06 a542
     blt LAB_080e4f0c                         @ 080e4f08 00db
     b return_pack_handler_success            @ 080e4f0a 7de3
 LAB_080e4f0c:
-    ldr r7, PTR_card_stats_table_080e4f44    @ 080e4f0c 0d4f
+    ldr r7, deck_rule_card_stats_080e4f44    @ 080e4f0c 0d4f
     adds r6,r2,#0x0    @ 080e4f0e 161c
     adds r4,r0,#0x0    @ 080e4f10 041c
 LAB_080e4f12:
     lsls r1,r5,#0x1    @ 080e4f12 6900
-    ldr r2, DAT_080e4f54                     @ 080e4f14 0f4a
+    ldr r2, deck_rule_list_b_icids_offset_080e4f54                     @ 080e4f14 0f4a
     adds r0,r6,r2    @ 080e4f16 b018
     adds r1,r1,r0    @ 080e4f18 0918
     movs r0,#0x16    @ 080e4f1a 1620
@@ -12034,7 +11928,7 @@ LAB_080e4f12:
     bl get_card_extended_stat_field6         @ 080e4f24 09f068ff
     cmp r0,#0x11                             @ 080e4f28 1128
     beq LAB_080e4f30                         @ 080e4f2a 01d0
-    bl fail_pack_eligibility                 @ 080e4f2c fff7c9f8
+    bl return_deck_rule_failure                 @ 080e4f2c fff7c9f8
 LAB_080e4f30:
     adds r5,#0x1    @ 080e4f30 0135
     ldrb r3,[r4,#0x0]                        @ 080e4f32 2378
@@ -12042,27 +11936,27 @@ LAB_080e4f30:
     blt LAB_080e4f12                         @ 080e4f36 ecdb
     b return_pack_handler_success            @ 080e4f38 66e3
     .zero  0x2
-DAT_080e4f3c:
-    .word  0x02000000                     @ 080e4f3c 00000002
-DAT_080e4f40:
-    .word  0x00001150                     @ 080e4f40 50110000
-PTR_card_stats_table_080e4f44:
-    .word  card_stats_table               @ 080e4f44 b8698109
-DAT_080e4f48:
-    .word  0x00001154                     @ 080e4f48 54110000
-DAT_080e4f4c:
-    .word  0xffffeeac                     @ 080e4f4c aceeffff
-DAT_080e4f50:
-    .word  0x00001152                     @ 080e4f50 52110000
-DAT_080e4f54:
-    .word  0x00001212                     @ 080e4f54 12120000
+deck_rule_ewram_base_080e4f3c:
+    .word  EWRAM_BASE                     @ 080e4f3c 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e4f40:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4f40 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_card_stats_080e4f44:
+    .word  card_stats_table               @ 080e4f44 b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_list_a_icids_offset_080e4f48:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e4f48 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
+deck_rule_list_a_base_neg_adjust_080e4f4c:
+    .word  DECK_RULE_LIST_A_BASE_NEG_ADJUST @ 080e4f4c aceeffff  Subtract 0x1154 from the list-A array base to recover the EWRAM origin.
+deck_rule_list_b_count_offset_080e4f50:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e4f50 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
+deck_rule_list_b_icids_offset_080e4f54:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e4f54 12120000  List-B halfword ICID array at EWRAM+0x1212; keep separate from EWRAM origin.
 
-@ Pack candidate list A field6 gate: require 2 (list A segment entry). Iterates list A (EWRAM+0x1154, count +0x1150). For each card: calls check_card_field5_is_nonzero; if effect card (field5!=0) calls get_card_extended_stat_field6(card_id); if != 0x2 -> tail-call fail_pack_eligibility. After loop falls through to FUN_080e4f94 (list B segment). No independent tail; shares literal pool with FUN_080e4f94. Called by FUN_080e3ee8. Constants: EWRAM_BASE=0x02000000; CAND_COUNT_A=EWRAM_BASE+0x1150; CAND_LIST_A=EWRAM_BASE+0x1154; CARD_STATS_STRIDE=0x16; FIELD6_TARGET=0x2=2.
-enforce_pack_cand_list_a_field6_is_2:
-    ldr r2, PTR_card_stats_table_080e4fd4    @ 080e4f58 1e4a
+@ Enter the list-A loop with caller-provided r5. For each positive-level card, require logical race2(Zombie); level0 cards bypass the test. On exhaustion fall through to require_deck_list_b_zombie_monsters. A mismatch uses the shared evaluator failure exit; no independent frame.
+require_deck_list_a_zombie_monsters:
+    ldr r2, deck_rule_card_stats_080e4fd4    @ 080e4f58 1e4a
     lsls r1,r5,#0x1    @ 080e4f5a 6900
-    ldr r4, DAT_080e4fd8                     @ 080e4f5c 1e4c
-    ldr r6, DAT_080e4fdc                     @ 080e4f5e 1f4e
+    ldr r4, deck_rule_ewram_base_080e4fd8                     @ 080e4f5c 1e4c
+    ldr r6, deck_rule_list_a_icids_offset_080e4fdc                     @ 080e4f5e 1f4e
     adds r0,r4,r6    @ 080e4f60 a019
     adds r1,r1,r0    @ 080e4f62 0918
     movs r0,#0x16    @ 080e4f64 1620
@@ -12078,33 +11972,33 @@ enforce_pack_cand_list_a_field6_is_2:
     bl get_card_extended_stat_field6         @ 080e4f7a 09f03dff
     cmp r0,#0x2                              @ 080e4f7e 0228
     beq LAB_080e4f86                         @ 080e4f80 01d0
-    bl fail_pack_eligibility                 @ 080e4f82 fff79ef8
+    bl return_deck_rule_failure                 @ 080e4f82 fff79ef8
 LAB_080e4f86:
     adds r5,#0x1    @ 080e4f86 0135
-    ldr r7, DAT_080e4fd8                     @ 080e4f88 134f
-    ldr r1, DAT_080e4fe0                     @ 080e4f8a 1549
+    ldr r7, deck_rule_ewram_base_080e4fd8                     @ 080e4f88 134f
+    ldr r1, deck_rule_list_a_count_offset_080e4fe0                     @ 080e4f8a 1549
     adds r0,r7,r1    @ 080e4f8c 7818
     ldrb r0,[r0,#0x0]                        @ 080e4f8e 0078
     cmp r5,r0                                @ 080e4f90 8542
-    blt enforce_pack_cand_list_a_field6_is_2 @ 080e4f92 e1db
+    blt require_deck_list_a_zombie_monsters @ 080e4f92 e1db
 
-@ Pack candidate list B field6 gate: require 2 (list B segment). Iterates list B (EWRAM+0x1212, count +0x1152). For each card: no field5 pre-condition, directly calls get_card_extended_stat_field6(card_id); if != 0x2 -> tail-call fail_pack_eligibility. All pass -> b return_pack_handler_success. Can be reached as fall-through from FUN_080e4f58 (list A segment) or called directly by FUN_080e3ee8. Shares literal pool (PTR_card_stats_table+DAT offsets) with FUN_080e4f58. Constants: EWRAM_BASE=0x02000000; CAND_COUNT_B=EWRAM_BASE+0x1152; CAND_LIST_B=EWRAM_BASE+0x1212; CARD_STATS_STRIDE=0x16; FIELD6_TARGET=0x2=2.
-enforce_pack_cand_list_b_field6_is_2:
+@ Scan list B from index0 and require logical race2(Zombie) for every canonical card ID. This loop has no list-A level precheck. A mismatch uses the shared evaluator failure exit; empty or exhausted list B uses the shared success exit. No independent stack frame.
+require_deck_list_b_zombie_monsters:
     movs r5,#0x0    @ 080e4f94 0025
-    ldr r2, DAT_080e4fd8                     @ 080e4f96 104a
-    ldr r3, DAT_080e4fe4                     @ 080e4f98 124b
+    ldr r2, deck_rule_ewram_base_080e4fd8                     @ 080e4f96 104a
+    ldr r3, deck_rule_list_b_count_offset_080e4fe4                     @ 080e4f98 124b
     adds r0,r2,r3    @ 080e4f9a d018
     ldrb r4,[r0,#0x0]                        @ 080e4f9c 0478
     cmp r5,r4                                @ 080e4f9e a542
     blt LAB_080e4fa4                         @ 080e4fa0 00db
     b return_pack_handler_success            @ 080e4fa2 31e3
 LAB_080e4fa4:
-    ldr r7, PTR_card_stats_table_080e4fd4    @ 080e4fa4 0b4f
+    ldr r7, deck_rule_card_stats_080e4fd4    @ 080e4fa4 0b4f
     adds r6,r2,#0x0    @ 080e4fa6 161c
     adds r4,r0,#0x0    @ 080e4fa8 041c
 LAB_080e4faa:
     lsls r1,r5,#0x1    @ 080e4faa 6900
-    ldr r2, DAT_080e4fe8                     @ 080e4fac 0e4a
+    ldr r2, deck_rule_list_b_icids_offset_080e4fe8                     @ 080e4fac 0e4a
     adds r0,r6,r2    @ 080e4fae b018
     adds r1,r1,r0    @ 080e4fb0 0918
     movs r0,#0x16    @ 080e4fb2 1620
@@ -12115,7 +12009,7 @@ LAB_080e4faa:
     bl get_card_extended_stat_field6         @ 080e4fbc 09f01cff
     cmp r0,#0x2                              @ 080e4fc0 0228
     beq LAB_080e4fc8                         @ 080e4fc2 01d0
-    bl fail_pack_eligibility                 @ 080e4fc4 fff77df8
+    bl return_deck_rule_failure                 @ 080e4fc4 fff77df8
 LAB_080e4fc8:
     adds r5,#0x1    @ 080e4fc8 0135
     ldrb r3,[r4,#0x0]                        @ 080e4fca 2378
@@ -12123,32 +12017,32 @@ LAB_080e4fc8:
     blt LAB_080e4faa                         @ 080e4fce ecdb
     b return_pack_handler_success            @ 080e4fd0 1ae3
     .zero  0x2
-PTR_card_stats_table_080e4fd4:
-    .word  card_stats_table               @ 080e4fd4 b8698109
-DAT_080e4fd8:
-    .word  0x02000000                     @ 080e4fd8 00000002
-DAT_080e4fdc:
-    .word  0x00001154                     @ 080e4fdc 54110000
-DAT_080e4fe0:
-    .word  0x00001150                     @ 080e4fe0 50110000
-DAT_080e4fe4:
-    .word  0x00001152                     @ 080e4fe4 52110000
-DAT_080e4fe8:
-    .word  0x00001212                     @ 080e4fe8 12120000
+deck_rule_card_stats_080e4fd4:
+    .word  card_stats_table               @ 080e4fd4 b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_ewram_base_080e4fd8:
+    .word  EWRAM_BASE                     @ 080e4fd8 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_icids_offset_080e4fdc:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e4fdc 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
+deck_rule_list_a_count_offset_080e4fe0:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e4fe0 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_list_b_count_offset_080e4fe4:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e4fe4 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
+deck_rule_list_b_icids_offset_080e4fe8:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e4fe8 12120000  List-B halfword ICID array at EWRAM+0x1212; keep separate from EWRAM origin.
 
-@ Pack candidate dual-list field7 gate: require 1. Two segments: segment A iterates list A (EWRAM+0x1154, count +0x1150), for effect cards (field5!=0) calls get_card_extended_stat_field7(card_id); if != 0x1 -> fail_pack_eligibility. Segment B iterates list B (EWRAM+0x1212, count +0x1152), no field5 pre-condition, directly checks field7==0x1. All pass -> b return_pack_handler_success. Structure symmetric to enforce_pack_cand_lists_field6_is_0x11; field 6->7, target value ->1. Called by FUN_080e3ee8. Constants: EWRAM_BASE=0x02000000; CAND offsets 0x1150/0x1154/0x1152/0x1212; CARD_STATS_STRIDE=0x16; FIELD7_TARGET=0x1=1.
-enforce_pack_cand_lists_field7_is_1:
+@ Require logical attribute1(LIGHT). Scan list A with a positive-level precheck, then list B without that precheck; derive each canonical card ID from its ICID row first. Level0 list-A entries bypass the attribute test. A mismatch uses the shared evaluator failure exit; both loops complete through shared success.
+require_deck_light_monsters:
     movs r5,#0x0    @ 080e4fec 0025
-    ldr r2, DAT_080e5074                     @ 080e4fee 214a
-    ldr r4, DAT_080e5078                     @ 080e4ff0 214c
+    ldr r2, deck_rule_ewram_base_080e5074                     @ 080e4fee 214a
+    ldr r4, deck_rule_list_a_count_offset_080e5078                     @ 080e4ff0 214c
     adds r0,r2,r4    @ 080e4ff2 1019
     ldrb r0,[r0,#0x0]                        @ 080e4ff4 0078
     cmp r5,r0                                @ 080e4ff6 8542
     bge LAB_080e5034                         @ 080e4ff8 1cda
-    ldr r7, PTR_card_stats_table_080e507c    @ 080e4ffa 204f
+    ldr r7, deck_rule_card_stats_080e507c    @ 080e4ffa 204f
 LAB_080e4ffc:
     lsls r1,r5,#0x1    @ 080e4ffc 6900
-    ldr r0, DAT_080e5080                     @ 080e4ffe 2048
+    ldr r0, deck_rule_list_a_icids_offset_080e5080                     @ 080e4ffe 2048
     adds r6,r2,r0    @ 080e5000 1618
     adds r1,r1,r6    @ 080e5002 8919
     movs r0,#0x16    @ 080e5004 1620
@@ -12164,10 +12058,10 @@ LAB_080e4ffc:
     bl get_card_extended_stat_field7         @ 080e501a 09f003ff
     cmp r0,#0x1                              @ 080e501e 0128
     beq LAB_080e5026                         @ 080e5020 01d0
-    bl fail_pack_eligibility                 @ 080e5022 fff74ef8
+    bl return_deck_rule_failure                 @ 080e5022 fff74ef8
 LAB_080e5026:
     adds r5,#0x1    @ 080e5026 0135
-    ldr r1, DAT_080e5084                     @ 080e5028 1649
+    ldr r1, deck_rule_list_a_base_neg_adjust_080e5084                     @ 080e5028 1649
     adds r2,r6,r1    @ 080e502a 7218
     subs r0,r6,#0x4    @ 080e502c 301f
     ldrb r0,[r0,#0x0]                        @ 080e502e 0078
@@ -12175,20 +12069,20 @@ LAB_080e5026:
     blt LAB_080e4ffc                         @ 080e5032 e3db
 LAB_080e5034:
     movs r5,#0x0    @ 080e5034 0025
-    ldr r2, DAT_080e5074                     @ 080e5036 0f4a
-    ldr r3, DAT_080e5088                     @ 080e5038 134b
+    ldr r2, deck_rule_ewram_base_080e5074                     @ 080e5036 0f4a
+    ldr r3, deck_rule_list_b_count_offset_080e5088                     @ 080e5038 134b
     adds r0,r2,r3    @ 080e503a d018
     ldrb r4,[r0,#0x0]                        @ 080e503c 0478
     cmp r5,r4                                @ 080e503e a542
     blt LAB_080e5044                         @ 080e5040 00db
     b return_pack_handler_success            @ 080e5042 e1e2
 LAB_080e5044:
-    ldr r7, PTR_card_stats_table_080e507c    @ 080e5044 0d4f
+    ldr r7, deck_rule_card_stats_080e507c    @ 080e5044 0d4f
     adds r6,r2,#0x0    @ 080e5046 161c
     adds r4,r0,#0x0    @ 080e5048 041c
 LAB_080e504a:
     lsls r1,r5,#0x1    @ 080e504a 6900
-    ldr r2, DAT_080e508c                     @ 080e504c 0f4a
+    ldr r2, deck_rule_list_b_icids_offset_080e508c                     @ 080e504c 0f4a
     adds r0,r6,r2    @ 080e504e b018
     adds r1,r1,r0    @ 080e5050 0918
     movs r0,#0x16    @ 080e5052 1620
@@ -12199,7 +12093,7 @@ LAB_080e504a:
     bl get_card_extended_stat_field7         @ 080e505c 09f0e2fe
     cmp r0,#0x1                              @ 080e5060 0128
     beq LAB_080e5068                         @ 080e5062 01d0
-    bl fail_pack_eligibility                 @ 080e5064 fff72df8
+    bl return_deck_rule_failure                 @ 080e5064 fff72df8
 LAB_080e5068:
     adds r5,#0x1    @ 080e5068 0135
     ldrb r3,[r4,#0x0]                        @ 080e506a 2378
@@ -12207,34 +12101,34 @@ LAB_080e5068:
     blt LAB_080e504a                         @ 080e506e ecdb
     b return_pack_handler_success            @ 080e5070 cae2
     .zero  0x2
-DAT_080e5074:
-    .word  0x02000000                     @ 080e5074 00000002
-DAT_080e5078:
-    .word  0x00001150                     @ 080e5078 50110000
-PTR_card_stats_table_080e507c:
-    .word  card_stats_table               @ 080e507c b8698109
-DAT_080e5080:
-    .word  0x00001154                     @ 080e5080 54110000
-DAT_080e5084:
-    .word  0xffffeeac                     @ 080e5084 aceeffff
-DAT_080e5088:
-    .word  0x00001152                     @ 080e5088 52110000
-DAT_080e508c:
-    .word  0x00001212                     @ 080e508c 12120000
+deck_rule_ewram_base_080e5074:
+    .word  EWRAM_BASE                     @ 080e5074 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e5078:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e5078 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_card_stats_080e507c:
+    .word  card_stats_table               @ 080e507c b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_list_a_icids_offset_080e5080:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e5080 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
+deck_rule_list_a_base_neg_adjust_080e5084:
+    .word  DECK_RULE_LIST_A_BASE_NEG_ADJUST @ 080e5084 aceeffff  Subtract 0x1154 from the list-A array base to recover the EWRAM origin.
+deck_rule_list_b_count_offset_080e5088:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e5088 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
+deck_rule_list_b_icids_offset_080e508c:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e508c 12120000  List-B halfword ICID array at EWRAM+0x1212; keep separate from EWRAM origin.
 
-@ Pack candidate dual-list field7 gate: require 2. Symmetric sibling of enforce_pack_cand_lists_field7_is_1 (0x080e4fec); only target value changes 1 -> 2. Segment A checks effect cards (field5!=0) for field7==0x2; segment B no field5 pre-condition, directly checks field7==0x2. Called by FUN_080e3ee8. Constants: EWRAM_BASE=0x02000000; CAND_COUNT_A=EWRAM_BASE+0x1150; CAND_LIST_A=EWRAM_BASE+0x1154; CAND_COUNT_B=EWRAM_BASE+0x1152; CAND_LIST_B=EWRAM_BASE+0x1212; CARD_STATS_STRIDE=0x16; FIELD7_TARGET=0x2=2.
-enforce_pack_cand_lists_field7_is_2:
+@ Require logical attribute2(DARK). Scan list A with a positive-level precheck, then list B without that precheck; derive each canonical card ID from its ICID row first. Level0 list-A entries bypass the attribute test. A mismatch uses the shared evaluator failure exit; both loops complete through shared success.
+require_deck_dark_monsters:
     movs r5,#0x0    @ 080e5090 0025
-    ldr r2, DAT_080e5118                     @ 080e5092 214a
-    ldr r4, DAT_080e511c                     @ 080e5094 214c
+    ldr r2, deck_rule_ewram_base_080e5118                     @ 080e5092 214a
+    ldr r4, deck_rule_list_a_count_offset_080e511c                     @ 080e5094 214c
     adds r0,r2,r4    @ 080e5096 1019
     ldrb r0,[r0,#0x0]                        @ 080e5098 0078
     cmp r5,r0                                @ 080e509a 8542
     bge LAB_080e50d8                         @ 080e509c 1cda
-    ldr r7, PTR_card_stats_table_080e5120    @ 080e509e 204f
+    ldr r7, deck_rule_card_stats_080e5120    @ 080e509e 204f
 LAB_080e50a0:
     lsls r1,r5,#0x1    @ 080e50a0 6900
-    ldr r0, DAT_080e5124                     @ 080e50a2 2048
+    ldr r0, deck_rule_list_a_icids_offset_080e5124                     @ 080e50a2 2048
     adds r6,r2,r0    @ 080e50a4 1618
     adds r1,r1,r6    @ 080e50a6 8919
     movs r0,#0x16    @ 080e50a8 1620
@@ -12250,10 +12144,10 @@ LAB_080e50a0:
     bl get_card_extended_stat_field7         @ 080e50be 09f0b1fe
     cmp r0,#0x2                              @ 080e50c2 0228
     beq LAB_080e50ca                         @ 080e50c4 01d0
-    bl fail_pack_eligibility                 @ 080e50c6 fef7fcff
+    bl return_deck_rule_failure                 @ 080e50c6 fef7fcff
 LAB_080e50ca:
     adds r5,#0x1    @ 080e50ca 0135
-    ldr r1, DAT_080e5128                     @ 080e50cc 1649
+    ldr r1, deck_rule_list_a_base_neg_adjust_080e5128                     @ 080e50cc 1649
     adds r2,r6,r1    @ 080e50ce 7218
     subs r0,r6,#0x4    @ 080e50d0 301f
     ldrb r0,[r0,#0x0]                        @ 080e50d2 0078
@@ -12261,20 +12155,20 @@ LAB_080e50ca:
     blt LAB_080e50a0                         @ 080e50d6 e3db
 LAB_080e50d8:
     movs r5,#0x0    @ 080e50d8 0025
-    ldr r2, DAT_080e5118                     @ 080e50da 0f4a
-    ldr r3, DAT_080e512c                     @ 080e50dc 134b
+    ldr r2, deck_rule_ewram_base_080e5118                     @ 080e50da 0f4a
+    ldr r3, deck_rule_list_b_count_offset_080e512c                     @ 080e50dc 134b
     adds r0,r2,r3    @ 080e50de d018
     ldrb r4,[r0,#0x0]                        @ 080e50e0 0478
     cmp r5,r4                                @ 080e50e2 a542
     blt LAB_080e50e8                         @ 080e50e4 00db
     b return_pack_handler_success            @ 080e50e6 8fe2
 LAB_080e50e8:
-    ldr r7, PTR_card_stats_table_080e5120    @ 080e50e8 0d4f
+    ldr r7, deck_rule_card_stats_080e5120    @ 080e50e8 0d4f
     adds r6,r2,#0x0    @ 080e50ea 161c
     adds r4,r0,#0x0    @ 080e50ec 041c
 LAB_080e50ee:
     lsls r1,r5,#0x1    @ 080e50ee 6900
-    ldr r2, DAT_080e5130                     @ 080e50f0 0f4a
+    ldr r2, deck_rule_list_b_icids_offset_080e5130                     @ 080e50f0 0f4a
     adds r0,r6,r2    @ 080e50f2 b018
     adds r1,r1,r0    @ 080e50f4 0918
     movs r0,#0x16    @ 080e50f6 1620
@@ -12285,7 +12179,7 @@ LAB_080e50ee:
     bl get_card_extended_stat_field7         @ 080e5100 09f090fe
     cmp r0,#0x2                              @ 080e5104 0228
     beq LAB_080e510c                         @ 080e5106 01d0
-    bl fail_pack_eligibility                 @ 080e5108 fef7dbff
+    bl return_deck_rule_failure                 @ 080e5108 fef7dbff
 LAB_080e510c:
     adds r5,#0x1    @ 080e510c 0135
     ldrb r3,[r4,#0x0]                        @ 080e510e 2378
@@ -12293,34 +12187,34 @@ LAB_080e510c:
     blt LAB_080e50ee                         @ 080e5112 ecdb
     b return_pack_handler_success            @ 080e5114 78e2
     .zero  0x2
-DAT_080e5118:
-    .word  0x02000000                     @ 080e5118 00000002
-DAT_080e511c:
-    .word  0x00001150                     @ 080e511c 50110000
-PTR_card_stats_table_080e5120:
-    .word  card_stats_table               @ 080e5120 b8698109
-DAT_080e5124:
-    .word  0x00001154                     @ 080e5124 54110000
-DAT_080e5128:
-    .word  0xffffeeac                     @ 080e5128 aceeffff
-DAT_080e512c:
-    .word  0x00001152                     @ 080e512c 52110000
-DAT_080e5130:
-    .word  0x00001212                     @ 080e5130 12120000
+deck_rule_ewram_base_080e5118:
+    .word  EWRAM_BASE                     @ 080e5118 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e511c:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e511c 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_card_stats_080e5120:
+    .word  card_stats_table               @ 080e5120 b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_list_a_icids_offset_080e5124:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e5124 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
+deck_rule_list_a_base_neg_adjust_080e5128:
+    .word  DECK_RULE_LIST_A_BASE_NEG_ADJUST @ 080e5128 aceeffff  Subtract 0x1154 from the list-A array base to recover the EWRAM origin.
+deck_rule_list_b_count_offset_080e512c:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e512c 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
+deck_rule_list_b_icids_offset_080e5130:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e5130 12120000  List-B halfword ICID array at EWRAM+0x1212; keep separate from EWRAM origin.
 
-@ Pack candidate dual-list field7 gate: require 6. Symmetric sibling of enforce_pack_cand_lists_field7_is_1/2; target value is 0x6 (6). Segment A checks effect cards (field5!=0) for field7==0x6; segment B no field5 pre-condition, directly checks field7==0x6. Called by FUN_080e3ee8. Constants: EWRAM_BASE=0x02000000; CAND_COUNT_A=EWRAM_BASE+0x1150; CAND_LIST_A=EWRAM_BASE+0x1154; CAND_COUNT_B=EWRAM_BASE+0x1152; CAND_LIST_B=EWRAM_BASE+0x1212; CARD_STATS_STRIDE=0x16; FIELD7_TARGET=0x6=6.
-enforce_pack_cand_lists_field7_is_6:
+@ Require logical attribute6(WIND). Scan list A with a positive-level precheck, then list B without that precheck; derive each canonical card ID from its ICID row first. Level0 list-A entries bypass the attribute test. A mismatch uses the shared evaluator failure exit; both loops complete through shared success.
+require_deck_wind_monsters:
     movs r5,#0x0    @ 080e5134 0025
-    ldr r2, DAT_080e51bc                     @ 080e5136 214a
-    ldr r4, DAT_080e51c0                     @ 080e5138 214c
+    ldr r2, deck_rule_ewram_base_080e51bc                     @ 080e5136 214a
+    ldr r4, deck_rule_list_a_count_offset_080e51c0                     @ 080e5138 214c
     adds r0,r2,r4    @ 080e513a 1019
     ldrb r0,[r0,#0x0]                        @ 080e513c 0078
     cmp r5,r0                                @ 080e513e 8542
     bge LAB_080e517c                         @ 080e5140 1cda
-    ldr r7, PTR_card_stats_table_080e51c4    @ 080e5142 204f
+    ldr r7, deck_rule_card_stats_080e51c4    @ 080e5142 204f
 LAB_080e5144:
     lsls r1,r5,#0x1    @ 080e5144 6900
-    ldr r0, DAT_080e51c8                     @ 080e5146 2048
+    ldr r0, deck_rule_list_a_icids_offset_080e51c8                     @ 080e5146 2048
     adds r6,r2,r0    @ 080e5148 1618
     adds r1,r1,r6    @ 080e514a 8919
     movs r0,#0x16    @ 080e514c 1620
@@ -12336,10 +12230,10 @@ LAB_080e5144:
     bl get_card_extended_stat_field7         @ 080e5162 09f05ffe
     cmp r0,#0x6                              @ 080e5166 0628
     beq LAB_080e516e                         @ 080e5168 01d0
-    bl fail_pack_eligibility                 @ 080e516a fef7aaff
+    bl return_deck_rule_failure                 @ 080e516a fef7aaff
 LAB_080e516e:
     adds r5,#0x1    @ 080e516e 0135
-    ldr r1, DAT_080e51cc                     @ 080e5170 1649
+    ldr r1, deck_rule_list_a_base_neg_adjust_080e51cc                     @ 080e5170 1649
     adds r2,r6,r1    @ 080e5172 7218
     subs r0,r6,#0x4    @ 080e5174 301f
     ldrb r0,[r0,#0x0]                        @ 080e5176 0078
@@ -12347,20 +12241,20 @@ LAB_080e516e:
     blt LAB_080e5144                         @ 080e517a e3db
 LAB_080e517c:
     movs r5,#0x0    @ 080e517c 0025
-    ldr r2, DAT_080e51bc                     @ 080e517e 0f4a
-    ldr r3, DAT_080e51d0                     @ 080e5180 134b
+    ldr r2, deck_rule_ewram_base_080e51bc                     @ 080e517e 0f4a
+    ldr r3, deck_rule_list_b_count_offset_080e51d0                     @ 080e5180 134b
     adds r0,r2,r3    @ 080e5182 d018
     ldrb r4,[r0,#0x0]                        @ 080e5184 0478
     cmp r5,r4                                @ 080e5186 a542
     blt LAB_080e518c                         @ 080e5188 00db
     b return_pack_handler_success            @ 080e518a 3de2
 LAB_080e518c:
-    ldr r7, PTR_card_stats_table_080e51c4    @ 080e518c 0d4f
+    ldr r7, deck_rule_card_stats_080e51c4    @ 080e518c 0d4f
     adds r6,r2,#0x0    @ 080e518e 161c
     adds r4,r0,#0x0    @ 080e5190 041c
 LAB_080e5192:
     lsls r1,r5,#0x1    @ 080e5192 6900
-    ldr r2, DAT_080e51d4                     @ 080e5194 0f4a
+    ldr r2, deck_rule_list_b_icids_offset_080e51d4                     @ 080e5194 0f4a
     adds r0,r6,r2    @ 080e5196 b018
     adds r1,r1,r0    @ 080e5198 0918
     movs r0,#0x16    @ 080e519a 1620
@@ -12371,7 +12265,7 @@ LAB_080e5192:
     bl get_card_extended_stat_field7         @ 080e51a4 09f03efe
     cmp r0,#0x6                              @ 080e51a8 0628
     beq LAB_080e51b0                         @ 080e51aa 01d0
-    bl fail_pack_eligibility                 @ 080e51ac fef789ff
+    bl return_deck_rule_failure                 @ 080e51ac fef789ff
 LAB_080e51b0:
     adds r5,#0x1    @ 080e51b0 0135
     ldrb r3,[r4,#0x0]                        @ 080e51b2 2378
@@ -12379,22 +12273,22 @@ LAB_080e51b0:
     blt LAB_080e5192                         @ 080e51b6 ecdb
     b return_pack_handler_success            @ 080e51b8 26e2
     .zero  0x2
-DAT_080e51bc:
-    .word  0x02000000                     @ 080e51bc 00000002
-DAT_080e51c0:
-    .word  0x00001150                     @ 080e51c0 50110000
-PTR_card_stats_table_080e51c4:
-    .word  card_stats_table               @ 080e51c4 b8698109
-DAT_080e51c8:
-    .word  0x00001154                     @ 080e51c8 54110000
-DAT_080e51cc:
-    .word  0xffffeeac                     @ 080e51cc aceeffff
-DAT_080e51d0:
-    .word  0x00001152                     @ 080e51d0 52110000
-DAT_080e51d4:
-    .word  0x00001212                     @ 080e51d4 12120000
+deck_rule_ewram_base_080e51bc:
+    .word  EWRAM_BASE                     @ 080e51bc 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
+deck_rule_list_a_count_offset_080e51c0:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e51c0 50110000  Byte count at EWRAM+0x1150; this is an address offset, not a card ID.
+deck_rule_card_stats_080e51c4:
+    .word  card_stats_table               @ 080e51c4 b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
+deck_rule_list_a_icids_offset_080e51c8:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e51c8 54110000  List-A halfword ICID array at EWRAM+0x1154; keep separate from EWRAM origin.
+deck_rule_list_a_base_neg_adjust_080e51cc:
+    .word  DECK_RULE_LIST_A_BASE_NEG_ADJUST @ 080e51cc aceeffff  Subtract 0x1154 from the list-A array base to recover the EWRAM origin.
+deck_rule_list_b_count_offset_080e51d0:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e51d0 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
+deck_rule_list_b_icids_offset_080e51d4:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e51d4 12120000  List-B halfword ICID array at EWRAM+0x1212; keep separate from EWRAM origin.
 
-@ Pack candidate list A field7 gate: require 4 (list A segment entry). Iterates list A (EWRAM+0x1154, count +0x1150). For each effect card (field5!=0): calls get_card_extended_stat_field7(card_id); if != 0x4 -> tail-call fail_pack_eligibility. After loop falls through to FUN_080e5214 (list B segment). Can be called directly by FUN_080e3ee8 or act as entry for list A before falling through. Symmetric to enforce_pack_cand_list_a_field6_is_2 (FUN_080e4f58); field 6->7, value ->4. Constants: EWRAM_BASE=0x02000000; CAND_COUNT_A=EWRAM_BASE+0x1150; CAND_LIST_A=EWRAM_BASE+0x1154; CARD_STATS_STRIDE=0x16; FIELD7_TARGET=0x4=4.
+@ List-A attribute4(FIRE) filter within check_deck_rule_eligibility. Enter with caller-provided r5; positive-level cards must have logical attribute4, while level0 cards bypass the test. A mismatch enters return_deck_rule_failure. On exhaustion fall through to the existing list-B attribute4 gate. Preserve this external Function name, ABI and body.
 enforce_pack_cand_list_a_field7_is_4:
     ldr r2, PTR_card_stats_table_080e5254    @ 080e51d8 1e4a
     lsls r1,r5,#0x1    @ 080e51da 6900
@@ -12415,7 +12309,7 @@ enforce_pack_cand_list_a_field7_is_4:
     bl get_card_extended_stat_field7         @ 080e51fa 09f013fe
     cmp r0,#0x4                              @ 080e51fe 0428
     beq LAB_080e5206                         @ 080e5200 01d0
-    bl fail_pack_eligibility                 @ 080e5202 fef75eff
+    bl return_deck_rule_failure                 @ 080e5202 fef75eff
 LAB_080e5206:
     adds r5,#0x1    @ 080e5206 0135
     ldr r7, DAT_080e5258                     @ 080e5208 134f
@@ -12425,7 +12319,7 @@ LAB_080e5206:
     cmp r5,r0                                @ 080e5210 8542
     blt enforce_pack_cand_list_a_field7_is_4 @ 080e5212 e1db
 
-@ Pack candidate list B field7 gate: require 4 (list B segment). Iterates list B (EWRAM+0x1212, count +0x1152). For each card: no field5 pre-condition, directly calls get_card_extended_stat_field7(card_id); if != 0x4 -> tail-call fail_pack_eligibility. All pass -> b return_pack_handler_success. Can be reached as fall-through from FUN_080e51d8 (list A segment) or called directly by FUN_080e3ee8. Symmetric to enforce_pack_cand_list_b_field6_is_2 (FUN_080e4f94); field 6->7, value 2->4. Constants: EWRAM_BASE=0x02000000; CAND_COUNT_B=EWRAM_BASE+0x1152; CAND_LIST_B=EWRAM_BASE+0x1212; CARD_STATS_STRIDE=0x16; FIELD7_TARGET=0x4=4.
+@ List-B attribute4(FIRE) filter within check_deck_rule_eligibility. Scan every list-B card from index0 without the list-A level precheck. A mismatch enters return_deck_rule_failure; empty or exhausted list B enters the shared success exit. Preserve this external Function name, ABI and body.
 enforce_pack_cand_list_b_field7_is_4:
     movs r5,#0x0    @ 080e5214 0025
     ldr r2, DAT_080e5258                     @ 080e5216 104a
@@ -12452,7 +12346,7 @@ LAB_080e522a:
     bl get_card_extended_stat_field7         @ 080e523c 09f0f2fd
     cmp r0,#0x4                              @ 080e5240 0428
     beq LAB_080e5248                         @ 080e5242 01d0
-    bl fail_pack_eligibility                 @ 080e5244 fef73dff
+    bl return_deck_rule_failure                 @ 080e5244 fef73dff
 LAB_080e5248:
     adds r5,#0x1    @ 080e5248 0135
     ldrb r3,[r4,#0x0]                        @ 080e524a 2378
@@ -12473,7 +12367,7 @@ DAT_080e5264:
 DAT_080e5268:
     .word  0x00001212                     @ 080e5268 12120000
 
-@ Pack candidate dual-list field7 gate: require 5. Symmetric sibling of enforce_pack_cand_lists_field7_is_1/2/6; target value is 0x5 (5). Segment A checks effect cards (field5!=0) for field7==0x5; segment B no field5 pre-condition, directly checks field7==0x5. Called by FUN_080e3ee8. Constants: EWRAM_BASE=0x02000000; CAND_COUNT_A=EWRAM_BASE+0x1150; CAND_LIST_A=EWRAM_BASE+0x1154; CAND_COUNT_B=EWRAM_BASE+0x1152; CAND_LIST_B=EWRAM_BASE+0x1212; CARD_STATS_STRIDE=0x16; FIELD7_TARGET=0x5=5.
+@ Within check_deck_rule_eligibility, require logical attribute5(EARTH) for positive-level list-A cards and all list-B cards. Level0 list-A entries bypass the test. Canonical card IDs come from the ICID stats rows. A mismatch fails through the shared exit; both loops completing reaches shared success. Preserve this external Function name, ABI and body.
 enforce_pack_cand_lists_field7_is_5:
     movs r5,#0x0    @ 080e526c 0025
     ldr r2, DAT_080e52f4                     @ 080e526e 214a
@@ -12501,7 +12395,7 @@ LAB_080e527c:
     bl get_card_extended_stat_field7         @ 080e529a 09f0c3fd
     cmp r0,#0x5                              @ 080e529e 0528
     beq LAB_080e52a6                         @ 080e52a0 01d0
-    bl fail_pack_eligibility                 @ 080e52a2 fef70eff
+    bl return_deck_rule_failure                 @ 080e52a2 fef70eff
 LAB_080e52a6:
     adds r5,#0x1    @ 080e52a6 0135
     ldr r1, DAT_080e5304                     @ 080e52a8 1649
@@ -12536,7 +12430,7 @@ LAB_080e52ca:
     bl get_card_extended_stat_field7         @ 080e52dc 09f0a2fd
     cmp r0,#0x5                              @ 080e52e0 0528
     beq LAB_080e52e8                         @ 080e52e2 01d0
-    bl fail_pack_eligibility                 @ 080e52e4 fef7edfe
+    bl return_deck_rule_failure                 @ 080e52e4 fef7edfe
 LAB_080e52e8:
     adds r5,#0x1    @ 080e52e8 0135
     ldrb r3,[r4,#0x0]                        @ 080e52ea 2378
@@ -12559,7 +12453,7 @@ DAT_080e5308:
 DAT_080e530c:
     .word  0x00001212                     @ 080e530c 12120000
 
-@ Pack candidate dual-list field7 gate: require 3. Symmetric sibling of enforce_pack_cand_lists_field7_is_1/2/5/6; target value is 0x3 (3). Segment A checks effect cards (field5!=0) for field7==0x3; segment B no field5 pre-condition, directly checks field7==0x3. Called by FUN_080e3ee8. Constants: EWRAM_BASE=0x02000000; CAND_COUNT_A=EWRAM_BASE+0x1150; CAND_LIST_A=EWRAM_BASE+0x1154; CAND_COUNT_B=EWRAM_BASE+0x1152; CAND_LIST_B=EWRAM_BASE+0x1212; CARD_STATS_STRIDE=0x16; FIELD7_TARGET=0x3=3.
+@ Within check_deck_rule_eligibility, require logical attribute3(WATER) for positive-level list-A cards and all list-B cards. Level0 list-A entries bypass the test. Canonical card IDs come from the ICID stats rows. A mismatch fails through the shared exit; both loops completing reaches shared success. Preserve this external Function name, ABI and body.
 enforce_pack_cand_lists_field7_is_3:
     movs r5,#0x0    @ 080e5310 0025
     ldr r2, DAT_080e5398                     @ 080e5312 214a
@@ -12587,7 +12481,7 @@ LAB_080e5320:
     bl get_card_extended_stat_field7         @ 080e533e 09f071fd
     cmp r0,#0x3                              @ 080e5342 0328
     beq LAB_080e534a                         @ 080e5344 01d0
-    bl fail_pack_eligibility                 @ 080e5346 fef7bcfe
+    bl return_deck_rule_failure                 @ 080e5346 fef7bcfe
 LAB_080e534a:
     adds r5,#0x1    @ 080e534a 0135
     ldr r1, DAT_080e53a8                     @ 080e534c 1649
@@ -12622,7 +12516,7 @@ LAB_080e536e:
     bl get_card_extended_stat_field7         @ 080e5380 09f050fd
     cmp r0,#0x3                              @ 080e5384 0328
     beq LAB_080e538c                         @ 080e5386 01d0
-    bl fail_pack_eligibility                 @ 080e5388 fef79bfe
+    bl return_deck_rule_failure                 @ 080e5388 fef79bfe
 LAB_080e538c:
     adds r5,#0x1    @ 080e538c 0135
     ldrb r3,[r4,#0x0]                        @ 080e538e 2378
@@ -12645,7 +12539,7 @@ DAT_080e53ac:
 DAT_080e53b0:
     .word  0x00001212                     @ 080e53b0 12120000
 
-@ Pack candidate dual-list pair_type_code gate: require 3. Two segments: list A (+0x1154, count +0x1150) and list B (+0x1212, count +0x1152). For each card: inline reads EWRAM attribute table byte[0x02000006 + icid*2 + 1], extracts bits[1:0] via AND 0x3; if <= 2 (i.e., != 3) -> tail-call fail_pack_eligibility (bhi #2: >2 = ==3 for 2-bit field). bits[1:0]==3 passes. All pass -> b return_pack_handler_success. Called by FUN_080e3ee8. Semantic of EWRAM+0x6 attribute table pending runtime verification. Constants: CAND_COUNT_A=0x02001150; CAND_LIST_A=0x02001154; CAND_COUNT_B=0x02001152; CAND_LIST_B=0x02001212; PAIR_ATTR_TABLE=0x02000006; PAIR_TYPE_MASK=0x3; PAIR_TYPE_TARGET=3.
+@ Within check_deck_rule_eligibility, scan both ICID lists and inspect the low2 bits of the byte at EWRAM+6+2*ICID+1. Require value3; values<=2 enter return_deck_rule_failure. Both loops completing reaches shared success. This is a packed-field test, not a new card-ID/type inference. Preserve this external Function name, ABI and body.
 enforce_pack_cand_lists_pair_type_code_3:
     movs r5,#0x0    @ 080e53b4 0025
     ldr r1, DAT_080e5424                     @ 080e53b6 1b49
@@ -12669,7 +12563,7 @@ LAB_080e53ce:
     ands r0,r1    @ 080e53d8 0840
     cmp r0,#0x2                              @ 080e53da 0228
     bhi LAB_080e53e2                         @ 080e53dc 01d8
-    bl fail_pack_eligibility                 @ 080e53de fef770fe
+    bl return_deck_rule_failure                 @ 080e53de fef770fe
 LAB_080e53e2:
     adds r2,#0x2    @ 080e53e2 0232
     adds r5,#0x1    @ 080e53e4 0135
@@ -12699,7 +12593,7 @@ LAB_080e5404:
     ands r0,r1    @ 080e540e 0840
     cmp r0,#0x2                              @ 080e5410 0228
     bhi LAB_080e5418                         @ 080e5412 01d8
-    bl fail_pack_eligibility                 @ 080e5414 fef755fe
+    bl return_deck_rule_failure                 @ 080e5414 fef755fe
 LAB_080e5418:
     adds r2,#0x2    @ 080e5418 0232
     adds r5,#0x1    @ 080e541a 0135
@@ -12718,7 +12612,7 @@ DAT_080e5430:
 DAT_080e5434:
     .word  0x00001212                     @ 080e5434 12120000
 
-@ Pack candidate list A all-pairs check gate. Double loop: outer index r5 from caller-preset start to count_A-2; inner index r4 from r5+1 to count_A-1. For each pair (r5, r4): reads icid, calls check_card_pair_allowed(card_id_r5, card_id_r4); if returns 0 (pair allowed) then skip fail and continue; if returns nonzero (pair rejected) then bl fail_pack_eligibility. After all pairs pass, falls through to FUN_080e549e (list B all-pairs check). Called by FUN_080e3ee8. Saves r2=card_stats_table to [sp+0x0] across bl. r5 is caller-set outer start index. Constants: EWRAM_BASE=0x02000000; CAND_COUNT_A=EWRAM_BASE+0x1150; CAND_LIST_A=EWRAM_BASE+0x1154; CARD_STATS_STRIDE=0x16.
+@ List-A pair gate within check_deck_rule_eligibility. Start the outer loop at caller-provided r5 and check every later index with check_card_pair_allowed on canonical card IDs. A nonzero predicate result enters return_deck_rule_failure; zero continues. After list-A pairs, fall through to the existing list-B pair gate. Preserve this external Function name, ABI and body.
 enforce_pack_cand_list_a_all_pairs_allowed:
     ldr r2, PTR_card_stats_table_080e5510    @ 080e5438 354a
     lsls r1,r5,#0x1    @ 080e543a 6900
@@ -12755,7 +12649,7 @@ LAB_080e545c:
     ldr r2,[sp,#0x0]                         @ 080e5478 009a
     cmp r0,#0x0                              @ 080e547a 0028
     beq LAB_080e5482                         @ 080e547c 01d0
-    bl fail_pack_eligibility                 @ 080e547e fef720fe
+    bl return_deck_rule_failure                 @ 080e547e fef720fe
 LAB_080e5482:
     adds r4,#0x1    @ 080e5482 0134
     ldr r1, DAT_080e5514                     @ 080e5484 2349
@@ -12773,7 +12667,7 @@ LAB_080e5490:
     cmp r5,r0                                @ 080e549a 8542
     blt enforce_pack_cand_list_a_all_pairs_allowed @ 080e549c ccdb
 
-@ Pack candidate list B all-pairs check gate, symmetric to enforce_pack_cand_list_a_all_pairs_allowed (0x080e5438). Reads EWRAM+0x1152 (list B count); if count <= 1 -> b return_pack_handler_success (fewer than 2 cards, no pairing needed). Otherwise double loop: outer r5 from 0 to count_B-2; inner r4 from r5+1 to count_B-1. For each pair calls check_card_pair_allowed(card_id_j, card_id_i); if returns 0 (allowed) continue; if returns nonzero (rejected) -> bl fail_pack_eligibility. All pass -> b return_pack_handler_success. Uses high registers r9 (.hword 0x4691 = mov r9,r1) for count_B addr, r8 (.hword 0x4698 = mov r8,r3) for list B base. Called by FUN_080e3ee8 directly or as fall-through from FUN_080e5438. Constants: EWRAM_BASE=0x02000000; CAND_COUNT_B=EWRAM_BASE+0x1152; CAND_LIST_B=EWRAM_BASE+0x1212; CARD_STATS_STRIDE=0x16.
+@ Within check_deck_rule_eligibility, list-B counts0/1 pass. For each outer index i=0..n-2, load its canonical card ID. The inner counter visits j=i+1..n-1, but r6 remains at ListB+2*i: each predicate call compares the outer card with itself. A nonzero check_card_pair_allowed result enters return_deck_rule_failure; otherwise continue to shared success. Preserve this fixed-pointer behavior; it is not an unordered-pair enumeration.
 enforce_pack_cand_list_b_all_pairs_allowed:
     movs r5,#0x0    @ 080e549e 0025
     ldr r7, DAT_080e5514                     @ 080e54a0 1c4f
@@ -12822,7 +12716,7 @@ LAB_080e54dc:
     ldr r3,[sp,#0x4]                         @ 080e54f2 019b
     cmp r0,#0x0                              @ 080e54f4 0028
     beq LAB_080e54fc                         @ 080e54f6 01d0
-    bl fail_pack_eligibility                 @ 080e54f8 fef7e3fd
+    bl return_deck_rule_failure                 @ 080e54f8 fef7e3fd
 LAB_080e54fc:
     adds r4,#0x1    @ 080e54fc 0134
     ldrb r0,[r2,#0x0]                        @ 080e54fe 1078
@@ -12848,13 +12742,7 @@ DAT_080e5520:
 DAT_080e5524:
     .word  0x00001212                     @ 080e5524 12120000
 
-@ Pack eligibility gate: all cards in candidate list A must have field5 != 0. Iterates EWRAM+0x1154 icid array (count at EWRAM+0x1150); for each icid, multiplies by 0x16 to index card_stats_table, then calls check_card_field5_is_nonzero. If field5 == 0, tail-calls fail_pack_eligibility to abort the check chain. On full pass, branches to return_pack_handler_success. Called by FUN_080e3ee8 at branch LAB_080e41e4; symmetric opposite: enforce_pack_cand_list_a_field5_is_zero (0x080e5574).
-@ 
-@ Constants:
-@ - EWRAM_BASE=0x02000000
-@ - CAND_COUNT_A_OFFSET=0x1150 (candidate list A count byte at EWRAM+0x1150)
-@ - CAND_LIST_A_OFFSET=0x1154 (candidate icid array A base offset, halfword stride 2)
-@ - CARD_STATS_STRIDE=0x16 (card_stats_table entry width = 22 bytes)
+@ Within check_deck_rule_eligibility, require positive logical level for every list-A card. Convert each ICID through card-stats field0 and use check_card_field5_is_nonzero, whose field5 is level. A level0 entry enters return_deck_rule_failure; an empty or exhausted list passes through shared success. Preserve this external Function name, ABI and body.
 enforce_pack_cand_list_a_field5_is_nonzero:
     movs r5,#0x0    @ 080e5528 0025
     ldr r0, DAT_080e5564                     @ 080e552a 0e48
@@ -12879,7 +12767,7 @@ LAB_080e553c:
     bl check_card_field5_is_nonzero          @ 080e554e 65f7fbfb
     cmp r0,#0x0                              @ 080e5552 0028
     bne LAB_080e555a                         @ 080e5554 01d1
-    bl fail_pack_eligibility                 @ 080e5556 fef7b4fd
+    bl return_deck_rule_failure                 @ 080e5556 fef7b4fd
 LAB_080e555a:
     adds r5,#0x1    @ 080e555a 0135
     ldrb r3,[r4,#0x0]                        @ 080e555c 2378
@@ -12895,14 +12783,7 @@ PTR_card_stats_table_080e556c:
 DAT_080e5570:
     .word  0x00001154                     @ 080e5570 54110000
 
-@ Pack eligibility gate: all cards in candidate list A must have field5 == 0 (inactive state). Iterates EWRAM+0x1154 icid array (count at EWRAM+0x1150); for each icid, multiplies by 0x16 to index card_stats_table, then calls check_card_field5_is_nonzero. If field5 != 0, tail-calls fail_pack_eligibility to abort the check chain. On full pass, falls through to fail_pack_if_cand_list_b_nonempty to continue checking list B. Called by FUN_080e3ee8 at branch LAB_080e41ec; polarity opposite to enforce_pack_cand_list_a_field5_is_nonzero (0x080e5528).
-@ 
-@ Constants:
-@ - EWRAM_BASE=0x02000000
-@ - CAND_COUNT_A_OFFSET=0x1150 (candidate list A count byte at EWRAM+0x1150)
-@ - CAND_LIST_A_OFFSET=0x1154 (candidate icid array A base offset, halfword stride 2)
-@ - CAND_COUNT_B_OFFSET=0x1152 (candidate list B count byte, passed to fail_pack_if_cand_list_b_nonempty)
-@ - CARD_STATS_STRIDE=0x16 (card_stats_table entry width = 22 bytes)
+@ Within check_deck_rule_eligibility, require logical level0 for every list-A card, then require list B to be empty. check_card_field5_is_nonzero reads level, not an inactive-state flag. Positive level enters return_deck_rule_failure; after list A, pass its list-B count address to fail_pack_if_cand_list_b_nonempty. Preserve this external Function name, ABI and body.
 enforce_pack_cand_list_a_field5_is_zero:
     movs r5,#0x0    @ 080e5574 0025
     ldr r0, DAT_080e55c0                     @ 080e5576 1248
@@ -12926,7 +12807,7 @@ LAB_080e5584:
     bl check_card_field5_is_nonzero          @ 080e5598 65f7d6fb
     cmp r0,#0x0                              @ 080e559c 0028
     beq LAB_080e55a4                         @ 080e559e 01d0
-    bl fail_pack_eligibility                 @ 080e55a0 fef78ffd
+    bl return_deck_rule_failure                 @ 080e55a0 fef78ffd
 LAB_080e55a4:
     adds r5,#0x1    @ 080e55a4 0135
     ldr r1, DAT_080e55c4                     @ 080e55a6 0749
@@ -12939,15 +12820,12 @@ LAB_080e55b0:
     ldr r3, DAT_080e55d0                     @ 080e55b2 074b
     adds r0,r2,r3    @ 080e55b4 d018
 
-@ Candidate list B empty gate: reads the byte at the address passed in r0 (candidate count); if 0 (list B empty), branches to return_pack_handler_success; otherwise tail-calls fail_pack_eligibility to abort the pack flow. Called by enforce_pack_cand_list_b_empty (0x080e4b30), enforce_pack_cand_list_a_field8_is_7 (0x080e4b50), and enforce_pack_cand_list_a_effect_type_b (0x080e4bbc) after list A validation; callers uniformly pass r0=EWRAM+0x1152 (EWRAM_CAND_COUNT_B byte address).
-@ 
-@ Constants:
-@ - (no extra constants; address passed in r0 by caller)
+@ Read the count byte addressed by r0. Zero transfers to shared evaluator success; nonzero calls return_deck_rule_failure. Actual callers pass EWRAM+0x1152 after require_empty_deck_list_b, require_deck_list_a_spirit_monsters, require_deck_list_a_lv_monsters or the existing level0 gate. The selected exit unwinds the shared evaluator frame. Preserve this external Function name, ABI and body.
 fail_pack_if_cand_list_b_nonempty:
     ldrb r0,[r0,#0x0]                        @ 080e55b6 0078
     cmp r0,#0x0                              @ 080e55b8 0028
     beq return_pack_handler_success          @ 080e55ba 25d0
-    bl fail_pack_eligibility                 @ 080e55bc fef781fd
+    bl return_deck_rule_failure                 @ 080e55bc fef781fd
 DAT_080e55c0:
     .word  0x02000000                     @ 080e55c0 00000002
 DAT_080e55c4:
@@ -12959,95 +12837,48 @@ DAT_080e55cc:
 DAT_080e55d0:
     .word  0x00001152                     @ 080e55d0 52110000
 
-@ Called from FUN_080e3ee8 (pack scene event handler) via jump table as mode=9 banlist compliance check entry.
-@ Loads r0=9 then tail-calls check_deck_banlist_compliance, then tail-jumps exit_pack_scene_handler to return.
-@ One of five identical-structure banlist mode check trampoline family (modes 5-9); each is only 3 instructions.
-@ Return value is pass-through from check_deck_banlist_compliance.
-@ 
-@ Constants:
-@   BANLIST_MODE = 9 (movs r0,#0x9; always checks mode 9)
+@ Within check_deck_rule_eligibility, set r0=9, call check_deck_banlist_compliance, and branch to exit_pack_scene_handler. The compliance result in r0 passes through the shared evaluator epilogue. This is a direct dispatcher entry, not a jump-table claim. Preserve this external Function name, ABI and body.
 check_deck_banlist_compliance_mode9:
     movs r0,#0x9    @ 080e55d4 0920
     bl check_deck_banlist_compliance         @ 080e55d6 09f029fd
     b exit_pack_scene_handler                @ 080e55da 16e0
 
-@ Called from FUN_080e3ee8 (pack scene event handler) via jump table as mode=8 banlist compliance check entry.
-@ Loads r0=8 then tail-calls check_deck_banlist_compliance, then tail-jumps exit_pack_scene_handler to return.
-@ One of five identical-structure banlist mode check trampoline family (modes 5-9).
-@ Return value is pass-through from check_deck_banlist_compliance.
-@ 
-@ Constants:
-@   BANLIST_MODE = 8 (movs r0,#0x8)
+@ Within check_deck_rule_eligibility, set r0=8, call check_deck_banlist_compliance, and branch to exit_pack_scene_handler. The compliance result in r0 passes through the shared evaluator epilogue. This is a direct dispatcher entry, not a jump-table claim. Preserve this external Function name, ABI and body.
 check_deck_banlist_compliance_mode8:
     movs r0,#0x8    @ 080e55dc 0820
     bl check_deck_banlist_compliance         @ 080e55de 09f025fd
     b exit_pack_scene_handler                @ 080e55e2 12e0
 
-@ Called from FUN_080e3ee8 (pack scene event handler) via jump table as mode=7 banlist compliance check entry.
-@ Loads r0=7 then tail-calls check_deck_banlist_compliance, then tail-jumps exit_pack_scene_handler to return.
-@ One of five identical-structure banlist mode check trampoline family (modes 5-9).
-@ Return value is pass-through from check_deck_banlist_compliance.
-@ 
-@ Constants:
-@   BANLIST_MODE = 7 (movs r0,#0x7)
+@ Within check_deck_rule_eligibility, set r0=7, call check_deck_banlist_compliance, and branch to exit_pack_scene_handler. The compliance result in r0 passes through the shared evaluator epilogue. This is a direct dispatcher entry, not a jump-table claim. Preserve this external Function name, ABI and body.
 check_deck_banlist_compliance_mode7:
     movs r0,#0x7    @ 080e55e4 0720
     bl check_deck_banlist_compliance         @ 080e55e6 09f021fd
     b exit_pack_scene_handler                @ 080e55ea 0ee0
 
-@ Called from FUN_080e3ee8 (pack scene event handler) via jump table as mode=6 banlist compliance check entry.
-@ Loads r0=6 then tail-calls check_deck_banlist_compliance, then tail-jumps exit_pack_scene_handler to return.
-@ One of five identical-structure banlist mode check trampoline family (modes 5-9).
-@ Return value is pass-through from check_deck_banlist_compliance.
-@ 
-@ Constants:
-@   BANLIST_MODE = 6 (movs r0,#0x6)
+@ Within check_deck_rule_eligibility, set r0=6, call check_deck_banlist_compliance, and branch to exit_pack_scene_handler. The compliance result in r0 passes through the shared evaluator epilogue. This is a direct dispatcher entry, not a jump-table claim. Preserve this external Function name, ABI and body.
 check_deck_banlist_compliance_mode6:
     movs r0,#0x6    @ 080e55ec 0620
     bl check_deck_banlist_compliance         @ 080e55ee 09f01dfd
     b exit_pack_scene_handler                @ 080e55f2 0ae0
 
-@ Called from FUN_080e3ee8 (pack scene event handler) via jump table as mode=5 banlist compliance check entry.
-@ Loads r0=5 then tail-calls check_deck_banlist_compliance, then tail-jumps exit_pack_scene_handler to return.
-@ One of five identical-structure banlist mode check trampoline family (modes 5-9); this is the lowest-numbered one.
-@ Return value is pass-through from check_deck_banlist_compliance.
-@ 
-@ Constants:
-@   BANLIST_MODE = 5 (movs r0,#0x5)
+@ Within check_deck_rule_eligibility, set r0=5, call check_deck_banlist_compliance, and branch to exit_pack_scene_handler. The compliance result in r0 passes through the shared evaluator epilogue. This is a direct dispatcher entry, not a jump-table claim. Preserve this external Function name, ABI and body.
 check_deck_banlist_compliance_mode5:
     movs r0,#0x5    @ 080e55f4 0520
     bl check_deck_banlist_compliance         @ 080e55f6 09f019fd
     b exit_pack_scene_handler                @ 080e55fa 06e0
 
-@ Pack eligibility failure reporter helper: formats the failing card's name into the caller's output buffer, then unconditionally tail-calls fail_pack_eligibility to abort the check chain. r0=dst_buf ptr (from FUN_080e3ee8 frame r4=r1 param); r1=icid (from caller r5 loop variable). Unlike the conditional gate functions (enforce_pack_cand_*), performs no predicate check -- serves solely as a "format name + fail" combined helper. Called by FUN_080e3ee8 at 18+ callsites where count_card_in_main_extra_deck == 0.
+@ Within check_deck_rule_eligibility, pass its r4 output buffer and the required card ID in r5 to format_required_card_message_to_buf. This writes the localized card-requirement template, not just a plain card name. Then call return_deck_rule_failure to unwind the evaluator frame with r0=0. No predicate is tested here. Preserve this external Function name, ABI and body.
 fail_pack_with_card_name:
     adds r0,r4,#0x0    @ 080e55fc 201c
     adds r1,r5,#0x0    @ 080e55fe 291c
     bl format_required_card_message_to_buf               @ 080e5600 fef738fc
-    bl fail_pack_eligibility                 @ 080e5604 fef75dfd
+    bl return_deck_rule_failure                 @ 080e5604 fef75dfd
 
-@ Sets r0=1 (success return code) then falls through to FUN_080e560a common exit.
-@ This function and FUN_080e560a share the same machine code segment --
-@ 080e5608 has only "movs r0,#0x1", then unconditionally falls through to
-@ FUN_080e560a stack restore sequence (add sp,#8; pop; pop; bx r1).
-@ Called by large pack scene event handler FUN_080e3ee8 switch cases via bl to signal success.
-@ 
-@ Constants:
-@ - PACK_HANDLER_SUCCESS = 0x1 (operation success flag)
+@ Set r0=1 and fall through to exit_pack_scene_handler at080e560a, which unwinds check_deck_rule_eligibility's shared frame. Success does not return locally to a gate's BL continuation. Preserve this external Function name, ABI and existing body.
 return_pack_handler_success:
     movs r0,#0x1    @ 080e5608 0120
 
-@ Common exit stub for FUN_080e3ee8 (pack scene event handler).
-@ Executes: add sp,#8 (release 8-byte local frame); pop {r3,r4}; mov r8,r3; mov r9,r4 (restore r8/r9);
-@ pop {r4,r5,r6,r7}; pop {r1}; bx r1 (return via saved lr).
-@ Does not write r0; caller determines final return value before entering this stub
-@ (r0=1 set by FUN_080e5608, r0=0 set by other paths).
-@ Address 0x080e5618+ code (after bx r1) is a separate palette cursor update fragment:
-@ reads gMenuState[0xe] pack cursor field, increments by 1, writes to [0x050003fe] (PAL RAM color index).
-@ That fragment is installed as gPrng+0x1f4 per-frame callback by FUN_080e5658.
-@ 
-@ Constants:
-@ - PAL_CURSOR_ADDR = 0x050003fe (palette color select register, pack cursor highlight)
+@ Unwind check_deck_rule_eligibility's frame: release8 stack bytes, restore r8/r9 and r4-r7, pop the saved return address and branch to it. Keep r0 as the selected result. The existing Function body also includes a separate palette-callback fragment after this epilogue; preserve all current body ranges. This is not a return to the immediately preceding gate BL. Preserve this external Function name and ABI.
 exit_pack_scene_handler:
     add sp,#0x8                              @ 080e560a 02b0
     pop {r3,r4}                              @ 080e560c 18bc
@@ -17407,7 +17238,7 @@ LAB_080e74fa:
     bl zero_fill_by_halfword                 @ 080e7538 0df09cfc
     adds r0,r6,#0x0    @ 080e753c 301c
     adds r1,r4,#0x0    @ 080e753e 211c
-    bl eval_pack_card_eligibility_by_ruleset_id @ 080e7540 fcf7d2fc
+    bl check_deck_rule_eligibility @ 080e7540 fcf7d2fc
     movs r4,#0x1    @ 080e7544 0124
     ands r0,r4    @ 080e7546 2040
     lsls r0,r0,#0x4    @ 080e7548 0001

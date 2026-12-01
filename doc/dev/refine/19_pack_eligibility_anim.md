@@ -1,6 +1,6 @@
 # 函数和数据细化计划 · `asm/19_pack_eligibility_anim.s`
 
-> 建档: 2026-11-30。范围 `[0x080df368,0x080e90a0)`，40248字节。前置F18完成提交 `2b96ad0093be34f33710a05b7ad93d706bdebf47`。主序19/25，本模块5/10段；F19-Seg-1至F19-Seg-5已完成保存、ROM逐字节验证与验收，下一段F19-Seg-6。
+> 建档: 2026-11-30。范围 `[0x080df368,0x080e90a0)`，40248字节。前置F18完成提交 `2b96ad0093be34f33710a05b7ad93d706bdebf47`。主序19/25，本模块6/10段；F19-Seg-1至F19-Seg-6已完成保存、ROM逐字节验证与验收，下一段F19-Seg-7。
 
 ## 一、范围与实际基线
 
@@ -24,9 +24,27 @@
 
 ## 三、进度
 
-当前5/10。F19-Seg-5 `[0x080e3258,0x080e3ee8)` 已完成；137个源数据自动名清零。模块剩余713个数据自动名(DAT622/DWORD8/PTR83)、170个Function/170个源码声明、1653word，显式未分类raw仍为Seg-10的1块/28B。下一任务F19-Seg-6 `[0x080e3ee8,0x080e51d8)`，4848B、25个既有Function、219word/218数据auto、raw0。
+当前6/10。F19-Seg-6 `[0x080e3ee8,0x080e51d8)` 已完成，218个源数据自动名清零；原219WORD中4B DWORD还原为两条Thumb，普通word218。模块实际170Function/170源码声明/1652word、剩495数据auto(DAT433/DWORD0/PTR62/UNK0)，显式未分类raw仍为Seg-10的1块/28B。下一F19-Seg-7 `[0x080e51d8,0x080e61c0)`，4072B、30个既有Function、162word/162数据auto、raw0。
 
 ## 四、完成记录
+
+### F19-Seg-6 · 已验收
+
+`[0x080e3ee8,0x080e51d8)`4848B：原219个Source WORD中，218个普通数据槽完成197EQ(79名：57当前既有Native对象复用、22新数值对象)、21个既有DEFAULT DATA引用核心保持，新增普通DATA引用0。218个source DEFAULT按批准目录改USER，target USER0；25个既有Function改名、25owned+18必要外部共43PLATE与218EOL全ASCII。Native ABI/return/parameters/signature source/body/context保持，prototype仅批准名字token同步。
+
+R4仅把`080e4184..080e4188`原DWORD4还原为`cmp r5,r1`和`blt LAB_080e418c`两条Thumb指令，原代码字节8D4201DB不变。原Function已包含这4B，不新增Function、body范围或类型；独立SDK/Pseudo/Current-ID-factory规则先建完整B1/B2五树，trial POST不作oracle。只新增一条DEFAULT primary COND_JUMP/op0及正常global LAB_080e418c；该LAB保持自动身份，不另建USER。既有4188的UNCONDITIONAL_CALL/NONE/fallthrough418C、418C的CALL_TERMINATOR/CALL_RETURN/fallthroughNone完整core保持。
+
+27片结构化.zero共54B逐byte全ROM raw/OR1物理命中0、25模块直接flow入目标0，完整原态KEEP，不新增§5.1。922值传播扫描保留唯一0861970C物理命中：值080E420A来自tb0226实际packed6bpp像素组，完整资产/消费者与原生入引用0闭合，不把physical1擦成0。E549E按真实fixed-pointer重复self-pair订正，未称无序pair枚举。
+
+完整独立模型、回滚验证、唯一保存、冷读和独立Java核验通过；全局84828=40745static+44083dynamic，Function5416，均读取实际保存收据。Source从366成员推导实际7个产品(2再生成ASM+5词法)，359个保护成员完整保持；两镜像各43PLATE/25DEF/344CODE/218LABEL/218WORD，加1处原WORD→两I与1处正常LAB声明，完整字节正逆。82条只是Function改名的旧CODE子集，不代替344条全部CODE拼写。
+
+原Word AST实测502pin(502继承前缀、当前新增0)、245ANALYSIS(245继承、当前新增0)、CAMP2/OPP1，750条归一化与466表达式断言；继承722机器空格项和2join，最终1029项机器空格目录只取实际Source projection。registry43全部APPEND，2163→2206；GNU新增22numeric/0address，两CSV与TXT各25name-only，其它参数/长度/namespace/列及物理字节保持，after全字节等Root实际保存后只读原导出器库存。rom.s、148manualW/76H=224cells182physical原词法保持；menu producer/consumer无改动，无R7 carve。
+
+49/49资产导出，全部18200资产逐路径/大小/SHA完整保持；构建及33554432B整ROM逐字节相等，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。
+
+保存门：`output/refine-run-20261130-f19/f19-seg6-saved-native-gate-v1.json`，SHA256 `a67a928bce252b3740ed4549a6456b7e126aa5a932db9fad0353023078831252`。源码/ROM门：`output/refine-run-20261130-f19/f19-seg6-source-pipeline-v1-final.json`，SHA256 `219ab964855777509045c287c0692d792006811690c5b0690ea1df43229c5640`。实际源码终审：`output/refine-run-20261130-f19/f19-seg6-source-actual-final-review-v1.json`，SHA256 `bf900a0c251cc651120203f1a90f463a684e62ed5673d08cbc411562bb29324e`。
+
+模块实际170Function/170声明/1652word、余495数据auto(DAT433/DWORD0/PTR62/UNK0)；Seg6数据auto0，剩1raw28B仍属Seg-10。Root按实际文件集合提交后继续F19-Seg-7，不push。历史positive-reference backlog1与R5-F18-PASSWORD-ENTRY-DDDD4-01 OPEN保持。
 
 ### F19-Seg-5 · 已验收
 
@@ -119,7 +137,7 @@ R7只在源码结构化`[09e495f4,09e496ac)`184B：30个Function+1和1个NULL共
 | F19-Seg-3 | `0x080e1310..0x080e2224` | 3860 | 11 | 206 | 155 | 0/0 | ✅ 完整验收 |
 | F19-Seg-4 | `0x080e2224..0x080e3258` | 4148 | 5 | 199 | 0 | 0/0 | ✅ 完整验收；原5raw已分类 |
 | F19-Seg-5 | `0x080e3258..0x080e3ee8` | 3216 | 9 | 197 | 137 | 0/0 | ✅ 完整验收 |
-| F19-Seg-6 | `0x080e3ee8..0x080e51d8` | 4848 | 25 | 219 | 218 | 0/0 | 未开始 |
+| F19-Seg-6 | `0x080e3ee8..0x080e51d8` | 4848 | 25 | 219 | 218 | 0/0 | ✅ 完整验收 |
 | F19-Seg-7 | `0x080e51d8..0x080e61c0` | 4072 | 30 | 162 | 162 | 0/0 | 未开始 |
 | F19-Seg-8 | `0x080e61c0..0x080e7188` | 4040 | 11 | 187 | 187 | 0/0 | 未开始 |
 | F19-Seg-9 | `0x080e7188..0x080e7e0c` | 3204 | 13 | 101 | 83 | 0/0 | 未开始 |
@@ -128,6 +146,8 @@ R7只在源码结构化`[09e495f4,09e496ac)`184B：30个Function+1和1个NULL共
 ### 5.1 未引用数据登记
 
 本模块累计15片/30B，全部属于F19-Seg-4 raw内部padding。14片每个byte地址及Thumb|1全ROM物理命中均0；E30C6物理raw命中1、Thumb|1命中0，按实际6bpp producer/decoder证实为像素偶合，保留原命中并明确真实pointer引用0。全部padding的bytes/type/context/symbol/reference保持；原8片已结构化.zero/16B不重复登记。本表不包含Seg-10尚未分类的28B。
+
+F19-Seg-6的27片结构化.zero/54B整态保持，不新增§5.1；本表累计仍15片/30B。
 
 证据：原语P2 `output/refine-run-20261130-f19/f19-seg4-semantic-primitives-v2.json`，SHA256 `ef7b0ae46f98f9d4864d39fd2f4bf5463272d7671b4b18c7727b809d3f2924f2`；完整padding逐byte目录及偶合证明 `output/refine-run-20261130-f19/f19-seg4-padding-6bpp-coincidence-proof-partial-v1.json`，SHA256 `c38407b14ba537a30f4f8b807a4f09119ea0d1bce163ab0c7ffc90dc0f7dcaba`，随正式语义review2准入。
 
@@ -151,7 +171,9 @@ R7只在源码结构化`[09e495f4,09e496ac)`184B：30个Function+1和1个NULL共
 
 ### 5.2 原始区分类与待处理清单
 
-原6块2546B中，本段5块2518B按2028B rooted code、376B DWORD池、84B bounded pointer表及30B padding分类；原9格pointer4位于这些raw之外，不重复计入。当前显式ROM_INCBIN仅1块/28B，仍留Seg-10按地址序处理。
+原6块2546B中，Seg-4的5块2518B按2028B rooted code、376B DWORD池、84B bounded pointer表及30B padding分类；原9格pointer4位于这些raw之外，不重复计入。当前显式ROM_INCBIN仅1块/28B，仍留Seg-10按地址序处理。
+
+另记F19-Seg-6已定义数据误标订正：`[080e4184,080e4188)`原DWORD4→两条Thumb/4B，非ROM_INCBIN，不计入原6块raw库存。正常LAB418C保持自动身份，旧4188/418C与Function body/override/noReturn保持；27zero54B不新增§5.1。
 
 | 所属段 | 范围(右端不含) | 字节 | 当前状态 |
 |---|---|---:|---|
@@ -165,7 +187,7 @@ R7只在源码结构化`[09e495f4,09e496ac)`184B：30个Function+1和1个NULL共
 ## 六、继承保护与历史任务
 
 - Previous17与Previous18的segment/extra_units/module_symbols/module_comments四字段完整继承；当前Bootstrap不是Seg-1最终七角色Scope。
-- 源码原AST实测502个numeric pin保持500前缀，本段新增2项；183继承ANALYSIS与62当前实际投影合计245，CAMP2/OPP1独立。62项批准表达意图不先算执行结果，仅实际WordAST产品冻结投影数量。750条归一化目录、最终722处有限机器空格差及2处blank join按完整实际runner记录传递；148manual word和76halfword共224cells/182physical保持，halfword按旧62cells/32physical与继承14cells/2physical分列。
+- 当前Word原AST实测502pin/245ANALYSIS/CAMP2/OPP1=750归一化，当前新增pin与ANALYSIS均0。继承完整502/245前缀、722实际机器空格项和2join；最终1029处有限差只从真实runner记录传递。148manualW/76H共224cells/182physical原词法保持，halfword旧62cells/32physical与继承14cells/2physical分栏。
 - E1: `09cebf64`既有pointer类型、原值至`09ced65c`、完整source/target symbol与reference字段独立保护，不把缺失Tiny边称作已观测。
 - 闭合数据库全15文件逐路径/大小/哈希完全保持；打开时两个明确role的presave文件须完整观测，不忽略任意`.ps`。物理文件清单按路径字符串统一排序，语义DTO数组保留原严格顺序。
 - 历史positive-reference backlog仍1。`R5-F18-PASSWORD-ENTRY-DDDD4-01`保持OPEN，独立于该计数，本段不回改旧段；全主序后另行复核。
@@ -173,4 +195,4 @@ R7只在源码结构化`[09e495f4,09e496ac)`184B：30个Function+1和1个NULL共
 
 ## 七、下一步
 
-提交F19-Seg-5后继续F19-Seg-6 `[0x080e3ee8,0x080e51d8)`，4848B、25个既有Function、219word/218数据auto、raw0。先冻结本段完整363成员后态及闭合15文件备份，保留ignored菜单消费者；下一phase仅按真实canonical3集合推导，不复用旧360基线。继承502pins、245ANALYSIS、CAMP2/OPP1、148manual word/76halfword与最终有限空格目录、2join。无raw不关闭结构化.zero的真实引用审查；historical positive-reference backlog1与R5-F18-PASSWORD-ENTRY-DDDD4-01 OPEN保持。
+提交F19-Seg-6后继续F19-Seg-7 `[0x080e51d8,0x080e61c0)`，4072B、30个既有Function、162word/162数据auto、raw0。先冻结当前真实366成员后态与闭合15文件备份，再按实际canonical3集合推导下一phase，不复用旧363基线。继承502pins/245ANALYSIS/CAMP2/OPP1、148manualW/76H、2join及最终1029处有限机器空格目录。无raw不关闭结构化.zero引用审查；historical positive-reference backlog1与R5-F18-PASSWORD-ENTRY-DDDD4-01 OPEN保持。
