@@ -9801,7 +9801,7 @@ LAB_080e3f00:
     subs r0,#0x1    @ 080e3f00 0138
     cmp r1,r0                                @ 080e3f02 8142
     blt LAB_080e3f0a                         @ 080e3f04 01db
-    bl return_pack_handler_success           @ 080e3f06 01f07ffb
+    bl return_deck_rule_success           @ 080e3f06 01f07ffb
 LAB_080e3f0a:
     ldr r0, deck_rule_key_10041_080e3f4c                     @ 080e3f0a 1048
     cmp r1,r0                                @ 080e3f0c 8142
@@ -9827,12 +9827,12 @@ LAB_080e3f2a:
     subs r0,#0x1a    @ 080e3f2e 1a38
     cmp r1,r0                                @ 080e3f30 8142
     bge LAB_080e3f38                         @ 080e3f32 01da
-    bl return_pack_handler_success           @ 080e3f34 01f068fb
+    bl return_deck_rule_success           @ 080e3f34 01f068fb
 LAB_080e3f38:
     adds r0,#0x18    @ 080e3f38 1830
     cmp r1,r0                                @ 080e3f3a 8142
     bgt LAB_080e3f42                         @ 080e3f3c 01dc
-    bl return_pack_handler_success           @ 080e3f3e 01f063fb
+    bl return_deck_rule_success           @ 080e3f3e 01f063fb
 LAB_080e3f42:
     ldr r5, deck_rule_right_leg_forbidden_one_cid_080e3f50                     @ 080e3f42 034d
     b LAB_080e4244                           @ 080e3f44 7ee1
@@ -9849,7 +9849,7 @@ LAB_080e3f54:
     bne LAB_080e3f5c                         @ 080e3f58 00d1
     b LAB_080e42cc                           @ 080e3f5a b7e1
 LAB_080e3f5c:
-    bl return_pack_handler_success           @ 080e3f5c 01f054fb
+    bl return_deck_rule_success           @ 080e3f5c 01f054fb
 deck_rule_key_10028_080e3f60:
     .word  DECK_RULE_KEY_10028            @ 080e3f60 2c270000  Rule-key comparison anchor 10028; evaluator uses low16 of input. Not a card ID.
 LAB_080e3f64:
@@ -9865,7 +9865,7 @@ LAB_080e3f6c:
     bne LAB_080e3f78                         @ 080e3f74 00d1
     b LAB_080e42dc                           @ 080e3f76 b1e1
 LAB_080e3f78:
-    bl return_pack_handler_success           @ 080e3f78 01f046fb
+    bl return_deck_rule_success           @ 080e3f78 01f046fb
 deck_rule_key_10036_080e3f7c:
     .word  DECK_RULE_KEY_10036            @ 080e3f7c 34270000  Rule-key comparison anchor 10036; evaluator uses low16 of input. Not a card ID.
 LAB_080e3f80:
@@ -9888,7 +9888,7 @@ LAB_080e3f96:
     bne LAB_080e3f9e                         @ 080e3f9a 00d1
     b LAB_080e4430                           @ 080e3f9c 48e2
 LAB_080e3f9e:
-    bl return_pack_handler_success           @ 080e3f9e 01f033fb
+    bl return_deck_rule_success           @ 080e3f9e 01f033fb
     .zero  0x2
 deck_rule_key_10038_080e3fa4:
     .word  DECK_RULE_KEY_10038            @ 080e3fa4 36270000  Rule-key comparison anchor 10038; evaluator uses low16 of input. Not a card ID.
@@ -9906,7 +9906,7 @@ LAB_080e3fb0:
     subs r0,#0x2    @ 080e3fba 0238
     cmp r1,r0                                @ 080e3fbc 8142
     blt LAB_080e3fc4                         @ 080e3fbe 01db
-    bl return_pack_handler_success           @ 080e3fc0 01f022fb
+    bl return_deck_rule_success           @ 080e3fc0 01f022fb
 LAB_080e3fc4:
     subs r0,#0x2    @ 080e3fc4 0238
     cmp r1,r0                                @ 080e3fc6 8142
@@ -9918,7 +9918,7 @@ LAB_080e3fcc:
     bne LAB_080e3fd4                         @ 080e3fd0 00d1
     b LAB_080e4484                           @ 080e3fd2 57e2
 LAB_080e3fd4:
-    bl return_pack_handler_success           @ 080e3fd4 01f018fb
+    bl return_deck_rule_success           @ 080e3fd4 01f018fb
 deck_rule_key_10051_080e3fd8:
     .word  DECK_RULE_KEY_10051            @ 080e3fd8 43270000  Rule-key comparison anchor 10051; evaluator uses low16 of input. Not a card ID.
 LAB_080e3fdc:
@@ -9942,7 +9942,7 @@ LAB_080e3ff4:
     bne LAB_080e3ffc                         @ 080e3ff8 00d1
     b LAB_080e4580                           @ 080e3ffa c1e2
 LAB_080e3ffc:
-    bl return_pack_handler_success           @ 080e3ffc 01f004fb
+    bl return_deck_rule_success           @ 080e3ffc 01f004fb
 LAB_080e4000:
     ldr r0, deck_rule_key_20002_080e4020                     @ 080e4000 0748
     cmp r1,r0                                @ 080e4002 8142
@@ -9960,7 +9960,7 @@ LAB_080e4014:
     ble LAB_080e401a                         @ 080e4016 00dd
     b LAB_080e46b8                           @ 080e4018 4ee3
 LAB_080e401a:
-    bl return_pack_handler_success           @ 080e401a 01f0f5fa
+    bl return_deck_rule_success           @ 080e401a 01f0f5fa
     .zero  0x2
 deck_rule_key_20002_080e4020:
     .word  DECK_RULE_KEY_20002            @ 080e4020 224e0000  Rule-key comparison anchor 20002; evaluator uses low16 of input. Not a card ID.
@@ -9984,7 +9984,7 @@ LAB_080e4040:
     bne LAB_080e404a                         @ 080e4044 01d1
     bl reject_deck_effect_monster_subtypes @ 080e4046 00f09dfc
 LAB_080e404a:
-    bl return_pack_handler_success           @ 080e404a 01f0ddfa
+    bl return_deck_rule_success           @ 080e404a 01f0ddfa
     .zero  0x2
 deck_rule_key_20004_080e4050:
     .word  DECK_RULE_KEY_20004            @ 080e4050 244e0000  Rule-key comparison anchor 20004; evaluator uses low16 of input. Not a card ID.
@@ -10002,7 +10002,7 @@ LAB_080e405e:
     subs r0,#0x1    @ 080e4068 0138
     cmp r1,r0                                @ 080e406a 8142
     blt LAB_080e4072                         @ 080e406c 01db
-    bl return_pack_handler_success           @ 080e406e 01f0cbfa
+    bl return_deck_rule_success           @ 080e406e 01f0cbfa
 LAB_080e4072:
     subs r0,#0x4    @ 080e4072 0438
     cmp r1,r0                                @ 080e4074 8142
@@ -10010,7 +10010,7 @@ LAB_080e4072:
     subs r0,#0x1    @ 080e4078 0138
     cmp r1,r0                                @ 080e407a 8142
     blt LAB_080e4082                         @ 080e407c 01db
-    bl return_pack_handler_success           @ 080e407e 01f0c3fa
+    bl return_deck_rule_success           @ 080e407e 01f0c3fa
 LAB_080e4082:
     subs r0,#0x2    @ 080e4082 0238
     cmp r1,r0                                @ 080e4084 8142
@@ -10022,7 +10022,7 @@ LAB_080e408c:
     bne LAB_080e4096                         @ 080e4090 01d1
     bl reject_deck_list_a_traps @ 080e4092 00f0ebfc
 LAB_080e4096:
-    bl return_pack_handler_success           @ 080e4096 01f0b7fa
+    bl return_deck_rule_success           @ 080e4096 01f0b7fa
     .zero  0x2
 deck_rule_key_20025_080e409c:
     .word  DECK_RULE_KEY_20025            @ 080e409c 394e0000  Rule-key comparison anchor 20025; evaluator uses low16 of input. Not a card ID.
@@ -10042,12 +10042,12 @@ LAB_080e40b2:
     ldrb r0,[r0,#0x0]                        @ 080e40b8 0078
     cmp r0,#0x3b                             @ 080e40ba 3b28
     bls return_deck_rule_failure                @ 080e40bc 01d9
-    bl return_pack_handler_success           @ 080e40be 01f0a3fa
+    bl return_deck_rule_success           @ 080e40be 01f0a3fa
 
 @ Set r0=0 and enter the common evaluator epilogue at080e560a. It unwinds the stack frame established by check_deck_rule_eligibility rather than returning locally to the gate's BL. This Function also owns existing dispatcher fragments at later addresses; preserve its complete current body and ABI.
 return_deck_rule_failure:
     movs r0,#0x0    @ 080e40c2 0020
-    bl exit_pack_scene_handler               @ 080e40c4 01f0a1fa
+    bl finish_deck_rule_shared_frame               @ 080e40c4 01f0a1fa
 deck_rule_key_20014_080e40c8:
     .word  DECK_RULE_KEY_20014            @ 080e40c8 2e4e0000  Rule-key comparison anchor 20014; evaluator uses low16 of input. Not a card ID.
 deck_rule_ewram_base_080e40cc:
@@ -10118,7 +10118,7 @@ LAB_080e414c:
     ldr r0, deck_rule_key_20033_080e4190                     @ 080e414c 1048
     cmp r1,r0                                @ 080e414e 8142
     bne LAB_080e4156                         @ 080e4150 01d1
-    bl enforce_pack_cand_lists_pair_type_code_3 @ 080e4152 01f02ff9
+    bl require_deck_lists_type3_flags @ 080e4152 01f02ff9
 LAB_080e4156:
     cmp r1,r0                                @ 080e4156 8142
     bgt LAB_080e41d0                         @ 080e4158 3adc
@@ -10158,11 +10158,11 @@ LAB_080e419c:
     ldr r0, deck_rule_key_20031_080e41c4                     @ 080e419c 0948
     cmp r1,r0                                @ 080e419e 8142
     bne LAB_080e41a6                         @ 080e41a0 01d1
-    bl enforce_pack_cand_lists_field7_is_5   @ 080e41a2 01f063f8
+    bl require_deck_lists_earth_attribute   @ 080e41a2 01f063f8
 LAB_080e41a6:
     cmp r1,r0                                @ 080e41a6 8142
     ble LAB_080e41ae                         @ 080e41a8 01dd
-    bl enforce_pack_cand_lists_field7_is_3   @ 080e41aa 01f0b1f8
+    bl require_deck_lists_water_attribute   @ 080e41aa 01f0b1f8
 LAB_080e41ae:
     movs r5,#0x0    @ 080e41ae 0025
     ldr r0, deck_rule_ewram_base_080e41c8                     @ 080e41b0 0548
@@ -10171,9 +10171,9 @@ LAB_080e41ae:
     ldrb r1,[r1,#0x0]                        @ 080e41b6 0978
     cmp r5,r1                                @ 080e41b8 8d42
     blt LAB_080e41c0                         @ 080e41ba 01db
-    bl enforce_pack_cand_list_b_field7_is_4  @ 080e41bc 01f02af8
+    bl require_list_b_fire_attribute  @ 080e41bc 01f02af8
 LAB_080e41c0:
-    bl enforce_pack_cand_list_a_field7_is_4  @ 080e41c0 01f00af8
+    bl require_list_a_fire_monsters_loop  @ 080e41c0 01f00af8
 deck_rule_key_20031_080e41c4:
     .word  DECK_RULE_KEY_20031            @ 080e41c4 3f4e0000  Rule-key comparison anchor 20031; evaluator uses low16 of input. Not a card ID.
 deck_rule_ewram_base_080e41c8:
@@ -10191,11 +10191,11 @@ LAB_080e41da:
     subs r0,#0x2    @ 080e41de 0238
     cmp r1,r0                                @ 080e41e0 8142
     bne LAB_080e41e8                         @ 080e41e2 01d1
-    bl enforce_pack_cand_list_a_field5_is_nonzero @ 080e41e4 01f0a0f9
+    bl require_list_a_positive_level_cards @ 080e41e4 01f0a0f9
 LAB_080e41e8:
     cmp r1,r0                                @ 080e41e8 8142
     ble LAB_080e41f0                         @ 080e41ea 01dd
-    bl enforce_pack_cand_list_a_field5_is_zero @ 080e41ec 01f0c2f9
+    bl require_nonmonster_list_a_and_empty_list_b @ 080e41ec 01f0c2f9
 LAB_080e41f0:
     movs r5,#0x0    @ 080e41f0 0025
     ldr r0, deck_rule_ewram_base_080e420c                     @ 080e41f2 0648
@@ -10205,9 +10205,9 @@ LAB_080e41f0:
     subs r1,#0x1    @ 080e41fa 0139
     cmp r5,r1                                @ 080e41fc 8d42
     blt LAB_080e4204                         @ 080e41fe 01db
-    bl enforce_pack_cand_list_b_all_pairs_allowed @ 080e4200 01f04df9
+    bl check_list_b_repeated_self_pairs @ 080e4200 01f04df9
 LAB_080e4204:
-    bl enforce_pack_cand_list_a_all_pairs_allowed @ 080e4204 01f018f9
+    bl check_list_a_card_pair_conflicts_loop @ 080e4204 01f018f9
 deck_rule_key_20037_080e4208:
     .word  DECK_RULE_KEY_20037            @ 080e4208 454e0000  Rule-key comparison anchor 20037; evaluator uses low16 of input. Not a card ID.
 deck_rule_ewram_base_080e420c:
@@ -10234,7 +10234,7 @@ LAB_080e4230:
     bne LAB_080e423a                         @ 080e4234 01d1
     bl check_deck_banlist_compliance_mode5   @ 080e4236 01f0ddf9
 LAB_080e423a:
-    bl return_pack_handler_success           @ 080e423a 01f0e5f9
+    bl return_deck_rule_success           @ 080e423a 01f0e5f9
     .zero  0x2
 deck_rule_key_20039_080e4240:
     .word  DECK_RULE_KEY_20039            @ 080e4240 474e0000  Rule-key comparison anchor 20039; evaluator uses low16 of input. Not a card ID.
@@ -10243,13 +10243,13 @@ LAB_080e4244:
     bl count_card_in_main_extra_deck         @ 080e4246 14f0dfff
     cmp r0,#0x0                              @ 080e424a 0028
     bne LAB_080e4252                         @ 080e424c 01d1
-    bl fail_pack_with_card_name              @ 080e424e 01f0d5f9
+    bl fail_deck_rule_with_required_card_message              @ 080e424e 01f0d5f9
 LAB_080e4252:
     adds r5,#0x1    @ 080e4252 0135
     ldr r0, deck_rule_exodia_the_forbidden_one_cid_080e4260                     @ 080e4254 0248
     cmp r5,r0                                @ 080e4256 8542
     ble LAB_080e4244                         @ 080e4258 f4dd
-    bl return_pack_handler_success           @ 080e425a 01f0d5f9
+    bl return_deck_rule_success           @ 080e425a 01f0d5f9
     .zero  0x2
 deck_rule_exodia_the_forbidden_one_cid_080e4260:
     .word  EXODIA_THE_FORBIDDEN_ONE_CID   @ 080e4260 bb0f0000  Required card ID EXODIA_THE_FORBIDDEN_ONE_CID; preserve its canonical CID domain.
@@ -10259,28 +10259,28 @@ LAB_080e4264:
     bl count_card_in_main_extra_deck         @ 080e4268 14f0ceff
     cmp r0,#0x0                              @ 080e426c 0028
     bne LAB_080e4274                         @ 080e426e 01d1
-    bl fail_pack_with_card_name              @ 080e4270 01f0c4f9
+    bl fail_deck_rule_with_required_card_message              @ 080e4270 01f0c4f9
 LAB_080e4274:
     ldr r5, deck_rule_spirit_message_i_cid_080e42bc                   @ 080e4274 114d
     adds r0,r5,#0x0    @ 080e4276 281c
     bl count_card_in_main_extra_deck         @ 080e4278 14f0c6ff
     cmp r0,#0x0                              @ 080e427c 0028
     bne LAB_080e4284                         @ 080e427e 01d1
-    bl fail_pack_with_card_name              @ 080e4280 01f0bcf9
+    bl fail_deck_rule_with_required_card_message              @ 080e4280 01f0bcf9
 LAB_080e4284:
     ldr r5, deck_rule_spirit_message_n_cid_080e42c0                   @ 080e4284 0e4d
     adds r0,r5,#0x0    @ 080e4286 281c
     bl count_card_in_main_extra_deck         @ 080e4288 14f0beff
     cmp r0,#0x0                              @ 080e428c 0028
     bne LAB_080e4294                         @ 080e428e 01d1
-    bl fail_pack_with_card_name              @ 080e4290 01f0b4f9
+    bl fail_deck_rule_with_required_card_message              @ 080e4290 01f0b4f9
 LAB_080e4294:
     ldr r5, deck_rule_spirit_message_a_cid_080e42c4                   @ 080e4294 0b4d
     adds r0,r5,#0x0    @ 080e4296 281c
     bl count_card_in_main_extra_deck         @ 080e4298 14f0b6ff
     cmp r0,#0x0                              @ 080e429c 0028
     bne LAB_080e42a4                         @ 080e429e 01d1
-    bl fail_pack_with_card_name              @ 080e42a0 01f0acf9
+    bl fail_deck_rule_with_required_card_message              @ 080e42a0 01f0acf9
 LAB_080e42a4:
     ldr r5, deck_rule_spirit_message_l_cid_080e42c8                   @ 080e42a4 084d
 LAB_080e42a6:
@@ -10288,9 +10288,9 @@ LAB_080e42a6:
     bl count_card_in_main_extra_deck         @ 080e42a8 14f0aeff
     cmp r0,#0x0                              @ 080e42ac 0028
     beq LAB_080e42b4                         @ 080e42ae 01d0
-    bl return_pack_handler_success           @ 080e42b0 01f0aaf9
+    bl return_deck_rule_success           @ 080e42b0 01f0aaf9
 LAB_080e42b4:
-    bl fail_pack_with_card_name              @ 080e42b4 01f0a2f9
+    bl fail_deck_rule_with_required_card_message              @ 080e42b4 01f0a2f9
 deck_rule_destiny_board_cid_080e42b8:
     .word  DESTINY_BOARD_CID              @ 080e42b8 68140000  Required card ID DESTINY_BOARD_CID; preserve its canonical CID domain.
 deck_rule_spirit_message_i_cid_080e42bc:
@@ -10317,14 +10317,14 @@ LAB_080e42dc:
     bl count_card_in_main_extra_deck         @ 080e42e0 14f092ff
     cmp r0,#0x0                              @ 080e42e4 0028
     bne LAB_080e42ec                         @ 080e42e6 01d1
-    bl fail_pack_with_card_name              @ 080e42e8 01f088f9
+    bl fail_deck_rule_with_required_card_message              @ 080e42e8 01f088f9
 LAB_080e42ec:
     ldr r5, deck_rule_dark_scorpion_chick_cid_080e4304                     @ 080e42ec 054d
     adds r0,r5,#0x0    @ 080e42ee 281c
     bl count_card_in_main_extra_deck         @ 080e42f0 14f08aff
     cmp r0,#0x0                              @ 080e42f4 0028
     bne LAB_080e42fc                         @ 080e42f6 01d1
-    bl fail_pack_with_card_name              @ 080e42f8 01f080f9
+    bl fail_deck_rule_with_required_card_message              @ 080e42f8 01f080f9
 LAB_080e42fc:
     ldr r5, deck_rule_call_of_the_haunted_cid_080e4308                     @ 080e42fc 024d
     b LAB_080e42a6                           @ 080e42fe d2e7
@@ -10346,49 +10346,49 @@ LAB_080e4314:
     bl count_card_in_main_extra_deck         @ 080e431a 14f075ff
     cmp r0,#0x0                              @ 080e431e 0028
     bne LAB_080e4326                         @ 080e4320 01d1
-    bl fail_pack_with_card_name              @ 080e4322 01f06bf9
+    bl fail_deck_rule_with_required_card_message              @ 080e4322 01f06bf9
 LAB_080e4326:
     ldr r5, deck_rule_y_dragon_head_cid_080e438c                     @ 080e4326 194d
     adds r0,r5,#0x0    @ 080e4328 281c
     bl count_card_in_main_extra_deck         @ 080e432a 14f06dff
     cmp r0,#0x0                              @ 080e432e 0028
     bne LAB_080e4336                         @ 080e4330 01d1
-    bl fail_pack_with_card_name              @ 080e4332 01f063f9
+    bl fail_deck_rule_with_required_card_message              @ 080e4332 01f063f9
 LAB_080e4336:
     ldr r5, deck_rule_z_metal_tank_cid_080e4390                     @ 080e4336 164d
     adds r0,r5,#0x0    @ 080e4338 281c
     bl count_card_in_main_extra_deck         @ 080e433a 14f065ff
     cmp r0,#0x0                              @ 080e433e 0028
     bne LAB_080e4346                         @ 080e4340 01d1
-    bl fail_pack_with_card_name              @ 080e4342 01f05bf9
+    bl fail_deck_rule_with_required_card_message              @ 080e4342 01f05bf9
 LAB_080e4346:
     ldr r5, deck_rule_xyz_dragon_cannon_cid_080e4394                     @ 080e4346 134d
     adds r0,r5,#0x0    @ 080e4348 281c
     bl count_card_in_main_extra_deck         @ 080e434a 14f05dff
     cmp r0,#0x0                              @ 080e434e 0028
     bne LAB_080e4356                         @ 080e4350 01d1
-    bl fail_pack_with_card_name              @ 080e4352 01f053f9
+    bl fail_deck_rule_with_required_card_message              @ 080e4352 01f053f9
 LAB_080e4356:
     ldr r5, deck_rule_v_tiger_jet_cid_080e4398                     @ 080e4356 104d
     adds r0,r5,#0x0    @ 080e4358 281c
     bl count_card_in_main_extra_deck         @ 080e435a 14f055ff
     cmp r0,#0x0                              @ 080e435e 0028
     bne LAB_080e4366                         @ 080e4360 01d1
-    bl fail_pack_with_card_name              @ 080e4362 01f04bf9
+    bl fail_deck_rule_with_required_card_message              @ 080e4362 01f04bf9
 LAB_080e4366:
     ldr r5, deck_rule_w_wing_catapult_cid_080e439c                     @ 080e4366 0d4d
     adds r0,r5,#0x0    @ 080e4368 281c
     bl count_card_in_main_extra_deck         @ 080e436a 14f04dff
     cmp r0,#0x0                              @ 080e436e 0028
     bne LAB_080e4376                         @ 080e4370 01d1
-    bl fail_pack_with_card_name              @ 080e4372 01f043f9
+    bl fail_deck_rule_with_required_card_message              @ 080e4372 01f043f9
 LAB_080e4376:
     ldr r5, deck_rule_vw_tiger_catapult_cid_080e43a0                     @ 080e4376 0a4d
     adds r0,r5,#0x0    @ 080e4378 281c
     bl count_card_in_main_extra_deck         @ 080e437a 14f045ff
     cmp r0,#0x0                              @ 080e437e 0028
     bne LAB_080e4386                         @ 080e4380 01d1
-    bl fail_pack_with_card_name              @ 080e4382 01f03bf9
+    bl fail_deck_rule_with_required_card_message              @ 080e4382 01f03bf9
 LAB_080e4386:
     ldr r5, deck_rule_vwxyz_dragon_catapult_cannon_cid_080e43a4                     @ 080e4386 074d
     b LAB_080e42a6                           @ 080e4388 8de7
@@ -10414,42 +10414,42 @@ LAB_080e43a8:
     bl count_card_in_main_extra_deck         @ 080e43ae 14f02bff
     cmp r0,#0x0                              @ 080e43b2 0028
     bne LAB_080e43ba                         @ 080e43b4 01d1
-    bl fail_pack_with_card_name              @ 080e43b6 01f021f9
+    bl fail_deck_rule_with_required_card_message              @ 080e43b6 01f021f9
 LAB_080e43ba:
     ldr r5, deck_rule_y_dragon_head_cid_080e4410                     @ 080e43ba 154d
     adds r0,r5,#0x0    @ 080e43bc 281c
     bl count_card_in_main_extra_deck         @ 080e43be 14f023ff
     cmp r0,#0x0                              @ 080e43c2 0028
     bne LAB_080e43ca                         @ 080e43c4 01d1
-    bl fail_pack_with_card_name              @ 080e43c6 01f019f9
+    bl fail_deck_rule_with_required_card_message              @ 080e43c6 01f019f9
 LAB_080e43ca:
     ldr r5, deck_rule_z_metal_tank_cid_080e4414                     @ 080e43ca 124d
     adds r0,r5,#0x0    @ 080e43cc 281c
     bl count_card_in_main_extra_deck         @ 080e43ce 14f01bff
     cmp r0,#0x0                              @ 080e43d2 0028
     bne LAB_080e43da                         @ 080e43d4 01d1
-    bl fail_pack_with_card_name              @ 080e43d6 01f011f9
+    bl fail_deck_rule_with_required_card_message              @ 080e43d6 01f011f9
 LAB_080e43da:
     ldr r5, deck_rule_xy_dragon_cannon_cid_080e4418                     @ 080e43da 0f4d
     adds r0,r5,#0x0    @ 080e43dc 281c
     bl count_card_in_main_extra_deck         @ 080e43de 14f013ff
     cmp r0,#0x0                              @ 080e43e2 0028
     bne LAB_080e43ea                         @ 080e43e4 01d1
-    bl fail_pack_with_card_name              @ 080e43e6 01f009f9
+    bl fail_deck_rule_with_required_card_message              @ 080e43e6 01f009f9
 LAB_080e43ea:
     ldr r5, deck_rule_xz_tank_cannon_cid_080e441c                     @ 080e43ea 0c4d
     adds r0,r5,#0x0    @ 080e43ec 281c
     bl count_card_in_main_extra_deck         @ 080e43ee 14f00bff
     cmp r0,#0x0                              @ 080e43f2 0028
     bne LAB_080e43fa                         @ 080e43f4 01d1
-    bl fail_pack_with_card_name              @ 080e43f6 01f001f9
+    bl fail_deck_rule_with_required_card_message              @ 080e43f6 01f001f9
 LAB_080e43fa:
     ldr r5, deck_rule_yz_tank_dragon_cid_080e4420                     @ 080e43fa 094d
     adds r0,r5,#0x0    @ 080e43fc 281c
     bl count_card_in_main_extra_deck         @ 080e43fe 14f003ff
     cmp r0,#0x0                              @ 080e4402 0028
     bne LAB_080e440a                         @ 080e4404 01d1
-    bl fail_pack_with_card_name              @ 080e4406 01f0f9f8
+    bl fail_deck_rule_with_required_card_message              @ 080e4406 01f0f9f8
 LAB_080e440a:
     ldr r5, deck_rule_xyz_dragon_cannon_cid_080e4424                     @ 080e440a 064d
     b LAB_080e42a6                           @ 080e440c 4be7
@@ -10487,21 +10487,21 @@ LAB_080e4440:
     bl count_card_in_main_extra_deck         @ 080e4444 14f0e0fe
     cmp r0,#0x0                              @ 080e4448 0028
     bne LAB_080e4450                         @ 080e444a 01d1
-    bl fail_pack_with_card_name              @ 080e444c 01f0d6f8
+    bl fail_deck_rule_with_required_card_message              @ 080e444c 01f0d6f8
 LAB_080e4450:
     ldr r5, deck_rule_ojama_yellow_cid_080e4478                     @ 080e4450 094d
     adds r0,r5,#0x0    @ 080e4452 281c
     bl count_card_in_main_extra_deck         @ 080e4454 14f0d8fe
     cmp r0,#0x0                              @ 080e4458 0028
     bne LAB_080e4460                         @ 080e445a 01d1
-    bl fail_pack_with_card_name              @ 080e445c 01f0cef8
+    bl fail_deck_rule_with_required_card_message              @ 080e445c 01f0cef8
 LAB_080e4460:
     ldr r5, deck_rule_ojama_black_cid_080e447c                     @ 080e4460 064d
     adds r0,r5,#0x0    @ 080e4462 281c
     bl count_card_in_main_extra_deck         @ 080e4464 14f0d0fe
     cmp r0,#0x0                              @ 080e4468 0028
     bne LAB_080e4470                         @ 080e446a 01d1
-    bl fail_pack_with_card_name              @ 080e446c 01f0c6f8
+    bl fail_deck_rule_with_required_card_message              @ 080e446c 01f0c6f8
 LAB_080e4470:
     ldr r5, deck_rule_ojama_delta_hurricane_cid_080e4480                     @ 080e4470 034d
     b LAB_080e42a6                           @ 080e4472 18e7
@@ -10519,21 +10519,21 @@ LAB_080e4484:
     bl count_card_in_main_extra_deck         @ 080e4488 14f0befe
     cmp r0,#0x0                              @ 080e448c 0028
     bne LAB_080e4494                         @ 080e448e 01d1
-    bl fail_pack_with_card_name              @ 080e4490 01f0b4f8
+    bl fail_deck_rule_with_required_card_message              @ 080e4490 01f0b4f8
 LAB_080e4494:
     ldr r5, deck_rule_oppressed_people_cid_080e44bc                     @ 080e4494 094d
     adds r0,r5,#0x0    @ 080e4496 281c
     bl count_card_in_main_extra_deck         @ 080e4498 14f0b6fe
     cmp r0,#0x0                              @ 080e449c 0028
     bne LAB_080e44a4                         @ 080e449e 01d1
-    bl fail_pack_with_card_name              @ 080e44a0 01f0acf8
+    bl fail_deck_rule_with_required_card_message              @ 080e44a0 01f0acf8
 LAB_080e44a4:
     ldr r5, deck_rule_united_resistance_cid_080e44c0                     @ 080e44a4 064d
     adds r0,r5,#0x0    @ 080e44a6 281c
     bl count_card_in_main_extra_deck         @ 080e44a8 14f0aefe
     cmp r0,#0x0                              @ 080e44ac 0028
     bne LAB_080e44b4                         @ 080e44ae 01d1
-    bl fail_pack_with_card_name              @ 080e44b0 01f0a4f8
+    bl fail_deck_rule_with_required_card_message              @ 080e44b0 01f0a4f8
 LAB_080e44b4:
     ldr r5, deck_rule_huge_revolution_cid_080e44c4                     @ 080e44b4 034d
     b LAB_080e42a6                           @ 080e44b6 f6e6
@@ -10551,14 +10551,14 @@ LAB_080e44c8:
     bl count_card_in_main_extra_deck         @ 080e44cc 14f09cfe
     cmp r0,#0x0                              @ 080e44d0 0028
     bne LAB_080e44d8                         @ 080e44d2 01d1
-    bl fail_pack_with_card_name              @ 080e44d4 01f092f8
+    bl fail_deck_rule_with_required_card_message              @ 080e44d4 01f092f8
 LAB_080e44d8:
     ldr r5, deck_rule_cocoon_of_evolution_cid_080e44f0                     @ 080e44d8 054d
     adds r0,r5,#0x0    @ 080e44da 281c
     bl count_card_in_main_extra_deck         @ 080e44dc 14f094fe
     cmp r0,#0x0                              @ 080e44e0 0028
     bne LAB_080e44e8                         @ 080e44e2 01d1
-    bl fail_pack_with_card_name              @ 080e44e4 01f08af8
+    bl fail_deck_rule_with_required_card_message              @ 080e44e4 01f08af8
 LAB_080e44e8:
     ldr r5, deck_rule_perfectly_ultimate_great_moth_cid_080e44f4                     @ 080e44e8 024d
     b LAB_080e42a6                           @ 080e44ea dce6
@@ -10574,21 +10574,21 @@ LAB_080e44f8:
     bl count_card_in_main_extra_deck         @ 080e44fc 14f084fe
     cmp r0,#0x0                              @ 080e4500 0028
     bne LAB_080e4508                         @ 080e4502 01d1
-    bl fail_pack_with_card_name              @ 080e4504 01f07af8
+    bl fail_deck_rule_with_required_card_message              @ 080e4504 01f07af8
 LAB_080e4508:
     ldr r5, deck_rule_kazejin_cid_080e4530                     @ 080e4508 094d
     adds r0,r5,#0x0    @ 080e450a 281c
     bl count_card_in_main_extra_deck         @ 080e450c 14f07cfe
     cmp r0,#0x0                              @ 080e4510 0028
     bne LAB_080e4518                         @ 080e4512 01d1
-    bl fail_pack_with_card_name              @ 080e4514 01f072f8
+    bl fail_deck_rule_with_required_card_message              @ 080e4514 01f072f8
 LAB_080e4518:
     ldr r5, deck_rule_suijin_cid_080e4534                     @ 080e4518 064d
     adds r0,r5,#0x0    @ 080e451a 281c
     bl count_card_in_main_extra_deck         @ 080e451c 14f074fe
     cmp r0,#0x0                              @ 080e4520 0028
     bne LAB_080e4528                         @ 080e4522 01d1
-    bl fail_pack_with_card_name              @ 080e4524 01f06af8
+    bl fail_deck_rule_with_required_card_message              @ 080e4524 01f06af8
 LAB_080e4528:
     ldr r5, deck_rule_gate_guardian_cid_080e4538                     @ 080e4528 034d
     b LAB_080e42a6                           @ 080e452a bce6
@@ -10606,21 +10606,21 @@ LAB_080e453c:
     bl count_card_in_main_extra_deck         @ 080e4540 14f062fe
     cmp r0,#0x0                              @ 080e4544 0028
     bne LAB_080e454c                         @ 080e4546 01d1
-    bl fail_pack_with_card_name              @ 080e4548 01f058f8
+    bl fail_deck_rule_with_required_card_message              @ 080e4548 01f058f8
 LAB_080e454c:
     ldr r5, deck_rule_beta_magnet_warrior_cid_080e4574                     @ 080e454c 094d
     adds r0,r5,#0x0    @ 080e454e 281c
     bl count_card_in_main_extra_deck         @ 080e4550 14f05afe
     cmp r0,#0x0                              @ 080e4554 0028
     bne LAB_080e455c                         @ 080e4556 01d1
-    bl fail_pack_with_card_name              @ 080e4558 01f050f8
+    bl fail_deck_rule_with_required_card_message              @ 080e4558 01f050f8
 LAB_080e455c:
     ldr r5, deck_rule_gamma_magnet_warrior_cid_080e4578                     @ 080e455c 064d
     adds r0,r5,#0x0    @ 080e455e 281c
     bl count_card_in_main_extra_deck         @ 080e4560 14f052fe
     cmp r0,#0x0                              @ 080e4564 0028
     bne LAB_080e456c                         @ 080e4566 01d1
-    bl fail_pack_with_card_name              @ 080e4568 01f048f8
+    bl fail_deck_rule_with_required_card_message              @ 080e4568 01f048f8
 LAB_080e456c:
     ldr r5, deck_rule_valkyrion_the_magna_warrior_cid_080e457c                     @ 080e456c 034d
     b LAB_080e42a6                           @ 080e456e 9ae6
@@ -10638,7 +10638,7 @@ LAB_080e4580:
     bl count_card_in_main_extra_deck         @ 080e4584 14f040fe
     cmp r0,#0x0                              @ 080e4588 0028
     bne LAB_080e4590                         @ 080e458a 01d1
-    bl fail_pack_with_card_name              @ 080e458c 01f036f8
+    bl fail_deck_rule_with_required_card_message              @ 080e458c 01f036f8
 LAB_080e4590:
     ldr r5, deck_rule_dark_magician_cid_0fc9_080e45b4                     @ 080e4590 084d
     adds r0,r5,#0x0    @ 080e4592 281c
@@ -10649,7 +10649,7 @@ LAB_080e4590:
     bl count_card_in_main_extra_deck         @ 080e459e 14f033fe
     cmp r0,#0x0                              @ 080e45a2 0028
     bne LAB_080e45aa                         @ 080e45a4 01d1
-    bl fail_pack_with_card_name              @ 080e45a6 01f029f8
+    bl fail_deck_rule_with_required_card_message              @ 080e45a6 01f029f8
 LAB_080e45aa:
     ldr r5, deck_rule_dark_sage_cid_080e45bc                     @ 080e45aa 044d
     b LAB_080e42a6                           @ 080e45ac 7be6
@@ -10668,35 +10668,35 @@ LAB_080e45c0:
     bl count_card_in_main_extra_deck         @ 080e45c4 14f020fe
     cmp r0,#0x0                              @ 080e45c8 0028
     bne LAB_080e45d0                         @ 080e45ca 01d1
-    bl fail_pack_with_card_name              @ 080e45cc 01f016f8
+    bl fail_deck_rule_with_required_card_message              @ 080e45cc 01f016f8
 LAB_080e45d0:
     ldr r5, deck_rule_don_zaloog_cid_080e4618                     @ 080e45d0 114d
     adds r0,r5,#0x0    @ 080e45d2 281c
     bl count_card_in_main_extra_deck         @ 080e45d4 14f018fe
     cmp r0,#0x0                              @ 080e45d8 0028
     bne LAB_080e45e0                         @ 080e45da 01d1
-    bl fail_pack_with_card_name              @ 080e45dc 01f00ef8
+    bl fail_deck_rule_with_required_card_message              @ 080e45dc 01f00ef8
 LAB_080e45e0:
     ldr r5, deck_rule_cliff_the_trap_remover_cid_080e461c                     @ 080e45e0 0e4d
     adds r0,r5,#0x0    @ 080e45e2 281c
     bl count_card_in_main_extra_deck         @ 080e45e4 14f010fe
     cmp r0,#0x0                              @ 080e45e8 0028
     bne LAB_080e45f0                         @ 080e45ea 01d1
-    bl fail_pack_with_card_name              @ 080e45ec 01f006f8
+    bl fail_deck_rule_with_required_card_message              @ 080e45ec 01f006f8
 LAB_080e45f0:
     ldr r5, deck_rule_dark_scorpion_chick_cid_080e4620                     @ 080e45f0 0b4d
     adds r0,r5,#0x0    @ 080e45f2 281c
     bl count_card_in_main_extra_deck         @ 080e45f4 14f008fe
     cmp r0,#0x0                              @ 080e45f8 0028
     bne LAB_080e4600                         @ 080e45fa 01d1
-    bl fail_pack_with_card_name              @ 080e45fc 00f0feff
+    bl fail_deck_rule_with_required_card_message              @ 080e45fc 00f0feff
 LAB_080e4600:
     ldr r5, deck_rule_dark_scorpion_gorg_the_strong_cid_080e4624                     @ 080e4600 084d
     adds r0,r5,#0x0    @ 080e4602 281c
     bl count_card_in_main_extra_deck         @ 080e4604 14f000fe
     cmp r0,#0x0                              @ 080e4608 0028
     bne LAB_080e4610                         @ 080e460a 01d1
-    bl fail_pack_with_card_name              @ 080e460c 00f0f6ff
+    bl fail_deck_rule_with_required_card_message              @ 080e460c 00f0f6ff
 LAB_080e4610:
     ldr r5, deck_rule_dark_scorpion_meanae_cid_080e4628                     @ 080e4610 054d
     b LAB_080e42a6                           @ 080e4612 48e6
@@ -10753,7 +10753,7 @@ LAB_080e4668:
     ldrb r0,[r0,#0x0]                        @ 080e4670 0078
     cmp r5,r0                                @ 080e4672 8542
     blt LAB_080e467a                         @ 080e4674 01db
-    bl return_pack_handler_success           @ 080e4676 00f0c7ff
+    bl return_deck_rule_success           @ 080e4676 00f0c7ff
 LAB_080e467a:
     ldr r4, deck_rule_card_stats_080e46ac    @ 080e467a 0c4c
     adds r2,r0,#0x0    @ 080e467c 021c
@@ -10776,7 +10776,7 @@ LAB_080e4698:
     adds r5,#0x1    @ 080e469a 0135
     cmp r5,r2                                @ 080e469c 9542
     blt LAB_080e4684                         @ 080e469e f1db
-    bl return_pack_handler_success           @ 080e46a0 00f0b2ff
+    bl return_deck_rule_success           @ 080e46a0 00f0b2ff
 deck_rule_ewram_base_080e46a4:
     .word  EWRAM_BASE                     @ 080e46a4 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
 deck_rule_list_a_count_offset_080e46a8:
@@ -10827,7 +10827,7 @@ LAB_080e46f2:
     ldrb r0,[r0,#0x0]                        @ 080e46fa 0078
     cmp r5,r0                                @ 080e46fc 8542
     blt LAB_080e4704                         @ 080e46fe 01db
-    bl return_pack_handler_success           @ 080e4700 00f082ff
+    bl return_deck_rule_success           @ 080e4700 00f082ff
 LAB_080e4704:
     ldr r4, deck_rule_card_stats_080e4738    @ 080e4704 0c4c
     adds r2,r0,#0x0    @ 080e4706 021c
@@ -10850,7 +10850,7 @@ LAB_080e4722:
     adds r5,#0x1    @ 080e4724 0135
     cmp r5,r2                                @ 080e4726 9542
     blt LAB_080e470e                         @ 080e4728 f1db
-    bl return_pack_handler_success           @ 080e472a 00f06dff
+    bl return_deck_rule_success           @ 080e472a 00f06dff
     .zero  0x2
 deck_rule_ewram_base_080e4730:
     .word  EWRAM_BASE                     @ 080e4730 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
@@ -10900,7 +10900,7 @@ LAB_080e477a:
     ldrb r0,[r0,#0x0]                        @ 080e4782 0078
     cmp r5,r0                                @ 080e4784 8542
     blt LAB_080e478c                         @ 080e4786 01db
-    bl return_pack_handler_success           @ 080e4788 00f03eff
+    bl return_deck_rule_success           @ 080e4788 00f03eff
 LAB_080e478c:
     ldr r4, deck_rule_card_stats_080e47c0    @ 080e478c 0c4c
     adds r2,r0,#0x0    @ 080e478e 021c
@@ -10923,7 +10923,7 @@ LAB_080e47aa:
     adds r5,#0x1    @ 080e47ac 0135
     cmp r5,r2                                @ 080e47ae 9542
     blt LAB_080e4796                         @ 080e47b0 f1db
-    bl return_pack_handler_success           @ 080e47b2 00f029ff
+    bl return_deck_rule_success           @ 080e47b2 00f029ff
     .zero  0x2
 deck_rule_ewram_base_080e47b8:
     .word  EWRAM_BASE                     @ 080e47b8 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
@@ -10981,7 +10981,7 @@ LAB_080e480e:
     ldrb r0,[r0,#0x0]                        @ 080e4816 0078
     cmp r5,r0                                @ 080e4818 8542
     blt LAB_080e4820                         @ 080e481a 01db
-    bl return_pack_handler_success           @ 080e481c 00f0f4fe
+    bl return_deck_rule_success           @ 080e481c 00f0f4fe
 LAB_080e4820:
     ldr r7, deck_rule_card_stats_080e485c    @ 080e4820 0e4f
     ldr r6, deck_rule_stat_missing_080e4860                     @ 080e4822 0f4e
@@ -11009,7 +11009,7 @@ LAB_080e4848:
     adds r5,#0x1    @ 080e484a 0135
     cmp r5,r3                                @ 080e484c 9d42
     blt LAB_080e482c                         @ 080e484e eddb
-    bl return_pack_handler_success           @ 080e4850 00f0dafe
+    bl return_deck_rule_success           @ 080e4850 00f0dafe
 deck_rule_ewram_base_080e4854:
     .word  EWRAM_BASE                     @ 080e4854 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
 deck_rule_list_a_count_offset_080e4858:
@@ -11079,7 +11079,7 @@ LAB_080e48c6:
     ldrb r0,[r0,#0x0]                        @ 080e48ce 0078
     cmp r5,r0                                @ 080e48d0 8542
     blt LAB_080e48d8                         @ 080e48d2 01db
-    bl return_pack_handler_success           @ 080e48d4 00f098fe
+    bl return_deck_rule_success           @ 080e48d4 00f098fe
 LAB_080e48d8:
     ldr r6, deck_rule_card_stats_080e4918    @ 080e48d8 0f4e
     ldr r4, deck_rule_stat_missing_080e491c                     @ 080e48da 104c
@@ -11108,7 +11108,7 @@ LAB_080e4904:
     adds r5,#0x1    @ 080e4906 0135
     cmp r5,r3                                @ 080e4908 9d42
     blt LAB_080e48e2                         @ 080e490a eadb
-    bl return_pack_handler_success           @ 080e490c 00f07cfe
+    bl return_deck_rule_success           @ 080e490c 00f07cfe
 deck_rule_ewram_base_080e4910:
     .word  EWRAM_BASE                     @ 080e4910 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
 deck_rule_list_a_count_offset_080e4914:
@@ -11135,7 +11135,7 @@ reject_deck_list_a_flip_effect_cards:
     ldrb r3,[r1,#0x0]                        @ 080e4938 0b78
     cmp r5,r3                                @ 080e493a 9d42
     blt LAB_080e4942                         @ 080e493c 01db
-    bl return_pack_handler_success           @ 080e493e 00f063fe
+    bl return_deck_rule_success           @ 080e493e 00f063fe
 LAB_080e4942:
     ldr r7, deck_rule_card_stats_080e497c    @ 080e4942 0e4f
     adds r6,r0,#0x0    @ 080e4944 061c
@@ -11159,7 +11159,7 @@ LAB_080e4966:
     ldrb r3,[r4,#0x0]                        @ 080e4968 2378
     cmp r5,r3                                @ 080e496a 9d42
     blt LAB_080e4948                         @ 080e496c ecdb
-    bl return_pack_handler_success           @ 080e496e 00f04bfe
+    bl return_deck_rule_success           @ 080e496e 00f04bfe
     .zero  0x2
 deck_rule_ewram_base_080e4974:
     .word  EWRAM_BASE                     @ 080e4974 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
@@ -11210,7 +11210,7 @@ LAB_080e49c0:
     ldrb r4,[r0,#0x0]                        @ 080e49c8 0478
     cmp r5,r4                                @ 080e49ca a542
     blt LAB_080e49d2                         @ 080e49cc 01db
-    bl return_pack_handler_success           @ 080e49ce 00f01bfe
+    bl return_deck_rule_success           @ 080e49ce 00f01bfe
 LAB_080e49d2:
     ldr r7, deck_rule_card_stats_080e4a0c    @ 080e49d2 0e4f
     adds r6,r2,#0x0    @ 080e49d4 161c
@@ -11234,7 +11234,7 @@ LAB_080e49f6:
     ldrb r3,[r4,#0x0]                        @ 080e49f8 2378
     cmp r5,r3                                @ 080e49fa 9d42
     blt LAB_080e49d8                         @ 080e49fc ecdb
-    bl return_pack_handler_success           @ 080e49fe 00f003fe
+    bl return_deck_rule_success           @ 080e49fe 00f003fe
     .zero  0x2
 deck_rule_ewram_base_080e4a04:
     .word  EWRAM_BASE                     @ 080e4a04 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
@@ -11258,7 +11258,7 @@ reject_deck_list_a_spells:
     ldrb r0,[r0,#0x0]                        @ 080e4a24 0078
     cmp r5,r0                                @ 080e4a26 8542
     blt LAB_080e4a2e                         @ 080e4a28 01db
-    bl return_pack_handler_success           @ 080e4a2a 00f0edfd
+    bl return_deck_rule_success           @ 080e4a2a 00f0edfd
 LAB_080e4a2e:
     ldr r4, deck_rule_card_stats_080e4a64    @ 080e4a2e 0d4c
     adds r2,r0,#0x0    @ 080e4a30 021c
@@ -11282,7 +11282,7 @@ LAB_080e4a50:
     adds r5,#0x1    @ 080e4a52 0135
     cmp r5,r2                                @ 080e4a54 9542
     blt LAB_080e4a3a                         @ 080e4a56 f0db
-    bl return_pack_handler_success           @ 080e4a58 00f0d6fd
+    bl return_deck_rule_success           @ 080e4a58 00f0d6fd
 deck_rule_ewram_base_080e4a5c:
     .word  EWRAM_BASE                     @ 080e4a5c 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
 deck_rule_list_a_count_offset_080e4a60:
@@ -11301,7 +11301,7 @@ reject_deck_list_a_traps:
     ldrb r0,[r0,#0x0]                        @ 080e4a74 0078
     cmp r5,r0                                @ 080e4a76 8542
     blt LAB_080e4a7e                         @ 080e4a78 01db
-    bl return_pack_handler_success           @ 080e4a7a 00f0c5fd
+    bl return_deck_rule_success           @ 080e4a7a 00f0c5fd
 LAB_080e4a7e:
     ldr r4, deck_rule_card_stats_080e4ab4    @ 080e4a7e 0d4c
     adds r2,r0,#0x0    @ 080e4a80 021c
@@ -11325,7 +11325,7 @@ LAB_080e4aa0:
     adds r5,#0x1    @ 080e4aa2 0135
     cmp r5,r2                                @ 080e4aa4 9542
     blt LAB_080e4a8a                         @ 080e4aa6 f0db
-    bl return_pack_handler_success           @ 080e4aa8 00f0aefd
+    bl return_deck_rule_success           @ 080e4aa8 00f0aefd
 deck_rule_ewram_base_080e4aac:
     .word  EWRAM_BASE                     @ 080e4aac 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
 deck_rule_list_a_count_offset_080e4ab0:
@@ -11343,7 +11343,7 @@ require_deck_list_a_at_least_80_cards:
     ldrb r0,[r0,#0x0]                        @ 080e4ac2 0078
     cmp r0,#0x4f                             @ 080e4ac4 4f28
     bls LAB_080e4acc                         @ 080e4ac6 01d9
-    bl return_pack_handler_success           @ 080e4ac8 00f09efd
+    bl return_deck_rule_success           @ 080e4ac8 00f09efd
 LAB_080e4acc:
     bl return_deck_rule_failure                 @ 080e4acc fff7f9fa
 deck_rule_ewram_base_080e4ad0:
@@ -11359,7 +11359,7 @@ require_deck_list_a_at_most_20_cards:
     ldrb r0,[r0,#0x0]                        @ 080e4ade 0078
     cmp r0,#0x14                             @ 080e4ae0 1428
     bhi LAB_080e4ae8                         @ 080e4ae2 01d8
-    bl return_pack_handler_success           @ 080e4ae4 00f090fd
+    bl return_deck_rule_success           @ 080e4ae4 00f090fd
 LAB_080e4ae8:
     bl return_deck_rule_failure                 @ 080e4ae8 fff7ebfa
 deck_rule_ewram_base_080e4aec:
@@ -11398,12 +11398,12 @@ LAB_080e4b22:
     cmp r5,r0                                @ 080e4b2c 8542
     blt require_deck_list_a_toon_monsters @ 080e4b2e e1db
 
-@ Form the address EWRAM+0x1152 and transfer to fail_pack_if_cand_list_b_nonempty. That helper selects shared evaluator success for a zero count byte and shared failure for a nonzero byte. Reached after Toon/Spirit/LV list-A checks as well as by the existing entry flow; no local return is made.
+@ Form the address EWRAM+0x1152 and transfer to require_empty_list_b_tail. That helper selects shared evaluator success for a zero count byte and shared failure for a nonzero byte. Reached after Toon/Spirit/LV list-A checks as well as by the existing entry flow; no local return is made.
 require_empty_deck_list_b:
     ldr r1, deck_rule_ewram_base_080e4b40                     @ 080e4b30 0349
     ldr r2, deck_rule_list_b_count_offset_080e4b4c                     @ 080e4b32 064a
     adds r0,r1,r2    @ 080e4b34 8818
-    bl fail_pack_if_cand_list_b_nonempty     @ 080e4b36 00f03efd
+    bl require_empty_list_b_tail     @ 080e4b36 00f03efd
     .zero  0x2
 deck_rule_card_stats_080e4b3c:
     .word  card_stats_table               @ 080e4b3c b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
@@ -11416,7 +11416,7 @@ deck_rule_list_a_count_offset_080e4b48:
 deck_rule_list_b_count_offset_080e4b4c:
     .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e4b4c 52110000  Byte count at EWRAM+0x1152; same numeric value as Magician of Faith CID but a distinct offset domain.
 
-@ Scan list A from index0. Positive-level cards must have subtype7(Spirit), not Fusion/Ritual; level0 cards bypass the subtype test. On completion, require the list-B count byte to be zero via fail_pack_if_cand_list_b_nonempty. Uses the evaluator's shared frame and failure/success exits.
+@ Scan list A from index0. Positive-level cards must have subtype7(Spirit), not Fusion/Ritual; level0 cards bypass the subtype test. On completion, require the list-B count byte to be zero via require_empty_list_b_tail. Uses the evaluator's shared frame and failure/success exits.
 require_deck_list_a_spirit_monsters:
     movs r5,#0x0    @ 080e4b50 0025
     ldr r2, deck_rule_ewram_base_080e4ba4                     @ 080e4b52 144a
@@ -11457,7 +11457,7 @@ LAB_080e4b98:
     ldr r1, deck_rule_ewram_base_080e4ba4                     @ 080e4b98 0249
     ldr r2, deck_rule_list_b_count_offset_080e4bb8                     @ 080e4b9a 074a
     adds r0,r1,r2    @ 080e4b9c 8818
-    bl fail_pack_if_cand_list_b_nonempty     @ 080e4b9e 00f00afd
+    bl require_empty_list_b_tail     @ 080e4b9e 00f00afd
     .zero  0x2
 deck_rule_ewram_base_080e4ba4:
     .word  EWRAM_BASE                     @ 080e4ba4 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
@@ -11513,7 +11513,7 @@ LAB_080e4c04:
     ldr r1, deck_rule_ewram_base_080e4c10                     @ 080e4c04 0249
     ldr r2, deck_rule_list_b_count_offset_080e4c24                     @ 080e4c06 074a
     adds r0,r1,r2    @ 080e4c08 8818
-    bl fail_pack_if_cand_list_b_nonempty     @ 080e4c0a 00f0d4fc
+    bl require_empty_list_b_tail     @ 080e4c0a 00f0d4fc
     .zero  0x2
 deck_rule_ewram_base_080e4c10:
     .word  EWRAM_BASE                     @ 080e4c10 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
@@ -11573,7 +11573,7 @@ LAB_080e4c70:
     ldrb r3,[r0,#0x0]                        @ 080e4c78 0378
     cmp r5,r3                                @ 080e4c7a 9d42
     blt LAB_080e4c82                         @ 080e4c7c 01db
-    bl return_pack_handler_success           @ 080e4c7e 00f0c3fc
+    bl return_deck_rule_success           @ 080e4c7e 00f0c3fc
 LAB_080e4c82:
     ldr r7, deck_rule_card_stats_080e4cbc    @ 080e4c82 0e4f
     adds r6,r1,#0x0    @ 080e4c84 0e1c
@@ -11597,7 +11597,7 @@ LAB_080e4ca6:
     ldrb r3,[r4,#0x0]                        @ 080e4ca8 2378
     cmp r5,r3                                @ 080e4caa 9d42
     blt LAB_080e4c88                         @ 080e4cac ecdb
-    bl return_pack_handler_success           @ 080e4cae 00f0abfc
+    bl return_deck_rule_success           @ 080e4cae 00f0abfc
     .zero  0x2
 deck_rule_ewram_base_080e4cb4:
     .word  EWRAM_BASE                     @ 080e4cb4 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
@@ -11654,7 +11654,7 @@ require_deck_list_b_dragon_monsters:
     ldrb r4,[r0,#0x0]                        @ 080e4d14 0478
     cmp r5,r4                                @ 080e4d16 a542
     blt LAB_080e4d1e                         @ 080e4d18 01db
-    bl return_pack_handler_success           @ 080e4d1a 00f075fc
+    bl return_deck_rule_success           @ 080e4d1a 00f075fc
 LAB_080e4d1e:
     ldr r7, deck_rule_card_stats_080e4d50    @ 080e4d1e 0c4f
     adds r6,r2,#0x0    @ 080e4d20 161c
@@ -11678,7 +11678,7 @@ LAB_080e4d42:
     ldrb r3,[r4,#0x0]                        @ 080e4d44 2378
     cmp r5,r3                                @ 080e4d46 9d42
     blt LAB_080e4d24                         @ 080e4d48 ecdb
-    bl return_pack_handler_success           @ 080e4d4a 00f05dfc
+    bl return_deck_rule_success           @ 080e4d4a 00f05dfc
     .zero  0x2
 deck_rule_card_stats_080e4d50:
     .word  card_stats_table               @ 080e4d50 b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
@@ -11738,7 +11738,7 @@ LAB_080e4db0:
     ldrb r4,[r0,#0x0]                        @ 080e4db8 0478
     cmp r5,r4                                @ 080e4dba a542
     blt LAB_080e4dc2                         @ 080e4dbc 01db
-    bl return_pack_handler_success           @ 080e4dbe 00f023fc
+    bl return_deck_rule_success           @ 080e4dbe 00f023fc
 LAB_080e4dc2:
     ldr r7, deck_rule_card_stats_080e4dfc    @ 080e4dc2 0e4f
     adds r6,r2,#0x0    @ 080e4dc4 161c
@@ -11762,7 +11762,7 @@ LAB_080e4de6:
     ldrb r3,[r4,#0x0]                        @ 080e4de8 2378
     cmp r5,r3                                @ 080e4dea 9d42
     blt LAB_080e4dc8                         @ 080e4dec ecdb
-    bl return_pack_handler_success           @ 080e4dee 00f00bfc
+    bl return_deck_rule_success           @ 080e4dee 00f00bfc
     .zero  0x2
 deck_rule_ewram_base_080e4df4:
     .word  EWRAM_BASE                     @ 080e4df4 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
@@ -11824,7 +11824,7 @@ LAB_080e4e58:
     ldrb r4,[r0,#0x0]                        @ 080e4e60 0478
     cmp r5,r4                                @ 080e4e62 a542
     blt LAB_080e4e68                         @ 080e4e64 00db
-    b return_pack_handler_success            @ 080e4e66 cfe3
+    b return_deck_rule_success            @ 080e4e66 cfe3
 LAB_080e4e68:
     ldr r7, deck_rule_card_stats_080e4ea0    @ 080e4e68 0d4f
     adds r6,r2,#0x0    @ 080e4e6a 161c
@@ -11848,7 +11848,7 @@ LAB_080e4e8c:
     ldrb r3,[r4,#0x0]                        @ 080e4e8e 2378
     cmp r5,r3                                @ 080e4e90 9d42
     blt LAB_080e4e6e                         @ 080e4e92 ecdb
-    b return_pack_handler_success            @ 080e4e94 b8e3
+    b return_deck_rule_success            @ 080e4e94 b8e3
     .zero  0x2
 deck_rule_ewram_base_080e4e98:
     .word  EWRAM_BASE                     @ 080e4e98 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
@@ -11910,7 +11910,7 @@ LAB_080e4efc:
     ldrb r4,[r0,#0x0]                        @ 080e4f04 0478
     cmp r5,r4                                @ 080e4f06 a542
     blt LAB_080e4f0c                         @ 080e4f08 00db
-    b return_pack_handler_success            @ 080e4f0a 7de3
+    b return_deck_rule_success            @ 080e4f0a 7de3
 LAB_080e4f0c:
     ldr r7, deck_rule_card_stats_080e4f44    @ 080e4f0c 0d4f
     adds r6,r2,#0x0    @ 080e4f0e 161c
@@ -11934,7 +11934,7 @@ LAB_080e4f30:
     ldrb r3,[r4,#0x0]                        @ 080e4f32 2378
     cmp r5,r3                                @ 080e4f34 9d42
     blt LAB_080e4f12                         @ 080e4f36 ecdb
-    b return_pack_handler_success            @ 080e4f38 66e3
+    b return_deck_rule_success            @ 080e4f38 66e3
     .zero  0x2
 deck_rule_ewram_base_080e4f3c:
     .word  EWRAM_BASE                     @ 080e4f3c 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
@@ -11991,7 +11991,7 @@ require_deck_list_b_zombie_monsters:
     ldrb r4,[r0,#0x0]                        @ 080e4f9c 0478
     cmp r5,r4                                @ 080e4f9e a542
     blt LAB_080e4fa4                         @ 080e4fa0 00db
-    b return_pack_handler_success            @ 080e4fa2 31e3
+    b return_deck_rule_success            @ 080e4fa2 31e3
 LAB_080e4fa4:
     ldr r7, deck_rule_card_stats_080e4fd4    @ 080e4fa4 0b4f
     adds r6,r2,#0x0    @ 080e4fa6 161c
@@ -12015,7 +12015,7 @@ LAB_080e4fc8:
     ldrb r3,[r4,#0x0]                        @ 080e4fca 2378
     cmp r5,r3                                @ 080e4fcc 9d42
     blt LAB_080e4faa                         @ 080e4fce ecdb
-    b return_pack_handler_success            @ 080e4fd0 1ae3
+    b return_deck_rule_success            @ 080e4fd0 1ae3
     .zero  0x2
 deck_rule_card_stats_080e4fd4:
     .word  card_stats_table               @ 080e4fd4 b8698109  ICID-to-card-stats base; stride22, field0 card ID. Preserve existing pointer DATA core.
@@ -12075,7 +12075,7 @@ LAB_080e5034:
     ldrb r4,[r0,#0x0]                        @ 080e503c 0478
     cmp r5,r4                                @ 080e503e a542
     blt LAB_080e5044                         @ 080e5040 00db
-    b return_pack_handler_success            @ 080e5042 e1e2
+    b return_deck_rule_success            @ 080e5042 e1e2
 LAB_080e5044:
     ldr r7, deck_rule_card_stats_080e507c    @ 080e5044 0d4f
     adds r6,r2,#0x0    @ 080e5046 161c
@@ -12099,7 +12099,7 @@ LAB_080e5068:
     ldrb r3,[r4,#0x0]                        @ 080e506a 2378
     cmp r5,r3                                @ 080e506c 9d42
     blt LAB_080e504a                         @ 080e506e ecdb
-    b return_pack_handler_success            @ 080e5070 cae2
+    b return_deck_rule_success            @ 080e5070 cae2
     .zero  0x2
 deck_rule_ewram_base_080e5074:
     .word  EWRAM_BASE                     @ 080e5074 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
@@ -12161,7 +12161,7 @@ LAB_080e50d8:
     ldrb r4,[r0,#0x0]                        @ 080e50e0 0478
     cmp r5,r4                                @ 080e50e2 a542
     blt LAB_080e50e8                         @ 080e50e4 00db
-    b return_pack_handler_success            @ 080e50e6 8fe2
+    b return_deck_rule_success            @ 080e50e6 8fe2
 LAB_080e50e8:
     ldr r7, deck_rule_card_stats_080e5120    @ 080e50e8 0d4f
     adds r6,r2,#0x0    @ 080e50ea 161c
@@ -12185,7 +12185,7 @@ LAB_080e510c:
     ldrb r3,[r4,#0x0]                        @ 080e510e 2378
     cmp r5,r3                                @ 080e5110 9d42
     blt LAB_080e50ee                         @ 080e5112 ecdb
-    b return_pack_handler_success            @ 080e5114 78e2
+    b return_deck_rule_success            @ 080e5114 78e2
     .zero  0x2
 deck_rule_ewram_base_080e5118:
     .word  EWRAM_BASE                     @ 080e5118 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
@@ -12247,7 +12247,7 @@ LAB_080e517c:
     ldrb r4,[r0,#0x0]                        @ 080e5184 0478
     cmp r5,r4                                @ 080e5186 a542
     blt LAB_080e518c                         @ 080e5188 00db
-    b return_pack_handler_success            @ 080e518a 3de2
+    b return_deck_rule_success            @ 080e518a 3de2
 LAB_080e518c:
     ldr r7, deck_rule_card_stats_080e51c4    @ 080e518c 0d4f
     adds r6,r2,#0x0    @ 080e518e 161c
@@ -12271,7 +12271,7 @@ LAB_080e51b0:
     ldrb r3,[r4,#0x0]                        @ 080e51b2 2378
     cmp r5,r3                                @ 080e51b4 9d42
     blt LAB_080e5192                         @ 080e51b6 ecdb
-    b return_pack_handler_success            @ 080e51b8 26e2
+    b return_deck_rule_success            @ 080e51b8 26e2
     .zero  0x2
 deck_rule_ewram_base_080e51bc:
     .word  EWRAM_BASE                     @ 080e51bc 00000002  EWRAM origin; add the separate deck-list count or array offset used by this consumer.
@@ -12288,12 +12288,12 @@ deck_rule_list_b_count_offset_080e51d0:
 deck_rule_list_b_icids_offset_080e51d4:
     .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e51d4 12120000  List-B halfword ICID array at EWRAM+0x1212; keep separate from EWRAM origin.
 
-@ List-A attribute4(FIRE) filter within check_deck_rule_eligibility. Enter with caller-provided r5; positive-level cards must have logical attribute4, while level0 cards bypass the test. A mismatch enters return_deck_rule_failure. On exhaustion fall through to the existing list-B attribute4 gate. Preserve this external Function name, ABI and body.
-enforce_pack_cand_list_a_field7_is_4:
-    ldr r2, PTR_card_stats_table_080e5254    @ 080e51d8 1e4a
+@ Shared-frame list-A loop from index r5. Canonicalize each ICID via card_stats_table; when extended level is positive, require FIRE attribute4. Advance to the next list-A index, then fall through to the list-B FIRE check. Preserve the existing shared frame.
+require_list_a_fire_monsters_loop:
+    ldr r2, card_stats_table_source_5254    @ 080e51d8 1e4a
     lsls r1,r5,#0x1    @ 080e51da 6900
-    ldr r4, DAT_080e5258                     @ 080e51dc 1e4c
-    ldr r6, DAT_080e525c                     @ 080e51de 1f4e
+    ldr r4, ewram_base_source_5258                     @ 080e51dc 1e4c
+    ldr r6, deck_rule_list_a_icids_offset_source_525c                     @ 080e51de 1f4e
     adds r0,r4,r6    @ 080e51e0 a019
     adds r1,r1,r0    @ 080e51e2 0918
     movs r0,#0x16    @ 080e51e4 1620
@@ -12312,30 +12312,30 @@ enforce_pack_cand_list_a_field7_is_4:
     bl return_deck_rule_failure                 @ 080e5202 fef75eff
 LAB_080e5206:
     adds r5,#0x1    @ 080e5206 0135
-    ldr r7, DAT_080e5258                     @ 080e5208 134f
-    ldr r1, DAT_080e5260                     @ 080e520a 1549
+    ldr r7, ewram_base_source_5258                     @ 080e5208 134f
+    ldr r1, deck_rule_list_a_count_offset_source_5260                     @ 080e520a 1549
     adds r0,r7,r1    @ 080e520c 7818
     ldrb r0,[r0,#0x0]                        @ 080e520e 0078
     cmp r5,r0                                @ 080e5210 8542
-    blt enforce_pack_cand_list_a_field7_is_4 @ 080e5212 e1db
+    blt require_list_a_fire_monsters_loop @ 080e5212 e1db
 
-@ List-B attribute4(FIRE) filter within check_deck_rule_eligibility. Scan every list-B card from index0 without the list-A level precheck. A mismatch enters return_deck_rule_failure; empty or exhausted list B enters the shared success exit. Preserve this external Function name, ABI and body.
-enforce_pack_cand_list_b_field7_is_4:
+@ Scan list-B ICIDs from index0, canonicalize each through card_stats_table, and require attribute4(FIRE) without the list-A level exemption. On mismatch use the shared rule-failure path; after the scan branch to the shared success return.
+require_list_b_fire_attribute:
     movs r5,#0x0    @ 080e5214 0025
-    ldr r2, DAT_080e5258                     @ 080e5216 104a
-    ldr r3, DAT_080e5264                     @ 080e5218 124b
+    ldr r2, ewram_base_source_5258                     @ 080e5216 104a
+    ldr r3, deck_rule_list_b_count_offset_source_5264                     @ 080e5218 124b
     adds r0,r2,r3    @ 080e521a d018
     ldrb r4,[r0,#0x0]                        @ 080e521c 0478
     cmp r5,r4                                @ 080e521e a542
     blt LAB_080e5224                         @ 080e5220 00db
-    b return_pack_handler_success            @ 080e5222 f1e1
+    b return_deck_rule_success            @ 080e5222 f1e1
 LAB_080e5224:
-    ldr r7, PTR_card_stats_table_080e5254    @ 080e5224 0b4f
+    ldr r7, card_stats_table_source_5254    @ 080e5224 0b4f
     adds r6,r2,#0x0    @ 080e5226 161c
     adds r4,r0,#0x0    @ 080e5228 041c
 LAB_080e522a:
     lsls r1,r5,#0x1    @ 080e522a 6900
-    ldr r2, DAT_080e5268                     @ 080e522c 0e4a
+    ldr r2, deck_rule_list_b_icids_offset_source_5268                     @ 080e522c 0e4a
     adds r0,r6,r2    @ 080e522e b018
     adds r1,r1,r0    @ 080e5230 0918
     movs r0,#0x16    @ 080e5232 1620
@@ -12352,34 +12352,34 @@ LAB_080e5248:
     ldrb r3,[r4,#0x0]                        @ 080e524a 2378
     cmp r5,r3                                @ 080e524c 9d42
     blt LAB_080e522a                         @ 080e524e ecdb
-    b return_pack_handler_success            @ 080e5250 dae1
+    b return_deck_rule_success            @ 080e5250 dae1
     .zero  0x2
-PTR_card_stats_table_080e5254:
-    .word  card_stats_table               @ 080e5254 b8698109
-DAT_080e5258:
-    .word  0x02000000                     @ 080e5258 00000002
-DAT_080e525c:
-    .word  0x00001154                     @ 080e525c 54110000
-DAT_080e5260:
-    .word  0x00001150                     @ 080e5260 50110000
-DAT_080e5264:
-    .word  0x00001152                     @ 080e5264 52110000
-DAT_080e5268:
-    .word  0x00001212                     @ 080e5268 12120000
+card_stats_table_source_5254:
+    .word  card_stats_table               @ 080e5254 b8698109  Existing canonicalization table,22B per ICID.
+ewram_base_source_5258:
+    .word  EWRAM_BASE                     @ 080e5258 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+deck_rule_list_a_icids_offset_source_525c:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e525c 54110000  EWRAM-relative u16 list-A ICID array offset.
+deck_rule_list_a_count_offset_source_5260:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e5260 50110000  EWRAM-relative list-A byte count offset.
+deck_rule_list_b_count_offset_source_5264:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e5264 52110000  EWRAM-relative list-B byte count offset; do not reuse same-value MAGICIAN_OF_FAITH_CID.
+deck_rule_list_b_icids_offset_source_5268:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e5268 12120000  EWRAM-relative u16 list-B ICID array offset.
 
-@ Within check_deck_rule_eligibility, require logical attribute5(EARTH) for positive-level list-A cards and all list-B cards. Level0 list-A entries bypass the test. Canonical card IDs come from the ICID stats rows. A mismatch fails through the shared exit; both loops completing reaches shared success. Preserve this external Function name, ABI and body.
-enforce_pack_cand_lists_field7_is_5:
+@ Require EARTH attribute5 for positive-level canonical cards in listA and for every canonical card in listB. List-A nonmonsters are exempt. Empty scans continue to the shared success return; mismatch uses the shared rule-failure path.
+require_deck_lists_earth_attribute:
     movs r5,#0x0    @ 080e526c 0025
-    ldr r2, DAT_080e52f4                     @ 080e526e 214a
-    ldr r4, DAT_080e52f8                     @ 080e5270 214c
+    ldr r2, ewram_base_source_52f4                     @ 080e526e 214a
+    ldr r4, deck_rule_list_a_count_offset_source_52f8                     @ 080e5270 214c
     adds r0,r2,r4    @ 080e5272 1019
     ldrb r0,[r0,#0x0]                        @ 080e5274 0078
     cmp r5,r0                                @ 080e5276 8542
     bge LAB_080e52b4                         @ 080e5278 1cda
-    ldr r7, PTR_card_stats_table_080e52fc    @ 080e527a 204f
+    ldr r7, card_stats_table_source_52fc    @ 080e527a 204f
 LAB_080e527c:
     lsls r1,r5,#0x1    @ 080e527c 6900
-    ldr r0, DAT_080e5300                     @ 080e527e 2048
+    ldr r0, deck_rule_list_a_icids_offset_source_5300                     @ 080e527e 2048
     adds r6,r2,r0    @ 080e5280 1618
     adds r1,r1,r6    @ 080e5282 8919
     movs r0,#0x16    @ 080e5284 1620
@@ -12398,7 +12398,7 @@ LAB_080e527c:
     bl return_deck_rule_failure                 @ 080e52a2 fef70eff
 LAB_080e52a6:
     adds r5,#0x1    @ 080e52a6 0135
-    ldr r1, DAT_080e5304                     @ 080e52a8 1649
+    ldr r1, deck_rule_list_a_base_neg_adjust_source_5304                     @ 080e52a8 1649
     adds r2,r6,r1    @ 080e52aa 7218
     subs r0,r6,#0x4    @ 080e52ac 301f
     ldrb r0,[r0,#0x0]                        @ 080e52ae 0078
@@ -12406,20 +12406,20 @@ LAB_080e52a6:
     blt LAB_080e527c                         @ 080e52b2 e3db
 LAB_080e52b4:
     movs r5,#0x0    @ 080e52b4 0025
-    ldr r2, DAT_080e52f4                     @ 080e52b6 0f4a
-    ldr r3, DAT_080e5308                     @ 080e52b8 134b
+    ldr r2, ewram_base_source_52f4                     @ 080e52b6 0f4a
+    ldr r3, deck_rule_list_b_count_offset_source_5308                     @ 080e52b8 134b
     adds r0,r2,r3    @ 080e52ba d018
     ldrb r4,[r0,#0x0]                        @ 080e52bc 0478
     cmp r5,r4                                @ 080e52be a542
     blt LAB_080e52c4                         @ 080e52c0 00db
-    b return_pack_handler_success            @ 080e52c2 a1e1
+    b return_deck_rule_success            @ 080e52c2 a1e1
 LAB_080e52c4:
-    ldr r7, PTR_card_stats_table_080e52fc    @ 080e52c4 0d4f
+    ldr r7, card_stats_table_source_52fc    @ 080e52c4 0d4f
     adds r6,r2,#0x0    @ 080e52c6 161c
     adds r4,r0,#0x0    @ 080e52c8 041c
 LAB_080e52ca:
     lsls r1,r5,#0x1    @ 080e52ca 6900
-    ldr r2, DAT_080e530c                     @ 080e52cc 0f4a
+    ldr r2, deck_rule_list_b_icids_offset_source_530c                     @ 080e52cc 0f4a
     adds r0,r6,r2    @ 080e52ce b018
     adds r1,r1,r0    @ 080e52d0 0918
     movs r0,#0x16    @ 080e52d2 1620
@@ -12436,36 +12436,36 @@ LAB_080e52e8:
     ldrb r3,[r4,#0x0]                        @ 080e52ea 2378
     cmp r5,r3                                @ 080e52ec 9d42
     blt LAB_080e52ca                         @ 080e52ee ecdb
-    b return_pack_handler_success            @ 080e52f0 8ae1
+    b return_deck_rule_success            @ 080e52f0 8ae1
     .zero  0x2
-DAT_080e52f4:
-    .word  0x02000000                     @ 080e52f4 00000002
-DAT_080e52f8:
-    .word  0x00001150                     @ 080e52f8 50110000
-PTR_card_stats_table_080e52fc:
-    .word  card_stats_table               @ 080e52fc b8698109
-DAT_080e5300:
-    .word  0x00001154                     @ 080e5300 54110000
-DAT_080e5304:
-    .word  0xffffeeac                     @ 080e5304 aceeffff
-DAT_080e5308:
-    .word  0x00001152                     @ 080e5308 52110000
-DAT_080e530c:
-    .word  0x00001212                     @ 080e530c 12120000
+ewram_base_source_52f4:
+    .word  EWRAM_BASE                     @ 080e52f4 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+deck_rule_list_a_count_offset_source_52f8:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e52f8 50110000  EWRAM-relative list-A byte count offset.
+card_stats_table_source_52fc:
+    .word  card_stats_table               @ 080e52fc b8698109  Existing canonicalization table,22B per ICID.
+deck_rule_list_a_icids_offset_source_5300:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e5300 54110000  EWRAM-relative u16 list-A ICID array offset.
+deck_rule_list_a_base_neg_adjust_source_5304:
+    .word  DECK_RULE_LIST_A_BASE_NEG_ADJUST @ 080e5304 aceeffff  Signed adjustment -0x1154 from list-A base back to EWRAM base.
+deck_rule_list_b_count_offset_source_5308:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e5308 52110000  EWRAM-relative list-B byte count offset; do not reuse same-value MAGICIAN_OF_FAITH_CID.
+deck_rule_list_b_icids_offset_source_530c:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e530c 12120000  EWRAM-relative u16 list-B ICID array offset.
 
-@ Within check_deck_rule_eligibility, require logical attribute3(WATER) for positive-level list-A cards and all list-B cards. Level0 list-A entries bypass the test. Canonical card IDs come from the ICID stats rows. A mismatch fails through the shared exit; both loops completing reaches shared success. Preserve this external Function name, ABI and body.
-enforce_pack_cand_lists_field7_is_3:
+@ Require WATER attribute3 for positive-level canonical cards in listA and for every canonical card in listB. List-A nonmonsters are exempt. Empty scans continue to the shared success return; mismatch uses the shared rule-failure path.
+require_deck_lists_water_attribute:
     movs r5,#0x0    @ 080e5310 0025
-    ldr r2, DAT_080e5398                     @ 080e5312 214a
-    ldr r4, DAT_080e539c                     @ 080e5314 214c
+    ldr r2, ewram_base_source_5398                     @ 080e5312 214a
+    ldr r4, deck_rule_list_a_count_offset_source_539c                     @ 080e5314 214c
     adds r0,r2,r4    @ 080e5316 1019
     ldrb r0,[r0,#0x0]                        @ 080e5318 0078
     cmp r5,r0                                @ 080e531a 8542
     bge LAB_080e5358                         @ 080e531c 1cda
-    ldr r7, PTR_card_stats_table_080e53a0    @ 080e531e 204f
+    ldr r7, card_stats_table_source_53a0    @ 080e531e 204f
 LAB_080e5320:
     lsls r1,r5,#0x1    @ 080e5320 6900
-    ldr r0, DAT_080e53a4                     @ 080e5322 2048
+    ldr r0, deck_rule_list_a_icids_offset_source_53a4                     @ 080e5322 2048
     adds r6,r2,r0    @ 080e5324 1618
     adds r1,r1,r6    @ 080e5326 8919
     movs r0,#0x16    @ 080e5328 1620
@@ -12484,7 +12484,7 @@ LAB_080e5320:
     bl return_deck_rule_failure                 @ 080e5346 fef7bcfe
 LAB_080e534a:
     adds r5,#0x1    @ 080e534a 0135
-    ldr r1, DAT_080e53a8                     @ 080e534c 1649
+    ldr r1, deck_rule_list_a_base_neg_adjust_source_53a8                     @ 080e534c 1649
     adds r2,r6,r1    @ 080e534e 7218
     subs r0,r6,#0x4    @ 080e5350 301f
     ldrb r0,[r0,#0x0]                        @ 080e5352 0078
@@ -12492,20 +12492,20 @@ LAB_080e534a:
     blt LAB_080e5320                         @ 080e5356 e3db
 LAB_080e5358:
     movs r5,#0x0    @ 080e5358 0025
-    ldr r2, DAT_080e5398                     @ 080e535a 0f4a
-    ldr r3, DAT_080e53ac                     @ 080e535c 134b
+    ldr r2, ewram_base_source_5398                     @ 080e535a 0f4a
+    ldr r3, deck_rule_list_b_count_offset_source_53ac                     @ 080e535c 134b
     adds r0,r2,r3    @ 080e535e d018
     ldrb r4,[r0,#0x0]                        @ 080e5360 0478
     cmp r5,r4                                @ 080e5362 a542
     blt LAB_080e5368                         @ 080e5364 00db
-    b return_pack_handler_success            @ 080e5366 4fe1
+    b return_deck_rule_success            @ 080e5366 4fe1
 LAB_080e5368:
-    ldr r7, PTR_card_stats_table_080e53a0    @ 080e5368 0d4f
+    ldr r7, card_stats_table_source_53a0    @ 080e5368 0d4f
     adds r6,r2,#0x0    @ 080e536a 161c
     adds r4,r0,#0x0    @ 080e536c 041c
 LAB_080e536e:
     lsls r1,r5,#0x1    @ 080e536e 6900
-    ldr r2, DAT_080e53b0                     @ 080e5370 0f4a
+    ldr r2, deck_rule_list_b_icids_offset_source_53b0                     @ 080e5370 0f4a
     adds r0,r6,r2    @ 080e5372 b018
     adds r1,r1,r0    @ 080e5374 0918
     movs r0,#0x16    @ 080e5376 1620
@@ -12522,28 +12522,28 @@ LAB_080e538c:
     ldrb r3,[r4,#0x0]                        @ 080e538e 2378
     cmp r5,r3                                @ 080e5390 9d42
     blt LAB_080e536e                         @ 080e5392 ecdb
-    b return_pack_handler_success            @ 080e5394 38e1
+    b return_deck_rule_success            @ 080e5394 38e1
     .zero  0x2
-DAT_080e5398:
-    .word  0x02000000                     @ 080e5398 00000002
-DAT_080e539c:
-    .word  0x00001150                     @ 080e539c 50110000
-PTR_card_stats_table_080e53a0:
-    .word  card_stats_table               @ 080e53a0 b8698109
-DAT_080e53a4:
-    .word  0x00001154                     @ 080e53a4 54110000
-DAT_080e53a8:
-    .word  0xffffeeac                     @ 080e53a8 aceeffff
-DAT_080e53ac:
-    .word  0x00001152                     @ 080e53ac 52110000
-DAT_080e53b0:
-    .word  0x00001212                     @ 080e53b0 12120000
+ewram_base_source_5398:
+    .word  EWRAM_BASE                     @ 080e5398 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+deck_rule_list_a_count_offset_source_539c:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e539c 50110000  EWRAM-relative list-A byte count offset.
+card_stats_table_source_53a0:
+    .word  card_stats_table               @ 080e53a0 b8698109  Existing canonicalization table,22B per ICID.
+deck_rule_list_a_icids_offset_source_53a4:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e53a4 54110000  EWRAM-relative u16 list-A ICID array offset.
+deck_rule_list_a_base_neg_adjust_source_53a8:
+    .word  DECK_RULE_LIST_A_BASE_NEG_ADJUST @ 080e53a8 aceeffff  Signed adjustment -0x1154 from list-A base back to EWRAM base.
+deck_rule_list_b_count_offset_source_53ac:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e53ac 52110000  EWRAM-relative list-B byte count offset; do not reuse same-value MAGICIAN_OF_FAITH_CID.
+deck_rule_list_b_icids_offset_source_53b0:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e53b0 12120000  EWRAM-relative u16 list-B ICID array offset.
 
-@ Within check_deck_rule_eligibility, scan both ICID lists and inspect the low2 bits of the byte at EWRAM+6+2*ICID+1. Require value3; values<=2 enter return_deck_rule_failure. Both loops completing reaches shared success. This is a packed-field test, not a new card-ID/type inference. Preserve this external Function name, ABI and body.
-enforce_pack_cand_lists_pair_type_code_3:
+@ Scan listA and listB. For each ICID read EWRAM[2*ICID+7]&3 and require3; reject values0..2. Preserve the two list counts, u16 ICID arrays and the shared caller frame; after both scans branch to the shared success return.
+require_deck_lists_type3_flags:
     movs r5,#0x0    @ 080e53b4 0025
-    ldr r1, DAT_080e5424                     @ 080e53b6 1b49
-    ldr r4, DAT_080e5428                     @ 080e53b8 1b4c
+    ldr r1, ewram_base_source_5424                     @ 080e53b6 1b49
+    ldr r4, deck_rule_list_a_count_offset_source_5428                     @ 080e53b8 1b4c
     adds r0,r1,r4    @ 080e53ba 0819
     ldrb r0,[r0,#0x0]                        @ 080e53bc 0078
     cmp r5,r0                                @ 080e53be 8542
@@ -12552,7 +12552,7 @@ enforce_pack_cand_lists_pair_type_code_3:
     adds r4,#0x6    @ 080e53c4 0634
     adds r3,r0,#0x0    @ 080e53c6 031c
     adds r6,r1,#0x0    @ 080e53c8 0e1c
-    ldr r7, DAT_080e542c                     @ 080e53ca 184f
+    ldr r7, deck_rule_list_a_icids_offset_source_542c                     @ 080e53ca 184f
     adds r2,r6,r7    @ 080e53cc f219
 LAB_080e53ce:
     ldrh r0,[r2,#0x0]                        @ 080e53ce 1088
@@ -12571,18 +12571,18 @@ LAB_080e53e2:
     blt LAB_080e53ce                         @ 080e53e8 f1db
 LAB_080e53ea:
     movs r5,#0x0    @ 080e53ea 0025
-    ldr r1, DAT_080e5424                     @ 080e53ec 0d49
-    ldr r2, DAT_080e5430                     @ 080e53ee 104a
+    ldr r1, ewram_base_source_5424                     @ 080e53ec 0d49
+    ldr r2, deck_rule_list_b_count_offset_source_5430                     @ 080e53ee 104a
     adds r0,r1,r2    @ 080e53f0 8818
     ldrb r0,[r0,#0x0]                        @ 080e53f2 0078
     cmp r5,r0                                @ 080e53f4 8542
     blt LAB_080e53fa                         @ 080e53f6 00db
-    b return_pack_handler_success            @ 080e53f8 06e1
+    b return_deck_rule_success            @ 080e53f8 06e1
 LAB_080e53fa:
     adds r4,r1,#0x0    @ 080e53fa 0c1c
     adds r4,#0x6    @ 080e53fc 0634
     adds r3,r0,#0x0    @ 080e53fe 031c
-    ldr r6, DAT_080e5434                     @ 080e5400 0c4e
+    ldr r6, deck_rule_list_b_icids_offset_source_5434                     @ 080e5400 0c4e
     adds r2,r1,r6    @ 080e5402 8a19
 LAB_080e5404:
     ldrh r7,[r2,#0x0]                        @ 080e5404 1788
@@ -12599,25 +12599,25 @@ LAB_080e5418:
     adds r5,#0x1    @ 080e541a 0135
     cmp r5,r3                                @ 080e541c 9d42
     blt LAB_080e5404                         @ 080e541e f1db
-    b return_pack_handler_success            @ 080e5420 f2e0
+    b return_deck_rule_success            @ 080e5420 f2e0
     .zero  0x2
-DAT_080e5424:
-    .word  0x02000000                     @ 080e5424 00000002
-DAT_080e5428:
-    .word  0x00001150                     @ 080e5428 50110000
-DAT_080e542c:
-    .word  0x00001154                     @ 080e542c 54110000
-DAT_080e5430:
-    .word  0x00001152                     @ 080e5430 52110000
-DAT_080e5434:
-    .word  0x00001212                     @ 080e5434 12120000
+ewram_base_source_5424:
+    .word  EWRAM_BASE                     @ 080e5424 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+deck_rule_list_a_count_offset_source_5428:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e5428 50110000  EWRAM-relative list-A byte count offset.
+deck_rule_list_a_icids_offset_source_542c:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e542c 54110000  EWRAM-relative u16 list-A ICID array offset.
+deck_rule_list_b_count_offset_source_5430:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e5430 52110000  EWRAM-relative list-B byte count offset; do not reuse same-value MAGICIAN_OF_FAITH_CID.
+deck_rule_list_b_icids_offset_source_5434:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e5434 12120000  EWRAM-relative u16 list-B ICID array offset.
 
-@ List-A pair gate within check_deck_rule_eligibility. Start the outer loop at caller-provided r5 and check every later index with check_card_pair_allowed on canonical card IDs. A nonzero predicate result enters return_deck_rule_failure; zero continues. After list-A pairs, fall through to the existing list-B pair gate. Preserve this external Function name, ABI and body.
-enforce_pack_cand_list_a_all_pairs_allowed:
-    ldr r2, PTR_card_stats_table_080e5510    @ 080e5438 354a
+@ Shared-frame list-A pair loop starting at outer index r5. Canonicalize each pair i<j through card_stats_table and call check_card_pair_allowed. Its nonzero result takes the rule-failure path. After list-A pairs, continue into the list-B checker.
+check_list_a_card_pair_conflicts_loop:
+    ldr r2, card_stats_table_source_5510    @ 080e5438 354a
     lsls r1,r5,#0x1    @ 080e543a 6900
-    ldr r3, DAT_080e5514                     @ 080e543c 354b
-    ldr r4, DAT_080e5518                     @ 080e543e 364c
+    ldr r3, ewram_base_source_5514                     @ 080e543c 354b
+    ldr r4, deck_rule_list_a_icids_offset_source_5518                     @ 080e543e 364c
     adds r0,r3,r4    @ 080e5440 1819
     adds r1,r1,r0    @ 080e5442 0918
     movs r0,#0x16    @ 080e5444 1620
@@ -12626,7 +12626,7 @@ enforce_pack_cand_list_a_all_pairs_allowed:
     adds r0,r0,r2    @ 080e544a 8018
     ldrh r7,[r0,#0x0]                        @ 080e544c 0788
     adds r4,r5,#0x1    @ 080e544e 6c1c
-    ldr r6, DAT_080e551c                     @ 080e5450 324e
+    ldr r6, deck_rule_list_a_count_offset_source_551c                     @ 080e5450 324e
     adds r0,r3,r6    @ 080e5452 9819
     adds r5,r4,#0x0    @ 080e5454 251c
     ldrb r0,[r0,#0x0]                        @ 080e5456 0078
@@ -12634,8 +12634,8 @@ enforce_pack_cand_list_a_all_pairs_allowed:
     bge LAB_080e5490                         @ 080e545a 19da
 LAB_080e545c:
     lsls r1,r4,#0x1    @ 080e545c 6100
-    ldr r0, DAT_080e5514                     @ 080e545e 2d48
-    ldr r3, DAT_080e5518                     @ 080e5460 2d4b
+    ldr r0, ewram_base_source_5514                     @ 080e545e 2d48
+    ldr r3, deck_rule_list_a_icids_offset_source_5518                     @ 080e5460 2d4b
     adds r6,r0,r3    @ 080e5462 c618
     adds r1,r1,r6    @ 080e5464 8919
     movs r0,#0x16    @ 080e5466 1620
@@ -12652,38 +12652,38 @@ LAB_080e545c:
     bl return_deck_rule_failure                 @ 080e547e fef720fe
 LAB_080e5482:
     adds r4,#0x1    @ 080e5482 0134
-    ldr r1, DAT_080e5514                     @ 080e5484 2349
-    ldr r3, DAT_080e551c                     @ 080e5486 254b
+    ldr r1, ewram_base_source_5514                     @ 080e5484 2349
+    ldr r3, deck_rule_list_a_count_offset_source_551c                     @ 080e5486 254b
     adds r0,r1,r3    @ 080e5488 c818
     ldrb r0,[r0,#0x0]                        @ 080e548a 0078
     cmp r4,r0                                @ 080e548c 8442
     blt LAB_080e545c                         @ 080e548e e5db
 LAB_080e5490:
-    ldr r4, DAT_080e5514                     @ 080e5490 204c
-    ldr r6, DAT_080e551c                     @ 080e5492 224e
+    ldr r4, ewram_base_source_5514                     @ 080e5490 204c
+    ldr r6, deck_rule_list_a_count_offset_source_551c                     @ 080e5492 224e
     adds r0,r4,r6    @ 080e5494 a019
     ldrb r0,[r0,#0x0]                        @ 080e5496 0078
     subs r0,#0x1    @ 080e5498 0138
     cmp r5,r0                                @ 080e549a 8542
-    blt enforce_pack_cand_list_a_all_pairs_allowed @ 080e549c ccdb
+    blt check_list_a_card_pair_conflicts_loop @ 080e549c ccdb
 
-@ Within check_deck_rule_eligibility, list-B counts0/1 pass. For each outer index i=0..n-2, load its canonical card ID. The inner counter visits j=i+1..n-1, but r6 remains at ListB+2*i: each predicate call compares the outer card with itself. A nonzero check_card_pair_allowed result enters return_deck_rule_failure; otherwise continue to shared success. Preserve this fixed-pointer behavior; it is not an unordered-pair enumeration.
-enforce_pack_cand_list_b_all_pairs_allowed:
+@ For each list-B outer index before count-1, keep the inner ICID pointer fixed at that outer entry while incrementing the inner counter. Pass the same canonical card ID on both predicate inputs repeatedly; a nonzero result takes the rule-failure path. This is not an unordered-pair walk.
+check_list_b_repeated_self_pairs:
     movs r5,#0x0    @ 080e549e 0025
-    ldr r7, DAT_080e5514                     @ 080e54a0 1c4f
-    ldr r0, DAT_080e5520                     @ 080e54a2 1f48
+    ldr r7, ewram_base_source_5514                     @ 080e54a0 1c4f
+    ldr r0, deck_rule_list_b_count_offset_source_5520                     @ 080e54a2 1f48
     adds r1,r7,r0    @ 080e54a4 3918
     ldrb r0,[r1,#0x0]                        @ 080e54a6 0878
     subs r0,#0x1    @ 080e54a8 0138
     cmp r5,r0                                @ 080e54aa 8542
     blt LAB_080e54b0                         @ 080e54ac 00db
-    b return_pack_handler_success            @ 080e54ae abe0
+    b return_deck_rule_success            @ 080e54ae abe0
 LAB_080e54b0:
-    ldr r2, PTR_card_stats_table_080e5510    @ 080e54b0 174a
+    ldr r2, card_stats_table_source_5510    @ 080e54b0 174a
     .hword 0x4691    @ 080e54b2 9146
     adds r2,r1,#0x0    @ 080e54b4 0a1c
     adds r3,r7,#0x0    @ 080e54b6 3b1c
-    ldr r4, DAT_080e5524                     @ 080e54b8 1a4c
+    ldr r4, deck_rule_list_b_icids_offset_source_5524                     @ 080e54b8 1a4c
     adds r3,r3,r4    @ 080e54ba 1b19
     .hword 0x4698    @ 080e54bc 9846
 LAB_080e54be:
@@ -12700,7 +12700,7 @@ LAB_080e54be:
     ldrb r0,[r2,#0x0]                        @ 080e54d2 1078
     cmp r5,r0                                @ 080e54d4 8542
     bge LAB_080e5504                         @ 080e54d6 15da
-    ldr r3, PTR_card_stats_table_080e5510    @ 080e54d8 0d4b
+    ldr r3, card_stats_table_source_5510    @ 080e54d8 0d4b
     adds r6,r1,#0x0    @ 080e54da 0e1c
 LAB_080e54dc:
     movs r0,#0x16    @ 080e54dc 1620
@@ -12727,36 +12727,36 @@ LAB_080e5504:
     subs r0,#0x1    @ 080e5506 0138
     cmp r5,r0                                @ 080e5508 8542
     blt LAB_080e54be                         @ 080e550a d8db
-    b return_pack_handler_success            @ 080e550c 7ce0
+    b return_deck_rule_success            @ 080e550c 7ce0
     .zero  0x2
-PTR_card_stats_table_080e5510:
-    .word  card_stats_table               @ 080e5510 b8698109
-DAT_080e5514:
-    .word  0x02000000                     @ 080e5514 00000002
-DAT_080e5518:
-    .word  0x00001154                     @ 080e5518 54110000
-DAT_080e551c:
-    .word  0x00001150                     @ 080e551c 50110000
-DAT_080e5520:
-    .word  0x00001152                     @ 080e5520 52110000
-DAT_080e5524:
-    .word  0x00001212                     @ 080e5524 12120000
+card_stats_table_source_5510:
+    .word  card_stats_table               @ 080e5510 b8698109  Existing canonicalization table,22B per ICID.
+ewram_base_source_5514:
+    .word  EWRAM_BASE                     @ 080e5514 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+deck_rule_list_a_icids_offset_source_5518:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e5518 54110000  EWRAM-relative u16 list-A ICID array offset.
+deck_rule_list_a_count_offset_source_551c:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e551c 50110000  EWRAM-relative list-A byte count offset.
+deck_rule_list_b_count_offset_source_5520:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e5520 52110000  EWRAM-relative list-B byte count offset; do not reuse same-value MAGICIAN_OF_FAITH_CID.
+deck_rule_list_b_icids_offset_source_5524:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080e5524 12120000  EWRAM-relative u16 list-B ICID array offset.
 
-@ Within check_deck_rule_eligibility, require positive logical level for every list-A card. Convert each ICID through card-stats field0 and use check_card_field5_is_nonzero, whose field5 is level. A level0 entry enters return_deck_rule_failure; an empty or exhausted list passes through shared success. Preserve this external Function name, ABI and body.
-enforce_pack_cand_list_a_field5_is_nonzero:
+@ Scan list-A ICIDs and canonicalize each through card_stats_table. Require a positive extended-card level through check_card_field5_is_nonzero; any zero result takes the shared rule-failure path. Empty or completed listA branches directly to shared success.
+require_list_a_positive_level_cards:
     movs r5,#0x0    @ 080e5528 0025
-    ldr r0, DAT_080e5564                     @ 080e552a 0e48
-    ldr r2, DAT_080e5568                     @ 080e552c 0e4a
+    ldr r0, ewram_base_source_5564                     @ 080e552a 0e48
+    ldr r2, deck_rule_list_a_count_offset_source_5568                     @ 080e552c 0e4a
     adds r1,r0,r2    @ 080e552e 8118
     ldrb r3,[r1,#0x0]                        @ 080e5530 0b78
     cmp r5,r3                                @ 080e5532 9d42
-    bge return_pack_handler_success          @ 080e5534 68da
-    ldr r7, PTR_card_stats_table_080e556c    @ 080e5536 0d4f
+    bge return_deck_rule_success          @ 080e5534 68da
+    ldr r7, card_stats_table_source_556c    @ 080e5536 0d4f
     adds r6,r0,#0x0    @ 080e5538 061c
     adds r4,r1,#0x0    @ 080e553a 0c1c
 LAB_080e553c:
     lsls r1,r5,#0x1    @ 080e553c 6900
-    ldr r2, DAT_080e5570                     @ 080e553e 0c4a
+    ldr r2, deck_rule_list_a_icids_offset_source_5570                     @ 080e553e 0c4a
     adds r0,r6,r2    @ 080e5540 b018
     adds r1,r1,r0    @ 080e5542 0918
     movs r0,#0x16    @ 080e5544 1620
@@ -12773,30 +12773,30 @@ LAB_080e555a:
     ldrb r3,[r4,#0x0]                        @ 080e555c 2378
     cmp r5,r3                                @ 080e555e 9d42
     blt LAB_080e553c                         @ 080e5560 ecdb
-    b return_pack_handler_success            @ 080e5562 51e0
-DAT_080e5564:
-    .word  0x02000000                     @ 080e5564 00000002
-DAT_080e5568:
-    .word  0x00001150                     @ 080e5568 50110000
-PTR_card_stats_table_080e556c:
-    .word  card_stats_table               @ 080e556c b8698109
-DAT_080e5570:
-    .word  0x00001154                     @ 080e5570 54110000
+    b return_deck_rule_success            @ 080e5562 51e0
+ewram_base_source_5564:
+    .word  EWRAM_BASE                     @ 080e5564 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+deck_rule_list_a_count_offset_source_5568:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e5568 50110000  EWRAM-relative list-A byte count offset.
+card_stats_table_source_556c:
+    .word  card_stats_table               @ 080e556c b8698109  Existing canonicalization table,22B per ICID.
+deck_rule_list_a_icids_offset_source_5570:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e5570 54110000  EWRAM-relative u16 list-A ICID array offset.
 
-@ Within check_deck_rule_eligibility, require logical level0 for every list-A card, then require list B to be empty. check_card_field5_is_nonzero reads level, not an inactive-state flag. Positive level enters return_deck_rule_failure; after list A, pass its list-B count address to fail_pack_if_cand_list_b_nonempty. Preserve this external Function name, ABI and body.
-enforce_pack_cand_list_a_field5_is_zero:
+@ Require zero extended-card level for each canonical list-A card. After listA, load the list-B count address and continue into the shared empty-list-B tail. A positive list-A level or nonempty listB takes the rule-failure path.
+require_nonmonster_list_a_and_empty_list_b:
     movs r5,#0x0    @ 080e5574 0025
-    ldr r0, DAT_080e55c0                     @ 080e5576 1248
-    ldr r4, DAT_080e55c4                     @ 080e5578 124c
+    ldr r0, ewram_base_source_55c0                     @ 080e5576 1248
+    ldr r4, deck_rule_list_a_count_offset_source_55c4                     @ 080e5578 124c
     adds r1,r0,r4    @ 080e557a 0119
     ldrb r1,[r1,#0x0]                        @ 080e557c 0978
     cmp r5,r1                                @ 080e557e 8d42
     bge LAB_080e55b0                         @ 080e5580 16da
-    ldr r6, PTR_card_stats_table_080e55c8    @ 080e5582 114e
+    ldr r6, card_stats_table_source_55c8    @ 080e5582 114e
 LAB_080e5584:
     lsls r1,r5,#0x1    @ 080e5584 6900
-    ldr r7, DAT_080e55c0                     @ 080e5586 0e4f
-    ldr r0, DAT_080e55cc                     @ 080e5588 1048
+    ldr r7, ewram_base_source_55c0                     @ 080e5586 0e4f
+    ldr r0, deck_rule_list_a_icids_offset_source_55cc                     @ 080e5588 1048
     adds r4,r7,r0    @ 080e558a 3c18
     adds r1,r1,r4    @ 080e558c 0919
     movs r0,#0x16    @ 080e558e 1620
@@ -12810,76 +12810,76 @@ LAB_080e5584:
     bl return_deck_rule_failure                 @ 080e55a0 fef78ffd
 LAB_080e55a4:
     adds r5,#0x1    @ 080e55a4 0135
-    ldr r1, DAT_080e55c4                     @ 080e55a6 0749
+    ldr r1, deck_rule_list_a_count_offset_source_55c4                     @ 080e55a6 0749
     adds r0,r7,r1    @ 080e55a8 7818
     ldrb r0,[r0,#0x0]                        @ 080e55aa 0078
     cmp r5,r0                                @ 080e55ac 8542
     blt LAB_080e5584                         @ 080e55ae e9db
 LAB_080e55b0:
-    ldr r2, DAT_080e55c0                     @ 080e55b0 034a
-    ldr r3, DAT_080e55d0                     @ 080e55b2 074b
+    ldr r2, ewram_base_source_55c0                     @ 080e55b0 034a
+    ldr r3, deck_rule_list_b_count_offset_source_55d0                     @ 080e55b2 074b
     adds r0,r2,r3    @ 080e55b4 d018
 
-@ Read the count byte addressed by r0. Zero transfers to shared evaluator success; nonzero calls return_deck_rule_failure. Actual callers pass EWRAM+0x1152 after require_empty_deck_list_b, require_deck_list_a_spirit_monsters, require_deck_list_a_lv_monsters or the existing level0 gate. The selected exit unwinds the shared evaluator frame. Preserve this external Function name, ABI and body.
-fail_pack_if_cand_list_b_nonempty:
+@ Shared-frame tail: read the byte count at r0, branch to shared success when it is zero, and otherwise call the shared rule-failure path. The preceding list-A checker prepares r0 as the list-B count address.
+require_empty_list_b_tail:
     ldrb r0,[r0,#0x0]                        @ 080e55b6 0078
     cmp r0,#0x0                              @ 080e55b8 0028
-    beq return_pack_handler_success          @ 080e55ba 25d0
+    beq return_deck_rule_success          @ 080e55ba 25d0
     bl return_deck_rule_failure                 @ 080e55bc fef781fd
-DAT_080e55c0:
-    .word  0x02000000                     @ 080e55c0 00000002
-DAT_080e55c4:
-    .word  0x00001150                     @ 080e55c4 50110000
-PTR_card_stats_table_080e55c8:
-    .word  card_stats_table               @ 080e55c8 b8698109
-DAT_080e55cc:
-    .word  0x00001154                     @ 080e55cc 54110000
-DAT_080e55d0:
-    .word  0x00001152                     @ 080e55d0 52110000
+ewram_base_source_55c0:
+    .word  EWRAM_BASE                     @ 080e55c0 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+deck_rule_list_a_count_offset_source_55c4:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080e55c4 50110000  EWRAM-relative list-A byte count offset.
+card_stats_table_source_55c8:
+    .word  card_stats_table               @ 080e55c8 b8698109  Existing canonicalization table,22B per ICID.
+deck_rule_list_a_icids_offset_source_55cc:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080e55cc 54110000  EWRAM-relative u16 list-A ICID array offset.
+deck_rule_list_b_count_offset_source_55d0:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080e55d0 52110000  EWRAM-relative list-B byte count offset; do not reuse same-value MAGICIAN_OF_FAITH_CID.
 
-@ Within check_deck_rule_eligibility, set r0=9, call check_deck_banlist_compliance, and branch to exit_pack_scene_handler. The compliance result in r0 passes through the shared evaluator epilogue. This is a direct dispatcher entry, not a jump-table claim. Preserve this external Function name, ABI and body.
+@ Pass fixed mode9 to check_deck_banlist_compliance, then branch to the shared epilogue without replacing its returned r0. Preserve the existing shared frame and signature.
 check_deck_banlist_compliance_mode9:
     movs r0,#0x9    @ 080e55d4 0920
     bl check_deck_banlist_compliance         @ 080e55d6 09f029fd
-    b exit_pack_scene_handler                @ 080e55da 16e0
+    b finish_deck_rule_shared_frame                @ 080e55da 16e0
 
-@ Within check_deck_rule_eligibility, set r0=8, call check_deck_banlist_compliance, and branch to exit_pack_scene_handler. The compliance result in r0 passes through the shared evaluator epilogue. This is a direct dispatcher entry, not a jump-table claim. Preserve this external Function name, ABI and body.
+@ Pass fixed mode8 to check_deck_banlist_compliance, then branch to the shared epilogue without replacing its returned r0. Preserve the existing shared frame and signature.
 check_deck_banlist_compliance_mode8:
     movs r0,#0x8    @ 080e55dc 0820
     bl check_deck_banlist_compliance         @ 080e55de 09f025fd
-    b exit_pack_scene_handler                @ 080e55e2 12e0
+    b finish_deck_rule_shared_frame                @ 080e55e2 12e0
 
-@ Within check_deck_rule_eligibility, set r0=7, call check_deck_banlist_compliance, and branch to exit_pack_scene_handler. The compliance result in r0 passes through the shared evaluator epilogue. This is a direct dispatcher entry, not a jump-table claim. Preserve this external Function name, ABI and body.
+@ Pass fixed mode7 to check_deck_banlist_compliance, then branch to the shared epilogue without replacing its returned r0. Preserve the existing shared frame and signature.
 check_deck_banlist_compliance_mode7:
     movs r0,#0x7    @ 080e55e4 0720
     bl check_deck_banlist_compliance         @ 080e55e6 09f021fd
-    b exit_pack_scene_handler                @ 080e55ea 0ee0
+    b finish_deck_rule_shared_frame                @ 080e55ea 0ee0
 
-@ Within check_deck_rule_eligibility, set r0=6, call check_deck_banlist_compliance, and branch to exit_pack_scene_handler. The compliance result in r0 passes through the shared evaluator epilogue. This is a direct dispatcher entry, not a jump-table claim. Preserve this external Function name, ABI and body.
+@ Pass fixed mode6 to check_deck_banlist_compliance, then branch to the shared epilogue without replacing its returned r0. Preserve the existing shared frame and signature.
 check_deck_banlist_compliance_mode6:
     movs r0,#0x6    @ 080e55ec 0620
     bl check_deck_banlist_compliance         @ 080e55ee 09f01dfd
-    b exit_pack_scene_handler                @ 080e55f2 0ae0
+    b finish_deck_rule_shared_frame                @ 080e55f2 0ae0
 
-@ Within check_deck_rule_eligibility, set r0=5, call check_deck_banlist_compliance, and branch to exit_pack_scene_handler. The compliance result in r0 passes through the shared evaluator epilogue. This is a direct dispatcher entry, not a jump-table claim. Preserve this external Function name, ABI and body.
+@ Pass fixed mode5 to check_deck_banlist_compliance, then branch to the shared epilogue without replacing its returned r0. Preserve the existing shared frame and signature.
 check_deck_banlist_compliance_mode5:
     movs r0,#0x5    @ 080e55f4 0520
     bl check_deck_banlist_compliance         @ 080e55f6 09f019fd
-    b exit_pack_scene_handler                @ 080e55fa 06e0
+    b finish_deck_rule_shared_frame                @ 080e55fa 06e0
 
-@ Within check_deck_rule_eligibility, pass its r4 output buffer and the required card ID in r5 to format_required_card_message_to_buf. This writes the localized card-requirement template, not just a plain card name. Then call return_deck_rule_failure to unwind the evaluator frame with r0=0. No predicate is tested here. Preserve this external Function name, ABI and body.
-fail_pack_with_card_name:
+@ Pass r4 and r5 to format_required_card_message_to_buf, then take the shared deck-rule failure path. This formats the requirement message; it does not directly render a card-name sprite. Preserve the existing shared caller frame.
+fail_deck_rule_with_required_card_message:
     adds r0,r4,#0x0    @ 080e55fc 201c
     adds r1,r5,#0x0    @ 080e55fe 291c
     bl format_required_card_message_to_buf               @ 080e5600 fef738fc
     bl return_deck_rule_failure                 @ 080e5604 fef75dfd
 
-@ Set r0=1 and fall through to exit_pack_scene_handler at080e560a, which unwinds check_deck_rule_eligibility's shared frame. Success does not return locally to a gate's BL continuation. Preserve this external Function name, ABI and existing body.
-return_pack_handler_success:
+@ Set r0=1 and fall through to the existing shared deck-rule epilogue. Do not introduce a new prologue, parameters, body range or return type.
+return_deck_rule_success:
     movs r0,#0x1    @ 080e5608 0120
 
-@ Unwind check_deck_rule_eligibility's frame: release8 stack bytes, restore r8/r9 and r4-r7, pop the saved return address and branch to it. Keep r0 as the selected result. The existing Function body also includes a separate palette-callback fragment after this epilogue; preserve all current body ranges. This is not a return to the immediately preceding gate BL. Preserve this external Function name and ABI.
-exit_pack_scene_handler:
+@ Restore the existing shared frame: discard8 stack bytes, restore saved r8/r9 and r4-r7, pop the return address and branch through r1. Preserve incoming r0. The following existing-code callback at080e5618 is a separate observation candidate.
+finish_deck_rule_shared_frame:
     add sp,#0x8                              @ 080e560a 02b0
     pop {r3,r4}                              @ 080e560c 18bc
     .hword 0x4698    @ 080e560e 9846
@@ -12887,7 +12887,10 @@ exit_pack_scene_handler:
     pop {r4,r5,r6,r7}                        @ 080e5612 f0bc
     pop {r1}                                 @ 080e5614 02bc
     bx r1                                    @ 080e5616 0847
-    ldr r3, DAT_080e5648                     @ 080e5618 0b4b
+
+@ Advance u16(gMenuState+0xe) bits9:2 modulo256 while preserving other bits. Use the low4 phase bits to select one of16 RGB555 halfwords at09e5ec24 and write it to OBJ palette color050003fe. Return through lr. This existing-code callback has no stack frame.
+tick_menu_row_palette_cycle:
+    ldr r3, gmenustate_source_5648                     @ 080e5618 0b4b
     ldrh r2,[r3,#0xe]                        @ 080e561a da89
     lsls r1,r2,#0x16    @ 080e561c 9105
     lsrs r1,r1,#0x18    @ 080e561e 090e
@@ -12895,12 +12898,12 @@ exit_pack_scene_handler:
     movs r0,#0xff    @ 080e5622 ff20
     ands r1,r0    @ 080e5624 0140
     lsls r1,r1,#0x2    @ 080e5626 8900
-    ldr r0, DAT_080e564c                     @ 080e5628 0848
+    ldr r0, menu_row_palette_phase_clear_mask_source_564c                     @ 080e5628 0848
     ands r0,r2    @ 080e562a 1040
     orrs r0,r1    @ 080e562c 0843
     strh r0,[r3,#0xe]                        @ 080e562e d881
-    ldr r3, DAT_080e5650                     @ 080e5630 074b
-    ldr r2, DAT_080e5654                     @ 080e5632 084a
+    ldr r3, obj_palette_color_255_source_5650                     @ 080e5630 074b
+    ldr r2, menu_row_palette_cycle_colors_source_5654                     @ 080e5632 084a
     lsrs r0,r0,#0x2    @ 080e5634 8008
     lsls r0,r0,#0x18    @ 080e5636 0006
     lsrs r0,r0,#0x1a    @ 080e5638 800e
@@ -12911,62 +12914,47 @@ exit_pack_scene_handler:
     ldrh r0,[r0,#0x0]                        @ 080e5642 0088
     strh r0,[r3,#0x0]                        @ 080e5644 1880
     bx lr                                    @ 080e5646 7047
-DAT_080e5648:
-    .word  gMenuState                     @ 080e5648 90950202
-DAT_080e564c:
-    .word  0xfffffc03                     @ 080e564c 03fcffff
-DAT_080e5650:
-    .word  0x050003fe                     @ 080e5650 fe030005
-DAT_080e5654:
-    .word  0x09e5ec24                     @ 080e5654 24ece509
+gmenustate_source_5648:
+    .word  gMenuState                     @ 080e5648 90950202  Current menu state base.
+menu_row_palette_phase_clear_mask_source_564c:
+    .word  MENU_ROW_PALETTE_PHASE_CLEAR_MASK @ 080e564c 03fcffff  Clear bits9:2 of u16(gMenuState+0xe) before inserting the incremented8bit palette phase; same value GL_CLEAR_BITS_9_2 has a separate field/consumer domain.
+obj_palette_color_255_source_5650:
+    .word  obj_palette_color_255                     @ 080e5650 fe030005  Last OBJ RGB555 palette halfword selected by the palette-cycle callback.
+menu_row_palette_cycle_colors_source_5654:
+    .word  menu_row_palette_cycle_colors  @ 080e5654 24ece509  16RGB555 halfwords selected by low4bits of packed phase; no R7/type action yet.
 
-@ Configures pack scene alpha blend registers and installs per-frame palette callback.
-@ Writes 0x3b44 to BLDCNT (0x04000050), writes 0x041b to BLDALPHA (0x04000052),
-@ then writes 0x080e5619 (THUMB addr of cursor palette update fragment after FUN_080e560a)
-@ to gPrng+0x1f4 (per-frame callback slot).
-@ Called by two blend-tagged paths (0x080e7cda, 0x080e7d56) when entering pack preview UI.
-@ 
-@ Constants:
-@ - BLDCNT = 0x04000050 (blend control register)
-@ - BLDALPHA = 0x04000052 (blend alpha coefficient register)
-@ - BLDCNT_VAL = 0x3b44 (enable BG2/BG3/OBJ as 1st target, BG0/BG1 as 2nd target, alpha blend)
-@ - BLDALPHA_VAL = 0x041b (eva=0x1b/32, evb=0x04/32)
-@ - CALLBACK_PTR = 0x080e5619 (per-frame cursor palette update THUMB entry)
-@ - GPRNG_CALLBACK_SLOT = gPrng+0x1f4 (per-frame callback function pointer slot)
-setup_pack_blend_callback:
-    ldr r1, PTR_BLDCNT_080e5678              @ 080e5658 0749
-    ldr r2, DAT_080e567c                     @ 080e565a 084a
+@ Write0x3b44 to BLDCNT and0x041b to BLDALPHA, then store Thumb callback080e5619 at gPrng+0x1f4. The callback advances an8bit phase in gMenuState+0xe and updates palette color050003fe. No scroll-position word is initialized here.
+install_menu_palette_cycle_callback:
+    ldr r1, bldcnt_source_5678              @ 080e5658 0749
+    ldr r2, menu_row_blend_control_source_567c                     @ 080e565a 084a
     adds r0,r2,#0x0    @ 080e565c 101c
     strh r0,[r1,#0x0]                        @ 080e565e 0880
     adds r1,#0x2    @ 080e5660 0231
-    ldr r2, DAT_080e5680                     @ 080e5662 074a
+    ldr r2, menu_row_blend_alpha_source_5680                     @ 080e5662 074a
     adds r0,r2,#0x0    @ 080e5664 101c
     strh r0,[r1,#0x0]                        @ 080e5666 0880
-    ldr r0, PTR_gPrng_080e5684               @ 080e5668 0648
+    ldr r0, gprng_source_5684               @ 080e5668 0648
     movs r1,#0xfa    @ 080e566a fa21
     lsls r1,r1,#0x1    @ 080e566c 4900
     adds r0,r0,r1    @ 080e566e 4018
-    ldr r1, DAT_080e5688                     @ 080e5670 0549
+    ldr r1, tick_menu_row_palette_cycle_1_source_5688                     @ 080e5670 0549
     str r1,[r0,#0x0]                         @ 080e5672 0160
     bx lr                                    @ 080e5674 7047
     .zero  0x2
-PTR_BLDCNT_080e5678:
-    .word  BLDCNT                         @ 080e5678 50000004
-DAT_080e567c:
-    .word  0x00003b44                     @ 080e567c 443b0000
-DAT_080e5680:
-    .word  0x0000041b                     @ 080e5680 1b040000
-PTR_gPrng_080e5684:
-    .word  gPrng                          @ 080e5684 40000003
-DAT_080e5688:
-    .word  0x080e5619                     @ 080e5688 19560e08
+bldcnt_source_5678:
+    .word  BLDCNT                         @ 080e5678 50000004  Hardware BLDCNT address; same base+2 writes BLDALPHA.
+menu_row_blend_control_source_567c:
+    .word  MENU_ROW_BLEND_CONTROL         @ 080e567c 443b0000  Exact BLDCNT write0x3b44 for menu-row blending.
+menu_row_blend_alpha_source_5680:
+    .word  MENU_ROW_BLEND_ALPHA           @ 080e5680 1b040000  Exact BLDALPHA write0x041b; raw coefficient fields27 and4, no incorrect /32 description.
+gprng_source_5684:
+    .word  gPrng                          @ 080e5684 40000003  Existing engine state base.
+tick_menu_row_palette_cycle_1_source_5688:
+    .word  tick_menu_row_palette_cycle+1                     @ 080e5688 19560e08  Existing odd symbol and DATA reference stay same-ID; no numeric-equate surrogate.
 
-@ pack scene scroll state reset subroutine. Called from FUN_080e7e0c reset path (including case 0x11). Writes zero to gPrng+0x1f4 (gPrng+0xfa<<1), clearing the scroll offset buffer field. Function body is 7 instructions only, no parameters, no return value. Sole side effect: [gPrng+0x1f4] := 0.
-@ 
-@ Constants:
-@   FIELD_OFFSET = 0xfa<<1 = 0x1f4  // pack scroll current offset word
-clear_pack_scroll_state_word:
-    ldr r0, PTR_gPrng_080e569c               @ 080e568c 0348
+@ Clear the32bit callback slot at gPrng+0x1f4. This is the same slot populated by install_menu_palette_cycle_callback and by other menu callback installers; no scroll coordinate is cleared.
+clear_menu_palette_cycle_callback:
+    ldr r0, gprng_source_569c               @ 080e568c 0348
     movs r1,#0xfa    @ 080e568e fa21
     lsls r1,r1,#0x1    @ 080e5690 4900
     adds r0,r0,r1    @ 080e5692 4018
@@ -12974,29 +12962,19 @@ clear_pack_scroll_state_word:
     str r1,[r0,#0x0]                         @ 080e5696 0160
     bx lr                                    @ 080e5698 7047
     .zero  0x2
-PTR_gPrng_080e569c:
-    .word  gPrng                          @ 080e569c 40000003
+gprng_source_569c:
+    .word  gPrng                          @ 080e569c 40000003  Existing engine state base.
 
-@ pack scene palette and tile VRAM upload function. On entry extracts bits[5:3] from gMenuState[0xb] as palette group index; copies 0x80 bytes of palette data from ROM 0x09cf8894 to CGRAM 0x05000200; then writes tile data from ROM 0x09cf8b94 to OBJ VRAM in two banks (0x06010800 and 0x06012400) via 7-iteration loop (r5 descends 6 to 0), 0x400 bytes each. Triggered by FUN_080e7e0c at callsites 0x080e7b74, 0x080e7ee2, 0x080e8466. No parameters, no return value.
-@ 
-@ Constants:
-@   CGRAM_DEST = 0x05000200  // CGRAM slot 1 start (pack UI palette region)
-@   PAL_SRC    = 0x09cf8894  // ROM pack palette data
-@   TILE_SRC   = 0x09cf8b94  // ROM pack tile data base
-@   OBJ_BANK_A = 0x06010800  // OBJ VRAM bank A
-@   OBJ_BANK_B = 0x06012400  // OBJ VRAM bank B
-@   TILE_COPY_SIZE = 0x400    // 1024 bytes per iteration
-@   PAL_COPY_SIZE  = 0x80     // palette 128 bytes (64 colors)
-@   LOOP_COUNT = 7            // 7 blocks per bank
-copy_pack_palette_and_tiles_to_vram:
+@ Extract gMenuState byte+0xb bits6:4 as a page index. Copy128 palette bytes from09cf8894+index*128 to05000200. For7rows copy1024+128 bytes from09cf8b94+index*8064 with source stride1152 to06010800/06012400 with destination stride1024. The routine has no independent index clamp.
+upload_menu_page_tiles_and_palette:
     push {r4,r5,r6,r7,lr}                    @ 080e56a0 f0b5
-    ldr r0, DAT_080e5728                     @ 080e56a2 2148
-    ldr r4, DAT_080e572c                     @ 080e56a4 214c
+    ldr r0, obj_palette_base_source_5728                     @ 080e56a2 2148
+    ldr r4, gmenustate_source_572c                     @ 080e56a4 214c
     ldrb r2,[r4,#0xb]                        @ 080e56a6 e27a
     lsls r1,r2,#0x19    @ 080e56a8 5106
     lsrs r1,r1,#0x1d    @ 080e56aa 490f
     lsls r1,r1,#0x7    @ 080e56ac c901
-    ldr r2, DAT_080e5730                     @ 080e56ae 204a
+    ldr r2, menu_page_palette_groups_source_5730                     @ 080e56ae 204a
     adds r1,r1,r2    @ 080e56b0 8918
     movs r2,#0x80    @ 080e56b2 8022
     bl copy_memory_dma3_with_cpu_fallback    @ 080e56b4 0ff028fc
@@ -13006,9 +12984,9 @@ copy_pack_palette_and_tiles_to_vram:
     lsls r1,r0,#0x6    @ 080e56be 8101
     subs r1,r1,r0    @ 080e56c0 091a
     lsls r1,r1,#0x7    @ 080e56c2 c901
-    ldr r0, DAT_080e5734                     @ 080e56c4 1b48
+    ldr r0, menu_page_indexed_tile_groups_source_5734                     @ 080e56c4 1b48
     adds r4,r1,r0    @ 080e56c6 0c18
-    ldr r6, DAT_080e5738                     @ 080e56c8 1b4e
+    ldr r6, vram_menu_page_tile_part_a_10800_source_5738                     @ 080e56c8 1b4e
     movs r7,#0x80    @ 080e56ca 8027
     lsls r7,r7,#0x3    @ 080e56cc ff00
     movs r5,#0x6    @ 080e56ce 0625
@@ -13024,19 +13002,19 @@ LAB_080e56d0:
     subs r5,#0x1    @ 080e56e2 013d
     cmp r5,#0x0                              @ 080e56e4 002d
     bge LAB_080e56d0                         @ 080e56e6 f3da
-    ldr r0, DAT_080e572c                     @ 080e56e8 1048
+    ldr r0, gmenustate_source_572c                     @ 080e56e8 1048
     ldrb r0,[r0,#0xb]                        @ 080e56ea c07a
     lsls r0,r0,#0x19    @ 080e56ec 4006
     lsrs r0,r0,#0x1d    @ 080e56ee 400f
     lsls r1,r0,#0x6    @ 080e56f0 8101
     subs r1,r1,r0    @ 080e56f2 091a
     lsls r1,r1,#0x7    @ 080e56f4 c901
-    ldr r0, DAT_080e5734                     @ 080e56f6 0f48
+    ldr r0, menu_page_indexed_tile_groups_source_5734                     @ 080e56f6 0f48
     adds r4,r1,r0    @ 080e56f8 0c18
     movs r2,#0x80    @ 080e56fa 8022
     lsls r2,r2,#0x3    @ 080e56fc d200
     adds r4,r4,r2    @ 080e56fe a418
-    ldr r6, DAT_080e573c                     @ 080e5700 0e4e
+    ldr r6, vram_menu_page_tile_part_b_12400_source_573c                     @ 080e5700 0e4e
     movs r5,#0x6    @ 080e5702 0625
 LAB_080e5704:
     adds r0,r6,#0x0    @ 080e5704 301c
@@ -13056,26 +13034,21 @@ LAB_080e5704:
     pop {r0}                                 @ 080e5722 01bc
     bx r0                                    @ 080e5724 0047
     .zero  0x2
-DAT_080e5728:
-    .word  0x05000200                     @ 080e5728 00020005
-DAT_080e572c:
-    .word  gMenuState                     @ 080e572c 90950202
-DAT_080e5730:
-    .word  0x09cf8894                     @ 080e5730 9488cf09
-DAT_080e5734:
-    .word  0x09cf8b94                     @ 080e5734 948bcf09
-DAT_080e5738:
-    .word  0x06010800                     @ 080e5738 00080106
-DAT_080e573c:
-    .word  0x06012400                     @ 080e573c 00240106
+obj_palette_base_source_5728:
+    .word  OBJ_PALRAM_BASE                     @ 080e5728 00020005  Physical palette upload destination05000200.
+gmenustate_source_572c:
+    .word  gMenuState                     @ 080e572c 90950202  Current menu state base.
+menu_page_palette_groups_source_5730:
+    .word  menu_page_palette_groups       @ 080e5730 9488cf09  Six128B64-color palettes for indexed menu-page diagnostic.
+menu_page_indexed_tile_groups_source_5734:
+    .word  menu_page_indexed_tile_groups  @ 080e5734 948bcf09  Six8064B8bpp18x7tile groups; no runtime OAM composite claim.
+vram_menu_page_tile_part_a_10800_source_5738:
+    .word  card_selection_panel_overlay_obj_tile                     @ 080e5738 00080106  Physical first1024B per row destination; runtime OAM format is not inferred.
+vram_menu_page_tile_part_b_12400_source_573c:
+    .word  vram_menu_page_tile_part_b_12400                     @ 080e573c 00240106  Physical last128B per row destination.
 
-@ pack scene single-row text render function, sibling of render_page_row_text (0x080e58a8). Target VRAM base 0x06004480 (vs page row base 0x06007480), ROM tile template 0x09cf205c (0x600 bytes). r0=pack_row_idx, r1=string_id, r2=row_offset; computes dest = 0x06004480 + idx*3*0x200; copies ROM tile template; calls setup_line_buf_pos_and_font(0x18,2); selects font_jp_base_table entry by gSettings.lang; calls game_str_id_to_row + text_render_wrapper twice for dual-line text; finally commit_line_buffer_to_sprite_vram writes to OBJ VRAM. Called from FUN_080e7e0c case render loop.
-@ 
-@ Constants:
-@   VRAM_BASE   = 0x06004480  // pack row OBJ tile VRAM base
-@   TILE_TMPL   = 0x09cf205c  // ROM tile template (0x600 bytes)
-@   ROW_STRIDE  = 3*0x200 = 0x600  // tile stride per row
-render_pack_row_text:
+@ Copy the1536byte row template09cf205c to06004480+row*1536. Resolve the input game-string key for gSettings language, select the shared font context, render two passes at(3,1), and commit the line buffer to that BG tile destination.
+render_game_string_menu_row_to_bg:
     push {r4,r5,r6,lr}                       @ 080e5740 70b5
     .hword 0x4656    @ 080e5742 5646
     .hword 0x464d    @ 080e5744 4d46
@@ -13085,9 +13058,9 @@ render_pack_row_text:
     lsls r4,r0,#0x1    @ 080e574c 4400
     adds r4,r4,r0    @ 080e574e 2418
     lsls r4,r4,#0x9    @ 080e5750 6402
-    ldr r0, DAT_080e5818                     @ 080e5752 3148
+    ldr r0, bg_menu_row_tile_base_4480_source_5818                     @ 080e5752 3148
     adds r4,r4,r0    @ 080e5754 2418
-    ldr r1, DAT_080e581c                     @ 080e5756 3149
+    ldr r1, menu_row_tile_template_a_source_581c                     @ 080e5756 3149
     movs r2,#0xc0    @ 080e5758 c022
     lsls r2,r2,#0x3    @ 080e575a d200
     adds r0,r4,#0x0    @ 080e575c 201c
@@ -13095,9 +13068,9 @@ render_pack_row_text:
     movs r0,#0x18    @ 080e5762 1820
     movs r1,#0x2    @ 080e5764 0221
     bl setup_line_buf_pos_and_font           @ 080e5766 0bf025fa
-    ldr r2, DAT_080e5820                     @ 080e576a 2d4a
-    ldr r5, DAT_080e5824                     @ 080e576c 2d4d
-    ldr r1, DAT_080e5828                     @ 080e576e 2e49
+    ldr r2, gfontjpctx_source_5820                     @ 080e576a 2d4a
+    ldr r5, ewram_base_source_5824                     @ 080e576c 2d4d
+    ldr r1, gsettings_offset_source_5828                     @ 080e576e 2e49
     adds r5,r5,r1    @ 080e5770 6d18
     movs r1,#0x7    @ 080e5772 0721
     ldrb r3,[r5,#0x0]                        @ 080e5774 2b78
@@ -13112,7 +13085,7 @@ render_pack_row_text:
     movs r1,#0x2    @ 080e5786 0221
     orrs r0,r1    @ 080e5788 0843
     strb r0,[r2,#0x8]                        @ 080e578a 1072
-    ldr r3, PTR_font_jp_base_table_080e582c  @ 080e578c 274b
+    ldr r3, font_jp_base_table_source_582c  @ 080e578c 274b
     lsls r1,r0,#0x1e    @ 080e578e 8107
     lsrs r1,r1,#0x1f    @ 080e5790 c90f
     lsls r1,r1,#0x2    @ 080e5792 8900
@@ -13123,11 +13096,11 @@ render_pack_row_text:
     adds r1,r1,r3    @ 080e579c c918
     ldr r0,[r1,#0x0]                         @ 080e579e 0868
     str r0,[r2,#0x4]                         @ 080e57a0 5060
-    ldr r0, DAT_080e5830                     @ 080e57a2 2348
+    ldr r0, text_render_color_mode_1_source_5830                     @ 080e57a2 2348
     .hword 0x4680    @ 080e57a4 8046
     .hword 0x4650    @ 080e57a6 5046
     bl game_str_id_to_row                    @ 080e57a8 0ff036fb
-    ldr r1, PTR_game_str_pointer_table_080e5834 @ 080e57ac 2149
+    ldr r1, game_str_pointer_table_source_5834 @ 080e57ac 2149
     .hword 0x4689    @ 080e57ae 8946
     lsls r0,r0,#0x10    @ 080e57b0 0004
     lsrs r0,r0,#0x10    @ 080e57b2 000c
@@ -13141,7 +13114,7 @@ render_pack_row_text:
     lsls r1,r1,#0x2    @ 080e57c2 8900
     add r1,r9                                @ 080e57c4 4944
     ldr r3,[r1,#0x0]                         @ 080e57c6 0b68
-    ldr r6, PTR_game_str_ja_080e5838         @ 080e57c8 1b4e
+    ldr r6, game_str_ja_source_5838         @ 080e57c8 1b4e
     adds r3,r3,r6    @ 080e57ca 9b19
     movs r0,#0x3    @ 080e57cc 0320
     movs r1,#0x1    @ 080e57ce 0121
@@ -13177,33 +13150,27 @@ render_pack_row_text:
     pop {r0}                                 @ 080e5812 01bc
     bx r0                                    @ 080e5814 0047
     .zero  0x2
-DAT_080e5818:
-    .word  0x06004480                     @ 080e5818 80440006
-DAT_080e581c:
-    .word  0x09cf205c                     @ 080e581c 5c20cf09
-DAT_080e5820:
-    .word  0x02006ed0                     @ 080e5820 d06e0002
-DAT_080e5824:
-    .word  0x02000000                     @ 080e5824 00000002
-DAT_080e5828:
-    .word  0x00006c2c                     @ 080e5828 2c6c0000
-PTR_font_jp_base_table_080e582c:
-    .word  font_jp_base_table             @ 080e582c 54f8e509
-DAT_080e5830:
-    .word  0x00008001                     @ 080e5830 01800000
-PTR_game_str_pointer_table_080e5834:
-    .word  game_str_pointer_table         @ 080e5834 400f0008
-PTR_game_str_ja_080e5838:
-    .word  game_str_ja                    @ 080e5838 109cdb09
+bg_menu_row_tile_base_4480_source_5818:
+    .word  bg_menu_row_tile_base_4480                     @ 080e5818 80440006  First1536B BG row-template destination base.
+menu_row_tile_template_a_source_581c:
+    .word  menu_row_tile_template_a       @ 080e581c 5c20cf09  1536B4bpp24x2tile row template, no resource carve/type action requested.
+gfontjpctx_source_5820:
+    .word  gFontJpCtx                     @ 080e5820 d06e0002  Shared font context selected by gSettings language; actual name/ID from current Before.
+ewram_base_source_5824:
+    .word  EWRAM_BASE                     @ 080e5824 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+gsettings_offset_source_5828:
+    .word  GSETTINGS_OFFSET               @ 080e5828 2c6c0000  EWRAM-relative gSettings base offset, low3bits language.
+font_jp_base_table_source_582c:
+    .word  font_jp_base_table             @ 080e582c 54f8e509  Existing shared font pointer table.
+text_render_color_mode_1_source_5830:
+    .word  TEXT_RENDER_COLOR_MODE_1       @ 080e5830 01800000  Same text_render_wrapper r2 control domain.
+game_str_pointer_table_source_5834:
+    .word  game_str_pointer_table         @ 080e5834 400f0008  Existing multilingual relative pointer table.
+game_str_ja_source_5838:
+    .word  game_str_ja                    @ 080e5838 109cdb09  Existing multilingual relative-string base; preserve oldUSER alias and GNU expression.
 
-@ pack scroll list single-row BG tilemap write function. Takes row index r0, tile base column r1, visible slot count r2; fills 0x1e tilemap entries per row: slots in the valid window [r1..r1+0x17] get tile_id+attr, slots outside the window get 0 (clear). Inner loop writes two strh each: one to the "foreground" row address, one to the "background" row address. Called by FUN_080e7cd4 (pack scroll list render loop), rebuilding tilemap each frame for visible list rows.
-@ 
-@ Constants:
-@   ENTRY_COUNT = 0x1e     // 30 tilemap slots per row
-@   WIN_SIZE    = 0x18     // visible display window width (24 slots)
-@   TILE_ATTR   = 0x2018   // tilemap entry attr base value
-@   COL_STRIDE  = 0x80<<6 = 0x2000  // adjacent row attr offset
-write_scroll_list_tilemap_row:
+@ Write two30column BG tilemap rows. The active signed24column window uses palette2 and sequential tiles starting at0x24+row*48; its bottom row adds24. Clear both cells outside the window. Screenblock is supplied by the second input; preserve Native ABI.
+write_menu_row_window_tilemap:
     push {r4,r5,r6,r7,lr}                    @ 080e583c f0b5
     adds r6,r2,#0x0    @ 080e583e 161c
     lsls r2,r0,#0x1    @ 080e5840 4200
@@ -13225,7 +13192,7 @@ write_scroll_list_tilemap_row:
     movs r7,#0x0    @ 080e5860 0027
     adds r2,r3,#0x0    @ 080e5862 1a1c
     adds r2,#0x40    @ 080e5864 4032
-    ldr r1, DAT_080e587c                     @ 080e5866 0549
+    ldr r1, menu_row_bottom_tile_palette2_bias_source_587c                     @ 080e5866 0549
     .hword 0x468c    @ 080e5868 8c46
 LAB_080e586a:
     cmp r4,r6                                @ 080e586a b442
@@ -13238,8 +13205,8 @@ LAB_080e5874:
     strh r7,[r3,#0x0]                        @ 080e5876 1f80
     b LAB_080e5896                           @ 080e5878 0de0
     .zero  0x2
-DAT_080e587c:
-    .word  0x00002018                     @ 080e587c 18200000
+menu_row_bottom_tile_palette2_bias_source_587c:
+    .word  MENU_ROW_BOTTOM_TILE_PALETTE2_BIAS @ 080e587c 18200000  Add palette-bank2 bits0x2000 and24tile bottom-row offset to the sequential4bpp tile index.
 LAB_080e5880:
     .hword 0x4661    @ 080e5880 6146
     adds r0,r5,r1    @ 080e5882 6818
@@ -13263,8 +13230,8 @@ LAB_080e5896:
     bx r0                                    @ 080e58a4 0047
     .zero  0x2
 
-@ 渲染单个菜单 row 的双行文字 (标题 + 副标题/描述) 到 sprite VRAM. 入参: r0 = page_idx (0..N, 决定 VRAM 偏移 0x06007480 + idx*0x600), r1 = string_id (u16, 对应 master pointer table row). 流程: memcpy ROM 0x09cf265c (0x600B template tile) 到 VRAM → font/glyph setup (FUN_080f0bb4 0x18,2) → 解 gSettings.lang (@ 0x02006c2c) 选 font_jp base → 两次 game_str_id_to_row(string_id) + text_render_wrapper (narrow 行 vs wide 行) → commit_line_buffer_to_sprite_vram. caller: FUN_080e7e0c case 4 内的 row 渲染循环.
-render_page_row_text:
+@ Copy the1536byte row template09cf265c to06007480+row*1536. Resolve the input game-string key for gSettings language, select the shared font context, render two passes at(14,1), and commit the line buffer to that BG tile destination. Preserve the existing ROM data type.
+render_game_string_page_row_to_bg:
     push {r4,r5,r6,lr}                       @ 080e58a8 70b5
     .hword 0x4656    @ 080e58aa 5646
     .hword 0x464d    @ 080e58ac 4d46
@@ -13274,9 +13241,9 @@ render_page_row_text:
     lsls r4,r0,#0x1    @ 080e58b4 4400
     adds r4,r4,r0    @ 080e58b6 2418
     lsls r4,r4,#0x9    @ 080e58b8 6402
-    ldr r0, DAT_080e5980                     @ 080e58ba 3148
+    ldr r0, bg_page_row_tile_base_7480_source_5980                     @ 080e58ba 3148
     adds r4,r4,r0    @ 080e58bc 2418
-    ldr r1, DAT_080e5984                     @ 080e58be 3149
+    ldr r1, menu_row_tile_template_b_source_5984                     @ 080e58be 3149
     movs r2,#0xc0    @ 080e58c0 c022
     lsls r2,r2,#0x3    @ 080e58c2 d200
     adds r0,r4,#0x0    @ 080e58c4 201c
@@ -13284,9 +13251,9 @@ render_page_row_text:
     movs r0,#0x18    @ 080e58ca 1820
     movs r1,#0x2    @ 080e58cc 0221
     bl setup_line_buf_pos_and_font           @ 080e58ce 0bf071f9
-    ldr r2, DAT_080e5988                     @ 080e58d2 2d4a
-    ldr r5, DAT_080e598c                     @ 080e58d4 2d4d
-    ldr r1, DAT_080e5990                     @ 080e58d6 2e49
+    ldr r2, gfontjpctx_source_5988                     @ 080e58d2 2d4a
+    ldr r5, ewram_base_source_598c                     @ 080e58d4 2d4d
+    ldr r1, gsettings_offset_source_5990                     @ 080e58d6 2e49
     adds r5,r5,r1    @ 080e58d8 6d18
     movs r1,#0x7    @ 080e58da 0721
     ldrb r3,[r5,#0x0]                        @ 080e58dc 2b78
@@ -13301,7 +13268,7 @@ render_page_row_text:
     movs r1,#0x2    @ 080e58ee 0221
     orrs r0,r1    @ 080e58f0 0843
     strb r0,[r2,#0x8]                        @ 080e58f2 1072
-    ldr r3, PTR_font_jp_base_table_080e5994  @ 080e58f4 274b
+    ldr r3, font_jp_base_table_source_5994  @ 080e58f4 274b
     lsls r1,r0,#0x1e    @ 080e58f6 8107
     lsrs r1,r1,#0x1f    @ 080e58f8 c90f
     lsls r1,r1,#0x2    @ 080e58fa 8900
@@ -13312,11 +13279,11 @@ render_page_row_text:
     adds r1,r1,r3    @ 080e5904 c918
     ldr r0,[r1,#0x0]                         @ 080e5906 0868
     str r0,[r2,#0x4]                         @ 080e5908 5060
-    ldr r0, DAT_080e5998                     @ 080e590a 2348
+    ldr r0, text_render_color_mode_1_source_5998                     @ 080e590a 2348
     .hword 0x4680    @ 080e590c 8046
     .hword 0x4650    @ 080e590e 5046
     bl game_str_id_to_row                    @ 080e5910 0ff082fa
-    ldr r1, PTR_game_str_pointer_table_080e599c @ 080e5914 2149
+    ldr r1, game_str_pointer_table_source_599c @ 080e5914 2149
     .hword 0x4689    @ 080e5916 8946
     lsls r0,r0,#0x10    @ 080e5918 0004
     lsrs r0,r0,#0x10    @ 080e591a 000c
@@ -13330,7 +13297,7 @@ render_page_row_text:
     lsls r1,r1,#0x2    @ 080e592a 8900
     add r1,r9                                @ 080e592c 4944
     ldr r3,[r1,#0x0]                         @ 080e592e 0b68
-    ldr r6, PTR_game_str_ja_080e59a0         @ 080e5930 1b4e
+    ldr r6, game_str_ja_source_59a0         @ 080e5930 1b4e
     adds r3,r3,r6    @ 080e5932 9b19
     movs r0,#0xe    @ 080e5934 0e20
     movs r1,#0x1    @ 080e5936 0121
@@ -13366,33 +13333,27 @@ render_page_row_text:
     pop {r0}                                 @ 080e597a 01bc
     bx r0                                    @ 080e597c 0047
     .zero  0x2
-DAT_080e5980:
-    .word  0x06007480                     @ 080e5980 80740006
-DAT_080e5984:
-    .word  0x09cf265c                     @ 080e5984 5c26cf09
-DAT_080e5988:
-    .word  0x02006ed0                     @ 080e5988 d06e0002
-DAT_080e598c:
-    .word  0x02000000                     @ 080e598c 00000002
-DAT_080e5990:
-    .word  0x00006c2c                     @ 080e5990 2c6c0000
-PTR_font_jp_base_table_080e5994:
-    .word  font_jp_base_table             @ 080e5994 54f8e509
-DAT_080e5998:
-    .word  0x00008001                     @ 080e5998 01800000
-PTR_game_str_pointer_table_080e599c:
-    .word  game_str_pointer_table         @ 080e599c 400f0008
-PTR_game_str_ja_080e59a0:
-    .word  game_str_ja                    @ 080e59a0 109cdb09
+bg_page_row_tile_base_7480_source_5980:
+    .word  bg_page_row_tile_base_7480                     @ 080e5980 80740006  Second1536B BG row-template destination base.
+menu_row_tile_template_b_source_5984:
+    .word  menu_row_tile_template_b       @ 080e5984 5c26cf09  Second1536B4bpp row template; observed/string740 unit must be preserved via finite observer.
+gfontjpctx_source_5988:
+    .word  gFontJpCtx                     @ 080e5988 d06e0002  Shared font context selected by gSettings language; actual name/ID from current Before.
+ewram_base_source_598c:
+    .word  EWRAM_BASE                     @ 080e598c 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+gsettings_offset_source_5990:
+    .word  GSETTINGS_OFFSET               @ 080e5990 2c6c0000  EWRAM-relative gSettings base offset, low3bits language.
+font_jp_base_table_source_5994:
+    .word  font_jp_base_table             @ 080e5994 54f8e509  Existing shared font pointer table.
+text_render_color_mode_1_source_5998:
+    .word  TEXT_RENDER_COLOR_MODE_1       @ 080e5998 01800000  Same text_render_wrapper r2 control domain.
+game_str_pointer_table_source_599c:
+    .word  game_str_pointer_table         @ 080e599c 400f0008  Existing multilingual relative pointer table.
+game_str_ja_source_59a0:
+    .word  game_str_ja                    @ 080e59a0 109cdb09  Existing multilingual relative-string base; preserve oldUSER alias and GNU expression.
 
-@ Sibling of write_scroll_list_tilemap_row (0x080e583c), for the second-layer scroll list BG tilemap write. Logic is fully symmetric with 0x080e583c: same row base calculation, 0x1e-slot loop, writes tile_id/attr within window or 0 outside; sole difference is VRAM base uses constant 0xd2<<0x11 instead of 0x90<<0xe. Called by FUN_080e7d50 (second scroll list render loop). Parameter semantics identical to 0x080e583c, with r3=count as the 4th argument.
-@ 
-@ Constants:
-@   ENTRY_COUNT = 0x1e      // 30 tilemap slots per row
-@   WIN_SIZE    = 0x18      // visible window width
-@   TILE_ATTR   = 0x2018    // tilemap entry attr base value
-@   VRAM_BASE_CONST = 0xd2<<0x11 = 0x01a40000  // second-layer BG tilemap row offset base
-write_scroll_list_tilemap_row_alt:
+@ Write two30column BG tilemap rows with a signed24column window. Sequential palette2 tiles start at0x1a4+row*48 and the bottom row adds24. The vertical tilemap row also includes the third input. Clear both cells outside the window; preserve Native ABI.
+write_page_row_window_tilemap:
     push {r4,r5,r6,r7,lr}                    @ 080e59a4 f0b5
     adds r6,r3,#0x0    @ 080e59a6 1e1c
     lsls r3,r0,#0x1    @ 080e59a8 4300
@@ -13415,7 +13376,7 @@ write_scroll_list_tilemap_row_alt:
     movs r7,#0x0    @ 080e59ca 0027
     adds r2,r4,#0x0    @ 080e59cc 221c
     adds r2,#0x40    @ 080e59ce 4032
-    ldr r1, DAT_080e59e4                     @ 080e59d0 0449
+    ldr r1, menu_row_bottom_tile_palette2_bias_source_59e4                     @ 080e59d0 0449
     .hword 0x468c    @ 080e59d2 8c46
 LAB_080e59d4:
     cmp r3,r6                                @ 080e59d4 b342
@@ -13427,8 +13388,8 @@ LAB_080e59de:
     strh r7,[r2,#0x0]                        @ 080e59de 1780
     strh r7,[r4,#0x0]                        @ 080e59e0 2780
     b LAB_080e59fe                           @ 080e59e2 0ce0
-DAT_080e59e4:
-    .word  0x00002018                     @ 080e59e4 18200000
+menu_row_bottom_tile_palette2_bias_source_59e4:
+    .word  MENU_ROW_BOTTOM_TILE_PALETTE2_BIAS @ 080e59e4 18200000  Add palette-bank2 bits0x2000 and24tile bottom-row offset to the sequential4bpp tile index.
 LAB_080e59e8:
     .hword 0x4661    @ 080e59e8 6146
     adds r0,r5,r1    @ 080e59ea 6818
@@ -13452,17 +13413,8 @@ LAB_080e59fe:
     bx r0                                    @ 080e5a0c 0047
     .zero  0x2
 
-@ Renders a card name string to OBJ sprite tile VRAM. r0 = card name string pointer, r1 = target tile_idx (OBJ VRAM offset = 0x06004000 + tile_idx*32). Flow: setup_line_buf_pos_and_font(0x1a,2); selects font_jp_base_table entry by gSettings.lang; count_bytes_until_null measures string length, if >0x21 bytes switches to narrow font; calls text_render_wrapper(0x8,3,row=0/7,str) twice for dual-line text; zero_fill_by_halfword(0x06004000+tile_idx*0x20, 0xd0*3) clears tile area; commit_line_buffer_to_sprite_vram writes result. Called by FUN_080e5ac8 (pack card name batch render loop).
-@ 
-@ Constants:
-@   FONT_X      = 0x1a = 26    // line buffer start x
-@   FONT_SIZE   = 2             // font size param
-@   ROW_B       = 7             // second row y offset
-@   LEN_NARROW  = 0x21 = 33    // switch to narrow font if length exceeds this
-@   TILE_BASE   = 0x06004000   // OBJ tile VRAM base
-@   TILE_SIZE   = 0x20 = 32    // bytes per tile
-@   ZERO_SIZE   = 0xd0*3 = 0x270  // clear region size
-render_card_name_to_sprite_tile:
+@ Render the input string in two passes at(8,3). If byte length exceeds33, switch to the narrower font variant without promising a fit. Clear1664bytes at06004000+u16(tile_index)*32 and commit the line buffer there. The physical destination is BG tile VRAM.
+render_card_name_to_bg_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080e5a10 f0b5
     adds r5,r0,#0x0    @ 080e5a12 051c
     lsls r1,r1,#0x10    @ 080e5a14 0904
@@ -13470,9 +13422,9 @@ render_card_name_to_sprite_tile:
     movs r0,#0x1a    @ 080e5a18 1a20
     movs r1,#0x2    @ 080e5a1a 0221
     bl setup_line_buf_pos_and_font           @ 080e5a1c 0bf0caf8
-    ldr r4, DAT_080e5ab0                     @ 080e5a20 234c
-    ldr r0, DAT_080e5ab4                     @ 080e5a22 2448
-    ldr r1, DAT_080e5ab8                     @ 080e5a24 2449
+    ldr r4, gfontjpctx_source_5ab0                     @ 080e5a20 234c
+    ldr r0, ewram_base_source_5ab4                     @ 080e5a22 2448
+    ldr r1, gsettings_offset_source_5ab8                     @ 080e5a24 2449
     adds r0,r0,r1    @ 080e5a26 4018
     movs r1,#0x7    @ 080e5a28 0721
     ldrb r0,[r0,#0x0]                        @ 080e5a2a 0078
@@ -13487,7 +13439,7 @@ render_card_name_to_sprite_tile:
     movs r1,#0x2    @ 080e5a3c 0221
     orrs r0,r1    @ 080e5a3e 0843
     strb r0,[r4,#0x8]                        @ 080e5a40 2072
-    ldr r6, PTR_font_jp_base_table_080e5abc  @ 080e5a42 1e4e
+    ldr r6, font_jp_base_table_source_5abc  @ 080e5a42 1e4e
     lsls r1,r0,#0x1e    @ 080e5a44 8107
     lsrs r1,r1,#0x1f    @ 080e5a46 c90f
     lsls r1,r1,#0x2    @ 080e5a48 8900
@@ -13514,7 +13466,7 @@ render_card_name_to_sprite_tile:
     ldr r0,[r0,#0x0]                         @ 080e5a74 0068
     str r0,[r4,#0x4]                         @ 080e5a76 6060
 LAB_080e5a78:
-    ldr r2, DAT_080e5ac0                     @ 080e5a78 114a
+    ldr r2, card_desc_render_param_source_5ac0                     @ 080e5a78 114a
     movs r0,#0x8    @ 080e5a7a 0820
     movs r1,#0x3    @ 080e5a7c 0321
     adds r3,r5,#0x0    @ 080e5a7e 2b1c
@@ -13525,7 +13477,7 @@ LAB_080e5a78:
     adds r3,r5,#0x0    @ 080e5a8a 2b1c
     bl text_render_wrapper                   @ 080e5a8c 0cf0f6ff
     lsls r4,r7,#0x5    @ 080e5a90 7c01
-    ldr r2, DAT_080e5ac4                     @ 080e5a92 0c4a
+    ldr r2, bg_tile_vram_base_4000_source_5ac4                     @ 080e5a92 0c4a
     adds r4,r4,r2    @ 080e5a94 a418
     movs r1,#0xd0    @ 080e5a96 d021
     lsls r1,r1,#0x3    @ 080e5a98 c900
@@ -13538,49 +13490,26 @@ LAB_080e5a78:
     pop {r0}                                 @ 080e5aaa 01bc
     bx r0                                    @ 080e5aac 0047
     .zero  0x2
-DAT_080e5ab0:
-    .word  0x02006ed0                     @ 080e5ab0 d06e0002
-DAT_080e5ab4:
-    .word  0x02000000                     @ 080e5ab4 00000002
-DAT_080e5ab8:
-    .word  0x00006c2c                     @ 080e5ab8 2c6c0000
-PTR_font_jp_base_table_080e5abc:
-    .word  font_jp_base_table             @ 080e5abc 54f8e509
-DAT_080e5ac0:
-    .word  0x00008008                     @ 080e5ac0 08800000
-DAT_080e5ac4:
-    .word  0x06004000                     @ 080e5ac4 00400006
+gfontjpctx_source_5ab0:
+    .word  gFontJpCtx                     @ 080e5ab0 d06e0002  Shared font context selected by gSettings language; actual name/ID from current Before.
+ewram_base_source_5ab4:
+    .word  EWRAM_BASE                     @ 080e5ab4 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+gsettings_offset_source_5ab8:
+    .word  GSETTINGS_OFFSET               @ 080e5ab8 2c6c0000  EWRAM-relative gSettings base offset, low3bits language.
+font_jp_base_table_source_5abc:
+    .word  font_jp_base_table             @ 080e5abc 54f8e509  Existing shared font pointer table.
+card_desc_render_param_source_5ac0:
+    .word  CARD_DESC_RENDER_PARAM         @ 080e5ac0 08800000  Same text_render_wrapper glyph control value0x8008; do not reuse sprite attr SPRITE_ATTR_MONSTER_8008.
+bg_tile_vram_base_4000_source_5ac4:
+    .word  BG_CHAR_VRAM_CB2                     @ 080e5ac4 00400006  Physical name tile destination base; u16tile index*32 added.
 
-@ Renders a single card name to OBJ sprite tile VRAM for the card pack scene.
-@ r0=pack_card_slot [0..4]. Computes target tile offset as slot%5 * 0x34 + 0x1fe.
-@ Looks up icid from gMenuState[0x1c] card list at slot*3*4 offset.
-@ Calls game_str_id_to_row, expand_card_name_escape_to_buf to decode card name.
-@ If gMenuState[0x20] callback is non-null: calls invoke_r1(slot) for validation.
-@ Selects font offset from gSettings.lang (bits[2:0]).
-@ Calls render_card_name_to_sprite_tile to write tile data to OBJ sprite VRAM.
-@ Writes tile_id sequence (0x19 halfwords) to OAM 0x06001004 + tile_calc via strh loop.
-@ Called by FUN_080e6404 (pack card name batch renderer) and FUN_080e7188 (pack scroll update).
-@ 
-@ Constants:
-@   TILE_STRIDE      = 0x34   (tile block size per card, 0x34 tile indices)
-@   TILE_OFFSET_BASE = 0xff*2 = 0x1fe  (starting tile offset)
-@   SLOTS_PER_GROUP  = 5      (slot % 5 = group-internal index)
-@   CARD_LIST_OFF    = 0x1c   (gMenuState[0x1c]: card list pointer)
-@   CARD_STRIDE      = slot*3*4  (icid field offset, 3 words/entry)
-@   OAM_TILE_BASE    = 0x06001004  (OAM tile VRAM base)
-@   SP_FRAME         = 0x200       (stack frame size)
-@   LANG_FIELD       = [0x02000000+0x6c2c]
-@ 
-@ Inputs: r0=s32 pack_card_slot [0..4].
-@ Returns: void (pop; bx r0).
-@ Side effects: writes tile_id sequence to 0x06001004+tile_idx*2;
-@               writes card name tile data to OBJ sprite VRAM via render_card_name_to_sprite_tile.
-render_pack_card_name_to_sprite_vram:
+@ Read the selected12byte menu record key and resolve its localized game string. Expand escapes; when the optional predicate returns zero, substitute localized unknown text. Render the name at tilebase0x1fe+(index%5)*52, then write two26cell BG tilemap rows at06001004 using signed(index+1)%16.
+render_menu_entry_name_and_bg_tilemap:
     push {r4,r5,r6,r7,lr}                    @ 080e5ac8 f0b5
     .hword 0x464f    @ 080e5aca 4f46
     .hword 0x4646    @ 080e5acc 4646
     push {r6,r7}                             @ 080e5ace c0b4
-    ldr r4, DAT_080e5b74                     @ 080e5ad0 284c
+    ldr r4, stack_alloc_neg_512_source_5b74                     @ 080e5ad0 284c
     add sp,r4                                @ 080e5ad2 a544
     adds r7,r0,#0x0    @ 080e5ad4 071c
     adds r1,r7,#0x1    @ 080e5ad6 791c
@@ -13601,7 +13530,7 @@ LAB_080e5ae2:
     movs r1,#0xff    @ 080e5af4 ff21
     lsls r1,r1,#0x1    @ 080e5af6 4900
     adds r5,r0,r1    @ 080e5af8 4518
-    ldr r2, DAT_080e5b78                     @ 080e5afa 1f4a
+    ldr r2, gmenustate_source_5b78                     @ 080e5afa 1f4a
     .hword 0x4691    @ 080e5afc 9146
     ldr r1,[r2,#0x1c]                        @ 080e5afe d169
     lsls r0,r7,#0x1    @ 080e5b00 7800
@@ -13610,14 +13539,14 @@ LAB_080e5ae2:
     adds r0,r0,r1    @ 080e5b06 4018
     ldrh r0,[r0,#0x0]                        @ 080e5b08 0088
     bl game_str_id_to_row                    @ 080e5b0a 0ff085f9
-    ldr r2, PTR_game_str_pointer_table_080e5b7c @ 080e5b0e 1b4a
+    ldr r2, game_str_pointer_table_source_5b7c @ 080e5b0e 1b4a
     lsls r0,r0,#0x10    @ 080e5b10 0004
     lsrs r0,r0,#0x10    @ 080e5b12 000c
     lsls r1,r0,#0x1    @ 080e5b14 4100
     adds r1,r1,r0    @ 080e5b16 0918
     lsls r1,r1,#0x1    @ 080e5b18 4900
-    ldr r0, DAT_080e5b80                     @ 080e5b1a 1948
-    ldr r3, DAT_080e5b84                     @ 080e5b1c 194b
+    ldr r0, ewram_base_source_5b80                     @ 080e5b1a 1948
+    ldr r3, gsettings_offset_source_5b84                     @ 080e5b1c 194b
     adds r3,r3,r0    @ 080e5b1e 1b18
     .hword 0x4698    @ 080e5b20 9846
     ldrb r6,[r3,#0x0]                        @ 080e5b22 1e78
@@ -13627,7 +13556,7 @@ LAB_080e5ae2:
     lsls r1,r1,#0x2    @ 080e5b2a 8900
     adds r1,r1,r2    @ 080e5b2c 8918
     ldr r1,[r1,#0x0]                         @ 080e5b2e 0968
-    ldr r6, PTR_game_str_ja_080e5b88         @ 080e5b30 154e
+    ldr r6, game_str_ja_source_5b88         @ 080e5b30 154e
     adds r1,r1,r6    @ 080e5b32 8919
     .hword 0x4668    @ 080e5b34 6846
     bl expand_card_name_escape_to_buf        @ 080e5b36 0ff039fb
@@ -13652,50 +13581,50 @@ LAB_080e5ae2:
     beq LAB_080e5ba0                         @ 080e5b60 1ed0
     cmp r2,#0x4                              @ 080e5b62 042a
     beq LAB_080e5b94                         @ 080e5b64 16d0
-    ldr r3, DAT_080e5b8c                     @ 080e5b66 094b
+    ldr r3, menu_unknown_text_ja_offset_source_5b8c                     @ 080e5b66 094b
     adds r1,r6,r3    @ 080e5b68 f118
     cmp r2,#0x5                              @ 080e5b6a 052a
     bne LAB_080e5bb8                         @ 080e5b6c 24d1
-    ldr r2, DAT_080e5b90                     @ 080e5b6e 084a
+    ldr r2, menu_unknown_text_es_offset_source_5b90                     @ 080e5b6e 084a
     b LAB_080e5bb6                           @ 080e5b70 21e0
     .zero  0x2
-DAT_080e5b74:
-    .word  0xfffffe00                     @ 080e5b74 00feffff
-DAT_080e5b78:
-    .word  gMenuState                     @ 080e5b78 90950202
-PTR_game_str_pointer_table_080e5b7c:
-    .word  game_str_pointer_table         @ 080e5b7c 400f0008
-DAT_080e5b80:
-    .word  0x02000000                     @ 080e5b80 00000002
-DAT_080e5b84:
-    .word  0x00006c2c                     @ 080e5b84 2c6c0000
-PTR_game_str_ja_080e5b88:
-    .word  game_str_ja                    @ 080e5b88 109cdb09
-DAT_080e5b8c:
-    .word  0x00004774                     @ 080e5b8c 74470000
-DAT_080e5b90:
-    .word  0x0003f244                     @ 080e5b90 44f20300
+stack_alloc_neg_512_source_5b74:
+    .word  STACK_ALLOC_NEG_512            @ 080e5b74 00feffff  Signed stack allocation -512 with add sp,r4, not OAM mask or equip payload mask.
+gmenustate_source_5b78:
+    .word  gMenuState                     @ 080e5b78 90950202  Current menu state base.
+game_str_pointer_table_source_5b7c:
+    .word  game_str_pointer_table         @ 080e5b7c 400f0008  Existing multilingual relative pointer table.
+ewram_base_source_5b80:
+    .word  EWRAM_BASE                     @ 080e5b80 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+gsettings_offset_source_5b84:
+    .word  GSETTINGS_OFFSET               @ 080e5b84 2c6c0000  EWRAM-relative gSettings base offset, low3bits language.
+game_str_ja_source_5b88:
+    .word  game_str_ja                    @ 080e5b88 109cdb09  Existing multilingual relative-string base; preserve oldUSER alias and GNU expression.
+menu_unknown_text_ja_offset_source_5b8c:
+    .word  MENU_UNKNOWN_TEXT_JA_OFFSET    @ 080e5b8c 74470000  Relative to game_str_ja09DB9C10: full-width Japanese unknown-text string.
+menu_unknown_text_es_offset_source_5b90:
+    .word  MENU_UNKNOWN_TEXT_ES_OFFSET    @ 080e5b90 44f20300  Relative to game_str_ja: Spanish unknown-text string.
 LAB_080e5b94:
-    ldr r3, DAT_080e5b9c                     @ 080e5b94 014b
+    ldr r3, menu_unknown_text_it_offset_source_5b9c                     @ 080e5b94 014b
     adds r1,r6,r3    @ 080e5b96 f118
     b LAB_080e5bb8                           @ 080e5b98 0ee0
     .zero  0x2
-DAT_080e5b9c:
-    .word  0x00033564                     @ 080e5b9c 64350300
+menu_unknown_text_it_offset_source_5b9c:
+    .word  MENU_UNKNOWN_TEXT_IT_OFFSET    @ 080e5b9c 64350300  Relative to game_str_ja: Italian unknown-text string.
 LAB_080e5ba0:
-    ldr r2, DAT_080e5ba4                     @ 080e5ba0 004a
+    ldr r2, menu_unknown_text_fr_offset_source_5ba4                     @ 080e5ba0 004a
     b LAB_080e5bb6                           @ 080e5ba2 08e0
-DAT_080e5ba4:
-    .word  0x0002711e                     @ 080e5ba4 1e710200
+menu_unknown_text_fr_offset_source_5ba4:
+    .word  MENU_UNKNOWN_TEXT_FR_OFFSET    @ 080e5ba4 1e710200  Relative to game_str_ja: French unknown-text string.
 LAB_080e5ba8:
-    ldr r3, DAT_080e5bb0                     @ 080e5ba8 014b
+    ldr r3, menu_unknown_text_de_offset_source_5bb0                     @ 080e5ba8 014b
     adds r1,r6,r3    @ 080e5baa f118
     b LAB_080e5bb8                           @ 080e5bac 04e0
     .zero  0x2
-DAT_080e5bb0:
-    .word  0x0001ae8a                     @ 080e5bb0 8aae0100
+menu_unknown_text_de_offset_source_5bb0:
+    .word  MENU_UNKNOWN_TEXT_DE_OFFSET    @ 080e5bb0 8aae0100  Relative to game_str_ja: German unknown-text string.
 LAB_080e5bb4:
-    ldr r2, DAT_080e5bfc                     @ 080e5bb4 114a
+    ldr r2, menu_unknown_text_en_offset_source_5bfc                     @ 080e5bb4 114a
 LAB_080e5bb6:
     adds r1,r6,r2    @ 080e5bb6 b118
 LAB_080e5bb8:
@@ -13704,14 +13633,14 @@ LAB_080e5bbc:
     lsls r1,r5,#0x10    @ 080e5bbc 2904
     lsrs r1,r1,#0x10    @ 080e5bbe 090c
     .hword 0x4668    @ 080e5bc0 6846
-    bl render_card_name_to_sprite_tile       @ 080e5bc2 fff725ff
+    bl render_card_name_to_bg_tiles       @ 080e5bc2 fff725ff
     movs r1,#0x0    @ 080e5bc6 0021
     lsls r3,r4,#0x1    @ 080e5bc8 6300
 LAB_080e5bca:
     adds r0,r3,r1    @ 080e5bca 5818
     lsls r0,r0,#0x10    @ 080e5bcc 0004
     lsrs r0,r0,#0xa    @ 080e5bce 800a
-    ldr r6, DAT_080e5c00                     @ 080e5bd0 0b4e
+    ldr r6, bg_menu_entry_tilemap_base_1004_source_5c00                     @ 080e5bd0 0b4e
     adds r0,r0,r6    @ 080e5bd2 8019
     adds r2,r1,#0x1    @ 080e5bd4 4a1c
     movs r1,#0x19    @ 080e5bd6 1921
@@ -13734,43 +13663,22 @@ LAB_080e5bd8:
     pop {r4,r5,r6,r7}                        @ 080e5bf6 f0bc
     pop {r0}                                 @ 080e5bf8 01bc
     bx r0                                    @ 080e5bfa 0047
-DAT_080e5bfc:
-    .word  0x0000f82c                     @ 080e5bfc 2cf80000
-DAT_080e5c00:
-    .word  0x06001004                     @ 080e5c00 04100006
+menu_unknown_text_en_offset_source_5bfc:
+    .word  MENU_UNKNOWN_TEXT_EN_OFFSET    @ 080e5bfc 2cf80000  Relative to game_str_ja: English question-mark placeholder.
+bg_menu_entry_tilemap_base_1004_source_5c00:
+    .word  bg_menu_entry_tilemap_base_1004                     @ 080e5c00 04100006  Physical BG tilemap destination two rows26cells.
 
-@ Renders card description text to BG tile VRAM for the card pack scene.
-@ r0=pack_card_slot [0..4]. Clears 4 rows of BG tile area 0x06011800 (0x200 halfwords each).
-@ Reads gMenuState[0x20] callback; if non-null calls invoke_r1(slot).
-@ Reads card type from icid*stride+0x8 (bits[1:0]); branches:
-@   0=exit, 4=type-4 path (reads [+0x31] extra field), 7=type-7 path.
-@ Selects description string pointer from gSettings.lang and card desc table.
-@ Calls copy_cstr_to_buf / append_text_to_buf_end to fill line buffer.
-@ Finally calls write_line_buf_to_bg_tile_vram or other path to write BG tile VRAM.
-@ Called by FUN_080e6404 and FUN_080e73b4 during pack description rendering.
-@ 
-@ Constants:
-@   BG_TILE_CLEAR_BASE = 0x06011800   (BG tile row base to clear)
-@   CLEAR_HALFWORDS    = 0x80*4 = 0x200  (halfwords to clear per row)
-@   gMenuState_BASE    = 0x02006ed0
-@   CARD_TYPE_OFF      = slot*3*4+0x8  (card type field offset, bits[1:0])
-@   EWRAM_LANG_OFF     = [0x02000000+0x6c2c]  (gSettings.lang)
-@   DESC_TABLE_BASE    = 0x02000000+0x6c3c    (card description pointer table offset)
-@ 
-@ Inputs: r0=s32 pack_card_slot [0..4].
-@ Returns: void (pop {r0}; bx r0).
-@ Side effects: zero-fills [0x06011800+row*0x100..+0x200] x4 rows;
-@               writes description text tile rows to BG tile VRAM via write_line_buf_to_bg_tile_vram.
-render_pack_card_desc_to_bg_tile:
+@ Clear four512byte OBJ rows at06011800 with stride1024; stop if an installed entry predicate returns zero. Build record text by the full u16 subtype at record+8, including counter/zero and frame-time paths; render localized Best Record and the value, then write the line buffer to06011800.
+render_menu_entry_record_panel_to_obj:
     push {r4,r5,r6,lr}                       @ 080e5c04 70b5
     .hword 0x464e    @ 080e5c06 4e46
     .hword 0x4645    @ 080e5c08 4546
     push {r5,r6}                             @ 080e5c0a 60b4
     sub sp,#0x40                             @ 080e5c0c 90b0
     adds r5,r0,#0x0    @ 080e5c0e 051c
-    ldr r2, DAT_080e5c94                     @ 080e5c10 204a
-    ldr r0, DAT_080e5c98                     @ 080e5c12 2148
-    ldr r1, DAT_080e5c9c                     @ 080e5c14 2149
+    ldr r2, gfontjpctx_source_5c94                     @ 080e5c10 204a
+    ldr r0, ewram_base_source_5c98                     @ 080e5c12 2148
+    ldr r1, gsettings_offset_source_5c9c                     @ 080e5c14 2149
     adds r0,r0,r1    @ 080e5c16 4018
     movs r1,#0x7    @ 080e5c18 0721
     ldrb r0,[r0,#0x0]                        @ 080e5c1a 0078
@@ -13785,7 +13693,7 @@ render_pack_card_desc_to_bg_tile:
     movs r1,#0x2    @ 080e5c2c 0221
     orrs r0,r1    @ 080e5c2e 0843
     strb r0,[r2,#0x8]                        @ 080e5c30 1072
-    ldr r3, PTR_font_jp_base_table_080e5ca0  @ 080e5c32 1b4b
+    ldr r3, font_jp_base_table_source_5ca0  @ 080e5c32 1b4b
     lsls r1,r0,#0x1e    @ 080e5c34 8107
     lsrs r1,r1,#0x1f    @ 080e5c36 c90f
     lsls r1,r1,#0x2    @ 080e5c38 8900
@@ -13800,7 +13708,7 @@ render_pack_card_desc_to_bg_tile:
 LAB_080e5c4a:
     lsls r0,r4,#0x10    @ 080e5c4a 2004
     lsrs r0,r0,#0x6    @ 080e5c4c 8009
-    ldr r6, DAT_080e5ca4                     @ 080e5c4e 154e
+    ldr r6, obj_menu_record_tile_base_11800_source_5ca4                     @ 080e5c4e 154e
     adds r0,r0,r6    @ 080e5c50 8019
     movs r1,#0x80    @ 080e5c52 8021
     lsls r1,r1,#0x2    @ 080e5c54 8900
@@ -13808,7 +13716,7 @@ LAB_080e5c4a:
     adds r4,#0x1    @ 080e5c5a 0134
     cmp r4,#0x3                              @ 080e5c5c 032c
     ble LAB_080e5c4a                         @ 080e5c5e f4dd
-    ldr r4, DAT_080e5ca8                     @ 080e5c60 114c
+    ldr r4, gmenustate_source_5ca8                     @ 080e5c60 114c
     ldr r1,[r4,#0x20]                        @ 080e5c62 216a
     cmp r1,#0x0                              @ 080e5c64 0029
     beq LAB_080e5c74                         @ 080e5c66 05d0
@@ -13835,18 +13743,18 @@ LAB_080e5c74:
 LAB_080e5c90:
     b LAB_080e5e94                           @ 080e5c90 00e1
     .zero  0x2
-DAT_080e5c94:
-    .word  0x02006ed0                     @ 080e5c94 d06e0002
-DAT_080e5c98:
-    .word  0x02000000                     @ 080e5c98 00000002
-DAT_080e5c9c:
-    .word  0x00006c2c                     @ 080e5c9c 2c6c0000
-PTR_font_jp_base_table_080e5ca0:
-    .word  font_jp_base_table             @ 080e5ca0 54f8e509
-DAT_080e5ca4:
-    .word  0x06011800                     @ 080e5ca4 00180106
-DAT_080e5ca8:
-    .word  gMenuState                     @ 080e5ca8 90950202
+gfontjpctx_source_5c94:
+    .word  gFontJpCtx                     @ 080e5c94 d06e0002  Shared font context selected by gSettings language; actual name/ID from current Before.
+ewram_base_source_5c98:
+    .word  EWRAM_BASE                     @ 080e5c98 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+gsettings_offset_source_5c9c:
+    .word  GSETTINGS_OFFSET               @ 080e5c9c 2c6c0000  EWRAM-relative gSettings base offset, low3bits language.
+font_jp_base_table_source_5ca0:
+    .word  font_jp_base_table             @ 080e5ca0 54f8e509  Existing shared font pointer table.
+obj_menu_record_tile_base_11800_source_5ca4:
+    .word  OPP_CARD_LABEL_TILE_VRAM_C                     @ 080e5ca4 00180106  Record-panel tile destination and four512byte clears stride1024.
+gmenustate_source_5ca8:
+    .word  gMenuState                     @ 080e5ca8 90950202  Current menu state base.
 LAB_080e5cac:
     cmp r0,#0x7                              @ 080e5cac 0728
     bne LAB_080e5cb2                         @ 080e5cae 00d1
@@ -13854,19 +13762,19 @@ LAB_080e5cac:
 LAB_080e5cb2:
     b LAB_080e5e94                           @ 080e5cb2 efe0
 LAB_080e5cb4:
-    ldr r6, DAT_080e5cf4                     @ 080e5cb4 0f4e
+    ldr r6, ewram_base_source_5cf4                     @ 080e5cb4 0f4e
     adds r4,#0x31    @ 080e5cb6 3134
     ldrb r1,[r4,#0x0]                        @ 080e5cb8 2178
     adds r0,r1,r5    @ 080e5cba 4819
     lsls r0,r0,#0x2    @ 080e5cbc 8000
     adds r0,r0,r6    @ 080e5cbe 8019
-    ldr r2, DAT_080e5cf8                     @ 080e5cc0 0d4a
+    ldr r2, gprng_challenge_entry_off_source_5cf8                     @ 080e5cc0 0d4a
     adds r0,r0,r2    @ 080e5cc2 8018
     ldr r0,[r0,#0x0]                         @ 080e5cc4 0068
     lsrs r0,r0,#0x2    @ 080e5cc6 8008
     cmp r0,#0x0                              @ 080e5cc8 0028
     bne LAB_080e5d68                         @ 080e5cca 4dd1
-    ldr r3, DAT_080e5cfc                     @ 080e5ccc 0b4b
+    ldr r3, gsettings_offset_source_5cfc                     @ 080e5ccc 0b4b
     adds r0,r6,r3    @ 080e5cce f018
     movs r1,#0x7    @ 080e5cd0 0721
     ldrb r0,[r0,#0x0]                        @ 080e5cd2 0078
@@ -13879,46 +13787,46 @@ LAB_080e5cb4:
     beq LAB_080e5d10                         @ 080e5ce0 16d0
     cmp r1,#0x4                              @ 080e5ce2 0429
     beq LAB_080e5d08                         @ 080e5ce4 10d0
-    ldr r4, DAT_080e5d00                     @ 080e5ce6 064c
+    ldr r4, menu_record_turns_format_ja_source_5d00                     @ 080e5ce6 064c
     cmp r1,#0x5                              @ 080e5ce8 0529
     bne LAB_080e5d22                         @ 080e5cea 1ad1
-    ldr r6, DAT_080e5d04                     @ 080e5cec 054e
+    ldr r6, menu_record_turns_es_relative_offset_source_5d04                     @ 080e5cec 054e
     adds r4,r4,r6    @ 080e5cee a419
     b LAB_080e5d22                           @ 080e5cf0 17e0
     .zero  0x2
-DAT_080e5cf4:
-    .word  0x02000000                     @ 080e5cf4 00000002
-DAT_080e5cf8:
-    .word  0x00006c3c                     @ 080e5cf8 3c6c0000
-DAT_080e5cfc:
-    .word  0x00006c2c                     @ 080e5cfc 2c6c0000
-DAT_080e5d00:
-    .word  0x09dc0208                     @ 080e5d00 0802dc09
-DAT_080e5d04:
-    .word  0x0003ab92                     @ 080e5d04 92ab0300
+ewram_base_source_5cf4:
+    .word  EWRAM_BASE                     @ 080e5cf4 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+gprng_challenge_entry_off_source_5cf8:
+    .word  GPRNG_CHALLENGE_ENTRY_OFF      @ 080e5cf8 3c6c0000  Existing EWRAM-relative challenge record array offset; all source formulas retain separate base+offset.
+gsettings_offset_source_5cfc:
+    .word  GSETTINGS_OFFSET               @ 080e5cfc 2c6c0000  EWRAM-relative gSettings base offset, low3bits language.
+menu_record_turns_format_ja_source_5d00:
+    .word  menu_record_turns_format_ja    @ 080e5d00 0802dc09  Japanese localized turns-count format.
+menu_record_turns_es_relative_offset_source_5d04:
+    .word  MENU_RECORD_TURNS_ES_RELATIVE_OFFSET @ 080e5d04 92ab0300  Spanish turns-format string relative to the Japanese turns-format address09DC0208.
 LAB_080e5d08:
-    ldr r4, DAT_080e5d0c                     @ 080e5d08 004c
+    ldr r4, menu_record_turns_format_it_source_5d0c                     @ 080e5d08 004c
     b LAB_080e5d22                           @ 080e5d0a 0ae0
-DAT_080e5d0c:
-    .word  0x09def1e2                     @ 080e5d0c e2f1de09
+menu_record_turns_format_it_source_5d0c:
+    .word  menu_record_turns_format_it    @ 080e5d0c e2f1de09  Italian localized turns-count format.
 LAB_080e5d10:
-    ldr r4, DAT_080e5d14                     @ 080e5d10 004c
+    ldr r4, menu_record_turns_format_fr_source_5d14                     @ 080e5d10 004c
     b LAB_080e5d22                           @ 080e5d12 06e0
-DAT_080e5d14:
-    .word  0x09de2d34                     @ 080e5d14 342dde09
+menu_record_turns_format_fr_source_5d14:
+    .word  menu_record_turns_format_fr    @ 080e5d14 342dde09  French localized turns-count format.
 LAB_080e5d18:
-    ldr r4, DAT_080e5d1c                     @ 080e5d18 004c
+    ldr r4, menu_record_turns_format_de_source_5d1c                     @ 080e5d18 004c
     b LAB_080e5d22                           @ 080e5d1a 02e0
-DAT_080e5d1c:
-    .word  0x09dd69c2                     @ 080e5d1c c269dd09
+menu_record_turns_format_de_source_5d1c:
+    .word  menu_record_turns_format_de    @ 080e5d1c c269dd09  German localized turns-count format.
 LAB_080e5d20:
-    ldr r4, DAT_080e5d48                     @ 080e5d20 094c
+    ldr r4, menu_record_turns_format_en_source_5d48                     @ 080e5d20 094c
 LAB_080e5d22:
     .hword 0x4668    @ 080e5d22 6846
     adds r1,r4,#0x0    @ 080e5d24 211c
     bl copy_cstr_to_buf                      @ 080e5d26 0ff095f9
-    ldr r1, DAT_080e5d4c                     @ 080e5d2a 0849
-    ldr r0, DAT_080e5d50                     @ 080e5d2c 0848
+    ldr r1, ewram_base_source_5d4c                     @ 080e5d2a 0849
+    ldr r0, gsettings_offset_source_5d50                     @ 080e5d2c 0848
     adds r1,r1,r0    @ 080e5d2e 0918
     movs r0,#0x7    @ 080e5d30 0720
     ldrb r1,[r1,#0x0]                        @ 080e5d32 0978
@@ -13932,12 +13840,12 @@ LAB_080e5d22:
     strb r0,[r1,#0x1]                        @ 080e5d42 4870
     b LAB_080e5ee4                           @ 080e5d44 cee0
     .zero  0x2
-DAT_080e5d48:
-    .word  0x09dcafe8                     @ 080e5d48 e8afdc09
-DAT_080e5d4c:
-    .word  0x02000000                     @ 080e5d4c 00000002
-DAT_080e5d50:
-    .word  0x00006c2c                     @ 080e5d50 2c6c0000
+menu_record_turns_format_en_source_5d48:
+    .word  menu_record_turns_format_en    @ 080e5d48 e8afdc09  English literal %d turn(s).
+ewram_base_source_5d4c:
+    .word  EWRAM_BASE                     @ 080e5d4c 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+gsettings_offset_source_5d50:
+    .word  GSETTINGS_OFFSET               @ 080e5d50 2c6c0000  EWRAM-relative gSettings base offset, low3bits language.
 LAB_080e5d54:
     .hword 0x4669    @ 080e5d54 6946
     movs r2,#0x0    @ 080e5d56 0022
@@ -13952,13 +13860,13 @@ LAB_080e5d68:
     movs r0,#0xc2    @ 080e5d68 c220
     lsls r0,r0,#0x4    @ 080e5d6a 0001
     bl game_str_id_to_row                    @ 080e5d6c 0ff054f8
-    ldr r2, PTR_game_str_pointer_table_080e5dac @ 080e5d70 0e4a
+    ldr r2, game_str_pointer_table_source_5dac @ 080e5d70 0e4a
     lsls r0,r0,#0x10    @ 080e5d72 0004
     lsrs r0,r0,#0x10    @ 080e5d74 000c
     lsls r1,r0,#0x1    @ 080e5d76 4100
     adds r1,r1,r0    @ 080e5d78 0918
     lsls r1,r1,#0x1    @ 080e5d7a 4900
-    ldr r3, DAT_080e5db0                     @ 080e5d7c 0c4b
+    ldr r3, gsettings_offset_source_5db0                     @ 080e5d7c 0c4b
     adds r0,r6,r3    @ 080e5d7e f018
     ldrb r0,[r0,#0x0]                        @ 080e5d80 0078
     lsls r0,r0,#0x1d    @ 080e5d82 4007
@@ -13967,13 +13875,13 @@ LAB_080e5d68:
     lsls r1,r1,#0x2    @ 080e5d88 8900
     adds r1,r1,r2    @ 080e5d8a 8918
     ldr r1,[r1,#0x0]                         @ 080e5d8c 0968
-    ldr r0, PTR_game_str_ja_080e5db4         @ 080e5d8e 0948
+    ldr r0, game_str_ja_source_5db4         @ 080e5d8e 0948
     adds r1,r1,r0    @ 080e5d90 0918
     ldrb r4,[r4,#0x0]                        @ 080e5d92 2478
     adds r0,r4,r5    @ 080e5d94 6019
     lsls r0,r0,#0x2    @ 080e5d96 8000
     adds r0,r0,r6    @ 080e5d98 8019
-    ldr r6, DAT_080e5db8                     @ 080e5d9a 074e
+    ldr r6, gprng_challenge_entry_off_source_5db8                     @ 080e5d9a 074e
     adds r0,r0,r6    @ 080e5d9c 8019
     ldr r2,[r0,#0x0]                         @ 080e5d9e 0268
     lsrs r2,r2,#0x2    @ 080e5da0 9208
@@ -13981,27 +13889,27 @@ LAB_080e5d68:
     bl expand_format_decimal_to_buf          @ 080e5da4 0ff040fa
     b LAB_080e5ee4                           @ 080e5da8 9ce0
     .zero  0x2
-PTR_game_str_pointer_table_080e5dac:
-    .word  game_str_pointer_table         @ 080e5dac 400f0008
-DAT_080e5db0:
-    .word  0x00006c2c                     @ 080e5db0 2c6c0000
-PTR_game_str_ja_080e5db4:
-    .word  game_str_ja                    @ 080e5db4 109cdb09
-DAT_080e5db8:
-    .word  0x00006c3c                     @ 080e5db8 3c6c0000
+game_str_pointer_table_source_5dac:
+    .word  game_str_pointer_table         @ 080e5dac 400f0008  Existing multilingual relative pointer table.
+gsettings_offset_source_5db0:
+    .word  GSETTINGS_OFFSET               @ 080e5db0 2c6c0000  EWRAM-relative gSettings base offset, low3bits language.
+game_str_ja_source_5db4:
+    .word  game_str_ja                    @ 080e5db4 109cdb09  Existing multilingual relative-string base; preserve oldUSER alias and GNU expression.
+gprng_challenge_entry_off_source_5db8:
+    .word  GPRNG_CHALLENGE_ENTRY_OFF      @ 080e5db8 3c6c0000  Existing EWRAM-relative challenge record array offset; all source formulas retain separate base+offset.
 LAB_080e5dbc:
-    ldr r1, DAT_080e5e88                     @ 080e5dbc 3249
+    ldr r1, ewram_base_source_5e88                     @ 080e5dbc 3249
     adds r0,r4,#0x0    @ 080e5dbe 201c
     adds r0,#0x31    @ 080e5dc0 3130
     ldrb r0,[r0,#0x0]                        @ 080e5dc2 0078
     adds r0,r0,r5    @ 080e5dc4 4019
     lsls r0,r0,#0x2    @ 080e5dc6 8000
     adds r0,r0,r1    @ 080e5dc8 4018
-    ldr r1, DAT_080e5e8c                     @ 080e5dca 3049
+    ldr r1, gprng_challenge_entry_off_source_5e8c                     @ 080e5dca 3049
     adds r0,r0,r1    @ 080e5dcc 4018
     ldr r0,[r0,#0x0]                         @ 080e5dce 0068
     lsrs r1,r0,#0x2    @ 080e5dd0 8108
-    ldr r0, DAT_080e5e90                     @ 080e5dd2 2f48
+    ldr r0, menu_time_record_fallback_frames_source_5e90                     @ 080e5dd2 2f48
     cmp r1,r0                                @ 080e5dd4 8142
     beq LAB_080e5e94                         @ 080e5dd6 5dd0
     adds r0,r1,#0x0    @ 080e5dd8 081c
@@ -14080,30 +13988,30 @@ LAB_080e5dbc:
     .hword 0x464e    @ 080e5e82 4e46
     strb r6,[r0,#0x8]                        @ 080e5e84 0672
     b LAB_080e5ee4                           @ 080e5e86 2de0
-DAT_080e5e88:
-    .word  0x02000000                     @ 080e5e88 00000002
-DAT_080e5e8c:
-    .word  0x00006c3c                     @ 080e5e8c 3c6c0000
-DAT_080e5e90:
-    .word  0x000d2ec4                     @ 080e5e90 c42e0d00
+ewram_base_source_5e88:
+    .word  EWRAM_BASE                     @ 080e5e88 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+gprng_challenge_entry_off_source_5e8c:
+    .word  GPRNG_CHALLENGE_ENTRY_OFF      @ 080e5e8c 3c6c0000  Existing EWRAM-relative challenge record array offset; all source formulas retain separate base+offset.
+menu_time_record_fallback_frames_source_5e90:
+    .word  MENU_TIME_RECORD_FALLBACK_FRAMES @ 080e5e90 c42e0d00  Equality sentinel863940 after stored word>>2, selecting the fallback record-format branch; do not claim a clamp or initialization action.
 LAB_080e5e94:
-    ldr r4, DAT_080e5f24                     @ 080e5e94 234c
+    ldr r4, gmenustate_source_5f24                     @ 080e5e94 234c
     ldr r1,[r4,#0x1c]                        @ 080e5e96 e169
     adds r0,r2,r5    @ 080e5e98 5019
     lsls r0,r0,#0x2    @ 080e5e9a 8000
     adds r0,r0,r1    @ 080e5e9c 4018
     ldrh r0,[r0,#0x8]                        @ 080e5e9e 0089
-    ldr r1, DAT_080e5f28                     @ 080e5ea0 2149
+    ldr r1, game_str_text_base_source_5f28                     @ 080e5ea0 2149
     adds r0,r0,r1    @ 080e5ea2 4018
     bl game_str_id_to_row                    @ 080e5ea4 0ef0b8ff
-    ldr r3, PTR_game_str_pointer_table_080e5f2c @ 080e5ea8 204b
+    ldr r3, game_str_pointer_table_source_5f2c @ 080e5ea8 204b
     lsls r0,r0,#0x10    @ 080e5eaa 0004
     lsrs r0,r0,#0x10    @ 080e5eac 000c
     lsls r1,r0,#0x1    @ 080e5eae 4100
     adds r1,r1,r0    @ 080e5eb0 0918
     lsls r1,r1,#0x1    @ 080e5eb2 4900
-    ldr r2, DAT_080e5f30                     @ 080e5eb4 1e4a
-    ldr r6, DAT_080e5f34                     @ 080e5eb6 1f4e
+    ldr r2, ewram_base_source_5f30                     @ 080e5eb4 1e4a
+    ldr r6, gsettings_offset_source_5f34                     @ 080e5eb6 1f4e
     adds r0,r2,r6    @ 080e5eb8 9019
     ldrb r0,[r0,#0x0]                        @ 080e5eba 0078
     lsls r0,r0,#0x1d    @ 080e5ebc 4007
@@ -14112,14 +14020,14 @@ LAB_080e5e94:
     lsls r1,r1,#0x2    @ 080e5ec2 8900
     adds r1,r1,r3    @ 080e5ec4 c918
     ldr r1,[r1,#0x0]                         @ 080e5ec6 0968
-    ldr r0, PTR_game_str_ja_080e5f38         @ 080e5ec8 1b48
+    ldr r0, game_str_ja_source_5f38         @ 080e5ec8 1b48
     adds r1,r1,r0    @ 080e5eca 0918
     adds r4,#0x31    @ 080e5ecc 3134
     ldrb r4,[r4,#0x0]                        @ 080e5ece 2478
     adds r0,r4,r5    @ 080e5ed0 6019
     lsls r0,r0,#0x2    @ 080e5ed2 8000
     adds r0,r0,r2    @ 080e5ed4 8018
-    ldr r2, DAT_080e5f3c                     @ 080e5ed6 194a
+    ldr r2, gprng_challenge_entry_off_source_5f3c                     @ 080e5ed6 194a
     adds r0,r0,r2    @ 080e5ed8 8018
     ldr r2,[r0,#0x0]                         @ 080e5eda 0268
     lsrs r2,r2,#0x2    @ 080e5edc 9208
@@ -14135,8 +14043,8 @@ LAB_080e5ee4:
     movs r0,#0x10    @ 080e5ef2 1020
     movs r1,#0x4    @ 080e5ef4 0421
     bl setup_line_buf_pos_and_font           @ 080e5ef6 0af05dfe
-    ldr r0, DAT_080e5f30                     @ 080e5efa 0d48
-    ldr r3, DAT_080e5f34                     @ 080e5efc 0d4b
+    ldr r0, ewram_base_source_5f30                     @ 080e5efa 0d48
+    ldr r3, gsettings_offset_source_5f34                     @ 080e5efc 0d4b
     adds r0,r0,r3    @ 080e5efe c018
     movs r1,#0x7    @ 080e5f00 0721
     ldrb r0,[r0,#0x0]                        @ 080e5f02 0078
@@ -14149,55 +14057,55 @@ LAB_080e5ee4:
     beq LAB_080e5f50                         @ 080e5f10 1ed0
     cmp r1,#0x4                              @ 080e5f12 0429
     beq LAB_080e5f48                         @ 080e5f14 18d0
-    ldr r3, DAT_080e5f40                     @ 080e5f16 0a4b
+    ldr r3, menu_record_caption_ja_source_5f40                     @ 080e5f16 0a4b
     cmp r1,#0x5                              @ 080e5f18 0529
     bne LAB_080e5f62                         @ 080e5f1a 22d1
-    ldr r6, DAT_080e5f44                     @ 080e5f1c 094e
+    ldr r6, menu_record_caption_es_relative_offset_source_5f44                     @ 080e5f1c 094e
     adds r3,r3,r6    @ 080e5f1e 9b19
     b LAB_080e5f62                           @ 080e5f20 1fe0
     .zero  0x2
-DAT_080e5f24:
-    .word  gMenuState                     @ 080e5f24 90950202
-DAT_080e5f28:
-    .word  0x00000c1c                     @ 080e5f28 1c0c0000
-PTR_game_str_pointer_table_080e5f2c:
-    .word  game_str_pointer_table         @ 080e5f2c 400f0008
-DAT_080e5f30:
-    .word  0x02000000                     @ 080e5f30 00000002
-DAT_080e5f34:
-    .word  0x00006c2c                     @ 080e5f34 2c6c0000
-PTR_game_str_ja_080e5f38:
-    .word  game_str_ja                    @ 080e5f38 109cdb09
-DAT_080e5f3c:
-    .word  0x00006c3c                     @ 080e5f3c 3c6c0000
-DAT_080e5f40:
-    .word  0x09dc01e6                     @ 080e5f40 e601dc09
-DAT_080e5f44:
-    .word  0x0003ab8e                     @ 080e5f44 8eab0300
+gmenustate_source_5f24:
+    .word  gMenuState                     @ 080e5f24 90950202  Current menu state base.
+game_str_text_base_source_5f28:
+    .word  GAME_STR_TEXT_BASE             @ 080e5f28 1c0c0000  3100 plus menu-record subtype is passed to game_str_id_to_row.
+game_str_pointer_table_source_5f2c:
+    .word  game_str_pointer_table         @ 080e5f2c 400f0008  Existing multilingual relative pointer table.
+ewram_base_source_5f30:
+    .word  EWRAM_BASE                     @ 080e5f30 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+gsettings_offset_source_5f34:
+    .word  GSETTINGS_OFFSET               @ 080e5f34 2c6c0000  EWRAM-relative gSettings base offset, low3bits language.
+game_str_ja_source_5f38:
+    .word  game_str_ja                    @ 080e5f38 109cdb09  Existing multilingual relative-string base; preserve oldUSER alias and GNU expression.
+gprng_challenge_entry_off_source_5f3c:
+    .word  GPRNG_CHALLENGE_ENTRY_OFF      @ 080e5f3c 3c6c0000  Existing EWRAM-relative challenge record array offset; all source formulas retain separate base+offset.
+menu_record_caption_ja_source_5f40:
+    .word  menu_record_caption_ja         @ 080e5f40 e601dc09  Japanese localized record caption; ES uses explicit relative offset.
+menu_record_caption_es_relative_offset_source_5f44:
+    .word  MENU_RECORD_CAPTION_ES_RELATIVE_OFFSET @ 080e5f44 8eab0300  Spanish Best Record caption relative to Japanese caption address09DC01E6.
 LAB_080e5f48:
-    ldr r3, DAT_080e5f4c                     @ 080e5f48 004b
+    ldr r3, menu_record_caption_it_source_5f4c                     @ 080e5f48 004b
     b LAB_080e5f62                           @ 080e5f4a 0ae0
-DAT_080e5f4c:
-    .word  0x09def1b6                     @ 080e5f4c b6f1de09
+menu_record_caption_it_source_5f4c:
+    .word  menu_record_caption_it         @ 080e5f4c b6f1de09  Italian localized record caption.
 LAB_080e5f50:
-    ldr r3, DAT_080e5f54                     @ 080e5f50 004b
+    ldr r3, menu_record_caption_fr_source_5f54                     @ 080e5f50 004b
     b LAB_080e5f62                           @ 080e5f52 06e0
-DAT_080e5f54:
-    .word  0x09de2d12                     @ 080e5f54 122dde09
+menu_record_caption_fr_source_5f54:
+    .word  menu_record_caption_fr         @ 080e5f54 122dde09  French localized record caption.
 LAB_080e5f58:
-    ldr r3, DAT_080e5f5c                     @ 080e5f58 004b
+    ldr r3, menu_record_caption_de_source_5f5c                     @ 080e5f58 004b
     b LAB_080e5f62                           @ 080e5f5a 02e0
-DAT_080e5f5c:
-    .word  0x09dd699c                     @ 080e5f5c 9c69dd09
+menu_record_caption_de_source_5f5c:
+    .word  menu_record_caption_de         @ 080e5f5c 9c69dd09  German localized record caption.
 LAB_080e5f60:
-    ldr r3, DAT_080e5f94                     @ 080e5f60 0c4b
+    ldr r3, menu_record_caption_en_source_5f94                     @ 080e5f60 0c4b
 LAB_080e5f62:
     movs r0,#0x4    @ 080e5f62 0420
     movs r1,#0x2    @ 080e5f64 0221
-    ldr r2, DAT_080e5f98                     @ 080e5f66 0c4a
+    ldr r2, text_render_color_mode_1_source_5f98                     @ 080e5f66 0c4a
     bl text_render_wrapper                   @ 080e5f68 0cf088fd
-    ldr r0, DAT_080e5f9c                     @ 080e5f6c 0b48
-    ldr r1, DAT_080e5fa0                     @ 080e5f6e 0c49
+    ldr r0, ewram_base_source_5f9c                     @ 080e5f6c 0b48
+    ldr r1, gsettings_offset_source_5fa0                     @ 080e5f6e 0c49
     adds r0,r0,r1    @ 080e5f70 4018
     movs r1,#0x7    @ 080e5f72 0721
     ldrb r0,[r0,#0x0]                        @ 080e5f74 0078
@@ -14210,47 +14118,47 @@ LAB_080e5f62:
     beq LAB_080e5fb4                         @ 080e5f82 17d0
     cmp r1,#0x4                              @ 080e5f84 0429
     beq LAB_080e5fac                         @ 080e5f86 11d0
-    ldr r3, DAT_080e5fa4                     @ 080e5f88 064b
+    ldr r3, menu_record_caption_ja_source_5fa4                     @ 080e5f88 064b
     cmp r1,#0x5                              @ 080e5f8a 0529
     bne LAB_080e5fc6                         @ 080e5f8c 1bd1
-    ldr r2, DAT_080e5fa8                     @ 080e5f8e 064a
+    ldr r2, menu_record_caption_es_relative_offset_source_5fa8                     @ 080e5f8e 064a
     adds r3,r3,r2    @ 080e5f90 9b18
     b LAB_080e5fc6                           @ 080e5f92 18e0
-DAT_080e5f94:
-    .word  0x09dcafc6                     @ 080e5f94 c6afdc09
-DAT_080e5f98:
-    .word  0x00008001                     @ 080e5f98 01800000
-DAT_080e5f9c:
-    .word  0x02000000                     @ 080e5f9c 00000002
-DAT_080e5fa0:
-    .word  0x00006c2c                     @ 080e5fa0 2c6c0000
-DAT_080e5fa4:
-    .word  0x09dc01e6                     @ 080e5fa4 e601dc09
-DAT_080e5fa8:
-    .word  0x0003ab8e                     @ 080e5fa8 8eab0300
+menu_record_caption_en_source_5f94:
+    .word  menu_record_caption_en         @ 080e5f94 c6afdc09  English literal Best Record.
+text_render_color_mode_1_source_5f98:
+    .word  TEXT_RENDER_COLOR_MODE_1       @ 080e5f98 01800000  Same text_render_wrapper r2 control domain.
+ewram_base_source_5f9c:
+    .word  EWRAM_BASE                     @ 080e5f9c 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+gsettings_offset_source_5fa0:
+    .word  GSETTINGS_OFFSET               @ 080e5fa0 2c6c0000  EWRAM-relative gSettings base offset, low3bits language.
+menu_record_caption_ja_source_5fa4:
+    .word  menu_record_caption_ja         @ 080e5fa4 e601dc09  Japanese localized record caption; ES uses explicit relative offset.
+menu_record_caption_es_relative_offset_source_5fa8:
+    .word  MENU_RECORD_CAPTION_ES_RELATIVE_OFFSET @ 080e5fa8 8eab0300  Spanish Best Record caption relative to Japanese caption address09DC01E6.
 LAB_080e5fac:
-    ldr r3, DAT_080e5fb0                     @ 080e5fac 004b
+    ldr r3, menu_record_caption_it_source_5fb0                     @ 080e5fac 004b
     b LAB_080e5fc6                           @ 080e5fae 0ae0
-DAT_080e5fb0:
-    .word  0x09def1b6                     @ 080e5fb0 b6f1de09
+menu_record_caption_it_source_5fb0:
+    .word  menu_record_caption_it         @ 080e5fb0 b6f1de09  Italian localized record caption.
 LAB_080e5fb4:
-    ldr r3, DAT_080e5fb8                     @ 080e5fb4 004b
+    ldr r3, menu_record_caption_fr_source_5fb8                     @ 080e5fb4 004b
     b LAB_080e5fc6                           @ 080e5fb6 06e0
-DAT_080e5fb8:
-    .word  0x09de2d12                     @ 080e5fb8 122dde09
+menu_record_caption_fr_source_5fb8:
+    .word  menu_record_caption_fr         @ 080e5fb8 122dde09  French localized record caption.
 LAB_080e5fbc:
-    ldr r3, DAT_080e5fc0                     @ 080e5fbc 004b
+    ldr r3, menu_record_caption_de_source_5fc0                     @ 080e5fbc 004b
     b LAB_080e5fc6                           @ 080e5fbe 02e0
-DAT_080e5fc0:
-    .word  0x09dd699c                     @ 080e5fc0 9c69dd09
+menu_record_caption_de_source_5fc0:
+    .word  menu_record_caption_de         @ 080e5fc0 9c69dd09  German localized record caption.
 LAB_080e5fc4:
-    ldr r3, DAT_080e6000                     @ 080e5fc4 0e4b
+    ldr r3, menu_record_caption_en_source_6000                     @ 080e5fc4 0e4b
 LAB_080e5fc6:
     movs r0,#0x4    @ 080e5fc6 0420
     movs r1,#0x2    @ 080e5fc8 0221
     movs r2,#0x5    @ 080e5fca 0522
     bl text_render_wrapper                   @ 080e5fcc 0cf056fd
-    ldr r2, DAT_080e6004                     @ 080e5fd0 0c4a
+    ldr r2, card_desc_render_param_source_6004                     @ 080e5fd0 0c4a
     adds r0,r4,#0x0    @ 080e5fd2 201c
     movs r1,#0x12    @ 080e5fd4 1221
     .hword 0x466b    @ 080e5fd6 6b46
@@ -14260,7 +14168,7 @@ LAB_080e5fc6:
     movs r2,#0x7    @ 080e5fe0 0722
     .hword 0x466b    @ 080e5fe2 6b46
     bl text_render_wrapper                   @ 080e5fe4 0cf04afd
-    ldr r0, DAT_080e6008                     @ 080e5fe8 0748
+    ldr r0, obj_menu_record_tile_base_11800_source_6008                     @ 080e5fe8 0748
     movs r1,#0x0    @ 080e5fea 0021
     bl write_line_buf_to_bg_tile_vram        @ 080e5fec 0df0f2fb
 LAB_080e5ff0:
@@ -14272,27 +14180,20 @@ LAB_080e5ff0:
     pop {r0}                                 @ 080e5ffa 01bc
     bx r0                                    @ 080e5ffc 0047
     .zero  0x2
-DAT_080e6000:
-    .word  0x09dcafc6                     @ 080e6000 c6afdc09
-DAT_080e6004:
-    .word  0x00008008                     @ 080e6004 08800000
-DAT_080e6008:
-    .word  0x06011800                     @ 080e6008 00180106
+menu_record_caption_en_source_6000:
+    .word  menu_record_caption_en         @ 080e6000 c6afdc09  English literal Best Record.
+card_desc_render_param_source_6004:
+    .word  CARD_DESC_RENDER_PARAM         @ 080e6004 08800000  Same text_render_wrapper glyph control value0x8008; do not reuse sprite attr SPRITE_ATTR_MONSTER_8008.
+obj_menu_record_tile_base_11800_source_6008:
+    .word  OPP_CARD_LABEL_TILE_VRAM_C                     @ 080e6008 00180106  Record-panel tile destination and four512byte clears stride1024.
 
-@ Renders a single line of text to BG tile VRAM at 0x06012800. r0 = text string pointer. Flow: selects font_jp_base_table entry by gSettings.lang; setup_line_buf_with_font_and_align(0x1c,0xa,1,2) initializes 28-pixel-wide line buffer; text_render_wrapper(0,0,1,str) renders text; 10-iteration loop (r4=0..9) calls zero_fill_by_halfword on 0x06012800 rows (0xe0*4=0x380 bytes each) to clear 10 rows; write_line_buf_to_bg_tile_vram(0x06012800,0) writes BG tile. Triggered by FUN_080e609c.
-@ 
-@ Constants:
-@   BG_DEST     = 0x06012800  // BG tile VRAM target base
-@   BUF_WIDTH   = 0x1c = 28   // line buffer width
-@   ALIGN       = 0xa = 10    // alignment param
-@   CLEAR_ROWS  = 10          // rows to zero (r4: 0..9)
-@   ROW_SIZE    = 0xe0<<2 = 0x380  // bytes per row to clear
-render_text_to_bg_row_at_12800:
+@ Select the shared font context from gSettings language, initialize a28x10 line buffer and draw the input string at(0,0). Clear ten896byte destination rows at06012800 with stride1024, then write the line buffer there. The physical destination is OBJ VRAM despite the legacy to_bg name.
+render_text_to_obj_vram_12800:
     push {r4,lr}                             @ 080e600c 10b5
     adds r4,r0,#0x0    @ 080e600e 041c
-    ldr r2, DAT_080e6088                     @ 080e6010 1d4a
-    ldr r0, DAT_080e608c                     @ 080e6012 1e48
-    ldr r1, DAT_080e6090                     @ 080e6014 1e49
+    ldr r2, gfontjpctx_source_6088                     @ 080e6010 1d4a
+    ldr r0, ewram_base_source_608c                     @ 080e6012 1e48
+    ldr r1, gsettings_offset_source_6090                     @ 080e6014 1e49
     adds r0,r0,r1    @ 080e6016 4018
     movs r1,#0x7    @ 080e6018 0721
     ldrb r0,[r0,#0x0]                        @ 080e601a 0078
@@ -14307,7 +14208,7 @@ render_text_to_bg_row_at_12800:
     movs r1,#0x2    @ 080e602c 0221
     orrs r0,r1    @ 080e602e 0843
     strb r0,[r2,#0x8]                        @ 080e6030 1072
-    ldr r3, PTR_font_jp_base_table_080e6094  @ 080e6032 184b
+    ldr r3, font_jp_base_table_source_6094  @ 080e6032 184b
     lsls r1,r0,#0x1e    @ 080e6034 8107
     lsrs r1,r1,#0x1f    @ 080e6036 c90f
     lsls r1,r1,#0x2    @ 080e6038 8900
@@ -14332,7 +14233,7 @@ render_text_to_bg_row_at_12800:
 LAB_080e6062:
     lsls r0,r4,#0x10    @ 080e6062 2004
     lsrs r0,r0,#0x6    @ 080e6064 8009
-    ldr r1, DAT_080e6098                     @ 080e6066 0c49
+    ldr r1, obj_menu_description_tile_base_12800_source_6098                     @ 080e6066 0c49
     adds r0,r0,r1    @ 080e6068 4018
     movs r1,#0xe0    @ 080e606a e021
     lsls r1,r1,#0x2    @ 080e606c 8900
@@ -14340,55 +14241,35 @@ LAB_080e6062:
     adds r4,#0x1    @ 080e6072 0134
     cmp r4,#0x9                              @ 080e6074 092c
     ble LAB_080e6062                         @ 080e6076 f4dd
-    ldr r0, DAT_080e6098                     @ 080e6078 0748
+    ldr r0, obj_menu_description_tile_base_12800_source_6098                     @ 080e6078 0748
     movs r1,#0x0    @ 080e607a 0021
     bl write_line_buf_to_bg_tile_vram        @ 080e607c 0df0aafb
     pop {r4}                                 @ 080e6080 10bc
     pop {r0}                                 @ 080e6082 01bc
     bx r0                                    @ 080e6084 0047
     .zero  0x2
-DAT_080e6088:
-    .word  0x02006ed0                     @ 080e6088 d06e0002
-DAT_080e608c:
-    .word  0x02000000                     @ 080e608c 00000002
-DAT_080e6090:
-    .word  0x00006c2c                     @ 080e6090 2c6c0000
-PTR_font_jp_base_table_080e6094:
-    .word  font_jp_base_table             @ 080e6094 54f8e509
-DAT_080e6098:
-    .word  0x06012800                     @ 080e6098 00280106
+gfontjpctx_source_6088:
+    .word  gFontJpCtx                     @ 080e6088 d06e0002  Shared font context selected by gSettings language; actual name/ID from current Before.
+ewram_base_source_608c:
+    .word  EWRAM_BASE                     @ 080e608c 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+gsettings_offset_source_6090:
+    .word  GSETTINGS_OFFSET               @ 080e6090 2c6c0000  EWRAM-relative gSettings base offset, low3bits language.
+font_jp_base_table_source_6094:
+    .word  font_jp_base_table             @ 080e6094 54f8e509  Existing shared font pointer table.
+obj_menu_description_tile_base_12800_source_6098:
+    .word  shared_obj_text_tiles_12800                     @ 080e6098 00280106  Entry-description tile destination; ten896B clears stride1024.
 
-@ Renders card type text row to BG tile VRAM 0x06012800 for the card pack scene.
-@ r0=pack_card_slot [0..4]. Reads gSettings.lang to init line buffer font (same pattern as
-@ render_pack_card_desc_to_bg_tile). Looks up icid from gMenuState[0x1c] card list at
-@ slot*3*4 offset; adds TYPE_STR_OFFSET (0x3e8) and calls game_str_id_to_row.
-@ Selects game_str_pointer_table / game_str_ja offset by gSettings.lang bits[2:0].
-@ Calls expand_card_name_escape_to_buf; if gMenuState[0x20] callback non-null calls invoke_r1.
-@ Selects specific string by language; calls render_text_to_bg_row_at_12800 to write BG tile.
-@ Called by FUN_080e73b4 during pack main scene rendering.
-@ 
-@ Constants:
-@   BG_TILE_DEST     = 0x06012800  (render_text_to_bg_row_at_12800 target)
-@   TYPE_STR_OFFSET  = 0xfa*4 = 0x3e8  (type string base id offset; 0xfa=250, 250*4=1000=0x3e8)
-@   gMenuState_BASE  = 0x02006ed0
-@   CARD_LIST_OFF    = 0x1c        (gMenuState[0x1c]: card list pointer)
-@   LANG_FIELD       = [0x02000000+0x6c2c]
-@   game_str_ja      = 0x09db9c10  (Japanese string data base)
-@ 
-@ Inputs: r0=s32 pack_card_slot [0..4].
-@ Returns: void (pop; bx r0).
-@ Side effects: writes card type text BG tile row to 0x06012800
-@               via render_text_to_bg_row_at_12800.
-render_pack_card_type_text_to_bg:
+@ Resolve game-string key(record+0)+1000 for the selected12byte menu record and current language, then expand escapes. An optional predicate can substitute localized unknown text. Pass the resulting string to the renderer that writes06012800; this is menu-entry help text, not a card-type getter.
+render_menu_entry_description_to_obj:
     push {r4,r5,r6,r7,lr}                    @ 080e609c f0b5
     .hword 0x4647    @ 080e609e 4746
     push {r7}                                @ 080e60a0 80b4
-    ldr r4, DAT_080e6154                     @ 080e60a2 2c4c
+    ldr r4, stack_alloc_neg_512_source_6154                     @ 080e60a2 2c4c
     add sp,r4                                @ 080e60a4 a544
     adds r6,r0,#0x0    @ 080e60a6 061c
-    ldr r2, DAT_080e6158                     @ 080e60a8 2b4a
-    ldr r0, DAT_080e615c                     @ 080e60aa 2c48
-    ldr r1, DAT_080e6160                     @ 080e60ac 2c49
+    ldr r2, gfontjpctx_source_6158                     @ 080e60a8 2b4a
+    ldr r0, ewram_base_source_615c                     @ 080e60aa 2c48
+    ldr r1, gsettings_offset_source_6160                     @ 080e60ac 2c49
     adds r7,r0,r1    @ 080e60ae 4718
     movs r3,#0x7    @ 080e60b0 0723
     .hword 0x4698    @ 080e60b2 9846
@@ -14405,7 +14286,7 @@ render_pack_card_type_text_to_bg:
     movs r1,#0x2    @ 080e60c8 0221
     orrs r0,r1    @ 080e60ca 0843
     strb r0,[r2,#0x8]                        @ 080e60cc 1072
-    ldr r3, PTR_font_jp_base_table_080e6164  @ 080e60ce 254b
+    ldr r3, font_jp_base_table_source_6164  @ 080e60ce 254b
     lsls r1,r0,#0x1e    @ 080e60d0 8107
     lsrs r1,r1,#0x1f    @ 080e60d2 c90f
     lsls r1,r1,#0x2    @ 080e60d4 8900
@@ -14416,7 +14297,7 @@ render_pack_card_type_text_to_bg:
     adds r1,r1,r3    @ 080e60de c918
     ldr r0,[r1,#0x0]                         @ 080e60e0 0868
     str r0,[r2,#0x4]                         @ 080e60e2 5060
-    ldr r4, DAT_080e6168                     @ 080e60e4 204c
+    ldr r4, gmenustate_source_6168                     @ 080e60e4 204c
     ldr r1,[r4,#0x1c]                        @ 080e60e6 e169
     lsls r0,r6,#0x1    @ 080e60e8 7000
     adds r0,r0,r6    @ 080e60ea 8019
@@ -14427,7 +14308,7 @@ render_pack_card_type_text_to_bg:
     lsls r1,r1,#0x2    @ 080e60f4 8900
     adds r0,r0,r1    @ 080e60f6 4018
     bl game_str_id_to_row                    @ 080e60f8 0ef08efe
-    ldr r2, PTR_game_str_pointer_table_080e616c @ 080e60fc 1b4a
+    ldr r2, game_str_pointer_table_source_616c @ 080e60fc 1b4a
     lsls r0,r0,#0x10    @ 080e60fe 0004
     lsrs r0,r0,#0x10    @ 080e6100 000c
     lsls r1,r0,#0x1    @ 080e6102 4100
@@ -14440,7 +14321,7 @@ render_pack_card_type_text_to_bg:
     lsls r1,r1,#0x2    @ 080e6110 8900
     adds r1,r1,r2    @ 080e6112 8918
     ldr r1,[r1,#0x0]                         @ 080e6114 0968
-    ldr r5, PTR_game_str_ja_080e6170         @ 080e6116 164d
+    ldr r5, game_str_ja_source_6170         @ 080e6116 164d
     adds r1,r1,r5    @ 080e6118 4919
     .hword 0x4668    @ 080e611a 6846
     bl expand_card_name_escape_to_buf        @ 080e611c 0ff046f8
@@ -14463,53 +14344,53 @@ render_pack_card_type_text_to_bg:
     beq LAB_080e6188                         @ 080e6142 21d0
     cmp r1,#0x4                              @ 080e6144 0429
     beq LAB_080e617c                         @ 080e6146 19d0
-    ldr r3, DAT_080e6174                     @ 080e6148 0a4b
+    ldr r3, menu_unknown_text_ja_offset_source_6174                     @ 080e6148 0a4b
     adds r2,r5,r3    @ 080e614a ea18
     cmp r1,#0x5                              @ 080e614c 0529
     bne LAB_080e61a0                         @ 080e614e 27d1
-    ldr r1, DAT_080e6178                     @ 080e6150 0949
+    ldr r1, menu_unknown_text_es_offset_source_6178                     @ 080e6150 0949
     b LAB_080e619e                           @ 080e6152 24e0
-DAT_080e6154:
-    .word  0xfffffe00                     @ 080e6154 00feffff
-DAT_080e6158:
-    .word  0x02006ed0                     @ 080e6158 d06e0002
-DAT_080e615c:
-    .word  0x02000000                     @ 080e615c 00000002
-DAT_080e6160:
-    .word  0x00006c2c                     @ 080e6160 2c6c0000
-PTR_font_jp_base_table_080e6164:
-    .word  font_jp_base_table             @ 080e6164 54f8e509
-DAT_080e6168:
-    .word  gMenuState                     @ 080e6168 90950202
-PTR_game_str_pointer_table_080e616c:
-    .word  game_str_pointer_table         @ 080e616c 400f0008
-PTR_game_str_ja_080e6170:
-    .word  game_str_ja                    @ 080e6170 109cdb09
-DAT_080e6174:
-    .word  0x00004774                     @ 080e6174 74470000
-DAT_080e6178:
-    .word  0x0003f244                     @ 080e6178 44f20300
+stack_alloc_neg_512_source_6154:
+    .word  STACK_ALLOC_NEG_512            @ 080e6154 00feffff  Signed stack allocation -512 with add sp,r4, not OAM mask or equip payload mask.
+gfontjpctx_source_6158:
+    .word  gFontJpCtx                     @ 080e6158 d06e0002  Shared font context selected by gSettings language; actual name/ID from current Before.
+ewram_base_source_615c:
+    .word  EWRAM_BASE                     @ 080e615c 00000002  Separate EWRAM base operand; do not fold offset into a new absolute expression.
+gsettings_offset_source_6160:
+    .word  GSETTINGS_OFFSET               @ 080e6160 2c6c0000  EWRAM-relative gSettings base offset, low3bits language.
+font_jp_base_table_source_6164:
+    .word  font_jp_base_table             @ 080e6164 54f8e509  Existing shared font pointer table.
+gmenustate_source_6168:
+    .word  gMenuState                     @ 080e6168 90950202  Current menu state base.
+game_str_pointer_table_source_616c:
+    .word  game_str_pointer_table         @ 080e616c 400f0008  Existing multilingual relative pointer table.
+game_str_ja_source_6170:
+    .word  game_str_ja                    @ 080e6170 109cdb09  Existing multilingual relative-string base; preserve oldUSER alias and GNU expression.
+menu_unknown_text_ja_offset_source_6174:
+    .word  MENU_UNKNOWN_TEXT_JA_OFFSET    @ 080e6174 74470000  Relative to game_str_ja09DB9C10: full-width Japanese unknown-text string.
+menu_unknown_text_es_offset_source_6178:
+    .word  MENU_UNKNOWN_TEXT_ES_OFFSET    @ 080e6178 44f20300  Relative to game_str_ja: Spanish unknown-text string.
 LAB_080e617c:
-    ldr r3, DAT_080e6184                     @ 080e617c 014b
+    ldr r3, menu_unknown_text_it_offset_source_6184                     @ 080e617c 014b
     adds r2,r5,r3    @ 080e617e ea18
     b LAB_080e61a0                           @ 080e6180 0ee0
     .zero  0x2
-DAT_080e6184:
-    .word  0x00033564                     @ 080e6184 64350300
+menu_unknown_text_it_offset_source_6184:
+    .word  MENU_UNKNOWN_TEXT_IT_OFFSET    @ 080e6184 64350300  Relative to game_str_ja: Italian unknown-text string.
 LAB_080e6188:
-    ldr r1, DAT_080e618c                     @ 080e6188 0049
+    ldr r1, menu_unknown_text_fr_offset_source_618c                     @ 080e6188 0049
     b LAB_080e619e                           @ 080e618a 08e0
-DAT_080e618c:
-    .word  0x0002711e                     @ 080e618c 1e710200
+menu_unknown_text_fr_offset_source_618c:
+    .word  MENU_UNKNOWN_TEXT_FR_OFFSET    @ 080e618c 1e710200  Relative to game_str_ja: French unknown-text string.
 LAB_080e6190:
-    ldr r3, DAT_080e6198                     @ 080e6190 014b
+    ldr r3, menu_unknown_text_de_offset_source_6198                     @ 080e6190 014b
     adds r2,r5,r3    @ 080e6192 ea18
     b LAB_080e61a0                           @ 080e6194 04e0
     .zero  0x2
-DAT_080e6198:
-    .word  0x0001ae8a                     @ 080e6198 8aae0100
+menu_unknown_text_de_offset_source_6198:
+    .word  MENU_UNKNOWN_TEXT_DE_OFFSET    @ 080e6198 8aae0100  Relative to game_str_ja: German unknown-text string.
 LAB_080e619c:
-    ldr r1, DAT_080e61bc                     @ 080e619c 0749
+    ldr r1, menu_unknown_text_en_offset_source_61bc                     @ 080e619c 0749
 LAB_080e619e:
     adds r2,r5,r1    @ 080e619e 6a18
 LAB_080e61a0:
@@ -14517,7 +14398,7 @@ LAB_080e61a0:
     bl copy_cstr_to_buf                      @ 080e61a2 0ef057ff
 LAB_080e61a6:
     .hword 0x4668    @ 080e61a6 6846
-    bl render_text_to_bg_row_at_12800        @ 080e61a8 fff730ff
+    bl render_text_to_obj_vram_12800        @ 080e61a8 fff730ff
     movs r3,#0x80    @ 080e61ac 8023
     lsls r3,r3,#0x2    @ 080e61ae 9b00
     add sp,r3                                @ 080e61b0 9d44
@@ -14526,8 +14407,8 @@ LAB_080e61a6:
     pop {r4,r5,r6,r7}                        @ 080e61b6 f0bc
     pop {r0}                                 @ 080e61b8 01bc
     bx r0                                    @ 080e61ba 0047
-DAT_080e61bc:
-    .word  0x0000f82c                     @ 080e61bc 2cf80000
+menu_unknown_text_en_offset_source_61bc:
+    .word  MENU_UNKNOWN_TEXT_EN_OFFSET    @ 080e61bc 2cf80000  Relative to game_str_ja: English question-mark placeholder.
 
 @ Renders card name and rarity text to BG tile VRAM at 0x06015000. r0 = card name string pointer, r1 = rarity string pointer. Flow: tile_2d_row_copy(0x06015000, 0x09cf447c, 0x18, 0xc) copies BG background pattern (24 rows x 12 cols); selects font_jp_base_table entry by gSettings.lang; setup_line_buf_with_font_and_align(0x16,0xc,1,2) initializes 22-pixel-wide line buffer; count_bytes_until_null measures card name length, computes right-align x offset (0x58 - len*3); text_render_wrapper renders card name at y=0; text_render_wrapper renders rarity at x=0,y=0x18; write_line_buf_to_bg_tile_vram(0x06015020, 0) writes result. Called from pack detail display path (0x080e786c, 0x080e78cc).
 @ 
@@ -14876,24 +14757,7 @@ DAT_080e63fc:
 DAT_080e6400:
     .word  0x09cf8094                     @ 080e6400 9480cf09
 
-@ Pack scene card list full VRAM initialization. Triggered from pack scene reset path (FUN_080e7370 calls init_scene_pack_hardware_regs then this function). Steps: (1) zero OBJ VRAM 0x06010000 (0x8000 halfwords); (2) load_pack_tile_and_map_to_vram x2; (3) copy_bytes_by_halfword x5 to CGRAM 0x050003e0/0x050003c0/0x050003a0 and OBJ VRAM; (4) write callback ptr 0x080e6295 to gPrng+0x1f4; (5) select font_jp_base_table entry from gSettings.lang bits[2:0]; (6) setup_line_buf_pos_and_font(0x18,2) + text_render_wrapper x2; (7) write_line_buf_to_bg_tile_vram(0x06011100,0); (8) loop 5 cards (0..4) calling render_pack_card_name_to_sprite_vram; (9) write 0xfffc to gPrng+0x1e2, write pack offset to gPrng+0x1ec; (10) invoke_r1 then upload_pack_sprite_tiles_by_parity; (11) render_pack_card_desc_to_bg_tile. Returns void (Pattern B).
-@ 
-@ Constants:
-@ - OBJ_VRAM_BASE = 0x06010000
-@ - OBJ_CLEAR_HW = 0x80<<8 = 0x8000 (halfwords to clear)
-@ - CGRAM_SLOT1 = 0x050003e0
-@ - CGRAM_SLOT2 = 0x050003c0
-@ - CGRAM_SLOT3 = 0x050003a0
-@ - OBJ_TILE_BANK2 = 0x06010800
-@ - GPRNG_CALLBACK_OFF = 0xfa<<1 = 0x1f4
-@ - PACK_CALLBACK_PTR = 0x080e6295
-@ - TEXT_X = 0x18 = 24
-@ - TEXT_FONT_SIZE = 2
-@ - GPRNG_1E2_OFF = 0xf1<<1 = 0x1e2
-@ - PACK_STATE_INIT = 0xfffc
-@ - CARD_SLOT_COUNT = 5
-@ 
-@ Params: void. Returns: void (Pattern B).
+@ Initialize the menu-entry list display: clear32768bytes at06010000, load tile/map resources and palettes, install callback080e6295 at gPrng+1f4, and select the shared font. Draw the title, call render_menu_entry_name_and_bg_tilemap for five entries, update engine state and optional validation-dependent graphics, then call render_menu_entry_record_panel_to_obj. Preserve the existing name and ABI.
 init_pack_card_list_vram_and_sprites:
     push {r4,r5,r6,lr}                       @ 080e6404 70b5
     ldr r4, DAT_080e652c                     @ 080e6406 494c
@@ -14997,7 +14861,7 @@ LAB_080e64d2:
     lsrs r1,r1,#0x1d    @ 080e64e0 490f
     subs r0,r0,r1    @ 080e64e2 401a
     adds r0,r0,r4    @ 080e64e4 0019
-    bl render_pack_card_name_to_sprite_vram  @ 080e64e6 fff7effa
+    bl render_menu_entry_name_and_bg_tilemap  @ 080e64e6 fff7effa
     adds r4,#0x1    @ 080e64ea 0134
     cmp r4,#0x4                              @ 080e64ec 042c
     ble LAB_080e64d2                         @ 080e64ee f0dd
@@ -15097,7 +14961,7 @@ LAB_080e65a8:
     ldrb r0,[r0,#0x0]                        @ 080e65ac 0078
     lsls r0,r0,#0x19    @ 080e65ae 4006
     lsrs r0,r0,#0x19    @ 080e65b0 400e
-    bl render_pack_card_desc_to_bg_tile      @ 080e65b2 fff727fb
+    bl render_menu_entry_record_panel_to_obj      @ 080e65b2 fff727fb
     pop {r4,r5,r6}                           @ 080e65b6 70bc
     pop {r0}                                 @ 080e65b8 01bc
     bx r0                                    @ 080e65ba 0047
@@ -16727,17 +16591,7 @@ LAB_080e7182:
     pop {r1}                                 @ 080e7184 02bc
     bx r1                                    @ 080e7186 0847
 
-@ Pack scene card list scroll cursor per-frame input handler. Triggered each frame by pack scene tick (caller FUN_080e73b4). Steps: (1) render_pack_scroll_cursor_oam(0) refresh cursor OAM; (2) check gMenuState+0x29 bits[6:4] non-zero (any direction key active); (3) if bit6=1 (LEFT): read gMenuState+0x28 bits[6:0], if non-zero write 0xffff to gMenuState+0x2c (scroll back marker), clear bits, call render_pack_card_name_to_sprite_vram(slot-1), sync_state_and_init_sprite(0); (4) if bit7=1 (RIGHT): check current slot index < max_slot/2, if so write 1 to gMenuState+0x2c, update gMenuState+0x29, call render_pack_card_name_to_sprite_vram(slot+1), sync_state_and_init_sprite(0); (5) if bit3 set: set gMenuState+0x29 bit7; (6) call tick_pack_scroll_position_fields. Returns transparent from tick_pack_scroll_position_fields (Sub-case E).
-@ 
-@ Constants:
-@ - LEFT_INPUT_BIT = 0x40 (gPrng+0x148 halfword bit6 = LEFT key)
-@ - RIGHT_INPUT_BIT = 0x80 (gPrng+0x148 halfword bit7 = RIGHT key)
-@ - GPRNG_INPUT_OFF = 0xa4<<1 = 0x148
-@ - SCROLL_BACK_VAL = 0xffff
-@ - SCROLL_FWD_VAL = 1
-@ - FLAG_MASK_78 = 0x78 (gMenuState+0x29 direction bits[6:3])
-@ 
-@ Params: void. Returns: r0=scroll state code (transparent from tick_pack_scroll_position_fields).
+@ Refresh the list cursor. When transition bits3:6 at menu+29 are clear, bound previous/next input by the selected7bit index and count, set signed step at+2c, and preload an adjacent entry name via render_menu_entry_name_and_bg_tilemap when the packed intra-window position requires it. Mark an active transition and call tick_pack_scroll_position_fields; preserve its returned value.
 tick_pack_scroll_cursor_input:
     push {r4,r5,lr}                          @ 080e7188 30b5
     movs r0,#0x0    @ 080e718a 0020
@@ -16786,7 +16640,7 @@ tick_pack_scroll_cursor_input:
     lsls r0,r3,#0x19    @ 080e71e2 5806
     lsrs r0,r0,#0x19    @ 080e71e4 400e
     subs r0,#0x1    @ 080e71e6 0138
-    bl render_pack_card_name_to_sprite_vram  @ 080e71e8 fef76efc
+    bl render_menu_entry_name_and_bg_tilemap  @ 080e71e8 fef76efc
     movs r0,#0x4    @ 080e71ec 0420
     ldrb r1,[r5,#0x0]                        @ 080e71ee 2978
     orrs r0,r1    @ 080e71f0 0843
@@ -16840,7 +16694,7 @@ LAB_080e71fa:
     bne LAB_080e7260                         @ 080e724e 07d1
     lsrs r0,r3,#0x19    @ 080e7250 580e
     adds r0,#0x1    @ 080e7252 0130
-    bl render_pack_card_name_to_sprite_vram  @ 080e7254 fef738fc
+    bl render_menu_entry_name_and_bg_tilemap  @ 080e7254 fef738fc
     movs r0,#0x4    @ 080e7258 0420
     ldrb r1,[r4,#0x0]                        @ 080e725a 2178
     orrs r0,r1    @ 080e725c 0843
@@ -17144,7 +16998,7 @@ LAB_080e7478:
     ldrb r0,[r0,#0x0]                        @ 080e747e 0078
     lsls r0,r0,#0x19    @ 080e7480 4006
     lsrs r0,r0,#0x19    @ 080e7482 400e
-    bl render_pack_card_desc_to_bg_tile      @ 080e7484 fef7befb
+    bl render_menu_entry_record_panel_to_obj      @ 080e7484 fef7befb
     adds r1,r4,#0x0    @ 080e7488 211c
     adds r1,#0x29    @ 080e748a 2931
     movs r0,#0x7f    @ 080e748c 7f20
@@ -17259,7 +17113,7 @@ LAB_080e74fa:
     ldrb r2,[r2,#0x0]                        @ 080e7568 1278
     lsls r0,r2,#0x19    @ 080e756a 5006
     lsrs r0,r0,#0x19    @ 080e756c 400e
-    bl render_pack_card_type_text_to_bg      @ 080e756e fef795fd
+    bl render_menu_entry_description_to_obj      @ 080e756e fef795fd
 LAB_080e7572:
     ldrb r3,[r7,#0x0]                        @ 080e7572 3b78
     lsls r0,r3,#0x1b    @ 080e7574 d806
@@ -17953,30 +17807,7 @@ DAT_080e7a94:
 DAT_080e7a98:
     .word  0xffc03fff                     @ 080e7a98 ff3fc0ff
 
-@ Per-frame tick that handles page transition state machine for the pack scroll list.
-@ Reads gMenuState[0xb] bits[3:0] (transition step); if 0 (no active transition):
-@   Checks gPrng[0xa4*2=0x148] bit6 (forward page request); if set and bits[6:4] non-zero
-@   and valid resources present: sets [0xc]=0xffff (page top), updates [0xb] flags,
-@   clears [0xe] bits[1:0], calls sync_state_and_init_sprite(0).
-@   Checks bit7 (backward page request); if set and [0xb] bits[27:24] < [+4]-1:
-@   sets [0xc]=1 (page next), updates [0xb] flags, calls sync_state_and_init_sprite(0).
-@ If [0xb] non-zero: processes transition step; computes new position into [0xa];
-@   decrements step bits[3:0]; on step=0: updates [0xb] color field bits and
-@   calls copy_pack_palette_and_tiles_to_vram.
-@ Checks gPrng[0xa4*2] bit0 to determine return value.
-@ Called by FUN_080e7e0c (pack main scene switch dispatcher).
-@ 
-@ Constants:
-@   STATE_OFF    = 0xb      (gMenuState[0xb] transition state, bits[3:0]=step, bits[6:4]=type)
-@   CURSOR_OFF   = 0xc      (gMenuState[0xc] cursor/page target, halfword)
-@   SCROLL_A_OFF = 0xa      (gMenuState[0xa] current scroll position, byte)
-@   GPRNG_PAGE   = 0xa4*2 = 0x148  (gPrng[0x148] page request flags)
-@   PAGE_TOP     = 0xffff           (jump to page top)
-@   PAGE_NEXT    = 1                (advance one page)
-@ 
-@ Inputs: none (entry reads gMenuState and gPrng via DAT).
-@ Returns: r0=u32 (0=transition active/complete; 1=gPrng bit0 signal; pop {r1}; bx r1).
-@ Side effects: updates gMenuState[0xa/0xb/0xc/0xe]; calls copy_pack_palette_and_tiles_to_vram.
+@ Update the page transition from gMenuState byte+B. Idle previous/next requests are bounded by page index and count. Move byte+A by signed(+C)*8 while the low-nibble timer decrements. On completion update bits6:4 modulo8, clear+C, call upload_menu_page_tiles_and_palette and set bit1 at+E. Idle input bit0 can return1; active transitions return0. Preserve name and ABI.
 tick_pack_scroll_page_transition:
     push {r4,r5,lr}                          @ 080e7a9c 30b5
     ldr r3, DAT_080e7b84                     @ 080e7a9e 394b
@@ -18086,7 +17917,7 @@ LAB_080e7b24:
     orrs r2,r0    @ 080e7b6e 0243
     strb r2,[r4,#0xb]                        @ 080e7b70 e272
     strh r3,[r4,#0xc]                        @ 080e7b72 a381
-    bl copy_pack_palette_and_tiles_to_vram   @ 080e7b74 fdf794fd
+    bl upload_menu_page_tiles_and_palette   @ 080e7b74 fdf794fd
     movs r0,#0x2    @ 080e7b78 0220
     ldrb r1,[r4,#0xe]                        @ 080e7b7a a17b
     orrs r0,r1    @ 080e7b7c 0843
@@ -18280,33 +18111,12 @@ LAB_080e7cce:
     pop {r1}                                 @ 080e7cd0 02bc
     bx r1                                    @ 080e7cd2 0847
 
-@ Renders BG tilemap for the pack scroll list with animation counter control.
-@ r0=reset_flag [0..1] (1=decrement [+8] counter, 0=increment and check upper bound).
-@ r1=row_data ptr (ldrb [r1+8] = row_count upper bound).
-@ First calls setup_pack_blend_callback.
-@ Loop r4=0..row_count-1: if r4==r5 (current selected slot), skip.
-@   Computes delta = [+8] - r4; clamps to min(delta, 7).
-@   Queries ANIM_TABLE[delta*4] for tile_attr; adds 3.
-@   Calls write_scroll_list_tilemap_row(r4, tile_attr+3, 2).
-@ After loop (r6!=0 = decrement path): [+8]-=1; if [+8]<=0 return 1.
-@ After loop (r6==0 = increment path): [+8]+=1; if >= row_count+7 return 1.
-@ Not done: returns 0.
-@ Called by FUN_080e7e0c (pack main scene switch dispatcher).
-@ 
-@ Constants:
-@   ANIM_TABLE  = 0x09e5ee14  (row animation tile attr lookup table, 8 entries)
-@   COUNTER_OFF = 0x8         (gMenuState[0x8] animation counter byte)
-@   MAX_DELTA   = 7           (maximum table lookup offset)
-@ 
-@ Inputs: r0=u32 reset_flag [0..1], r1=ptr row_data.
-@ Returns: r0=u32 (1=animation complete; 0=still in progress; pop {r1}; bx r1).
-@ Side effects: updates gMenuState[0x8] animation counter;
-@               writes tile attributes to BG tilemap via write_scroll_list_tilemap_row.
+@ Install the menu palette-cycle callback. For each page row except the selected input, compute a sliding24tile window from animation byte+8 and table09e5ee14, then call write_menu_row_window_tilemap with screenblock2. Increment byte+8 until page_count+7, or decrement until an entry observes zero; return1 at the bound and0 while active. Preserve the existing name and ABI.
 render_pack_scroll_list_tilemap:
     push {r4,r5,r6,lr}                       @ 080e7cd4 70b5
     adds r6,r0,#0x0    @ 080e7cd6 061c
     adds r5,r1,#0x0    @ 080e7cd8 0d1c
-    bl setup_pack_blend_callback             @ 080e7cda fdf7bdfc
+    bl install_menu_palette_cycle_callback             @ 080e7cda fdf7bdfc
     movs r4,#0x0    @ 080e7cde 0024
     b LAB_080e7d0a                           @ 080e7ce0 13e0
 LAB_080e7ce2:
@@ -18329,7 +18139,7 @@ LAB_080e7cf6:
 LAB_080e7d00:
     adds r0,r4,#0x0    @ 080e7d00 201c
     movs r1,#0x2    @ 080e7d02 0221
-    bl write_scroll_list_tilemap_row         @ 080e7d04 fdf79afd
+    bl write_menu_row_window_tilemap         @ 080e7d04 fdf79afd
 LAB_080e7d08:
     adds r4,#0x1    @ 080e7d08 0134
 LAB_080e7d0a:
@@ -18373,34 +18183,12 @@ LAB_080e7d4a:
     pop {r1}                                 @ 080e7d4c 02bc
     bx r1                                    @ 080e7d4e 0847
 
-@ Second-layer BG tilemap renderer for the pack scroll list; symmetric sibling of
-@ render_pack_scroll_list_tilemap (0x080e7cd4).
-@ r0=reset_flag [0..1], r1=row_count_ptr.
-@ First calls setup_pack_blend_callback.
-@ Loop r4=0..deck_count-1: skip if r4==r6 (current slot).
-@   Computes delta = [+9] - r4 (uses byte 0x9 vs 0x8 in primary version).
-@   Queries ANIM_TABLE; calls write_scroll_list_tilemap_row_alt(r4, tile_calc, 2)
-@   with tile_calc including bits[6:4] from [0xb].
-@ After loop (r7!=0 = decrement): reads [+9]; if 0, sets [+0xe] bit0 and returns 1;
-@   otherwise [+9]-=1.
-@ After loop (r7==0 = increment): [+9]+=1; if >= deck_count+7 returns 1.
-@ Called by FUN_080e7e0c (pack main scene switch dispatcher).
-@ 
-@ Constants:
-@   ANIM_TABLE    = 0x09e5ee14  (row animation tile attr table, shared with primary version)
-@   COUNTER_OFF   = 0x9         (gMenuState[0x9] second-layer animation counter)
-@   MAX_DELTA     = 7           (maximum table offset)
-@   TILE_ROW_BITS = [0xb] bits[6:4]  (determines row animation tile)
-@ 
-@ Inputs: r0=u32 reset_flag [0..1], r1=ptr row_count_ptr.
-@ Returns: r0=u32 (1=animation complete; 0=still in progress; pop {r1}; bx r1).
-@ Side effects: updates gMenuState[0x9] counter and [0xe] bit0;
-@               writes second-layer tile attributes via write_scroll_list_tilemap_row_alt.
+@ Install the menu palette-cycle callback. For unselected child rows in the active20byte page record, derive the sliding window from byte+9 and table09e5ee14, then call write_page_row_window_tilemap with screenblock2 and vertical bias2*(page+1). Increment until child_count+7, or decrement until zero; zero on the decrement path sets menu+E bit0. Preserve name and ABI.
 render_pack_scroll_list_tilemap_alt:
     push {r4,r5,r6,r7,lr}                    @ 080e7d50 f0b5
     adds r7,r0,#0x0    @ 080e7d52 071c
     adds r6,r1,#0x0    @ 080e7d54 0e1c
-    bl setup_pack_blend_callback             @ 080e7d56 fdf77ffc
+    bl install_menu_palette_cycle_callback             @ 080e7d56 fdf77ffc
     movs r4,#0x0    @ 080e7d5a 0024
     ldr r5, DAT_080e7d64                     @ 080e7d5c 014d
     ldrb r0,[r5,#0xb]                        @ 080e7d5e e87a
@@ -18434,7 +18222,7 @@ LAB_080e7d86:
     lsls r2,r2,#0x1    @ 080e7d90 5200
     adds r0,r4,#0x0    @ 080e7d92 201c
     movs r1,#0x2    @ 080e7d94 0221
-    bl write_scroll_list_tilemap_row_alt     @ 080e7d96 fdf705fe
+    bl write_page_row_window_tilemap     @ 080e7d96 fdf705fe
 LAB_080e7d9a:
     adds r4,#0x1    @ 080e7d9a 0134
     ldr r5, DAT_080e7dd0                     @ 080e7d9c 0c4d
@@ -18499,15 +18287,7 @@ LAB_080e7e06:
     pop {r1}                                 @ 080e7e08 02bc
     bx r1                                    @ 080e7e0a 0847
 
-@ Pack scene main state machine. Called each frame (indeg=0, scene frame tick entry). Reads gPrng+0x200 halfword bits[13:6] as current state index (0..0x14, 21 cases). Case 0: global init -- zero_fill state buffer, init_scene_pack_hardware_regs, load_pack_ui_tiles_and_palettes, render_pack_row_text loop, copy_pack_palette_and_tiles_to_vram, set_channel_if_changed(4), advance state to 1. Cases 1/18: OBJ VRAM scroll tilemap render + state advance to 2. Cases 2/19: continue advance. Cases 3-4: scroll list tilemap render + advance. Case 5: write_pack_list_scrollbar_oam + start_blend_fadein_with_target; on fadein done advance to 7. Case 6: pack_list_tile render loop. Case 7 (default): return 0 (idle). Cases 8-9: tick_pack_scroll_cursor_input-style loop. Cases 10-11: OAM/scroll state update. Cases 15/16: page switch. Case 20: fade out. Returns r0=0 (default/idle Sub-case E) or transparent from last sub-call.
-@ 
-@ Constants:
-@ - STATE_FIELD_OFF = 0x80<<2 = 0x200 (gPrng+0x200 halfword)
-@ - STATE_BITS_SHIFT_HI = 0x12
-@ - STATE_BITS_SHIFT_LO = 0x18
-@ - STATE_MAX = 0x14 (21 states 0..0x14)
-@ 
-@ Params: void. Returns: r0=0 idle or transparent sub-call result (Sub-case E).
+@ Dispatch21 state cases from gPrng+200 bits13:6. Use six20byte menu-page records, initialize hardware, render game-string menu rows, manage selection/page transitions and child dispatch, and reload indexed page tiles/palettes. Approved callees include render_game_string_menu_row_to_bg, upload_menu_page_tiles_and_palette and clear_menu_palette_cycle_callback. Preserve the current Function name, ABI and body.
 tick_pack_scene_state_machine:
     push {r4,r5,r6,r7,lr}                    @ 080e7e0c f0b5
     .hword 0x464f    @ 080e7e0e 4f46
@@ -18591,14 +18371,14 @@ LAB_080e7ecc:
     adds r0,r5,r0    @ 080e7ece 2818
     ldrh r1,[r0,#0x0]                        @ 080e7ed0 0188
     adds r0,r4,#0x0    @ 080e7ed2 201c
-    bl render_pack_row_text                  @ 080e7ed4 fdf734fc
+    bl render_game_string_menu_row_to_bg                  @ 080e7ed4 fdf734fc
     adds r5,#0x14    @ 080e7ed8 1435
     adds r4,#0x1    @ 080e7eda 0134
     ldr r0,[r6,#0x4]                         @ 080e7edc 7068
     cmp r4,r0                                @ 080e7ede 8442
     blt LAB_080e7ecc                         @ 080e7ee0 f4db
 LAB_080e7ee2:
-    bl copy_pack_palette_and_tiles_to_vram   @ 080e7ee2 fdf7ddfb
+    bl upload_menu_page_tiles_and_palette   @ 080e7ee2 fdf7ddfb
     movs r0,#0x4    @ 080e7ee6 0420
     bl set_channel_if_changed                @ 080e7ee8 11f0f8fd
     ldr r1, DAT_080e7f00                     @ 080e7eec 0449
@@ -18762,7 +18542,7 @@ LAB_080e7fec:
 LAB_080e8026:
     ldrh r1,[r4,#0x0]                        @ 080e8026 2188
     adds r0,r5,#0x0    @ 080e8028 281c
-    bl render_page_row_text                  @ 080e802a fdf73dfc
+    bl render_game_string_page_row_to_bg                  @ 080e802a fdf73dfc
     adds r4,#0x8    @ 080e802e 0834
     adds r5,#0x1    @ 080e8030 0135
     ldrb r2,[r7,#0xb]                        @ 080e8032 fa7a
@@ -18810,7 +18590,7 @@ PTR_gPrng_080e8080:
 DAT_080e8084:
     .word  0xffffc03f                     @ 080e8084 3fc0ffff
 LAB_080e8088:
-    bl clear_pack_scroll_state_word          @ 080e8088 fdf700fb
+    bl clear_menu_palette_cycle_callback          @ 080e8088 fdf700fb
     ldr r2, PTR_gPrng_080e8098               @ 080e808c 024a
     movs r0,#0x80    @ 080e808e 8020
     lsls r0,r0,#0x2    @ 080e8090 8000
@@ -19061,7 +18841,7 @@ DAT_080e8274:
 LAB_080e8278:
     bl init_scene_pack_hardware_regs         @ 080e8278 fef74af8
     bl load_pack_ui_tiles_and_palettes       @ 080e827c fef79af8
-    bl copy_pack_palette_and_tiles_to_vram   @ 080e8280 fdf70efa
+    bl upload_menu_page_tiles_and_palette   @ 080e8280 fdf70efa
     movs r0,#0x4    @ 080e8284 0420
     bl set_channel_if_changed                @ 080e8286 11f029fc
     ldr r1, DAT_080e82c8                     @ 080e828a 0f49
@@ -19080,7 +18860,7 @@ LAB_080e82a0:
     adds r0,r5,r0    @ 080e82a2 2818
     ldrh r1,[r0,#0x0]                        @ 080e82a4 0188
     adds r0,r4,#0x0    @ 080e82a6 201c
-    bl render_pack_row_text                  @ 080e82a8 fdf74afa
+    bl render_game_string_menu_row_to_bg                  @ 080e82a8 fdf74afa
     adds r5,#0x14    @ 080e82ac 1435
     adds r4,#0x1    @ 080e82ae 0134
     ldr r0,[r6,#0x4]                         @ 080e82b0 7068
@@ -19248,7 +19028,7 @@ switchD_080e7e30__caseD_f:
     bl render_pack_scroll_list_tilemap_alt   @ 080e83ee fff7affc
     cmp r0,#0x0                              @ 080e83f2 0028
     beq switchD_080e7e30__caseD_7            @ 080e83f4 60d0
-    bl clear_pack_scroll_state_word          @ 080e83f6 fdf749f9
+    bl clear_menu_palette_cycle_callback          @ 080e83f6 fdf749f9
     b LAB_080e849a                           @ 080e83fa 4ee0
 DAT_080e83fc:
     .word  gMenuState                     @ 080e83fc 90950202
@@ -19301,7 +19081,7 @@ switchD_080e7e30__caseD_11:
     ands r0,r7    @ 080e8460 3840
     orrs r0,r1    @ 080e8462 0843
     strb r0,[r5,#0x10]                       @ 080e8464 2874
-    bl copy_pack_palette_and_tiles_to_vram   @ 080e8466 fdf71bf9
+    bl upload_menu_page_tiles_and_palette   @ 080e8466 fdf71bf9
     movs r0,#0x4    @ 080e846a 0420
     bl set_channel_if_changed                @ 080e846c 11f036fb
     movs r0,#0x2    @ 080e8470 0220
@@ -19319,7 +19099,7 @@ LAB_080e8484:
     adds r0,r5,r0    @ 080e8486 2818
     ldrh r1,[r0,#0x0]                        @ 080e8488 0188
     adds r0,r4,#0x0    @ 080e848a 201c
-    bl render_pack_row_text                  @ 080e848c fdf758f9
+    bl render_game_string_menu_row_to_bg                  @ 080e848c fdf758f9
     adds r5,#0x14    @ 080e8490 1435
     adds r4,#0x1    @ 080e8492 0134
     ldr r0,[r6,#0x4]                         @ 080e8494 7068

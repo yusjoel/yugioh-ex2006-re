@@ -1,6 +1,6 @@
 # 函数和数据细化计划 · `asm/19_pack_eligibility_anim.s`
 
-> 建档: 2026-11-30。范围 `[0x080df368,0x080e90a0)`，40248字节。前置F18完成提交 `2b96ad0093be34f33710a05b7ad93d706bdebf47`。主序19/25，本模块6/10段；F19-Seg-1至F19-Seg-6已完成保存、ROM逐字节验证与验收，下一段F19-Seg-7。
+> 建档: 2026-11-30。范围 `[0x080df368,0x080e90a0)`，40248字节。前置F18完成提交 `2b96ad0093be34f33710a05b7ad93d706bdebf47`。主序19/25，本模块7/10段；F19-Seg-1至F19-Seg-7已完成保存、ROM逐字节验证与验收，下一段F19-Seg-8。
 
 ## 一、范围与实际基线
 
@@ -24,9 +24,25 @@
 
 ## 三、进度
 
-当前6/10。F19-Seg-6 `[0x080e3ee8,0x080e51d8)` 已完成，218个源数据自动名清零；原219WORD中4B DWORD还原为两条Thumb，普通word218。模块实际170Function/170源码声明/1652word、剩495数据auto(DAT433/DWORD0/PTR62/UNK0)，显式未分类raw仍为Seg-10的1块/28B。下一F19-Seg-7 `[0x080e51d8,0x080e61c0)`，4072B、30个既有Function、162word/162数据auto、raw0。
+当前7/10。F19-Seg-7 `[0x080e51d8,0x080e61c0)` 已完成，162个源数据自动名清零；既有未归属48B/24Thumb建立leaf Function，16B池排除，无新增代码/数据类型。模块实际171Function/171源码声明/1652word、剩333数据auto(DAT298/DWORD0/PTR35/UNK0)，显式未分类raw仍为Seg-10的1块/28B。下一F19-Seg-8 `[0x080e61c0,0x080e7188)`，4040B、11个既有Function、187word/187数据auto、raw0。
 
 ## 四、完成记录
+
+### F19-Seg-7 · 已验收
+
+`[0x080e51d8,0x080e61c0)`4072B：162ordinary=72EQ/57新增DATA引用/33既有引用核心保持。182USER(162source+20target，178DEFAULT+4EMPTY)、25既有Function改名、39PLATE(38既有+新leaf1)与162EOL全ASCII；5个banlist-mode Function名保持。新Native Equate对象13与既有11名复用，GNU新增13numeric+20address共33；registry2224。
+
+R4仅为原已存在且未归属的`080e5618..080e5648`48B/24Thumb建立`tick_menu_row_palette_cycle`，16B池`5648..5658`排除；没有反汇编、清数据、TMode/flow/noReturn/type或旧body/ABI写入。新Function默认ABI来源独立隔离SDK实际证据，仅重建Current地址/ROM/引用字段；独立B1/B2六wire先冻结再试验，不用trial POST回填expected。旧odd5619保持同ID/DEFAULT/namespace/flags，仅显示名被动跟随新Function+1。Function1和普通Label182共183个公开实际ID晚绑定，两阶段共享同一Function ID。
+
+26片结构化.zero/52B、148manualW/76H=224cells/182physical及2join保持；不新增§5.1、不carve rom.s。finite740/string完整748观测行作为第六独立wire保护，不能伪作Tiny已有；旧两个失败epoch只保留失败与闭合证据，成功trial3、唯一apply1、coldcheck和独立Java8均按实际门核验。全局84833=40928static+43905dynamic，Function5417。
+
+Source369成员中实际8个产品(2再生成ASM+6词法)，361保护成员逐文件保持；原Word AST实测514pins(502前缀+12新增)、245ANA/CAMP2/OPP1/762norm/410表达式断言，继承1029项有限机器空格和2join，最终1359项只读取实际Source projection。25name-only与新增leaf的CSV/TXT完整after等于保存后原导出器冷读；新leaf行不手造ABI/ID/长度。rom.s/menu producer/consumer、18200资产逐路径/大小/SHA完整保持。
+
+R8六页144×56/8bpp索引tile诊断与两模板192×16/4bpp分栏；SB-OAM的runtime bit13未证约束保留，不把静态PNG诊断宣称为实际OAM合成。49/49资源导出、构建与33554432B整ROM逐字节相等，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。
+
+保存门：`output/refine-run-20261130-f19/f19-seg7-saved-native-gate-v1.json`，SHA256 `f8657af63393024061df12b7e52dfe9c35b747ad25a3be36d2f21dd10a98790e`。源码/ROM门：`output/refine-run-20261130-f19/f19-seg7-source-pipeline-v1-final.json`，SHA256 `6e167bc0c3b6afedcc35636241f19c20012996dd2fd47ea658682a09e8497be4`。实际源码终审：`output/refine-run-20261130-f19/f19-seg7-source-actual-final-review-v1.json`，SHA256 `db66bb496dff0641675f5983042a0d4fb9dbbbe3755a7492bb61c1ce36b62645`。
+
+模块实际171Function/171声明/1652word，余333数据auto(DAT298/DWORD0/PTR35/UNK0)；Seg7数据auto0，剩1raw28B留Seg-10。按真实文件集合提交后继续Seg-8，不push；positive-reference backlog1与R5-F18-PASSWORD-ENTRY-DDDD4-01 OPEN保持。
 
 ### F19-Seg-6 · 已验收
 
@@ -138,7 +154,7 @@ R7只在源码结构化`[09e495f4,09e496ac)`184B：30个Function+1和1个NULL共
 | F19-Seg-4 | `0x080e2224..0x080e3258` | 4148 | 5 | 199 | 0 | 0/0 | ✅ 完整验收；原5raw已分类 |
 | F19-Seg-5 | `0x080e3258..0x080e3ee8` | 3216 | 9 | 197 | 137 | 0/0 | ✅ 完整验收 |
 | F19-Seg-6 | `0x080e3ee8..0x080e51d8` | 4848 | 25 | 219 | 218 | 0/0 | ✅ 完整验收 |
-| F19-Seg-7 | `0x080e51d8..0x080e61c0` | 4072 | 30 | 162 | 162 | 0/0 | 未开始 |
+| F19-Seg-7 | `0x080e51d8..0x080e61c0` | 4072 | 31 | 162 | 0 | 0/0 | ✅ 完整验收；既有code新建leaf1 |
 | F19-Seg-8 | `0x080e61c0..0x080e7188` | 4040 | 11 | 187 | 187 | 0/0 | 未开始 |
 | F19-Seg-9 | `0x080e7188..0x080e7e0c` | 3204 | 13 | 101 | 83 | 0/0 | 未开始 |
 | F19-Seg-10 | `0x080e7e0c..0x080e90a0` | 4756 | 18 | 152 | 63 | 1/28 | 未开始 |
@@ -148,6 +164,8 @@ R7只在源码结构化`[09e495f4,09e496ac)`184B：30个Function+1和1个NULL共
 本模块累计15片/30B，全部属于F19-Seg-4 raw内部padding。14片每个byte地址及Thumb|1全ROM物理命中均0；E30C6物理raw命中1、Thumb|1命中0，按实际6bpp producer/decoder证实为像素偶合，保留原命中并明确真实pointer引用0。全部padding的bytes/type/context/symbol/reference保持；原8片已结构化.zero/16B不重复登记。本表不包含Seg-10尚未分类的28B。
 
 F19-Seg-6的27片结构化.zero/54B整态保持，不新增§5.1；本表累计仍15片/30B。
+
+F19-Seg-7的26片结构化.zero/52B保持，不新增§5.1；累计仍15片/30B。
 
 证据：原语P2 `output/refine-run-20261130-f19/f19-seg4-semantic-primitives-v2.json`，SHA256 `ef7b0ae46f98f9d4864d39fd2f4bf5463272d7671b4b18c7727b809d3f2924f2`；完整padding逐byte目录及偶合证明 `output/refine-run-20261130-f19/f19-seg4-padding-6bpp-coincidence-proof-partial-v1.json`，SHA256 `c38407b14ba537a30f4f8b807a4f09119ea0d1bce163ab0c7ffc90dc0f7dcaba`，随正式语义review2准入。
 
@@ -187,7 +205,7 @@ F19-Seg-6的27片结构化.zero/54B整态保持，不新增§5.1；本表累计�
 ## 六、继承保护与历史任务
 
 - Previous17与Previous18的segment/extra_units/module_symbols/module_comments四字段完整继承；当前Bootstrap不是Seg-1最终七角色Scope。
-- 当前Word原AST实测502pin/245ANALYSIS/CAMP2/OPP1=750归一化，当前新增pin与ANALYSIS均0。继承完整502/245前缀、722实际机器空格项和2join；最终1029处有限差只从真实runner记录传递。148manualW/76H共224cells/182physical原词法保持，halfword旧62cells/32physical与继承14cells/2physical分栏。
+- 当前Word原AST与Source projection实测514pin(完整502继承前缀+12当前实际新增)、245ANALYSIS(245继承、当前0)、CAMP2/OPP1，共762条归一化与410表达式断言。完整继承1029机器空格项和2join，最终1359项按实际runner原序传递。148manualW/76H共224cells/182physical保持，halfword旧62cells/32physical与14cells/2physical分栏。
 - E1: `09cebf64`既有pointer类型、原值至`09ced65c`、完整source/target symbol与reference字段独立保护，不把缺失Tiny边称作已观测。
 - 闭合数据库全15文件逐路径/大小/哈希完全保持；打开时两个明确role的presave文件须完整观测，不忽略任意`.ps`。物理文件清单按路径字符串统一排序，语义DTO数组保留原严格顺序。
 - 历史positive-reference backlog仍1。`R5-F18-PASSWORD-ENTRY-DDDD4-01`保持OPEN，独立于该计数，本段不回改旧段；全主序后另行复核。
@@ -195,4 +213,4 @@ F19-Seg-6的27片结构化.zero/54B整态保持，不新增§5.1；本表累计�
 
 ## 七、下一步
 
-提交F19-Seg-6后继续F19-Seg-7 `[0x080e51d8,0x080e61c0)`，4072B、30个既有Function、162word/162数据auto、raw0。先冻结当前真实366成员后态与闭合15文件备份，再按实际canonical3集合推导下一phase，不复用旧363基线。继承502pins/245ANALYSIS/CAMP2/OPP1、148manualW/76H、2join及最终1029处有限机器空格目录。无raw不关闭结构化.zero引用审查；historical positive-reference backlog1与R5-F18-PASSWORD-ENTRY-DDDD4-01 OPEN保持。
+提交F19-Seg-7后继续F19-Seg-8 `[0x080e61c0,0x080e7188)`，4040B、11个既有Function、187word/187数据auto、raw0。先冻结本段完整369成员后态与闭合15文件，保留ignored菜单消费者及全部旧366/phase369副本；下一canonical3按真实集合推导phase372，不复用旧366基线。继承514pins/245ANALYSIS/CAMP2/OPP1、148manualW/76H、2join及最终1359有限机器空格目录。无raw不关闭结构化.zero引用审查；SB-OAM的runtime bit13未证约束、historical positive-reference backlog1与R5-F18-PASSWORD-ENTRY-DDDD4-01 OPEN保持。

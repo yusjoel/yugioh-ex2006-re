@@ -2639,3 +2639,33 @@
 .equ DECK_RULE_LIST_A_ICIDS_OFFSET, 0x00001154
 .equ DECK_RULE_LIST_B_COUNT_OFFSET, 0x00001152
 .equ DECK_RULE_LIST_B_ICIDS_OFFSET, 0x00001212
+
+@ F19-Seg-7: approved scalar/address definitions; Native resource dtype is preserved.
+.equ MENU_ROW_PALETTE_PHASE_CLEAR_MASK, 0xfffffc03
+.equ MENU_ROW_BLEND_CONTROL, 0x00003b44
+.equ MENU_ROW_BLEND_ALPHA, 0x0000041b
+.equ MENU_ROW_BOTTOM_TILE_PALETTE2_BIAS, 0x00002018
+.equ MENU_UNKNOWN_TEXT_JA_OFFSET, 0x00004774
+.equ MENU_UNKNOWN_TEXT_ES_OFFSET, 0x0003f244
+.equ MENU_UNKNOWN_TEXT_IT_OFFSET, 0x00033564
+.equ MENU_UNKNOWN_TEXT_FR_OFFSET, 0x0002711e
+.equ MENU_UNKNOWN_TEXT_DE_OFFSET, 0x0001ae8a
+.equ MENU_UNKNOWN_TEXT_EN_OFFSET, 0x0000f82c
+.equ MENU_RECORD_TURNS_ES_RELATIVE_OFFSET, 0x0003ab92
+.equ MENU_TIME_RECORD_FALLBACK_FRAMES, 0x000d2ec4
+.equ MENU_RECORD_CAPTION_ES_RELATIVE_OFFSET, 0x0003ab8e
+.equ menu_row_palette_cycle_colors, 0x09e5ec24
+.equ menu_page_palette_groups, 0x09cf8894
+.equ menu_page_indexed_tile_groups, 0x09cf8b94
+.equ menu_row_tile_template_a, 0x09cf205c
+.equ menu_row_tile_template_b, 0x09cf265c
+.equ menu_record_turns_format_ja, 0x09dc0208
+.equ menu_record_turns_format_it, 0x09def1e2
+.equ menu_record_turns_format_fr, 0x09de2d34
+.equ menu_record_turns_format_de, 0x09dd69c2
+.equ menu_record_turns_format_en, 0x09dcafe8
+.equ menu_record_caption_ja, 0x09dc01e6
+.equ menu_record_caption_it, 0x09def1b6
+.equ menu_record_caption_fr, 0x09de2d12
+.equ menu_record_caption_de, 0x09dd699c
+.equ menu_record_caption_en, 0x09dcafc6

@@ -236,3 +236,10 @@
 
 @ F19-Seg-3 reviewed numeric/address constants
 .equ vram_obj_tile_base_16200, 0x06016200
+
+@ F19-Seg-7: approved scalar/address definitions; Native resource dtype is preserved.
+.equ obj_palette_color_255, 0x050003fe
+.equ vram_menu_page_tile_part_b_12400, 0x06012400
+.equ bg_menu_row_tile_base_4480, 0x06004480
+.equ bg_page_row_tile_base_7480, 0x06007480
+.equ bg_menu_entry_tilemap_base_1004, 0x06001004
