@@ -757,3 +757,6 @@ gDuelPhaseFlags_criteria_arr_base = 0x0201b850  @ gDuelPhaseFlags+0x5c0: base ad
 .equ GWINS_HORUS_LV8_OFFSET, 0x00006eb4
 .equ GWINS_STRONGHOLD_OFFSET, 0x00006eb8
 .equ card_owned_presence_bitmap, 0x020363c0
+
+@ 挑战规则检查与提示共用的消息缓冲区
+.equ gChallengeRuleMessage, 0x0203a2c0

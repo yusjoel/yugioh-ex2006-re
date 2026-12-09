@@ -2366,8 +2366,13 @@ puzzle_challenge_record_array:                      @ 0x09e5e9cc: 50 Theme Duel 
 @ 6 子页 + sub-rows 结构化数据
 	.include "data/main-menu.s"
 
-@ 后 16MB 中间段后部：ROM偏移 0x1E5EE14 - 0x1E5EF2F（主菜单数据后，禁卡表前）
-	.incbin "roms/2343.gba", 0x1E5EE14, 0x11C
+@ 菜单滚动窗口的列偏移表，8 个 u32（ROM 偏移 0x1E5EE14）
+.global menu_row_window_column_offsets
+menu_row_window_column_offsets:
+    .word 0, 1, 3, 6, 10, 15, 21, 28
+
+@ 主菜单滚动表之后至禁卡表之前的原始数据
+	.incbin "roms/2343.gba", 0x1E5EE34, 0xFC
 
 @ 禁卡表数据 + Banlist Master Table（ROM偏移 0x1E5EF30 - 0x1E5F71B）
 @ 8 个 banlist (487 条 × 4B) + master table (10 × 8B = 80 B), 共 0x7EC 字节

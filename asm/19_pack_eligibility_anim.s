@@ -16463,7 +16463,7 @@ tick_pack_scroll_cursor_input:
     push {r4,r5,lr}                          @ 080e7188 30b5
     movs r0,#0x0    @ 080e718a 0020
     bl write_menu_list_and_dialog_oam         @ 080e718c fff726fd
-    ldr r2, DAT_080e7288                     @ 080e7190 3d4a
+    ldr r2, gmenustate_source_7288           @ 080e7190 3d4a
     adds r5,r2,#0x0    @ 080e7192 151c
     adds r5,#0x29    @ 080e7194 2935
     ldrb r4,[r5,#0x0]                        @ 080e7196 2c78
@@ -16471,7 +16471,7 @@ tick_pack_scroll_cursor_input:
     ands r0,r4    @ 080e719a 2040
     cmp r0,#0x0                              @ 080e719c 0028
     bne LAB_080e727c                         @ 080e719e 6dd1
-    ldr r1, PTR_gPrng_080e728c               @ 080e71a0 3a49
+    ldr r1, gprng_source_728c                @ 080e71a0 3a49
     movs r0,#0xa4    @ 080e71a2 a420
     lsls r0,r0,#0x1    @ 080e71a4 4000
     adds r1,r1,r0    @ 080e71a6 0918
@@ -16487,7 +16487,7 @@ tick_pack_scroll_cursor_input:
     ands r0,r3    @ 080e71ba 1840
     cmp r0,#0x0                              @ 080e71bc 0028
     beq LAB_080e71fa                         @ 080e71be 1cd0
-    ldr r0, DAT_080e7290                     @ 080e71c0 3348
+    ldr r0, menu_signed_step_minus_one_u16_source_7290 @ 080e71c0 3348
     strh r0,[r2,#0x2c]                       @ 080e71c2 9085
     movs r0,#0x79    @ 080e71c4 7920
     rsbs r0,r0,#0    @ 080e71c6 4042
@@ -16516,7 +16516,7 @@ LAB_080e71f4:
     movs r0,#0x0    @ 080e71f4 0020
     bl sync_state_and_init_sprite            @ 080e71f6 12f05dfc
 LAB_080e71fa:
-    ldr r1, PTR_gPrng_080e728c               @ 080e71fa 2449
+    ldr r1, gprng_source_728c                @ 080e71fa 2449
     movs r0,#0xa4    @ 080e71fc a420
     lsls r0,r0,#0x1    @ 080e71fe 4000
     adds r1,r1,r0    @ 080e7200 0918
@@ -16525,7 +16525,7 @@ LAB_080e71fa:
     ands r0,r1    @ 080e7206 0840
     cmp r0,#0x0                              @ 080e7208 0028
     beq LAB_080e7266                         @ 080e720a 2cd0
-    ldr r2, DAT_080e7288                     @ 080e720c 1e4a
+    ldr r2, gmenustate_source_7288           @ 080e720c 1e4a
     adds r0,r2,#0x0    @ 080e720e 101c
     adds r0,#0x28    @ 080e7210 2830
     ldrb r0,[r0,#0x0]                        @ 080e7212 0078
@@ -16570,7 +16570,7 @@ LAB_080e7260:
     movs r0,#0x0    @ 080e7260 0020
     bl sync_state_and_init_sprite            @ 080e7262 12f027fc
 LAB_080e7266:
-    ldr r0, DAT_080e7288                     @ 080e7266 0848
+    ldr r0, gmenustate_source_7288           @ 080e7266 0848
     adds r2,r0,#0x0    @ 080e7268 021c
     adds r2,#0x29    @ 080e726a 2932
     ldrb r1,[r2,#0x0]                        @ 080e726c 1178
@@ -16587,12 +16587,12 @@ LAB_080e727c:
     pop {r1}                                 @ 080e7282 02bc
     bx r1                                    @ 080e7284 0847
     .zero  0x2
-DAT_080e7288:
-    .word  gMenuState                     @ 080e7288 90950202
-PTR_gPrng_080e728c:
-    .word  gPrng                          @ 080e728c 40000003
-DAT_080e7290:
-    .word  0x0000ffff                     @ 080e7290 ffff0000
+gmenustate_source_7288:
+    .word  gMenuState                     @ 080e7288 90950202  Read selection and count fields and write the cursor transition step and flags.
+gprng_source_728c:
+    .word  gPrng                          @ 080e728c 40000003  Read previous and next cursor requests from u16(gPrng+148).
+menu_signed_step_minus_one_u16_source_7290:
+    .word  MENU_SIGNED_STEP_MINUS_ONE_U16 @ 080e7290 ffff0000  Set the signed cursor step at gMenuState+2C to -1.
 
 @ Store r0/r1/r2 in gMenuState+14/+18/+1C, the fifth argument byte in+31 and the sixth argument callback in+20. Preserve bit0 of+24; for each index below r3, call the callback if nonnull and record the last passing index as(index+1)<<1 while retaining bit0. Used by tick_limited_duel_page, tick_duel_puzzle_page and tick_theme_duel_page.
 init_pack_scene_card_list_fields:
@@ -16600,7 +16600,7 @@ init_pack_scene_card_list_fields:
     adds r7,r3,#0x0    @ 080e7296 1f1c
     ldr r3,[sp,#0x14]                        @ 080e7298 059b
     ldr r6,[sp,#0x18]                        @ 080e729a 069e
-    ldr r5, DAT_080e72f4                     @ 080e729c 154d
+    ldr r5, gmenustate_source_72f4           @ 080e729c 154d
     str r0,[r5,#0x14]                        @ 080e729e 6861
     str r1,[r5,#0x18]                        @ 080e72a0 a961
     str r2,[r5,#0x1c]                        @ 080e72a2 ea61
@@ -16646,23 +16646,13 @@ LAB_080e72ec:
     pop {r0}                                 @ 080e72ee 01bc
     bx r0                                    @ 080e72f0 0047
     .zero  0x2
-DAT_080e72f4:
-    .word  gMenuState                     @ 080e72f4 90950202
+gmenustate_source_72f4:
+    .word  gMenuState                     @ 080e72f4 90950202  Store card-list sources, callback, mode byte, and packed last passing index in gMenuState.
 
-@ pack scene navigation state fields reset function. Clears multiple navigation fields in gMenuState: [0x26]=0, [0x25]=0, [0x27]=0x10; mask-clears [0x28] bits, [0x29] nav flag bits; mask-clears [0x2a] with 0xfffffc7f; [0x2c]=0; clears [0x2e] bits[1:0]. Conditionally writes bit[5] to gMenuState[0x2a] based on r0 bit[0]. Called from pack scene reset/init paths; r0=1 means "reset with highlight", r0=0 means "full reset".
-@ 
-@ Constants:
-@   FIELD_25     = gMenuState + 0x25   // nav field A
-@   FIELD_26     = gMenuState + 0x26   // nav field B
-@   FIELD_27     = gMenuState + 0x27   // value=0x10 reset value
-@   FIELD_28     = gMenuState + 0x28   // mask ~0x80 = clear bit7
-@   FIELD_29     = gMenuState + 0x29   // mask ~(0x05|0x79)
-@   FIELD_2A     = gMenuState + 0x2a   // mask 0xfffffc7f
-@   FIELD_2C     = gMenuState + 0x2c   // strh 0
-@   FIELD_2E     = gMenuState + 0x2e   // mask ~0x2
+@ Reset challenge navigation fields in gMenuState. Clear bytes at +25/+26 and set +27 to 0x10. Clear bits0:6 of byte +28, then clear bits9:7 of u16(+28) and bits2:6 of byte +29. Zero u16(+2C), clear bit0 at +24, and copy low bit of r0 to bit5 of byte +2A.
 reset_pack_nav_state_fields:
     push {r4,lr}                             @ 080e72f8 10b5
-    ldr r1, DAT_080e7368                     @ 080e72fa 1b49
+    ldr r1, gmenustate_source_7368           @ 080e72fa 1b49
     .hword 0x468c    @ 080e72fc 8c46
     adds r1,#0x26    @ 080e72fe 2631
     movs r3,#0x0    @ 080e7300 0023
@@ -16679,7 +16669,7 @@ reset_pack_nav_state_fields:
     ldrb r4,[r2,#0x0]                        @ 080e7316 1478
     ands r1,r4    @ 080e7318 2140
     strb r1,[r2,#0x0]                        @ 080e731a 1170
-    ldr r1, DAT_080e736c                     @ 080e731c 1349
+    ldr r1, menu_selection_bits9_7_clear_mask_source_736c @ 080e731c 1349
     .hword 0x4662    @ 080e731e 6246
     ldrh r2,[r2,#0x28]                       @ 080e7320 128d
     ands r1,r2    @ 080e7322 1140
@@ -16717,15 +16707,15 @@ reset_pack_nav_state_fields:
     pop {r0}                                 @ 080e7362 01bc
     bx r0                                    @ 080e7364 0047
     .zero  0x2
-DAT_080e7368:
-    .word  gMenuState                     @ 080e7368 90950202
-DAT_080e736c:
-    .word  0xfffffc7f                     @ 080e736c 7ffcffff
+gmenustate_source_7368:
+    .word  gMenuState                     @ 080e7368 90950202  Reset the shared challenge menu navigation fields.
+menu_selection_bits9_7_clear_mask_source_736c:
+    .word  MENU_SELECTION_BITS9_7_CLEAR_MASK @ 080e736c 7ffcffff  Clear bits9:7 of u16(gMenuState+28).
 
 @ On the first call, set gMenuState+24 bit0, call init_menu_bg_registers_and_vram and init_menu_entry_list_graphics, then return0. Later calls OR0x1F00 into DISPCNT and return tick_blend_step_by_delta(4). Shared by tick_limited_duel_page, tick_duel_puzzle_page and tick_theme_duel_page.
 init_pack_scene_display:
     push {lr}                                @ 080e7370 00b5
-    ldr r0, DAT_080e739c                     @ 080e7372 0a48
+    ldr r0, gmenustate_source_739c           @ 080e7372 0a48
     adds r2,r0,#0x0    @ 080e7374 021c
     adds r2,#0x24    @ 080e7376 2432
     ldrb r1,[r2,#0x0]                        @ 080e7378 1178
@@ -16745,8 +16735,8 @@ init_pack_scene_display:
     bl tick_blend_step_by_delta              @ 080e7394 0ef090fa
     b LAB_080e73b0                           @ 080e7398 0ae0
     .zero  0x2
-DAT_080e739c:
-    .word  gMenuState                     @ 080e739c 90950202
+gmenustate_source_739c:
+    .word  gMenuState                     @ 080e739c 90950202  Check and set the display-initialized bit at gMenuState+24.
 LAB_080e73a0:
     movs r0,#0x1    @ 080e73a0 0120
     orrs r0,r1    @ 080e73a2 0843
@@ -16758,13 +16748,13 @@ LAB_080e73b0:
     pop {r1}                                 @ 080e73b0 02bc
     bx r1                                    @ 080e73b2 0847
 
-@ Tick the shared challenge-card selector called by tick_limited_duel_page, tick_duel_puzzle_page and tick_theme_duel_page. Poll the cursor or advance an active scroll; invoke the registered selection callback before evaluating/displaying the chosen record. gMenuState+2E controls the animation substate. Return0 while waiting,1 for accepted selection or2 for leaving.
+@ Tick the shared Limited Duel, Duel Puzzle, and Theme Duel selector. Update the cursor and preview, check the selected record callback and deck rule, then run the confirmation slide and input substates. Return 0 while the selector remains active, 1 on B from the selector, and 2 when A accepts the eligible confirmation choice.
 tick_duel_card_select_page:
     push {r4,r5,r6,r7,lr}                    @ 080e73b4 f0b5
     .hword 0x464f    @ 080e73b6 4f46
     .hword 0x4646    @ 080e73b8 4646
     push {r6,r7}                             @ 080e73ba c0b4
-    ldr r5, DAT_080e7444                     @ 080e73bc 214d
+    ldr r5, gmenustate_source_7444           @ 080e73bc 214d
     adds r6,r5,#0x0    @ 080e73be 2e1c
     adds r6,#0x2a    @ 080e73c0 2a36
     movs r0,#0x4    @ 080e73c2 0420
@@ -16784,7 +16774,7 @@ LAB_080e73d8:
     movs r0,#0x80    @ 080e73dc 8020
     ldrb r1,[r1,#0x0]                        @ 080e73de 0978
     ands r0,r1    @ 080e73e0 0840
-    ldr r3, PTR_gPrng_080e7448               @ 080e73e2 194b
+    ldr r3, gprng_source_7448                @ 080e73e2 194b
     cmp r0,#0x0                              @ 080e73e4 0028
     beq LAB_080e74a4                         @ 080e73e6 5dd0
     movs r2,#0xa3    @ 080e73e8 a322
@@ -16812,7 +16802,7 @@ LAB_080e73d8:
     cmp r1,r0                                @ 080e7414 8142
     bne LAB_080e74a4                         @ 080e7416 45d1
 LAB_080e7418:
-    ldr r4, DAT_080e7444                     @ 080e7418 0a4c
+    ldr r4, gmenustate_source_7444           @ 080e7418 0a4c
     adds r5,r4,#0x0    @ 080e741a 251c
     adds r5,#0x28    @ 080e741c 2835
     ldrb r3,[r5,#0x0]                        @ 080e741e 2b78
@@ -16829,15 +16819,15 @@ LAB_080e7418:
     lsrs r1,r1,#0x1f    @ 080e7436 c90f
     movs r0,#0x1    @ 080e7438 0120
     subs r0,r0,r1    @ 080e743a 401a
-    ldr r1, DAT_080e744c                     @ 080e743c 0349
+    ldr r1, menu_preview_bg_bundle_8bpp_source_744c @ 080e743c 0349
     bl load_menu_preview_bg_bundle_by_parity    @ 080e743e fef711ff
     b LAB_080e7478                           @ 080e7442 19e0
-DAT_080e7444:
-    .word  gMenuState                     @ 080e7444 90950202
-PTR_gPrng_080e7448:
-    .word  gPrng                          @ 080e7448 40000003
-DAT_080e744c:
-    .word  0x09cf687c                     @ 080e744c 7c68cf09
+gmenustate_source_7444:
+    .word  gMenuState                     @ 080e7444 90950202  Read the list cursor, preview parity, and selected-entry callback and record fields.
+gprng_source_7448:
+    .word  gPrng                          @ 080e7448 40000003  Read input state at gPrng+146/+148 and update the scroll shadow at gPrng+1E2.
+menu_preview_bg_bundle_8bpp_source_744c:
+    .word  menu_preview_bg_bundle_8bpp    @ 080e744c 7c68cf09  8bpp preview bundle used when the current selection callback returns zero.
 LAB_080e7450:
     adds r0,r4,#0x0    @ 080e7450 201c
     adds r0,#0x2a    @ 080e7452 2a30
@@ -16859,7 +16849,7 @@ LAB_080e7450:
     adds r1,r1,r2    @ 080e7472 8918
     bl load_menu_preview_bg_bundle_by_parity    @ 080e7474 fef7f6fe
 LAB_080e7478:
-    ldr r4, DAT_080e74a0                     @ 080e7478 094c
+    ldr r4, gmenustate_source_74a0           @ 080e7478 094c
     adds r0,r4,#0x0    @ 080e747a 201c
     adds r0,#0x28    @ 080e747c 2830
     ldrb r0,[r0,#0x0]                        @ 080e747e 0078
@@ -16878,10 +16868,10 @@ LAB_080e7478:
     orrs r0,r3    @ 080e749a 1843
     b LAB_080e7690                           @ 080e749c f8e0
     .zero  0x2
-DAT_080e74a0:
-    .word  gMenuState                     @ 080e74a0 90950202
+gmenustate_source_74a0:
+    .word  gMenuState                     @ 080e74a0 90950202  Render the selected record panel and update preview-transition flags.
 LAB_080e74a4:
-    ldr r5, DAT_080e75ac                     @ 080e74a4 414d
+    ldr r5, gmenustate_source_75ac           @ 080e74a4 414d
     adds r7,r5,#0x0    @ 080e74a6 2f1c
     adds r7,#0x2a    @ 080e74a8 2a37
     ldrb r1,[r7,#0x0]                        @ 080e74aa 3978
@@ -16952,7 +16942,7 @@ LAB_080e74fa:
     bl invoke_r1                             @ 080e7528 27f050f8
     cmp r0,#0x0                              @ 080e752c 0028
     beq LAB_080e75b8                         @ 080e752e 43d0
-    ldr r4, DAT_080e75b0                     @ 080e7530 1f4c
+    ldr r4, challenge_rule_message_source_75b0 @ 080e7530 1f4c
     movs r1,#0x80    @ 080e7532 8021
     lsls r1,r1,#0x1    @ 080e7534 4900
     adds r0,r4,#0x0    @ 080e7536 201c
@@ -16986,7 +16976,7 @@ LAB_080e7572:
     lsls r0,r3,#0x1b    @ 080e7574 d806
     lsrs r0,r0,#0x1f    @ 080e7576 c00f
     bl render_challenge_confirmation_to_obj_vram          @ 080e7578 fff722f8
-    ldr r0, DAT_080e75b4                     @ 080e757c 0d48
+    ldr r0, challenge_list_mode_clear_mask_source_75b4 @ 080e757c 0d48
     ldrh r1,[r5,#0x2a]                       @ 080e757e 698d
     ands r0,r1    @ 080e7580 0840
     strh r0,[r5,#0x2a]                       @ 080e7582 6885
@@ -17010,12 +17000,12 @@ LAB_080e7572:
     adds r0,r5,#0x0    @ 080e75a6 281c
     adds r0,#0x2e    @ 080e75a8 2e30
     b LAB_080e76b4                           @ 080e75aa 83e0
-DAT_080e75ac:
-    .word  gMenuState                     @ 080e75ac 90950202
-DAT_080e75b0:
-    .word  0x0203a2c0                     @ 080e75b0 c0a20302
-DAT_080e75b4:
-    .word  0xfffffc3f                     @ 080e75b4 3ffcffff
+gmenustate_source_75ac:
+    .word  gMenuState                     @ 080e75ac 90950202  Read the selected record and confirmation eligibility and slide state.
+challenge_rule_message_source_75b0:
+    .word  gChallengeRuleMessage          @ 080e75b0 c0a20302  Zero 256 bytes of message scratch before passing it to check_deck_rule_eligibility.
+challenge_list_mode_clear_mask_source_75b4:
+    .word  CHALLENGE_LIST_MODE_CLEAR_MASK @ 080e75b4 3ffcffff  Clear bits9:6 of u16(gMenuState+2A) to reset the confirmation slide position.
 LAB_080e75b8:
     movs r0,#0x2    @ 080e75b8 0220
     bl sync_state_and_init_sprite            @ 080e75ba 12f07bfa
@@ -17034,7 +17024,7 @@ LAB_080e75c0:
     movs r0,#0xf    @ 080e75d6 0f20
     ands r1,r0    @ 080e75d8 0140
     lsls r1,r1,#0x6    @ 080e75da 8901
-    ldr r0, DAT_080e75fc                     @ 080e75dc 0748
+    ldr r0, challenge_list_mode_clear_mask_source_75fc @ 080e75dc 0748
     ands r0,r2    @ 080e75de 1040
     orrs r0,r1    @ 080e75e0 0843
     strh r0,[r5,#0x2a]                       @ 080e75e2 6885
@@ -17050,8 +17040,8 @@ LAB_080e75f6:
     movs r0,#0x0    @ 080e75f6 0020
     b LAB_080e7912                           @ 080e75f8 8be1
     .zero  0x2
-DAT_080e75fc:
-    .word  0xfffffc3f                     @ 080e75fc 3ffcffff
+challenge_list_mode_clear_mask_source_75fc:
+    .word  CHALLENGE_LIST_MODE_CLEAR_MASK @ 080e75fc 3ffcffff  Clear bits9:6 of u16(gMenuState+2A) before inserting the next four-bit slide position.
 LAB_080e7600:
     bl sync_menu_bg_vertical_scroll_shadows        @ 080e7600 fff790fa
     strh r4,[r5,#0x2c]                       @ 080e7604 ac85
@@ -17068,7 +17058,7 @@ LAB_080e7612:
 LAB_080e7618:
     bl write_menu_list_and_dialog_oam         @ 080e7618 fff7e0fa
 LAB_080e761c:
-    ldr r0, DAT_080e7638                     @ 080e761c 0648
+    ldr r0, gmenustate_source_7638           @ 080e761c 0648
     adds r2,r0,#0x0    @ 080e761e 021c
     adds r2,#0x2e    @ 080e7620 2e32
     ldrb r2,[r2,#0x0]                        @ 080e7622 1278
@@ -17077,35 +17067,35 @@ LAB_080e761c:
     cmp r2,#0x11                             @ 080e7628 112a
     bhi switchD_080e7634__default            @ 080e762a 4dd8
     lsls r0,r2,#0x2    @ 080e762c 9000
-    ldr r1, DAT_080e763c                     @ 080e762e 0349
+    ldr r1, challenge_confirm_substate_table_source_763c @ 080e762e 0349
     adds r0,r0,r1    @ 080e7630 4018
     ldr r0,[r0,#0x0]                         @ 080e7632 0068
 switchD_080e7634__switchD:
     .hword 0x4687    @ 080e7634 8746
     .zero  0x2
-DAT_080e7638:
-    .word  gMenuState                     @ 080e7638 90950202
-DAT_080e763c:
-    .word  0x080e7640                     @ 080e763c 40760e08
+gmenustate_source_7638:
+    .word  gMenuState                     @ 080e7638 90950202  Read the confirmation substate byte at gMenuState+2E.
+challenge_confirm_substate_table_source_763c:
+    .word  switchD_080e7634__switchdataD_080e7640 @ 080e763c 40760e08  18-entry confirmation substate table indexed by gMenuState[2E]-1.
 switchD_080e7634__switchdataD_080e7640:
-    .word  0x080e7688                     @ 080e7640 88760e08
-    .word  0x080e7688                     @ 080e7644 88760e08
-    .word  0x080e7688                     @ 080e7648 88760e08
-    .word  0x080e7688                     @ 080e764c 88760e08
-    .word  0x080e7688                     @ 080e7650 88760e08
-    .word  0x080e7688                     @ 080e7654 88760e08
-    .word  0x080e7688                     @ 080e7658 88760e08
-    .word  0x080e7688                     @ 080e765c 88760e08
-    .word  0x080e7694                     @ 080e7660 94760e08
-    .word  0x080e7688                     @ 080e7664 88760e08
-    .word  0x080e7688                     @ 080e7668 88760e08
-    .word  0x080e7688                     @ 080e766c 88760e08
-    .word  0x080e7688                     @ 080e7670 88760e08
-    .word  0x080e7688                     @ 080e7674 88760e08
-    .word  0x080e7688                     @ 080e7678 88760e08
-    .word  0x080e7688                     @ 080e767c 88760e08
-    .word  0x080e7688                     @ 080e7680 88760e08
-    .word  0x080e76c0                     @ 080e7684 c0760e08
+    .word  switchD_080e7634__caseD_1      @ 080e7640 88760e08
+    .word  switchD_080e7634__caseD_1      @ 080e7644 88760e08
+    .word  switchD_080e7634__caseD_1      @ 080e7648 88760e08
+    .word  switchD_080e7634__caseD_1      @ 080e764c 88760e08
+    .word  switchD_080e7634__caseD_1      @ 080e7650 88760e08
+    .word  switchD_080e7634__caseD_1      @ 080e7654 88760e08
+    .word  switchD_080e7634__caseD_1      @ 080e7658 88760e08
+    .word  switchD_080e7634__caseD_1      @ 080e765c 88760e08
+    .word  switchD_080e7634__caseD_9      @ 080e7660 94760e08
+    .word  switchD_080e7634__caseD_1      @ 080e7664 88760e08
+    .word  switchD_080e7634__caseD_1      @ 080e7668 88760e08
+    .word  switchD_080e7634__caseD_1      @ 080e766c 88760e08
+    .word  switchD_080e7634__caseD_1      @ 080e7670 88760e08
+    .word  switchD_080e7634__caseD_1      @ 080e7674 88760e08
+    .word  switchD_080e7634__caseD_1      @ 080e7678 88760e08
+    .word  switchD_080e7634__caseD_1      @ 080e767c 88760e08
+    .word  switchD_080e7634__caseD_1      @ 080e7680 88760e08
+    .word  switchD_080e7634__caseD_12     @ 080e7684 c0760e08
 switchD_080e7634__caseD_1:
     adds r1,r3,#0x0    @ 080e7688 191c
     adds r1,#0x2e    @ 080e768a 2e31
@@ -17115,7 +17105,7 @@ LAB_080e7690:
     strb r0,[r1,#0x0]                        @ 080e7690 0870
     b LAB_080e75f6                           @ 080e7692 b0e7
 switchD_080e7634__caseD_9:
-    ldr r1, PTR_gPrng_080e76b8               @ 080e7694 0849
+    ldr r1, gprng_source_76b8                @ 080e7694 0849
     movs r0,#0xa4    @ 080e7696 a420
     lsls r0,r0,#0x1    @ 080e7698 4000
     adds r1,r1,r0    @ 080e769a 0918
@@ -17126,24 +17116,24 @@ switchD_080e7634__caseD_9:
     beq LAB_080e75f6                         @ 080e76a4 a7d0
     movs r0,#0x1    @ 080e76a6 0120
     bl sync_state_and_init_sprite            @ 080e76a8 12f004fa
-    ldr r0, DAT_080e76bc                     @ 080e76ac 0348
+    ldr r0, gmenustate_source_76bc           @ 080e76ac 0348
     adds r0,#0x2e    @ 080e76ae 2e30
     ldrb r1,[r0,#0x0]                        @ 080e76b0 0178
     adds r1,#0x1    @ 080e76b2 0131
 LAB_080e76b4:
     strb r1,[r0,#0x0]                        @ 080e76b4 0170
     b LAB_080e75f6                           @ 080e76b6 9ee7
-PTR_gPrng_080e76b8:
-    .word  gPrng                          @ 080e76b8 40000003
-DAT_080e76bc:
-    .word  gMenuState                     @ 080e76bc 90950202
+gprng_source_76b8:
+    .word  gPrng                          @ 080e76b8 40000003  Read A/B request bits at gPrng+148 in confirmation substate 9.
+gmenustate_source_76bc:
+    .word  gMenuState                     @ 080e76bc 90950202  Advance gMenuState+2E after the substate 9 key test.
 switchD_080e7634__caseD_12:
     adds r1,r3,#0x0    @ 080e76c0 191c
     adds r1,#0x2e    @ 080e76c2 2e31
     movs r0,#0x0    @ 080e76c4 0020
     strb r0,[r1,#0x0]                        @ 080e76c6 0870
 switchD_080e7634__default:
-    ldr r1, PTR_gPrng_080e7784               @ 080e76c8 2e49
+    ldr r1, gprng_source_7784                @ 080e76c8 2e49
     movs r2,#0xa4    @ 080e76ca a422
     lsls r2,r2,#0x1    @ 080e76cc 5200
     adds r1,r1,r2    @ 080e76ce 8918
@@ -17167,7 +17157,7 @@ switchD_080e7634__default:
     ands r0,r1    @ 080e76f4 0840
     strb r0,[r4,#0x0]                        @ 080e76f6 2070
 LAB_080e76f8:
-    ldr r1, PTR_gPrng_080e7784               @ 080e76f8 2249
+    ldr r1, gprng_source_7784                @ 080e76f8 2249
     movs r2,#0xa4    @ 080e76fa a422
     lsls r2,r2,#0x1    @ 080e76fc 5200
     adds r1,r1,r2    @ 080e76fe 8918
@@ -17176,7 +17166,7 @@ LAB_080e76f8:
     ands r0,r1    @ 080e7704 0840
     cmp r0,#0x0                              @ 080e7706 0028
     beq LAB_080e7728                         @ 080e7708 0ed0
-    ldr r0, DAT_080e7788                     @ 080e770a 1f48
+    ldr r0, gmenustate_source_7788           @ 080e770a 1f48
     adds r4,r0,#0x0    @ 080e770c 041c
     adds r4,#0x2a    @ 080e770e 2a34
     movs r0,#0x8    @ 080e7710 0820
@@ -17191,7 +17181,7 @@ LAB_080e76f8:
     orrs r0,r1    @ 080e7724 0843
     strb r0,[r4,#0x0]                        @ 080e7726 2070
 LAB_080e7728:
-    ldr r0, PTR_gPrng_080e7784               @ 080e7728 1648
+    ldr r0, gprng_source_7784                @ 080e7728 1648
     movs r2,#0xa4    @ 080e772a a422
     lsls r2,r2,#0x1    @ 080e772c 5200
     adds r4,r0,r2    @ 080e772e 8418
@@ -17202,14 +17192,14 @@ LAB_080e7728:
     beq LAB_080e7752                         @ 080e7738 0bd0
     movs r0,#0x1    @ 080e773a 0120
     bl sync_state_and_init_sprite            @ 080e773c 12f0baf9
-    ldr r0, DAT_080e7788                     @ 080e7740 1148
+    ldr r0, gmenustate_source_7788           @ 080e7740 1148
     adds r2,r0,#0x0    @ 080e7742 021c
     adds r2,#0x2a    @ 080e7744 2a32
     movs r1,#0x8    @ 080e7746 0821
     ldrb r3,[r2,#0x0]                        @ 080e7748 1378
     orrs r1,r3    @ 080e774a 1943
     strb r1,[r2,#0x0]                        @ 080e774c 1170
-    ldr r1, DAT_080e778c                     @ 080e774e 0f49
+    ldr r1, menu_signed_step_minus_one_u16_source_778c @ 080e774e 0f49
     strh r1,[r0,#0x2c]                       @ 080e7750 8185
 LAB_080e7752:
     movs r0,#0x1    @ 080e7752 0120
@@ -17219,7 +17209,7 @@ LAB_080e7752:
     bne LAB_080e775e                         @ 080e775a 00d1
     b LAB_080e75f6                           @ 080e775c 4be7
 LAB_080e775e:
-    ldr r4, DAT_080e7788                     @ 080e775e 0a4c
+    ldr r4, gmenustate_source_7788           @ 080e775e 0a4c
     adds r0,r4,#0x0    @ 080e7760 201c
     adds r0,#0x2a    @ 080e7762 2a30
     ldrb r1,[r0,#0x0]                        @ 080e7764 0178
@@ -17238,12 +17228,12 @@ LAB_080e7770:
     movs r0,#0x2    @ 080e777e 0220
     b LAB_080e7912                           @ 080e7780 c7e0
     .zero  0x2
-PTR_gPrng_080e7784:
-    .word  gPrng                          @ 080e7784 40000003
-DAT_080e7788:
-    .word  gMenuState                     @ 080e7788 90950202
-DAT_080e778c:
-    .word  0x0000ffff                     @ 080e778c ffff0000
+gprng_source_7784:
+    .word  gPrng                          @ 080e7784 40000003  Read A/B and left/right requests at gPrng+148 in the confirmation input path.
+gmenustate_source_7788:
+    .word  gMenuState                     @ 080e7788 90950202  Update the confirmation choice and signed slide step, then read the selected rule key.
+menu_signed_step_minus_one_u16_source_778c:
+    .word  MENU_SIGNED_STEP_MINUS_ONE_U16 @ 080e778c ffff0000  Set the signed confirmation slide step at gMenuState+2C to -1 when B cancels.
 LAB_080e7790:
     adds r0,r4,#0x0    @ 080e7790 201c
     adds r0,#0x28    @ 080e7792 2830
@@ -17256,21 +17246,21 @@ LAB_080e7790:
     lsls r0,r0,#0x2    @ 080e77a0 8000
     adds r0,r0,r2    @ 080e77a2 8018
     ldrh r1,[r0,#0x0]                        @ 080e77a4 0188
-    ldr r0, DAT_080e77e4                     @ 080e77a6 0f48
+    ldr r0, challenge_notice_first_rule_key_source_77e4 @ 080e77a6 0f48
     cmp r1,r0                                @ 080e77a8 8142
     bge LAB_080e77ae                         @ 080e77aa 00da
     b LAB_080e78d0                           @ 080e77ac 90e0
 LAB_080e77ae:
-    ldr r0, DAT_080e77e8                     @ 080e77ae 0e48
+    ldr r0, challenge_notice_rule_message_last_rule_key_source_77e8 @ 080e77ae 0e48
     cmp r1,r0                                @ 080e77b0 8142
     ble LAB_080e7878                         @ 080e77b2 61dd
-    ldr r0, DAT_080e77ec                     @ 080e77b4 0d48
+    ldr r0, challenge_notice_two_rows_last_rule_key_source_77ec @ 080e77b4 0d48
     cmp r1,r0                                @ 080e77b6 8142
     ble LAB_080e77bc                         @ 080e77b8 00dd
     b LAB_080e78d0                           @ 080e77ba 89e0
 LAB_080e77bc:
-    ldr r1, DAT_080e77f0                     @ 080e77bc 0c49
-    ldr r2, DAT_080e77f4                     @ 080e77be 0d4a
+    ldr r1, ewram_base_source_77f0           @ 080e77bc 0c49
+    ldr r2, gsettings_offset_source_77f4     @ 080e77be 0d4a
     adds r0,r1,r2    @ 080e77c0 8818
     movs r2,#0x7    @ 080e77c2 0722
     ldrb r0,[r0,#0x0]                        @ 080e77c4 0078
@@ -17283,45 +17273,45 @@ LAB_080e77bc:
     beq LAB_080e7808                         @ 080e77d2 19d0
     cmp r2,#0x4                              @ 080e77d4 042a
     beq LAB_080e7800                         @ 080e77d6 13d0
-    ldr r3, DAT_080e77f8                     @ 080e77d8 074b
+    ldr r3, game_str_ja_0881_source_77f8     @ 080e77d8 074b
     cmp r2,#0x5                              @ 080e77da 052a
     bne LAB_080e781a                         @ 080e77dc 1dd1
-    ldr r0, DAT_080e77fc                     @ 080e77de 0748
+    ldr r0, challenge_unavailable_es_text_delta_source_77fc @ 080e77de 0748
     adds r3,r3,r0    @ 080e77e0 1b18
     b LAB_080e781a                           @ 080e77e2 1ae0
-DAT_080e77e4:
-    .word  0x00002710                     @ 080e77e4 10270000
-DAT_080e77e8:
-    .word  0x00004e1f                     @ 080e77e8 1f4e0000
-DAT_080e77ec:
-    .word  0x0000752f                     @ 080e77ec 2f750000
-DAT_080e77f0:
-    .word  0x02000000                     @ 080e77f0 00000002
-DAT_080e77f4:
-    .word  0x00006c2c                     @ 080e77f4 2c6c0000
-DAT_080e77f8:
-    .word  0x09dc0058                     @ 080e77f8 5800dc09
-DAT_080e77fc:
-    .word  0x0003ab4a                     @ 080e77fc 4aab0300
+challenge_notice_first_rule_key_source_77e4:
+    .word  CHALLENGE_NOTICE_FIRST_RULE_KEY @ 080e77e4 10270000  First rule key in the 10000..29999 notice range.
+challenge_notice_rule_message_last_rule_key_source_77e8:
+    .word  CHALLENGE_NOTICE_RULE_MESSAGE_LAST_RULE_KEY @ 080e77e8 1f4e0000  Last rule key using the localized notice and scratch-buffer row.
+challenge_notice_two_rows_last_rule_key_source_77ec:
+    .word  CHALLENGE_NOTICE_TWO_ROWS_LAST_RULE_KEY @ 080e77ec 2f750000  Last rule key using the fixed two-row localized notice.
+ewram_base_source_77f0:
+    .word  EWRAM_BASE                     @ 080e77f0 00000002  EWRAM base used with the separate GSETTINGS_OFFSET literal.
+gsettings_offset_source_77f4:
+    .word  GSETTINGS_OFFSET               @ 080e77f4 2c6c0000  Offset from EWRAM_BASE to gSettings; low3 bits select the language.
+game_str_ja_0881_source_77f8:
+    .word  game_str_ja_0881               @ 080e77f8 5800dc09  Japanese unable-to-challenge notice, master string row 0881.
+challenge_unavailable_es_text_delta_source_77fc:
+    .word  CHALLENGE_UNAVAILABLE_ES_TEXT_DELTA @ 080e77fc 4aab0300  Spanish row0881 address minus its Japanese row0881 address.
 LAB_080e7800:
-    ldr r3, DAT_080e7804                     @ 080e7800 004b
+    ldr r3, game_str_it_0881_source_7804     @ 080e7800 004b
     b LAB_080e781a                           @ 080e7802 0ae0
-DAT_080e7804:
-    .word  0x09deefd0                     @ 080e7804 d0efde09
+game_str_it_0881_source_7804:
+    .word  game_str_it_0881               @ 080e7804 d0efde09  Italian unable-to-challenge notice, master string row 0881.
 LAB_080e7808:
-    ldr r3, DAT_080e780c                     @ 080e7808 004b
+    ldr r3, game_str_fr_0881_source_780c     @ 080e7808 004b
     b LAB_080e781a                           @ 080e780a 06e0
-DAT_080e780c:
-    .word  0x09de2b1e                     @ 080e780c 1e2bde09
+game_str_fr_0881_source_780c:
+    .word  game_str_fr_0881               @ 080e780c 1e2bde09  French unable-to-challenge notice, master string row 0881.
 LAB_080e7810:
-    ldr r3, DAT_080e7814                     @ 080e7810 004b
+    ldr r3, game_str_de_0881_source_7814     @ 080e7810 004b
     b LAB_080e781a                           @ 080e7812 02e0
-DAT_080e7814:
-    .word  0x09dd67a2                     @ 080e7814 a267dd09
+game_str_de_0881_source_7814:
+    .word  game_str_de_0881               @ 080e7814 a267dd09  German unable-to-challenge notice, master string row 0881.
 LAB_080e7818:
-    ldr r3, DAT_080e7840                     @ 080e7818 094b
+    ldr r3, game_str_en_0881_source_7840     @ 080e7818 094b
 LAB_080e781a:
-    ldr r2, DAT_080e7844                     @ 080e781a 0a4a
+    ldr r2, gsettings_offset_source_7844     @ 080e781a 0a4a
     adds r0,r1,r2    @ 080e781c 8818
     movs r2,#0x7    @ 080e781e 0722
     ldrb r0,[r0,#0x0]                        @ 080e7820 0078
@@ -17334,47 +17324,47 @@ LAB_080e781a:
     beq LAB_080e7858                         @ 080e782e 13d0
     cmp r2,#0x4                              @ 080e7830 042a
     beq LAB_080e7850                         @ 080e7832 0dd0
-    ldr r1, DAT_080e7848                     @ 080e7834 0449
+    ldr r1, game_str_ja_0882_source_7848     @ 080e7834 0449
     cmp r2,#0x5                              @ 080e7836 052a
     bne LAB_080e786a                         @ 080e7838 17d1
-    ldr r0, DAT_080e784c                     @ 080e783a 0448
+    ldr r0, challenge_deck_limit_es_text_delta_source_784c @ 080e783a 0448
     adds r1,r1,r0    @ 080e783c 0918
     b LAB_080e786a                           @ 080e783e 14e0
-DAT_080e7840:
-    .word  0x09dcae3a                     @ 080e7840 3aaedc09
-DAT_080e7844:
-    .word  0x00006c2c                     @ 080e7844 2c6c0000
-DAT_080e7848:
-    .word  0x09dc0068                     @ 080e7848 6800dc09
-DAT_080e784c:
-    .word  0x0003ab50                     @ 080e784c 50ab0300
+game_str_en_0881_source_7840:
+    .word  game_str_en_0881               @ 080e7840 3aaedc09  English unable-to-challenge notice, master string row 0881.
+gsettings_offset_source_7844:
+    .word  GSETTINGS_OFFSET               @ 080e7844 2c6c0000  Offset from EWRAM_BASE to gSettings; low3 bits select the language.
+game_str_ja_0882_source_7848:
+    .word  game_str_ja_0882               @ 080e7848 6800dc09  Japanese deck-limit explanation, master string row 0882.
+challenge_deck_limit_es_text_delta_source_784c:
+    .word  CHALLENGE_DECK_LIMIT_ES_TEXT_DELTA @ 080e784c 50ab0300  Spanish row0882 address minus its Japanese row0882 address.
 LAB_080e7850:
-    ldr r1, DAT_080e7854                     @ 080e7850 0049
+    ldr r1, game_str_it_0882_source_7854     @ 080e7850 0049
     b LAB_080e786a                           @ 080e7852 0ae0
-DAT_080e7854:
-    .word  0x09deefe2                     @ 080e7854 e2efde09
+game_str_it_0882_source_7854:
+    .word  game_str_it_0882               @ 080e7854 e2efde09  Italian deck-limit explanation, master string row 0882.
 LAB_080e7858:
-    ldr r1, DAT_080e785c                     @ 080e7858 0049
+    ldr r1, game_str_fr_0882_source_785c     @ 080e7858 0049
     b LAB_080e786a                           @ 080e785a 06e0
-DAT_080e785c:
-    .word  0x09de2b3e                     @ 080e785c 3e2bde09
+game_str_fr_0882_source_785c:
+    .word  game_str_fr_0882               @ 080e785c 3e2bde09  French deck-limit explanation, master string row 0882.
 LAB_080e7860:
-    ldr r1, DAT_080e7864                     @ 080e7860 0049
+    ldr r1, game_str_de_0882_source_7864     @ 080e7860 0049
     b LAB_080e786a                           @ 080e7862 02e0
-DAT_080e7864:
-    .word  0x09dd67c2                     @ 080e7864 c267dd09
+game_str_de_0882_source_7864:
+    .word  game_str_de_0882               @ 080e7864 c267dd09  German deck-limit explanation, master string row 0882.
 LAB_080e7868:
-    ldr r1, DAT_080e7874                     @ 080e7868 0249
+    ldr r1, game_str_en_0882_source_7874     @ 080e7868 0249
 LAB_080e786a:
     adds r0,r3,#0x0    @ 080e786a 181c
     bl render_two_text_rows_to_obj_panel     @ 080e786c fef7a8fc
     b LAB_080e78d0                           @ 080e7870 2ee0
     .zero  0x2
-DAT_080e7874:
-    .word  0x09dcae50                     @ 080e7874 50aedc09
+game_str_en_0882_source_7874:
+    .word  game_str_en_0882               @ 080e7874 50aedc09  English deck-limit explanation, master string row 0882.
 LAB_080e7878:
-    ldr r0, DAT_080e78a0                     @ 080e7878 0948
-    ldr r1, DAT_080e78a4                     @ 080e787a 0a49
+    ldr r0, ewram_base_source_78a0           @ 080e7878 0948
+    ldr r1, gsettings_offset_source_78a4     @ 080e787a 0a49
     adds r0,r0,r1    @ 080e787c 4018
     movs r1,#0x7    @ 080e787e 0721
     ldrb r0,[r0,#0x0]                        @ 080e7880 0078
@@ -17387,64 +17377,64 @@ LAB_080e7878:
     beq LAB_080e78b8                         @ 080e788e 13d0
     cmp r1,#0x4                              @ 080e7890 0429
     beq LAB_080e78b0                         @ 080e7892 0dd0
-    ldr r0, DAT_080e78a8                     @ 080e7894 0448
+    ldr r0, game_str_ja_0881_source_78a8     @ 080e7894 0448
     cmp r1,#0x5                              @ 080e7896 0529
     bne LAB_080e78ca                         @ 080e7898 17d1
-    ldr r2, DAT_080e78ac                     @ 080e789a 044a
+    ldr r2, challenge_unavailable_es_text_delta_source_78ac @ 080e789a 044a
     adds r0,r0,r2    @ 080e789c 8018
     b LAB_080e78ca                           @ 080e789e 14e0
-DAT_080e78a0:
-    .word  0x02000000                     @ 080e78a0 00000002
-DAT_080e78a4:
-    .word  0x00006c2c                     @ 080e78a4 2c6c0000
-DAT_080e78a8:
-    .word  0x09dc0058                     @ 080e78a8 5800dc09
-DAT_080e78ac:
-    .word  0x0003ab4a                     @ 080e78ac 4aab0300
+ewram_base_source_78a0:
+    .word  EWRAM_BASE                     @ 080e78a0 00000002  EWRAM base used with the separate GSETTINGS_OFFSET literal.
+gsettings_offset_source_78a4:
+    .word  GSETTINGS_OFFSET               @ 080e78a4 2c6c0000  Offset from EWRAM_BASE to gSettings; low3 bits select the language.
+game_str_ja_0881_source_78a8:
+    .word  game_str_ja_0881               @ 080e78a8 5800dc09  Japanese unable-to-challenge notice, master string row 0881.
+challenge_unavailable_es_text_delta_source_78ac:
+    .word  CHALLENGE_UNAVAILABLE_ES_TEXT_DELTA @ 080e78ac 4aab0300  Spanish row0881 address minus its Japanese row0881 address.
 LAB_080e78b0:
-    ldr r0, DAT_080e78b4                     @ 080e78b0 0048
+    ldr r0, game_str_it_0881_source_78b4     @ 080e78b0 0048
     b LAB_080e78ca                           @ 080e78b2 0ae0
-DAT_080e78b4:
-    .word  0x09deefd0                     @ 080e78b4 d0efde09
+game_str_it_0881_source_78b4:
+    .word  game_str_it_0881               @ 080e78b4 d0efde09  Italian unable-to-challenge notice, master string row 0881.
 LAB_080e78b8:
-    ldr r0, DAT_080e78bc                     @ 080e78b8 0048
+    ldr r0, game_str_fr_0881_source_78bc     @ 080e78b8 0048
     b LAB_080e78ca                           @ 080e78ba 06e0
-DAT_080e78bc:
-    .word  0x09de2b1e                     @ 080e78bc 1e2bde09
+game_str_fr_0881_source_78bc:
+    .word  game_str_fr_0881               @ 080e78bc 1e2bde09  French unable-to-challenge notice, master string row 0881.
 LAB_080e78c0:
-    ldr r0, DAT_080e78c4                     @ 080e78c0 0048
+    ldr r0, game_str_de_0881_source_78c4     @ 080e78c0 0048
     b LAB_080e78ca                           @ 080e78c2 02e0
-DAT_080e78c4:
-    .word  0x09dd67a2                     @ 080e78c4 a267dd09
+game_str_de_0881_source_78c4:
+    .word  game_str_de_0881               @ 080e78c4 a267dd09  German unable-to-challenge notice, master string row 0881.
 LAB_080e78c8:
-    ldr r0, DAT_080e78e0                     @ 080e78c8 0548
+    ldr r0, game_str_en_0881_source_78e0     @ 080e78c8 0548
 LAB_080e78ca:
-    ldr r1, DAT_080e78e4                     @ 080e78ca 0649
+    ldr r1, challenge_rule_message_source_78e4 @ 080e78ca 0649
     bl render_two_text_rows_to_obj_panel     @ 080e78cc fef778fc
 LAB_080e78d0:
-    ldr r0, DAT_080e78e8                     @ 080e78d0 0548
+    ldr r0, gmenustate_source_78e8           @ 080e78d0 0548
     adds r0,#0x2e    @ 080e78d2 2e30
     movs r1,#0x1    @ 080e78d4 0121
     strb r1,[r0,#0x0]                        @ 080e78d6 0170
     movs r0,#0x2    @ 080e78d8 0220
     bl sync_state_and_init_sprite            @ 080e78da 12f0ebf8
     b LAB_080e75f6                           @ 080e78de 8ae6
-DAT_080e78e0:
-    .word  0x09dcae3a                     @ 080e78e0 3aaedc09
-DAT_080e78e4:
-    .word  0x0203a2c0                     @ 080e78e4 c0a20302
-DAT_080e78e8:
-    .word  gMenuState                     @ 080e78e8 90950202
+game_str_en_0881_source_78e0:
+    .word  game_str_en_0881               @ 080e78e0 3aaedc09  English unable-to-challenge notice, master string row 0881.
+challenge_rule_message_source_78e4:
+    .word  gChallengeRuleMessage          @ 080e78e4 c0a20302  Use the deck-rule message scratch as the second rendered text row.
+gmenustate_source_78e8:
+    .word  gMenuState                     @ 080e78e8 90950202  Store confirmation substate 1 at gMenuState+2E after showing the notice.
 LAB_080e78ec:
     movs r0,#0x1    @ 080e78ec 0120
     bl sync_state_and_init_sprite            @ 080e78ee 12f0e1f8
-    ldr r0, DAT_080e78f8                     @ 080e78f2 0148
+    ldr r0, menu_signed_step_minus_one_u16_source_78f8 @ 080e78f2 0148
     strh r0,[r4,#0x2c]                       @ 080e78f4 a085
     b LAB_080e75f6                           @ 080e78f6 7ee6
-DAT_080e78f8:
-    .word  0x0000ffff                     @ 080e78f8 ffff0000
+menu_signed_step_minus_one_u16_source_78f8:
+    .word  MENU_SIGNED_STEP_MINUS_ONE_U16 @ 080e78f8 ffff0000  Set the signed confirmation slide step at gMenuState+2C to -1 when A activates the cancel choice.
 LAB_080e78fc:
-    ldr r1, PTR_gPrng_080e7920               @ 080e78fc 0849
+    ldr r1, gprng_source_7920                @ 080e78fc 0849
     movs r3,#0xa4    @ 080e78fe a423
     lsls r3,r3,#0x1    @ 080e7900 5b00
     adds r1,r1,r3    @ 080e7902 c918
@@ -17464,15 +17454,10 @@ LAB_080e7912:
     pop {r1}                                 @ 080e791a 02bc
     bx r1                                    @ 080e791c 0847
     .zero  0x2
-PTR_gPrng_080e7920:
-    .word  gPrng                          @ 080e7920 40000003
+gprng_source_7920:
+    .word  gPrng                          @ 080e7920 40000003  Read B request at gPrng+148 to signal a return to the previous page.
 
-@ pack scene fade-in animation advance and completion cleanup function. Calls start_blend_fadein_with_target(4) to advance fade-in; if return is 0 (fade-in not yet complete), returns 0 immediately; if return is non-zero (fade-in complete), writes DISPCNT=0 (display off), clears gPrng+0x1f4 (pack scroll offset state word), returns 1. Called periodically from pack scene frame tick paths; return value 1 notifies caller that fade-in is complete.
-@ 
-@ Constants:
-@   FADEIN_TARGET  = 4           // blend fade-in target intensity
-@   DISPCNT        = 0x80<<19 = 0x04000000  // GBA display control register
-@   STATE_FIELD    = gPrng + 0x1f4  // pack scroll offset state word (0xfa<<1)
+@ Call start_blend_fadein_with_target with argument 4. While the blend step is active return 0. On completion write zero to DISPCNT, clear the frame callback at gPrng+1F4, and return 1.
 tick_pack_fadein:
     push {lr}                                @ 080e7924 00b5
     movs r0,#0x4    @ 080e7926 0420
@@ -17486,7 +17471,7 @@ LAB_080e7934:
     lsls r1,r1,#0x13    @ 080e7936 c904
     movs r0,#0x0    @ 080e7938 0020
     strh r0,[r1,#0x0]                        @ 080e793a 0880
-    ldr r0, PTR_gPrng_080e7950               @ 080e793c 0448
+    ldr r0, gprng_source_7950                @ 080e793c 0448
     movs r1,#0xfa    @ 080e793e fa21
     lsls r1,r1,#0x1    @ 080e7940 4900
     adds r0,r0,r1    @ 080e7942 4018
@@ -17497,13 +17482,13 @@ LAB_080e794a:
     pop {r1}                                 @ 080e794a 02bc
     bx r1                                    @ 080e794c 0847
     .zero  0x2
-PTR_gPrng_080e7950:
-    .word  gPrng                          @ 080e7950 40000003
+gprng_source_7950:
+    .word  gPrng                          @ 080e7950 40000003  Clear the frame callback word at gPrng+1F4 when the blend step completes.
 
 @ If gMenuState+234 has a callback, invoke it with argument+238 and store the result at+23C. Return0 when result bit8(0x100) is set, otherwise1; a missing callback also returns1. Used by tick_limited_duel_page, tick_duel_puzzle_page and the other existing challenge-page callers. This wrapper tests bit8, not bit7.
 invoke_pack_scene_frame_callback:
     push {r4,lr}                             @ 080e7954 10b5
-    ldr r4, DAT_080e7988                     @ 080e7956 0c4c
+    ldr r4, gmenustate_source_7988           @ 080e7956 0c4c
     movs r1,#0x8d    @ 080e7958 8d21
     lsls r1,r1,#0x2    @ 080e795a 8900
     adds r0,r4,r1    @ 080e795c 6018
@@ -17527,8 +17512,8 @@ invoke_pack_scene_frame_callback:
     movs r0,#0x0    @ 080e7982 0020
     b LAB_080e798e                           @ 080e7984 03e0
     .zero  0x2
-DAT_080e7988:
-    .word  gMenuState                     @ 080e7988 90950202
+gmenustate_source_7988:
+    .word  gMenuState                     @ 080e7988 90950202  Read frame callback and argument at gMenuState+234/+238 and store its result at +23C.
 LAB_080e798c:
     movs r0,#0x1    @ 080e798c 0120
 LAB_080e798e:
@@ -17536,10 +17521,10 @@ LAB_080e798e:
     pop {r1}                                 @ 080e7990 02bc
     bx r1                                    @ 080e7992 0847
 
-@ Free Duel 子菜单 'Campaign' (0x0a28) 入口. free_duel_rows row[0] init_fn. 也是 main_menu_page_table entry[7] 的 alt-mode 直进入口 (跳过 Free Duel 子菜单选择). 待 runtime 验证.
+@ Enter Campaign from Free Duel row 0 or alternate main-menu entry 7. On page step zero, install campaign_scene_handler at gMenuState+234, clear its packed control bits, and advance the page step. Invoke invoke_pack_scene_frame_callback each tick.
 enter_campaign_page:
     push {r4,lr}                             @ 080e7994 10b5
-    ldr r2, PTR_gPrng_080e79fc               @ 080e7996 194a
+    ldr r2, gprng_source_79fc                @ 080e7996 194a
     movs r0,#0x80    @ 080e7998 8020
     lsls r0,r0,#0x2    @ 080e799a 8000
     adds r3,r2,r0    @ 080e799c 1318
@@ -17548,19 +17533,19 @@ enter_campaign_page:
     lsrs r0,r0,#0x18    @ 080e79a2 000e
     cmp r0,#0x0                              @ 080e79a4 0028
     bne LAB_080e79f2                         @ 080e79a6 24d1
-    ldr r0, DAT_080e7a00                     @ 080e79a8 1548
+    ldr r0, gmenustate_source_7a00           @ 080e79a8 1548
     movs r1,#0x8d    @ 080e79aa 8d21
     lsls r1,r1,#0x2    @ 080e79ac 8900
     adds r0,r0,r1    @ 080e79ae 4018
-    ldr r1, DAT_080e7a04                     @ 080e79b0 1449
+    ldr r1, campaign_scene_callback_source_7a04 @ 080e79b0 1449
     str r1,[r0,#0x0]                         @ 080e79b2 0160
-    ldr r4, DAT_080e7a08                     @ 080e79b4 144c
+    ldr r4, gprng_step_idx_off_source_7a08   @ 080e79b4 144c
     adds r1,r2,r4    @ 080e79b6 1119
-    ldr r0, DAT_080e7a0c                     @ 080e79b8 1448
+    ldr r0, gprng_step_ctr_mask_source_7a0c  @ 080e79b8 1448
     ldrh r4,[r1,#0x0]                        @ 080e79ba 0c88
     ands r0,r4    @ 080e79bc 2040
     strh r0,[r1,#0x0]                        @ 080e79be 0880
-    ldr r0, DAT_080e7a10                     @ 080e79c0 1348
+    ldr r0, gprng_frame_ctrl_off_203_source_7a10 @ 080e79c0 1348
     adds r1,r2,r0    @ 080e79c2 1118
     movs r0,#0x3f    @ 080e79c4 3f20
     ldrb r4,[r1,#0x0]                        @ 080e79c6 0c78
@@ -17581,7 +17566,7 @@ enter_campaign_page:
     movs r0,#0xff    @ 080e79e4 ff20
     ands r1,r0    @ 080e79e6 0140
     lsls r1,r1,#0xe    @ 080e79e8 8903
-    ldr r0, DAT_080e7a14                     @ 080e79ea 0a48
+    ldr r0, challenge_page_step_clear_mask_source_7a14 @ 080e79ea 0a48
     ands r0,r2    @ 080e79ec 1040
     orrs r0,r1    @ 080e79ee 0843
     str r0,[r3,#0x0]                         @ 080e79f0 1860
@@ -17590,25 +17575,25 @@ LAB_080e79f2:
     pop {r4}                                 @ 080e79f6 10bc
     pop {r1}                                 @ 080e79f8 02bc
     bx r1                                    @ 080e79fa 0847
-PTR_gPrng_080e79fc:
-    .word  gPrng                          @ 080e79fc 40000003
-DAT_080e7a00:
-    .word  gMenuState                     @ 080e7a00 90950202
-DAT_080e7a04:
-    .word  0x08025c95                     @ 080e7a04 955c0208
-DAT_080e7a08:
-    .word  0x00000202                     @ 080e7a08 02020000
-DAT_080e7a0c:
-    .word  0xffffc03f                     @ 080e7a0c 3fc0ffff
-DAT_080e7a10:
-    .word  0x00000203                     @ 080e7a10 03020000
-DAT_080e7a14:
-    .word  0xffc03fff                     @ 080e7a14 ff3fc0ff
+gprng_source_79fc:
+    .word  gPrng                          @ 080e79fc 40000003  Read and update the packed Campaign page controls at gPrng+200 through +204.
+gmenustate_source_7a00:
+    .word  gMenuState                     @ 080e7a00 90950202  Install the Campaign frame callback into gMenuState+234.
+campaign_scene_callback_source_7a04:
+    .word  campaign_scene_handler+1       @ 080e7a04 955c0208  Thumb Campaign frame callback installed at gMenuState+234.
+gprng_step_idx_off_source_7a08:
+    .word  GPRNG_STEP_IDX_OFF             @ 080e7a08 02020000  Offset of the packed frame-control halfword from gPrng.
+gprng_step_ctr_mask_source_7a0c:
+    .word  GPRNG_STEP_CTR_MASK            @ 080e7a0c 3fc0ffff  Clear bits13:6 of u16(gPrng+202).
+gprng_frame_ctrl_off_203_source_7a10:
+    .word  GPRNG_FRAME_CTRL_OFF_203       @ 080e7a10 03020000  Offset of the byte whose upper two bits are cleared separately.
+challenge_page_step_clear_mask_source_7a14:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e7a14 ff3fc0ff  Replace bits21:14 of u32(gPrng+200) before invoking the registered callback.
 
-@ Free Duel 子菜单 'Link Duel' (0x0a29) 入口. free_duel_rows row[1] init_fn. 待 runtime 验证.
+@ Enter Link Duel from Free Duel row 1. On page step zero, install dispatch_campaign_scene_by_prng_state at gMenuState+234, clear its packed control bits, and advance the page step. Invoke invoke_pack_scene_frame_callback each tick.
 enter_link_duel_page:
     push {r4,lr}                             @ 080e7a18 10b5
-    ldr r2, PTR_gPrng_080e7a80               @ 080e7a1a 194a
+    ldr r2, gprng_source_7a80                @ 080e7a1a 194a
     movs r0,#0x80    @ 080e7a1c 8020
     lsls r0,r0,#0x2    @ 080e7a1e 8000
     adds r3,r2,r0    @ 080e7a20 1318
@@ -17617,19 +17602,19 @@ enter_link_duel_page:
     lsrs r0,r0,#0x18    @ 080e7a26 000e
     cmp r0,#0x0                              @ 080e7a28 0028
     bne LAB_080e7a76                         @ 080e7a2a 24d1
-    ldr r0, DAT_080e7a84                     @ 080e7a2c 1548
+    ldr r0, gmenustate_source_7a84           @ 080e7a2c 1548
     movs r1,#0x8d    @ 080e7a2e 8d21
     lsls r1,r1,#0x2    @ 080e7a30 8900
     adds r0,r0,r1    @ 080e7a32 4018
-    ldr r1, DAT_080e7a88                     @ 080e7a34 1449
+    ldr r1, link_duel_scene_callback_source_7a88 @ 080e7a34 1449
     str r1,[r0,#0x0]                         @ 080e7a36 0160
-    ldr r4, DAT_080e7a8c                     @ 080e7a38 144c
+    ldr r4, gprng_step_idx_off_source_7a8c   @ 080e7a38 144c
     adds r1,r2,r4    @ 080e7a3a 1119
-    ldr r0, DAT_080e7a90                     @ 080e7a3c 1448
+    ldr r0, gprng_step_ctr_mask_source_7a90  @ 080e7a3c 1448
     ldrh r4,[r1,#0x0]                        @ 080e7a3e 0c88
     ands r0,r4    @ 080e7a40 2040
     strh r0,[r1,#0x0]                        @ 080e7a42 0880
-    ldr r0, DAT_080e7a94                     @ 080e7a44 1348
+    ldr r0, gprng_frame_ctrl_off_203_source_7a94 @ 080e7a44 1348
     adds r1,r2,r0    @ 080e7a46 1118
     movs r0,#0x3f    @ 080e7a48 3f20
     ldrb r4,[r1,#0x0]                        @ 080e7a4a 0c78
@@ -17650,7 +17635,7 @@ enter_link_duel_page:
     movs r0,#0xff    @ 080e7a68 ff20
     ands r1,r0    @ 080e7a6a 0140
     lsls r1,r1,#0xe    @ 080e7a6c 8903
-    ldr r0, DAT_080e7a98                     @ 080e7a6e 0a48
+    ldr r0, challenge_page_step_clear_mask_source_7a98 @ 080e7a6e 0a48
     ands r0,r2    @ 080e7a70 1040
     orrs r0,r1    @ 080e7a72 0843
     str r0,[r3,#0x0]                         @ 080e7a74 1860
@@ -17659,31 +17644,31 @@ LAB_080e7a76:
     pop {r4}                                 @ 080e7a7a 10bc
     pop {r1}                                 @ 080e7a7c 02bc
     bx r1                                    @ 080e7a7e 0847
-PTR_gPrng_080e7a80:
-    .word  gPrng                          @ 080e7a80 40000003
-DAT_080e7a84:
-    .word  gMenuState                     @ 080e7a84 90950202
-DAT_080e7a88:
-    .word  0x08028d41                     @ 080e7a88 418d0208
-DAT_080e7a8c:
-    .word  0x00000202                     @ 080e7a8c 02020000
-DAT_080e7a90:
-    .word  0xffffc03f                     @ 080e7a90 3fc0ffff
-DAT_080e7a94:
-    .word  0x00000203                     @ 080e7a94 03020000
-DAT_080e7a98:
-    .word  0xffc03fff                     @ 080e7a98 ff3fc0ff
+gprng_source_7a80:
+    .word  gPrng                          @ 080e7a80 40000003  Read and update the packed Link Duel page controls at gPrng+200 through +204.
+gmenustate_source_7a84:
+    .word  gMenuState                     @ 080e7a84 90950202  Install the Link Duel frame callback into gMenuState+234.
+link_duel_scene_callback_source_7a88:
+    .word  dispatch_campaign_scene_by_prng_state+1 @ 080e7a88 418d0208  Thumb Link Duel frame callback installed at gMenuState+234.
+gprng_step_idx_off_source_7a8c:
+    .word  GPRNG_STEP_IDX_OFF             @ 080e7a8c 02020000  Offset of the packed frame-control halfword from gPrng.
+gprng_step_ctr_mask_source_7a90:
+    .word  GPRNG_STEP_CTR_MASK            @ 080e7a90 3fc0ffff  Clear bits13:6 of u16(gPrng+202).
+gprng_frame_ctrl_off_203_source_7a94:
+    .word  GPRNG_FRAME_CTRL_OFF_203       @ 080e7a94 03020000  Offset of the byte whose upper two bits are cleared separately.
+challenge_page_step_clear_mask_source_7a98:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e7a98 ff3fc0ff  Replace bits21:14 of u32(gPrng+200) before invoking the registered callback.
 
 @ Update the page transition from gMenuState byte+B. Idle previous/next requests are bounded by page index and count. Move byte+A by signed(+C)*8 while the low-nibble timer decrements. On completion update bits6:4 modulo8, clear+C, call upload_menu_page_tiles_and_palette and set bit1 at+E. Idle input bit0 can return1; active transitions return0. Preserve name and ABI.
 tick_pack_scroll_page_transition:
     push {r4,r5,lr}                          @ 080e7a9c 30b5
-    ldr r3, DAT_080e7b84                     @ 080e7a9e 394b
+    ldr r3, gmenustate_source_7b84           @ 080e7a9e 394b
     ldrb r2,[r3,#0xb]                        @ 080e7aa0 da7a
     movs r0,#0xf    @ 080e7aa2 0f20
     ands r0,r2    @ 080e7aa4 1040
     cmp r0,#0x0                              @ 080e7aa6 0028
     bne LAB_080e7b24                         @ 080e7aa8 3cd1
-    ldr r1, PTR_gPrng_080e7b88               @ 080e7aaa 3749
+    ldr r1, gprng_source_7b88                @ 080e7aaa 3749
     movs r0,#0xa4    @ 080e7aac a420
     lsls r0,r0,#0x1    @ 080e7aae 4000
     adds r1,r1,r0    @ 080e7ab0 0918
@@ -17696,7 +17681,7 @@ tick_pack_scroll_page_transition:
     ands r0,r2    @ 080e7abe 1040
     cmp r0,#0x0                              @ 080e7ac0 0028
     beq LAB_080e7ae4                         @ 080e7ac2 0fd0
-    ldr r0, DAT_080e7b8c                     @ 080e7ac4 3148
+    ldr r0, menu_signed_step_minus_one_u16_source_7b8c @ 080e7ac4 3148
     strh r0,[r3,#0xc]                        @ 080e7ac6 9881
     movs r0,#0x10    @ 080e7ac8 1020
     rsbs r0,r0,#0    @ 080e7aca 4042
@@ -17712,7 +17697,7 @@ tick_pack_scroll_page_transition:
     movs r0,#0x0    @ 080e7ade 0020
     bl sync_state_and_init_sprite            @ 080e7ae0 11f0e8ff
 LAB_080e7ae4:
-    ldr r1, PTR_gPrng_080e7b88               @ 080e7ae4 2849
+    ldr r1, gprng_source_7b88                @ 080e7ae4 2849
     movs r0,#0xa4    @ 080e7ae6 a420
     lsls r0,r0,#0x1    @ 080e7ae8 4000
     adds r1,r1,r0    @ 080e7aea 0918
@@ -17721,7 +17706,7 @@ LAB_080e7ae4:
     ands r0,r1    @ 080e7af0 0840
     cmp r0,#0x0                              @ 080e7af2 0028
     beq LAB_080e7b24                         @ 080e7af4 16d0
-    ldr r2, DAT_080e7b84                     @ 080e7af6 234a
+    ldr r2, gmenustate_source_7b84           @ 080e7af6 234a
     ldrb r3,[r2,#0xb]                        @ 080e7af8 d37a
     lsls r1,r3,#0x19    @ 080e7afa 5906
     lsrs r1,r1,#0x1d    @ 080e7afc 490f
@@ -17744,7 +17729,7 @@ LAB_080e7ae4:
     movs r0,#0x0    @ 080e7b1e 0020
     bl sync_state_and_init_sprite            @ 080e7b20 11f0c8ff
 LAB_080e7b24:
-    ldr r4, DAT_080e7b84                     @ 080e7b24 174c
+    ldr r4, gmenustate_source_7b84           @ 080e7b24 174c
     ldrb r3,[r4,#0xb]                        @ 080e7b26 e37a
     movs r5,#0xf    @ 080e7b28 0f25
     adds r0,r5,#0x0    @ 080e7b2a 281c
@@ -17791,14 +17776,14 @@ LAB_080e7b24:
     strb r0,[r4,#0xe]                        @ 080e7b7e a073
     b LAB_080e7ba2                           @ 080e7b80 0fe0
     .zero  0x2
-DAT_080e7b84:
-    .word  gMenuState                     @ 080e7b84 90950202
-PTR_gPrng_080e7b88:
-    .word  gPrng                          @ 080e7b88 40000003
-DAT_080e7b8c:
-    .word  0x0000ffff                     @ 080e7b8c ffff0000
+gmenustate_source_7b84:
+    .word  gMenuState                     @ 080e7b84 90950202  Read the page index and update the page timer, signed step, and completion flags.
+gprng_source_7b88:
+    .word  gPrng                          @ 080e7b88 40000003  Read previous and next page requests from u16(gPrng+148).
+menu_signed_step_minus_one_u16_source_7b8c:
+    .word  MENU_SIGNED_STEP_MINUS_ONE_U16 @ 080e7b8c ffff0000  Set the signed page transition step at gMenuState+C to -1 for the previous page.
 LAB_080e7b90:
-    ldr r1, PTR_gPrng_080e7ba8               @ 080e7b90 0549
+    ldr r1, gprng_source_7ba8                @ 080e7b90 0549
     movs r0,#0xa4    @ 080e7b92 a420
     lsls r0,r0,#0x1    @ 080e7b94 4000
     adds r1,r1,r0    @ 080e7b96 0918
@@ -17811,8 +17796,8 @@ LAB_080e7ba2:
     movs r0,#0x0    @ 080e7ba2 0020
     b LAB_080e7bae                           @ 080e7ba4 03e0
     .zero  0x2
-PTR_gPrng_080e7ba8:
-    .word  gPrng                          @ 080e7ba8 40000003
+gprng_source_7ba8:
+    .word  gPrng                          @ 080e7ba8 40000003  Read the confirm request from u16(gPrng+148) when no page transition is active.
 LAB_080e7bac:
     movs r0,#0x1    @ 080e7bac 0120
 LAB_080e7bae:
@@ -17820,24 +17805,16 @@ LAB_080e7bae:
     pop {r1}                                 @ 080e7bb0 02bc
     bx r1                                    @ 080e7bb2 0847
 
-@ pack scene scroll input processing frame tick function. Reads gMenuState[0x10] bits[5:2] (scroll direction flags); if bit[6] (0x40) + high-side direction active: sets gMenuState[0xc]=0xffff (page-top jump), sets bit[3] in [0x10], calls sync_state_and_init_sprite(0); if bit[7] (0x80) + page not full: compares current scroll position r2 against deck count-1, if within bounds sets gMenuState[0xc]=1 (page-end advance), sets bit[3], sync_state_and_init_sprite(0); if bits[5:2] still active: computes new scroll position and writes back to [0xf/0x10], if bits cleared advances frame counter returns 0; if all inputs cleared returns 1. No parameters.
-@ 
-@ Constants:
-@   SCROLL_FLAGS   = bits[5:2] of gMenuState[0x10]  // scroll direction 4-bit mask 0x3c
-@   TOP_FLAG       = 0x40     // gPrng+0x148 bit6 = at-top flag
-@   BOTTOM_FLAG    = 0x80     // gPrng+0x148 bit7 = at-bottom flag
-@   PAGE_TOP       = 0xffff   // gMenuState[0xc] = jump to page top
-@   PAGE_ADV       = 1        // gMenuState[0xc] = advance one page
-@   FRAME_MASK     = 0xfffffe3f  // gMenuState[0x10] frame mask
+@ Start a previous or next child-row transition when the current row is within bounds. During the transition add signed u16(gMenuState+C) times 8 to the packed position at +F/+10 and decrement the four-bit timer at +10. At timer zero update the three-bit child index and clear the signed step. Return 0 on transition ticks and 1 when idle.
 tick_pack_scroll_input:
     push {r4,r5,r6,r7,lr}                    @ 080e7bb4 f0b5
-    ldr r2, DAT_080e7cbc                     @ 080e7bb6 414a
+    ldr r2, gmenustate_source_7cbc           @ 080e7bb6 414a
     ldrb r3,[r2,#0x10]                       @ 080e7bb8 137c
     movs r0,#0x3c    @ 080e7bba 3c20
     ands r0,r3    @ 080e7bbc 1840
     cmp r0,#0x0                              @ 080e7bbe 0028
     bne LAB_080e7c3e                         @ 080e7bc0 3dd1
-    ldr r1, PTR_gPrng_080e7cc0               @ 080e7bc2 3f49
+    ldr r1, gprng_source_7cc0                @ 080e7bc2 3f49
     movs r0,#0xa4    @ 080e7bc4 a420
     lsls r0,r0,#0x1    @ 080e7bc6 4000
     adds r1,r1,r0    @ 080e7bc8 0918
@@ -17852,7 +17829,7 @@ tick_pack_scroll_input:
     ands r0,r1    @ 080e7bda 0840
     cmp r0,#0x0                              @ 080e7bdc 0028
     beq LAB_080e7bf6                         @ 080e7bde 0ad0
-    ldr r0, DAT_080e7cc4                     @ 080e7be0 3848
+    ldr r0, menu_signed_step_minus_one_u16_source_7cc4 @ 080e7be0 3848
     strh r0,[r2,#0xc]                        @ 080e7be2 9081
     movs r0,#0x3d    @ 080e7be4 3d20
     rsbs r0,r0,#0    @ 080e7be6 4042
@@ -17863,7 +17840,7 @@ tick_pack_scroll_input:
     movs r0,#0x0    @ 080e7bf0 0020
     bl sync_state_and_init_sprite            @ 080e7bf2 11f05fff
 LAB_080e7bf6:
-    ldr r1, PTR_gPrng_080e7cc0               @ 080e7bf6 3249
+    ldr r1, gprng_source_7cc0                @ 080e7bf6 3249
     movs r2,#0xa4    @ 080e7bf8 a422
     lsls r2,r2,#0x1    @ 080e7bfa 5200
     adds r1,r1,r2    @ 080e7bfc 8918
@@ -17872,7 +17849,7 @@ LAB_080e7bf6:
     ands r0,r1    @ 080e7c02 0840
     cmp r0,#0x0                              @ 080e7c04 0028
     beq LAB_080e7c3e                         @ 080e7c06 1ad0
-    ldr r4, DAT_080e7cbc                     @ 080e7c08 2c4c
+    ldr r4, gmenustate_source_7cbc           @ 080e7c08 2c4c
     ldrh r0,[r4,#0x10]                       @ 080e7c0a 208a
     lsls r2,r0,#0x17    @ 080e7c0c c205
     lsrs r2,r2,#0x1d    @ 080e7c0e 520f
@@ -17899,7 +17876,7 @@ LAB_080e7bf6:
     movs r0,#0x0    @ 080e7c38 0020
     bl sync_state_and_init_sprite            @ 080e7c3a 11f03bff
 LAB_080e7c3e:
-    ldr r5, DAT_080e7cbc                     @ 080e7c3e 1f4d
+    ldr r5, gmenustate_source_7cbc           @ 080e7c3e 1f4d
     ldrb r6,[r5,#0x10]                       @ 080e7c40 2e7c
     movs r7,#0x3c    @ 080e7c42 3c27
     adds r0,r7,#0x0    @ 080e7c44 381c
@@ -17955,7 +17932,7 @@ LAB_080e7c3e:
     movs r0,#0x7    @ 080e7ca8 0720
     ands r1,r0    @ 080e7caa 0140
     lsls r1,r1,#0x6    @ 080e7cac 8901
-    ldr r0, DAT_080e7cc8                     @ 080e7cae 0648
+    ldr r0, menu_child_row_index_clear_mask_source_7cc8 @ 080e7cae 0648
     ands r0,r2    @ 080e7cb0 1040
     orrs r0,r1    @ 080e7cb2 0843
     strh r0,[r5,#0x10]                       @ 080e7cb4 2882
@@ -17963,14 +17940,14 @@ LAB_080e7c3e:
 LAB_080e7cb8:
     movs r0,#0x0    @ 080e7cb8 0020
     b LAB_080e7cce                           @ 080e7cba 08e0
-DAT_080e7cbc:
-    .word  gMenuState                     @ 080e7cbc 90950202
-PTR_gPrng_080e7cc0:
-    .word  gPrng                          @ 080e7cc0 40000003
-DAT_080e7cc4:
-    .word  0x0000ffff                     @ 080e7cc4 ffff0000
-DAT_080e7cc8:
-    .word  0xfffffe3f                     @ 080e7cc8 3ffeffff
+gmenustate_source_7cbc:
+    .word  gMenuState                     @ 080e7cbc 90950202  Read the active page and child count, then update the signed step and child scroll fields.
+gprng_source_7cc0:
+    .word  gPrng                          @ 080e7cc0 40000003  Read previous and next child-row requests from u16(gPrng+148).
+menu_signed_step_minus_one_u16_source_7cc4:
+    .word  MENU_SIGNED_STEP_MINUS_ONE_U16 @ 080e7cc4 ffff0000  Set the signed child-row transition step at gMenuState+C to -1 for the previous row.
+menu_child_row_index_clear_mask_source_7cc8:
+    .word  MENU_CHILD_ROW_INDEX_CLEAR_MASK @ 080e7cc8 3ffeffff  Clear bits8:6 of u16(gMenuState+10) before inserting the child row index.
 LAB_080e7ccc:
     movs r0,#0x1    @ 080e7ccc 0120
 LAB_080e7cce:
@@ -17978,7 +17955,7 @@ LAB_080e7cce:
     pop {r1}                                 @ 080e7cd0 02bc
     bx r1                                    @ 080e7cd2 0847
 
-@ Install the menu palette-cycle callback. For each page row except the selected input, compute a sliding24tile window from animation byte+8 and table09e5ee14, then call write_menu_row_window_tilemap with screenblock2. Increment byte+8 until page_count+7, or decrement until an entry observes zero; return1 at the bound and0 while active. Preserve the existing name and ABI.
+@ Install the menu palette-cycle callback and redraw a 24-column window for each unselected page row in BG screenblock 2. Use menu_row_window_column_offsets to derive the window start. Increment gMenuState+8 to page count plus 7 when r0 is zero, or decrement it until a call observes zero. Return 1 at the bound and 0 while active.
 render_pack_scroll_list_tilemap:
     push {r4,r5,r6,lr}                       @ 080e7cd4 70b5
     adds r6,r0,#0x0    @ 080e7cd6 061c
@@ -17998,7 +17975,7 @@ LAB_080e7ce2:
     bls LAB_080e7cf6                         @ 080e7cf2 00d9
     movs r2,#0x7    @ 080e7cf4 0722
 LAB_080e7cf6:
-    ldr r0, DAT_080e7d24                     @ 080e7cf6 0b48
+    ldr r0, menu_row_window_column_offsets_source_7d24 @ 080e7cf6 0b48
     lsls r1,r2,#0x2    @ 080e7cf8 9100
     adds r1,r1,r0    @ 080e7cfa 0918
     ldr r0,[r1,#0x0]                         @ 080e7cfc 0868
@@ -18010,25 +17987,25 @@ LAB_080e7d00:
 LAB_080e7d08:
     adds r4,#0x1    @ 080e7d08 0134
 LAB_080e7d0a:
-    ldr r1, DAT_080e7d28                     @ 080e7d0a 0749
+    ldr r1, gmenustate_source_7d28           @ 080e7d0a 0749
     ldr r0,[r1,#0x4]                         @ 080e7d0c 4868
     cmp r4,r0                                @ 080e7d0e 8442
     blt LAB_080e7ce2                         @ 080e7d10 e7db
     cmp r6,#0x0                              @ 080e7d12 002e
     beq LAB_080e7d2c                         @ 080e7d14 0ad0
-    ldr r1, DAT_080e7d28                     @ 080e7d16 0449
+    ldr r1, gmenustate_source_7d28           @ 080e7d16 0449
     ldrb r0,[r1,#0x8]                        @ 080e7d18 087a
     cmp r0,#0x0                              @ 080e7d1a 0028
     beq LAB_080e7d3e                         @ 080e7d1c 0fd0
     subs r0,#0x1    @ 080e7d1e 0138
     strb r0,[r1,#0x8]                        @ 080e7d20 0872
     b LAB_080e7d48                           @ 080e7d22 11e0
-DAT_080e7d24:
-    .word  0x09e5ee14                     @ 080e7d24 14eee509
-DAT_080e7d28:
-    .word  gMenuState                     @ 080e7d28 90950202
+menu_row_window_column_offsets_source_7d24:
+    .word  menu_row_window_column_offsets @ 080e7d24 14eee509  Eight 32-bit column offsets indexed by min(animation counter - row, 7) when the counter exceeds the row.
+gmenustate_source_7d28:
+    .word  gMenuState                     @ 080e7d28 90950202  Read page-row count at gMenuState+4 and update the decrement path at +8.
 LAB_080e7d2c:
-    ldr r0, DAT_080e7d44                     @ 080e7d2c 0548
+    ldr r0, gmenustate_source_7d44           @ 080e7d2c 0548
     ldrb r1,[r0,#0x8]                        @ 080e7d2e 017a
     adds r1,#0x1    @ 080e7d30 0131
     strb r1,[r0,#0x8]                        @ 080e7d32 0172
@@ -18041,8 +18018,8 @@ LAB_080e7d3e:
     movs r0,#0x1    @ 080e7d3e 0120
     b LAB_080e7d4a                           @ 080e7d40 03e0
     .zero  0x2
-DAT_080e7d44:
-    .word  gMenuState                     @ 080e7d44 90950202
+gmenustate_source_7d44:
+    .word  gMenuState                     @ 080e7d44 90950202  Advance the row window counter at gMenuState+8 up to page-row count plus 7.
 LAB_080e7d48:
     movs r0,#0x0    @ 080e7d48 0020
 LAB_080e7d4a:
@@ -18050,19 +18027,19 @@ LAB_080e7d4a:
     pop {r1}                                 @ 080e7d4c 02bc
     bx r1                                    @ 080e7d4e 0847
 
-@ Install the menu palette-cycle callback. For unselected child rows in the active20byte page record, derive the sliding window from byte+9 and table09e5ee14, then call write_page_row_window_tilemap with screenblock2 and vertical bias2*(page+1). Increment until child_count+7, or decrement until zero; zero on the decrement path sets menu+E bit0. Preserve name and ABI.
+@ Install the menu palette-cycle callback and redraw a 24-column window for each unselected child row in BG screenblock 2, with vertical bias 2*(page+1). Use menu_row_window_column_offsets to derive the window start. Increment gMenuState+9 to child count plus 7 when r0 is zero, or decrement it until a call observes zero and sets gMenuState+E bit0.
 render_pack_scroll_list_tilemap_alt:
     push {r4,r5,r6,r7,lr}                    @ 080e7d50 f0b5
     adds r7,r0,#0x0    @ 080e7d52 071c
     adds r6,r1,#0x0    @ 080e7d54 0e1c
     bl install_menu_palette_cycle_callback             @ 080e7d56 fdf77ffc
     movs r4,#0x0    @ 080e7d5a 0024
-    ldr r5, DAT_080e7d64                     @ 080e7d5c 014d
+    ldr r5, gmenustate_source_7d64           @ 080e7d5c 014d
     ldrb r0,[r5,#0xb]                        @ 080e7d5e e87a
     lsls r1,r0,#0x19    @ 080e7d60 4106
     b LAB_080e7da2                           @ 080e7d62 1ee0
-DAT_080e7d64:
-    .word  gMenuState                     @ 080e7d64 90950202
+gmenustate_source_7d64:
+    .word  gMenuState                     @ 080e7d64 90950202  Read current page bits6:4 from gMenuState+B before iterating its child rows.
 LAB_080e7d68:
     cmp r4,r6                                @ 080e7d68 b442
     beq LAB_080e7d9a                         @ 080e7d6a 16d0
@@ -18075,13 +18052,13 @@ LAB_080e7d68:
     bls LAB_080e7d7c                         @ 080e7d78 00d9
     movs r3,#0x7    @ 080e7d7a 0723
 LAB_080e7d7c:
-    ldr r0, DAT_080e7dcc                     @ 080e7d7c 1348
+    ldr r0, menu_row_window_column_offsets_source_7dcc @ 080e7d7c 1348
     lsls r1,r3,#0x2    @ 080e7d7e 9900
     adds r1,r1,r0    @ 080e7d80 0918
     ldr r0,[r1,#0x0]                         @ 080e7d82 0868
     adds r3,r0,#0x3    @ 080e7d84 c31c
 LAB_080e7d86:
-    ldr r0, DAT_080e7dd0                     @ 080e7d86 1248
+    ldr r0, gmenustate_source_7dd0           @ 080e7d86 1248
     ldrb r0,[r0,#0xb]                        @ 080e7d88 c07a
     lsls r2,r0,#0x19    @ 080e7d8a 4206
     lsrs r2,r2,#0x1d    @ 080e7d8c 520f
@@ -18092,7 +18069,7 @@ LAB_080e7d86:
     bl write_page_row_window_tilemap     @ 080e7d96 fdf705fe
 LAB_080e7d9a:
     adds r4,#0x1    @ 080e7d9a 0134
-    ldr r5, DAT_080e7dd0                     @ 080e7d9c 0c4d
+    ldr r5, gmenustate_source_7dd0           @ 080e7d9c 0c4d
     ldrb r2,[r5,#0xb]                        @ 080e7d9e ea7a
     lsls r1,r2,#0x19    @ 080e7da0 5106
 LAB_080e7da2:
@@ -18107,7 +18084,7 @@ LAB_080e7da2:
     blt LAB_080e7d68                         @ 080e7db2 d9db
     cmp r7,#0x0                              @ 080e7db4 002f
     beq LAB_080e7dda                         @ 080e7db6 10d0
-    ldr r1, DAT_080e7dd0                     @ 080e7db8 0549
+    ldr r1, gmenustate_source_7dd0           @ 080e7db8 0549
     ldrb r0,[r1,#0x9]                        @ 080e7dba 487a
     cmp r0,#0x0                              @ 080e7dbc 0028
     bne LAB_080e7dd4                         @ 080e7dbe 09d1
@@ -18117,16 +18094,16 @@ LAB_080e7da2:
     strb r0,[r1,#0xe]                        @ 080e7dc6 8873
     movs r0,#0x1    @ 080e7dc8 0120
     b LAB_080e7e06                           @ 080e7dca 1ce0
-DAT_080e7dcc:
-    .word  0x09e5ee14                     @ 080e7dcc 14eee509
-DAT_080e7dd0:
-    .word  gMenuState                     @ 080e7dd0 90950202
+menu_row_window_column_offsets_source_7dcc:
+    .word  menu_row_window_column_offsets @ 080e7dcc 14eee509  Eight 32-bit column offsets indexed by min(animation counter - row, 7) when the counter exceeds the row.
+gmenustate_source_7dd0:
+    .word  gMenuState                     @ 080e7dd0 90950202  Read page index and child count, then update the child row window counter and flags.
 LAB_080e7dd4:
     subs r0,#0x1    @ 080e7dd4 0138
     strb r0,[r1,#0x9]                        @ 080e7dd6 4872
     b LAB_080e7e04                           @ 080e7dd8 14e0
 LAB_080e7dda:
-    ldr r2, DAT_080e7e00                     @ 080e7dda 094a
+    ldr r2, gmenustate_source_7e00           @ 080e7dda 094a
     ldrb r0,[r2,#0x9]                        @ 080e7ddc 507a
     adds r0,#0x1    @ 080e7dde 0130
     strb r0,[r2,#0x9]                        @ 080e7de0 5072
@@ -18145,8 +18122,8 @@ LAB_080e7dda:
     bcc LAB_080e7e04                         @ 080e7dfa 03d3
     movs r0,#0x1    @ 080e7dfc 0120
     b LAB_080e7e06                           @ 080e7dfe 02e0
-DAT_080e7e00:
-    .word  gMenuState                     @ 080e7e00 90950202
+gmenustate_source_7e00:
+    .word  gMenuState                     @ 080e7e00 90950202  Advance the child window counter at gMenuState+9 up to child count plus 7.
 LAB_080e7e04:
     movs r0,#0x0    @ 080e7e04 0020
 LAB_080e7e06:
