@@ -1,0 +1,1 @@
+Test whether the animation sequence in r0 has an effective frame. Read numFrames at +0 and the frame array at +0xc. Return 1 when a frame has a nonzero u16 duration at +4 within its 8-byte entry. relocate_abnk_anim_bank_ptrs calls this after fixing the sequence and frame pointers.

@@ -2093,8 +2093,8 @@ load_img_proxy_to_vram_g2d_image_c_filename_098:
 load_img_proxy_to_vram_assert_psrc_w_nns_g2d_1d_mapping_char:
     .word  assert_psrc_w_nns_g2d_1d_mapping_char @ 080ea09c c8b6e409  (pSrc->W == NNS_G2D_1D_MAPPING_CHAR_SIZE) && (pSrc->H == NNS
 
-@ Load source character data in r0 and update the output image proxy in r3. Call check_img_size_for_mapping_type with the source data and the target type in r2. Copy source character data to OBJ tile VRAM for target type 1 using destination offset r1.
-load_img_proxy_to_vram_1d:
+@ Load character data using the 2D mapping entry point. r0 is the source character data, r1 is the destination VRAM offset, r2 is the VRAM type, and r3 is the output image proxy. Assert 2D mapping and a valid size via check_img_size_for_mapping_type. For type 1, copy raw pixels through copy_to_obj_tile_vram. Populate image attributes and pass the supplied offset to set_img_proxy_vram_location.
+load_img_proxy_to_vram_2d:
     push {r4,r5,r6,r7,lr}                    @ 080ea0a0 f0b5
     .hword 0x4647    @ 080ea0a2 4746
     push {r7}                                @ 080ea0a4 80b4
@@ -2104,26 +2104,26 @@ load_img_proxy_to_vram_1d:
     adds r6,r3,#0x0    @ 080ea0ac 1e1c
     cmp r4,#0x0                              @ 080ea0ae 002c
     bne LAB_080ea0be                         @ 080ea0b0 05d1
-    ldr r0, load_img_proxy_to_vram_1d_g2d_image_c_filename @ 080ea0b2 2048
-    ldr r1, DAT_080ea138                     @ 080ea0b4 2049
-    ldr r2, load_img_proxy_to_vram_1d_assert_psrcdata_790 @ 080ea0b6 214a
+    ldr r0, load_img_proxy_to_vram_2d_g2d_image_c_filename @ 080ea0b2 2048
+    ldr r1, g2d_image_assert_line_load_2d_source_a138 @ 080ea0b4 2049
+    ldr r2, load_img_proxy_to_vram_2d_assert_psrcdata_790 @ 080ea0b6 214a
     movs r3,#0x1    @ 080ea0b8 0123
     bl suppress_assert_report                @ 080ea0ba 10f00ffa
 LAB_080ea0be:
     cmp r6,#0x0                              @ 080ea0be 002e
     bne LAB_080ea0ce                         @ 080ea0c0 05d1
-    ldr r0, load_img_proxy_to_vram_1d_g2d_image_c_filename @ 080ea0c2 1c48
-    ldr r1, DAT_080ea140                     @ 080ea0c4 1e49
-    ldr r2, load_img_proxy_to_vram_1d_assert_pimgproxy @ 080ea0c6 1f4a
+    ldr r0, load_img_proxy_to_vram_2d_g2d_image_c_filename @ 080ea0c2 1c48
+    ldr r1, g2d_image_assert_line_load_2d_proxy_a140 @ 080ea0c4 1e49
+    ldr r2, load_img_proxy_to_vram_2d_assert_pimgproxy @ 080ea0c6 1f4a
     movs r3,#0x1    @ 080ea0c8 0123
     bl suppress_assert_report                @ 080ea0ca 10f007fa
 LAB_080ea0ce:
     ldr r0,[r4,#0x8]                         @ 080ea0ce a068
     cmp r0,#0x0                              @ 080ea0d0 0028
     beq LAB_080ea0e0                         @ 080ea0d2 05d0
-    ldr r0, load_img_proxy_to_vram_1d_g2d_image_c_filename @ 080ea0d4 1748
-    ldr r1, DAT_080ea148                     @ 080ea0d6 1c49
-    ldr r2, load_img_proxy_to_vram_1d_assert_psrcdata_mapingtype_gx_objvram @ 080ea0d8 1c4a
+    ldr r0, load_img_proxy_to_vram_2d_g2d_image_c_filename @ 080ea0d4 1748
+    ldr r1, g2d_image_assert_line_load_2d_mapping_a148 @ 080ea0d6 1c49
+    ldr r2, load_img_proxy_to_vram_2d_assert_psrcdata_mapingtype_gx_objvram @ 080ea0d8 1c4a
     movs r3,#0x1    @ 080ea0da 0123
     bl suppress_assert_report                @ 080ea0dc 10f0fef9
 LAB_080ea0e0:
@@ -2132,9 +2132,9 @@ LAB_080ea0e0:
     bl check_img_size_for_mapping_type       @ 080ea0e4 fff798fc
     cmp r0,#0x0                              @ 080ea0e8 0028
     bne LAB_080ea0f8                         @ 080ea0ea 05d1
-    ldr r0, load_img_proxy_to_vram_1d_g2d_image_c_filename @ 080ea0ec 1148
-    ldr r1, DAT_080ea150                     @ 080ea0ee 1849
-    ldr r2, load_img_proxy_to_vram_1d_assert_isvaliddatasize_psrcdata_type @ 080ea0f0 184a
+    ldr r0, load_img_proxy_to_vram_2d_g2d_image_c_filename @ 080ea0ec 1148
+    ldr r1, g2d_image_assert_line_load_2d_size_a150 @ 080ea0ee 1849
+    ldr r2, load_img_proxy_to_vram_2d_assert_isvaliddatasize_psrcdata_type @ 080ea0f0 184a
     movs r3,#0x1    @ 080ea0f2 0123
     bl suppress_assert_report                @ 080ea0f4 10f0f2f9
 LAB_080ea0f8:
@@ -2145,8 +2145,8 @@ LAB_080ea0f8:
     ands r0,r1    @ 080ea100 0840
     cmp r0,#0x0                              @ 080ea102 0028
     beq LAB_080ea112                         @ 080ea104 05d0
-    ldr r0, load_img_proxy_to_vram_1d_g2d_image_c_filename @ 080ea106 0b48
-    ldr r2, load_img_proxy_to_vram_1d_assert_nnsi_g2discharactervramtransfe @ 080ea108 134a
+    ldr r0, load_img_proxy_to_vram_2d_g2d_image_c_filename @ 080ea106 0b48
+    ldr r2, load_img_proxy_to_vram_2d_assert_nnsi_g2discharactervramtransfe @ 080ea108 134a
     movs r1,#0x88    @ 080ea10a 8821
     movs r3,#0x1    @ 080ea10c 0123
     bl suppress_assert_report                @ 080ea10e 10f0e5f9
@@ -2155,8 +2155,8 @@ LAB_080ea112:
     bne LAB_080ea160                         @ 080ea114 24d1
     cmp r5,#0x0                              @ 080ea116 002d
     beq LAB_080ea126                         @ 080ea118 05d0
-    ldr r0, load_img_proxy_to_vram_1d_g2d_image_c_filename @ 080ea11a 0648
-    ldr r2, load_img_proxy_to_vram_1d_assert_charfmt_nns_g2d_character_fmt @ 080ea11c 0f4a
+    ldr r0, load_img_proxy_to_vram_2d_g2d_image_c_filename @ 080ea11a 0648
+    ldr r2, load_img_proxy_to_vram_2d_assert_charfmt_nns_g2d_character_fmt @ 080ea11c 0f4a
     movs r1,#0x9a    @ 080ea11e 9a21
     movs r3,#0x1    @ 080ea120 0123
     bl suppress_assert_report                @ 080ea122 10f0dbf9
@@ -2167,31 +2167,31 @@ LAB_080ea126:
     bl copy_to_obj_tile_vram                 @ 080ea12c 2af772fe
     b LAB_080ea16c                           @ 080ea130 1ce0
     .zero  0x2
-load_img_proxy_to_vram_1d_g2d_image_c_filename:
+load_img_proxy_to_vram_2d_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080ea134 1cb6e409  nnsys/g2d/g2d_Image.c
-DAT_080ea138:
-    .word  0x0000024d                     @ 080ea138 4d020000
-load_img_proxy_to_vram_1d_assert_psrcdata_790:
+g2d_image_assert_line_load_2d_source_a138:
+    .word  G2D_IMAGE_ASSERT_LINE_LOAD_2D_SOURCE @ 080ea138 4d020000  Assertion line 589 in g2d_Image.c checks pSrcData.
+load_img_proxy_to_vram_2d_assert_psrcdata_790:
     .word  assert_psrcdata_790            @ 080ea13c 90b7e409  pSrcData
-DAT_080ea140:
-    .word  0x0000024e                     @ 080ea140 4e020000
-load_img_proxy_to_vram_1d_assert_pimgproxy:
+g2d_image_assert_line_load_2d_proxy_a140:
+    .word  G2D_IMAGE_ASSERT_LINE_LOAD_2D_PROXY @ 080ea140 4e020000  Assertion line 590 in g2d_Image.c checks pImgProxy.
+load_img_proxy_to_vram_2d_assert_pimgproxy:
     .word  assert_pimgproxy               @ 080ea144 10b6e409  pImgProxy
-DAT_080ea148:
-    .word  0x0000024f                     @ 080ea148 4f020000
-load_img_proxy_to_vram_1d_assert_psrcdata_mapingtype_gx_objvram:
+g2d_image_assert_line_load_2d_mapping_a148:
+    .word  G2D_IMAGE_ASSERT_LINE_LOAD_2D_MAPPING @ 080ea148 4f020000  Assertion line 591 in g2d_Image.c checks GX_OBJVRAMMODE_CHAR_2D.
+load_img_proxy_to_vram_2d_assert_psrcdata_mapingtype_gx_objvram:
     .word  assert_psrcdata_mapingtype_gx_objvram @ 080ea14c 2cb8e409  pSrcData->mapingType == GX_OBJVRAMMODE_CHAR_2D
-DAT_080ea150:
-    .word  0x00000251                     @ 080ea150 51020000
-load_img_proxy_to_vram_1d_assert_isvaliddatasize_psrcdata_type:
+g2d_image_assert_line_load_2d_size_a150:
+    .word  G2D_IMAGE_ASSERT_LINE_LOAD_2D_SIZE @ 080ea150 51020000  Assertion line 593 in g2d_Image.c checks IsValidDataSize_(pSrcData, type).
+load_img_proxy_to_vram_2d_assert_isvaliddatasize_psrcdata_type:
     .word  assert_isvaliddatasize_psrcdata_type @ 080ea154 08b8e409  IsValidDataSize_( pSrcData  type )
-load_img_proxy_to_vram_1d_assert_nnsi_g2discharactervramtransfe:
+load_img_proxy_to_vram_2d_assert_nnsi_g2discharactervramtransfe:
     .word  assert_nnsi_g2discharactervramtransfe @ 080ea158 20b7e409  !NNSi_G2dIsCharacterVramTransfered( pSrcData->characterFmt )
-load_img_proxy_to_vram_1d_assert_charfmt_nns_g2d_character_fmt:
+load_img_proxy_to_vram_2d_assert_charfmt_nns_g2d_character_fmt:
     .word  assert_charfmt_nns_g2d_character_fmt @ 080ea15c 60b7e409  charFmt == NNS_G2D_CHARACTER_FMT_CHAR
 LAB_080ea160:
-    ldr r0, load_img_proxy_to_vram_1d_g2d_image_c_filename_1ac @ 080ea160 1248
-    ldr r2, load_img_proxy_to_vram_1d_assert_false_788 @ 080ea162 134a
+    ldr r0, load_img_proxy_to_vram_2d_g2d_image_c_filename_1ac @ 080ea160 1248
+    ldr r2, load_img_proxy_to_vram_2d_assert_false_788 @ 080ea162 134a
     movs r1,#0xa5    @ 080ea164 a521
     movs r3,#0x1    @ 080ea166 0123
     bl suppress_assert_report                @ 080ea168 10f0b8f9
@@ -2200,16 +2200,16 @@ LAB_080ea16c:
     adds r5,#0xc    @ 080ea16e 0c35
     cmp r4,#0x0                              @ 080ea170 002c
     bne LAB_080ea180                         @ 080ea172 05d1
-    ldr r0, load_img_proxy_to_vram_1d_g2d_image_c_filename_1ac @ 080ea174 0d48
-    ldr r2, load_img_proxy_to_vram_1d_assert_psrc_6b8 @ 080ea176 0f4a
+    ldr r0, load_img_proxy_to_vram_2d_g2d_image_c_filename_1ac @ 080ea174 0d48
+    ldr r2, load_img_proxy_to_vram_2d_assert_psrc_6b8 @ 080ea176 0f4a
     movs r1,#0x5d    @ 080ea178 5d21
     movs r3,#0x1    @ 080ea17a 0123
     bl suppress_assert_report                @ 080ea17c 10f0aef9
 LAB_080ea180:
     cmp r5,#0x0                              @ 080ea180 002d
     bne LAB_080ea190                         @ 080ea182 05d1
-    ldr r0, load_img_proxy_to_vram_1d_g2d_image_c_filename_1ac @ 080ea184 0948
-    ldr r2, load_img_proxy_to_vram_1d_assert_pdst_6c0 @ 080ea186 0c4a
+    ldr r0, load_img_proxy_to_vram_2d_g2d_image_c_filename_1ac @ 080ea184 0948
+    ldr r2, load_img_proxy_to_vram_2d_assert_pdst_6c0 @ 080ea186 0c4a
     movs r1,#0x5e    @ 080ea188 5e21
     movs r3,#0x1    @ 080ea18a 0123
     bl suppress_assert_report                @ 080ea18c 10f0a6f9
@@ -2224,55 +2224,55 @@ LAB_080ea198:
     cmp r0,#0x1f                             @ 080ea19c 1f28
     bhi switchD_080ea1a8__caseD_1            @ 080ea19e 59d8
     lsls r0,r0,#0x2    @ 080ea1a0 8000
-    ldr r1, DAT_080ea1bc                     @ 080ea1a2 0649
+    ldr r1, g2d_load_2d_width_table_base_a1bc @ 080ea1a2 0649
     adds r0,r0,r1    @ 080ea1a4 4018
     ldr r0,[r0,#0x0]                         @ 080ea1a6 0068
 switchD_080ea1a8__switchD:
     .hword 0x4687    @ 080ea1a8 8746
     .zero  0x2
-load_img_proxy_to_vram_1d_g2d_image_c_filename_1ac:
+load_img_proxy_to_vram_2d_g2d_image_c_filename_1ac:
     .word  g2d_image_c_filename           @ 080ea1ac 1cb6e409  nnsys/g2d/g2d_Image.c
-load_img_proxy_to_vram_1d_assert_false_788:
+load_img_proxy_to_vram_2d_assert_false_788:
     .word  assert_false_788               @ 080ea1b0 88b7e409  FALSE
-load_img_proxy_to_vram_1d_assert_psrc_6b8:
+load_img_proxy_to_vram_2d_assert_psrc_6b8:
     .word  assert_psrc_6b8                @ 080ea1b4 b8b6e409  pSrc
-load_img_proxy_to_vram_1d_assert_pdst_6c0:
+load_img_proxy_to_vram_2d_assert_pdst_6c0:
     .word  assert_pdst_6c0                @ 080ea1b8 c0b6e409  pDst
-DAT_080ea1bc:
-    .word  0x080ea1c0                     @ 080ea1bc c0a10e08
+g2d_load_2d_width_table_base_a1bc:
+    .word  switchD_080ea1a8__switchdataD_080ea1c0 @ 080ea1bc c0a10e08  Base of the 32-entry width-to-sizeS table for the 2D image loader.
 switchD_080ea1a8__switchdataD_080ea1c0:
-    .word  0x080ea254                     @ 080ea1c0 54a20e08
-    .word  0x080ea240                     @ 080ea1c4 40a20e08
-    .word  0x080ea254                     @ 080ea1c8 54a20e08
-    .word  0x080ea244                     @ 080ea1cc 44a20e08
-    .word  0x080ea254                     @ 080ea1d0 54a20e08
-    .word  0x080ea254                     @ 080ea1d4 54a20e08
-    .word  0x080ea254                     @ 080ea1d8 54a20e08
-    .word  0x080ea248                     @ 080ea1dc 48a20e08
-    .word  0x080ea254                     @ 080ea1e0 54a20e08
-    .word  0x080ea254                     @ 080ea1e4 54a20e08
-    .word  0x080ea254                     @ 080ea1e8 54a20e08
-    .word  0x080ea254                     @ 080ea1ec 54a20e08
-    .word  0x080ea254                     @ 080ea1f0 54a20e08
-    .word  0x080ea254                     @ 080ea1f4 54a20e08
-    .word  0x080ea254                     @ 080ea1f8 54a20e08
-    .word  0x080ea24c                     @ 080ea1fc 4ca20e08
-    .word  0x080ea254                     @ 080ea200 54a20e08
-    .word  0x080ea254                     @ 080ea204 54a20e08
-    .word  0x080ea254                     @ 080ea208 54a20e08
-    .word  0x080ea254                     @ 080ea20c 54a20e08
-    .word  0x080ea254                     @ 080ea210 54a20e08
-    .word  0x080ea254                     @ 080ea214 54a20e08
-    .word  0x080ea254                     @ 080ea218 54a20e08
-    .word  0x080ea254                     @ 080ea21c 54a20e08
-    .word  0x080ea254                     @ 080ea220 54a20e08
-    .word  0x080ea254                     @ 080ea224 54a20e08
-    .word  0x080ea254                     @ 080ea228 54a20e08
-    .word  0x080ea254                     @ 080ea22c 54a20e08
-    .word  0x080ea254                     @ 080ea230 54a20e08
-    .word  0x080ea254                     @ 080ea234 54a20e08
-    .word  0x080ea254                     @ 080ea238 54a20e08
-    .word  0x080ea250                     @ 080ea23c 50a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea1c0 54a20e08
+    .word  switchD_080ea1a8__caseD_2      @ 080ea1c4 40a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea1c8 54a20e08
+    .word  switchD_080ea1a8__caseD_4      @ 080ea1cc 44a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea1d0 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea1d4 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea1d8 54a20e08
+    .word  switchD_080ea1a8__caseD_8      @ 080ea1dc 48a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea1e0 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea1e4 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea1e8 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea1ec 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea1f0 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea1f4 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea1f8 54a20e08
+    .word  switchD_080ea1a8__caseD_10     @ 080ea1fc 4ca20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea200 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea204 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea208 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea20c 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea210 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea214 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea218 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea21c 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea220 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea224 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea228 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea22c 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea230 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea234 54a20e08
+    .word  switchD_080ea1a8__caseD_1      @ 080ea238 54a20e08
+    .word  switchD_080ea1a8__caseD_20     @ 080ea23c 50a20e08
 switchD_080ea1a8__caseD_2:
     movs r0,#0x1    @ 080ea240 0120
     b LAB_080ea256                           @ 080ea242 08e0
@@ -2297,47 +2297,47 @@ LAB_080ea256:
     cmp r0,#0x1f                             @ 080ea25c 1f28
     bhi switchD_080ea268__caseD_1            @ 080ea25e 51d8
     lsls r0,r0,#0x2    @ 080ea260 8000
-    ldr r1, DAT_080ea26c                     @ 080ea262 0249
+    ldr r1, g2d_load_2d_height_table_base_a26c @ 080ea262 0249
     adds r0,r0,r1    @ 080ea264 4018
     ldr r0,[r0,#0x0]                         @ 080ea266 0068
 switchD_080ea268__switchD:
     .hword 0x4687    @ 080ea268 8746
     .zero  0x2
-DAT_080ea26c:
-    .word  0x080ea270                     @ 080ea26c 70a20e08
+g2d_load_2d_height_table_base_a26c:
+    .word  switchD_080ea268__switchdataD_080ea270 @ 080ea26c 70a20e08  Base of the 32-entry height-to-sizeT table for the 2D image loader.
 switchD_080ea268__switchdataD_080ea270:
-    .word  0x080ea304                     @ 080ea270 04a30e08
-    .word  0x080ea2f0                     @ 080ea274 f0a20e08
-    .word  0x080ea304                     @ 080ea278 04a30e08
-    .word  0x080ea2f4                     @ 080ea27c f4a20e08
-    .word  0x080ea304                     @ 080ea280 04a30e08
-    .word  0x080ea304                     @ 080ea284 04a30e08
-    .word  0x080ea304                     @ 080ea288 04a30e08
-    .word  0x080ea2f8                     @ 080ea28c f8a20e08
-    .word  0x080ea304                     @ 080ea290 04a30e08
-    .word  0x080ea304                     @ 080ea294 04a30e08
-    .word  0x080ea304                     @ 080ea298 04a30e08
-    .word  0x080ea304                     @ 080ea29c 04a30e08
-    .word  0x080ea304                     @ 080ea2a0 04a30e08
-    .word  0x080ea304                     @ 080ea2a4 04a30e08
-    .word  0x080ea304                     @ 080ea2a8 04a30e08
-    .word  0x080ea2fc                     @ 080ea2ac fca20e08
-    .word  0x080ea304                     @ 080ea2b0 04a30e08
-    .word  0x080ea304                     @ 080ea2b4 04a30e08
-    .word  0x080ea304                     @ 080ea2b8 04a30e08
-    .word  0x080ea304                     @ 080ea2bc 04a30e08
-    .word  0x080ea304                     @ 080ea2c0 04a30e08
-    .word  0x080ea304                     @ 080ea2c4 04a30e08
-    .word  0x080ea304                     @ 080ea2c8 04a30e08
-    .word  0x080ea304                     @ 080ea2cc 04a30e08
-    .word  0x080ea304                     @ 080ea2d0 04a30e08
-    .word  0x080ea304                     @ 080ea2d4 04a30e08
-    .word  0x080ea304                     @ 080ea2d8 04a30e08
-    .word  0x080ea304                     @ 080ea2dc 04a30e08
-    .word  0x080ea304                     @ 080ea2e0 04a30e08
-    .word  0x080ea304                     @ 080ea2e4 04a30e08
-    .word  0x080ea304                     @ 080ea2e8 04a30e08
-    .word  0x080ea300                     @ 080ea2ec 00a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea270 04a30e08
+    .word  switchD_080ea268__caseD_2      @ 080ea274 f0a20e08
+    .word  switchD_080ea268__caseD_1      @ 080ea278 04a30e08
+    .word  switchD_080ea268__caseD_4      @ 080ea27c f4a20e08
+    .word  switchD_080ea268__caseD_1      @ 080ea280 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea284 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea288 04a30e08
+    .word  switchD_080ea268__caseD_8      @ 080ea28c f8a20e08
+    .word  switchD_080ea268__caseD_1      @ 080ea290 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea294 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea298 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea29c 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea2a0 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea2a4 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea2a8 04a30e08
+    .word  switchD_080ea268__caseD_10     @ 080ea2ac fca20e08
+    .word  switchD_080ea268__caseD_1      @ 080ea2b0 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea2b4 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea2b8 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea2bc 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea2c0 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea2c4 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea2c8 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea2cc 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea2d0 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea2d4 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea2d8 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea2dc 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea2e0 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea2e4 04a30e08
+    .word  switchD_080ea268__caseD_1      @ 080ea2e8 04a30e08
+    .word  switchD_080ea268__caseD_20     @ 080ea2ec 00a30e08
 switchD_080ea268__caseD_2:
     movs r0,#0x1    @ 080ea2f0 0120
     b LAB_080ea306                           @ 080ea2f2 08e0
@@ -2364,8 +2364,8 @@ LAB_080ea30a:
     rsbs r0,r0,#0    @ 080ea30e 4042
     cmp r1,r0                                @ 080ea310 8142
     beq LAB_080ea320                         @ 080ea312 05d0
-    ldr r0, load_img_proxy_to_vram_1d_g2d_image_c_filename_34c @ 080ea314 0d48
-    ldr r2, load_img_proxy_to_vram_1d_assert_psrc_w_nns_g2d_1d_mapping_char @ 080ea316 0e4a
+    ldr r0, load_img_proxy_to_vram_2d_g2d_image_c_filename_34c @ 080ea314 0d48
+    ldr r2, load_img_proxy_to_vram_2d_assert_psrc_w_nns_g2d_1d_mapping_char @ 080ea316 0e4a
     movs r1,#0x6d    @ 080ea318 6d21
     movs r3,#0x1    @ 080ea31a 0123
     bl suppress_assert_report                @ 080ea31c 10f0def8
@@ -2392,14 +2392,13 @@ LAB_080ea32a:
     pop {r4,r5,r6,r7}                        @ 080ea346 f0bc
     pop {r0}                                 @ 080ea348 01bc
     bx r0                                    @ 080ea34a 0047
-load_img_proxy_to_vram_1d_g2d_image_c_filename_34c:
+load_img_proxy_to_vram_2d_g2d_image_c_filename_34c:
     .word  g2d_image_c_filename           @ 080ea34c 1cb6e409  nnsys/g2d/g2d_Image.c
-load_img_proxy_to_vram_1d_assert_psrc_w_nns_g2d_1d_mapping_char:
+load_img_proxy_to_vram_2d_assert_psrc_w_nns_g2d_1d_mapping_char:
     .word  assert_psrc_w_nns_g2d_1d_mapping_char @ 080ea350 c8b6e409  (pSrc->W == NNS_G2D_1D_MAPPING_CHAR_SIZE) && (pSrc->H == NNS
 
-@ Load character data from NNS_G2dImageProxy into VRAM using VRAM-transfer mode. Called from NNS G2D Image VRAM transfer load path (g2d_Image.c line 0x9f*4=0x27c=636). Assert [pImgProxy+0xc] bit8 == 1 (line 0x9f*4=636, requires VRAM-transfer mode flag set). Assert pImgProxy non-NULL (line 0x5d=93), pOutProxy non-NULL (line 0x5e=94). Symmetric with load_img_proxy_to_vram_1d (0x080ea0a0); differs in requiring bit8==1 (vs 0) and not calling copy_to_obj_tile_vram directly (dispatches through switch for OBJ tile path then VRAM-transfer post-processing). Calls set_img_proxy_vram_location to write base address.
-@ Constants: MAPPING_VRAM_TRANSFER_BIT=bit8-of-[pImgProxy+0xc].
-load_img_proxy_to_vram_vt:
+@ Initialize an image proxy for VRAM-transfer character data. r0 is the source character data, r1 is the VRAM offset, r2 is the VRAM type, and r3 is the output proxy. Check bit 8 of source characterFmt. Copy pixel format and mapping mode into the proxy and derive sizeS and sizeT from W and H in 2D mapping mode. Set the selected VRAM slot through set_img_proxy_vram_location for the subsequent transfer.
+init_vram_transfer_img_proxy:
     push {r4,r5,r6,r7,lr}                    @ 080ea354 f0b5
     .hword 0x4647    @ 080ea356 4746
     push {r7}                                @ 080ea358 80b4
@@ -2413,10 +2412,10 @@ load_img_proxy_to_vram_vt:
     ands r0,r1    @ 080ea368 0840
     cmp r0,#0x0                              @ 080ea36a 0028
     bne LAB_080ea37c                         @ 080ea36c 06d1
-    ldr r0, load_img_proxy_to_vram_vt_g2d_image_c_filename @ 080ea36e 1348
+    ldr r0, init_vram_transfer_img_proxy_g2d_image_c_filename @ 080ea36e 1348
     movs r1,#0x9f    @ 080ea370 9f21
     lsls r1,r1,#0x2    @ 080ea372 8900
-    ldr r2, load_img_proxy_to_vram_vt_assert_nnsi_g2discharactervramtransfe_85c @ 080ea374 124a
+    ldr r2, init_vram_transfer_img_proxy_assert_nnsi_g2discharactervramtransfe_85c @ 080ea374 124a
     movs r3,#0x1    @ 080ea376 0123
     bl suppress_assert_report                @ 080ea378 10f0b0f8
 LAB_080ea37c:
@@ -2424,16 +2423,16 @@ LAB_080ea37c:
     adds r5,#0xc    @ 080ea37e 0c35
     cmp r4,#0x0                              @ 080ea380 002c
     bne LAB_080ea390                         @ 080ea382 05d1
-    ldr r0, load_img_proxy_to_vram_vt_g2d_image_c_filename @ 080ea384 0d48
-    ldr r2, load_img_proxy_to_vram_vt_assert_psrc_6b8 @ 080ea386 0f4a
+    ldr r0, init_vram_transfer_img_proxy_g2d_image_c_filename @ 080ea384 0d48
+    ldr r2, init_vram_transfer_img_proxy_assert_psrc_6b8 @ 080ea386 0f4a
     movs r1,#0x5d    @ 080ea388 5d21
     movs r3,#0x1    @ 080ea38a 0123
     bl suppress_assert_report                @ 080ea38c 10f0a6f8
 LAB_080ea390:
     cmp r5,#0x0                              @ 080ea390 002d
     bne LAB_080ea3a0                         @ 080ea392 05d1
-    ldr r0, load_img_proxy_to_vram_vt_g2d_image_c_filename @ 080ea394 0948
-    ldr r2, load_img_proxy_to_vram_vt_assert_pdst_6c0 @ 080ea396 0c4a
+    ldr r0, init_vram_transfer_img_proxy_g2d_image_c_filename @ 080ea394 0948
+    ldr r2, init_vram_transfer_img_proxy_assert_pdst_6c0 @ 080ea396 0c4a
     movs r1,#0x5e    @ 080ea398 5e21
     movs r3,#0x1    @ 080ea39a 0123
     bl suppress_assert_report                @ 080ea39c 10f09ef8
@@ -2448,55 +2447,55 @@ LAB_080ea3a8:
     cmp r0,#0x1f                             @ 080ea3ac 1f28
     bhi switchD_080ea3b8__caseD_1            @ 080ea3ae 59d8
     lsls r0,r0,#0x2    @ 080ea3b0 8000
-    ldr r1, DAT_080ea3cc                     @ 080ea3b2 0649
+    ldr r1, g2d_vram_transfer_width_table_base_a3cc @ 080ea3b2 0649
     adds r0,r0,r1    @ 080ea3b4 4018
     ldr r0,[r0,#0x0]                         @ 080ea3b6 0068
 switchD_080ea3b8__switchD:
     .hword 0x4687    @ 080ea3b8 8746
     .zero  0x2
-load_img_proxy_to_vram_vt_g2d_image_c_filename:
+init_vram_transfer_img_proxy_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080ea3bc 1cb6e409  nnsys/g2d/g2d_Image.c
-load_img_proxy_to_vram_vt_assert_nnsi_g2discharactervramtransfe_85c:
+init_vram_transfer_img_proxy_assert_nnsi_g2discharactervramtransfe_85c:
     .word  assert_nnsi_g2discharactervramtransfe_85c @ 080ea3c0 5cb8e409  NNSi_G2dIsCharacterVramTransfered( pSrcData->characterFmt )
-load_img_proxy_to_vram_vt_assert_psrc_6b8:
+init_vram_transfer_img_proxy_assert_psrc_6b8:
     .word  assert_psrc_6b8                @ 080ea3c4 b8b6e409  pSrc
-load_img_proxy_to_vram_vt_assert_pdst_6c0:
+init_vram_transfer_img_proxy_assert_pdst_6c0:
     .word  assert_pdst_6c0                @ 080ea3c8 c0b6e409  pDst
-DAT_080ea3cc:
-    .word  0x080ea3d0                     @ 080ea3cc d0a30e08
+g2d_vram_transfer_width_table_base_a3cc:
+    .word  switchD_080ea3b8__switchdataD_080ea3d0 @ 080ea3cc d0a30e08  Base of the 32-entry width-to-sizeS table for the transfer image proxy.
 switchD_080ea3b8__switchdataD_080ea3d0:
-    .word  0x080ea464                     @ 080ea3d0 64a40e08
-    .word  0x080ea450                     @ 080ea3d4 50a40e08
-    .word  0x080ea464                     @ 080ea3d8 64a40e08
-    .word  0x080ea454                     @ 080ea3dc 54a40e08
-    .word  0x080ea464                     @ 080ea3e0 64a40e08
-    .word  0x080ea464                     @ 080ea3e4 64a40e08
-    .word  0x080ea464                     @ 080ea3e8 64a40e08
-    .word  0x080ea458                     @ 080ea3ec 58a40e08
-    .word  0x080ea464                     @ 080ea3f0 64a40e08
-    .word  0x080ea464                     @ 080ea3f4 64a40e08
-    .word  0x080ea464                     @ 080ea3f8 64a40e08
-    .word  0x080ea464                     @ 080ea3fc 64a40e08
-    .word  0x080ea464                     @ 080ea400 64a40e08
-    .word  0x080ea464                     @ 080ea404 64a40e08
-    .word  0x080ea464                     @ 080ea408 64a40e08
-    .word  0x080ea45c                     @ 080ea40c 5ca40e08
-    .word  0x080ea464                     @ 080ea410 64a40e08
-    .word  0x080ea464                     @ 080ea414 64a40e08
-    .word  0x080ea464                     @ 080ea418 64a40e08
-    .word  0x080ea464                     @ 080ea41c 64a40e08
-    .word  0x080ea464                     @ 080ea420 64a40e08
-    .word  0x080ea464                     @ 080ea424 64a40e08
-    .word  0x080ea464                     @ 080ea428 64a40e08
-    .word  0x080ea464                     @ 080ea42c 64a40e08
-    .word  0x080ea464                     @ 080ea430 64a40e08
-    .word  0x080ea464                     @ 080ea434 64a40e08
-    .word  0x080ea464                     @ 080ea438 64a40e08
-    .word  0x080ea464                     @ 080ea43c 64a40e08
-    .word  0x080ea464                     @ 080ea440 64a40e08
-    .word  0x080ea464                     @ 080ea444 64a40e08
-    .word  0x080ea464                     @ 080ea448 64a40e08
-    .word  0x080ea460                     @ 080ea44c 60a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea3d0 64a40e08
+    .word  switchD_080ea3b8__caseD_2      @ 080ea3d4 50a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea3d8 64a40e08
+    .word  switchD_080ea3b8__caseD_4      @ 080ea3dc 54a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea3e0 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea3e4 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea3e8 64a40e08
+    .word  switchD_080ea3b8__caseD_8      @ 080ea3ec 58a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea3f0 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea3f4 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea3f8 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea3fc 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea400 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea404 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea408 64a40e08
+    .word  switchD_080ea3b8__caseD_10     @ 080ea40c 5ca40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea410 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea414 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea418 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea41c 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea420 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea424 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea428 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea42c 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea430 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea434 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea438 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea43c 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea440 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea444 64a40e08
+    .word  switchD_080ea3b8__caseD_1      @ 080ea448 64a40e08
+    .word  switchD_080ea3b8__caseD_20     @ 080ea44c 60a40e08
 switchD_080ea3b8__caseD_2:
     movs r0,#0x1    @ 080ea450 0120
     b LAB_080ea466                           @ 080ea452 08e0
@@ -2521,47 +2520,47 @@ LAB_080ea466:
     cmp r0,#0x1f                             @ 080ea46c 1f28
     bhi switchD_080ea478__caseD_1            @ 080ea46e 51d8
     lsls r0,r0,#0x2    @ 080ea470 8000
-    ldr r1, DAT_080ea47c                     @ 080ea472 0249
+    ldr r1, g2d_vram_transfer_height_table_base_a47c @ 080ea472 0249
     adds r0,r0,r1    @ 080ea474 4018
     ldr r0,[r0,#0x0]                         @ 080ea476 0068
 switchD_080ea478__switchD:
     .hword 0x4687    @ 080ea478 8746
     .zero  0x2
-DAT_080ea47c:
-    .word  0x080ea480                     @ 080ea47c 80a40e08
+g2d_vram_transfer_height_table_base_a47c:
+    .word  switchD_080ea478__switchdataD_080ea480 @ 080ea47c 80a40e08  Base of the 32-entry height-to-sizeT table for the transfer image proxy.
 switchD_080ea478__switchdataD_080ea480:
-    .word  0x080ea514                     @ 080ea480 14a50e08
-    .word  0x080ea500                     @ 080ea484 00a50e08
-    .word  0x080ea514                     @ 080ea488 14a50e08
-    .word  0x080ea504                     @ 080ea48c 04a50e08
-    .word  0x080ea514                     @ 080ea490 14a50e08
-    .word  0x080ea514                     @ 080ea494 14a50e08
-    .word  0x080ea514                     @ 080ea498 14a50e08
-    .word  0x080ea508                     @ 080ea49c 08a50e08
-    .word  0x080ea514                     @ 080ea4a0 14a50e08
-    .word  0x080ea514                     @ 080ea4a4 14a50e08
-    .word  0x080ea514                     @ 080ea4a8 14a50e08
-    .word  0x080ea514                     @ 080ea4ac 14a50e08
-    .word  0x080ea514                     @ 080ea4b0 14a50e08
-    .word  0x080ea514                     @ 080ea4b4 14a50e08
-    .word  0x080ea514                     @ 080ea4b8 14a50e08
-    .word  0x080ea50c                     @ 080ea4bc 0ca50e08
-    .word  0x080ea514                     @ 080ea4c0 14a50e08
-    .word  0x080ea514                     @ 080ea4c4 14a50e08
-    .word  0x080ea514                     @ 080ea4c8 14a50e08
-    .word  0x080ea514                     @ 080ea4cc 14a50e08
-    .word  0x080ea514                     @ 080ea4d0 14a50e08
-    .word  0x080ea514                     @ 080ea4d4 14a50e08
-    .word  0x080ea514                     @ 080ea4d8 14a50e08
-    .word  0x080ea514                     @ 080ea4dc 14a50e08
-    .word  0x080ea514                     @ 080ea4e0 14a50e08
-    .word  0x080ea514                     @ 080ea4e4 14a50e08
-    .word  0x080ea514                     @ 080ea4e8 14a50e08
-    .word  0x080ea514                     @ 080ea4ec 14a50e08
-    .word  0x080ea514                     @ 080ea4f0 14a50e08
-    .word  0x080ea514                     @ 080ea4f4 14a50e08
-    .word  0x080ea514                     @ 080ea4f8 14a50e08
-    .word  0x080ea510                     @ 080ea4fc 10a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea480 14a50e08
+    .word  switchD_080ea478__caseD_2      @ 080ea484 00a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea488 14a50e08
+    .word  switchD_080ea478__caseD_4      @ 080ea48c 04a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea490 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea494 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea498 14a50e08
+    .word  switchD_080ea478__caseD_8      @ 080ea49c 08a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4a0 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4a4 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4a8 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4ac 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4b0 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4b4 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4b8 14a50e08
+    .word  switchD_080ea478__caseD_10     @ 080ea4bc 0ca50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4c0 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4c4 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4c8 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4cc 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4d0 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4d4 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4d8 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4dc 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4e0 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4e4 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4e8 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4ec 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4f0 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4f4 14a50e08
+    .word  switchD_080ea478__caseD_1      @ 080ea4f8 14a50e08
+    .word  switchD_080ea478__caseD_20     @ 080ea4fc 10a50e08
 switchD_080ea478__caseD_2:
     movs r0,#0x1    @ 080ea500 0120
     b LAB_080ea516                           @ 080ea502 08e0
@@ -2588,8 +2587,8 @@ LAB_080ea51a:
     rsbs r0,r0,#0    @ 080ea51e 4042
     cmp r1,r0                                @ 080ea520 8142
     beq LAB_080ea530                         @ 080ea522 05d0
-    ldr r0, load_img_proxy_to_vram_vt_g2d_image_c_filename_55c @ 080ea524 0d48
-    ldr r2, load_img_proxy_to_vram_vt_assert_psrc_w_nns_g2d_1d_mapping_char @ 080ea526 0e4a
+    ldr r0, init_vram_transfer_img_proxy_g2d_image_c_filename_55c @ 080ea524 0d48
+    ldr r2, init_vram_transfer_img_proxy_assert_psrc_w_nns_g2d_1d_mapping_char @ 080ea526 0e4a
     movs r1,#0x6d    @ 080ea528 6d21
     movs r3,#0x1    @ 080ea52a 0123
     bl suppress_assert_report                @ 080ea52c 0ff0d6ff
@@ -2616,12 +2615,12 @@ LAB_080ea53a:
     pop {r4,r5,r6,r7}                        @ 080ea556 f0bc
     pop {r0}                                 @ 080ea558 01bc
     bx r0                                    @ 080ea55a 0047
-load_img_proxy_to_vram_vt_g2d_image_c_filename_55c:
+init_vram_transfer_img_proxy_g2d_image_c_filename_55c:
     .word  g2d_image_c_filename           @ 080ea55c 1cb6e409  nnsys/g2d/g2d_Image.c
-load_img_proxy_to_vram_vt_assert_psrc_w_nns_g2d_1d_mapping_char:
+init_vram_transfer_img_proxy_assert_psrc_w_nns_g2d_1d_mapping_char:
     .word  assert_psrc_w_nns_g2d_1d_mapping_char @ 080ea560 c8b6e409  (pSrc->W == NNS_G2D_1D_MAPPING_CHAR_SIZE) && (pSrc->H == NNS
 
-@ Copy source palette data in r0 to OBJ palette RAM at 0x05000200+r1 through BIOS CpuFastSet for target type 1. Copy the first two source fields to the output palette proxy in r3 and call set_palette_proxy_vram_location with target type r2 and destination offset r1.
+@ Load palette data into OBJ palette RAM and update a palette proxy. r0 is the palette data, r1 is the destination offset, r2 is the VRAM type, and r3 is the output proxy. For type 1, BIOS CpuFastSet copies the source data to OBJ_PALRAM_BASE plus the offset. Copy fmt and bExtendedPlt into the proxy, then call set_palette_proxy_vram_location.
 load_palette_proxy_to_vram:
     push {r4,r5,r6,r7,lr}                    @ 080ea564 f0b5
     .hword 0x4647    @ 080ea566 4746
@@ -2633,7 +2632,7 @@ load_palette_proxy_to_vram:
     cmp r4,#0x0                              @ 080ea572 002c
     bne LAB_080ea582                         @ 080ea574 05d1
     ldr r0, load_palette_proxy_to_vram_g2d_image_c_filename @ 080ea576 1548
-    ldr r1, DAT_080ea5d0                     @ 080ea578 1549
+    ldr r1, g2d_image_assert_line_load_palette_source_a5d0 @ 080ea578 1549
     ldr r2, load_palette_proxy_to_vram_assert_psrcdata_790 @ 080ea57a 164a
     movs r3,#0x1    @ 080ea57c 0123
     bl suppress_assert_report                @ 080ea57e 0ff0adff
@@ -2650,7 +2649,7 @@ LAB_080ea594:
     cmp r5,#0x0                              @ 080ea594 002d
     bne LAB_080ea5a4                         @ 080ea596 05d1
     ldr r0, load_palette_proxy_to_vram_g2d_image_c_filename @ 080ea598 0c48
-    ldr r1, DAT_080ea5dc                     @ 080ea59a 1049
+    ldr r1, g2d_image_assert_line_load_palette_proxy_a5dc @ 080ea59a 1049
     ldr r2, load_palette_proxy_to_vram_assert_ppltproxy @ 080ea59c 104a
     movs r3,#0x1    @ 080ea59e 0123
     bl suppress_assert_report                @ 080ea5a0 0ff09cff
@@ -2668,7 +2667,7 @@ LAB_080ea5b8:
     ldr r0,[r4,#0xc]                         @ 080ea5b8 e068
     cmp r7,#0x1                              @ 080ea5ba 012f
     bne LAB_080ea5e8                         @ 080ea5bc 14d1
-    ldr r1, DAT_080ea5e4                     @ 080ea5be 0949
+    ldr r1, g2d_load_palette_obj_palram_base_a5e4 @ 080ea5be 0949
     add r1,r8                                @ 080ea5c0 4144
     lsls r2,r6,#0x9    @ 080ea5c2 7202
     lsrs r2,r2,#0xb    @ 080ea5c4 d20a
@@ -2676,18 +2675,18 @@ LAB_080ea5b8:
     b LAB_080ea5f6                           @ 080ea5ca 14e0
 load_palette_proxy_to_vram_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080ea5cc 1cb6e409  nnsys/g2d/g2d_Image.c
-DAT_080ea5d0:
-    .word  0x0000029f                     @ 080ea5d0 9f020000
+g2d_image_assert_line_load_palette_source_a5d0:
+    .word  G2D_IMAGE_ASSERT_LINE_LOAD_PALETTE_SOURCE @ 080ea5d0 9f020000  Assertion line 671 in g2d_Image.c checks pSrcData.
 load_palette_proxy_to_vram_assert_psrcdata_790:
     .word  assert_psrcdata_790            @ 080ea5d4 90b7e409  pSrcData
 load_palette_proxy_to_vram_assert_type_nns_g2d_vram_type_3dmain:
     .word  assert_type_nns_g2d_vram_type_3dmain @ 080ea5d8 44b6e409  ( type ) == NNS_G2D_VRAM_TYPE_3DMAIN || ( type ) == NNS_G2D_
-DAT_080ea5dc:
-    .word  0x000002a1                     @ 080ea5dc a1020000
+g2d_image_assert_line_load_palette_proxy_a5dc:
+    .word  G2D_IMAGE_ASSERT_LINE_LOAD_PALETTE_PROXY @ 080ea5dc a1020000  Assertion line 673 in g2d_Image.c checks pPltProxy.
 load_palette_proxy_to_vram_assert_ppltproxy:
     .word  assert_ppltproxy               @ 080ea5e0 98b8e409  pPltProxy
-DAT_080ea5e4:
-    .word  0x05000200                     @ 080ea5e4 00020005
+g2d_load_palette_obj_palram_base_a5e4:
+    .word  OBJ_PALRAM_BASE                @ 080ea5e4 00020005  OBJ palette RAM base added to the caller's destination offset.
 LAB_080ea5e8:
     ldr r0, load_palette_proxy_to_vram_g2d_image_c_filename_614 @ 080ea5e8 0a48
     ldr r2, load_palette_proxy_to_vram_assert_false_788 @ 080ea5ea 0b4a
@@ -2715,7 +2714,7 @@ load_palette_proxy_to_vram_g2d_image_c_filename_614:
 load_palette_proxy_to_vram_assert_false_788:
     .word  assert_false_788               @ 080ea618 88b7e409  FALSE
 
-@ Copy palette entries using the count and destination indices in the compression information pCmpInfo in r1. Copy the first two source palette fields into the output palette proxy and call set_palette_proxy_vram_location.
+@ Load compressed palette entries from the source palette data in r0 using the count and index table in r1. r2 is the destination offset, r3 is the VRAM type, and the fifth argument is the output proxy. Read consecutive source entries with a 32-byte or 512-byte stride selected by palette format. For type 1, BIOS CpuFastSet copies each entry to OBJ_PALRAM_BASE plus the destination offset and indexed stride. Copy fmt and bExtendedPlt into the proxy, then call set_palette_proxy_vram_location.
 load_pltt_bank_proxy_to_vram:
     push {r4,r5,r6,r7,lr}                    @ 080ea61c f0b5
     .hword 0x4657    @ 080ea61e 5746
@@ -2730,7 +2729,7 @@ load_pltt_bank_proxy_to_vram:
     cmp r6,#0x0                              @ 080ea630 002e
     bne LAB_080ea640                         @ 080ea632 05d1
     ldr r0, load_pltt_bank_proxy_to_vram_g2d_image_c_filename @ 080ea634 2448
-    ldr r1, DAT_080ea6cc                     @ 080ea636 2549
+    ldr r1, g2d_image_assert_line_load_compressed_palette_source_a6cc @ 080ea636 2549
     ldr r2, load_pltt_bank_proxy_to_vram_assert_psrcdata_790 @ 080ea638 254a
     movs r3,#0x1    @ 080ea63a 0123
     bl suppress_assert_report                @ 080ea63c 0ff04eff
@@ -2748,7 +2747,7 @@ LAB_080ea652:
     cmp r0,#0x2                              @ 080ea654 0228
     bls LAB_080ea664                         @ 080ea656 05d9
     ldr r0, load_pltt_bank_proxy_to_vram_g2d_image_c_filename @ 080ea658 1b48
-    ldr r1, DAT_080ea6d8                     @ 080ea65a 1f49
+    ldr r1, g2d_image_assert_line_load_compressed_palette_type_a6d8 @ 080ea65a 1f49
     ldr r2, load_pltt_bank_proxy_to_vram_assert_type_nns_g2d_vram_type_3dmain @ 080ea65c 1f4a
     movs r3,#0x1    @ 080ea65e 0123
     bl suppress_assert_report                @ 080ea660 0ff03cff
@@ -2757,7 +2756,7 @@ LAB_080ea664:
     cmp r1,#0x0                              @ 080ea666 0029
     bne LAB_080ea676                         @ 080ea668 05d1
     ldr r0, load_pltt_bank_proxy_to_vram_g2d_image_c_filename @ 080ea66a 1748
-    ldr r1, DAT_080ea6e0                     @ 080ea66c 1c49
+    ldr r1, g2d_image_assert_line_load_compressed_palette_proxy_a6e0 @ 080ea66c 1c49
     ldr r2, load_pltt_bank_proxy_to_vram_assert_ppltproxy @ 080ea66e 1d4a
     movs r3,#0x1    @ 080ea670 0123
     bl suppress_assert_report                @ 080ea672 0ff033ff
@@ -2766,7 +2765,7 @@ LAB_080ea676:
     bne LAB_080ea686                         @ 080ea678 05d1
     ldr r0, load_pltt_bank_proxy_to_vram_g2d_image_c_filename @ 080ea67a 1348
     ldr r2, load_pltt_bank_proxy_to_vram_assert_psrcdata_790 @ 080ea67c 144a
-    ldr r1, DAT_080ea6e8                     @ 080ea67e 1a49
+    ldr r1, g2d_image_assert_line_copy_compressed_palette_source_a6e8 @ 080ea67e 1a49
     movs r3,#0x1    @ 080ea680 0123
     bl suppress_assert_report                @ 080ea682 0ff02bff
 LAB_080ea686:
@@ -2784,7 +2783,7 @@ LAB_080ea698:
     bls LAB_080ea6aa                         @ 080ea69c 05d9
     ldr r0, load_pltt_bank_proxy_to_vram_g2d_image_c_filename @ 080ea69e 0a48
     ldr r2, load_pltt_bank_proxy_to_vram_assert_type_nns_g2d_vram_type_3dmain @ 080ea6a0 0e4a
-    ldr r1, DAT_080ea6ec                     @ 080ea6a2 1249
+    ldr r1, g2d_image_assert_line_copy_compressed_palette_type_a6ec @ 080ea6a2 1249
     movs r3,#0x1    @ 080ea6a4 0123
     bl suppress_assert_report                @ 080ea6a6 0ff019ff
 LAB_080ea6aa:
@@ -2792,7 +2791,7 @@ LAB_080ea6aa:
     bne LAB_080ea6ba                         @ 080ea6ac 05d1
     ldr r0, load_pltt_bank_proxy_to_vram_g2d_image_c_filename @ 080ea6ae 0648
     ldr r2, load_pltt_bank_proxy_to_vram_assert_psrcdata_790 @ 080ea6b0 074a
-    ldr r1, DAT_080ea6f0                     @ 080ea6b2 0f49
+    ldr r1, g2d_image_assert_line_get_palette_stride_source_a6f0 @ 080ea6b2 0f49
     movs r3,#0x1    @ 080ea6b4 0123
     bl suppress_assert_report                @ 080ea6b6 0ff011ff
 LAB_080ea6ba:
@@ -2805,26 +2804,26 @@ LAB_080ea6ba:
     .zero  0x2
 load_pltt_bank_proxy_to_vram_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080ea6c8 1cb6e409  nnsys/g2d/g2d_Image.c
-DAT_080ea6cc:
-    .word  0x000002c7                     @ 080ea6cc c7020000
+g2d_image_assert_line_load_compressed_palette_source_a6cc:
+    .word  G2D_IMAGE_ASSERT_LINE_LOAD_COMPRESSED_PALETTE_SOURCE @ 080ea6cc c7020000  Assertion line 711 in g2d_Image.c checks pSrcData.
 load_pltt_bank_proxy_to_vram_assert_psrcdata_790:
     .word  assert_psrcdata_790            @ 080ea6d0 90b7e409  pSrcData
 load_pltt_bank_proxy_to_vram_assert_pcmpinfo:
     .word  assert_pcmpinfo                @ 080ea6d4 c0b7e409  pCmpInfo
-DAT_080ea6d8:
-    .word  0x000002c9                     @ 080ea6d8 c9020000
+g2d_image_assert_line_load_compressed_palette_type_a6d8:
+    .word  G2D_IMAGE_ASSERT_LINE_LOAD_COMPRESSED_PALETTE_TYPE @ 080ea6d8 c9020000  Assertion line 713 in g2d_Image.c checks the VRAM type range.
 load_pltt_bank_proxy_to_vram_assert_type_nns_g2d_vram_type_3dmain:
     .word  assert_type_nns_g2d_vram_type_3dmain @ 080ea6dc 44b6e409  ( type ) == NNS_G2D_VRAM_TYPE_3DMAIN || ( type ) == NNS_G2D_
-DAT_080ea6e0:
-    .word  0x000002ca                     @ 080ea6e0 ca020000
+g2d_image_assert_line_load_compressed_palette_proxy_a6e0:
+    .word  G2D_IMAGE_ASSERT_LINE_LOAD_COMPRESSED_PALETTE_PROXY @ 080ea6e0 ca020000  Assertion line 714 in g2d_Image.c checks pPltProxy.
 load_pltt_bank_proxy_to_vram_assert_ppltproxy:
     .word  assert_ppltproxy               @ 080ea6e4 98b8e409  pPltProxy
-DAT_080ea6e8:
-    .word  0x0000014f                     @ 080ea6e8 4f010000
-DAT_080ea6ec:
-    .word  0x00000151                     @ 080ea6ec 51010000
-DAT_080ea6f0:
-    .word  0x00000131                     @ 080ea6f0 31010000
+g2d_image_assert_line_copy_compressed_palette_source_a6e8:
+    .word  G2D_IMAGE_ASSERT_LINE_COPY_COMPRESSED_PALETTE_SOURCE @ 080ea6e8 4f010000  Assertion line 335 in the shared palette loop checks pSrcData.
+g2d_image_assert_line_copy_compressed_palette_type_a6ec:
+    .word  G2D_IMAGE_ASSERT_LINE_COPY_COMPRESSED_PALETTE_TYPE @ 080ea6ec 51010000  Assertion line 337 in the shared palette loop checks the VRAM type range.
+g2d_image_assert_line_get_palette_stride_source_a6f0:
+    .word  G2D_IMAGE_ASSERT_LINE_GET_PALETTE_STRIDE_SOURCE @ 080ea6f0 31010000  Assertion line 305 checks pSrcData before reading the palette format to determine stride.
 LAB_080ea6f4:
     cmp r0,#0x4                              @ 080ea6f4 0428
     beq LAB_080ea706                         @ 080ea6f6 06d0
@@ -2872,9 +2871,9 @@ LAB_080ea72c:
     .hword 0x4649    @ 080ea746 4946
     cmp r1,#0x1                              @ 080ea748 0129
     bne LAB_080ea770                         @ 080ea74a 11d1
-    ldr r3, DAT_080ea768                     @ 080ea74c 064b
+    ldr r3, g2d_load_palette_bank_obj_palram_base_a768 @ 080ea74c 064b
     adds r1,r2,r3    @ 080ea74e d118
-    ldr r2, DAT_080ea76c                     @ 080ea750 064a
+    ldr r2, g2d_palette_cpu_fast_set_word_count_mask_a76c @ 080ea750 064a
     .hword 0x4653    @ 080ea752 5346
     ands r2,r3    @ 080ea754 1a40
     bl bios_cpu_fast_set                     @ 080ea756 23f04dfe
@@ -2885,10 +2884,10 @@ load_pltt_bank_proxy_to_vram_assert_psrcdata_fmt_gx_texfmt_pltt256:
     .word  assert_psrcdata_fmt_gx_texfmt_pltt256 @ 080ea760 9cb7e409  pSrcData->fmt == GX_TEXFMT_PLTT256
 load_pltt_bank_proxy_to_vram_assert_pcmpinfo_764:
     .word  assert_pcmpinfo                @ 080ea764 c0b7e409  pCmpInfo
-DAT_080ea768:
-    .word  0x05000200                     @ 080ea768 00020005
-DAT_080ea76c:
-    .word  0x001fffff                     @ 080ea76c ffff1f00
+g2d_load_palette_bank_obj_palram_base_a768:
+    .word  OBJ_PALRAM_BASE                @ 080ea768 00020005  OBJ palette RAM base added to addr plus compressed index times stride.
+g2d_palette_cpu_fast_set_word_count_mask_a76c:
+    .word  G2D_PALETTE_CPU_FAST_SET_WORD_COUNT_MASK @ 080ea76c ffff1f00  Keep the low 21 bits of stride in words for the BIOS CpuFastSet copy argument.
 LAB_080ea770:
     ldr r0, load_pltt_bank_proxy_to_vram_g2d_image_c_filename_7ac @ 080ea770 0e48
     movs r1,#0x94    @ 080ea772 9421
@@ -2926,41 +2925,40 @@ load_pltt_bank_proxy_to_vram_assert_false_788:
     .word  assert_false_788               @ 080ea7b0 88b7e409  FALSE
     ROM_INCBIN 0xea7b4, 0x14
 
-@ Write a base address to the specified VRAM type slot of NNS_G2dRendererImageProxy. Called from NNS G2D renderer image proxy set path (g2d_Image.c line 0x2e9=745). Assert pRendererProxy non-NULL, type [0..2] (twice). Calls check_vram_location_slot to validate baseAddr, then writes baseAddr to pRendererProxy[type*4]. Symmetric with set_img_proxy_vram_location (0x080e9acc); that function writes from offset [+0], this function writes to [+0] (pRendererProxy itself is the +0 start of the struct, no additional offset).
-@ Constants: NNS_G2D_VRAM_TYPE_MAX=3.
-set_renderer_img_proxy_vram_location:
+@ Write r2 to the slot in NNSG2dVRamLocation at r0 + 4 * r1. Assert a non-null location and a VRAM type in 0..2. Call check_vram_location_slot before storing the supplied address. The structure holds one address per VRAM type.
+write_vram_location_slot:
     push {r4,r5,r6,lr}                       @ 080ea7c8 70b5
     adds r5,r0,#0x0    @ 080ea7ca 051c
     adds r4,r1,#0x0    @ 080ea7cc 0c1c
     adds r6,r2,#0x0    @ 080ea7ce 161c
     cmp r5,#0x0                              @ 080ea7d0 002d
     bne LAB_080ea7e0                         @ 080ea7d2 05d1
-    ldr r0, set_renderer_img_proxy_vram_location_g2d_image_c_filename @ 080ea7d4 1348
-    ldr r1, DAT_080ea828                     @ 080ea7d6 1449
-    ldr r2, set_renderer_img_proxy_vram_location_assert_pvramlocation @ 080ea7d8 144a
+    ldr r0, write_vram_location_slot_g2d_image_c_filename             @ 080ea7d4 1348
+    ldr r1, g2d_image_assert_line_write_vram_location_a828 @ 080ea7d6 1449
+    ldr r2, write_vram_location_slot_assert_pvramlocation             @ 080ea7d8 144a
     movs r3,#0x1    @ 080ea7da 0123
     bl suppress_assert_report                @ 080ea7dc 0ff07efe
 LAB_080ea7e0:
     cmp r4,#0x2                              @ 080ea7e0 022c
     bls LAB_080ea7f0                         @ 080ea7e2 05d9
-    ldr r0, set_renderer_img_proxy_vram_location_g2d_image_c_filename @ 080ea7e4 0f48
-    ldr r1, DAT_080ea830                     @ 080ea7e6 1249
-    ldr r2, set_renderer_img_proxy_vram_location_assert_type_nns_g2d_vram_type_3dmain @ 080ea7e8 124a
+    ldr r0, write_vram_location_slot_g2d_image_c_filename             @ 080ea7e4 0f48
+    ldr r1, g2d_image_assert_line_write_vram_location_type_a830 @ 080ea7e6 1249
+    ldr r2, write_vram_location_slot_assert_type_nns_g2d_vram_type_3dmain             @ 080ea7e8 124a
     movs r3,#0x1    @ 080ea7ea 0123
     bl suppress_assert_report                @ 080ea7ec 0ff076fe
 LAB_080ea7f0:
     cmp r5,#0x0                              @ 080ea7f0 002d
     bne LAB_080ea800                         @ 080ea7f2 05d1
-    ldr r0, set_renderer_img_proxy_vram_location_g2d_image_c_filename @ 080ea7f4 0b48
-    ldr r2, set_renderer_img_proxy_vram_location_assert_pvramlocation @ 080ea7f6 0d4a
+    ldr r0, write_vram_location_slot_g2d_image_c_filename             @ 080ea7f4 0b48
+    ldr r2, write_vram_location_slot_assert_pvramlocation             @ 080ea7f6 0d4a
     movs r1,#0x1f    @ 080ea7f8 1f21
     movs r3,#0x1    @ 080ea7fa 0123
     bl suppress_assert_report                @ 080ea7fc 0ff06efe
 LAB_080ea800:
     cmp r4,#0x2                              @ 080ea800 022c
     bls LAB_080ea810                         @ 080ea802 05d9
-    ldr r0, set_renderer_img_proxy_vram_location_g2d_image_c_filename @ 080ea804 0748
-    ldr r2, set_renderer_img_proxy_vram_location_assert_type_nns_g2d_vram_type_3dmain @ 080ea806 0b4a
+    ldr r0, write_vram_location_slot_g2d_image_c_filename             @ 080ea804 0748
+    ldr r2, write_vram_location_slot_assert_type_nns_g2d_vram_type_3dmain             @ 080ea806 0b4a
     movs r1,#0x20    @ 080ea808 2021
     movs r3,#0x1    @ 080ea80a 0123
     bl suppress_assert_report                @ 080ea80c 0ff066fe
@@ -2974,24 +2972,18 @@ LAB_080ea810:
     pop {r4,r5,r6}                           @ 080ea81e 70bc
     pop {r0}                                 @ 080ea820 01bc
     bx r0                                    @ 080ea822 0047
-set_renderer_img_proxy_vram_location_g2d_image_c_filename:
+write_vram_location_slot_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080ea824 1cb6e409  nnsys/g2d/g2d_Image.c
-DAT_080ea828:
-    .word  0x000002e9                     @ 080ea828 e9020000
-set_renderer_img_proxy_vram_location_assert_pvramlocation:
+g2d_image_assert_line_write_vram_location_a828:
+    .word  G2D_IMAGE_ASSERT_LINE_WRITE_VRAM_LOCATION @ 080ea828 e9020000  Assertion line 745 in g2d_Image.c checks pVramLocation.
+write_vram_location_slot_assert_pvramlocation:
     .word  assert_pvramlocation           @ 080ea82c 34b6e409  pVramLocation
-DAT_080ea830:
-    .word  0x000002ea                     @ 080ea830 ea020000
-set_renderer_img_proxy_vram_location_assert_type_nns_g2d_vram_type_3dmain:
+g2d_image_assert_line_write_vram_location_type_a830:
+    .word  G2D_IMAGE_ASSERT_LINE_WRITE_VRAM_LOCATION_TYPE @ 080ea830 ea020000  Assertion line 746 in g2d_Image.c checks the VRAM type range.
+write_vram_location_slot_assert_type_nns_g2d_vram_type_3dmain:
     .word  assert_type_nns_g2d_vram_type_3dmain @ 080ea834 44b6e409  ( type ) == NNS_G2D_VRAM_TYPE_3DMAIN || ( type ) == NNS_G2D_
 
-@ nnsys/g2d/g2d_Image.c line 753/754. Read slot value from NNS_G2dImageProxy VRAM location table by type index. Computes pVramLocation->slot[type] = [pVramLocation + type*4] and returns the raw u32 slot value. Unlike check_vram_location_slot (0x080eae5c), this function returns the raw value rather than a 0/1 boolean.
-@ 
-@ Constants:
-@ - NNS_G2D_VRAM_TYPE_3DMAIN = 0
-@ - NNS_G2D_VRAM_TYPE_2DMAIN = 1
-@ - NNS_G2D_VRAM_TYPE_2DSUB  = 2
-@ - assert line 0x2f1=753 (pVramLocation!=NULL), 0x2f2=754 (type<=2)
+@ Read the raw address from the NNSG2dVRamLocation slot at r0 + 4 * r1. Assert a non-null location and a VRAM type in 0..2. The slot can contain the uninitialized sentinel 0xffffffff.
 get_vram_location_slot_value:
     push {r4,r5,lr}                          @ 080ea838 30b5
     adds r5,r0,#0x0    @ 080ea83a 051c
@@ -2999,7 +2991,7 @@ get_vram_location_slot_value:
     cmp r5,#0x0                              @ 080ea83e 002d
     bne LAB_080ea84e                         @ 080ea840 05d1
     ldr r0, get_vram_location_slot_value_g2d_image_c_filename @ 080ea842 1248
-    ldr r1, DAT_080ea890                     @ 080ea844 1249
+    ldr r1, g2d_image_assert_line_get_vram_location_a890 @ 080ea844 1249
     ldr r2, get_vram_location_slot_value_assert_pvramlocation @ 080ea846 134a
     movs r3,#0x1    @ 080ea848 0123
     bl suppress_assert_report                @ 080ea84a 0ff047fe
@@ -3007,7 +2999,7 @@ LAB_080ea84e:
     cmp r4,#0x2                              @ 080ea84e 022c
     bls LAB_080ea85e                         @ 080ea850 05d9
     ldr r0, get_vram_location_slot_value_g2d_image_c_filename @ 080ea852 0e48
-    ldr r1, DAT_080ea898                     @ 080ea854 1049
+    ldr r1, g2d_image_assert_line_get_vram_location_type_a898 @ 080ea854 1049
     ldr r2, get_vram_location_slot_value_assert_type_nns_g2d_vram_type_3dmain @ 080ea856 114a
     movs r3,#0x1    @ 080ea858 0123
     bl suppress_assert_report                @ 080ea85a 0ff03ffe
@@ -3037,22 +3029,16 @@ LAB_080ea87e:
     .zero  0x2
 get_vram_location_slot_value_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080ea88c 1cb6e409  nnsys/g2d/g2d_Image.c
-DAT_080ea890:
-    .word  0x000002f1                     @ 080ea890 f1020000
+g2d_image_assert_line_get_vram_location_a890:
+    .word  G2D_IMAGE_ASSERT_LINE_GET_VRAM_LOCATION @ 080ea890 f1020000  Assertion line 753 in g2d_Image.c checks pVramLocation.
 get_vram_location_slot_value_assert_pvramlocation:
     .word  assert_pvramlocation           @ 080ea894 34b6e409  pVramLocation
-DAT_080ea898:
-    .word  0x000002f2                     @ 080ea898 f2020000
+g2d_image_assert_line_get_vram_location_type_a898:
+    .word  G2D_IMAGE_ASSERT_LINE_GET_VRAM_LOCATION_TYPE @ 080ea898 f2020000  Assertion line 754 in g2d_Image.c checks the VRAM type range.
 get_vram_location_slot_value_assert_type_nns_g2d_vram_type_3dmain:
     .word  assert_type_nns_g2d_vram_type_3dmain @ 080ea89c 44b6e409  ( type ) == NNS_G2D_VRAM_TYPE_3DMAIN || ( type ) == NNS_G2D_
 
-@ nnsys/g2d/g2d_Image.c line 762/763. Check if NNS_G2dImageProxy VRAM slot[type] is nonzero (allocated). Reads pVramLocation->slot[type] = [pVramLocation + type*4], maps nonzero -> 1 and zero -> 0 using mvns+rsbs+orrs+lsrs#0x1f idiom. Same source as get_vram_location_slot_value (0x080ea838), differs in return type (boolean vs raw).
-@ 
-@ Constants:
-@ - NNS_G2D_VRAM_TYPE_3DMAIN = 0
-@ - NNS_G2D_VRAM_TYPE_2DMAIN = 1
-@ - NNS_G2D_VRAM_TYPE_2DSUB  = 2
-@ - assert line 0x2fa=762 (pVramLocation!=NULL), 0x2fb=763 (type<=2)
+@ Return 1 when the NNSG2dVRamLocation slot at r0 + 4 * r1 contains an address other than 0xffffffff. Zero is a valid slot value. Assert a non-null location and a VRAM type in 0..2. The complemented address is reduced to a boolean with NEG, ORR, and LSR.
 check_vram_location_slot_set:
     push {r4,r5,lr}                          @ 080ea8a0 30b5
     adds r5,r0,#0x0    @ 080ea8a2 051c
@@ -3060,7 +3046,7 @@ check_vram_location_slot_set:
     cmp r5,#0x0                              @ 080ea8a6 002d
     bne LAB_080ea8b6                         @ 080ea8a8 05d1
     ldr r0, check_vram_location_slot_set_g2d_image_c_filename @ 080ea8aa 1c48
-    ldr r1, DAT_080ea920                     @ 080ea8ac 1c49
+    ldr r1, g2d_image_assert_line_test_vram_location_a920 @ 080ea8ac 1c49
     ldr r2, check_vram_location_slot_set_assert_pvramlocation @ 080ea8ae 1d4a
     movs r3,#0x1    @ 080ea8b0 0123
     bl suppress_assert_report                @ 080ea8b2 0ff013fe
@@ -3068,7 +3054,7 @@ LAB_080ea8b6:
     cmp r4,#0x2                              @ 080ea8b6 022c
     bls LAB_080ea8c6                         @ 080ea8b8 05d9
     ldr r0, check_vram_location_slot_set_g2d_image_c_filename @ 080ea8ba 1848
-    ldr r1, DAT_080ea928                     @ 080ea8bc 1a49
+    ldr r1, g2d_image_assert_line_test_vram_location_type_a928 @ 080ea8bc 1a49
     ldr r2, check_vram_location_slot_set_assert_type_nns_g2d_vram_type_3dmain @ 080ea8be 1b4a
     movs r3,#0x1    @ 080ea8c0 0123
     bl suppress_assert_report                @ 080ea8c2 0ff00bfe
@@ -3118,21 +3104,16 @@ LAB_080ea906:
     .zero  0x2
 check_vram_location_slot_set_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080ea91c 1cb6e409  nnsys/g2d/g2d_Image.c
-DAT_080ea920:
-    .word  0x000002fa                     @ 080ea920 fa020000
+g2d_image_assert_line_test_vram_location_a920:
+    .word  G2D_IMAGE_ASSERT_LINE_TEST_VRAM_LOCATION @ 080ea920 fa020000  Assertion line 762 in g2d_Image.c checks pVramLocation.
 check_vram_location_slot_set_assert_pvramlocation:
     .word  assert_pvramlocation           @ 080ea924 34b6e409  pVramLocation
-DAT_080ea928:
-    .word  0x000002fb                     @ 080ea928 fb020000
+g2d_image_assert_line_test_vram_location_type_a928:
+    .word  G2D_IMAGE_ASSERT_LINE_TEST_VRAM_LOCATION_TYPE @ 080ea928 fb020000  Assertion line 763 in g2d_Image.c checks the VRAM type range.
 check_vram_location_slot_set_assert_type_nns_g2d_vram_type_3dmain:
     .word  assert_type_nns_g2d_vram_type_3dmain @ 080ea92c 44b6e409  ( type ) == NNS_G2D_VRAM_TYPE_3DMAIN || ( type ) == NNS_G2D_
 
-@ nnsys/g2d/g2d_Image.c line 777/778. Copy NNS_G2dCharacterData pixel data to OBJ tile VRAM. type must be 1 (2DMAIN); asserts otherwise. Reads charFmt from pCharData[+0xc]: bit8 must be 0 (linear format). Passes pCharData[+0x14] (source ptr) and pCharData[+0x10] (byte count) to copy_to_obj_tile_vram.
-@ 
-@ Constants:
-@ - type must = 1 (NNS_G2D_VRAM_TYPE_2DMAIN), assert @ 0x080ea9b8
-@ - charFmt bit8 must = 0 (linear format), assert @ 0x080ea96e, line 0x88=136
-@ - assert line 0x309=777 (pCharData!=NULL), 0x30a=778 (type<=2)
+@ Copy raw pixels from the NNSG2dCharacterData in r0 to OBJ tile VRAM at offset r1 for VRAM type 1 in r2. Check characterFmt bit 8 and the low format byte before calling copy_to_obj_tile_vram with pRawData at +0x14 and szByte at +0x10. Other VRAM types take an assertion path.
 copy_char_data_to_obj_vram_by_type:
     push {r4,r5,r6,r7,lr}                    @ 080ea930 f0b5
     adds r4,r0,#0x0    @ 080ea932 041c
@@ -3141,7 +3122,7 @@ copy_char_data_to_obj_vram_by_type:
     cmp r4,#0x0                              @ 080ea938 002c
     bne LAB_080ea948                         @ 080ea93a 05d1
     ldr r0, copy_char_data_to_obj_vram_by_type_g2d_image_c_filename @ 080ea93c 1548
-    ldr r1, DAT_080ea998                     @ 080ea93e 1649
+    ldr r1, g2d_image_assert_line_copy_char_data_source_a998 @ 080ea93e 1649
     ldr r2, copy_char_data_to_obj_vram_by_type_assert_psrcdata_790 @ 080ea940 164a
     movs r3,#0x1    @ 080ea942 0123
     bl suppress_assert_report                @ 080ea944 0ff0cafd
@@ -3149,7 +3130,7 @@ LAB_080ea948:
     cmp r6,#0x2                              @ 080ea948 022e
     bls LAB_080ea958                         @ 080ea94a 05d9
     ldr r0, copy_char_data_to_obj_vram_by_type_g2d_image_c_filename @ 080ea94c 1148
-    ldr r1, DAT_080ea9a0                     @ 080ea94e 1449
+    ldr r1, g2d_image_assert_line_copy_char_data_type_a9a0 @ 080ea94e 1449
     ldr r2, copy_char_data_to_obj_vram_by_type_assert_type_nns_g2d_vram_type_3dmain @ 080ea950 144a
     movs r3,#0x1    @ 080ea952 0123
     bl suppress_assert_report                @ 080ea954 0ff0c2fd
@@ -3185,12 +3166,12 @@ LAB_080ea986:
     .zero  0x2
 copy_char_data_to_obj_vram_by_type_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080ea994 1cb6e409  nnsys/g2d/g2d_Image.c
-DAT_080ea998:
-    .word  0x00000309                     @ 080ea998 09030000
+g2d_image_assert_line_copy_char_data_source_a998:
+    .word  G2D_IMAGE_ASSERT_LINE_COPY_CHAR_DATA_SOURCE @ 080ea998 09030000  Assertion line 777 in g2d_Image.c checks pSrcData.
 copy_char_data_to_obj_vram_by_type_assert_psrcdata_790:
     .word  assert_psrcdata_790            @ 080ea99c 90b7e409  pSrcData
-DAT_080ea9a0:
-    .word  0x0000030a                     @ 080ea9a0 0a030000
+g2d_image_assert_line_copy_char_data_type_a9a0:
+    .word  G2D_IMAGE_ASSERT_LINE_COPY_CHAR_DATA_TYPE @ 080ea9a0 0a030000  Assertion line 778 in g2d_Image.c checks the VRAM type range.
 copy_char_data_to_obj_vram_by_type_assert_type_nns_g2d_vram_type_3dmain:
     .word  assert_type_nns_g2d_vram_type_3dmain @ 080ea9a4 44b6e409  ( type ) == NNS_G2D_VRAM_TYPE_3DMAIN || ( type ) == NNS_G2D_
 copy_char_data_to_obj_vram_by_type_assert_nnsi_g2discharactervramtransfe:
@@ -3213,13 +3194,8 @@ copy_char_data_to_obj_vram_by_type_g2d_image_c_filename_9c4:
 copy_char_data_to_obj_vram_by_type_assert_false_788:
     .word  assert_false_788               @ 080ea9c8 88b7e409  FALSE
 
-@ nnsys/g2d/g2d_Image.c line 794/795. Dispatch char data write to VRAM location by NNS file format type field. Spills r1 to r8 (.hword 0x4688), r2 to r7, r3 to r6. Reads pSrcData[+2] low 16 bits minus 1 as 32-entry switch index, maps format codes (2->1, 4->2, 8->3, 0x10->4, 0x20->5, else->0) and writes to pVramLocation[+0xc]. Applies same mapping for pSrcData[+0] to pVramLocation[+4]. If pSrcData[+8] != 0 reads slot directly. Calls set_img_proxy_vram_location to finalize.
-@ 
-@ Constants:
-@ - format code map: 2->1(NNS_G2D_CHARA_COLORTYPE_16), 4->2, 8->3, 0x10->4, 0x20->5, else->0
-@ - assert line 0x31a=794 (pSrcData!=NULL), 0x31b=795 (type<=2)
-@ - 0x6d=109: pSrcData[0] sentinel check (-1)
-dispatch_char_data_to_vram_by_type:
+@ Initialize image proxy attributes from the character data in r0 for the VRAM offset in r1 and type in r2. r3 points to the output proxy. For 2D mapping, map source W and H in tiles to the sizeS and sizeT texture size encodings. In other mapping modes, check the packed W and H sentinel and copy both halfwords. Copy pixel format and mapping mode, clear bExtendedPlt, select transparent palette color zero, and call set_img_proxy_vram_location.
+init_img_proxy_from_char_data:
     push {r4,r5,r6,r7,lr}                    @ 080ea9cc f0b5
     .hword 0x4647    @ 080ea9ce 4746
     push {r7}                                @ 080ea9d0 80b4
@@ -3229,26 +3205,26 @@ dispatch_char_data_to_vram_by_type:
     adds r6,r3,#0x0    @ 080ea9d8 1e1c
     cmp r5,#0x0                              @ 080ea9da 002d
     bne LAB_080ea9ea                         @ 080ea9dc 05d1
-    ldr r0, dispatch_char_data_to_vram_by_type_g2d_image_c_filename @ 080ea9de 1b48
-    ldr r1, DAT_080eaa50                     @ 080ea9e0 1b49
-    ldr r2, dispatch_char_data_to_vram_by_type_assert_psrcdata_790 @ 080ea9e2 1c4a
+    ldr r0, init_img_proxy_from_char_data_g2d_image_c_filename      @ 080ea9de 1b48
+    ldr r1, g2d_image_assert_line_setup_image_proxy_source_aa50 @ 080ea9e0 1b49
+    ldr r2, init_img_proxy_from_char_data_assert_psrcdata_790      @ 080ea9e2 1c4a
     movs r3,#0x1    @ 080ea9e4 0123
     bl suppress_assert_report                @ 080ea9e6 0ff079fd
 LAB_080ea9ea:
     cmp r7,#0x2                              @ 080ea9ea 022f
     bls LAB_080ea9fa                         @ 080ea9ec 05d9
-    ldr r0, dispatch_char_data_to_vram_by_type_g2d_image_c_filename @ 080ea9ee 1748
-    ldr r1, DAT_080eaa58                     @ 080ea9f0 1949
-    ldr r2, dispatch_char_data_to_vram_by_type_assert_type_nns_g2d_vram_type_3dmain @ 080ea9f2 1a4a
+    ldr r0, init_img_proxy_from_char_data_g2d_image_c_filename      @ 080ea9ee 1748
+    ldr r1, g2d_image_assert_line_setup_image_proxy_type_aa58 @ 080ea9f0 1949
+    ldr r2, init_img_proxy_from_char_data_assert_type_nns_g2d_vram_type_3dmain      @ 080ea9f2 1a4a
     movs r3,#0x1    @ 080ea9f4 0123
     bl suppress_assert_report                @ 080ea9f6 0ff071fd
 LAB_080ea9fa:
     cmp r6,#0x0                              @ 080ea9fa 002e
     bne LAB_080eaa0c                         @ 080ea9fc 06d1
-    ldr r0, dispatch_char_data_to_vram_by_type_g2d_image_c_filename @ 080ea9fe 1348
+    ldr r0, init_img_proxy_from_char_data_g2d_image_c_filename      @ 080ea9fe 1348
     movs r1,#0xc7    @ 080eaa00 c721
     lsls r1,r1,#0x2    @ 080eaa02 8900
-    ldr r2, dispatch_char_data_to_vram_by_type_assert_pimgproxy @ 080eaa04 164a
+    ldr r2, init_img_proxy_from_char_data_assert_pimgproxy      @ 080eaa04 164a
     movs r3,#0x1    @ 080eaa06 0123
     bl suppress_assert_report                @ 080eaa08 0ff068fd
 LAB_080eaa0c:
@@ -3256,16 +3232,16 @@ LAB_080eaa0c:
     adds r4,#0xc    @ 080eaa0e 0c34
     cmp r5,#0x0                              @ 080eaa10 002d
     bne LAB_080eaa20                         @ 080eaa12 05d1
-    ldr r0, dispatch_char_data_to_vram_by_type_g2d_image_c_filename @ 080eaa14 0d48
-    ldr r2, dispatch_char_data_to_vram_by_type_assert_psrc_6b8 @ 080eaa16 134a
+    ldr r0, init_img_proxy_from_char_data_g2d_image_c_filename      @ 080eaa14 0d48
+    ldr r2, init_img_proxy_from_char_data_assert_psrc_6b8      @ 080eaa16 134a
     movs r1,#0x5d    @ 080eaa18 5d21
     movs r3,#0x1    @ 080eaa1a 0123
     bl suppress_assert_report                @ 080eaa1c 0ff05efd
 LAB_080eaa20:
     cmp r4,#0x0                              @ 080eaa20 002c
     bne LAB_080eaa30                         @ 080eaa22 05d1
-    ldr r0, dispatch_char_data_to_vram_by_type_g2d_image_c_filename @ 080eaa24 0948
-    ldr r2, dispatch_char_data_to_vram_by_type_assert_pdst_6c0 @ 080eaa26 104a
+    ldr r0, init_img_proxy_from_char_data_g2d_image_c_filename      @ 080eaa24 0948
+    ldr r2, init_img_proxy_from_char_data_assert_pdst_6c0      @ 080eaa26 104a
     movs r1,#0x5e    @ 080eaa28 5e21
     movs r3,#0x1    @ 080eaa2a 0123
     bl suppress_assert_report                @ 080eaa2c 0ff056fd
@@ -3280,63 +3256,63 @@ LAB_080eaa38:
     cmp r0,#0x1f                             @ 080eaa3c 1f28
     bhi switchD_080eaa48__caseD_1            @ 080eaa3e 61d8
     lsls r0,r0,#0x2    @ 080eaa40 8000
-    ldr r1, DAT_080eaa6c                     @ 080eaa42 0a49
+    ldr r1, g2d_setup_proxy_width_table_base_aa6c @ 080eaa42 0a49
     adds r0,r0,r1    @ 080eaa44 4018
     ldr r0,[r0,#0x0]                         @ 080eaa46 0068
 switchD_080eaa48__switchD:
     .hword 0x4687    @ 080eaa48 8746
     .zero  0x2
-dispatch_char_data_to_vram_by_type_g2d_image_c_filename:
+init_img_proxy_from_char_data_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080eaa4c 1cb6e409  nnsys/g2d/g2d_Image.c
-DAT_080eaa50:
-    .word  0x0000031a                     @ 080eaa50 1a030000
-dispatch_char_data_to_vram_by_type_assert_psrcdata_790:
+g2d_image_assert_line_setup_image_proxy_source_aa50:
+    .word  G2D_IMAGE_ASSERT_LINE_SETUP_IMAGE_PROXY_SOURCE @ 080eaa50 1a030000  Assertion line 794 in g2d_Image.c checks pSrcData.
+init_img_proxy_from_char_data_assert_psrcdata_790:
     .word  assert_psrcdata_790            @ 080eaa54 90b7e409  pSrcData
-DAT_080eaa58:
-    .word  0x0000031b                     @ 080eaa58 1b030000
-dispatch_char_data_to_vram_by_type_assert_type_nns_g2d_vram_type_3dmain:
+g2d_image_assert_line_setup_image_proxy_type_aa58:
+    .word  G2D_IMAGE_ASSERT_LINE_SETUP_IMAGE_PROXY_TYPE @ 080eaa58 1b030000  Assertion line 795 in g2d_Image.c checks the VRAM type range.
+init_img_proxy_from_char_data_assert_type_nns_g2d_vram_type_3dmain:
     .word  assert_type_nns_g2d_vram_type_3dmain @ 080eaa5c 44b6e409  ( type ) == NNS_G2D_VRAM_TYPE_3DMAIN || ( type ) == NNS_G2D_
-dispatch_char_data_to_vram_by_type_assert_pimgproxy:
+init_img_proxy_from_char_data_assert_pimgproxy:
     .word  assert_pimgproxy               @ 080eaa60 10b6e409  pImgProxy
-dispatch_char_data_to_vram_by_type_assert_psrc_6b8:
+init_img_proxy_from_char_data_assert_psrc_6b8:
     .word  assert_psrc_6b8                @ 080eaa64 b8b6e409  pSrc
-dispatch_char_data_to_vram_by_type_assert_pdst_6c0:
+init_img_proxy_from_char_data_assert_pdst_6c0:
     .word  assert_pdst_6c0                @ 080eaa68 c0b6e409  pDst
-DAT_080eaa6c:
-    .word  0x080eaa70                     @ 080eaa6c 70aa0e08
+g2d_setup_proxy_width_table_base_aa6c:
+    .word  switchD_080eaa48__switchdataD_080eaa70 @ 080eaa6c 70aa0e08  Base of the 32-entry width-to-sizeS table for image proxy setup.
 switchD_080eaa48__switchdataD_080eaa70:
-    .word  0x080eab04                     @ 080eaa70 04ab0e08
-    .word  0x080eaaf0                     @ 080eaa74 f0aa0e08
-    .word  0x080eab04                     @ 080eaa78 04ab0e08
-    .word  0x080eaaf4                     @ 080eaa7c f4aa0e08
-    .word  0x080eab04                     @ 080eaa80 04ab0e08
-    .word  0x080eab04                     @ 080eaa84 04ab0e08
-    .word  0x080eab04                     @ 080eaa88 04ab0e08
-    .word  0x080eaaf8                     @ 080eaa8c f8aa0e08
-    .word  0x080eab04                     @ 080eaa90 04ab0e08
-    .word  0x080eab04                     @ 080eaa94 04ab0e08
-    .word  0x080eab04                     @ 080eaa98 04ab0e08
-    .word  0x080eab04                     @ 080eaa9c 04ab0e08
-    .word  0x080eab04                     @ 080eaaa0 04ab0e08
-    .word  0x080eab04                     @ 080eaaa4 04ab0e08
-    .word  0x080eab04                     @ 080eaaa8 04ab0e08
-    .word  0x080eaafc                     @ 080eaaac fcaa0e08
-    .word  0x080eab04                     @ 080eaab0 04ab0e08
-    .word  0x080eab04                     @ 080eaab4 04ab0e08
-    .word  0x080eab04                     @ 080eaab8 04ab0e08
-    .word  0x080eab04                     @ 080eaabc 04ab0e08
-    .word  0x080eab04                     @ 080eaac0 04ab0e08
-    .word  0x080eab04                     @ 080eaac4 04ab0e08
-    .word  0x080eab04                     @ 080eaac8 04ab0e08
-    .word  0x080eab04                     @ 080eaacc 04ab0e08
-    .word  0x080eab04                     @ 080eaad0 04ab0e08
-    .word  0x080eab04                     @ 080eaad4 04ab0e08
-    .word  0x080eab04                     @ 080eaad8 04ab0e08
-    .word  0x080eab04                     @ 080eaadc 04ab0e08
-    .word  0x080eab04                     @ 080eaae0 04ab0e08
-    .word  0x080eab04                     @ 080eaae4 04ab0e08
-    .word  0x080eab04                     @ 080eaae8 04ab0e08
-    .word  0x080eab00                     @ 080eaaec 00ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaa70 04ab0e08
+    .word  switchD_080eaa48__caseD_2      @ 080eaa74 f0aa0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaa78 04ab0e08
+    .word  switchD_080eaa48__caseD_4      @ 080eaa7c f4aa0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaa80 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaa84 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaa88 04ab0e08
+    .word  switchD_080eaa48__caseD_8      @ 080eaa8c f8aa0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaa90 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaa94 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaa98 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaa9c 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaaa0 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaaa4 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaaa8 04ab0e08
+    .word  switchD_080eaa48__caseD_10     @ 080eaaac fcaa0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaab0 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaab4 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaab8 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaabc 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaac0 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaac4 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaac8 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaacc 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaad0 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaad4 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaad8 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaadc 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaae0 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaae4 04ab0e08
+    .word  switchD_080eaa48__caseD_1      @ 080eaae8 04ab0e08
+    .word  switchD_080eaa48__caseD_20     @ 080eaaec 00ab0e08
 switchD_080eaa48__caseD_2:
     movs r0,#0x1    @ 080eaaf0 0120
     b LAB_080eab06                           @ 080eaaf2 08e0
@@ -3361,47 +3337,47 @@ LAB_080eab06:
     cmp r0,#0x1f                             @ 080eab0c 1f28
     bhi switchD_080eab18__caseD_1            @ 080eab0e 51d8
     lsls r0,r0,#0x2    @ 080eab10 8000
-    ldr r1, DAT_080eab1c                     @ 080eab12 0249
+    ldr r1, g2d_setup_proxy_height_table_base_ab1c @ 080eab12 0249
     adds r0,r0,r1    @ 080eab14 4018
     ldr r0,[r0,#0x0]                         @ 080eab16 0068
 switchD_080eab18__switchD:
     .hword 0x4687    @ 080eab18 8746
     .zero  0x2
-DAT_080eab1c:
-    .word  0x080eab20                     @ 080eab1c 20ab0e08
+g2d_setup_proxy_height_table_base_ab1c:
+    .word  switchD_080eab18__switchdataD_080eab20 @ 080eab1c 20ab0e08  Base of the 32-entry height-to-sizeT table for image proxy setup.
 switchD_080eab18__switchdataD_080eab20:
-    .word  0x080eabb4                     @ 080eab20 b4ab0e08
-    .word  0x080eaba0                     @ 080eab24 a0ab0e08
-    .word  0x080eabb4                     @ 080eab28 b4ab0e08
-    .word  0x080eaba4                     @ 080eab2c a4ab0e08
-    .word  0x080eabb4                     @ 080eab30 b4ab0e08
-    .word  0x080eabb4                     @ 080eab34 b4ab0e08
-    .word  0x080eabb4                     @ 080eab38 b4ab0e08
-    .word  0x080eaba8                     @ 080eab3c a8ab0e08
-    .word  0x080eabb4                     @ 080eab40 b4ab0e08
-    .word  0x080eabb4                     @ 080eab44 b4ab0e08
-    .word  0x080eabb4                     @ 080eab48 b4ab0e08
-    .word  0x080eabb4                     @ 080eab4c b4ab0e08
-    .word  0x080eabb4                     @ 080eab50 b4ab0e08
-    .word  0x080eabb4                     @ 080eab54 b4ab0e08
-    .word  0x080eabb4                     @ 080eab58 b4ab0e08
-    .word  0x080eabac                     @ 080eab5c acab0e08
-    .word  0x080eabb4                     @ 080eab60 b4ab0e08
-    .word  0x080eabb4                     @ 080eab64 b4ab0e08
-    .word  0x080eabb4                     @ 080eab68 b4ab0e08
-    .word  0x080eabb4                     @ 080eab6c b4ab0e08
-    .word  0x080eabb4                     @ 080eab70 b4ab0e08
-    .word  0x080eabb4                     @ 080eab74 b4ab0e08
-    .word  0x080eabb4                     @ 080eab78 b4ab0e08
-    .word  0x080eabb4                     @ 080eab7c b4ab0e08
-    .word  0x080eabb4                     @ 080eab80 b4ab0e08
-    .word  0x080eabb4                     @ 080eab84 b4ab0e08
-    .word  0x080eabb4                     @ 080eab88 b4ab0e08
-    .word  0x080eabb4                     @ 080eab8c b4ab0e08
-    .word  0x080eabb4                     @ 080eab90 b4ab0e08
-    .word  0x080eabb4                     @ 080eab94 b4ab0e08
-    .word  0x080eabb4                     @ 080eab98 b4ab0e08
-    .word  0x080eabb0                     @ 080eab9c b0ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab20 b4ab0e08
+    .word  switchD_080eab18__caseD_2      @ 080eab24 a0ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab28 b4ab0e08
+    .word  switchD_080eab18__caseD_4      @ 080eab2c a4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab30 b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab34 b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab38 b4ab0e08
+    .word  switchD_080eab18__caseD_8      @ 080eab3c a8ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab40 b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab44 b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab48 b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab4c b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab50 b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab54 b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab58 b4ab0e08
+    .word  switchD_080eab18__caseD_10     @ 080eab5c acab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab60 b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab64 b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab68 b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab6c b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab70 b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab74 b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab78 b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab7c b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab80 b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab84 b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab88 b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab8c b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab90 b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab94 b4ab0e08
+    .word  switchD_080eab18__caseD_1      @ 080eab98 b4ab0e08
+    .word  switchD_080eab18__caseD_20     @ 080eab9c b0ab0e08
 switchD_080eab18__caseD_2:
     movs r0,#0x1    @ 080eaba0 0120
     b LAB_080eabb6                           @ 080eaba2 08e0
@@ -3428,8 +3404,8 @@ LAB_080eabba:
     rsbs r0,r0,#0    @ 080eabbe 4042
     cmp r1,r0                                @ 080eabc0 8142
     beq LAB_080eabd0                         @ 080eabc2 05d0
-    ldr r0, dispatch_char_data_to_vram_by_type_g2d_image_c_filename_bfc @ 080eabc4 0d48
-    ldr r2, dispatch_char_data_to_vram_by_type_assert_psrc_w_nns_g2d_1d_mapping_char @ 080eabc6 0e4a
+    ldr r0, init_img_proxy_from_char_data_g2d_image_c_filename_bfc      @ 080eabc4 0d48
+    ldr r2, init_img_proxy_from_char_data_assert_psrc_w_nns_g2d_1d_mapping_char      @ 080eabc6 0e4a
     movs r1,#0x6d    @ 080eabc8 6d21
     movs r3,#0x1    @ 080eabca 0123
     bl suppress_assert_report                @ 080eabcc 0ff086fc
@@ -3456,17 +3432,12 @@ LAB_080eabda:
     pop {r4,r5,r6,r7}                        @ 080eabf6 f0bc
     pop {r0}                                 @ 080eabf8 01bc
     bx r0                                    @ 080eabfa 0047
-dispatch_char_data_to_vram_by_type_g2d_image_c_filename_bfc:
+init_img_proxy_from_char_data_g2d_image_c_filename_bfc:
     .word  g2d_image_c_filename           @ 080eabfc 1cb6e409  nnsys/g2d/g2d_Image.c
-dispatch_char_data_to_vram_by_type_assert_psrc_w_nns_g2d_1d_mapping_char:
+init_img_proxy_from_char_data_assert_psrc_w_nns_g2d_1d_mapping_char:
     .word  assert_psrc_w_nns_g2d_1d_mapping_char @ 080eac00 c8b6e409  (pSrc->W == NNS_G2D_1D_MAPPING_CHAR_SIZE) && (pSrc->H == NNS
 
-@ nnsys/g2d/g2d_Image.c line 810/811. Upload NNS_G2dPaletteData palette data to 2DMAIN palette VRAM region (0x05000200). type must be 1 (2DMAIN), asserts otherwise. Reads palette count from pPltData[+0xc], source data ptr from pPltData[+8]. Computes write byte count via lsls#9, lsrs#0xb. Calls bios_cpu_fast_set to DMA data to 0x05000200 + type_offset.
-@ 
-@ Constants:
-@ - PALETTE_2DMAIN_BASE = 0x05000200
-@ - assert line 0x32a=810 (pPltData!=NULL), 0x32b=811 (type<=2)
-@ - type must = 1 (2DMAIN), type!=1 asserts @ 0x080eac76, line 0x128=296
+@ Upload palette data from r0 to OBJ palette RAM at OBJ_PALRAM_BASE plus the offset in r1 for VRAM type 1 in r2. Read the byte count at source +8 and the data pointer at +0xc. Pass the copy word count to BIOS CpuFastSet. Other VRAM types take an assertion path.
 upload_pltt_data_to_2dmain_palette:
     push {r4,r5,r6,r7,lr}                    @ 080eac04 f0b5
     adds r4,r0,#0x0    @ 080eac06 041c
@@ -3475,7 +3446,7 @@ upload_pltt_data_to_2dmain_palette:
     cmp r4,#0x0                              @ 080eac0c 002c
     bne LAB_080eac1c                         @ 080eac0e 05d1
     ldr r0, upload_pltt_data_to_2dmain_palette_g2d_image_c_filename @ 080eac10 1048
-    ldr r1, DAT_080eac58                     @ 080eac12 1149
+    ldr r1, g2d_image_assert_line_upload_palette_source_ac58 @ 080eac12 1149
     ldr r2, upload_pltt_data_to_2dmain_palette_assert_psrcdata_790 @ 080eac14 114a
     movs r3,#0x1    @ 080eac16 0123
     bl suppress_assert_report                @ 080eac18 0ff060fc
@@ -3483,7 +3454,7 @@ LAB_080eac1c:
     cmp r6,#0x2                              @ 080eac1c 022e
     bls LAB_080eac2c                         @ 080eac1e 05d9
     ldr r0, upload_pltt_data_to_2dmain_palette_g2d_image_c_filename @ 080eac20 0c48
-    ldr r1, DAT_080eac60                     @ 080eac22 0f49
+    ldr r1, g2d_image_assert_line_upload_palette_type_ac60 @ 080eac22 0f49
     ldr r2, upload_pltt_data_to_2dmain_palette_assert_type_nns_g2d_vram_type_3dmain @ 080eac24 0f4a
     movs r3,#0x1    @ 080eac26 0123
     bl suppress_assert_report                @ 080eac28 0ff058fc
@@ -3501,7 +3472,7 @@ LAB_080eac40:
     ldr r0,[r4,#0xc]                         @ 080eac40 e068
     cmp r6,#0x1                              @ 080eac42 012e
     bne LAB_080eac6c                         @ 080eac44 12d1
-    ldr r2, DAT_080eac68                     @ 080eac46 084a
+    ldr r2, g2d_upload_palette_obj_palram_base_ac68 @ 080eac46 084a
     adds r1,r7,r2    @ 080eac48 b918
     lsls r2,r5,#0x9    @ 080eac4a 6a02
     lsrs r2,r2,#0xb    @ 080eac4c d20a
@@ -3509,16 +3480,16 @@ LAB_080eac40:
     b LAB_080eac7a                           @ 080eac52 12e0
 upload_pltt_data_to_2dmain_palette_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080eac54 1cb6e409  nnsys/g2d/g2d_Image.c
-DAT_080eac58:
-    .word  0x0000032a                     @ 080eac58 2a030000
+g2d_image_assert_line_upload_palette_source_ac58:
+    .word  G2D_IMAGE_ASSERT_LINE_UPLOAD_PALETTE_SOURCE @ 080eac58 2a030000  Assertion line 810 in g2d_Image.c checks pSrcData.
 upload_pltt_data_to_2dmain_palette_assert_psrcdata_790:
     .word  assert_psrcdata_790            @ 080eac5c 90b7e409  pSrcData
-DAT_080eac60:
-    .word  0x0000032b                     @ 080eac60 2b030000
+g2d_image_assert_line_upload_palette_type_ac60:
+    .word  G2D_IMAGE_ASSERT_LINE_UPLOAD_PALETTE_TYPE @ 080eac60 2b030000  Assertion line 811 in g2d_Image.c checks the VRAM type range.
 upload_pltt_data_to_2dmain_palette_assert_type_nns_g2d_vram_type_3dmain:
     .word  assert_type_nns_g2d_vram_type_3dmain @ 080eac64 44b6e409  ( type ) == NNS_G2D_VRAM_TYPE_3DMAIN || ( type ) == NNS_G2D_
-DAT_080eac68:
-    .word  0x05000200                     @ 080eac68 00020005
+g2d_upload_palette_obj_palram_base_ac68:
+    .word  OBJ_PALRAM_BASE                @ 080eac68 00020005  OBJ palette RAM base added to the caller's destination offset.
 LAB_080eac6c:
     ldr r0, upload_pltt_data_to_2dmain_palette_g2d_image_c_filename_c80 @ 080eac6c 0448
     ldr r2, upload_pltt_data_to_2dmain_palette_assert_false_788 @ 080eac6e 054a
@@ -3535,13 +3506,7 @@ upload_pltt_data_to_2dmain_palette_g2d_image_c_filename_c80:
 upload_pltt_data_to_2dmain_palette_assert_false_788:
     .word  assert_false_788               @ 080eac84 88b7e409  FALSE
 
-@ nnsys/g2d/g2d_Image.c line 829/830. Upload palette entries in batches to 2DMAIN palette VRAM. Spills r10->r7->r9->r6->r8->r5 to callee-save, r0 to r8, r1 to r6, r2 to stack, r3 to r10. Loops over pCmpInfo entry list by r5: reads entry color count (ldrh at [r6+i*2]), multiplies by stride (r7 = 0x20 or 0x200), computes dest = [pSrc+0xc] + dest_index*stride + 0x05000200, calls bios_cpu_fast_set to write r2 bytes.
-@ 
-@ Constants:
-@ - PALETTE_2DMAIN_BASE = 0x05000200
-@ - stride = 0x20 (32 bytes, type==3 path) or 0x200 (512 bytes, type==4 path)
-@ - 0x1fffff mask: write byte count mask (DAT_080eadbc)
-@ - assert line 0x33d=829, 0x33e=830
+@ Copy compressed palette entries to OBJ palette RAM. r0 is the palette data, r1 is the palette compression info, r2 is the destination offset, and r3 is the VRAM type. Palette formats 3 and 4 use 32-byte and 512-byte entries. For type 1, copy consecutive source entries to OBJ_PALRAM_BASE plus the destination offset and the indexed stride. The table at compression info +4 gives a halfword destination index per entry. BIOS CpuFastSet receives the stride in words masked to 21 bits.
 upload_pltt_entries_to_palette_vram:
     push {r4,r5,r6,r7,lr}                    @ 080eac88 f0b5
     .hword 0x4657    @ 080eac8a 5746
@@ -3565,7 +3530,7 @@ LAB_080eacae:
     cmp r6,#0x0                              @ 080eacae 002e
     bne LAB_080eacbe                         @ 080eacb0 05d1
     ldr r0, upload_pltt_entries_to_palette_vram_g2d_image_c_filename @ 080eacb2 1c48
-    ldr r1, DAT_080ead2c                     @ 080eacb4 1d49
+    ldr r1, g2d_image_assert_line_upload_compressed_palette_info_ad2c @ 080eacb4 1d49
     ldr r2, upload_pltt_entries_to_palette_vram_assert_pcmpinfo @ 080eacb6 1e4a
     movs r3,#0x1    @ 080eacb8 0123
     bl suppress_assert_report                @ 080eacba 0ff00ffc
@@ -3574,7 +3539,7 @@ LAB_080eacbe:
     cmp r0,#0x2                              @ 080eacc0 0228
     bls LAB_080eacd0                         @ 080eacc2 05d9
     ldr r0, upload_pltt_entries_to_palette_vram_g2d_image_c_filename @ 080eacc4 1748
-    ldr r1, DAT_080ead34                     @ 080eacc6 1b49
+    ldr r1, g2d_image_assert_line_upload_compressed_palette_type_ad34 @ 080eacc6 1b49
     ldr r2, upload_pltt_entries_to_palette_vram_assert_type_nns_g2d_vram_type_3dmain @ 080eacc8 1b4a
     movs r3,#0x1    @ 080eacca 0123
     bl suppress_assert_report                @ 080eaccc 0ff006fc
@@ -3584,7 +3549,7 @@ LAB_080eacd0:
     bne LAB_080eace2                         @ 080eacd4 05d1
     ldr r0, upload_pltt_entries_to_palette_vram_g2d_image_c_filename @ 080eacd6 1348
     ldr r2, upload_pltt_entries_to_palette_vram_assert_psrcdata_790 @ 080eacd8 134a
-    ldr r1, DAT_080ead3c                     @ 080eacda 1849
+    ldr r1, g2d_image_assert_line_copy_compressed_palette_source_ad3c @ 080eacda 1849
     movs r3,#0x1    @ 080eacdc 0123
     bl suppress_assert_report                @ 080eacde 0ff0fdfb
 LAB_080eace2:
@@ -3602,7 +3567,7 @@ LAB_080eacf4:
     bls LAB_080ead06                         @ 080eacf8 05d9
     ldr r0, upload_pltt_entries_to_palette_vram_g2d_image_c_filename @ 080eacfa 0a48
     ldr r2, upload_pltt_entries_to_palette_vram_assert_type_nns_g2d_vram_type_3dmain @ 080eacfc 0e4a
-    ldr r1, DAT_080ead40                     @ 080eacfe 1049
+    ldr r1, g2d_image_assert_line_copy_compressed_palette_type_ad40 @ 080eacfe 1049
     movs r3,#0x1    @ 080ead00 0123
     bl suppress_assert_report                @ 080ead02 0ff0ebfb
 LAB_080ead06:
@@ -3611,7 +3576,7 @@ LAB_080ead06:
     bne LAB_080ead18                         @ 080ead0a 05d1
     ldr r0, upload_pltt_entries_to_palette_vram_g2d_image_c_filename @ 080ead0c 0548
     ldr r2, upload_pltt_entries_to_palette_vram_assert_psrcdata_790 @ 080ead0e 064a
-    ldr r1, DAT_080ead44                     @ 080ead10 0c49
+    ldr r1, g2d_image_assert_line_get_palette_stride_source_ad44 @ 080ead10 0c49
     movs r3,#0x1    @ 080ead12 0123
     bl suppress_assert_report                @ 080ead14 0ff0e2fb
 LAB_080ead18:
@@ -3625,20 +3590,20 @@ upload_pltt_entries_to_palette_vram_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080ead24 1cb6e409  nnsys/g2d/g2d_Image.c
 upload_pltt_entries_to_palette_vram_assert_psrcdata_790:
     .word  assert_psrcdata_790            @ 080ead28 90b7e409  pSrcData
-DAT_080ead2c:
-    .word  0x0000033d                     @ 080ead2c 3d030000
+g2d_image_assert_line_upload_compressed_palette_info_ad2c:
+    .word  G2D_IMAGE_ASSERT_LINE_UPLOAD_COMPRESSED_PALETTE_INFO @ 080ead2c 3d030000  Assertion line 829 in g2d_Image.c checks pCmpInfo.
 upload_pltt_entries_to_palette_vram_assert_pcmpinfo:
     .word  assert_pcmpinfo                @ 080ead30 c0b7e409  pCmpInfo
-DAT_080ead34:
-    .word  0x0000033e                     @ 080ead34 3e030000
+g2d_image_assert_line_upload_compressed_palette_type_ad34:
+    .word  G2D_IMAGE_ASSERT_LINE_UPLOAD_COMPRESSED_PALETTE_TYPE @ 080ead34 3e030000  Assertion line 830 in g2d_Image.c checks the VRAM type range.
 upload_pltt_entries_to_palette_vram_assert_type_nns_g2d_vram_type_3dmain:
     .word  assert_type_nns_g2d_vram_type_3dmain @ 080ead38 44b6e409  ( type ) == NNS_G2D_VRAM_TYPE_3DMAIN || ( type ) == NNS_G2D_
-DAT_080ead3c:
-    .word  0x0000014f                     @ 080ead3c 4f010000
-DAT_080ead40:
-    .word  0x00000151                     @ 080ead40 51010000
-DAT_080ead44:
-    .word  0x00000131                     @ 080ead44 31010000
+g2d_image_assert_line_copy_compressed_palette_source_ad3c:
+    .word  G2D_IMAGE_ASSERT_LINE_COPY_COMPRESSED_PALETTE_SOURCE @ 080ead3c 4f010000  Assertion line 335 in the shared palette loop checks pSrcData.
+g2d_image_assert_line_copy_compressed_palette_type_ad40:
+    .word  G2D_IMAGE_ASSERT_LINE_COPY_COMPRESSED_PALETTE_TYPE @ 080ead40 51010000  Assertion line 337 in the shared palette loop checks the VRAM type range.
+g2d_image_assert_line_get_palette_stride_source_ad44:
+    .word  G2D_IMAGE_ASSERT_LINE_GET_PALETTE_STRIDE_SOURCE @ 080ead44 31010000  Assertion line 305 checks pSrcData before reading the palette format to determine stride.
 LAB_080ead48:
     cmp r0,#0x4                              @ 080ead48 0428
     beq LAB_080ead5a                         @ 080ead4a 06d0
@@ -3683,9 +3648,9 @@ LAB_080ead7c:
     .hword 0x4651    @ 080ead94 5146
     cmp r1,#0x1                              @ 080ead96 0129
     bne LAB_080eadc0                         @ 080ead98 12d1
-    ldr r3, DAT_080eadb8                     @ 080ead9a 074b
+    ldr r3, g2d_upload_palette_entries_obj_palram_base_adb8 @ 080ead9a 074b
     adds r1,r2,r3    @ 080ead9c d118
-    ldr r2, DAT_080eadbc                     @ 080ead9e 074a
+    ldr r2, g2d_palette_cpu_fast_set_word_count_mask_adbc @ 080ead9e 074a
     .hword 0x464b    @ 080eada0 4b46
     ands r2,r3    @ 080eada2 1a40
     bl bios_cpu_fast_set                     @ 080eada4 23f026fb
@@ -3697,10 +3662,10 @@ upload_pltt_entries_to_palette_vram_assert_psrcdata_fmt_gx_texfmt_pltt256:
     .word  assert_psrcdata_fmt_gx_texfmt_pltt256 @ 080eadb0 9cb7e409  pSrcData->fmt == GX_TEXFMT_PLTT256
 upload_pltt_entries_to_palette_vram_assert_pcmpinfo_db4:
     .word  assert_pcmpinfo                @ 080eadb4 c0b7e409  pCmpInfo
-DAT_080eadb8:
-    .word  0x05000200                     @ 080eadb8 00020005
-DAT_080eadbc:
-    .word  0x001fffff                     @ 080eadbc ffff1f00
+g2d_upload_palette_entries_obj_palram_base_adb8:
+    .word  OBJ_PALRAM_BASE                @ 080eadb8 00020005  OBJ palette RAM base added to addr plus compressed index times stride.
+g2d_palette_cpu_fast_set_word_count_mask_adbc:
+    .word  G2D_PALETTE_CPU_FAST_SET_WORD_COUNT_MASK @ 080eadbc ffff1f00  Keep the low 21 bits of stride in words for the BIOS CpuFastSet copy argument.
 LAB_080eadc0:
     ldr r0, upload_pltt_entries_to_palette_vram_g2d_image_c_filename_de8 @ 080eadc0 0948
     movs r1,#0x94    @ 080eadc2 9421
@@ -3728,7 +3693,7 @@ upload_pltt_entries_to_palette_vram_g2d_image_c_filename_de8:
 upload_pltt_entries_to_palette_vram_assert_false_788:
     .word  assert_false_788               @ 080eadec 88b7e409  FALSE
 
-@ Copy the first two fields of the source palette data in r0 to the output palette proxy pPltProxy in r3. Call set_palette_proxy_vram_location with the proxy, target type r2 and supplied VRAM location r1.
+@ Initialize the palette proxy in r3 from the fmt and bExtendedPlt fields of the palette data in r0. Call set_palette_proxy_vram_location with the supplied location in r1 and the VRAM type in r2.
 init_plt_proxy_vram_slot_from_src:
     push {r4,r5,r6,r7,lr}                    @ 080eadf0 f0b5
     adds r5,r0,#0x0    @ 080eadf2 051c
@@ -3738,7 +3703,7 @@ init_plt_proxy_vram_slot_from_src:
     cmp r5,#0x0                              @ 080eadfa 002d
     bne LAB_080eae0a                         @ 080eadfc 05d1
     ldr r0, init_plt_proxy_vram_slot_from_src_g2d_image_c_filename @ 080eadfe 1148
-    ldr r1, DAT_080eae48                     @ 080eae00 1149
+    ldr r1, g2d_image_assert_line_setup_palette_proxy_source_ae48 @ 080eae00 1149
     ldr r2, init_plt_proxy_vram_slot_from_src_assert_psrcdata_790 @ 080eae02 124a
     movs r3,#0x1    @ 080eae04 0123
     bl suppress_assert_report                @ 080eae06 0ff069fb
@@ -3746,7 +3711,7 @@ LAB_080eae0a:
     cmp r6,#0x2                              @ 080eae0a 022e
     bls LAB_080eae1a                         @ 080eae0c 05d9
     ldr r0, init_plt_proxy_vram_slot_from_src_g2d_image_c_filename @ 080eae0e 0d48
-    ldr r1, DAT_080eae50                     @ 080eae10 0f49
+    ldr r1, g2d_image_assert_line_setup_palette_proxy_type_ae50 @ 080eae10 0f49
     ldr r2, init_plt_proxy_vram_slot_from_src_assert_type_nns_g2d_vram_type_3dmain @ 080eae12 104a
     movs r3,#0x1    @ 080eae14 0123
     bl suppress_assert_report                @ 080eae16 0ff061fb
@@ -3773,18 +3738,18 @@ LAB_080eae2c:
     bx r0                                    @ 080eae42 0047
 init_plt_proxy_vram_slot_from_src_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080eae44 1cb6e409  nnsys/g2d/g2d_Image.c
-DAT_080eae48:
-    .word  0x0000034e                     @ 080eae48 4e030000
+g2d_image_assert_line_setup_palette_proxy_source_ae48:
+    .word  G2D_IMAGE_ASSERT_LINE_SETUP_PALETTE_PROXY_SOURCE @ 080eae48 4e030000  Assertion line 846 in g2d_Image.c checks pSrcData.
 init_plt_proxy_vram_slot_from_src_assert_psrcdata_790:
     .word  assert_psrcdata_790            @ 080eae4c 90b7e409  pSrcData
-DAT_080eae50:
-    .word  0x0000034f                     @ 080eae50 4f030000
+g2d_image_assert_line_setup_palette_proxy_type_ae50:
+    .word  G2D_IMAGE_ASSERT_LINE_SETUP_PALETTE_PROXY_TYPE @ 080eae50 4f030000  Assertion line 847 in g2d_Image.c checks the VRAM type range.
 init_plt_proxy_vram_slot_from_src_assert_type_nns_g2d_vram_type_3dmain:
     .word  assert_type_nns_g2d_vram_type_3dmain @ 080eae54 44b6e409  ( type ) == NNS_G2D_VRAM_TYPE_3DMAIN || ( type ) == NNS_G2D_
 init_plt_proxy_vram_slot_from_src_assert_ppltproxy:
     .word  assert_ppltproxy               @ 080eae58 98b8e409  pPltProxy
 
-@ nnsys/g2d/g2d_Image.c -- check if VRAM location slot[type] is set. Called by set_img_proxy_vram_location (0x080e9acc) and 2 other image-proxy paths. Asserts pVramLocation != NULL (line 0x35=53), type <= 2 (line 0x36=54). Reads pVramLocation->slot[type] = [pVramLocation + type*4]; returns 1 if non-zero (slot set), 0 if zero (not set). Uses mvns+rsbs+orrs+lsrs 0x1F idiom for non-zero boolean. r0=NNS_G2dImageProxy* pVramLocation [non-NULL], r1=u32 type [0..2]. Constants: NNS_G2D_VRAM_TYPE_3DMAIN=0 / NNS_G2D_VRAM_TYPE_2DMAIN=1 / NNS_G2D_VRAM_TYPE_2DSUB=2.
+@ Return 1 when the NNSG2dVRamLocation slot at r0 + 4 * r1 contains an address other than 0xffffffff. Zero is a valid slot value. Assert a non-null location and a VRAM type in 0..2. Called by set_img_proxy_vram_location, set_palette_proxy_vram_location, and write_vram_location_slot.
 check_vram_location_slot:
     push {r4,r5,lr}                          @ 080eae5c 30b5
     adds r5,r0,#0x0    @ 080eae5e 051c
@@ -3839,7 +3804,7 @@ check_vram_location_slot_assert_pvramlocation:
 check_vram_location_slot_assert_type_nns_g2d_vram_type_3dmain:
     .word  assert_type_nns_g2d_vram_type_3dmain @ 080eaec0 44b6e409  ( type ) == NNS_G2D_VRAM_TYPE_3DMAIN || ( type ) == NNS_G2D_
 
-@ nnsys/g2d/g2d_Load.c line 10 (pBinFileHeader). Search NNS G2D binary file header for a block by type tag. r0=NNS_G2dBinaryBlockHeader* pBinFileHeader (non-NULL assert), r1=u32 type_tag (4-byte magic e.g. 'NANR'/'PLTT'). Walks block list at [pBinFileHeader+0xc]; compares [block+0x0]==type_tag; returns block ptr if found, NULL if not found. indeg=7 (used by g2d_NAN_load / g2d_NCL_load / g2d_NOB_load loaders).
+@ Search a Nitro System binary file for a block with signature r1. r0 points to the file header. The first block is at file base plus the halfword header size at +0xc. The halfword at +0xe counts blocks. Compare each block's signature at +0, advance by its size at +4, and return the matching block header or null.
 find_bin_block_by_type:
     push {r4,r5,r6,r7,lr}                    @ 080eaec4 f0b5
     adds r6,r0,#0x0    @ 080eaec6 061c
@@ -3896,8 +3861,8 @@ LAB_080eaf22:
     pop {r1}                                 @ 080eaf24 02bc
     bx r1                                    @ 080eaf26 0847
 
-@ nnsys/g2d/g2d_Load.c -- relocate internal pointers in a binary block. Called by FUN_080eb718 (NNS G2D resource file loader) after loading. Reads [pBlock+0x4] (relative offset table base) + pBlock -> absBase; writes absBase back to [pBlock+0x4]; loops i=0..count-1 ([pBlock+0x0]): [absBase+i*4] += pBlock (relative->absolute). Standard NNS G2D binary block pointer patch-up step. r0=NNS_G2dBinaryBlockHeader* pBlock. Loop counter is u16 (lsls/lsrs 0x10 truncation).
-relocate_bin_block_ptrs:
+@ Relocate the cell attribute bank payload in r0. Add the bank base to the cell attribute array offset at +4. Iterate the u16 cell count at +0 and rebase each cell's attribute pointer to the bank payload. relocate_nob_exdata_block_ptrs supplies the payload after the 8-byte extension block header.
+relocate_cell_attr_bank_ptrs:
     push {r4,lr}                             @ 080eaf28 10b5
     adds r2,r0,#0x0    @ 080eaf2a 021c
     ldr r0,[r2,#0x4]                         @ 080eaf2c 5068
@@ -3925,28 +3890,28 @@ LAB_080eaf52:
     pop {r0}                                 @ 080eaf54 01bc
     bx r0                                    @ 080eaf56 0047
 
-@ nnsys/g2d/g2d_NAN_load.c line 38 (pNanrFile). Validate NANR file and write parsed result to caller-supplied pointer slot. r0=NNS_G2dBinaryFileHeader* pNanrFile, r1=NNS_G2dAnimBankData** ppAnimBank. Asserts both ptrs non-NULL; calls find_bin_block_by_type(pNanrFile,'NANR'); if block found: skips 8-byte block header, calls relocate_nanr_block_ptrs, writes *ppAnimBank = block+8; returns 1 on success, 0 on failure.
-link_nanr_anim_bank:
+@ Find the ABNK block in the Nitro System file in r0 and expose its animation bank through r1. Assert both pointers. On a match, skip the 8-byte block header, call relocate_abnk_anim_bank_ptrs, store the bank pointer, and return 1. On a miss, write null and return 0. Both NANR and NMAR loaders use this helper.
+link_abnk_anim_bank:
     push {r4,r5,lr}                          @ 080eaf58 30b5
     adds r4,r0,#0x0    @ 080eaf5a 041c
     adds r5,r1,#0x0    @ 080eaf5c 0d1c
     cmp r4,#0x0                              @ 080eaf5e 002c
     bne LAB_080eaf6e                         @ 080eaf60 05d1
-    ldr r0, link_nanr_anim_bank_g2d_nan_load_c_filename @ 080eaf62 0b48
-    ldr r2, link_nanr_anim_bank_assert_pnanrfile @ 080eaf64 0b4a
+    ldr r0, link_abnk_anim_bank_g2d_nan_load_c_filename @ 080eaf62 0b48
+    ldr r2, link_abnk_anim_bank_assert_pnanrfile @ 080eaf64 0b4a
     movs r1,#0x26    @ 080eaf66 2621
     movs r3,#0x1    @ 080eaf68 0123
     bl suppress_assert_report                @ 080eaf6a 0ff0b7fa
 LAB_080eaf6e:
     cmp r5,#0x0                              @ 080eaf6e 002d
     bne LAB_080eaf7e                         @ 080eaf70 05d1
-    ldr r0, link_nanr_anim_bank_g2d_nan_load_c_filename @ 080eaf72 0748
-    ldr r2, link_nanr_anim_bank_assert_ppanimbank @ 080eaf74 084a
+    ldr r0, link_abnk_anim_bank_g2d_nan_load_c_filename @ 080eaf72 0748
+    ldr r2, link_abnk_anim_bank_assert_ppanimbank @ 080eaf74 084a
     movs r1,#0x27    @ 080eaf76 2721
     movs r3,#0x1    @ 080eaf78 0123
     bl suppress_assert_report                @ 080eaf7a 0ff0affa
 LAB_080eaf7e:
-    ldr r1, DAT_080eaf9c                     @ 080eaf7e 0749
+    ldr r1, g2d_abnk_block_signature_source_af9c @ 080eaf7e 0749
     adds r0,r4,#0x0    @ 080eaf80 201c
     bl find_bin_block_by_type                @ 080eaf82 fff79fff
     cmp r0,#0x0                              @ 080eaf86 0028
@@ -3954,19 +3919,19 @@ LAB_080eaf7e:
     str r0,[r5,#0x0]                         @ 080eaf8a 2860
     movs r0,#0x0    @ 080eaf8c 0020
     b LAB_080eafae                           @ 080eaf8e 0ee0
-link_nanr_anim_bank_g2d_nan_load_c_filename:
+link_abnk_anim_bank_g2d_nan_load_c_filename:
     .word  g2d_nan_load_c_filename        @ 080eaf90 44c7e409  nnsys/g2d/g2d_NAN_load.c
-link_nanr_anim_bank_assert_pnanrfile:
+link_abnk_anim_bank_assert_pnanrfile:
     .word  assert_pnanrfile               @ 080eaf94 60c7e409  pNanrFile
-link_nanr_anim_bank_assert_ppanimbank:
+link_abnk_anim_bank_assert_ppanimbank:
     .word  assert_ppanimbank              @ 080eaf98 6cc7e409  ppAnimBank
-DAT_080eaf9c:
-    .word  0x41424e4b                     @ 080eaf9c 4b4e4241
+g2d_abnk_block_signature_source_af9c:
+    .word  G2D_ABNK_BLOCK_SIGNATURE       @ 080eaf9c 4b4e4241  ABNK block signature passed to find_bin_block_by_type. Bytes in ROM are KNBA.
 LAB_080eafa0:
     adds r4,r0,#0x0    @ 080eafa0 041c
     adds r4,#0x8    @ 080eafa2 0834
     adds r0,r4,#0x0    @ 080eafa4 201c
-    bl relocate_nanr_block_ptrs              @ 080eafa6 00f0a5f8
+    bl relocate_abnk_anim_bank_ptrs          @ 080eafa6 00f0a5f8
     str r4,[r5,#0x0]                         @ 080eafaa 2c60
     movs r0,#0x1    @ 080eafac 0120
 LAB_080eafae:
@@ -3974,8 +3939,8 @@ LAB_080eafae:
     pop {r1}                                 @ 080eafb0 02bc
     bx r1                                    @ 080eafb2 0847
 
-@ NNS G2D anim block utility (leaf, no external writes). r0=NNS_G2dAnimBlock* pSeqHead: [+0x0]=count(halfword), [+0xc]=first entry ptr. Iterates count entries (stride 8 bytes); returns 1 if any [entry+0x4]!=0, else returns 0. Called by relocate_nanr_block_ptrs to validate data after reloc. Equivalent to NNSi_G2dCheckAnimSequenceValidity_.
-check_anim_block_has_data:
+@ Test whether the animation sequence in r0 has an effective frame. Read numFrames at +0 and the frame array at +0xc. Return 1 when a frame has a nonzero u16 duration at +4 within its 8-byte entry. relocate_abnk_anim_bank_ptrs calls this after fixing the sequence and frame pointers.
+check_anim_sequence_has_duration:
     movs r3,#0x0    @ 080eafb4 0023
     ldrh r1,[r0,#0x0]                        @ 080eafb6 0188
     cmp r3,r1                                @ 080eafb8 8b42
@@ -3996,7 +3961,7 @@ LAB_080eafce:
     bx lr                                    @ 080eafd0 7047
     .zero  0x2
 
-@ nnsys/g2d/g2d_NAN_load.c line 92. NANR anim file loader top-level entry: validates magic, calls link_nanr_anim_bank. r0=NNS_G2dBinaryFileHeader* pNanrFile, r1=NNS_G2dAnimBankData** ppAnimBank. Asserts both non-NULL (line 92/93); verifies [pNanrFile+0]=='NANR' (0x4e414e52) and [pNanrFile+6] u16 >= 0x100 (version check); then calls link_nanr_anim_bank. Returns 1=success, 0=failure. Constants: NANR_SIGNATURE=0x4e414e52, VERSION_MIN=0x100.
+@ Load a cell animation bank from a NANR file in memory. r0 is the file header and r1 receives the bank pointer. Assert the pointers, the G2D_NANR_FILE_SIGNATURE header word, and a halfword version at +6 of at least 0x100. Return the result of link_abnk_anim_bank.
 load_nanr_anim_bank:
     push {r4,r5,lr}                          @ 080eafd4 30b5
     adds r4,r0,#0x0    @ 080eafd6 041c
@@ -4021,7 +3986,7 @@ LAB_080eaffa:
     cmp r4,#0x0                              @ 080eaffc 002c
     beq LAB_080eb00a                         @ 080eaffe 04d0
     ldr r1,[r4,#0x0]                         @ 080eb000 2168
-    ldr r0, DAT_080eb058                     @ 080eb002 1548
+    ldr r0, g2d_nanr_file_signature_source_b058 @ 080eb002 1548
     cmp r1,r0                                @ 080eb004 8142
     bne LAB_080eb00a                         @ 080eb006 00d1
     movs r2,#0x1    @ 080eb008 0122
@@ -4054,7 +4019,7 @@ LAB_080eb02c:
 LAB_080eb03c:
     adds r0,r4,#0x0    @ 080eb03c 201c
     adds r1,r5,#0x0    @ 080eb03e 291c
-    bl link_nanr_anim_bank                   @ 080eb040 fff78aff
+    bl link_abnk_anim_bank                   @ 080eb040 fff78aff
     pop {r4,r5}                              @ 080eb044 30bc
     pop {r1}                                 @ 080eb046 02bc
     bx r1                                    @ 080eb048 0847
@@ -4065,19 +4030,14 @@ load_nanr_anim_bank_assert_pnanrfile:
     .word  assert_pnanrfile               @ 080eb050 60c7e409  pNanrFile
 load_nanr_anim_bank_assert_ppanimbank:
     .word  assert_ppanimbank              @ 080eb054 6cc7e409  ppAnimBank
-DAT_080eb058:
-    .word  0x4e414e52                     @ 080eb058 524e414e
+g2d_nanr_file_signature_source_b058:
+    .word  G2D_NANR_FILE_SIGNATURE        @ 080eb058 524e414e  NANR file header signature. Bytes in ROM are RNAN.
 load_nanr_anim_bank_assert_nnsi_g2disbinfilesignaturevali:
     .word  assert_nnsi_g2disbinfilesignaturevali @ 080eb05c 78c7e409  NNSi_G2dIsBinFileSignatureValid( pNanrFile  (u32)'NANR' )
 load_nanr_anim_bank_assert_nnsi_g2disbinfileversionvalid:
     .word  assert_nnsi_g2disbinfileversionvalid @ 080eb060 b4c7e409  NNSi_G2dIsBinFileVersionValid( pNanrFile  NNS_G2dMakeVersion
 
-@ nnsys/g2d/g2d_NAN_load.c line 111/112. Load animation bank from NMAR (Multi-cell Animation Resource) file. Validates file header magic = 0x4e4d4152 ('NMAR'), checks [pNmarFile+6] halfword version >= 0x100. Calls link_nanr_anim_bank (0x080eaf58) for actual bank linking. Symmetric with load_nanr_anim_bank (same file, line 0x74=116/0x78=120 asserts), differs only in magic constant.
-@ 
-@ Constants:
-@ - NMAR_MAGIC = 0x4e4d4152 (DAT_080eb0e8, 'N','M','A','R')
-@ - assert line 0x6f=111 (pNmarFile!=NULL), 0x70=112 (ppAnimBank!=NULL)
-@ - assert line 0x74=116 (magic check), 0x78=120 (version check)
+@ Load a multicell animation bank from an NMAR file in memory. r0 is the file header and r1 receives the bank pointer. Assert the pointers, the G2D_NMAR_FILE_SIGNATURE header word, and a halfword version at +6 of at least 0x100. Return the result of link_abnk_anim_bank.
 load_nmar_anim_bank:
     push {r4,r5,lr}                          @ 080eb064 30b5
     adds r4,r0,#0x0    @ 080eb066 041c
@@ -4102,7 +4062,7 @@ LAB_080eb08a:
     cmp r4,#0x0                              @ 080eb08c 002c
     beq LAB_080eb09a                         @ 080eb08e 04d0
     ldr r1,[r4,#0x0]                         @ 080eb090 2168
-    ldr r0, DAT_080eb0e8                     @ 080eb092 1548
+    ldr r0, g2d_nmar_file_signature_source_b0e8 @ 080eb092 1548
     cmp r1,r0                                @ 080eb094 8142
     bne LAB_080eb09a                         @ 080eb096 00d1
     movs r2,#0x1    @ 080eb098 0122
@@ -4135,7 +4095,7 @@ LAB_080eb0bc:
 LAB_080eb0cc:
     adds r0,r4,#0x0    @ 080eb0cc 201c
     adds r1,r5,#0x0    @ 080eb0ce 291c
-    bl link_nanr_anim_bank                   @ 080eb0d0 fff742ff
+    bl link_abnk_anim_bank                   @ 080eb0d0 fff742ff
     pop {r4,r5}                              @ 080eb0d4 30bc
     pop {r1}                                 @ 080eb0d6 02bc
     bx r1                                    @ 080eb0d8 0847
@@ -4146,15 +4106,15 @@ load_nmar_anim_bank_assert_pnanrfile:
     .word  assert_pnanrfile               @ 080eb0e0 60c7e409  pNanrFile
 load_nmar_anim_bank_assert_ppanimbank:
     .word  assert_ppanimbank              @ 080eb0e4 6cc7e409  ppAnimBank
-DAT_080eb0e8:
-    .word  0x4e4d4152                     @ 080eb0e8 52414d4e
+g2d_nmar_file_signature_source_b0e8:
+    .word  G2D_NMAR_FILE_SIGNATURE        @ 080eb0e8 52414d4e  NMAR file header signature. Bytes in ROM are RAMN.
 load_nmar_anim_bank_assert_nnsi_g2disbinfilesignaturevali_800:
     .word  assert_nnsi_g2disbinfilesignaturevali_800 @ 080eb0ec 00c8e409  NNSi_G2dIsBinFileSignatureValid( pNanrFile  (u32)'NMAR' )
 load_nmar_anim_bank_assert_nnsi_g2disbinfileversionvalid:
     .word  assert_nnsi_g2disbinfileversionvalid @ 080eb0f0 b4c7e409  NNSi_G2dIsBinFileVersionValid( pNanrFile  NNS_G2dMakeVersion
 
-@ nnsys/g2d/g2d_NAN_load.c line 130. Patch all relative offsets in a NANR block to absolute pointers. r0=NNS_G2dAnimBankData* pBlock (block data body, after 8-byte block header). Patches [pBlock+4],[+8],[+0xc] relative->absolute; iterates each anim sequence: patches [seq+0xc] and each frame [frame+0x0]; handles optional ext block at [pBlock+0x14]; calls check_anim_block_has_data to validate. Entry uses .hword 0x4657/0x464e/0x4645 (THUMB high-register save encoding).
-relocate_nanr_block_ptrs:
+@ Relocate an ABNK animation bank payload in place. Rebase the sequence array, frame array, and animation contents offsets at +4, +8, and +0xc to the bank base. Rebase each sequence's frame array to the frame-array base and each frame's content to the content base, then check_anim_sequence_has_duration. When +0x14 points to extension data, rebase it to the bank, skip its 8-byte header, and rebase the sequence attribute array, per-sequence attribute and frame attribute array, and each frame attribute to the extension payload.
+relocate_abnk_anim_bank_ptrs:
     push {r4,r5,r6,r7,lr}                    @ 080eb0f4 f0b5
     .hword 0x4657    @ 080eb0f6 5746
     .hword 0x464e    @ 080eb0f8 4e46
@@ -4163,8 +4123,8 @@ relocate_nanr_block_ptrs:
     adds r5,r0,#0x0    @ 080eb0fe 051c
     cmp r5,#0x0                              @ 080eb100 002d
     bne LAB_080eb110                         @ 080eb102 05d1
-    ldr r0, relocate_nanr_block_ptrs_g2d_nan_load_c_filename @ 080eb104 0948
-    ldr r2, relocate_nanr_block_ptrs_assert_pdata @ 080eb106 0a4a
+    ldr r0, relocate_abnk_anim_bank_ptrs_g2d_nan_load_c_filename @ 080eb104 0948
+    ldr r2, relocate_abnk_anim_bank_ptrs_assert_pdata @ 080eb106 0a4a
     movs r1,#0x82    @ 080eb108 8221
     movs r3,#0x1    @ 080eb10a 0123
     bl suppress_assert_report                @ 080eb10c 0ff0e6f9
@@ -4183,9 +4143,9 @@ LAB_080eb110:
     .hword 0x4681    @ 080eb126 8146
     movs r2,#0x0    @ 080eb128 0022
     b LAB_080eb182                           @ 080eb12a 2ae0
-relocate_nanr_block_ptrs_g2d_nan_load_c_filename:
+relocate_abnk_anim_bank_ptrs_g2d_nan_load_c_filename:
     .word  g2d_nan_load_c_filename        @ 080eb12c 44c7e409  nnsys/g2d/g2d_NAN_load.c
-relocate_nanr_block_ptrs_assert_pdata:
+relocate_abnk_anim_bank_ptrs_assert_pdata:
     .word  assert_pdata                   @ 080eb130 3cc8e409  pData
 LAB_080eb134:
     lsls r3,r2,#0x4    @ 080eb134 1301
@@ -4216,12 +4176,12 @@ LAB_080eb14c:
     bcc LAB_080eb14c                         @ 080eb164 f2d3
 LAB_080eb166:
     adds r0,r6,r7    @ 080eb166 f019
-    bl check_anim_block_has_data             @ 080eb168 fff724ff
+    bl check_anim_sequence_has_duration      @ 080eb168 fff724ff
     cmp r0,#0x0                              @ 080eb16c 0028
     bne LAB_080eb17c                         @ 080eb16e 05d1
-    ldr r0, relocate_nanr_block_ptrs_g2d_nan_load_c_filename_1ec @ 080eb170 1e48
+    ldr r0, relocate_abnk_anim_bank_ptrs_g2d_nan_load_c_filename_1ec @ 080eb170 1e48
     movs r1,#0x9a    @ 080eb172 9a21
-    ldr r2, relocate_nanr_block_ptrs_assert_checkanimsequencevalidity_pseq @ 080eb174 1e4a
+    ldr r2, relocate_abnk_anim_bank_ptrs_assert_checkanimsequencevalidity_pseq @ 080eb174 1e4a
     movs r3,#0x1    @ 080eb176 0123
     bl suppress_assert_report                @ 080eb178 0ff0b0f9
 LAB_080eb17c:
@@ -4286,9 +4246,9 @@ LAB_080eb1de:
     pop {r4,r5,r6,r7}                        @ 080eb1e6 f0bc
     pop {r0}                                 @ 080eb1e8 01bc
     bx r0                                    @ 080eb1ea 0047
-relocate_nanr_block_ptrs_g2d_nan_load_c_filename_1ec:
+relocate_abnk_anim_bank_ptrs_g2d_nan_load_c_filename_1ec:
     .word  g2d_nan_load_c_filename        @ 080eb1ec 44c7e409  nnsys/g2d/g2d_NAN_load.c
-relocate_nanr_block_ptrs_assert_checkanimsequencevalidity_pseq:
+relocate_abnk_anim_bank_ptrs_assert_checkanimsequencevalidity_pseq:
     .word  assert_checkanimsequencevalidity_pseq @ 080eb1f0 44c8e409  CheckAnimSequenceValidity_( &pSeq[i] )
 
 @ GL/IG2D_Main.c g2d_NAN_load.c line 203 / g2d_NAN_load.h line 21. r0=NNS_G2dAnimBankData* pAnimBank (non-NULL), r1=u16 seqIndex [0..numSequences-1] (high 16 bits truncated). Asserts pAnimBank != NULL and seqIndex < numSequences, then returns &pAnimBank->pSequenceArrayHead[seqIndex] (each entry 16 bytes). Returns NULL on out-of-bounds. No side-effects (pure address computation).
@@ -5050,7 +5010,7 @@ LAB_080eb70c:
     bx r1                                    @ 080eb714 0847
     .zero  0x2
 
-@ nnsys/g2d/g2d_NOB_load.c line 28 (pExData). Relocate internal pointers in a NOB extra-data block. r0=NNS_G2dBinaryBlockHeader* pExData (non-NULL assert). Skips 8-byte block header (r0+8) then calls relocate_bin_block_ptrs to patch all relative offsets to absolute addresses. Called by relocate_nob_cell_bank_ptrs when [pNcerData+0x14] exdata is present.
+@ nnsys/g2d/g2d_NOB_load.c line 28 (pExData). Relocate internal pointers in a NOB extra-data block. Assert the block pointer in r0. Skip the 8-byte block header and pass the cell attribute bank payload to relocate_cell_attr_bank_ptrs. relocate_nob_cell_bank_ptrs calls this when the extension pointer at pNcerData +0x14 is present.
 relocate_nob_exdata_block_ptrs:
     push {r4,lr}                             @ 080eb718 10b5
     adds r4,r0,#0x0    @ 080eb71a 041c
@@ -5064,7 +5024,7 @@ relocate_nob_exdata_block_ptrs:
 LAB_080eb72c:
     adds r0,r4,#0x0    @ 080eb72c 201c
     adds r0,#0x8    @ 080eb72e 0830
-    bl relocate_bin_block_ptrs               @ 080eb730 fff7fafb
+    bl relocate_cell_attr_bank_ptrs          @ 080eb730 fff7fafb
     pop {r4}                                 @ 080eb734 10bc
     pop {r0}                                 @ 080eb736 01bc
     bx r0                                    @ 080eb738 0047

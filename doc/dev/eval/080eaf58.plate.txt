@@ -1,0 +1,1 @@
+Find the ABNK block in the Nitro System file in r0 and expose its animation bank through r1. Assert both pointers. On a match, skip the 8-byte block header, call relocate_abnk_anim_bank_ptrs, store the bank pointer, and return 1. On a miss, write null and return 0. Both NANR and NMAR loaders use this helper.

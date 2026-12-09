@@ -1,0 +1,1 @@
+Relocate the cell attribute bank payload in r0. Add the bank base to the cell attribute array offset at +4. Iterate the u16 cell count at +0 and rebase each cell's attribute pointer to the bank payload. relocate_nob_exdata_block_ptrs supplies the payload after the 8-byte extension block header.
