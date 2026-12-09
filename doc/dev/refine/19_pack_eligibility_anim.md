@@ -1,6 +1,6 @@
 # 函数和数据细化计划 · `asm/19_pack_eligibility_anim.s`
 
-> 建档: 2026-11-30。范围 `[0x080df368,0x080e90a0)`，40248字节。前置F18完成提交 `2b96ad0093be34f33710a05b7ad93d706bdebf47`。主序19/25，本模块7/10段；F19-Seg-1至F19-Seg-7已完成保存、ROM逐字节验证与验收，下一段F19-Seg-8。
+> 建档: 2026-11-30。范围 `[0x080df368,0x080e90a0)`，40248字节。前置F18完成提交 `2b96ad0093be34f33710a05b7ad93d706bdebf47`。主序19/25，本模块8/10段；F19-Seg-1至F19-Seg-8已完成保存、ROM逐字节验证与验收。本次提交后按2026-12-09用户指令停止；下一候选F19-Seg-9未启动。
 
 ## 一、范围与实际基线
 
@@ -22,11 +22,31 @@
 原始块须由所属段完整ROM引用扫描和真实消费者确定R4/R7或§5.1分类；Bootstrap没有给任何块预授分类。
 .zero也保留入口/引用和原生状态观测，不能只凭全零形态关闭工作。
 
+本次执行范围：2026-12-09最新用户指令仅授权完成F19-Seg-8源码同步、构建、ROM逐字节验证与提交，提交后停止；本次不推进Seg-9。
+
 ## 三、进度
 
-当前7/10。F19-Seg-7 `[0x080e51d8,0x080e61c0)` 已完成，162个源数据自动名清零；既有未归属48B/24Thumb建立leaf Function，16B池排除，无新增代码/数据类型。模块实际171Function/171源码声明/1652word、剩333数据auto(DAT298/DWORD0/PTR35/UNK0)，显式未分类raw仍为Seg-10的1块/28B。下一F19-Seg-8 `[0x080e61c0,0x080e7188)`，4040B、11个既有Function、187word/187数据auto、raw0。
+当前8/10。F19-Seg-8 `[0x080e61c0,0x080e7188)` 已完成，187个源数据自动名清零；本段没有R4、新Function、类型或carve。模块实际171Function/171源码声明/1652word、剩146数据auto(DAT119/DWORD0/PTR27/UNK0)，显式未分类raw仍为Seg-10的1块/28B。本次提交后停止。下一候选F19-Seg-9 `[0x080e7188,0x080e7e0c)`，3204B、13个既有Function、101word/83数据auto、raw0，尚未启动。
 
 ## 四、完成记录
+
+### F19-Seg-8 · 已验收（2026-12-09）
+
+`[0x080e61c0,0x080e7188)`4040B：187WORD完成73EQ绑定（45对象：38NEW/7REUSE）、95新增DATA引用与19既有引用核心保持；212个singleton DEFAULT主标签改USER（187source+25target）、11个既有Function更名、15PLATE（11owned+4external）与187EOL全ASCII。无R4、Native type、新Function或R7 carve，旧ABI/body/context/flags保持；E6295既有odd同ID被动更名，其余10个缺失odd保持缺失。
+
+已保存Native六wire、唯一apply1、coldcheck及独立Java8核验均通过。本次从已保存状态继续，只读导出库存及完整汇编，没有重放Ghidra apply。全局84833=41140static+43693dynamic、Function5417。12片结构化zero共24B保持，不新增§5.1；历史SB-OAM runtime bit13未证约束保持。
+
+Source372成员实际9个产品（ASM19/20/all三项、词法六项），363保护成员完整保持；所有产物全字节正向及逆向核验通过。原Word AST实际531pins（514继承+17新增）、245ANALYSIS/CAMP2/OPP1，共779归一化行与435表达式断言。继承1359项有限机器空格及2join，最终实际projection为1592项（当前233项水平空格），不从模板填造。148manual WORD和76HALFWORD共224cells/182physical保持；外部AST2变化0、GNU表达式12项完整保持，SourceOnly F77AC仅formatter facade、无Native动作。
+
+E1498/E1B58两条Source-only注释名称规则以整物理WORD行CAS应用，ASM19/all四镜像完整保持表达式、ROM字节与换行；完整流逆变换通过。两条规则与实际应用证据独立保存在projection，不并入779归一化行或1592机器空格。原Native EOL literal保持。EE010的Native和Source原文本UTF8相等，没有编码桥。后继继承接口仅绑定本段实际parent final/projection与独立终审，不启动Seg-9。
+
+registry4REPLACE+11APPEND，2224→2235；GNU38numeric+25address共63项（card_info56/gba_mem7）。两CSV与TXT各11个既有name-only同步，5417行完整after等于保存后原导出器真实只读库存，所有其它列/长度/namespace和物理字节保持；新Function行0。rom.s和menu producer/consumer完整保持。
+
+49/49资源导出，18200文件逐路径/大小/SHA256完整保持；构建及33554432B整ROM逐字节相等，`fc /b`退出0，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。
+
+保存门：`output/refine-run-20261130-f19/f19-seg8-saved-native-gate-v1.json`，SHA256 `461087d71fbce733977247c86f6dd6905d94f653eb896cc09cacefc1ee8f41eb`。源码/ROM门：`output/refine-run-20261130-f19/f19-seg8-source-pipeline-v1-final.json`，SHA256 `8718c48763d92ab70ddca072fd312bfd56505764d188c62c30c130dc515ce684`。实际源码终审：`output/refine-run-20261130-f19/f19-seg8-source-actual-final-review-v1.json`，SHA256 `2a00914b543a35dbe009d631945715c49533765a556389c87dde68a576feaafc`。
+
+模块实际171Function/171源码声明/1652word，余146数据auto（DAT119/DWORD0/PTR27/UNK0）；Seg8的11Function/187word、auto0/raw0，剩1raw28B留Seg-10。本段提交后停止，不推进Seg-9；positive-reference backlog1与R5-F18-PASSWORD-ENTRY-DDDD4-01 OPEN保持。
 
 ### F19-Seg-7 · 已验收
 
@@ -155,7 +175,7 @@ R7只在源码结构化`[09e495f4,09e496ac)`184B：30个Function+1和1个NULL共
 | F19-Seg-5 | `0x080e3258..0x080e3ee8` | 3216 | 9 | 197 | 137 | 0/0 | ✅ 完整验收 |
 | F19-Seg-6 | `0x080e3ee8..0x080e51d8` | 4848 | 25 | 219 | 218 | 0/0 | ✅ 完整验收 |
 | F19-Seg-7 | `0x080e51d8..0x080e61c0` | 4072 | 31 | 162 | 0 | 0/0 | ✅ 完整验收；既有code新建leaf1 |
-| F19-Seg-8 | `0x080e61c0..0x080e7188` | 4040 | 11 | 187 | 187 | 0/0 | 未开始 |
+| F19-Seg-8 | `0x080e61c0..0x080e7188` | 4040 | 11 | 187 | 0 | 0/0 | ✅ 完整验收；提交后停止 |
 | F19-Seg-9 | `0x080e7188..0x080e7e0c` | 3204 | 13 | 101 | 83 | 0/0 | 未开始 |
 | F19-Seg-10 | `0x080e7e0c..0x080e90a0` | 4756 | 18 | 152 | 63 | 1/28 | 未开始 |
 
@@ -214,3 +234,4 @@ F19-Seg-7的26片结构化.zero/52B保持，不新增§5.1；累计仍15片/30B�
 ## 七、下一步
 
 提交F19-Seg-7后继续F19-Seg-8 `[0x080e61c0,0x080e7188)`，4040B、11个既有Function、187word/187数据auto、raw0。先冻结本段完整369成员后态与闭合15文件，保留ignored菜单消费者及全部旧366/phase369副本；下一canonical3按真实集合推导phase372，不复用旧366基线。继承514pins/245ANALYSIS/CAMP2/OPP1、148manualW/76H、2join及最终1359有限机器空格目录。无raw不关闭结构化.zero引用审查；SB-OAM的runtime bit13未证约束、historical positive-reference backlog1与R5-F18-PASSWORD-ENTRY-DDDD4-01 OPEN保持。
+F19-Seg-8的12片结构化zero/24B保持，不新增§5.1；累计仍15片/30B。

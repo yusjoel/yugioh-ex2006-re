@@ -8639,7 +8639,7 @@ DAT_080ee008:
 DAT_080ee00c:
     .word  0x000003ff                     @ 080ee00c ff030000
 
-@ scene_pack 场景的 VRAM tile/palette/map 加载入口. 接收 tile_slot(r0), palette_index(r1), struct_ptr(r2) 三个参数, 先调用 upload_tile_and_palette_from_struct 完成 tile 图形数据和调色板上传, 再调用 write_tile_row_to_vram (FUN_080edf4c) 将 tile map 数据写入 BG VRAM. 被 card_image_decode_wrapper/FUN_08023b6c/FUN_0802b590 等多个场景初始化函数调用, 是 pack/卡图 BG tile 加载的二合一封装.
+@ Load a4bpp BG bundle from r3. Use low16 r0=map-cell base,r1=palette-color offset,r2=32-byte tile-slot base. Upload count*32 tile bytes to06004000+32*r2 and palette colors to05000000+2*r1 via upload_tile_and_palette_from_struct; write the rebased BG map via write_tile_row_to_vram. Return the map count as u16. Existing Function name, ABI and body are preserved.
 load_pack_tile_and_map_to_vram:
     push {r4,r5,r6,lr}                       @ 080ee010 70b5
     .hword 0x4646    @ 080ee012 4646
@@ -8810,14 +8810,7 @@ DAT_080ee154:
 DAT_080ee158:
     .word  0x000003ff                     @ 080ee158 ff030000
 
-@ Upload sprite tile data to OBJ tile VRAM (0x06004000) and write palette-blended OAM attributes. Spills r10->r7->r9->r6->r8->r5; saves r3 to r12 (.hword 0x469c). Calls copy_bytes_by_halfword twice to upload tile data from sprite frame descriptor struct. Then traverses frame attr1 array: if attr1 high byte nonzero, ORs palette index r6<<8; if low byte nonzero, adds r6. Writes combined halfword to OBJ VRAM 0x06000000 (0xc0<<0x13) + tile_slot*2 area.
-@ 
-@ Constants:
-@ - OBJ_TILE_VRAM_BASE = 0x06004000 (DAT_080ee25c)
-@ - VRAM_SECONDARY_BASE = 0x06000000 (0xc0<<0x13)
-@ - PAL_MASK = 0xff00 (0xff<<8)
-@ - TILE_SLOT_STRIDE = 0x40 (r3*32 byte offset for tile slot)
-@ - OAM_ATTR_MASK = 0x0fff (DAT_080ee260)
+@ Upload an8bpp BG bundle at r3. Low16 r0 is the map-cell base,r1 the palette-color/index offset,r2 the32-byte tile-slot base. Write64bytes per tile to06004000+32*r2, add r1 to nonzero pixel indices, and copy colors to05000000+2*r1. Write map entries at06000000 using tile base r2>>1. These are BG VRAM/palette writes, not OBJ VRAM or OAM. Preserve the legacy Function name, ABI and body.
 upload_sprite_tiles_to_obj_vram_with_pal:
     push {r4,r5,r6,r7,lr}                    @ 080ee15c f0b5
     .hword 0x4657    @ 080ee15e 5746

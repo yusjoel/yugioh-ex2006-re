@@ -243,3 +243,12 @@
 .equ bg_menu_row_tile_base_4480, 0x06004480
 .equ bg_page_row_tile_base_7480, 0x06007480
 .equ bg_menu_entry_tilemap_base_1004, 0x06001004
+
+@ F19-Seg-8: approved scalar/address definitions; preserve Native resource data types.
+.equ bg_palette_color_32_base, 0x05000040
+.equ obj_palette_bank_13, 0x050003a0
+.equ obj_palette_bank_14, 0x050003c0
+.equ obj_palette_bank_15, 0x050003e0
+.equ obj_tile_vram_088, 0x06011100
+.equ obj_tile_vram_0d0, 0x06011a00
+.equ obj_tile_vram_281, 0x06015020

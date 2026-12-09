@@ -4297,7 +4297,7 @@ switchD_080e13b0__caseD_1:
 tick_limited_duel_page_limited_duel_title_en_slot_080e1494:
     .word  limited_duel_title_en          @ 080e1494 ceaddc09  Localized limited duel title en.
 tick_limited_duel_page_limited_duel_challenge_image_blob_slot_080e1498:
-    .word  limited_duel_challenge_image_blob @ 080e1498 7c3ad309  Image bundle base plus record+4 offset is passed to upload_pack_sprite_tiles_by_parity.
+    .word  limited_duel_challenge_image_blob @ 080e1498 7c3ad309  Image bundle base plus record+4 offset is passed to load_menu_preview_bg_bundle_by_parity.
 tick_limited_duel_page_standard_challenge_record_array_slot_080e149c:
     .word  standard_challenge_record_array @ 080e149c 20e6e509  Existing USER standard_challenge_record_array at09e5e620; retain complete target identity, dtype and reference cores.
 tick_limited_duel_page_apply_standard_challenge_unlock_at_index_thumb_slot_080e14a0:
@@ -5162,7 +5162,7 @@ switchD_080e1a70__caseD_1:
 tick_duel_puzzle_page_duel_puzzle_title_en_slot_080e1b54:
     .word  duel_puzzle_title_en           @ 080e1b54 c2addc09  Localized duel puzzle title en.
 tick_duel_puzzle_page_duel_puzzle_challenge_image_blob_slot_080e1b58:
-    .word  duel_puzzle_challenge_image_blob @ 080e1b58 9448d009  Image bundle base plus record+4 offset is passed to upload_pack_sprite_tiles_by_parity.
+    .word  duel_puzzle_challenge_image_blob @ 080e1b58 9448d009  Image bundle base plus record+4 offset is passed to load_menu_preview_bg_bundle_by_parity.
 tick_duel_puzzle_page_expert_challenge_record_array_slot_080e1b5c:
     .word  expert_challenge_record_array  @ 080e1b5c 0ce8e509  Existing USER expert_challenge_record_array at09e5e80c; retain complete target identity, dtype and reference cores.
 tick_duel_puzzle_page_apply_expert_challenge_unlock_at_index_thumb_slot_080e1b60:
@@ -14410,28 +14410,19 @@ LAB_080e61a6:
 menu_unknown_text_en_offset_source_61bc:
     .word  MENU_UNKNOWN_TEXT_EN_OFFSET    @ 080e61bc 2cf80000  Relative to game_str_ja: English question-mark placeholder.
 
-@ Renders card name and rarity text to BG tile VRAM at 0x06015000. r0 = card name string pointer, r1 = rarity string pointer. Flow: tile_2d_row_copy(0x06015000, 0x09cf447c, 0x18, 0xc) copies BG background pattern (24 rows x 12 cols); selects font_jp_base_table entry by gSettings.lang; setup_line_buf_with_font_and_align(0x16,0xc,1,2) initializes 22-pixel-wide line buffer; count_bytes_until_null measures card name length, computes right-align x offset (0x58 - len*3); text_render_wrapper renders card name at y=0; text_render_wrapper renders rarity at x=0,y=0x18; write_line_buf_to_bg_tile_vram(0x06015020, 0) writes result. Called from pack detail display path (0x080e786c, 0x080e78cc).
-@ 
-@ Constants:
-@   BG_DEST      = 0x06015000  // BG tile VRAM card name region
-@   BG_TMPL_SRC  = 0x09cf447c  // ROM background pattern template
-@   BG_TMPL_W    = 0x18 = 24   // template width (tile columns)
-@   BG_TMPL_H    = 0xc  = 12   // template height (tile rows)
-@   NAME_X_BASE  = 0x58 = 88   // right-align base x (88 - len*3)
-@   RARITY_Y     = 0x18 = 24   // rarity render y offset
-@   BG_WRITE_DEST = 0x06015020  // write_line_buf target
-render_card_name_and_rarity_to_bg:
+@ Copy the24x12-tile template09CF447C to OBJ06015000. Select the shared font from gSettings language, then draw the two supplied strings: first at x=88-3*byte_length,y=6; second at x=0,y=24. Commit the line buffer at OBJ06015020. The caller supplies localized notices; these are not card-name/rarity fields. Existing ABI and body are preserved.
+render_two_text_rows_to_obj_panel:
     push {r4,r5,lr}                          @ 080e61c0 30b5
     adds r4,r0,#0x0    @ 080e61c2 041c
     adds r5,r1,#0x0    @ 080e61c4 0d1c
-    ldr r0, DAT_080e6248                     @ 080e61c6 2048
-    ldr r1, DAT_080e624c                     @ 080e61c8 2049
+    ldr r0, notice_panel_obj_vram_source_6248                     @ 080e61c6 2048
+    ldr r1, menu_notice_panel_obj_tiles_source_624c                     @ 080e61c8 2049
     movs r2,#0x18    @ 080e61ca 1822
     movs r3,#0xc    @ 080e61cc 0c23
     bl tile_2d_row_copy                      @ 080e61ce 11f081f9
-    ldr r2, DAT_080e6250                     @ 080e61d2 1f4a
-    ldr r0, DAT_080e6254                     @ 080e61d4 1f48
-    ldr r1, DAT_080e6258                     @ 080e61d6 2049
+    ldr r2, gfontjpctx_source_6250                     @ 080e61d2 1f4a
+    ldr r0, ewram_base_source_6254                     @ 080e61d4 1f48
+    ldr r1, gsettings_offset_source_6258                     @ 080e61d6 2049
     adds r0,r0,r1    @ 080e61d8 4018
     movs r1,#0x7    @ 080e61da 0721
     ldrb r0,[r0,#0x0]                        @ 080e61dc 0078
@@ -14446,7 +14437,7 @@ render_card_name_and_rarity_to_bg:
     movs r1,#0x2    @ 080e61ee 0221
     orrs r0,r1    @ 080e61f0 0843
     strb r0,[r2,#0x8]                        @ 080e61f2 1072
-    ldr r3, PTR_font_jp_base_table_080e625c  @ 080e61f4 194b
+    ldr r3, font_jp_base_table_source_625c  @ 080e61f4 194b
     lsls r1,r0,#0x1e    @ 080e61f6 8107
     lsrs r1,r1,#0x1f    @ 080e61f8 c90f
     lsls r1,r1,#0x2    @ 080e61fa 8900
@@ -14477,46 +14468,29 @@ render_card_name_and_rarity_to_bg:
     movs r2,#0x1    @ 080e6232 0122
     adds r3,r5,#0x0    @ 080e6234 2b1c
     bl text_render_wrapper                   @ 080e6236 0cf021fc
-    ldr r0, DAT_080e6260                     @ 080e623a 0948
+    ldr r0, obj_tile_vram_281_source_6260                     @ 080e623a 0948
     movs r1,#0x0    @ 080e623c 0021
     bl write_line_buf_to_bg_tile_vram        @ 080e623e 0df0c9fa
     pop {r4,r5}                              @ 080e6242 30bc
     pop {r0}                                 @ 080e6244 01bc
     bx r0                                    @ 080e6246 0047
-DAT_080e6248:
-    .word  0x06015000                     @ 080e6248 00500106
-DAT_080e624c:
-    .word  0x09cf447c                     @ 080e624c 7c44cf09
-DAT_080e6250:
-    .word  0x02006ed0                     @ 080e6250 d06e0002
-DAT_080e6254:
-    .word  0x02000000                     @ 080e6254 00000002
-DAT_080e6258:
-    .word  0x00006c2c                     @ 080e6258 2c6c0000
-PTR_font_jp_base_table_080e625c:
-    .word  font_jp_base_table             @ 080e625c 54f8e509
-DAT_080e6260:
-    .word  0x06015020                     @ 080e6260 20500106
+notice_panel_obj_vram_source_6248:
+    .word  BANNER_SECONDARY_TILE_VRAM                     @ 080e6248 00500106  Notice-panel OBJ template destination06015000; retain the existing USER label.
+menu_notice_panel_obj_tiles_source_624c:
+    .word  menu_notice_panel_obj_tiles    @ 080e624c 7c44cf09  Notice-panel24x12 4bpp tile resource; tile_2d_row_copy uses24columns and12rows.
+gfontjpctx_source_6250:
+    .word  gFontJpCtx                     @ 080e6250 d06e0002  Existing shared Japanese-font context; preserve its USER identity and data type.
+ewram_base_source_6254:
+    .word  EWRAM_BASE                     @ 080e6254 00000002  EWRAM base; combine with the separate GSETTINGS_OFFSET literal for language selection.
+gsettings_offset_source_6258:
+    .word  GSETTINGS_OFFSET               @ 080e6258 2c6c0000  Offset6C2C added to the separately loaded EWRAM base to read gSettings language low3bits.
+font_jp_base_table_source_625c:
+    .word  font_jp_base_table             @ 080e625c 54f8e509  Existing shared font-base pointer table; preserve its USER identity and reference/type core.
+obj_tile_vram_281_source_6260:
+    .word  obj_tile_vram_281                     @ 080e6260 20500106  OBJ tile0281 at06015020; two-row text line-buffer commit destination.
 
-@ Uploads pack scene card sprite tiles to OBJ VRAM, dispatching by slot parity.
-@ r0=pack_card_slot [0..4], r1=tile_data_ptr.
-@ Computes r4 = slot & 1 (0=even slot, 1=odd slot).
-@ Computes attr0_packed = r4*3*4 | 0xa8<<3 (Y base); attr1_x = r4*4+2 << 4 (X offset).
-@ Computes tile_id = slot//2 * 0xdc + 0x46 (even) or slot//2 * 0xdc + 0x122 (odd).
-@ Calls upload_sprite_tiles_to_obj_vram_with_pal(attr0, attr1, tile_id).
-@ Called by FUN_080e6404 and FUN_080e73b4 during pack card sprite initialization/update.
-@ 
-@ Constants:
-@   Y_BASE       = 0xa8*8 = 0x540   (OAM attr0 Y base packed; 0xa8=168, 168*8=1344=0x540)
-@   TILE_STEP    = 0xdc              (tile stride per slot group)
-@   TILE_OFF_EVEN = 0x46             (even-slot tile id base offset)
-@   TILE_OFF_ODD  = 0x122            (odd-slot tile id base offset = 0xdc+0x46)
-@ 
-@ Inputs: r0=s32 pack_card_slot [0..4], r1=ptr tile_data.
-@ Returns: void (pop {r0}; bx r0).
-@ Side effects: writes sprite tile data to OBJ VRAM
-@               via upload_sprite_tiles_to_obj_vram_with_pal.
-upload_pack_sprite_tiles_by_parity:
+@ Load an8bpp BG bundle supplied in r1. With p=r0&1, call the legacy-named upload_sprite_tiles_to_obj_vram_with_pal using map-cell base0540+12*p, palette-color/index offset32+64*p, and32-byte tile-slot base0046+00DC*p. The callee writes BG character/map VRAM and BG palette RAM; this wrapper does not use slot/2 or write OAM.
+load_menu_preview_bg_bundle_by_parity:
     push {r4,lr}                             @ 080e6264 10b5
     adds r4,r0,#0x0    @ 080e6266 041c
     adds r3,r1,#0x0    @ 080e6268 0b1c
@@ -14541,20 +14515,10 @@ upload_pack_sprite_tiles_by_parity:
     bx r0                                    @ 080e6290 0047
     .zero  0x2
 
-@ pack UI palette animation advance function. Reads one byte from gMenuState[0x30]; increments high nibble (hi_nibble+1 mod 16) and conditionally increments low nibble (lo_nibble+1 mod 10); if low nibble changed, copies 0x20 halfwords (0x40 bytes) from ROM 0x09cf325c + lo_nibble*0x40 to CGRAM 0x050003c0, switching palette animation frame. If low nibble unchanged, skips the write. No parameters, no return value. Called periodically from pack scene tick path.
-@ 
-@ Constants:
-@   STATE_ADDR   = gMenuState + 0x30     // palette animation state byte
-@   HI_NIBBLE    = bits[7:4]             // frame counter (+1 mod 16 each call)
-@   LO_NIBBLE    = bits[3:0]             // palette index (mod 10 carry)
-@   MOD_CYCLE    = 10                    // lo_nibble modulus
-@   PAL_SRC_BASE = 0x09cf325c            // ROM palette frame data base
-@   PAL_DEST     = 0x050003c0            // CGRAM pack animation palette slot
-@   PAL_COPY_SIZE = 0x20                 // halfword count (0x40 bytes)
-@   PAL_STRIDE   = lo_nibble*0x40        // per-frame offset
-tick_pack_palette_cycle:
+@ Advance the byte at gMenuState+30: high nibble=(old_high+1)&3, preserving the low nibble until high wraps to0. On wrap, set low=((old_low+1)&15)%10 and copy32bytes from09CF325C+32*low to OBJ palette050003C0. Other ticks perform no palette copy. The high field is modulo4, not16, and the copy/stride is32bytes.
+advance_menu_obj_palette_cycle:
     push {r4,r5,r6,r7,lr}                    @ 080e6294 f0b5
-    ldr r0, DAT_080e6304                     @ 080e6296 1b48
+    ldr r0, gmenustate_source_6304                     @ 080e6296 1b48
     adds r6,r0,#0x0    @ 080e6298 061c
     adds r6,#0x30    @ 080e629a 3036
     ldrb r1,[r6,#0x0]                        @ 080e629c 3178
@@ -14596,10 +14560,10 @@ tick_pack_palette_cycle:
     ands r4,r5    @ 080e62e6 2c40
     orrs r4,r0    @ 080e62e8 0443
     strb r4,[r6,#0x0]                        @ 080e62ea 3470
-    ldr r0, DAT_080e6308                     @ 080e62ec 0648
+    ldr r0, obj_palette_bank_14_source_6308                     @ 080e62ec 0648
     lsls r4,r4,#0x1c    @ 080e62ee 2407
     lsrs r4,r4,#0x17    @ 080e62f0 e40d
-    ldr r1, DAT_080e630c                     @ 080e62f2 0649
+    ldr r1, menu_obj_palette_cycle_frames_source_630c                     @ 080e62f2 0649
     adds r4,r4,r1    @ 080e62f4 6418
     adds r1,r4,#0x0    @ 080e62f6 211c
     movs r2,#0x20    @ 080e62f8 2022
@@ -14608,49 +14572,35 @@ LAB_080e62fe:
     pop {r4,r5,r6,r7}                        @ 080e62fe f0bc
     pop {r0}                                 @ 080e6300 01bc
     bx r0                                    @ 080e6302 0047
-DAT_080e6304:
-    .word  gMenuState                     @ 080e6304 90950202
-DAT_080e6308:
-    .word  0x050003c0                     @ 080e6308 c0030005
-DAT_080e630c:
-    .word  0x09cf325c                     @ 080e630c 5c32cf09
+gmenustate_source_6304:
+    .word  gMenuState                     @ 080e6304 90950202  Existing menu state; consumers use the exact byte/halfword offsets in the function evidence.
+obj_palette_bank_14_source_6308:
+    .word  obj_palette_bank_14                     @ 080e6308 c0030005  OBJ palette bank14 at050003C0; palette-cycle copies and initialization use32bytes.
+menu_obj_palette_cycle_frames_source_630c:
+    .word  menu_obj_palette_cycle_frames  @ 080e630c 5c32cf09  OBJ palette-cycle resource; selected10frames have16colors and32-byte stride.
 
-@ pack scene hardware register and VRAM full initialization function. On entry: writes gPrng+0x174 = 0x0f21 (pack state flag); writes DISPCNT = 0 (display off); calls reset_display_and_obj_vram(0x02039eb0); calls store_ewram_ctx_ptr_and_clear_mode_flags(0x02029eb0); configures 4 BG control registers (BG0CNT=0x4, BG1CNT=0x185, BG2CNT=0x206, BG3CNT=0x307); reset_all_bg_scroll_regs_and_shadows; upload_pack_vram_and_palette; clears BG tile region 0x06004000 (0x8000 halfwords), OBJ VRAM 0x06000000 (0x2000 halfwords; 0xc0<<0x13), 0x06010000 (0x8000 halfwords); finally clears gMenuState+0x2a bit1. Called from FUN_080e7e0c switch case scene reset paths.
-@ 
-@ Constants:
-@   STATE_FLAG     = gPrng + 0x174   // 0xba<<1 = 0x174; pack scene state flag
-@   STATE_VAL      = 0x0f21          // pack initial state value
-@   DISPCNT        = 0x04000000
-@   EWRAM_CTX_A    = 0x02039eb0      // reset_display target
-@   EWRAM_CTX_B    = 0x02029eb0      // ctx ptr store target
-@   BG0CNT         = 0x04000008; value=0x0004   // BG0 16-color/char_base 0
-@   BG1CNT         = 0x0400000a; value=0x0185   // BG1 16-color/char_base 1
-@   BG2CNT         = 0x0400000c; value=0x0206   // BG2 16-color/char_base 2
-@   BG3CNT         = 0x0400000e; value=0x0307   // BG3 16-color/char_base 3
-@   BG_TILE_BASE   = 0x06004000  // BG tile zero region
-@   OBJ_VRAM_BASE  = 0x06000000  // 0xc0<<0x13 = 0x06000000; OBJ VRAM zero base
-@   BG_TILE_BASE2  = 0x06010000  // second BG tile zero region
-init_scene_pack_hardware_regs:
+@ Set gPrng+174=0F21 and DISPCNT=0; reset the shared display/work contexts. Set BG0..3CNT to0004/0185/0206/0307, all using character base1; only BG1 selects8bpp. Reset scroll/palette state and clear byte ranges06004000..0600C000,06000000..06002000,06010000..06018000. Finally clear bit0 of gMenuState+2A. Calls retain their current external names and ABI.
+init_menu_bg_registers_and_vram:
     push {r4,lr}                             @ 080e6310 10b5
-    ldr r0, PTR_gPrng_080e638c               @ 080e6312 1e48
+    ldr r0, gprng_source_638c               @ 080e6312 1e48
     movs r1,#0xba    @ 080e6314 ba21
     lsls r1,r1,#0x1    @ 080e6316 4900
     adds r0,r0,r1    @ 080e6318 4018
     movs r2,#0x0    @ 080e631a 0022
-    ldr r1, DAT_080e6390                     @ 080e631c 1c49
+    ldr r1, menu_scene_state_init_0f21_source_6390                     @ 080e631c 1c49
     strh r1,[r0,#0x0]                        @ 080e631e 0180
     movs r0,#0x80    @ 080e6320 8020
     lsls r0,r0,#0x13    @ 080e6322 c004
     strh r2,[r0,#0x0]                        @ 080e6324 0280
-    ldr r0, DAT_080e6394                     @ 080e6326 1b48
+    ldr r0, gsceneworkarea_source_6394                     @ 080e6326 1b48
     bl reset_display_and_obj_vram            @ 080e6328 11f0a4f9
-    ldr r0, DAT_080e6398                     @ 080e632c 1a48
+    ldr r0, gvijastate_source_6398                     @ 080e632c 1a48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080e632e 0df0b7ff
-    ldr r1, PTR_BG0CNT_080e639c              @ 080e6332 1a49
+    ldr r1, bg0cnt_source_639c              @ 080e6332 1a49
     movs r0,#0x4    @ 080e6334 0420
     strh r0,[r1,#0x0]                        @ 080e6336 0880
     adds r1,#0x2    @ 080e6338 0231
-    ldr r2, DAT_080e63a0                     @ 080e633a 194a
+    ldr r2, menu_bg1cnt_init_source_63a0                     @ 080e633a 194a
     adds r0,r2,#0x0    @ 080e633c 101c
     strh r0,[r1,#0x0]                        @ 080e633e 0880
     adds r1,#0x2    @ 080e6340 0231
@@ -14658,12 +14608,12 @@ init_scene_pack_hardware_regs:
     adds r0,r2,#0x0    @ 080e6344 101c
     strh r0,[r1,#0x0]                        @ 080e6346 0880
     adds r1,#0x2    @ 080e6348 0231
-    ldr r2, DAT_080e63a4                     @ 080e634a 164a
+    ldr r2, duel_field_bgcnt3_init_source_63a4                     @ 080e634a 164a
     adds r0,r2,#0x0    @ 080e634c 101c
     strh r0,[r1,#0x0]                        @ 080e634e 0880
     bl reset_all_bg_scroll_regs_and_shadows  @ 080e6350 0ff09afb
     bl upload_pack_vram_and_palette          @ 080e6354 0ff0a0fb
-    ldr r0, DAT_080e63a8                     @ 080e6358 1348
+    ldr r0, bg_charblock1_base_source_63a8                     @ 080e6358 1348
     movs r4,#0x80    @ 080e635a 8024
     lsls r4,r4,#0x8    @ 080e635c 2402
     adds r1,r4,#0x0    @ 080e635e 211c
@@ -14673,10 +14623,10 @@ init_scene_pack_hardware_regs:
     movs r1,#0x80    @ 080e6368 8021
     lsls r1,r1,#0x6    @ 080e636a 8901
     bl zero_fill_by_halfword                 @ 080e636c 0ef082fd
-    ldr r0, DAT_080e63ac                     @ 080e6370 0e48
+    ldr r0, obj_tile_vram_base_source_63ac                     @ 080e6370 0e48
     adds r1,r4,#0x0    @ 080e6372 211c
     bl zero_fill_by_halfword                 @ 080e6374 0ef07efd
-    ldr r1, DAT_080e63b0                     @ 080e6378 0d49
+    ldr r1, gmenustate_source_63b0                     @ 080e6378 0d49
     adds r1,#0x2a    @ 080e637a 2a31
     movs r0,#0x2    @ 080e637c 0220
     rsbs r0,r0,#0    @ 080e637e 4042
@@ -14686,127 +14636,116 @@ init_scene_pack_hardware_regs:
     pop {r4}                                 @ 080e6386 10bc
     pop {r0}                                 @ 080e6388 01bc
     bx r0                                    @ 080e638a 0047
-PTR_gPrng_080e638c:
-    .word  gPrng                          @ 080e638c 40000003
-DAT_080e6390:
-    .word  0x00000f21                     @ 080e6390 210f0000
-DAT_080e6394:
-    .word  0x02039eb0                     @ 080e6394 b09e0302
-DAT_080e6398:
-    .word  0x02029eb0                     @ 080e6398 b09e0202
-PTR_BG0CNT_080e639c:
-    .word  BG0CNT                         @ 080e639c 08000004
-DAT_080e63a0:
-    .word  0x00000185                     @ 080e63a0 85010000
-DAT_080e63a4:
-    .word  0x00000307                     @ 080e63a4 07030000
-DAT_080e63a8:
-    .word  0x06004000                     @ 080e63a8 00400006
-DAT_080e63ac:
-    .word  0x06010000                     @ 080e63ac 00000106
-DAT_080e63b0:
-    .word  gMenuState                     @ 080e63b0 90950202
+gprng_source_638c:
+    .word  gPrng                          @ 080e638c 40000003  Existing shared engine base; the relevant offsets include BG scroll shadows, palette and OAM state.
+menu_scene_state_init_0f21_source_6390:
+    .word  MENU_SCENE_STATE_INIT_0F21     @ 080e6390 210f0000  Initialization value0F21 stored as a halfword at gPrng+174.
+gsceneworkarea_source_6394:
+    .word  gSceneWorkArea                 @ 080e6394 b09e0302  Existing scene work area supplied to reset_display_and_obj_vram.
+gvijastate_source_6398:
+    .word  gVijaState                     @ 080e6398 b09e0202  Existing shared context supplied to store_ewram_ctx_ptr_and_clear_mode_flags.
+bg0cnt_source_639c:
+    .word  BG0CNT                         @ 080e639c 08000004  BG0CNT hardware register; successive halfword stores configure all four BG layers.
+menu_bg1cnt_init_source_63a0:
+    .word  MENU_BG1CNT_INIT               @ 080e63a0 85010000  BG1CNT=0185: priority1,charbase1,8bpp,screenblock1.
+duel_field_bgcnt3_init_source_63a4:
+    .word  DUEL_FIELD_BGCNT3_INIT         @ 080e63a4 07030000  BG3CNT=0307: priority3,charbase1,4bpp,screenblock3; reuse the exact existing register value.
+bg_charblock1_base_source_63a8:
+    .word  BG_CHAR_VRAM_CB2                     @ 080e63a8 00400006  BG character base1 at06004000; retain the existing legacy USER BG_CHAR_VRAM_CB2 identity.
+obj_tile_vram_base_source_63ac:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080e63ac 00000106  OBJ tile VRAM base06010000; copy/clear lengths are bytes as proven by the shared callees.
+gmenustate_source_63b0:
+    .word  gMenuState                     @ 080e63b0 90950202  Existing menu state; consumers use the exact byte/halfword offsets in the function evidence.
 
-@ pack UI tile and palette upload function. Sequentially performs 4 VRAM/CGRAM writes: (1) load_pack_tile_and_map_to_vram(0xc00, 0x09cf006c, 0x10, 2) loads main tiles and tilemap; (2) copy_bytes_by_halfword(0x05000040, 0x09cf203c, 0x20) writes 32 halfwords to CGRAM slot 0x40; (3) copy_bytes_by_halfword(0x050003e0, 0x09cf8074, 0x20) writes CGRAM slot 0x3e0 palette; (4) copy_bytes_by_halfword(0x06010000, 0x09cf8094, 0x800) writes 0x800 halfwords of tile data to OBJ tile VRAM at 0x06010000. No parameters, no return value. Called from FUN_080e7e0c scene init path.
-@ 
-@ Constants:
-@   TILE_LOAD_ID = 0xc00 = 0xc0<<4      // load_pack_tile tile_id start
-@   TILE_MAP_SRC = 0x09cf006c            // ROM tilemap data
-@   CGRAM_SLOT_A = 0x05000040            // CGRAM palette slot A
-@   PAL_SRC_A    = 0x09cf203c            // ROM palette data A
-@   CGRAM_SLOT_B = 0x050003e0            // CGRAM palette slot B
-@   PAL_SRC_B    = 0x09cf8074            // ROM palette data B
-@   OBJ_TILE_DST = 0x06010000            // OBJ VRAM tile destination
-@   TILE_SRC     = 0x09cf8094            // ROM tile data
-@   TILE_SIZE    = 0x800                 // tile copy halfword count
-load_pack_ui_tiles_and_palettes:
+@ Load the4bpp BG bundle09CF006C with map-cell base0C00, palette-color offset16 and32-byte tile-slot base2. Copy32bytes09CF203C to BG palette05000040,32bytes09CF8074 to OBJ palette050003E0, and2048bytes09CF8094 to OBJ06010000. The legacy load_pack_tile_and_map_to_vram call takes the resource in r3.
+load_menu_bg_and_obj_base_resources:
     push {lr}                                @ 080e63b4 00b5
     movs r0,#0xc0    @ 080e63b6 c020
     lsls r0,r0,#0x4    @ 080e63b8 0001
-    ldr r3, DAT_080e63e8                     @ 080e63ba 0b4b
+    ldr r3, menu_base_bg_bundle_4bpp_source_63e8                     @ 080e63ba 0b4b
     movs r1,#0x10    @ 080e63bc 1021
     movs r2,#0x2    @ 080e63be 0222
     bl load_pack_tile_and_map_to_vram        @ 080e63c0 07f026fe
-    ldr r0, DAT_080e63ec                     @ 080e63c4 0948
-    ldr r1, DAT_080e63f0                     @ 080e63c6 0a49
+    ldr r0, bg_palette_color_32_base_source_63ec                     @ 080e63c4 0948
+    ldr r1, menu_bg_palette_bank2_resource_source_63f0                     @ 080e63c6 0a49
     movs r2,#0x20    @ 080e63c8 2022
     bl copy_bytes_by_halfword                @ 080e63ca 0ef06bfd
-    ldr r0, DAT_080e63f4                     @ 080e63ce 0948
-    ldr r1, DAT_080e63f8                     @ 080e63d0 0949
+    ldr r0, obj_palette_bank_15_source_63f4                     @ 080e63ce 0948
+    ldr r1, menu_fixed_obj_palette_source_63f8                     @ 080e63d0 0949
     movs r2,#0x20    @ 080e63d2 2022
     bl copy_bytes_by_halfword                @ 080e63d4 0ef066fd
-    ldr r0, DAT_080e63fc                     @ 080e63d8 0848
-    ldr r1, DAT_080e6400                     @ 080e63da 0949
+    ldr r0, obj_tile_vram_base_source_63fc                     @ 080e63d8 0848
+    ldr r1, menu_fixed_obj_tiles_source_6400                     @ 080e63da 0949
     movs r2,#0x80    @ 080e63dc 8022
     lsls r2,r2,#0x4    @ 080e63de 1201
     bl copy_bytes_by_halfword                @ 080e63e0 0ef060fd
     pop {r0}                                 @ 080e63e4 01bc
     bx r0                                    @ 080e63e6 0047
-DAT_080e63e8:
-    .word  0x09cf006c                     @ 080e63e8 6c00cf09
-DAT_080e63ec:
-    .word  0x05000040                     @ 080e63ec 40000005
-DAT_080e63f0:
-    .word  0x09cf203c                     @ 080e63f0 3c20cf09
-DAT_080e63f4:
-    .word  0x050003e0                     @ 080e63f4 e0030005
-DAT_080e63f8:
-    .word  0x09cf8074                     @ 080e63f8 7480cf09
-DAT_080e63fc:
-    .word  0x06010000                     @ 080e63fc 00000106
-DAT_080e6400:
-    .word  0x09cf8094                     @ 080e6400 9480cf09
+menu_base_bg_bundle_4bpp_source_63e8:
+    .word  menu_base_bg_bundle_4bpp       @ 080e63e8 6c00cf09  4bpp BG bundle with palette/tile/map headers; resource bytes and Native data type are preserved.
+bg_palette_color_32_base_source_63ec:
+    .word  bg_palette_color_32_base                     @ 080e63ec 40000005  BG palette color32 base05000040; copy32bytes from the paired resource.
+menu_bg_palette_bank2_resource_source_63f0:
+    .word  menu_bg_palette_bank2_resource @ 080e63f0 3c20cf09  16-color BG palette resource; copy32bytes to BG palette color32.
+obj_palette_bank_15_source_63f4:
+    .word  obj_palette_bank_15                     @ 080e63f4 e0030005  OBJ palette bank15 at050003E0; copy32bytes from the paired resource.
+menu_fixed_obj_palette_source_63f8:
+    .word  menu_fixed_obj_palette         @ 080e63f8 7480cf09  Fixed16-color OBJ palette resource; copy32bytes to bank15.
+obj_tile_vram_base_source_63fc:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080e63fc 00000106  OBJ tile VRAM base06010000; copy/clear lengths are bytes as proven by the shared callees.
+menu_fixed_obj_tiles_source_6400:
+    .word  menu_fixed_obj_tiles           @ 080e6400 9480cf09  Fixed OBJ tile resource; copy2048bytes to06010000.
 
-@ Initialize the menu-entry list display: clear32768bytes at06010000, load tile/map resources and palettes, install callback080e6295 at gPrng+1f4, and select the shared font. Draw the title, call render_menu_entry_name_and_bg_tilemap for five entries, update engine state and optional validation-dependent graphics, then call render_menu_entry_record_panel_to_obj. Preserve the existing name and ABI.
-init_pack_card_list_vram_and_sprites:
+@ Initialize menu-list graphics. Clear32768bytes at OBJ06010000; load BG bundles09CF0B44/09CF1C24, OBJ palettes13/14/15 and the shared OBJ tile banks. Install advance_menu_obj_palette_cycle+1 at gPrng+1F4 and select the shared font. Draw the title and five entry names, set BG1 HOFS shadow=-4 and BG2 VOFS shadow=u8(menu+26), load a parity-selected preview bundle, and draw the selected record panel. Existing callbacks and ABI are preserved.
+init_menu_entry_list_graphics:
     push {r4,r5,r6,lr}                       @ 080e6404 70b5
-    ldr r4, DAT_080e652c                     @ 080e6406 494c
+    ldr r4, obj_tile_vram_base_source_652c                     @ 080e6406 494c
     movs r1,#0x80    @ 080e6408 8021
     lsls r1,r1,#0x8    @ 080e640a 0902
     adds r0,r4,#0x0    @ 080e640c 201c
     bl zero_fill_by_halfword                 @ 080e640e 0ef031fd
-    ldr r3, DAT_080e6530                     @ 080e6412 474b
+    ldr r3, menu_list_bg_bundle_4bpp_source_6530                     @ 080e6412 474b
     movs r0,#0x0    @ 080e6414 0020
     movs r1,#0x10    @ 080e6416 1021
     movs r2,#0x2    @ 080e6418 0222
     bl load_pack_tile_and_map_to_vram        @ 080e641a 07f0f9fd
     movs r0,#0xc0    @ 080e641e c020
     lsls r0,r0,#0x4    @ 080e6420 0001
-    ldr r3, DAT_080e6534                     @ 080e6422 444b
+    ldr r3, menu_list_aux_bg_bundle_4bpp_source_6534                     @ 080e6422 444b
     movs r1,#0x10    @ 080e6424 1021
     movs r2,#0x44    @ 080e6426 4422
     bl load_pack_tile_and_map_to_vram        @ 080e6428 07f0f2fd
-    ldr r0, DAT_080e6538                     @ 080e642c 4248
-    ldr r1, DAT_080e653c                     @ 080e642e 4349
+    ldr r0, obj_palette_bank_15_source_6538                     @ 080e642c 4248
+    ldr r1, menu_fixed_obj_palette_source_653c                     @ 080e642e 4349
     movs r2,#0x20    @ 080e6430 2022
     bl copy_bytes_by_halfword                @ 080e6432 0ef037fd
-    ldr r1, DAT_080e6540                     @ 080e6436 4249
+    ldr r1, menu_fixed_obj_tiles_source_6540                     @ 080e6436 4249
     movs r2,#0x80    @ 080e6438 8022
     lsls r2,r2,#0x4    @ 080e643a 1201
     adds r0,r4,#0x0    @ 080e643c 201c
     bl copy_bytes_by_halfword                @ 080e643e 0ef031fd
-    ldr r0, DAT_080e6544                     @ 080e6442 4048
-    ldr r1, DAT_080e6548                     @ 080e6444 4049
+    ldr r0, obj_palette_bank_14_source_6544                     @ 080e6442 4048
+    ldr r1, menu_obj_palette_cycle_frames_source_6548                     @ 080e6444 4049
     movs r2,#0x20    @ 080e6446 2022
     bl copy_bytes_by_halfword                @ 080e6448 0ef02cfd
-    ldr r0, DAT_080e654c                     @ 080e644c 3f48
-    ldr r1, DAT_080e6550                     @ 080e644e 4049
+    ldr r0, obj_palette_bank_13_source_654c                     @ 080e644c 3f48
+    ldr r1, menu_notice_obj_palette_source_6550                     @ 080e644e 4049
     movs r2,#0x20    @ 080e6450 2022
     bl copy_bytes_by_halfword                @ 080e6452 0ef027fd
-    ldr r0, DAT_080e6554                     @ 080e6456 3f48
-    ldr r1, DAT_080e6558                     @ 080e6458 3f49
+    ldr r0, shared_obj_tile_vram_base_source_6554                     @ 080e6456 3f48
+    ldr r1, menu_shared_obj_tile_resource_source_6558                     @ 080e6458 3f49
     movs r2,#0x80    @ 080e645a 8022
     lsls r2,r2,#0x5    @ 080e645c 5201
     bl copy_bytes_by_halfword                @ 080e645e 0ef021fd
-    ldr r0, PTR_gPrng_080e655c               @ 080e6462 3e48
+    ldr r0, gprng_source_655c               @ 080e6462 3e48
     movs r1,#0xfa    @ 080e6464 fa21
     lsls r1,r1,#0x1    @ 080e6466 4900
     adds r0,r0,r1    @ 080e6468 4018
-    ldr r1, DAT_080e6560                     @ 080e646a 3d49
+    ldr r1, menu_palette_cycle_callback_source_6560                     @ 080e646a 3d49
     str r1,[r0,#0x0]                         @ 080e646c 0160
-    ldr r2, DAT_080e6564                     @ 080e646e 3d4a
-    ldr r0, DAT_080e6568                     @ 080e6470 3d48
-    ldr r3, DAT_080e656c                     @ 080e6472 3e4b
+    ldr r2, gfontjpctx_source_6564                     @ 080e646e 3d4a
+    ldr r0, ewram_base_source_6568                     @ 080e6470 3d48
+    ldr r3, gsettings_offset_source_656c                     @ 080e6472 3e4b
     adds r0,r0,r3    @ 080e6474 c018
     movs r1,#0x7    @ 080e6476 0721
     ldrb r0,[r0,#0x0]                        @ 080e6478 0078
@@ -14821,7 +14760,7 @@ init_pack_card_list_vram_and_sprites:
     movs r1,#0x2    @ 080e648a 0221
     orrs r0,r1    @ 080e648c 0843
     strb r0,[r2,#0x8]                        @ 080e648e 1072
-    ldr r3, PTR_font_jp_base_table_080e6570  @ 080e6490 374b
+    ldr r3, font_jp_base_table_source_6570  @ 080e6490 374b
     lsls r1,r0,#0x1e    @ 080e6492 8107
     lsrs r1,r1,#0x1f    @ 080e6494 c90f
     lsls r1,r1,#0x2    @ 080e6496 8900
@@ -14835,8 +14774,8 @@ init_pack_card_list_vram_and_sprites:
     movs r0,#0x18    @ 080e64a6 1820
     movs r1,#0x2    @ 080e64a8 0221
     bl setup_line_buf_pos_and_font           @ 080e64aa 0af083fb
-    ldr r2, DAT_080e6574                     @ 080e64ae 314a
-    ldr r5, DAT_080e6578                     @ 080e64b0 314d
+    ldr r2, text_render_color_mode_1_source_6574                     @ 080e64ae 314a
+    ldr r5, gmenustate_source_6578                     @ 080e64b0 314d
     ldr r3,[r5,#0x14]                        @ 080e64b2 6b69
     movs r0,#0x8    @ 080e64b4 0820
     movs r1,#0x3    @ 080e64b6 0321
@@ -14846,7 +14785,7 @@ init_pack_card_list_vram_and_sprites:
     movs r1,#0x3    @ 080e64c0 0321
     movs r2,#0xe    @ 080e64c2 0e22
     bl text_render_wrapper                   @ 080e64c4 0cf0dafa
-    ldr r0, DAT_080e657c                     @ 080e64c8 2c48
+    ldr r0, obj_tile_vram_088_source_657c                     @ 080e64c8 2c48
     movs r1,#0x0    @ 080e64ca 0021
     bl write_line_buf_to_bg_tile_vram        @ 080e64cc 0df082f9
     movs r4,#0x0    @ 080e64d0 0024
@@ -14865,11 +14804,11 @@ LAB_080e64d2:
     adds r4,#0x1    @ 080e64ea 0134
     cmp r4,#0x4                              @ 080e64ec 042c
     ble LAB_080e64d2                         @ 080e64ee f0dd
-    ldr r2, PTR_gPrng_080e655c               @ 080e64f0 1a4a
+    ldr r2, gprng_source_655c               @ 080e64f0 1a4a
     movs r3,#0xf1    @ 080e64f2 f123
     lsls r3,r3,#0x1    @ 080e64f4 5b00
     adds r1,r2,r3    @ 080e64f6 d118
-    ldr r0, DAT_080e6580                     @ 080e64f8 2148
+    ldr r0, menu_bg1_hofs_minus4_source_6580                     @ 080e64f8 2148
     strh r0,[r1,#0x0]                        @ 080e64fa 0880
     adds r4,r5,#0x0    @ 080e64fc 2c1c
     adds r0,r4,#0x0    @ 080e64fe 201c
@@ -14890,55 +14829,55 @@ LAB_080e64d2:
     ldrb r0,[r0,#0x0]                        @ 080e651e 0078
     lsls r0,r0,#0x1f    @ 080e6520 c007
     lsrs r0,r0,#0x1f    @ 080e6522 c00f
-    ldr r1, DAT_080e6584                     @ 080e6524 1749
-    bl upload_pack_sprite_tiles_by_parity    @ 080e6526 fff79dfe
+    ldr r1, menu_preview_bg_bundle_8bpp_source_6584                     @ 080e6524 1749
+    bl load_menu_preview_bg_bundle_by_parity    @ 080e6526 fff79dfe
     b LAB_080e65a8                           @ 080e652a 3de0
-DAT_080e652c:
-    .word  0x06010000                     @ 080e652c 00000106
-DAT_080e6530:
-    .word  0x09cf0b44                     @ 080e6530 440bcf09
-DAT_080e6534:
-    .word  0x09cf1c24                     @ 080e6534 241ccf09
-DAT_080e6538:
-    .word  0x050003e0                     @ 080e6538 e0030005
-DAT_080e653c:
-    .word  0x09cf8074                     @ 080e653c 7480cf09
-DAT_080e6540:
-    .word  0x09cf8094                     @ 080e6540 9480cf09
-DAT_080e6544:
-    .word  0x050003c0                     @ 080e6544 c0030005
-DAT_080e6548:
-    .word  0x09cf325c                     @ 080e6548 5c32cf09
-DAT_080e654c:
-    .word  0x050003a0                     @ 080e654c a0030005
-DAT_080e6550:
-    .word  0x09cf445c                     @ 080e6550 5c44cf09
-DAT_080e6554:
-    .word  0x06010800                     @ 080e6554 00080106
-DAT_080e6558:
-    .word  0x09cf345c                     @ 080e6558 5c34cf09
-PTR_gPrng_080e655c:
-    .word  gPrng                          @ 080e655c 40000003
-DAT_080e6560:
-    .word  0x080e6295                     @ 080e6560 95620e08
-DAT_080e6564:
-    .word  0x02006ed0                     @ 080e6564 d06e0002
-DAT_080e6568:
-    .word  0x02000000                     @ 080e6568 00000002
-DAT_080e656c:
-    .word  0x00006c2c                     @ 080e656c 2c6c0000
-PTR_font_jp_base_table_080e6570:
-    .word  font_jp_base_table             @ 080e6570 54f8e509
-DAT_080e6574:
-    .word  0x00008001                     @ 080e6574 01800000
-DAT_080e6578:
-    .word  gMenuState                     @ 080e6578 90950202
-DAT_080e657c:
-    .word  0x06011100                     @ 080e657c 00110106
-DAT_080e6580:
-    .word  0x0000fffc                     @ 080e6580 fcff0000
-DAT_080e6584:
-    .word  0x09cf687c                     @ 080e6584 7c68cf09
+obj_tile_vram_base_source_652c:
+    .word  OBJ_TILE_VRAM_BASE                     @ 080e652c 00000106  OBJ tile VRAM base06010000; copy/clear lengths are bytes as proven by the shared callees.
+menu_list_bg_bundle_4bpp_source_6530:
+    .word  menu_list_bg_bundle_4bpp       @ 080e6530 440bcf09  4bpp list BG bundle with palette/tile/map headers; no carve or Native type action.
+menu_list_aux_bg_bundle_4bpp_source_6534:
+    .word  menu_list_aux_bg_bundle_4bpp   @ 080e6534 241ccf09  4bpp auxiliary BG bundle; its static map contains the flat fill shown by actual R8.
+obj_palette_bank_15_source_6538:
+    .word  obj_palette_bank_15                     @ 080e6538 e0030005  OBJ palette bank15 at050003E0; copy32bytes from the paired resource.
+menu_fixed_obj_palette_source_653c:
+    .word  menu_fixed_obj_palette         @ 080e653c 7480cf09  Fixed16-color OBJ palette resource; copy32bytes to bank15.
+menu_fixed_obj_tiles_source_6540:
+    .word  menu_fixed_obj_tiles           @ 080e6540 9480cf09  Fixed OBJ tile resource; copy2048bytes to06010000.
+obj_palette_bank_14_source_6544:
+    .word  obj_palette_bank_14                     @ 080e6544 c0030005  OBJ palette bank14 at050003C0; palette-cycle copies and initialization use32bytes.
+menu_obj_palette_cycle_frames_source_6548:
+    .word  menu_obj_palette_cycle_frames  @ 080e6548 5c32cf09  OBJ palette-cycle resource; selected10frames have16colors and32-byte stride.
+obj_palette_bank_13_source_654c:
+    .word  obj_palette_bank_13                     @ 080e654c a0030005  OBJ palette bank13 at050003A0; the caller uploads the notice-panel palette.
+menu_notice_obj_palette_source_6550:
+    .word  menu_notice_obj_palette        @ 080e6550 5c44cf09  Notice-panel16-color OBJ palette; copy32bytes to bank13.
+shared_obj_tile_vram_base_source_6554:
+    .word  card_selection_panel_overlay_obj_tile                     @ 080e6554 00080106  Shared OBJ tile-bank upload base06010800; preserve the existing USER label and type.
+menu_shared_obj_tile_resource_source_6558:
+    .word  menu_shared_obj_tile_resource  @ 080e6558 5c34cf09  Shared OBJ tile resource; copy4096bytes to06010800.
+gprng_source_655c:
+    .word  gPrng                          @ 080e655c 40000003  Existing shared engine base; the relevant offsets include BG scroll shadows, palette and OAM state.
+menu_palette_cycle_callback_source_6560:
+    .word  advance_menu_obj_palette_cycle+1                     @ 080e6560 95620e08  Thumb callback advance_menu_obj_palette_cycle+1, installed at gPrng+1F4; keep odd value and existing DEFAULT target identity.
+gfontjpctx_source_6564:
+    .word  gFontJpCtx                     @ 080e6564 d06e0002  Existing shared Japanese-font context; preserve its USER identity and data type.
+ewram_base_source_6568:
+    .word  EWRAM_BASE                     @ 080e6568 00000002  EWRAM base; combine with the separate GSETTINGS_OFFSET literal for language selection.
+gsettings_offset_source_656c:
+    .word  GSETTINGS_OFFSET               @ 080e656c 2c6c0000  Offset6C2C added to the separately loaded EWRAM base to read gSettings language low3bits.
+font_jp_base_table_source_6570:
+    .word  font_jp_base_table             @ 080e6570 54f8e509  Existing shared font-base pointer table; preserve its USER identity and reference/type core.
+text_render_color_mode_1_source_6574:
+    .word  TEXT_RENDER_COLOR_MODE_1       @ 080e6574 01800000  Text-render packed parameter8001; reuse TEXT_RENDER_COLOR_MODE_1.
+gmenustate_source_6578:
+    .word  gMenuState                     @ 080e6578 90950202  Existing menu state; consumers use the exact byte/halfword offsets in the function evidence.
+obj_tile_vram_088_source_657c:
+    .word  obj_tile_vram_088                     @ 080e657c 00110106  OBJ tile0088 at06011100; menu title line-buffer output destination.
+menu_bg1_hofs_minus4_source_6580:
+    .word  MENU_BG1_HOFS_MINUS4           @ 080e6580 fcff0000  BG1 horizontal-scroll shadow initial value-4 at gPrng+1E2; this is a store value, not an AND mask or sentinel.
+menu_preview_bg_bundle_8bpp_source_6584:
+    .word  menu_preview_bg_bundle_8bpp    @ 080e6584 7c68cf09  8bpp BG preview bundle; static88x64 map shows the question-mark image, without a runtime-screen claim.
 LAB_080e6588:
     ldrb r2,[r6,#0x2]                        @ 080e6588 b278
     lsls r0,r2,#0x1f    @ 080e658a d007
@@ -14954,9 +14893,9 @@ LAB_080e6588:
     ldr r1,[r4,#0x18]                        @ 080e659e a169
     ldr r2,[r2,#0x4]                         @ 080e65a0 5268
     adds r1,r1,r2    @ 080e65a2 8918
-    bl upload_pack_sprite_tiles_by_parity    @ 080e65a4 fff75efe
+    bl load_menu_preview_bg_bundle_by_parity    @ 080e65a4 fff75efe
 LAB_080e65a8:
-    ldr r0, DAT_080e65bc                     @ 080e65a8 0448
+    ldr r0, gmenustate_source_65bc                     @ 080e65a8 0448
     adds r0,#0x28    @ 080e65aa 2830
     ldrb r0,[r0,#0x0]                        @ 080e65ac 0078
     lsls r0,r0,#0x19    @ 080e65ae 4006
@@ -14965,25 +14904,17 @@ LAB_080e65a8:
     pop {r4,r5,r6}                           @ 080e65b6 70bc
     pop {r0}                                 @ 080e65b8 01bc
     bx r0                                    @ 080e65ba 0047
-DAT_080e65bc:
-    .word  gMenuState                     @ 080e65bc 90950202
+gmenustate_source_65bc:
+    .word  gMenuState                     @ 080e65bc 90950202  Existing menu state; consumers use the exact byte/halfword offsets in the function evidence.
 
-@ pack scene card type label multi-row render function. r0 = lang_mode [0..5]; first clears BG tile region 0x06011a00 in 4-iteration loop (0x200 halfwords = 0x400 bytes per row, 4 rows total); setup_line_buf_pos_and_font(0x10,4) initializes; selects two text line pointers from 6 ROM string pointer groups based on lang_mode (0..5) (ROM 0x09dc0048/0x09dd6790/0x09de2b0e/0x09deefc0/0x09dcae26 etc.); each line calls count_bytes_until_null for right-align offset then text_render_wrapper to render; renders 4 text rows total; finally write_line_buf_to_bg_tile_vram(0x06011a00, 0) writes BG tile. Called from pack display loop at FUN_080e72f8 region.
-@ 
-@ Constants:
-@   BG_DEST     = 0x06011a00   // BG tile VRAM card type label region
-@   CLEAR_ROWS  = 4            // rows to clear
-@   ROW_SIZE_HW = 0x80<<2 = 0x200  // halfwords to clear per row
-@   FONT_X      = 0x10 = 16   // line buffer start x
-@   FONT_SIZE   = 4            // font size param
-@   LANG_COUNT  = 6            // supported languages (0=default, 1..5=EN/DE/FR/IT/ES+JP)
-render_card_type_label_to_bg:
+@ Build the localized challenge-confirmation panel at OBJ06011A00. Clear512bytes at06011A00+i*1024 for i=0..3 and initialize the16x4 line buffer. Select prompt/YES/NO by gSettings low3bits. Draw each string twice: prompt x=64-3*len,y=1 with modes8001/7; YES x=32-3*len and NO x=96-3*len,y=19 with modes8008/7. Commit to06011A00. Lengths are byte counts; no incoming choice argument is read.
+render_challenge_confirmation_to_obj_vram:
     push {r4,lr}                             @ 080e65c0 10b5
     movs r4,#0x0    @ 080e65c2 0024
 LAB_080e65c4:
     lsls r0,r4,#0x10    @ 080e65c4 2004
     lsrs r0,r0,#0x6    @ 080e65c6 8009
-    ldr r1, DAT_080e660c                     @ 080e65c8 1049
+    ldr r1, obj_tile_vram_0d0_source_660c                     @ 080e65c8 1049
     adds r0,r0,r1    @ 080e65ca 4018
     movs r1,#0x80    @ 080e65cc 8021
     lsls r1,r1,#0x2    @ 080e65ce 8900
@@ -14994,8 +14925,8 @@ LAB_080e65c4:
     movs r0,#0x10    @ 080e65da 1020
     movs r1,#0x4    @ 080e65dc 0421
     bl setup_line_buf_pos_and_font           @ 080e65de 0af0e9fa
-    ldr r0, DAT_080e6610                     @ 080e65e2 0b48
-    ldr r1, DAT_080e6614                     @ 080e65e4 0b49
+    ldr r0, ewram_base_source_6610                     @ 080e65e2 0b48
+    ldr r1, gsettings_offset_source_6614                     @ 080e65e4 0b49
     adds r0,r0,r1    @ 080e65e6 4018
     movs r1,#0x7    @ 080e65e8 0721
     ldrb r0,[r0,#0x0]                        @ 080e65ea 0078
@@ -15008,48 +14939,48 @@ LAB_080e65c4:
     beq LAB_080e6628                         @ 080e65f8 16d0
     cmp r1,#0x4                              @ 080e65fa 0429
     beq LAB_080e6620                         @ 080e65fc 10d0
-    ldr r0, DAT_080e6618                     @ 080e65fe 0648
+    ldr r0, challenge_prompt_ja_source_6618                     @ 080e65fe 0648
     cmp r1,#0x5                              @ 080e6600 0529
     bne LAB_080e663a                         @ 080e6602 1ad1
-    ldr r1, DAT_080e661c                     @ 080e6604 0549
+    ldr r1, challenge_prompt_es_text_delta_source_661c                     @ 080e6604 0549
     adds r0,r0,r1    @ 080e6606 4018
     b LAB_080e663a                           @ 080e6608 17e0
     .zero  0x2
-DAT_080e660c:
-    .word  0x06011a00                     @ 080e660c 001a0106
-DAT_080e6610:
-    .word  0x02000000                     @ 080e6610 00000002
-DAT_080e6614:
-    .word  0x00006c2c                     @ 080e6614 2c6c0000
-DAT_080e6618:
-    .word  0x09dc0048                     @ 080e6618 4800dc09
-DAT_080e661c:
-    .word  0x0003ab4a                     @ 080e661c 4aab0300
+obj_tile_vram_0d0_source_660c:
+    .word  obj_tile_vram_0d0                     @ 080e660c 001a0106  OBJ tile00D0 at06011A00; challenge-confirmation text panel destination.
+ewram_base_source_6610:
+    .word  EWRAM_BASE                     @ 080e6610 00000002  EWRAM base; combine with the separate GSETTINGS_OFFSET literal for language selection.
+gsettings_offset_source_6614:
+    .word  GSETTINGS_OFFSET               @ 080e6614 2c6c0000  Offset6C2C added to the separately loaded EWRAM base to read gSettings language low3bits.
+challenge_prompt_ja_source_6618:
+    .word  challenge_prompt_ja            @ 080e6618 4800dc09  Japanese challenge prompt text; selected by gSettings low3bits.
+challenge_prompt_es_text_delta_source_661c:
+    .word  CHALLENGE_PROMPT_ES_TEXT_DELTA @ 080e661c 4aab0300  Spanish challenge-prompt offset3AB4A relative to Japanese prompt base09DC0048.
 LAB_080e6620:
-    ldr r0, DAT_080e6624                     @ 080e6620 0048
+    ldr r0, challenge_prompt_it_source_6624                     @ 080e6620 0048
     b LAB_080e663a                           @ 080e6622 0ae0
-DAT_080e6624:
-    .word  0x09deefc0                     @ 080e6624 c0efde09
+challenge_prompt_it_source_6624:
+    .word  challenge_prompt_it            @ 080e6624 c0efde09  Italian challenge prompt text; selected by gSettings low3bits.
 LAB_080e6628:
-    ldr r0, DAT_080e662c                     @ 080e6628 0048
+    ldr r0, challenge_prompt_fr_source_662c                     @ 080e6628 0048
     b LAB_080e663a                           @ 080e662a 06e0
-DAT_080e662c:
-    .word  0x09de2b0e                     @ 080e662c 0e2bde09
+challenge_prompt_fr_source_662c:
+    .word  challenge_prompt_fr            @ 080e662c 0e2bde09  French challenge prompt text; selected by gSettings low3bits.
 LAB_080e6630:
-    ldr r0, DAT_080e6634                     @ 080e6630 0048
+    ldr r0, challenge_prompt_de_source_6634                     @ 080e6630 0048
     b LAB_080e663a                           @ 080e6632 02e0
-DAT_080e6634:
-    .word  0x09dd6790                     @ 080e6634 9067dd09
+challenge_prompt_de_source_6634:
+    .word  challenge_prompt_de            @ 080e6634 9067dd09  German challenge prompt text; selected by gSettings low3bits.
 LAB_080e6638:
-    ldr r0, DAT_080e6670                     @ 080e6638 0d48
+    ldr r0, challenge_prompt_en_source_6670                     @ 080e6638 0d48
 LAB_080e663a:
     bl count_bytes_until_null                @ 080e663a 0ef051ff
     lsls r1,r0,#0x1    @ 080e663e 4100
     adds r1,r1,r0    @ 080e6640 0918
     movs r0,#0x40    @ 080e6642 4020
     subs r4,r0,r1    @ 080e6644 441a
-    ldr r0, DAT_080e6674                     @ 080e6646 0b48
-    ldr r1, DAT_080e6678                     @ 080e6648 0b49
+    ldr r0, ewram_base_source_6674                     @ 080e6646 0b48
+    ldr r1, gsettings_offset_source_6678                     @ 080e6648 0b49
     adds r0,r0,r1    @ 080e664a 4018
     movs r1,#0x7    @ 080e664c 0721
     ldrb r0,[r0,#0x0]                        @ 080e664e 0078
@@ -15062,47 +14993,47 @@ LAB_080e663a:
     beq LAB_080e668c                         @ 080e665c 16d0
     cmp r1,#0x4                              @ 080e665e 0429
     beq LAB_080e6684                         @ 080e6660 10d0
-    ldr r3, DAT_080e667c                     @ 080e6662 064b
+    ldr r3, challenge_prompt_ja_source_667c                     @ 080e6662 064b
     cmp r1,#0x5                              @ 080e6664 0529
     bne LAB_080e669e                         @ 080e6666 1ad1
-    ldr r0, DAT_080e6680                     @ 080e6668 0548
+    ldr r0, challenge_prompt_es_text_delta_source_6680                     @ 080e6668 0548
     adds r3,r3,r0    @ 080e666a 1b18
     b LAB_080e669e                           @ 080e666c 17e0
     .zero  0x2
-DAT_080e6670:
-    .word  0x09dcae26                     @ 080e6670 26aedc09
-DAT_080e6674:
-    .word  0x02000000                     @ 080e6674 00000002
-DAT_080e6678:
-    .word  0x00006c2c                     @ 080e6678 2c6c0000
-DAT_080e667c:
-    .word  0x09dc0048                     @ 080e667c 4800dc09
-DAT_080e6680:
-    .word  0x0003ab4a                     @ 080e6680 4aab0300
+challenge_prompt_en_source_6670:
+    .word  challenge_prompt_en            @ 080e6670 26aedc09  English challenge prompt: Will you challenge? text; selected by gSettings low3bits.
+ewram_base_source_6674:
+    .word  EWRAM_BASE                     @ 080e6674 00000002  EWRAM base; combine with the separate GSETTINGS_OFFSET literal for language selection.
+gsettings_offset_source_6678:
+    .word  GSETTINGS_OFFSET               @ 080e6678 2c6c0000  Offset6C2C added to the separately loaded EWRAM base to read gSettings language low3bits.
+challenge_prompt_ja_source_667c:
+    .word  challenge_prompt_ja            @ 080e667c 4800dc09  Japanese challenge prompt text; selected by gSettings low3bits.
+challenge_prompt_es_text_delta_source_6680:
+    .word  CHALLENGE_PROMPT_ES_TEXT_DELTA @ 080e6680 4aab0300  Spanish challenge-prompt offset3AB4A relative to Japanese prompt base09DC0048.
 LAB_080e6684:
-    ldr r3, DAT_080e6688                     @ 080e6684 004b
+    ldr r3, challenge_prompt_it_source_6688                     @ 080e6684 004b
     b LAB_080e669e                           @ 080e6686 0ae0
-DAT_080e6688:
-    .word  0x09deefc0                     @ 080e6688 c0efde09
+challenge_prompt_it_source_6688:
+    .word  challenge_prompt_it            @ 080e6688 c0efde09  Italian challenge prompt text; selected by gSettings low3bits.
 LAB_080e668c:
-    ldr r3, DAT_080e6690                     @ 080e668c 004b
+    ldr r3, challenge_prompt_fr_source_6690                     @ 080e668c 004b
     b LAB_080e669e                           @ 080e668e 06e0
-DAT_080e6690:
-    .word  0x09de2b0e                     @ 080e6690 0e2bde09
+challenge_prompt_fr_source_6690:
+    .word  challenge_prompt_fr            @ 080e6690 0e2bde09  French challenge prompt text; selected by gSettings low3bits.
 LAB_080e6694:
-    ldr r3, DAT_080e6698                     @ 080e6694 004b
+    ldr r3, challenge_prompt_de_source_6698                     @ 080e6694 004b
     b LAB_080e669e                           @ 080e6696 02e0
-DAT_080e6698:
-    .word  0x09dd6790                     @ 080e6698 9067dd09
+challenge_prompt_de_source_6698:
+    .word  challenge_prompt_de            @ 080e6698 9067dd09  German challenge prompt text; selected by gSettings low3bits.
 LAB_080e669c:
-    ldr r3, DAT_080e66d0                     @ 080e669c 0c4b
+    ldr r3, challenge_prompt_en_source_66d0                     @ 080e669c 0c4b
 LAB_080e669e:
     adds r0,r4,#0x0    @ 080e669e 201c
     movs r1,#0x1    @ 080e66a0 0121
-    ldr r2, DAT_080e66d4                     @ 080e66a2 0c4a
+    ldr r2, text_render_color_mode_1_source_66d4                     @ 080e66a2 0c4a
     bl text_render_wrapper                   @ 080e66a4 0cf0eaf9
-    ldr r0, DAT_080e66d8                     @ 080e66a8 0b48
-    ldr r1, DAT_080e66dc                     @ 080e66aa 0c49
+    ldr r0, ewram_base_source_66d8                     @ 080e66a8 0b48
+    ldr r1, gsettings_offset_source_66dc                     @ 080e66aa 0c49
     adds r0,r0,r1    @ 080e66ac 4018
     movs r1,#0x7    @ 080e66ae 0721
     ldrb r0,[r0,#0x0]                        @ 080e66b0 0078
@@ -15115,48 +15046,48 @@ LAB_080e669e:
     beq LAB_080e66f0                         @ 080e66be 17d0
     cmp r1,#0x4                              @ 080e66c0 0429
     beq LAB_080e66e8                         @ 080e66c2 11d0
-    ldr r3, DAT_080e66e0                     @ 080e66c4 064b
+    ldr r3, challenge_prompt_ja_source_66e0                     @ 080e66c4 064b
     cmp r1,#0x5                              @ 080e66c6 0529
     bne LAB_080e6702                         @ 080e66c8 1bd1
-    ldr r0, DAT_080e66e4                     @ 080e66ca 0648
+    ldr r0, challenge_prompt_es_text_delta_source_66e4                     @ 080e66ca 0648
     adds r3,r3,r0    @ 080e66cc 1b18
     b LAB_080e6702                           @ 080e66ce 18e0
-DAT_080e66d0:
-    .word  0x09dcae26                     @ 080e66d0 26aedc09
-DAT_080e66d4:
-    .word  0x00008001                     @ 080e66d4 01800000
-DAT_080e66d8:
-    .word  0x02000000                     @ 080e66d8 00000002
-DAT_080e66dc:
-    .word  0x00006c2c                     @ 080e66dc 2c6c0000
-DAT_080e66e0:
-    .word  0x09dc0048                     @ 080e66e0 4800dc09
-DAT_080e66e4:
-    .word  0x0003ab4a                     @ 080e66e4 4aab0300
+challenge_prompt_en_source_66d0:
+    .word  challenge_prompt_en            @ 080e66d0 26aedc09  English challenge prompt: Will you challenge? text; selected by gSettings low3bits.
+text_render_color_mode_1_source_66d4:
+    .word  TEXT_RENDER_COLOR_MODE_1       @ 080e66d4 01800000  Text-render packed parameter8001; reuse TEXT_RENDER_COLOR_MODE_1.
+ewram_base_source_66d8:
+    .word  EWRAM_BASE                     @ 080e66d8 00000002  EWRAM base; combine with the separate GSETTINGS_OFFSET literal for language selection.
+gsettings_offset_source_66dc:
+    .word  GSETTINGS_OFFSET               @ 080e66dc 2c6c0000  Offset6C2C added to the separately loaded EWRAM base to read gSettings language low3bits.
+challenge_prompt_ja_source_66e0:
+    .word  challenge_prompt_ja            @ 080e66e0 4800dc09  Japanese challenge prompt text; selected by gSettings low3bits.
+challenge_prompt_es_text_delta_source_66e4:
+    .word  CHALLENGE_PROMPT_ES_TEXT_DELTA @ 080e66e4 4aab0300  Spanish challenge-prompt offset3AB4A relative to Japanese prompt base09DC0048.
 LAB_080e66e8:
-    ldr r3, DAT_080e66ec                     @ 080e66e8 004b
+    ldr r3, challenge_prompt_it_source_66ec                     @ 080e66e8 004b
     b LAB_080e6702                           @ 080e66ea 0ae0
-DAT_080e66ec:
-    .word  0x09deefc0                     @ 080e66ec c0efde09
+challenge_prompt_it_source_66ec:
+    .word  challenge_prompt_it            @ 080e66ec c0efde09  Italian challenge prompt text; selected by gSettings low3bits.
 LAB_080e66f0:
-    ldr r3, DAT_080e66f4                     @ 080e66f0 004b
+    ldr r3, challenge_prompt_fr_source_66f4                     @ 080e66f0 004b
     b LAB_080e6702                           @ 080e66f2 06e0
-DAT_080e66f4:
-    .word  0x09de2b0e                     @ 080e66f4 0e2bde09
+challenge_prompt_fr_source_66f4:
+    .word  challenge_prompt_fr            @ 080e66f4 0e2bde09  French challenge prompt text; selected by gSettings low3bits.
 LAB_080e66f8:
-    ldr r3, DAT_080e66fc                     @ 080e66f8 004b
+    ldr r3, challenge_prompt_de_source_66fc                     @ 080e66f8 004b
     b LAB_080e6702                           @ 080e66fa 02e0
-DAT_080e66fc:
-    .word  0x09dd6790                     @ 080e66fc 9067dd09
+challenge_prompt_de_source_66fc:
+    .word  challenge_prompt_de            @ 080e66fc 9067dd09  German challenge prompt text; selected by gSettings low3bits.
 LAB_080e6700:
-    ldr r3, DAT_080e6734                     @ 080e6700 0c4b
+    ldr r3, challenge_prompt_en_source_6734                     @ 080e6700 0c4b
 LAB_080e6702:
     adds r0,r4,#0x0    @ 080e6702 201c
     movs r1,#0x1    @ 080e6704 0121
     movs r2,#0x7    @ 080e6706 0722
     bl text_render_wrapper                   @ 080e6708 0cf0b8f9
-    ldr r0, DAT_080e6738                     @ 080e670c 0a48
-    ldr r1, DAT_080e673c                     @ 080e670e 0b49
+    ldr r0, ewram_base_source_6738                     @ 080e670c 0a48
+    ldr r1, gsettings_offset_source_673c                     @ 080e670e 0b49
     adds r0,r0,r1    @ 080e6710 4018
     movs r1,#0x7    @ 080e6712 0721
     ldrb r0,[r0,#0x0]                        @ 080e6714 0078
@@ -15169,47 +15100,47 @@ LAB_080e6702:
     beq LAB_080e6750                         @ 080e6722 15d0
     cmp r1,#0x4                              @ 080e6724 0429
     beq LAB_080e6748                         @ 080e6726 0fd0
-    ldr r0, DAT_080e6740                     @ 080e6728 0548
+    ldr r0, game_str_ja_0817_source_6740                     @ 080e6728 0548
     cmp r1,#0x5                              @ 080e672a 0529
     bne LAB_080e6762                         @ 080e672c 19d1
-    ldr r1, DAT_080e6744                     @ 080e672e 0549
+    ldr r1, yes_choice_es_text_delta_source_6744                     @ 080e672e 0549
     adds r0,r0,r1    @ 080e6730 4018
     b LAB_080e6762                           @ 080e6732 16e0
-DAT_080e6734:
-    .word  0x09dcae26                     @ 080e6734 26aedc09
-DAT_080e6738:
-    .word  0x02000000                     @ 080e6738 00000002
-DAT_080e673c:
-    .word  0x00006c2c                     @ 080e673c 2c6c0000
-DAT_080e6740:
-    .word  0x09dbfce6                     @ 080e6740 e6fcdb09
-DAT_080e6744:
-    .word  0x0003ab0e                     @ 080e6744 0eab0300
+challenge_prompt_en_source_6734:
+    .word  challenge_prompt_en            @ 080e6734 26aedc09  English challenge prompt: Will you challenge? text; selected by gSettings low3bits.
+ewram_base_source_6738:
+    .word  EWRAM_BASE                     @ 080e6738 00000002  EWRAM base; combine with the separate GSETTINGS_OFFSET literal for language selection.
+gsettings_offset_source_673c:
+    .word  GSETTINGS_OFFSET               @ 080e673c 2c6c0000  Offset6C2C added to the separately loaded EWRAM base to read gSettings language low3bits.
+game_str_ja_0817_source_6740:
+    .word  game_str_ja_0817               @ 080e6740 e6fcdb09  Japanese YES text; selected by gSettings low3bits.
+yes_choice_es_text_delta_source_6744:
+    .word  YES_CHOICE_ES_TEXT_DELTA       @ 080e6744 0eab0300  Spanish YES text offset3AB0E relative to Japanese YES base09DBFCE6.
 LAB_080e6748:
-    ldr r0, DAT_080e674c                     @ 080e6748 0048
+    ldr r0, game_str_it_0817_source_674c                     @ 080e6748 0048
     b LAB_080e6762                           @ 080e674a 0ae0
-DAT_080e674c:
-    .word  0x09deec0a                     @ 080e674c 0aecde09
+game_str_it_0817_source_674c:
+    .word  game_str_it_0817               @ 080e674c 0aecde09  Italian YES text; selected by gSettings low3bits.
 LAB_080e6750:
-    ldr r0, DAT_080e6754                     @ 080e6750 0048
+    ldr r0, game_str_fr_0817_source_6754                     @ 080e6750 0048
     b LAB_080e6762                           @ 080e6752 06e0
-DAT_080e6754:
-    .word  0x09de276e                     @ 080e6754 6e27de09
+game_str_fr_0817_source_6754:
+    .word  game_str_fr_0817               @ 080e6754 6e27de09  French YES text; selected by gSettings low3bits.
 LAB_080e6758:
-    ldr r0, DAT_080e675c                     @ 080e6758 0048
+    ldr r0, game_str_de_0817_source_675c                     @ 080e6758 0048
     b LAB_080e6762                           @ 080e675a 02e0
-DAT_080e675c:
-    .word  0x09dd63ee                     @ 080e675c ee63dd09
+game_str_de_0817_source_675c:
+    .word  game_str_de_0817               @ 080e675c ee63dd09  German YES text; selected by gSettings low3bits.
 LAB_080e6760:
-    ldr r0, DAT_080e6798                     @ 080e6760 0d48
+    ldr r0, game_str_en_0817_source_6798                     @ 080e6760 0d48
 LAB_080e6762:
     bl count_bytes_until_null                @ 080e6762 0ef0bdfe
     lsls r1,r0,#0x1    @ 080e6766 4100
     adds r1,r1,r0    @ 080e6768 0918
     movs r0,#0x20    @ 080e676a 2020
     subs r4,r0,r1    @ 080e676c 441a
-    ldr r0, DAT_080e679c                     @ 080e676e 0b48
-    ldr r1, DAT_080e67a0                     @ 080e6770 0b49
+    ldr r0, ewram_base_source_679c                     @ 080e676e 0b48
+    ldr r1, gsettings_offset_source_67a0                     @ 080e6770 0b49
     adds r0,r0,r1    @ 080e6772 4018
     movs r1,#0x7    @ 080e6774 0721
     ldrb r0,[r0,#0x0]                        @ 080e6776 0078
@@ -15222,47 +15153,47 @@ LAB_080e6762:
     beq LAB_080e67b4                         @ 080e6784 16d0
     cmp r1,#0x4                              @ 080e6786 0429
     beq LAB_080e67ac                         @ 080e6788 10d0
-    ldr r3, DAT_080e67a4                     @ 080e678a 064b
+    ldr r3, game_str_ja_0817_source_67a4                     @ 080e678a 064b
     cmp r1,#0x5                              @ 080e678c 0529
     bne LAB_080e67c6                         @ 080e678e 1ad1
-    ldr r0, DAT_080e67a8                     @ 080e6790 0548
+    ldr r0, yes_choice_es_text_delta_source_67a8                     @ 080e6790 0548
     adds r3,r3,r0    @ 080e6792 1b18
     b LAB_080e67c6                           @ 080e6794 17e0
     .zero  0x2
-DAT_080e6798:
-    .word  0x09dcab1e                     @ 080e6798 1eabdc09
-DAT_080e679c:
-    .word  0x02000000                     @ 080e679c 00000002
-DAT_080e67a0:
-    .word  0x00006c2c                     @ 080e67a0 2c6c0000
-DAT_080e67a4:
-    .word  0x09dbfce6                     @ 080e67a4 e6fcdb09
-DAT_080e67a8:
-    .word  0x0003ab0e                     @ 080e67a8 0eab0300
+game_str_en_0817_source_6798:
+    .word  game_str_en_0817               @ 080e6798 1eabdc09  English YES text; selected by gSettings low3bits.
+ewram_base_source_679c:
+    .word  EWRAM_BASE                     @ 080e679c 00000002  EWRAM base; combine with the separate GSETTINGS_OFFSET literal for language selection.
+gsettings_offset_source_67a0:
+    .word  GSETTINGS_OFFSET               @ 080e67a0 2c6c0000  Offset6C2C added to the separately loaded EWRAM base to read gSettings language low3bits.
+game_str_ja_0817_source_67a4:
+    .word  game_str_ja_0817               @ 080e67a4 e6fcdb09  Japanese YES text; selected by gSettings low3bits.
+yes_choice_es_text_delta_source_67a8:
+    .word  YES_CHOICE_ES_TEXT_DELTA       @ 080e67a8 0eab0300  Spanish YES text offset3AB0E relative to Japanese YES base09DBFCE6.
 LAB_080e67ac:
-    ldr r3, DAT_080e67b0                     @ 080e67ac 004b
+    ldr r3, game_str_it_0817_source_67b0                     @ 080e67ac 004b
     b LAB_080e67c6                           @ 080e67ae 0ae0
-DAT_080e67b0:
-    .word  0x09deec0a                     @ 080e67b0 0aecde09
+game_str_it_0817_source_67b0:
+    .word  game_str_it_0817               @ 080e67b0 0aecde09  Italian YES text; selected by gSettings low3bits.
 LAB_080e67b4:
-    ldr r3, DAT_080e67b8                     @ 080e67b4 004b
+    ldr r3, game_str_fr_0817_source_67b8                     @ 080e67b4 004b
     b LAB_080e67c6                           @ 080e67b6 06e0
-DAT_080e67b8:
-    .word  0x09de276e                     @ 080e67b8 6e27de09
+game_str_fr_0817_source_67b8:
+    .word  game_str_fr_0817               @ 080e67b8 6e27de09  French YES text; selected by gSettings low3bits.
 LAB_080e67bc:
-    ldr r3, DAT_080e67c0                     @ 080e67bc 004b
+    ldr r3, game_str_de_0817_source_67c0                     @ 080e67bc 004b
     b LAB_080e67c6                           @ 080e67be 02e0
-DAT_080e67c0:
-    .word  0x09dd63ee                     @ 080e67c0 ee63dd09
+game_str_de_0817_source_67c0:
+    .word  game_str_de_0817               @ 080e67c0 ee63dd09  German YES text; selected by gSettings low3bits.
 LAB_080e67c4:
-    ldr r3, DAT_080e67f8                     @ 080e67c4 0c4b
+    ldr r3, game_str_en_0817_source_67f8                     @ 080e67c4 0c4b
 LAB_080e67c6:
     adds r0,r4,#0x0    @ 080e67c6 201c
     movs r1,#0x13    @ 080e67c8 1321
-    ldr r2, DAT_080e67fc                     @ 080e67ca 0c4a
+    ldr r2, card_desc_render_param_source_67fc                     @ 080e67ca 0c4a
     bl text_render_wrapper                   @ 080e67cc 0cf056f9
-    ldr r0, DAT_080e6800                     @ 080e67d0 0b48
-    ldr r1, DAT_080e6804                     @ 080e67d2 0c49
+    ldr r0, ewram_base_source_6800                     @ 080e67d0 0b48
+    ldr r1, gsettings_offset_source_6804                     @ 080e67d2 0c49
     adds r0,r0,r1    @ 080e67d4 4018
     movs r1,#0x7    @ 080e67d6 0721
     ldrb r0,[r0,#0x0]                        @ 080e67d8 0078
@@ -15275,48 +15206,48 @@ LAB_080e67c6:
     beq LAB_080e6818                         @ 080e67e6 17d0
     cmp r1,#0x4                              @ 080e67e8 0429
     beq LAB_080e6810                         @ 080e67ea 11d0
-    ldr r3, DAT_080e6808                     @ 080e67ec 064b
+    ldr r3, game_str_ja_0817_source_6808                     @ 080e67ec 064b
     cmp r1,#0x5                              @ 080e67ee 0529
     bne LAB_080e682a                         @ 080e67f0 1bd1
-    ldr r0, DAT_080e680c                     @ 080e67f2 0648
+    ldr r0, yes_choice_es_text_delta_source_680c                     @ 080e67f2 0648
     adds r3,r3,r0    @ 080e67f4 1b18
     b LAB_080e682a                           @ 080e67f6 18e0
-DAT_080e67f8:
-    .word  0x09dcab1e                     @ 080e67f8 1eabdc09
-DAT_080e67fc:
-    .word  0x00008008                     @ 080e67fc 08800000
-DAT_080e6800:
-    .word  0x02000000                     @ 080e6800 00000002
-DAT_080e6804:
-    .word  0x00006c2c                     @ 080e6804 2c6c0000
-DAT_080e6808:
-    .word  0x09dbfce6                     @ 080e6808 e6fcdb09
-DAT_080e680c:
-    .word  0x0003ab0e                     @ 080e680c 0eab0300
+game_str_en_0817_source_67f8:
+    .word  game_str_en_0817               @ 080e67f8 1eabdc09  English YES text; selected by gSettings low3bits.
+card_desc_render_param_source_67fc:
+    .word  CARD_DESC_RENDER_PARAM         @ 080e67fc 08800000  Text-render packed parameter8008 for the YES/NO first pass; mode7 is the second pass.
+ewram_base_source_6800:
+    .word  EWRAM_BASE                     @ 080e6800 00000002  EWRAM base; combine with the separate GSETTINGS_OFFSET literal for language selection.
+gsettings_offset_source_6804:
+    .word  GSETTINGS_OFFSET               @ 080e6804 2c6c0000  Offset6C2C added to the separately loaded EWRAM base to read gSettings language low3bits.
+game_str_ja_0817_source_6808:
+    .word  game_str_ja_0817               @ 080e6808 e6fcdb09  Japanese YES text; selected by gSettings low3bits.
+yes_choice_es_text_delta_source_680c:
+    .word  YES_CHOICE_ES_TEXT_DELTA       @ 080e680c 0eab0300  Spanish YES text offset3AB0E relative to Japanese YES base09DBFCE6.
 LAB_080e6810:
-    ldr r3, DAT_080e6814                     @ 080e6810 004b
+    ldr r3, game_str_it_0817_source_6814                     @ 080e6810 004b
     b LAB_080e682a                           @ 080e6812 0ae0
-DAT_080e6814:
-    .word  0x09deec0a                     @ 080e6814 0aecde09
+game_str_it_0817_source_6814:
+    .word  game_str_it_0817               @ 080e6814 0aecde09  Italian YES text; selected by gSettings low3bits.
 LAB_080e6818:
-    ldr r3, DAT_080e681c                     @ 080e6818 004b
+    ldr r3, game_str_fr_0817_source_681c                     @ 080e6818 004b
     b LAB_080e682a                           @ 080e681a 06e0
-DAT_080e681c:
-    .word  0x09de276e                     @ 080e681c 6e27de09
+game_str_fr_0817_source_681c:
+    .word  game_str_fr_0817               @ 080e681c 6e27de09  French YES text; selected by gSettings low3bits.
 LAB_080e6820:
-    ldr r3, DAT_080e6824                     @ 080e6820 004b
+    ldr r3, game_str_de_0817_source_6824                     @ 080e6820 004b
     b LAB_080e682a                           @ 080e6822 02e0
-DAT_080e6824:
-    .word  0x09dd63ee                     @ 080e6824 ee63dd09
+game_str_de_0817_source_6824:
+    .word  game_str_de_0817               @ 080e6824 ee63dd09  German YES text; selected by gSettings low3bits.
 LAB_080e6828:
-    ldr r3, DAT_080e685c                     @ 080e6828 0c4b
+    ldr r3, game_str_en_0817_source_685c                     @ 080e6828 0c4b
 LAB_080e682a:
     adds r0,r4,#0x0    @ 080e682a 201c
     movs r1,#0x13    @ 080e682c 1321
     movs r2,#0x7    @ 080e682e 0722
     bl text_render_wrapper                   @ 080e6830 0cf024f9
-    ldr r0, DAT_080e6860                     @ 080e6834 0a48
-    ldr r1, DAT_080e6864                     @ 080e6836 0b49
+    ldr r0, ewram_base_source_6860                     @ 080e6834 0a48
+    ldr r1, gsettings_offset_source_6864                     @ 080e6836 0b49
     adds r0,r0,r1    @ 080e6838 4018
     movs r1,#0x7    @ 080e683a 0721
     ldrb r0,[r0,#0x0]                        @ 080e683c 0078
@@ -15329,47 +15260,47 @@ LAB_080e682a:
     beq LAB_080e6878                         @ 080e684a 15d0
     cmp r1,#0x4                              @ 080e684c 0429
     beq LAB_080e6870                         @ 080e684e 0fd0
-    ldr r0, DAT_080e6868                     @ 080e6850 0548
+    ldr r0, game_str_ja_0818_source_6868                     @ 080e6850 0548
     cmp r1,#0x5                              @ 080e6852 0529
     bne LAB_080e688a                         @ 080e6854 19d1
-    ldr r1, DAT_080e686c                     @ 080e6856 0549
+    ldr r1, no_choice_es_text_delta_source_686c                     @ 080e6856 0549
     adds r0,r0,r1    @ 080e6858 4018
     b LAB_080e688a                           @ 080e685a 16e0
-DAT_080e685c:
-    .word  0x09dcab1e                     @ 080e685c 1eabdc09
-DAT_080e6860:
-    .word  0x02000000                     @ 080e6860 00000002
-DAT_080e6864:
-    .word  0x00006c2c                     @ 080e6864 2c6c0000
-DAT_080e6868:
-    .word  0x09dbfcec                     @ 080e6868 ecfcdb09
-DAT_080e686c:
-    .word  0x0003ab0c                     @ 080e686c 0cab0300
+game_str_en_0817_source_685c:
+    .word  game_str_en_0817               @ 080e685c 1eabdc09  English YES text; selected by gSettings low3bits.
+ewram_base_source_6860:
+    .word  EWRAM_BASE                     @ 080e6860 00000002  EWRAM base; combine with the separate GSETTINGS_OFFSET literal for language selection.
+gsettings_offset_source_6864:
+    .word  GSETTINGS_OFFSET               @ 080e6864 2c6c0000  Offset6C2C added to the separately loaded EWRAM base to read gSettings language low3bits.
+game_str_ja_0818_source_6868:
+    .word  game_str_ja_0818               @ 080e6868 ecfcdb09  Japanese NO text; selected by gSettings low3bits.
+no_choice_es_text_delta_source_686c:
+    .word  NO_CHOICE_ES_TEXT_DELTA        @ 080e686c 0cab0300  Spanish NO text offset3AB0C relative to Japanese NO base09DBFCEC.
 LAB_080e6870:
-    ldr r0, DAT_080e6874                     @ 080e6870 0048
+    ldr r0, game_str_it_0818_source_6874                     @ 080e6870 0048
     b LAB_080e688a                           @ 080e6872 0ae0
-DAT_080e6874:
-    .word  0x09deec0e                     @ 080e6874 0eecde09
+game_str_it_0818_source_6874:
+    .word  game_str_it_0818               @ 080e6874 0eecde09  Italian NO text; selected by gSettings low3bits.
 LAB_080e6878:
-    ldr r0, DAT_080e687c                     @ 080e6878 0048
+    ldr r0, game_str_fr_0818_source_687c                     @ 080e6878 0048
     b LAB_080e688a                           @ 080e687a 06e0
-DAT_080e687c:
-    .word  0x09de2772                     @ 080e687c 7227de09
+game_str_fr_0818_source_687c:
+    .word  game_str_fr_0818               @ 080e687c 7227de09  French NO text; selected by gSettings low3bits.
 LAB_080e6880:
-    ldr r0, DAT_080e6884                     @ 080e6880 0048
+    ldr r0, game_str_de_0818_source_6884                     @ 080e6880 0048
     b LAB_080e688a                           @ 080e6882 02e0
-DAT_080e6884:
-    .word  0x09dd63f2                     @ 080e6884 f263dd09
+game_str_de_0818_source_6884:
+    .word  game_str_de_0818               @ 080e6884 f263dd09  German NO text; selected by gSettings low3bits.
 LAB_080e6888:
-    ldr r0, DAT_080e68c0                     @ 080e6888 0d48
+    ldr r0, game_str_en_0818_source_68c0                     @ 080e6888 0d48
 LAB_080e688a:
     bl count_bytes_until_null                @ 080e688a 0ef029fe
     lsls r1,r0,#0x1    @ 080e688e 4100
     adds r1,r1,r0    @ 080e6890 0918
     movs r4,#0x60    @ 080e6892 6024
     subs r4,r4,r1    @ 080e6894 641a
-    ldr r0, DAT_080e68c4                     @ 080e6896 0b48
-    ldr r1, DAT_080e68c8                     @ 080e6898 0b49
+    ldr r0, ewram_base_source_68c4                     @ 080e6896 0b48
+    ldr r1, gsettings_offset_source_68c8                     @ 080e6898 0b49
     adds r0,r0,r1    @ 080e689a 4018
     movs r1,#0x7    @ 080e689c 0721
     ldrb r0,[r0,#0x0]                        @ 080e689e 0078
@@ -15382,47 +15313,47 @@ LAB_080e688a:
     beq LAB_080e68dc                         @ 080e68ac 16d0
     cmp r1,#0x4                              @ 080e68ae 0429
     beq LAB_080e68d4                         @ 080e68b0 10d0
-    ldr r3, DAT_080e68cc                     @ 080e68b2 064b
+    ldr r3, game_str_ja_0818_source_68cc                     @ 080e68b2 064b
     cmp r1,#0x5                              @ 080e68b4 0529
     bne LAB_080e68ee                         @ 080e68b6 1ad1
-    ldr r0, DAT_080e68d0                     @ 080e68b8 0548
+    ldr r0, no_choice_es_text_delta_source_68d0                     @ 080e68b8 0548
     adds r3,r3,r0    @ 080e68ba 1b18
     b LAB_080e68ee                           @ 080e68bc 17e0
     .zero  0x2
-DAT_080e68c0:
-    .word  0x09dcab22                     @ 080e68c0 22abdc09
-DAT_080e68c4:
-    .word  0x02000000                     @ 080e68c4 00000002
-DAT_080e68c8:
-    .word  0x00006c2c                     @ 080e68c8 2c6c0000
-DAT_080e68cc:
-    .word  0x09dbfcec                     @ 080e68cc ecfcdb09
-DAT_080e68d0:
-    .word  0x0003ab0c                     @ 080e68d0 0cab0300
+game_str_en_0818_source_68c0:
+    .word  game_str_en_0818               @ 080e68c0 22abdc09  English NO text; selected by gSettings low3bits.
+ewram_base_source_68c4:
+    .word  EWRAM_BASE                     @ 080e68c4 00000002  EWRAM base; combine with the separate GSETTINGS_OFFSET literal for language selection.
+gsettings_offset_source_68c8:
+    .word  GSETTINGS_OFFSET               @ 080e68c8 2c6c0000  Offset6C2C added to the separately loaded EWRAM base to read gSettings language low3bits.
+game_str_ja_0818_source_68cc:
+    .word  game_str_ja_0818               @ 080e68cc ecfcdb09  Japanese NO text; selected by gSettings low3bits.
+no_choice_es_text_delta_source_68d0:
+    .word  NO_CHOICE_ES_TEXT_DELTA        @ 080e68d0 0cab0300  Spanish NO text offset3AB0C relative to Japanese NO base09DBFCEC.
 LAB_080e68d4:
-    ldr r3, DAT_080e68d8                     @ 080e68d4 004b
+    ldr r3, game_str_it_0818_source_68d8                     @ 080e68d4 004b
     b LAB_080e68ee                           @ 080e68d6 0ae0
-DAT_080e68d8:
-    .word  0x09deec0e                     @ 080e68d8 0eecde09
+game_str_it_0818_source_68d8:
+    .word  game_str_it_0818               @ 080e68d8 0eecde09  Italian NO text; selected by gSettings low3bits.
 LAB_080e68dc:
-    ldr r3, DAT_080e68e0                     @ 080e68dc 004b
+    ldr r3, game_str_fr_0818_source_68e0                     @ 080e68dc 004b
     b LAB_080e68ee                           @ 080e68de 06e0
-DAT_080e68e0:
-    .word  0x09de2772                     @ 080e68e0 7227de09
+game_str_fr_0818_source_68e0:
+    .word  game_str_fr_0818               @ 080e68e0 7227de09  French NO text; selected by gSettings low3bits.
 LAB_080e68e4:
-    ldr r3, DAT_080e68e8                     @ 080e68e4 004b
+    ldr r3, game_str_de_0818_source_68e8                     @ 080e68e4 004b
     b LAB_080e68ee                           @ 080e68e6 02e0
-DAT_080e68e8:
-    .word  0x09dd63f2                     @ 080e68e8 f263dd09
+game_str_de_0818_source_68e8:
+    .word  game_str_de_0818               @ 080e68e8 f263dd09  German NO text; selected by gSettings low3bits.
 LAB_080e68ec:
-    ldr r3, DAT_080e6920                     @ 080e68ec 0c4b
+    ldr r3, game_str_en_0818_source_6920                     @ 080e68ec 0c4b
 LAB_080e68ee:
     adds r0,r4,#0x0    @ 080e68ee 201c
     movs r1,#0x13    @ 080e68f0 1321
-    ldr r2, DAT_080e6924                     @ 080e68f2 0c4a
+    ldr r2, card_desc_render_param_source_6924                     @ 080e68f2 0c4a
     bl text_render_wrapper                   @ 080e68f4 0cf0c2f8
-    ldr r0, DAT_080e6928                     @ 080e68f8 0b48
-    ldr r1, DAT_080e692c                     @ 080e68fa 0c49
+    ldr r0, ewram_base_source_6928                     @ 080e68f8 0b48
+    ldr r1, gsettings_offset_source_692c                     @ 080e68fa 0c49
     adds r0,r0,r1    @ 080e68fc 4018
     movs r1,#0x7    @ 080e68fe 0721
     ldrb r0,[r0,#0x0]                        @ 080e6900 0078
@@ -15435,73 +15366,62 @@ LAB_080e68ee:
     beq LAB_080e6940                         @ 080e690e 17d0
     cmp r1,#0x4                              @ 080e6910 0429
     beq LAB_080e6938                         @ 080e6912 11d0
-    ldr r3, DAT_080e6930                     @ 080e6914 064b
+    ldr r3, game_str_ja_0818_source_6930                     @ 080e6914 064b
     cmp r1,#0x5                              @ 080e6916 0529
     bne LAB_080e6952                         @ 080e6918 1bd1
-    ldr r0, DAT_080e6934                     @ 080e691a 0648
+    ldr r0, no_choice_es_text_delta_source_6934                     @ 080e691a 0648
     adds r3,r3,r0    @ 080e691c 1b18
     b LAB_080e6952                           @ 080e691e 18e0
-DAT_080e6920:
-    .word  0x09dcab22                     @ 080e6920 22abdc09
-DAT_080e6924:
-    .word  0x00008008                     @ 080e6924 08800000
-DAT_080e6928:
-    .word  0x02000000                     @ 080e6928 00000002
-DAT_080e692c:
-    .word  0x00006c2c                     @ 080e692c 2c6c0000
-DAT_080e6930:
-    .word  0x09dbfcec                     @ 080e6930 ecfcdb09
-DAT_080e6934:
-    .word  0x0003ab0c                     @ 080e6934 0cab0300
+game_str_en_0818_source_6920:
+    .word  game_str_en_0818               @ 080e6920 22abdc09  English NO text; selected by gSettings low3bits.
+card_desc_render_param_source_6924:
+    .word  CARD_DESC_RENDER_PARAM         @ 080e6924 08800000  Text-render packed parameter8008 for the YES/NO first pass; mode7 is the second pass.
+ewram_base_source_6928:
+    .word  EWRAM_BASE                     @ 080e6928 00000002  EWRAM base; combine with the separate GSETTINGS_OFFSET literal for language selection.
+gsettings_offset_source_692c:
+    .word  GSETTINGS_OFFSET               @ 080e692c 2c6c0000  Offset6C2C added to the separately loaded EWRAM base to read gSettings language low3bits.
+game_str_ja_0818_source_6930:
+    .word  game_str_ja_0818               @ 080e6930 ecfcdb09  Japanese NO text; selected by gSettings low3bits.
+no_choice_es_text_delta_source_6934:
+    .word  NO_CHOICE_ES_TEXT_DELTA        @ 080e6934 0cab0300  Spanish NO text offset3AB0C relative to Japanese NO base09DBFCEC.
 LAB_080e6938:
-    ldr r3, DAT_080e693c                     @ 080e6938 004b
+    ldr r3, game_str_it_0818_source_693c                     @ 080e6938 004b
     b LAB_080e6952                           @ 080e693a 0ae0
-DAT_080e693c:
-    .word  0x09deec0e                     @ 080e693c 0eecde09
+game_str_it_0818_source_693c:
+    .word  game_str_it_0818               @ 080e693c 0eecde09  Italian NO text; selected by gSettings low3bits.
 LAB_080e6940:
-    ldr r3, DAT_080e6944                     @ 080e6940 004b
+    ldr r3, game_str_fr_0818_source_6944                     @ 080e6940 004b
     b LAB_080e6952                           @ 080e6942 06e0
-DAT_080e6944:
-    .word  0x09de2772                     @ 080e6944 7227de09
+game_str_fr_0818_source_6944:
+    .word  game_str_fr_0818               @ 080e6944 7227de09  French NO text; selected by gSettings low3bits.
 LAB_080e6948:
-    ldr r3, DAT_080e694c                     @ 080e6948 004b
+    ldr r3, game_str_de_0818_source_694c                     @ 080e6948 004b
     b LAB_080e6952                           @ 080e694a 02e0
-DAT_080e694c:
-    .word  0x09dd63f2                     @ 080e694c f263dd09
+game_str_de_0818_source_694c:
+    .word  game_str_de_0818               @ 080e694c f263dd09  German NO text; selected by gSettings low3bits.
 LAB_080e6950:
-    ldr r3, DAT_080e696c                     @ 080e6950 064b
+    ldr r3, game_str_en_0818_source_696c                     @ 080e6950 064b
 LAB_080e6952:
     adds r0,r4,#0x0    @ 080e6952 201c
     movs r1,#0x13    @ 080e6954 1321
     movs r2,#0x7    @ 080e6956 0722
     bl text_render_wrapper                   @ 080e6958 0cf090f8
-    ldr r0, DAT_080e6970                     @ 080e695c 0448
+    ldr r0, obj_tile_vram_0d0_source_6970                     @ 080e695c 0448
     movs r1,#0x0    @ 080e695e 0021
     bl write_line_buf_to_bg_tile_vram        @ 080e6960 0cf038ff
     pop {r4}                                 @ 080e6964 10bc
     pop {r0}                                 @ 080e6966 01bc
     bx r0                                    @ 080e6968 0047
     .zero  0x2
-DAT_080e696c:
-    .word  0x09dcab22                     @ 080e696c 22abdc09
-DAT_080e6970:
-    .word  0x06011a00                     @ 080e6970 001a0106
+game_str_en_0818_source_696c:
+    .word  game_str_en_0818               @ 080e696c 22abdc09  English NO text; selected by gSettings low3bits.
+obj_tile_vram_0d0_source_6970:
+    .word  obj_tile_vram_0d0                     @ 080e6970 001a0106  OBJ tile00D0 at06011A00; challenge-confirmation text panel destination.
 
-@ pack scene list scrollbar OAM write function. Reads scroll position and selection state from gMenuState[0xb/0xf/0x10/0xa]; writes 3 classes of OAM entries: (A) fixed track head/tail (tile 0xf80f, 0xf811, write_oam_entry_from_packed_args x2, plus 5-iteration loop for middle segment tile 0xf810); (B) write_obj_attr_packed variant (tile 0xfc15/0xfc16/0xfc17) for visible thumb track; (C) conditional highlight overlay (when gMenuState[0xe] bit1=1, write_oam_entry_with_tile_inc writes 4 highlight OAM entries, tile starts 0xc2*16=0xC20/0xc9*16/0xcd*16). No parameters, no return value.
-@ 
-@ Constants:
-@   TILE_TRACK_HEAD = 0xf80f  // track head tile
-@   TILE_TRACK_MID  = 0xf810  // track middle tile (x5)
-@   TILE_TRACK_TAIL = 0xf811  // track tail tile
-@   TILE_THUMB_HEAD = 0xfc15  // thumb head tile (write_obj_attr_packed)
-@   TILE_THUMB_MID  = 0xfc16  // thumb middle tile (x5)
-@   TILE_THUMB_TAIL = 0xfc17  // thumb tail tile
-@   TILE_HIGHLIGHT_A = 0xc2<<4 = 0xC20  // highlight start tile
-@   TILE_HIGHLIGHT_B = 0xc9<<4 = 0xC90
-@   TILE_HIGHLIGHT_C = 0xcd<<4 = 0xCD0
-write_pack_list_scrollbar_oam:
+@ Append menu-list frame OAM shadow entries using fixed cap/middle tiles and five-piece middle loops. The first Y is menu+0A+6; an optional second Y is16*(((menu+0B)>>4&7)+1)+6+((u16(menu+0F)>>2)&255), enabled by menu+0E bit0. Emit a second layer through write_obj_attr_packed. When menu+0E bit1 is set, append four additional tile-increment entries. Packed flags and attribute2 values remain distinct.
+write_menu_list_frame_oam:
     push {r4,r5,r6,r7,lr}                    @ 080e6974 f0b5
-    ldr r1, DAT_080e6af0                     @ 080e6976 5e49
+    ldr r1, gmenustate_source_6af0                     @ 080e6976 5e49
     ldrb r2,[r1,#0xb]                        @ 080e6978 ca7a
     lsls r0,r2,#0x19    @ 080e697a 5006
     lsrs r0,r0,#0x1d    @ 080e697c 400f
@@ -15523,19 +15443,19 @@ write_pack_list_scrollbar_oam:
     orrs r0,r1    @ 080e699c 0843
     movs r1,#0x80    @ 080e699e 8021
     lsls r1,r1,#0x8    @ 080e69a0 0902
-    ldr r2, DAT_080e6af4                     @ 080e69a2 544a
+    ldr r2, oam_attr2_tile00f_prio2_pal15_source_6af4                     @ 080e69a2 544a
     bl write_oam_entry_from_packed_args      @ 080e69a4 0ff0e2fb
     movs r5,#0x1f    @ 080e69a8 1f25
     movs r4,#0x4    @ 080e69aa 0424
 LAB_080e69ac:
-    ldr r6, DAT_080e6af0                     @ 080e69ac 504e
+    ldr r6, gmenustate_source_6af0                     @ 080e69ac 504e
     ldrb r0,[r6,#0xa]                        @ 080e69ae b07a
     adds r0,#0x6    @ 080e69b0 0630
     lsls r0,r0,#0x10    @ 080e69b2 0004
     orrs r0,r5    @ 080e69b4 2843
     movs r1,#0x81    @ 080e69b6 8121
     lsls r1,r1,#0x7    @ 080e69b8 c901
-    ldr r2, DAT_080e6af8                     @ 080e69ba 4f4a
+    ldr r2, oam_attr2_tile010_prio2_pal15_source_6af8                     @ 080e69ba 4f4a
     bl write_oam_entry_from_packed_args      @ 080e69bc 0ff0d6fb
     adds r5,#0x20    @ 080e69c0 2035
     subs r4,#0x1    @ 080e69c2 013c
@@ -15548,7 +15468,7 @@ LAB_080e69ac:
     orrs r0,r1    @ 080e69d0 0843
     movs r1,#0x81    @ 080e69d2 8121
     lsls r1,r1,#0x7    @ 080e69d4 c901
-    ldr r2, DAT_080e6afc                     @ 080e69d6 494a
+    ldr r2, oam_attr2_tile011_prio2_pal15_source_6afc                     @ 080e69d6 494a
     bl write_oam_entry_from_packed_args      @ 080e69d8 0ff0c8fb
     movs r0,#0x1    @ 080e69dc 0120
     ldrb r6,[r6,#0xe]                        @ 080e69de b67b
@@ -15560,7 +15480,7 @@ LAB_080e69ac:
     orrs r0,r4    @ 080e69ea 2043
     movs r1,#0x80    @ 080e69ec 8021
     lsls r1,r1,#0x8    @ 080e69ee 0902
-    ldr r2, DAT_080e6af4                     @ 080e69f0 404a
+    ldr r2, oam_attr2_tile00f_prio2_pal15_source_6af4                     @ 080e69f0 404a
     bl write_oam_entry_from_packed_args      @ 080e69f2 0ff0bbfb
     adds r5,r4,#0x0    @ 080e69f6 251c
     movs r6,#0x1f    @ 080e69f8 1f26
@@ -15570,7 +15490,7 @@ LAB_080e69fc:
     orrs r0,r5    @ 080e69fe 2843
     movs r1,#0x81    @ 080e6a00 8121
     lsls r1,r1,#0x7    @ 080e6a02 c901
-    ldr r2, DAT_080e6af8                     @ 080e6a04 3c4a
+    ldr r2, oam_attr2_tile010_prio2_pal15_source_6af8                     @ 080e6a04 3c4a
     bl write_oam_entry_from_packed_args      @ 080e6a06 0ff0b1fb
     adds r6,#0x20    @ 080e6a0a 2036
     subs r4,#0x1    @ 080e6a0c 013c
@@ -15580,10 +15500,10 @@ LAB_080e69fc:
     orrs r0,r5    @ 080e6a14 2843
     movs r1,#0x81    @ 080e6a16 8121
     lsls r1,r1,#0x7    @ 080e6a18 c901
-    ldr r2, DAT_080e6afc                     @ 080e6a1a 384a
+    ldr r2, oam_attr2_tile011_prio2_pal15_source_6afc                     @ 080e6a1a 384a
     bl write_oam_entry_from_packed_args      @ 080e6a1c 0ff0a6fb
 LAB_080e6a20:
-    ldr r0, DAT_080e6af0                     @ 080e6a20 3348
+    ldr r0, gmenustate_source_6af0                     @ 080e6a20 3348
     ldrb r0,[r0,#0xa]                        @ 080e6a22 807a
     adds r0,#0x6    @ 080e6a24 0630
     lsls r0,r0,#0x10    @ 080e6a26 0004
@@ -15591,19 +15511,19 @@ LAB_080e6a20:
     orrs r0,r1    @ 080e6a2a 0843
     movs r1,#0x80    @ 080e6a2c 8021
     lsls r1,r1,#0x8    @ 080e6a2e 0902
-    ldr r2, DAT_080e6b00                     @ 080e6a30 334a
+    ldr r2, oam_attr2_tile015_prio3_pal15_source_6b00                     @ 080e6a30 334a
     bl write_obj_attr_packed                 @ 080e6a32 0ff0d7fb
     movs r5,#0x1f    @ 080e6a36 1f25
     movs r4,#0x4    @ 080e6a38 0424
 LAB_080e6a3a:
-    ldr r6, DAT_080e6af0                     @ 080e6a3a 2d4e
+    ldr r6, gmenustate_source_6af0                     @ 080e6a3a 2d4e
     ldrb r0,[r6,#0xa]                        @ 080e6a3c b07a
     adds r0,#0x6    @ 080e6a3e 0630
     lsls r0,r0,#0x10    @ 080e6a40 0004
     orrs r0,r5    @ 080e6a42 2843
     movs r1,#0x81    @ 080e6a44 8121
     lsls r1,r1,#0x7    @ 080e6a46 c901
-    ldr r2, DAT_080e6b04                     @ 080e6a48 2e4a
+    ldr r2, oam_attr2_tile016_prio3_pal15_source_6b04                     @ 080e6a48 2e4a
     bl write_obj_attr_packed                 @ 080e6a4a 0ff0cbfb
     adds r5,#0x20    @ 080e6a4e 2035
     subs r4,#0x1    @ 080e6a50 013c
@@ -15616,7 +15536,7 @@ LAB_080e6a3a:
     orrs r0,r1    @ 080e6a5e 0843
     movs r1,#0x81    @ 080e6a60 8121
     lsls r1,r1,#0x7    @ 080e6a62 c901
-    ldr r2, DAT_080e6b08                     @ 080e6a64 284a
+    ldr r2, oam_attr2_tile017_prio3_pal15_source_6b08                     @ 080e6a64 284a
     bl write_obj_attr_packed                 @ 080e6a66 0ff0bdfb
     movs r0,#0x1    @ 080e6a6a 0120
     ldrb r6,[r6,#0xe]                        @ 080e6a6c b67b
@@ -15628,7 +15548,7 @@ LAB_080e6a3a:
     orrs r0,r4    @ 080e6a78 2043
     movs r1,#0x80    @ 080e6a7a 8021
     lsls r1,r1,#0x8    @ 080e6a7c 0902
-    ldr r2, DAT_080e6b00                     @ 080e6a7e 204a
+    ldr r2, oam_attr2_tile015_prio3_pal15_source_6b00                     @ 080e6a7e 204a
     bl write_obj_attr_packed                 @ 080e6a80 0ff0b0fb
     adds r5,r4,#0x0    @ 080e6a84 251c
     movs r6,#0x1f    @ 080e6a86 1f26
@@ -15638,7 +15558,7 @@ LAB_080e6a8a:
     orrs r0,r5    @ 080e6a8c 2843
     movs r1,#0x81    @ 080e6a8e 8121
     lsls r1,r1,#0x7    @ 080e6a90 c901
-    ldr r2, DAT_080e6b04                     @ 080e6a92 1c4a
+    ldr r2, oam_attr2_tile016_prio3_pal15_source_6b04                     @ 080e6a92 1c4a
     bl write_obj_attr_packed                 @ 080e6a94 0ff0a6fb
     adds r6,#0x20    @ 080e6a98 2036
     subs r4,#0x1    @ 080e6a9a 013c
@@ -15648,31 +15568,31 @@ LAB_080e6a8a:
     orrs r0,r5    @ 080e6aa2 2843
     movs r1,#0x81    @ 080e6aa4 8121
     lsls r1,r1,#0x7    @ 080e6aa6 c901
-    ldr r2, DAT_080e6b08                     @ 080e6aa8 174a
+    ldr r2, oam_attr2_tile017_prio3_pal15_source_6b08                     @ 080e6aa8 174a
     bl write_obj_attr_packed                 @ 080e6aaa 0ff09bfb
 LAB_080e6aae:
-    ldr r1, DAT_080e6af0                     @ 080e6aae 1049
+    ldr r1, gmenustate_source_6af0                     @ 080e6aae 1049
     movs r0,#0x2    @ 080e6ab0 0220
     ldrb r1,[r1,#0xe]                        @ 080e6ab2 897b
     ands r0,r1    @ 080e6ab4 0840
     cmp r0,#0x0                              @ 080e6ab6 0028
     beq LAB_080e6aea                         @ 080e6ab8 17d0
-    ldr r0, DAT_080e6b0c                     @ 080e6aba 1448
+    ldr r0, oam_packed_xy_x96_y108_source_6b0c                     @ 080e6aba 1448
     movs r2,#0xc2    @ 080e6abc c222
     lsls r2,r2,#0x4    @ 080e6abe 1201
     movs r1,#0xc0    @ 080e6ac0 c021
     bl write_oam_entry_with_tile_inc         @ 080e6ac2 0ff0c5fc
-    ldr r0, DAT_080e6b10                     @ 080e6ac6 1248
-    ldr r2, DAT_080e6b14                     @ 080e6ac8 124a
+    ldr r0, oam_packed_xy_x160_y108_source_6b10                     @ 080e6ac6 1248
+    ldr r2, oam_tile_step_arg_prio3_base028_source_6b14                     @ 080e6ac8 124a
     movs r1,#0xc0    @ 080e6aca c021
     bl write_oam_entry_with_tile_inc         @ 080e6acc 0ff0c0fc
-    ldr r0, DAT_080e6b18                     @ 080e6ad0 1148
-    ldr r4, DAT_080e6b1c                     @ 080e6ad2 124c
+    ldr r0, oam_packed_xy_x224_y108_source_6b18                     @ 080e6ad0 1148
+    ldr r4, oam_packed_tall_16x32_attr_source_6b1c                     @ 080e6ad2 124c
     movs r2,#0xc9    @ 080e6ad4 c922
     lsls r2,r2,#0x4    @ 080e6ad6 1201
     adds r1,r4,#0x0    @ 080e6ad8 211c
     bl write_oam_entry_with_tile_inc         @ 080e6ada 0ff0b9fc
-    ldr r0, DAT_080e6b20                     @ 080e6ade 1048
+    ldr r0, oam_packed_xy_x224_y140_source_6b20                     @ 080e6ade 1048
     movs r2,#0xcd    @ 080e6ae0 cd22
     lsls r2,r2,#0x4    @ 080e6ae2 1201
     adds r1,r4,#0x0    @ 080e6ae4 211c
@@ -15681,46 +15601,37 @@ LAB_080e6aea:
     pop {r4,r5,r6,r7}                        @ 080e6aea f0bc
     pop {r0}                                 @ 080e6aec 01bc
     bx r0                                    @ 080e6aee 0047
-DAT_080e6af0:
-    .word  gMenuState                     @ 080e6af0 90950202
-DAT_080e6af4:
-    .word  0x0000f80f                     @ 080e6af4 0ff80000
-DAT_080e6af8:
-    .word  0x0000f810                     @ 080e6af8 10f80000
-DAT_080e6afc:
-    .word  0x0000f811                     @ 080e6afc 11f80000
-DAT_080e6b00:
-    .word  0x0000fc15                     @ 080e6b00 15fc0000
-DAT_080e6b04:
-    .word  0x0000fc16                     @ 080e6b04 16fc0000
-DAT_080e6b08:
-    .word  0x0000fc17                     @ 080e6b08 17fc0000
-DAT_080e6b0c:
-    .word  0x006c0060                     @ 080e6b0c 60006c00
-DAT_080e6b10:
-    .word  0x006c00a0                     @ 080e6b10 a0006c00
-DAT_080e6b14:
-    .word  0x00000c28                     @ 080e6b14 280c0000
-DAT_080e6b18:
-    .word  0x006c00e0                     @ 080e6b18 e0006c00
-DAT_080e6b1c:
-    .word  0x00008080                     @ 080e6b1c 80800000
-DAT_080e6b20:
-    .word  0x008c00e0                     @ 080e6b20 e0008c00
+gmenustate_source_6af0:
+    .word  gMenuState                     @ 080e6af0 90950202  Existing menu state; consumers use the exact byte/halfword offsets in the function evidence.
+oam_attr2_tile00f_prio2_pal15_source_6af4:
+    .word  OAM_ATTR2_TILE00F_PRIO2_PAL15  @ 080e6af4 0ff80000  Packed OAM attribute2 F80F: tile00F,priority2,palette15.
+oam_attr2_tile010_prio2_pal15_source_6af8:
+    .word  OAM_ATTR2_TILE010_PRIO2_PAL15  @ 080e6af8 10f80000  Packed OAM attribute2 F810: tile010,priority2,palette15.
+oam_attr2_tile011_prio2_pal15_source_6afc:
+    .word  OAM_ATTR2_TILE011_PRIO2_PAL15  @ 080e6afc 11f80000  Packed OAM attribute2 F811: tile011,priority2,palette15.
+oam_attr2_tile015_prio3_pal15_source_6b00:
+    .word  OAM_ATTR2_TILE015_PRIO3_PAL15  @ 080e6b00 15fc0000  Packed OAM attribute2 FC15: tile015,priority3,palette15.
+oam_attr2_tile016_prio3_pal15_source_6b04:
+    .word  OAM_ATTR2_TILE016_PRIO3_PAL15  @ 080e6b04 16fc0000  Packed OAM attribute2 FC16: tile016,priority3,palette15.
+oam_attr2_tile017_prio3_pal15_source_6b08:
+    .word  OAM_ATTR2_TILE017_PRIO3_PAL15  @ 080e6b08 17fc0000  Packed OAM attribute2 FC17: tile017,priority3,palette15.
+oam_packed_xy_x96_y108_source_6b0c:
+    .word  OAM_PACKED_XY_X96_Y108         @ 080e6b0c 60006c00  Packed OAM XY: X=96,Y=108; retain the original32bit value.
+oam_packed_xy_x160_y108_source_6b10:
+    .word  OAM_PACKED_XY_X160_Y108        @ 080e6b10 a0006c00  Packed OAM XY: X=160,Y=108; retain the original32bit value.
+oam_tile_step_arg_prio3_base028_source_6b14:
+    .word  OAM_TILE_STEP_ARG_PRIO3_BASE028 @ 080e6b14 280c0000  Packed attribute2 base0C28 passed to write_oam_entry_with_tile_inc; priority3,base tile028.
+oam_packed_xy_x224_y108_source_6b18:
+    .word  OAM_PACKED_XY_X224_Y108        @ 080e6b18 e0006c00  Packed OAM XY: X=224,Y=108; retain the original32bit value.
+oam_packed_tall_16x32_attr_source_6b1c:
+    .word  OAM_PACKED_TALL_16X32_ATTR     @ 080e6b1c 80800000  Packed OAM flags8080: vertical shape,size2(16x32),4bpp.
+oam_packed_xy_x224_y140_source_6b20:
+    .word  OAM_PACKED_XY_X224_Y140        @ 080e6b20 e0008c00  Packed OAM XY: X=224,Y=140; retain the original32bit value.
 
-@ pack scene scroll highlight state sync to gPrng fields function. Reads gMenuState[0x2a] bits to evaluate condition: if (gMenuState[0x2a] & 0x24) == 0x24, reads 3 halfwords from ROM table 0x09e5ec44 (offset = gMenuState[0x2a] bits[9:6]*2), writes them to gPrng+0x1e8, gPrng+0x1ea, gPrng+0x1ee; otherwise clears gPrng+0x1e8=0, gPrng+0x1ea=0, writes gMenuState+0x26 (u8 extended) to gPrng+0x1ec, clears gPrng+0x1ee=0. No parameters, no return value.
-@ 
-@ Constants:
-@   STATE_FIELD     = gMenuState + 0x2a    // pack scroll highlight state word
-@   COND_MASK       = 0x24                 // both bits must be set
-@   SCROLL_TBL      = 0x09e5ec44           // ROM scroll highlight param table
-@   GPRNG_OFFSET_A  = 0xf4<<1 = 0x1e8     // gPrng scroll highlight field A
-@   GPRNG_OFFSET_B  = 0xf5<<1 = 0x1ea     // gPrng scroll highlight field B
-@   GPRNG_OFFSET_C  = 0xf6<<1 = 0x1ec     // gPrng scroll highlight field C
-@   GPRNG_OFFSET_D  = 0xf7<<1 = 0x1ee     // gPrng scroll highlight field D
-sync_scroll_highlight_to_gprng:
+@ Synchronize BG vertical-scroll shadows at gPrng+1E8/+1EA/+1EC/+1EE. If (u8(menu+2A)&0x24)==0x24, let p=(u16(+2A)>>6)&15 and r=(u16(+28)>>7)&7. Set BG0/1/3 VOFS shadows to u16(table09E5EC44+0x48+2*p); set BG2 VOFS to u8(menu+26)+u16(table+24*r+2*p). Otherwise set BG0/1/3 shadows to0 and BG2 to u8(menu+26). Table type, shared-base identity and function ABI are preserved.
+sync_menu_bg_vertical_scroll_shadows:
     push {r4,r5,r6,lr}                       @ 080e6b24 70b5
-    ldr r0, DAT_080e6ba0                     @ 080e6b26 1e48
+    ldr r0, gmenustate_source_6ba0                     @ 080e6b26 1e48
     .hword 0x4684    @ 080e6b28 8446
     .hword 0x4661    @ 080e6b2a 6146
     adds r1,#0x2a    @ 080e6b2c 2a31
@@ -15729,8 +15640,8 @@ sync_scroll_highlight_to_gprng:
     ands r0,r1    @ 080e6b32 0840
     cmp r0,#0x24                             @ 080e6b34 2428
     bne LAB_080e6bac                         @ 080e6b36 39d1
-    ldr r5, PTR_gPrng_080e6ba4               @ 080e6b38 1a4d
-    ldr r4, DAT_080e6ba8                     @ 080e6b3a 1b4c
+    ldr r5, gprng_source_6ba4               @ 080e6b38 1a4d
+    ldr r4, menu_scroll_offset_table_source_6ba8                     @ 080e6b3a 1b4c
     .hword 0x4661    @ 080e6b3c 6146
     ldrh r1,[r1,#0x2a]                       @ 080e6b3e 498d
     lsls r2,r1,#0x16    @ 080e6b40 8a05
@@ -15781,14 +15692,14 @@ sync_scroll_highlight_to_gprng:
     strh r1,[r0,#0x0]                        @ 080e6b9a 0180
     b LAB_080e6bd2                           @ 080e6b9c 19e0
     .zero  0x2
-DAT_080e6ba0:
-    .word  gMenuState                     @ 080e6ba0 90950202
-PTR_gPrng_080e6ba4:
-    .word  gPrng                          @ 080e6ba4 40000003
-DAT_080e6ba8:
-    .word  0x09e5ec44                     @ 080e6ba8 44ece509
+gmenustate_source_6ba0:
+    .word  gMenuState                     @ 080e6ba0 90950202  Existing menu state; consumers use the exact byte/halfword offsets in the function evidence.
+gprng_source_6ba4:
+    .word  gPrng                          @ 080e6ba4 40000003  Existing shared engine base; the relevant offsets include BG scroll shadows, palette and OAM state.
+menu_scroll_offset_table_source_6ba8:
+    .word  menu_scroll_offset_table       @ 080e6ba8 44ece509  u16 menu scroll-offset lookup base; owned consumers apply24-byte row stride and2-byte phase stride.
 LAB_080e6bac:
-    ldr r3, PTR_gPrng_080e6bd8               @ 080e6bac 0a4b
+    ldr r3, gprng_source_6bd8               @ 080e6bac 0a4b
     movs r4,#0xf4    @ 080e6bae f424
     lsls r4,r4,#0x1    @ 080e6bb0 6400
     adds r0,r3,r4    @ 080e6bb2 1819
@@ -15811,35 +15722,11 @@ LAB_080e6bd2:
     pop {r4,r5,r6}                           @ 080e6bd2 70bc
     pop {r0}                                 @ 080e6bd4 01bc
     bx r0                                    @ 080e6bd6 0047
-PTR_gPrng_080e6bd8:
-    .word  gPrng                          @ 080e6bd8 40000003
+gprng_source_6bd8:
+    .word  gPrng                          @ 080e6bd8 40000003  Existing shared engine base; the relevant offsets include BG scroll shadows, palette and OAM state.
 
-@ Renders cursor and card icon OAM entries for the pack scroll list.
-@ Reads gMenuState[0x2a] status flags; if bits[5:2]==0x24: queries ROM cursor table
-@ 0x09e5ec44 for current cursor icon index (stored as Y offset base in r7).
-@ If bit2 set: skips blank fill; otherwise writes 6 blank OAM entries (tile=0xf088).
-@ Checks gMenuState[0x20] callback; if none, exits.
-@ Reads gMenuState[0x2a] high-bit field; branches by invoke_r1 return value (0/1/2/3):
-@   0: slot loop r5=0..3 with cursor state per slot;
-@   1: writes cursor OAM tile=0xf002;
-@   2: writes cursor OAM tile=0xf004;
-@   3: computes dynamic tile (gPrng[0x83*4] bits[5:4] * 0x2000 + 0xf0060000).
-@ Also renders 6 card slot icons (strh loop), scroll bar, and page indicator OAM entries.
-@ Called by FUN_080e7188 and FUN_080e73b4.
-@ 
-@ Constants:
-@   CURSOR_TABLE    = 0x09e5ec44   (cursor icon index lookup table)
-@   BLANK_TILE      = 0x0000f088   (blank OAM tile id)
-@   CURSOR_TILE_A   = 0x0000f002   (cursor tile A, invoke_r1 returns 1)
-@   CURSOR_TILE_B   = 0x0000f004   (cursor tile B, invoke_r1 returns 2)
-@   CURSOR_TILE_DYN = 0xf0060000   (dynamic cursor tile base, returns 3)
-@   SCROLL_ICON_OFF = 0x0300024c   (scroll icon OAM entry offset)
-@ 
-@ Inputs: r0=u32 cursor_mode [0..1] (0=no cursor, 1=show cursor; .hword 0x4681=mov r9,r0).
-@ Returns: void (pop; bx r0).
-@ Side effects: writes cursor and icon OAM entries to OAM 0x07000000
-@               via write_oam_entry_from_packed_args.
-render_pack_scroll_cursor_oam:
+@ Append OAM shadow entries for the menu list and its dialogs. Derive scroll offsets from menu+2A/+28 and table09E5EC44. Conditionally draw row markers using the menu+20 validation callback, the current highlight and up/down indicators. Draw the six-piece notice panel while menu+2E is1..17; draw preview markers and, when the phase field is nonzero, two rows of seven text pieces plus sliding confirmation controls. A null callback skips only its marker section.
+write_menu_list_and_dialog_oam:
     push {r4,r5,r6,r7,lr}                    @ 080e6bdc f0b5
     .hword 0x464f    @ 080e6bde 4f46
     .hword 0x4646    @ 080e6be0 4646
@@ -15847,7 +15734,7 @@ render_pack_scroll_cursor_oam:
     movs r0,#0x0    @ 080e6be4 0020
     .hword 0x4681    @ 080e6be6 8146
     movs r7,#0x0    @ 080e6be8 0027
-    ldr r4, DAT_080e6c94                     @ 080e6bea 2a4c
+    ldr r4, gmenustate_source_6c94                     @ 080e6bea 2a4c
     adds r0,r4,#0x0    @ 080e6bec 201c
     adds r0,#0x2a    @ 080e6bee 2a30
     ldrb r5,[r0,#0x0]                        @ 080e6bf0 0578
@@ -15855,7 +15742,7 @@ render_pack_scroll_cursor_oam:
     ands r0,r5    @ 080e6bf4 2840
     cmp r0,#0x24                             @ 080e6bf6 2428
     bne LAB_080e6c24                         @ 080e6bf8 14d1
-    ldr r3, DAT_080e6c98                     @ 080e6bfa 274b
+    ldr r3, menu_scroll_offset_table_source_6c98                     @ 080e6bfa 274b
     ldrh r1,[r4,#0x2a]                       @ 080e6bfc 618d
     lsls r2,r1,#0x16    @ 080e6bfe 8a05
     lsrs r0,r2,#0x1c    @ 080e6c00 100f
@@ -15888,7 +15775,7 @@ LAB_080e6c24:
     bne LAB_080e6c50                         @ 080e6c34 0cd1
 LAB_080e6c36:
     movs r5,#0x0    @ 080e6c36 0025
-    ldr r4, DAT_080e6c9c                     @ 080e6c38 184c
+    ldr r4, oam_attr2_tile088_prio0_pal15_source_6c9c                     @ 080e6c38 184c
 LAB_080e6c3a:
     lsls r0,r5,#0x5    @ 080e6c3a 6801
     lsls r2,r4,#0x10    @ 080e6c3c 2204
@@ -15901,7 +15788,7 @@ LAB_080e6c3a:
     cmp r5,#0x5                              @ 080e6c4c 052d
     ble LAB_080e6c3a                         @ 080e6c4e f4dd
 LAB_080e6c50:
-    ldr r4, DAT_080e6c94                     @ 080e6c50 104c
+    ldr r4, gmenustate_source_6c94                     @ 080e6c50 104c
     ldr r1,[r4,#0x20]                        @ 080e6c52 216a
     cmp r1,#0x0                              @ 080e6c54 0029
     bne LAB_080e6c5a                         @ 080e6c56 00d1
@@ -15917,7 +15804,7 @@ LAB_080e6c5a:
     adds r6,r4,#0x0    @ 080e6c68 261c
     adds r0,r7,#0x0    @ 080e6c6a 381c
     subs r0,#0x11    @ 080e6c6c 1138
-    ldr r3, DAT_080e6ca0                     @ 080e6c6e 0c4b
+    ldr r3, tick_campaign_card_selector_oam_attr_buf_source_6ca0                     @ 080e6c6e 0c4b
     .hword 0x4698    @ 080e6c70 9846
     lsls r0,r0,#0x10    @ 080e6c72 0004
     rsbs r4,r0,#0    @ 080e6c74 4442
@@ -15936,14 +15823,14 @@ LAB_080e6c76:
     cmp r0,#0x1                              @ 080e6c8e 0128
     beq LAB_080e6caa                         @ 080e6c90 0bd0
     b LAB_080e6ce8                           @ 080e6c92 29e0
-DAT_080e6c94:
-    .word  gMenuState                     @ 080e6c94 90950202
-DAT_080e6c98:
-    .word  0x09e5ec44                     @ 080e6c98 44ece509
-DAT_080e6c9c:
-    .word  0x0000f088                     @ 080e6c9c 88f00000
-DAT_080e6ca0:
-    .word  0x0300024c                     @ 080e6ca0 4c020003
+gmenustate_source_6c94:
+    .word  gMenuState                     @ 080e6c94 90950202  Existing menu state; consumers use the exact byte/halfword offsets in the function evidence.
+menu_scroll_offset_table_source_6c98:
+    .word  menu_scroll_offset_table       @ 080e6c98 44ece509  u16 menu scroll-offset lookup base; owned consumers apply24-byte row stride and2-byte phase stride.
+oam_attr2_tile088_prio0_pal15_source_6c9c:
+    .word  OAM_ATTR2_TILE088_PRIO0_PAL15  @ 080e6c9c 88f00000  Packed OAM attribute2 F088: tile088,priority0,palette15.
+tick_campaign_card_selector_oam_attr_buf_source_6ca0:
+    .word  tick_campaign_card_selector_oam_attr_buf @ 080e6ca0 4c020003  Existing phase halfword; marker mode3 reads bits5:4, not a new OAM buffer allocation.
 LAB_080e6ca4:
     cmp r0,#0x3                              @ 080e6ca4 0328
     beq LAB_080e6cd0                         @ 080e6ca6 13d0
@@ -15952,21 +15839,21 @@ LAB_080e6caa:
     movs r0,#0x3    @ 080e6caa 0320
     orrs r0,r4    @ 080e6cac 2043
     movs r1,#0x40    @ 080e6cae 4021
-    ldr r2, DAT_080e6cb8                     @ 080e6cb0 014a
+    ldr r2, oam_attr2_tile002_prio0_pal15_source_6cb8                     @ 080e6cb0 014a
     bl write_oam_entry_from_packed_args      @ 080e6cb2 0ff05bfa
     b LAB_080e6ce8                           @ 080e6cb6 17e0
-DAT_080e6cb8:
-    .word  0x0000f002                     @ 080e6cb8 02f00000
+oam_attr2_tile002_prio0_pal15_source_6cb8:
+    .word  OAM_ATTR2_TILE002_PRIO0_PAL15  @ 080e6cb8 02f00000  Packed OAM attribute2 F002: tile002,priority0,palette15.
 LAB_080e6cbc:
     movs r0,#0x3    @ 080e6cbc 0320
     orrs r0,r4    @ 080e6cbe 2043
     movs r1,#0x40    @ 080e6cc0 4021
-    ldr r2, DAT_080e6ccc                     @ 080e6cc2 024a
+    ldr r2, oam_attr2_tile004_prio0_pal15_source_6ccc                     @ 080e6cc2 024a
     bl write_oam_entry_from_packed_args      @ 080e6cc4 0ff052fa
     b LAB_080e6ce8                           @ 080e6cc8 0ee0
     .zero  0x2
-DAT_080e6ccc:
-    .word  0x0000f004                     @ 080e6ccc 04f00000
+oam_attr2_tile004_prio0_pal15_source_6ccc:
+    .word  OAM_ATTR2_TILE004_PRIO0_PAL15  @ 080e6ccc 04f00000  Packed OAM attribute2 F004: tile004,priority0,palette15.
 LAB_080e6cd0:
     orrs r0,r4    @ 080e6cd0 2043
     movs r2,#0x30    @ 080e6cd2 3022
@@ -15974,7 +15861,7 @@ LAB_080e6cd0:
     ldrh r1,[r1,#0x0]                        @ 080e6cd6 0988
     ands r2,r1    @ 080e6cd8 0a40
     lsls r2,r2,#0xd    @ 080e6cda 5203
-    ldr r3, DAT_080e6cf8                     @ 080e6cdc 064b
+    ldr r3, menu_cursor_attr2_base_f006_high16_source_6cf8                     @ 080e6cdc 064b
     adds r2,r2,r3    @ 080e6cde d218
     lsrs r2,r2,#0x10    @ 080e6ce0 120c
     movs r1,#0x40    @ 080e6ce2 4021
@@ -15988,8 +15875,8 @@ LAB_080e6ce8:
     ble LAB_080e6c76                         @ 080e6cf2 c0dd
     b LAB_080e6d82                           @ 080e6cf4 45e0
     .zero  0x2
-DAT_080e6cf8:
-    .word  0xf0060000                     @ 080e6cf8 000006f0
+menu_cursor_attr2_base_f006_high16_source_6cf8:
+    .word  MENU_CURSOR_ATTR2_BASE_F006_HIGH16 @ 080e6cf8 000006f0  Attribute2 baseF006 in the high halfword; phase bits5:4 select offsets0,2,4,6.
 LAB_080e6cfc:
     adds r0,r4,#0x0    @ 080e6cfc 201c
     adds r0,#0x28    @ 080e6cfe 2830
@@ -16018,10 +15905,10 @@ LAB_080e6d20:
     lsls r0,r0,#0x10    @ 080e6d2a 0004
     movs r1,#0x3    @ 080e6d2c 0321
     orrs r0,r1    @ 080e6d2e 0843
-    ldr r2, DAT_080e6d34                     @ 080e6d30 004a
+    ldr r2, oam_attr2_tile002_prio0_pal15_source_6d34                     @ 080e6d30 004a
     b LAB_080e6d4a                           @ 080e6d32 0ae0
-DAT_080e6d34:
-    .word  0x0000f002                     @ 080e6d34 02f00000
+oam_attr2_tile002_prio0_pal15_source_6d34:
+    .word  OAM_ATTR2_TILE002_PRIO0_PAL15  @ 080e6d34 02f00000  Packed OAM attribute2 F002: tile002,priority0,palette15.
 LAB_080e6d38:
     adds r1,r4,#0x0    @ 080e6d38 211c
     adds r1,#0x27    @ 080e6d3a 2731
@@ -16031,14 +15918,14 @@ LAB_080e6d38:
     lsls r0,r0,#0x10    @ 080e6d42 0004
     movs r1,#0x3    @ 080e6d44 0321
     orrs r0,r1    @ 080e6d46 0843
-    ldr r2, DAT_080e6d54                     @ 080e6d48 024a
+    ldr r2, oam_attr2_tile004_prio0_pal15_source_6d54                     @ 080e6d48 024a
 LAB_080e6d4a:
     movs r1,#0x40    @ 080e6d4a 4021
     bl write_oam_entry_from_packed_args      @ 080e6d4c 0ff00efa
     b LAB_080e6d82                           @ 080e6d50 17e0
     .zero  0x2
-DAT_080e6d54:
-    .word  0x0000f004                     @ 080e6d54 04f00000
+oam_attr2_tile004_prio0_pal15_source_6d54:
+    .word  OAM_ATTR2_TILE004_PRIO0_PAL15  @ 080e6d54 04f00000  Packed OAM attribute2 F004: tile004,priority0,palette15.
 LAB_080e6d58:
     adds r1,r4,#0x0    @ 080e6d58 211c
     adds r1,#0x27    @ 080e6d5a 2731
@@ -16047,7 +15934,7 @@ LAB_080e6d58:
     subs r0,r1,r0    @ 080e6d60 081a
     lsls r0,r0,#0x10    @ 080e6d62 0004
     orrs r0,r2    @ 080e6d64 1043
-    ldr r1, PTR_gPrng_080e6ebc               @ 080e6d66 5549
+    ldr r1, gprng_source_6ebc               @ 080e6d66 5549
     movs r2,#0x83    @ 080e6d68 8322
     lsls r2,r2,#0x2    @ 080e6d6a 9200
     adds r1,r1,r2    @ 080e6d6c 8918
@@ -16055,20 +15942,20 @@ LAB_080e6d58:
     ldrh r1,[r1,#0x0]                        @ 080e6d70 0988
     ands r2,r1    @ 080e6d72 0a40
     lsls r2,r2,#0xd    @ 080e6d74 5203
-    ldr r3, DAT_080e6ec0                     @ 080e6d76 524b
+    ldr r3, menu_cursor_attr2_base_f006_high16_source_6ec0                     @ 080e6d76 524b
     adds r2,r2,r3    @ 080e6d78 d218
     lsrs r2,r2,#0x10    @ 080e6d7a 120c
     movs r1,#0x40    @ 080e6d7c 4021
     bl write_oam_entry_from_packed_args      @ 080e6d7e 0ff0f5f9
 LAB_080e6d82:
-    ldr r4, DAT_080e6ec4                     @ 080e6d82 504c
+    ldr r4, gmenustate_source_6ec4                     @ 080e6d82 504c
     adds r4,#0x27    @ 080e6d84 2734
     ldrb r1,[r4,#0x0]                        @ 080e6d86 2178
     subs r0,r1,r7    @ 080e6d88 c81b
     lsls r0,r0,#0x10    @ 080e6d8a 0004
     movs r1,#0x81    @ 080e6d8c 8121
     lsls r1,r1,#0x7    @ 080e6d8e c901
-    ldr r2, DAT_080e6ec8                     @ 080e6d90 4d4a
+    ldr r2, oam_attr2_tile040_prio3_pal14_source_6ec8                     @ 080e6d90 4d4a
     bl write_oam_entry_from_packed_args      @ 080e6d92 0ff0ebf9
     movs r5,#0x0    @ 080e6d96 0025
     movs r6,#0x20    @ 080e6d98 2026
@@ -16078,7 +15965,7 @@ LAB_080e6d9a:
     lsls r0,r0,#0x10    @ 080e6d9e 0004
     orrs r0,r6    @ 080e6da0 3043
     lsls r2,r5,#0x12    @ 080e6da2 aa04
-    ldr r3, DAT_080e6ecc                     @ 080e6da4 494b
+    ldr r3, menu_cursor_attr2_base_ec44_high16_source_6ecc                     @ 080e6da4 494b
     adds r2,r2,r3    @ 080e6da6 d218
     lsrs r2,r2,#0x10    @ 080e6da8 120c
     movs r1,#0x81    @ 080e6daa 8121
@@ -16088,7 +15975,7 @@ LAB_080e6d9a:
     adds r5,#0x1    @ 080e6db4 0135
     cmp r5,#0x5                              @ 080e6db6 052d
     ble LAB_080e6d9a                         @ 080e6db8 efdd
-    ldr r4, DAT_080e6ec4                     @ 080e6dba 424c
+    ldr r4, gmenustate_source_6ec4                     @ 080e6dba 424c
     adds r0,r4,#0x0    @ 080e6dbc 201c
     adds r0,#0x27    @ 080e6dbe 2730
     ldrb r0,[r0,#0x0]                        @ 080e6dc0 0078
@@ -16098,7 +15985,7 @@ LAB_080e6d9a:
     orrs r0,r1    @ 080e6dc8 0843
     movs r1,#0x80    @ 080e6dca 8021
     lsls r1,r1,#0x8    @ 080e6dcc 0902
-    ldr r2, DAT_080e6ed0                     @ 080e6dce 404a
+    ldr r2, oam_attr2_tile05c_prio3_pal14_source_6ed0                     @ 080e6dce 404a
     bl write_oam_entry_from_packed_args      @ 080e6dd0 0ff0ccf9
     adds r1,r4,#0x0    @ 080e6dd4 211c
     adds r1,#0x2a    @ 080e6dd6 2a31
@@ -16118,8 +16005,8 @@ LAB_080e6d9a:
     subs r1,r1,r0    @ 080e6df2 091a
     cmp r1,#0x0                              @ 080e6df4 0029
     ble LAB_080e6e02                         @ 080e6df6 04dd
-    ldr r0, DAT_080e6ed4                     @ 080e6df8 3648
-    ldr r2, DAT_080e6ed8                     @ 080e6dfa 374a
+    ldr r0, oam_packed_xy_x232_y20_source_6ed4                     @ 080e6df8 3648
+    ldr r2, oam_attr2_tile01b_prio3_pal15_source_6ed8                     @ 080e6dfa 374a
     movs r1,#0x0    @ 080e6dfc 0021
     bl write_oam_entry_from_packed_args      @ 080e6dfe 0ff0b5f9
 LAB_080e6e02:
@@ -16137,12 +16024,12 @@ LAB_080e6e02:
     subs r0,#0x4    @ 080e6e18 0438
     cmp r1,r0                                @ 080e6e1a 8142
     bge LAB_080e6e28                         @ 080e6e1c 04da
-    ldr r0, DAT_080e6edc                     @ 080e6e1e 2f48
-    ldr r2, DAT_080e6ee0                     @ 080e6e20 2f4a
+    ldr r0, oam_packed_xy_x232_y68_source_6edc                     @ 080e6e1e 2f48
+    ldr r2, oam_attr2_tile03b_prio3_pal15_source_6ee0                     @ 080e6e20 2f4a
     movs r1,#0x0    @ 080e6e22 0021
     bl write_oam_entry_from_packed_args      @ 080e6e24 0ff0a2f9
 LAB_080e6e28:
-    ldr r0, DAT_080e6ec4                     @ 080e6e28 2648
+    ldr r0, gmenustate_source_6ec4                     @ 080e6e28 2648
     adds r7,r0,#0x0    @ 080e6e2a 071c
     adds r7,#0x2e    @ 080e6e2c 2e37
     ldrb r0,[r7,#0x0]                        @ 080e6e2e 3878
@@ -16158,7 +16045,7 @@ LAB_080e6e36:
     lsls r0,r0,#0x10    @ 080e6e40 0004
     movs r5,#0x18    @ 080e6e42 1825
     orrs r0,r5    @ 080e6e44 2843
-    ldr r2, DAT_080e6ee4                     @ 080e6e46 274a
+    ldr r2, oam_attr2_tile280_prio0_pal13_source_6ee4                     @ 080e6e46 274a
     movs r1,#0xc0    @ 080e6e48 c021
     bl write_oam_entry_from_packed_args      @ 080e6e4a 0ff08ff9
     ldrb r1,[r7,#0x0]                        @ 080e6e4e 3978
@@ -16168,7 +16055,7 @@ LAB_080e6e36:
     movs r2,#0x58    @ 080e6e56 5822
     .hword 0x4690    @ 080e6e58 9046
     orrs r0,r2    @ 080e6e5a 1043
-    ldr r2, DAT_080e6ee8                     @ 080e6e5c 224a
+    ldr r2, oam_attr2_tile288_prio0_pal13_source_6ee8                     @ 080e6e5c 224a
     movs r1,#0xc0    @ 080e6e5e c021
     bl write_oam_entry_from_packed_args      @ 080e6e60 0ff084f9
     ldrb r3,[r7,#0x0]                        @ 080e6e64 3b78
@@ -16177,7 +16064,7 @@ LAB_080e6e36:
     lsls r4,r4,#0x10    @ 080e6e6a 2404
     movs r6,#0x98    @ 080e6e6c 9826
     orrs r4,r6    @ 080e6e6e 3443
-    ldr r2, DAT_080e6eec                     @ 080e6e70 1e4a
+    ldr r2, oam_attr2_tile290_prio0_pal13_source_6eec                     @ 080e6e70 1e4a
     adds r0,r4,#0x0    @ 080e6e72 201c
     movs r1,#0xc0    @ 080e6e74 c021
     bl write_oam_entry_from_packed_args      @ 080e6e76 0ff079f9
@@ -16187,8 +16074,8 @@ LAB_080e6e36:
     subs r0,r4,r0    @ 080e6e80 201a
     lsls r0,r0,#0x10    @ 080e6e82 0004
     orrs r0,r5    @ 080e6e84 2843
-    ldr r5, DAT_080e6ef0                     @ 080e6e86 1a4d
-    ldr r2, DAT_080e6ef4                     @ 080e6e88 1a4a
+    ldr r5, oam_packed_wide_64x32_attr_source_6ef0                     @ 080e6e86 1a4d
+    ldr r2, oam_attr2_tile380_prio0_pal13_source_6ef4                     @ 080e6e88 1a4a
     adds r1,r5,#0x0    @ 080e6e8a 291c
     bl write_oam_entry_from_packed_args      @ 080e6e8c 0ff06ef9
     ldrb r2,[r7,#0x0]                        @ 080e6e90 3a78
@@ -16197,7 +16084,7 @@ LAB_080e6e36:
     lsls r0,r0,#0x10    @ 080e6e96 0004
     .hword 0x4643    @ 080e6e98 4346
     orrs r0,r3    @ 080e6e9a 1843
-    ldr r2, DAT_080e6ef8                     @ 080e6e9c 164a
+    ldr r2, oam_attr2_tile388_prio0_pal13_source_6ef8                     @ 080e6e9c 164a
     adds r1,r5,#0x0    @ 080e6e9e 291c
     bl write_oam_entry_from_packed_args      @ 080e6ea0 0ff064f9
     ldrb r7,[r7,#0x0]                        @ 080e6ea4 3f78
@@ -16205,73 +16092,73 @@ LAB_080e6e36:
     subs r4,r4,r0    @ 080e6ea8 241a
     lsls r4,r4,#0x10    @ 080e6eaa 2404
     orrs r4,r6    @ 080e6eac 3443
-    ldr r2, DAT_080e6efc                     @ 080e6eae 134a
+    ldr r2, oam_attr2_tile390_prio0_pal13_source_6efc                     @ 080e6eae 134a
     adds r0,r4,#0x0    @ 080e6eb0 201c
     adds r1,r5,#0x0    @ 080e6eb2 291c
     bl write_oam_entry_from_packed_args      @ 080e6eb4 0ff05af9
     b LAB_080e6f7c                           @ 080e6eb8 60e0
     .zero  0x2
-PTR_gPrng_080e6ebc:
-    .word  gPrng                          @ 080e6ebc 40000003
-DAT_080e6ec0:
-    .word  0xf0060000                     @ 080e6ec0 000006f0
-DAT_080e6ec4:
-    .word  gMenuState                     @ 080e6ec4 90950202
-DAT_080e6ec8:
-    .word  0x0000ec40                     @ 080e6ec8 40ec0000
-DAT_080e6ecc:
-    .word  0xec440000                     @ 080e6ecc 000044ec
-DAT_080e6ed0:
-    .word  0x0000ec5c                     @ 080e6ed0 5cec0000
-DAT_080e6ed4:
-    .word  0x001400e8                     @ 080e6ed4 e8001400
-DAT_080e6ed8:
-    .word  0x0000fc1b                     @ 080e6ed8 1bfc0000
-DAT_080e6edc:
-    .word  0x004400e8                     @ 080e6edc e8004400
-DAT_080e6ee0:
-    .word  0x0000fc3b                     @ 080e6ee0 3bfc0000
-DAT_080e6ee4:
-    .word  0x0000d280                     @ 080e6ee4 80d20000
-DAT_080e6ee8:
-    .word  0x0000d288                     @ 080e6ee8 88d20000
-DAT_080e6eec:
-    .word  0x0000d290                     @ 080e6eec 90d20000
-DAT_080e6ef0:
-    .word  0x000040c0                     @ 080e6ef0 c0400000
-DAT_080e6ef4:
-    .word  0x0000d380                     @ 080e6ef4 80d30000
-DAT_080e6ef8:
-    .word  0x0000d388                     @ 080e6ef8 88d30000
-DAT_080e6efc:
-    .word  0x0000d390                     @ 080e6efc 90d30000
+gprng_source_6ebc:
+    .word  gPrng                          @ 080e6ebc 40000003  Existing shared engine base; the relevant offsets include BG scroll shadows, palette and OAM state.
+menu_cursor_attr2_base_f006_high16_source_6ec0:
+    .word  MENU_CURSOR_ATTR2_BASE_F006_HIGH16 @ 080e6ec0 000006f0  Attribute2 baseF006 in the high halfword; phase bits5:4 select offsets0,2,4,6.
+gmenustate_source_6ec4:
+    .word  gMenuState                     @ 080e6ec4 90950202  Existing menu state; consumers use the exact byte/halfword offsets in the function evidence.
+oam_attr2_tile040_prio3_pal14_source_6ec8:
+    .word  OAM_ATTR2_TILE040_PRIO3_PAL14  @ 080e6ec8 40ec0000  Packed OAM attribute2 EC40: tile040,priority3,palette14.
+menu_cursor_attr2_base_ec44_high16_source_6ecc:
+    .word  MENU_CURSOR_ATTR2_BASE_EC44_HIGH16 @ 080e6ecc 000044ec  Attribute2 baseEC44 in the high halfword; adding piece<<18 yields attribute2 EC44+4*piece.
+oam_attr2_tile05c_prio3_pal14_source_6ed0:
+    .word  OAM_ATTR2_TILE05C_PRIO3_PAL14  @ 080e6ed0 5cec0000  Packed OAM attribute2 EC5C: tile05C,priority3,palette14.
+oam_packed_xy_x232_y20_source_6ed4:
+    .word  OAM_PACKED_XY_X232_Y20         @ 080e6ed4 e8001400  Packed OAM XY: X=232,Y=20; retain the original32bit value.
+oam_attr2_tile01b_prio3_pal15_source_6ed8:
+    .word  OAM_ATTR2_TILE01B_PRIO3_PAL15  @ 080e6ed8 1bfc0000  Packed OAM attribute2 FC1B: tile01B,priority3,palette15.
+oam_packed_xy_x232_y68_source_6edc:
+    .word  OAM_PACKED_XY_X232_Y68         @ 080e6edc e8004400  Packed OAM XY: X=232,Y=68; retain the original32bit value.
+oam_attr2_tile03b_prio3_pal15_source_6ee0:
+    .word  OAM_ATTR2_TILE03B_PRIO3_PAL15  @ 080e6ee0 3bfc0000  Packed OAM attribute2 FC3B: tile03B,priority3,palette15.
+oam_attr2_tile280_prio0_pal13_source_6ee4:
+    .word  OAM_ATTR2_TILE280_PRIO0_PAL13  @ 080e6ee4 80d20000  Packed OAM attribute2 D280: tile280,priority0,palette13.
+oam_attr2_tile288_prio0_pal13_source_6ee8:
+    .word  OAM_ATTR2_TILE288_PRIO0_PAL13  @ 080e6ee8 88d20000  Packed OAM attribute2 D288: tile288,priority0,palette13.
+oam_attr2_tile290_prio0_pal13_source_6eec:
+    .word  OAM_ATTR2_TILE290_PRIO0_PAL13  @ 080e6eec 90d20000  Packed OAM attribute2 D290: tile290,priority0,palette13.
+oam_packed_wide_64x32_attr_source_6ef0:
+    .word  OAM_PACKED_WIDE_64X32_ATTR     @ 080e6ef0 c0400000  Packed OAM flags40C0: horizontal shape,size3(64x32),4bpp through the actual OAM emitter.
+oam_attr2_tile380_prio0_pal13_source_6ef4:
+    .word  OAM_ATTR2_TILE380_PRIO0_PAL13  @ 080e6ef4 80d30000  Packed OAM attribute2 D380: tile380,priority0,palette13.
+oam_attr2_tile388_prio0_pal13_source_6ef8:
+    .word  OAM_ATTR2_TILE388_PRIO0_PAL13  @ 080e6ef8 88d30000  Packed OAM attribute2 D388: tile388,priority0,palette13.
+oam_attr2_tile390_prio0_pal13_source_6efc:
+    .word  OAM_ATTR2_TILE390_PRIO0_PAL13  @ 080e6efc 90d30000  Packed OAM attribute2 D390: tile390,priority0,palette13.
 LAB_080e6f00:
     cmp r0,#0x11                             @ 080e6f00 1128
     bgt LAB_080e6f7c                         @ 080e6f02 3bdc
     lsls r0,r0,#0x13    @ 080e6f04 c004
-    ldr r1, DAT_080e7078                     @ 080e6f06 5c49
+    ldr r1, menu_cursor_y_bias_minus48_high16_source_7078                     @ 080e6f06 5c49
     adds r0,r0,r1    @ 080e6f08 4018
     movs r4,#0x18    @ 080e6f0a 1824
     orrs r0,r4    @ 080e6f0c 2043
-    ldr r2, DAT_080e707c                     @ 080e6f0e 5b4a
+    ldr r2, oam_attr2_tile280_prio0_pal13_source_707c                     @ 080e6f0e 5b4a
     movs r1,#0xc0    @ 080e6f10 c021
     bl write_oam_entry_from_packed_args      @ 080e6f12 0ff02bf9
     ldrb r2,[r7,#0x0]                        @ 080e6f16 3a78
     lsls r0,r2,#0x13    @ 080e6f18 d004
-    ldr r3, DAT_080e7078                     @ 080e6f1a 574b
+    ldr r3, menu_cursor_y_bias_minus48_high16_source_7078                     @ 080e6f1a 574b
     adds r0,r0,r3    @ 080e6f1c c018
     movs r6,#0x58    @ 080e6f1e 5826
     orrs r0,r6    @ 080e6f20 3043
-    ldr r2, DAT_080e7080                     @ 080e6f22 574a
+    ldr r2, oam_attr2_tile288_prio0_pal13_source_7080                     @ 080e6f22 574a
     movs r1,#0xc0    @ 080e6f24 c021
     bl write_oam_entry_from_packed_args      @ 080e6f26 0ff021f9
     ldrb r1,[r7,#0x0]                        @ 080e6f2a 3978
     lsls r0,r1,#0x13    @ 080e6f2c c804
-    ldr r2, DAT_080e7078                     @ 080e6f2e 524a
+    ldr r2, menu_cursor_y_bias_minus48_high16_source_7078                     @ 080e6f2e 524a
     adds r0,r0,r2    @ 080e6f30 8018
     movs r5,#0x98    @ 080e6f32 9825
     orrs r0,r5    @ 080e6f34 2843
-    ldr r2, DAT_080e7084                     @ 080e6f36 534a
+    ldr r2, oam_attr2_tile290_prio0_pal13_source_7084                     @ 080e6f36 534a
     movs r1,#0xc0    @ 080e6f38 c021
     bl write_oam_entry_from_packed_args      @ 080e6f3a 0ff017f9
     ldrb r3,[r7,#0x0]                        @ 080e6f3e 3b78
@@ -16280,8 +16167,8 @@ LAB_080e6f00:
     lsls r1,r1,#0xd    @ 080e6f44 4903
     adds r0,r0,r1    @ 080e6f46 4018
     orrs r0,r4    @ 080e6f48 2043
-    ldr r4, DAT_080e7088                     @ 080e6f4a 4f4c
-    ldr r2, DAT_080e708c                     @ 080e6f4c 4f4a
+    ldr r4, oam_packed_wide_64x32_attr_source_7088                     @ 080e6f4a 4f4c
+    ldr r2, oam_attr2_tile380_prio0_pal13_source_708c                     @ 080e6f4c 4f4a
     adds r1,r4,#0x0    @ 080e6f4e 211c
     bl write_oam_entry_from_packed_args      @ 080e6f50 0ff00cf9
     ldrb r2,[r7,#0x0]                        @ 080e6f54 3a78
@@ -16290,7 +16177,7 @@ LAB_080e6f00:
     lsls r3,r3,#0xd    @ 080e6f5a 5b03
     adds r0,r0,r3    @ 080e6f5c c018
     orrs r0,r6    @ 080e6f5e 3043
-    ldr r2, DAT_080e7090                     @ 080e6f60 4b4a
+    ldr r2, oam_attr2_tile388_prio0_pal13_source_7090                     @ 080e6f60 4b4a
     adds r1,r4,#0x0    @ 080e6f62 211c
     bl write_oam_entry_from_packed_args      @ 080e6f64 0ff002f9
     ldrb r7,[r7,#0x0]                        @ 080e6f68 3f78
@@ -16299,11 +16186,11 @@ LAB_080e6f00:
     lsls r1,r1,#0xd    @ 080e6f6e 4903
     adds r0,r0,r1    @ 080e6f70 4018
     orrs r0,r5    @ 080e6f72 2843
-    ldr r2, DAT_080e7094                     @ 080e6f74 474a
+    ldr r2, oam_attr2_tile390_prio0_pal13_source_7094                     @ 080e6f74 474a
     adds r1,r4,#0x0    @ 080e6f76 211c
     bl write_oam_entry_from_packed_args      @ 080e6f78 0ff0f8f8
 LAB_080e6f7c:
-    ldr r6, DAT_080e7098                     @ 080e6f7c 464e
+    ldr r6, gmenustate_source_7098                     @ 080e6f7c 464e
     adds r1,r6,#0x0    @ 080e6f7e 311c
     adds r1,#0x29    @ 080e6f80 2931
     movs r0,#0x80    @ 080e6f82 8020
@@ -16317,7 +16204,7 @@ LAB_080e6f7c:
     lsls r4,r4,#0x10    @ 080e6f92 2404
     movs r0,#0x64    @ 080e6f94 6420
     orrs r0,r4    @ 080e6f96 2043
-    ldr r5, DAT_080e7088                     @ 080e6f98 3b4d
+    ldr r5, oam_packed_wide_64x32_attr_source_7088                     @ 080e6f98 3b4d
     adds r1,r5,#0x0    @ 080e6f9a 291c
     movs r2,#0xc0    @ 080e6f9c c022
     bl write_oam_entry_from_packed_args      @ 080e6f9e 0ff0e5f8
@@ -16350,7 +16237,7 @@ LAB_080e6fc4:
 LAB_080e6fd4:
     lsls r0,r7,#0x10    @ 080e6fd4 3804
     orrs r0,r6    @ 080e6fd6 3043
-    ldr r3, DAT_080e709c                     @ 080e6fd8 304b
+    ldr r3, menu_cursor_attr2_delta_minus_0ec0_source_709c                     @ 080e6fd8 304b
     adds r2,r4,r3    @ 080e6fda e218
     lsls r2,r2,#0x10    @ 080e6fdc 1204
     lsrs r2,r2,#0x10    @ 080e6fde 120c
@@ -16364,7 +16251,7 @@ LAB_080e6fd4:
     .hword 0x4645    @ 080e6ff0 4546
     cmp r5,#0x1                              @ 080e6ff2 012d
     ble LAB_080e6fc4                         @ 080e6ff4 e6dd
-    ldr r1, DAT_080e7098                     @ 080e6ff6 2849
+    ldr r1, gmenustate_source_7098                     @ 080e6ff6 2849
     ldrh r2,[r1,#0x2a]                       @ 080e6ff8 4a8d
     movs r0,#0xf0    @ 080e6ffa f020
     lsls r0,r0,#0x2    @ 080e6ffc 8000
@@ -16379,7 +16266,7 @@ LAB_080e6fd4:
     lsls r4,r4,#0x6    @ 080e700e a401
     adds r0,r4,#0x0    @ 080e7010 201c
     adds r0,#0x64    @ 080e7012 6430
-    ldr r5, DAT_080e70a0                     @ 080e7014 224d
+    ldr r5, menu_confirmation_slide_y_table_source_70a0                     @ 080e7014 224d
     lsls r2,r2,#0x16    @ 080e7016 9205
     lsrs r2,r2,#0x1c    @ 080e7018 120f
     lsls r2,r2,#0x1    @ 080e701a 5200
@@ -16398,18 +16285,18 @@ LAB_080e6fd4:
     movs r1,#0x81    @ 080e7034 8121
     lsls r1,r1,#0x7    @ 080e7036 c901
     .hword 0x4688    @ 080e7038 8846
-    ldr r2, DAT_080e70a4                     @ 080e703a 1a4a
+    ldr r2, oam_attr2_tile080_prio0_pal14_source_70a4                     @ 080e703a 1a4a
     bl write_oam_entry_from_packed_args      @ 080e703c 0ff096f8
     adds r4,#0x84    @ 080e7040 8434
     orrs r4,r5    @ 080e7042 2c43
-    ldr r2, DAT_080e70a8                     @ 080e7044 184a
+    ldr r2, oam_attr2_tile084_prio0_pal14_source_70a8                     @ 080e7044 184a
     adds r0,r4,#0x0    @ 080e7046 201c
     .hword 0x4641    @ 080e7048 4146
     bl write_oam_entry_from_packed_args      @ 080e704a 0ff08ff8
     lsls r6,r6,#0x10    @ 080e704e 3604
     movs r0,#0x64    @ 080e7050 6420
     orrs r0,r6    @ 080e7052 3043
-    ldr r4, DAT_080e7088                     @ 080e7054 0c4c
+    ldr r4, oam_packed_wide_64x32_attr_source_7088                     @ 080e7054 0c4c
     adds r1,r4,#0x0    @ 080e7056 211c
     movs r2,#0xd0    @ 080e7058 d022
     bl write_oam_entry_from_packed_args      @ 080e705a 0ff087f8
@@ -16426,57 +16313,37 @@ LAB_080e706c:
     pop {r4,r5,r6,r7}                        @ 080e7072 f0bc
     pop {r0}                                 @ 080e7074 01bc
     bx r0                                    @ 080e7076 0047
-DAT_080e7078:
-    .word  0xffd00000                     @ 080e7078 0000d0ff
-DAT_080e707c:
-    .word  0x0000d280                     @ 080e707c 80d20000
-DAT_080e7080:
-    .word  0x0000d288                     @ 080e7080 88d20000
-DAT_080e7084:
-    .word  0x0000d290                     @ 080e7084 90d20000
-DAT_080e7088:
-    .word  0x000040c0                     @ 080e7088 c0400000
-DAT_080e708c:
-    .word  0x0000d380                     @ 080e708c 80d30000
-DAT_080e7090:
-    .word  0x0000d388                     @ 080e7090 88d30000
-DAT_080e7094:
-    .word  0x0000d390                     @ 080e7094 90d30000
-DAT_080e7098:
-    .word  gMenuState                     @ 080e7098 90950202
-DAT_080e709c:
-    .word  0xfffff140                     @ 080e709c 40f1ffff
-DAT_080e70a0:
-    .word  0x09e5eca4                     @ 080e70a0 a4ece509
-DAT_080e70a4:
-    .word  0x0000e080                     @ 080e70a4 80e00000
-DAT_080e70a8:
-    .word  0x0000e084                     @ 080e70a8 84e00000
+menu_cursor_y_bias_minus48_high16_source_7078:
+    .word  MENU_CURSOR_Y_BIAS_MINUS48_HIGH16 @ 080e7078 0000d0ff  Signed Y-coordinate bias-48 in the upper halfword, added to8*notice phase.
+oam_attr2_tile280_prio0_pal13_source_707c:
+    .word  OAM_ATTR2_TILE280_PRIO0_PAL13  @ 080e707c 80d20000  Packed OAM attribute2 D280: tile280,priority0,palette13.
+oam_attr2_tile288_prio0_pal13_source_7080:
+    .word  OAM_ATTR2_TILE288_PRIO0_PAL13  @ 080e7080 88d20000  Packed OAM attribute2 D288: tile288,priority0,palette13.
+oam_attr2_tile290_prio0_pal13_source_7084:
+    .word  OAM_ATTR2_TILE290_PRIO0_PAL13  @ 080e7084 90d20000  Packed OAM attribute2 D290: tile290,priority0,palette13.
+oam_packed_wide_64x32_attr_source_7088:
+    .word  OAM_PACKED_WIDE_64X32_ATTR     @ 080e7088 c0400000  Packed OAM flags40C0: horizontal shape,size3(64x32),4bpp through the actual OAM emitter.
+oam_attr2_tile380_prio0_pal13_source_708c:
+    .word  OAM_ATTR2_TILE380_PRIO0_PAL13  @ 080e708c 80d30000  Packed OAM attribute2 D380: tile380,priority0,palette13.
+oam_attr2_tile388_prio0_pal13_source_7090:
+    .word  OAM_ATTR2_TILE388_PRIO0_PAL13  @ 080e7090 88d30000  Packed OAM attribute2 D388: tile388,priority0,palette13.
+oam_attr2_tile390_prio0_pal13_source_7094:
+    .word  OAM_ATTR2_TILE390_PRIO0_PAL13  @ 080e7094 90d30000  Packed OAM attribute2 D390: tile390,priority0,palette13.
+gmenustate_source_7098:
+    .word  gMenuState                     @ 080e7098 90950202  Existing menu state; consumers use the exact byte/halfword offsets in the function evidence.
+menu_cursor_attr2_delta_minus_0ec0_source_709c:
+    .word  MENU_CURSOR_ATTR2_DELTA_MINUS_0EC0 @ 080e709c 40f1ffff  Signed arithmetic offset-0EC0; low16 becomes attribute2 F140+128*row+4*piece.
+menu_confirmation_slide_y_table_source_70a0:
+    .word  menu_confirmation_slide_y_table @ 080e70a0 a4ece509  u16 confirmation-slide Y lookup; consumer uses two24-byte rows selected by menu+2A bit5.
+oam_attr2_tile080_prio0_pal14_source_70a4:
+    .word  OAM_ATTR2_TILE080_PRIO0_PAL14  @ 080e70a4 80e00000  Packed OAM attribute2 E080: tile080,priority0,palette14.
+oam_attr2_tile084_prio0_pal14_source_70a8:
+    .word  OAM_ATTR2_TILE084_PRIO0_PAL14  @ 080e70a8 84e00000  Packed OAM attribute2 E084: tile084,priority0,palette14.
 
-@ Per-frame tick that updates scroll position fields of the pack scroll list.
-@ Reads gMenuState[0x29] bits[6:3] (STEP_MASK=0x78); if all zero: returns 0 (scroll done).
-@ If bit2 (0x4) set: reads [+0x26] and signed[0x2c]*8, computes new position written to [+0x26];
-@   updates [+0x25]; calls sync_scroll_highlight_to_gprng.
-@ Otherwise (bits[1:3] set): only updates [+0x27] = ldrsh[0x2c]*8 + [0x27].
-@ Decrements bits[6:3] step count via (-1 mod 0xf) << 3 and writes back to [0x29].
-@ If bits[6:3] cleared: updates [0x28] offset and [0x27] position.
-@ Checks bit2 of [0x29] to decide whether to call sync_state_and_init_sprite(0).
-@ Called by FUN_080e7188 (pack scroll frame main controller).
-@ 
-@ Constants:
-@   NAV_BYTE_OFF = 0x29      (gMenuState[0x29] navigation flag byte)
-@   POS_A_OFF    = 0x26      (scroll position field A)
-@   POS_B_OFF    = 0x25      (scroll position field B)
-@   POS_C_OFF    = 0x27      (scroll position field C)
-@   STEP_MASK    = 0x78      (bits[6:3] step counter)
-@   FULL_MASK    = 0xfffffc7f ([0x28] clear mask)
-@ 
-@ Inputs: none (reads gMenuState directly; r1 loaded from DAT).
-@ Returns: r0=u32 (1=scroll still active, 0=scroll complete; pop {r1}; bx r1).
-@ Side effects: updates gMenuState[0x25/0x26/0x27/0x28/0x29] scroll position fields.
-tick_pack_scroll_position_fields:
+@ Advance menu scroll motion while menu+29 bits6:3 are nonzero. With signed step=menu+2C, bit2 set updates +26 by8*step and +25 bystep, then syncs BG VOFS shadows; bit2 clear updates +27 by8*step. Decrement the4bit countdown modulo16. On its final tick, update +28 low7bits modulo128; if bit2 is clear, also update +28 bits9:7 modulo8 and set +27=16*(row+1). Clear +2C. Return1 on all active ticks including the final tick, and0 only when idle.
+advance_menu_scroll_position_fields:
     push {r4,r5,r6,lr}                       @ 080e70ac 70b5
-    ldr r1, DAT_080e70e8                     @ 080e70ae 0e49
+    ldr r1, gmenustate_source_70e8                     @ 080e70ae 0e49
     adds r0,r1,#0x0    @ 080e70b0 081c
     adds r0,#0x29    @ 080e70b2 2930
     ldrb r2,[r0,#0x0]                        @ 080e70b4 0278
@@ -16501,11 +16368,11 @@ tick_pack_scroll_position_fields:
     ldrb r3,[r2,#0x0]                        @ 080e70da 1378
     adds r0,r1,r3    @ 080e70dc c818
     strb r0,[r2,#0x0]                        @ 080e70de 1070
-    bl sync_scroll_highlight_to_gprng        @ 080e70e0 fff720fd
+    bl sync_menu_bg_vertical_scroll_shadows        @ 080e70e0 fff720fd
     b LAB_080e70fc                           @ 080e70e4 0ae0
     .zero  0x2
-DAT_080e70e8:
-    .word  gMenuState                     @ 080e70e8 90950202
+gmenustate_source_70e8:
+    .word  gMenuState                     @ 080e70e8 90950202  Existing menu state; consumers use the exact byte/halfword offsets in the function evidence.
 LAB_080e70ec:
     adds r2,r1,#0x0    @ 080e70ec 0a1c
     adds r2,#0x27    @ 080e70ee 2732
@@ -16516,7 +16383,7 @@ LAB_080e70ec:
     adds r0,r1,r0    @ 080e70f8 0818
     strb r0,[r2,#0x0]                        @ 080e70fa 1070
 LAB_080e70fc:
-    ldr r3, DAT_080e7178                     @ 080e70fc 1e4b
+    ldr r3, gmenustate_source_7178                     @ 080e70fc 1e4b
     .hword 0x469c    @ 080e70fe 9c46
     adds r3,#0x29    @ 080e7100 2933
     ldrb r0,[r3,#0x0]                        @ 080e7102 1878
@@ -16562,7 +16429,7 @@ LAB_080e70fc:
     movs r0,#0x7    @ 080e7152 0720
     ands r1,r0    @ 080e7154 0140
     lsls r1,r1,#0x7    @ 080e7156 c901
-    ldr r0, DAT_080e717c                     @ 080e7158 0848
+    ldr r0, menu_selection_bits9_7_clear_mask_source_717c                     @ 080e7158 0848
     ands r0,r2    @ 080e715a 1040
     orrs r0,r1    @ 080e715c 0843
     .hword 0x4663    @ 080e715e 6346
@@ -16580,10 +16447,10 @@ LAB_080e7170:
 LAB_080e7174:
     movs r0,#0x1    @ 080e7174 0120
     b LAB_080e7182                           @ 080e7176 04e0
-DAT_080e7178:
-    .word  gMenuState                     @ 080e7178 90950202
-DAT_080e717c:
-    .word  0xfffffc7f                     @ 080e717c 7ffcffff
+gmenustate_source_7178:
+    .word  gMenuState                     @ 080e7178 90950202  Existing menu state; consumers use the exact byte/halfword offsets in the function evidence.
+menu_selection_bits9_7_clear_mask_source_717c:
+    .word  MENU_SELECTION_BITS9_7_CLEAR_MASK @ 080e717c 7ffcffff  Clear bits9:7 of u16(menu+28) before inserting the updated3bit visible-row index.
 LAB_080e7180:
     movs r0,#0x0    @ 080e7180 0020
 LAB_080e7182:
@@ -16591,11 +16458,11 @@ LAB_080e7182:
     pop {r1}                                 @ 080e7184 02bc
     bx r1                                    @ 080e7186 0847
 
-@ Refresh the list cursor. When transition bits3:6 at menu+29 are clear, bound previous/next input by the selected7bit index and count, set signed step at+2c, and preload an adjacent entry name via render_menu_entry_name_and_bg_tilemap when the packed intra-window position requires it. Mark an active transition and call tick_pack_scroll_position_fields; preserve its returned value.
+@ Refresh the list cursor. When transition bits3:6 at menu+29 are clear, bound previous/next input by the selected7bit index and count, set signed step at+2c, and preload an adjacent entry name via render_menu_entry_name_and_bg_tilemap when the packed intra-window position requires it. Mark an active transition and call advance_menu_scroll_position_fields; preserve its returned value.
 tick_pack_scroll_cursor_input:
     push {r4,r5,lr}                          @ 080e7188 30b5
     movs r0,#0x0    @ 080e718a 0020
-    bl render_pack_scroll_cursor_oam         @ 080e718c fff726fd
+    bl write_menu_list_and_dialog_oam         @ 080e718c fff726fd
     ldr r2, DAT_080e7288                     @ 080e7190 3d4a
     adds r5,r2,#0x0    @ 080e7192 151c
     adds r5,#0x29    @ 080e7194 2935
@@ -16715,7 +16582,7 @@ LAB_080e7266:
     orrs r0,r1    @ 080e7278 0843
     strb r0,[r2,#0x0]                        @ 080e727a 1070
 LAB_080e727c:
-    bl tick_pack_scroll_position_fields      @ 080e727c fff716ff
+    bl advance_menu_scroll_position_fields      @ 080e727c fff716ff
     pop {r4,r5}                              @ 080e7280 30bc
     pop {r1}                                 @ 080e7282 02bc
     bx r1                                    @ 080e7284 0847
@@ -16855,7 +16722,7 @@ DAT_080e7368:
 DAT_080e736c:
     .word  0xfffffc7f                     @ 080e736c 7ffcffff
 
-@ On the first call, set gMenuState+24 bit0, call init_scene_pack_hardware_regs and init_pack_card_list_vram_and_sprites, then return0. Later calls OR0x1F00 into DISPCNT and return tick_blend_step_by_delta(4). Shared by tick_limited_duel_page, tick_duel_puzzle_page and tick_theme_duel_page.
+@ On the first call, set gMenuState+24 bit0, call init_menu_bg_registers_and_vram and init_menu_entry_list_graphics, then return0. Later calls OR0x1F00 into DISPCNT and return tick_blend_step_by_delta(4). Shared by tick_limited_duel_page, tick_duel_puzzle_page and tick_theme_duel_page.
 init_pack_scene_display:
     push {lr}                                @ 080e7370 00b5
     ldr r0, DAT_080e739c                     @ 080e7372 0a48
@@ -16884,8 +16751,8 @@ LAB_080e73a0:
     movs r0,#0x1    @ 080e73a0 0120
     orrs r0,r1    @ 080e73a2 0843
     strb r0,[r2,#0x0]                        @ 080e73a4 1070
-    bl init_scene_pack_hardware_regs         @ 080e73a6 fef7b3ff
-    bl init_pack_card_list_vram_and_sprites  @ 080e73aa fff72bf8
+    bl init_menu_bg_registers_and_vram         @ 080e73a6 fef7b3ff
+    bl init_menu_entry_list_graphics  @ 080e73aa fff72bf8
     movs r0,#0x0    @ 080e73ae 0020
 LAB_080e73b0:
     pop {r1}                                 @ 080e73b0 02bc
@@ -16963,7 +16830,7 @@ LAB_080e7418:
     movs r0,#0x1    @ 080e7438 0120
     subs r0,r0,r1    @ 080e743a 401a
     ldr r1, DAT_080e744c                     @ 080e743c 0349
-    bl upload_pack_sprite_tiles_by_parity    @ 080e743e fef711ff
+    bl load_menu_preview_bg_bundle_by_parity    @ 080e743e fef711ff
     b LAB_080e7478                           @ 080e7442 19e0
 DAT_080e7444:
     .word  gMenuState                     @ 080e7444 90950202
@@ -16990,7 +16857,7 @@ LAB_080e7450:
     ldr r1,[r4,#0x18]                        @ 080e746e a169
     ldr r2,[r2,#0x4]                         @ 080e7470 5268
     adds r1,r1,r2    @ 080e7472 8918
-    bl upload_pack_sprite_tiles_by_parity    @ 080e7474 fef7f6fe
+    bl load_menu_preview_bg_bundle_by_parity    @ 080e7474 fef7f6fe
 LAB_080e7478:
     ldr r4, DAT_080e74a0                     @ 080e7478 094c
     adds r0,r4,#0x0    @ 080e747a 201c
@@ -17118,7 +16985,7 @@ LAB_080e7572:
     ldrb r3,[r7,#0x0]                        @ 080e7572 3b78
     lsls r0,r3,#0x1b    @ 080e7574 d806
     lsrs r0,r0,#0x1f    @ 080e7576 c00f
-    bl render_card_type_label_to_bg          @ 080e7578 fff722f8
+    bl render_challenge_confirmation_to_obj_vram          @ 080e7578 fff722f8
     ldr r0, DAT_080e75b4                     @ 080e757c 0d48
     ldrh r1,[r5,#0x2a]                       @ 080e757e 698d
     ands r0,r1    @ 080e7580 0840
@@ -17154,7 +17021,7 @@ LAB_080e75b8:
     bl sync_state_and_init_sprite            @ 080e75ba 12f07bfa
     b LAB_080e78fc                           @ 080e75be 9de1
 LAB_080e75c0:
-    bl sync_scroll_highlight_to_gprng        @ 080e75c0 fff7b0fa
+    bl sync_menu_bg_vertical_scroll_shadows        @ 080e75c0 fff7b0fa
     ldrh r3,[r5,#0x2c]                       @ 080e75c4 ab8d
     movs r1,#0x2c    @ 080e75c6 2c21
     ldrsh r0,[r5,r1]                         @ 080e75c8 685e
@@ -17171,7 +17038,7 @@ LAB_080e75c0:
     ands r0,r2    @ 080e75de 1040
     orrs r0,r1    @ 080e75e0 0843
     strh r0,[r5,#0x2a]                       @ 080e75e2 6885
-    bl render_pack_scroll_cursor_oam         @ 080e75e4 fff7fafa
+    bl write_menu_list_and_dialog_oam         @ 080e75e4 fff7fafa
     ldrh r2,[r5,#0x2a]                       @ 080e75e8 6a8d
     lsls r0,r2,#0x16    @ 080e75ea 9005
     lsrs r4,r0,#0x1c    @ 080e75ec 040f
@@ -17186,7 +17053,7 @@ LAB_080e75f6:
 DAT_080e75fc:
     .word  0xfffffc3f                     @ 080e75fc 3ffcffff
 LAB_080e7600:
-    bl sync_scroll_highlight_to_gprng        @ 080e7600 fff790fa
+    bl sync_menu_bg_vertical_scroll_shadows        @ 080e7600 fff790fa
     strh r4,[r5,#0x2c]                       @ 080e7604 ac85
     movs r0,#0x5    @ 080e7606 0520
     rsbs r0,r0,#0    @ 080e7608 4042
@@ -17199,7 +17066,7 @@ LAB_080e7612:
     strh r0,[r5,#0x2c]                       @ 080e7614 a885
     b LAB_080e761c                           @ 080e7616 01e0
 LAB_080e7618:
-    bl render_pack_scroll_cursor_oam         @ 080e7618 fff7e0fa
+    bl write_menu_list_and_dialog_oam         @ 080e7618 fff7e0fa
 LAB_080e761c:
     ldr r0, DAT_080e7638                     @ 080e761c 0648
     adds r2,r0,#0x0    @ 080e761e 021c
@@ -17500,7 +17367,7 @@ LAB_080e7868:
     ldr r1, DAT_080e7874                     @ 080e7868 0249
 LAB_080e786a:
     adds r0,r3,#0x0    @ 080e786a 181c
-    bl render_card_name_and_rarity_to_bg     @ 080e786c fef7a8fc
+    bl render_two_text_rows_to_obj_panel     @ 080e786c fef7a8fc
     b LAB_080e78d0                           @ 080e7870 2ee0
     .zero  0x2
 DAT_080e7874:
@@ -17553,7 +17420,7 @@ LAB_080e78c8:
     ldr r0, DAT_080e78e0                     @ 080e78c8 0548
 LAB_080e78ca:
     ldr r1, DAT_080e78e4                     @ 080e78ca 0649
-    bl render_card_name_and_rarity_to_bg     @ 080e78cc fef778fc
+    bl render_two_text_rows_to_obj_panel     @ 080e78cc fef778fc
 LAB_080e78d0:
     ldr r0, DAT_080e78e8                     @ 080e78d0 0548
     adds r0,#0x2e    @ 080e78d2 2e30
@@ -18358,8 +18225,8 @@ switchD_080e7e30__caseD_0:
     ldr r0, DAT_080e7f10                     @ 080e7eb4 1648
     str r0,[r5,#0x0]                         @ 080e7eb6 2860
 LAB_080e7eb8:
-    bl init_scene_pack_hardware_regs         @ 080e7eb8 fef72afa
-    bl load_pack_ui_tiles_and_palettes       @ 080e7ebc fef77afa
+    bl init_menu_bg_registers_and_vram         @ 080e7eb8 fef72afa
+    bl load_menu_bg_and_obj_base_resources       @ 080e7ebc fef77afa
     movs r4,#0x0    @ 080e7ec0 0024
     ldr r0,[r5,#0x4]                         @ 080e7ec2 6868
     cmp r4,r0                                @ 080e7ec4 8442
@@ -18487,7 +18354,7 @@ switchD_080e7e30__caseD_3:
     orrs r0,r1    @ 080e7fb8 0843
     strh r0,[r2,#0x0]                        @ 080e7fba 1080
 LAB_080e7fbc:
-    bl write_pack_list_scrollbar_oam         @ 080e7fbc fef7dafc
+    bl write_menu_list_frame_oam         @ 080e7fbc fef7dafc
     b switchD_080e7e30__caseD_7              @ 080e7fc0 7ae2
     .zero  0x2
 DAT_080e7fc4:
@@ -18499,7 +18366,7 @@ PTR_gPrng_080e7fcc:
 DAT_080e7fd0:
     .word  0xffffc03f                     @ 080e7fd0 3fc0ffff
 switchD_080e7e30__caseD_4:
-    bl write_pack_list_scrollbar_oam         @ 080e7fd4 fef7cefc
+    bl write_menu_list_frame_oam         @ 080e7fd4 fef7cefc
     ldr r4, DAT_080e807c                     @ 080e7fd8 284c
     ldrb r7,[r4,#0xb]                        @ 080e7fda e77a
     lsls r1,r7,#0x19    @ 080e7fdc 7906
@@ -18600,7 +18467,7 @@ LAB_080e8088:
 PTR_gPrng_080e8098:
     .word  gPrng                          @ 080e8098 40000003
 switchD_080e7e30__caseD_5:
-    bl write_pack_list_scrollbar_oam         @ 080e809c fef76afc
+    bl write_menu_list_frame_oam         @ 080e809c fef76afc
     movs r0,#0x4    @ 080e80a0 0420
     bl start_blend_fadein_with_target        @ 080e80a2 0df0cdfb
     cmp r0,#0x0                              @ 080e80a6 0028
@@ -18839,8 +18706,8 @@ DAT_080e8270:
 DAT_080e8274:
     .word  0x00000206                     @ 080e8274 06020000
 LAB_080e8278:
-    bl init_scene_pack_hardware_regs         @ 080e8278 fef74af8
-    bl load_pack_ui_tiles_and_palettes       @ 080e827c fef79af8
+    bl init_menu_bg_registers_and_vram         @ 080e8278 fef74af8
+    bl load_menu_bg_and_obj_base_resources       @ 080e827c fef79af8
     bl upload_menu_page_tiles_and_palette   @ 080e8280 fdf70efa
     movs r0,#0x4    @ 080e8284 0420
     bl set_channel_if_changed                @ 080e8286 11f029fc
@@ -18883,7 +18750,7 @@ PTR_gPrng_080e82cc:
 DAT_080e82d0:
     .word  0xffffc03f                     @ 080e82d0 3fc0ffff
 switchD_080e7e30__caseD_a:
-    bl write_pack_list_scrollbar_oam         @ 080e82d4 fef74efb
+    bl write_menu_list_frame_oam         @ 080e82d4 fef74efb
     movs r1,#0x1    @ 080e82d8 0121
     rsbs r1,r1,#0    @ 080e82da 4942
     movs r0,#0x1    @ 080e82dc 0120
@@ -18964,7 +18831,7 @@ DAT_080e836c:
 DAT_080e8370:
     .word  gMenuState                     @ 080e8370 90950202
 switchD_080e7e30__caseD_c:
-    bl write_pack_list_scrollbar_oam         @ 080e8374 fef7fefa
+    bl write_menu_list_frame_oam         @ 080e8374 fef7fefa
     movs r1,#0x1    @ 080e8378 0121
     rsbs r1,r1,#0    @ 080e837a 4942
     movs r0,#0x0    @ 080e837c 0020
@@ -18988,7 +18855,7 @@ DAT_080e839c:
 PTR_gPrng_080e83a0:
     .word  gPrng                          @ 080e83a0 40000003
 switchD_080e7e30__caseD_d:
-    bl write_pack_list_scrollbar_oam         @ 080e83a4 fef7e6fa
+    bl write_menu_list_frame_oam         @ 080e83a4 fef7e6fa
     ldr r0, DAT_080e83d4                     @ 080e83a8 0a48
     ldrb r0,[r0,#0xb]                        @ 080e83aa c07a
     lsls r1,r0,#0x19    @ 080e83ac 4106
@@ -19019,7 +18886,7 @@ PTR_gPrng_080e83d8:
 DAT_080e83dc:
     .word  0xffffc03f                     @ 080e83dc 3fc0ffff
 switchD_080e7e30__caseD_f:
-    bl write_pack_list_scrollbar_oam         @ 080e83e0 fef7c8fa
+    bl write_menu_list_frame_oam         @ 080e83e0 fef7c8fa
     ldr r0, DAT_080e83fc                     @ 080e83e4 0548
     ldrh r0,[r0,#0x10]                       @ 080e83e6 008a
     lsls r1,r0,#0x17    @ 080e83e8 c105
@@ -19052,8 +18919,8 @@ switchD_080e7e30__caseD_11:
     bl invoke_r0                             @ 080e8420 26f0d2f8
     cmp r0,#0x0                              @ 080e8424 0028
     beq switchD_080e7e30__caseD_7            @ 080e8426 47d0
-    bl init_scene_pack_hardware_regs         @ 080e8428 fdf772ff
-    bl load_pack_ui_tiles_and_palettes       @ 080e842c fdf7c2ff
+    bl init_menu_bg_registers_and_vram         @ 080e8428 fdf772ff
+    bl load_menu_bg_and_obj_base_resources       @ 080e842c fdf7c2ff
     movs r0,#0x2    @ 080e8430 0220
     rsbs r0,r0,#0    @ 080e8432 4042
     ldrb r1,[r5,#0xe]                        @ 080e8434 a97b
