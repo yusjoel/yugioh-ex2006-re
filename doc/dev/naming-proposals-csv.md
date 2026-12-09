@@ -167,3 +167,19 @@ address,name,proposed_name,score,tags
 
 [`methodology/build-pipeline.md`](methodology/build-pipeline.md) §三：
 - 深入分析单函数 → 写入 Ghidra → byte-identical 校验 → sync CSV 的完整 6 步流程
+
+
+## 七、2026-12-09 库存核对
+
+已使用当前 Ghidra 工程只读导出的库存核对：5,417 个 Function，其中已命名 5,327 个、自动名 90 个。`naming-proposals.csv` 从 5,282 行补齐到 5,328 行；所有 5,327 个已命名 Function 都有同名登记，原有行五列保持不变。新增 46 行仅复制现有入口和现名；`proposed_name`、`score`、`tags` 留空，符合已落地条目的状态，不将本次同步计为新的语义命名或评分。
+
+| 补登来源 | 数量 | 已有证据 |
+|---|---:|---|
+| LP record 场景入口 | 1 | `refine/f01-Seg-6.review.md`；`tools/ghidra-labeling/DisassembleF01Seg6Blocks.py` |
+| `campaign_scene_handler_*` 历史场景入口 | 35 | `tools/ghidra-labeling/DisassembleF01Seg10Block.py`；地址后缀名称保留现状 |
+| `eval_equip_node_type_*` 入口 | 6 | `refine/F03-Seg-4b.proposal.md`；`tools/ghidra-labeling/RefineF03Seg4bDisasm.py` |
+| 装备卡消息、目标选择及返回入口 | 4 | `refine/F13-Seg-5.proposal.md`、`refine/F13-Seg-6.proposal.md` |
+
+**历史库存例外：** `0x08070900 / check_zone_tile_count_and_set_summon_restriction_flag` 原行完整保留。当前 Native 工程在该地址有 USER_DEFINED 主 Label 和 `push {r4,r5,r6,r7,lr}` 指令，但 `getFunctionAt` 与 `getFunctionContaining` 均为空；它不计入上述 5,327 个已命名 Function。历史登记来源是 `refine/F09-Seg-2.proposal.md` 与 `RefineF09Seg2FuncFix.py`。本次记录这一库存差异，未据此删除名称或重建 Function 对象。
+
+库存刷新后，可运行 `python tools/ad-hoc/sync_ghidra_names_to_proposals.py --include-missing --dry-run` 预览缺项；去掉 `--dry-run` 才写入。同步会保留没有当前 Function 的历史行并显式报告，重复地址直接报错。

@@ -29,14 +29,18 @@ sync_ghidra_names_to_proposals.py
   - 不动 Ghidra source == DEFAULT 的行
 
 用法:
-  python tools/ad-hoc/sync_ghidra_names_to_proposals.py [--dry-run]
+  python tools/ad-hoc/sync_ghidra_names_to_proposals.py [--dry-run] [--include-missing]
+  --include-missing: 补入当前库存中已命名但未登记的 Function；不臆造评分或 module tag。
 """
 
 from __future__ import annotations
 
 import csv
+import io
+import os
 import re
 import sys
+import tempfile
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -48,6 +52,7 @@ AUTO_NAME_RE = re.compile(r"^(FUN_|SUB_|thunk_FUN_)[0-9a-fA-F]{8}$")
 
 def main():
     dry = "--dry-run" in sys.argv
+    include_missing = "--include-missing" in sys.argv
 
     if not GHIDRA_FUNCS.exists():
         print("ERROR: %s not found" % GHIDRA_FUNCS, file=sys.stderr)
@@ -58,13 +63,26 @@ def main():
     ghidra_names = {}
     with GHIDRA_FUNCS.open(encoding="utf-8") as f:
         for r in csv.DictReader(f):
+            if r["address"] in ghidra_names:
+                raise ValueError("Duplicate inventory address: " + r["address"])
             ghidra_names[r["address"]] = (r["name"], r["source"])
+    if not ghidra_names:
+        raise ValueError("Empty Ghidra Function inventory")
 
     # 加载 proposals
-    with PROPOSALS.open(encoding="utf-8") as f:
+    original = PROPOSALS.read_bytes()
+    with io.StringIO(original.decode("utf-8"), newline="") as f:
         reader = csv.reader(f)
         header = next(reader)
         rows = list(reader)
+    newline = "\r\n" if b"\r\n" in original else "\n"
+    if header != ["address", "name", "proposed_name", "score", "tags"]:
+        raise ValueError("Unexpected naming CSV schema")
+    addresses = [row[0] for row in rows]
+    if any(len(row) != 5 for row in rows):
+        raise ValueError("Invalid naming CSV row")
+    if len(set(addresses)) != len(addresses):
+        raise ValueError("Duplicate naming CSV address")
 
     n_synced = 0
     n_proposal_cleared = 0
@@ -114,6 +132,15 @@ def main():
                 extra = "  (cleared proposed='%s' score=%s)" % (old_proposed, old_score)
             samples.append("  %s %s -> %s%s" % (addr, cur_name, gh_name, extra))
 
+    added = []
+    if include_missing:
+        present = set(addresses)
+        for address, (name, source) in sorted(ghidra_names.items()):
+            if address not in present and source != "DEFAULT" and not AUTO_NAME_RE.match(name):
+                rows.append([address, name, "", "", ""])
+                added.append((address, name))
+    orphaned = [(row[0], row[1]) for row in rows if row[0] not in ghidra_names]
+
     print("[summary] %s%s" % (
         "(dry-run) " if dry else "",
         ""))
@@ -121,6 +148,10 @@ def main():
     print("    of which proposed_name cleared    : %d" % n_proposal_cleared)
     print("  already in sync                     : %d" % n_skipped_already_synced)
     print("  warn (ghidra name diverged from CSV): %d" % n_warn_ghidra_renamed)
+    print("  missing named Function rows added  : %d" % len(added))
+    print("  no current Function (retained)      : %d" % len(orphaned))
+    for address, name in orphaned:
+        print("  [retained] %s %s; no current Function" % (address, name))
     if samples:
         print("\n  samples:")
         for s in samples:
@@ -130,15 +161,24 @@ def main():
         print("\n[dry-run] no file written")
         return
 
-    if n_synced == 0:
+    if n_synced == 0 and not added:
         print("\n[noop] nothing to write")
         return
 
-    with PROPOSALS.open("w", newline="", encoding="utf-8") as f:
-        w = csv.writer(f, lineterminator="\n")
-        w.writerow(header)
-        for row in rows:
-            w.writerow(row)
+    fd, temporary = tempfile.mkstemp(prefix=".naming-proposals-", suffix=".tmp", dir=PROPOSALS.parent)
+    try:
+        with os.fdopen(fd, "w", newline="", encoding="utf-8") as f:
+            w = csv.writer(f, lineterminator=newline)
+            w.writerow(header)
+            w.writerows(rows)
+            f.flush()
+            os.fsync(f.fileno())
+        if PROPOSALS.read_bytes() != original:
+            raise ValueError("Naming CSV changed during synchronization")
+        os.replace(temporary, PROPOSALS)
+    finally:
+        if os.path.exists(temporary):
+            os.unlink(temporary)
     print("\n[wrote] %s" % PROPOSALS)
 
 
