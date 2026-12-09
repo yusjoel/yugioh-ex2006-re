@@ -42,7 +42,8 @@ clean.bat    @ 清理编译产物
 │   ├── banlists.s              # 8 个版本禁卡表，487 条目（ROM 0x1E5EF30）
 │   ├── starter-deck.s          # 初始卡组，50 张（ROM 0x1E5F884）
 │   ├── struct-decks.s          # 6 套预组 + 指针表（ROM 0x1E5FA58）
-│   ├── opponent-decks.s        # 25 套对手卡组（ROM 0x1E6468E）
+│   ├── ydc-all.s               # FS 中 215 项 .ydc 卡组的结构化视图
+│   ├── ydc-index.json          # .ydc 头部、条目数和文件长度索引
 │   ├── pack-banners.s         # 51 张卡包封面指针表 + .incbin tile（ROM 0x1CCE960）
 │   ├── pack-card-lists.s      # 45 个 pack 卡牌列表 + 51 条 pack 信息表（ROM 0x1E5ABFC）
 │   ├── card-descriptions.s  # 所有卡描述文本 pool + 2098×6 u32 offset 表（ROM 0x15FFF0C, 2.19 MB）
@@ -55,7 +56,8 @@ clean.bat    @ 清理编译产物
 │   ├── cards-ids-array.s    # internal_card_id → card_id 反向映射表（ROM 0x15B7CCC）
 │   ├── file-paths.s         # 339 条内部文件路径（ROM 0x1E6118C）
 │   ├── fs-tables.s          # 内嵌 FS 索引表（offset_table+size_table, ROM 0x1E63BE8）
-│   └── duel-puzzles.s       # 35 块决斗题目存档模板（ROM 0x1EB90D8）
+│   ├── fs-payload.s         # 按 FID 顺序引用 fs/ 原始文件的构建入口
+│   └── duel-puzzles-v2.s    # 按 FS 路径表定位的 35 项 .ydq 结构化视图
 ├── graphics/             # 图形资产（不含于仓库，由 tools/rom-export/export_all.py 生成）
 │   ├── bin/              # ROM 原始二进制，asm/rom.s + data/*.s 通过 .incbin 引用
 │   │   ├── card-images/    tiles/ + palettes/          (2331 tile_block × 2)
@@ -151,8 +153,11 @@ clean.bat    @ 清理编译产物
 | `tools/rom-export/export_starter_deck.py` | ROM → `data/starter-deck.s`（初始卡组 50 张） |
 | `tools/rom-export/export_struct_decks.py` | ROM → `data/struct-decks.s`（6 套预组 + 指针表） |
 | `tools/rom-export/export_opponent_card_values.py` | ROM → `data/opponent-card-values.s`（deck_record_table: 121 × 32 B = Opponent 27 + Theme 52 + Limited 42） |
-| `tools/rom-export/export_opponent_decks.py` | ROM → `data/opponent-decks.s`（25 对手卡组，块大小可变，含融合卡组） |
-| `tools/rom-export/export_duel_puzzles.py` | ROM → `data/duel-puzzles.s`（35 块决斗题目存档模板） |
+| `tools/rom-export/export_fs_files.py` | 按正确 FID 映射导出 `fs/` 原始文件与 `data/fs-payload.s`；ROM 构建直接引用这些文件 |
+| `tools/rom-export/export_ydc_structured.py` | 从 FS 读取 215 项 `.ydc`，生成 `data/ydc-all.s` 和 `data/ydc-index.json` 可读视图 |
+| `tools/rom-export/export_duel_puzzles_v2.py` | 从 FS 读取 35 项 `puzzle/*.ydq`，生成 `data/duel-puzzles-v2.s` 可读视图 |
+| `tools/rom-export/export_ui_sheets.py` | 统一导出 HUD、state、aux 和 switch 图块及正式预览；替代旧的临时 UI 导出入口 |
+| `tools/rom-export/export_assert_strings.py` | 逆向辅助：生成断言字符串标注 CSV 和 carve 文本；保留独立使用，不属于日常构建流水线 |
 | `tools/rom-export/render_gbtn.py` | `.gbtn` (NTBG bundle) → PNG 预览（支持 4bpp/8bpp + 2B/4B tilemap entry 自动推断）；`--all` 批量渲染 FS 全部 26 个 BG 资源到 `graphics/images/gbtn-previews/`。已在 `export_all.py` pipeline，紧跟 `export_lz5bg_unpacked.py` 后执行。Spec: `doc/dev/data-structure/gbtn-format.md` |
 | `tools/fs-decompress.py` | BIOS LZ77 (SWI 0x11) 单文件 CLI 便利工具（批量流水线已在 `export_{fs_files,nns_unpacked,lz5bg_unpacked}.py`）；`<in> <out>` 单文件解压；`--verify` 与 mGBA 运行时 dump byte-identical 对比（89/89 通过） |
 
@@ -208,7 +213,7 @@ MCP 接入之前用于手工管理 mGBA + GDB stub 生命周期，现在保留�
 
 ## 已完成的数据提取
 
-以下数据区已从 `.incbin` 替换为带注释的可读汇编代码，每条目包含卡牌名称和密码：
+以下为已导出的数据区；FS 结构化视图与实际构建引用在说明中分别标明：
 
 | 数据区 | ROM 偏移 | 大小 | 说明 |
 |--------|---------|------|------|
@@ -216,7 +221,7 @@ MCP 接入之前用于手工管理 mGBA + GDB stub 生命周期，现在保留�
 | 禁卡表（8版本）| `0x1E5EF30` | 1948 B | Sept03/Sept04/March05/Sept05 等 |
 | 初始卡组 | `0x1E5F884` | 102 B | 50 张牌 |
 | 预组（6套）| `0x1E5FA58` | 812 B | Dragon's Roar、Zombie Madness 等 |
-| 对手卡组（25套）| `0x1E6468E` | 5048 B | Kuriboh～Raviel 全部对手 |
+| FS 卡组（215 项 `.ydc`）| FS 表按 FID 定位 | 每文件长度见 `ydc-index.json` | `ydc-all.s` 为结构化视图；构建由 `fs-payload.s` 引用原始文件 |
 | 卡包封面图（51张）| `0x1CCE960` | 104,652 B | 指针表 + 51×2048 B 8bpp OBJ tile（32×64 像素） |
 | 卡包卡牌列表 + 信息表 | `0x1E5ABFC` | 14,876 B | 45 个 pack 共 3,515 条卡牌条目 + 51 条 pack 信息记录 |
 | 卡牌描述统一区 | `0x15FFF0C` | 2,189,996 B | 合并 effect-text + special-cards: text pool (2098 卡 × 6 lang 字串, XX/EN/DE/FR/IT/ES) + card_desc_data (12,588 × u32 offset 表，per-cid 6-lang，异画卡共享 labels，用 `desc_offsets <cid>` 宏) |
@@ -225,7 +230,7 @@ MCP 接入之前用于手工管理 mGBA + GDB stub 生命周期，现在保留�
 | 卡名指针表 | `0x15F3A5C` | 50,352 B | 12,588 × u32 = 2098 cards × 6 lang，按 `card_id*6 + lang` 索引，XX/EN/DE/FR/IT/ES |
 | 内部文件路径表 | `0x1E6118C` | 10,844 B | 339 条 null 终止路径（deck/*.ydc, titleEx/*.LZncgr 等）|
 | 文件系统索引表 | `0x1E63BE8` | 2,716 B | offset_table (339×u32) + size_table (340×u32)，path[i]↔table[i+1]；FS 数据起点 `0x1E64684` |
-| 决斗题目存档模板 | `0x1EB90D8` | 41,729 B | 35 块 DUEL QUESTION 数据（INI 风格键值对）|
+| 决斗题目（35 项 `.ydq`）| FS 路径表定位 | 每文件长度见 FS 表 | `duel-puzzles-v2.s` 为结构化视图；构建仍引用原始 `.ydq` 文件 |
 
 ### 数据格式示例
 

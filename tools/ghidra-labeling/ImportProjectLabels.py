@@ -12,7 +12,6 @@
 #   B. 顶层 label, 从 .s 文件头注释里抄 ROM 范围.
 #      - card-names / banlists / game-strings / opponent-card-values / deck-strings /
 #        card-image-palettes / card-image-tiles
-#   C. 顶层 + 25 个对手卡组 (扫注释 "GBA地址: 0xXXXXXXXX" + 下一行 label).
 #
 # 用法: 在 Ghidra 里 Script Manager 里运行. 必要时配合 RUN_DRY=True 预览.
 #
@@ -134,45 +133,11 @@ def scan_top_from_comments():
 
 
 # -----------------------------------------------------------------------------
-# C. opponent-decks.s: 扫 "GBA地址: 0xXXXXXXXX" 再跟 "deck_xxx:"
-# -----------------------------------------------------------------------------
-# "GBA地址" 在源文件里是 utf-8 (E4 B8 80 ...); 用正则的字节串直接匹配.
-GBA_COMMENT_RE = re.compile(r"GBA\s*\xe5\x9c\xb0\xe5\x9d\x80\s*[:\xef\xbc\x9a]?\s*0x([0-9A-Fa-f]+)")
-LABEL_RE       = re.compile(r"^([a-z_][a-z0-9_]*):\s*(?:@.*)?$")
-
-
-def place_opponent_decks():
-    path = os.path.join(REPO_ROOT, "data", "opponent-decks.s")
-    if not os.path.isfile(path):
-        print("[warn] opponent-decks.s not found")
-        return
-    pending_addr = None
-    count = 0
-    f = open(path, "r")
-    try:
-        for line in f:
-            m1 = GBA_COMMENT_RE.search(line)
-            if m1:
-                pending_addr = int(m1.group(1), 16)
-                continue
-            m2 = LABEL_RE.match(line)
-            if m2 and pending_addr is not None:
-                name = m2.group(1)
-                place_label(pending_addr, name)
-                pending_addr = None
-                count += 1
-    finally:
-        f.close()
-    print("[C] opponent decks: %d labels" % count)
-
-
-# -----------------------------------------------------------------------------
 def main():
     print("[ImportProjectLabels] REPO_ROOT = %s  DRY=%s" % (REPO_ROOT, RUN_DRY))
     place_card_stats_labels()   # 5170
     place_top_labels()          # 少量硬编码
     scan_top_from_comments()    # 每个 data/*.s 一个锚点
-    place_opponent_decks()      # 25
     print("[done] ImportProjectLabels.py")
 
 
