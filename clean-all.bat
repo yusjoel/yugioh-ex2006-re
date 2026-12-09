@@ -4,6 +4,10 @@
 
 if not exist temp mkdir temp
 
+@rem 先记录五目录完整文件清单与哈希；缺输入时不得开始移动。
+python tools\rom-export\verify_against_temp.py --record-current
+if errorlevel 1 goto :err
+
 for %%D in (data fs fs-decompressed graphics text) do (
     if exist %%D (
         if exist temp\%%D rmdir /s /q temp\%%D

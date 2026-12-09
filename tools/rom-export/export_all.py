@@ -26,6 +26,10 @@ import os
 import sys
 import time
 
+EXIT_FAILED = 1
+EXIT_MISSING_INPUT = 2
+EXIT_NOT_RUN = 3
+
 FINAL_CHARACTER_TABLES = (
     'tools/jp-decode/codetable.json',
     'tools/card-desc/char_to_idx.json',
@@ -122,15 +126,19 @@ def run_script(tools_dir, subdir, name):
     else:
         path = os.path.join(tools_dir, subdir, name)
     if not os.path.exists(path):
-        print(f'[SKIP] {path} not found')
-        return False
+        raise FileNotFoundError(path)
 
     spec = importlib.util.spec_from_file_location(name.replace('.py', ''), path)
     mod = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(mod)
-
-    if hasattr(mod, 'main'):
-        mod.main()
+    try:
+        spec.loader.exec_module(mod)
+        if hasattr(mod, 'main'):
+            result = mod.main()
+            if result is False or (isinstance(result, int) and not isinstance(result, bool) and result != 0):
+                raise RuntimeError(f'{name} returned failure: {result!r}')
+    except SystemExit as exc:
+        # 子脚本即使 exit(0)，也不能中断总入口并冒充全部执行完成。
+        raise RuntimeError(f'{name} exited before pipeline completion: {exc.code!r}') from exc
     # 顶层语句脚本 (如 decode_s_to_txt.py) 在 exec_module 时已运行
     return True
 
@@ -143,10 +151,25 @@ def main():
 
     rom_path = 'roms/2343.gba'
     if not os.path.exists(rom_path):
-        print(f'ERROR: {rom_path} not found. Place the original ROM there first.')
-        sys.exit(1)
+        print(f'[MISSING_INPUT] {rom_path}; executed=0/{len(EXPORT_PIPELINE)}', file=sys.stderr)
+        return EXIT_MISSING_INPUT
 
-    final_tables = read_final_character_tables(project_root)
+    if not EXPORT_PIPELINE:
+        print('[NOT_RUN] 导出流水线为空; executed=0/0', file=sys.stderr)
+        return EXIT_NOT_RUN
+    paths = [os.path.join(tools_dir, subdir or 'rom-export', name)
+             for subdir, name in EXPORT_PIPELINE]
+    missing = [path for path in paths if not os.path.isfile(path) or os.path.getsize(path) == 0]
+    if missing or len(set(paths)) != len(paths):
+        print(f'[MISSING_INPUT] 子脚本缺失、为空或重复; executed=0/{len(paths)}', file=sys.stderr)
+        for path in missing:
+            print('  ' + path, file=sys.stderr)
+        return EXIT_MISSING_INPUT
+    try:
+        final_tables = read_final_character_tables(project_root)
+    except SystemExit as exc:
+        print(f'[MISSING_INPUT] {exc}; executed=0/{len(paths)}', file=sys.stderr)
+        return EXIT_MISSING_INPUT
 
     os.makedirs('data', exist_ok=True)
     os.makedirs('graphics', exist_ok=True)
@@ -158,14 +181,23 @@ def main():
 
     t0 = time.time()
     ok = 0
-    for subdir, name in EXPORT_PIPELINE:
+    for index, (subdir, name) in enumerate(EXPORT_PIPELINE, 1):
         label = f'{subdir}/{name}' if subdir else name
         print(f'\n{"─" * 60}')
-        print(f'  [{ok+1}/{len(EXPORT_PIPELINE)}] {label}')
+        print(f'  [{index}/{len(EXPORT_PIPELINE)}] {label}')
         print(f'{"─" * 60}')
         os.chdir(project_root)  # 保险：每个脚本前 chdir 回根
-        if run_script(tools_dir, subdir, name):
+        try:
+            if run_script(tools_dir, subdir, name) is not True:
+                raise RuntimeError(f'{label} 未完成')
             ok += 1
+        except Exception as exc:
+            print(f'[FAILED] {label}: {exc}; executed={ok}/{len(paths)}', file=sys.stderr)
+            return EXIT_FAILED
+
+    if ok != len(EXPORT_PIPELINE):
+        print(f'[NOT_RUN] 执行数量不足; executed={ok}/{len(paths)}', file=sys.stderr)
+        return EXIT_NOT_RUN
 
     current_tables = read_final_character_tables(project_root)
     changed_tables = [path for path in final_tables
@@ -177,8 +209,12 @@ def main():
     print(f'\n{"=" * 60}')
     print(f'  完成: {ok}/{len(EXPORT_PIPELINE)} 个脚本, 耗时 {elapsed:.1f}s')
     print('  人工校对后的最终字符表保持不变')
+    print(f'  [PASS] executed={ok}/{len(EXPORT_PIPELINE)}')
     print(f'{"=" * 60}')
+    return 0
 
 
 if __name__ == '__main__':
-    main()
+    result = main()
+    if result:
+        sys.exit(result)

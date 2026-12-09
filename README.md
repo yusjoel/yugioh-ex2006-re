@@ -26,6 +26,8 @@ clean.bat    @ 清理编译产物
 
 字符表直接使用已经人工校对的最终结果：`tools/jp-decode/codetable.json` 和 `tools/{card-desc,card-names,game-strings}/char_to_idx.json`。导出、构建和检查只读取这四个文件；OCR 结果、卡名参考 CSV 和历史建表脚本不参与当前流程。最终表缺失时恢复已确认版本，禁止自动重建。
 
+导出入口只有实际完成全部步骤才返回 0；缺 ROM、最终字符表或导出子脚本返回 2，未执行返回 3，子脚本失败（含提前 `exit(0)`）返回 1。完整 round-trip 使用 `clean-all.bat` → `build-all.bat`：前者在移动五目录前生成 `temp/round-trip-baseline.json`（文件清单、大小、SHA256），后者要求基线完整并完成全部文件比较。`verify_against_temp.py` 默认比较模式返回 0=一致、1=内容差异、2=输入缺失或基线损坏、3=未执行；缺基线或空目录均不算通过。`--record-current` 返回 0 只表示清单记录成功，不代表比较通过。
+
 构建流水线：`asm/rom.s` → (as) → `output/rom.o` → (ld) → `output/2343.elf` → (objcopy) → `output/2343.gba`
 
 ## 目录结构
