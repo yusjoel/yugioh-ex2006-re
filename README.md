@@ -131,6 +131,8 @@ clean.bat    @ 清理编译产物
 
 ## 工具脚本
 
+当前入口与历史落地脚本的保留范围见 [`tools/README.md`](tools/README.md)。
+
 ### 数据 / 图形导出
 
 | 脚本 | 作用 |
@@ -218,9 +220,8 @@ MCP 接入之前用于手工管理 mGBA + GDB stub 生命周期，现在保留�
 | 脚本 | 作用 |
 |------|------|
 | `read_card_image.py` | 从 ROM 给定 GBA 地址读取 BIOS 压缩头，LZ77 可解压并输出灰阶 PNG（无调色板集成，仅用于快速 sanity check） |
-| `diff_home_vs_name.py` | VRAM/PALRAM/OAM 二态 diff + DISPCNT/BG0-3CNT 解码（name_input 动态路径分析，见 `doc/analysis/name-input-page-location.md`）|
-| `match_name_input_vram.py` / `match_gbtn_segments.py` / `match_gbtn_tilemaps.py` | .gbtn 段切分 + 字节级匹配 VRAM / PALRAM（定位各 .gbtn 对应的 BG 层与 tile 基址）|
-| `find_name_input_bgcnt.py` | asm/all.s 扫特定 BGxCNT 立即数（`0x1F8F` 全 ROM 唯一 .word → `name_input_page_init`） |
+| `scan_region_3mb.py` | 按可配置 ROM 范围扫描静态特征，定位未知资产边界 |
+| `tools/card-desc/check_idx_context.py` | 只读查询指定字符索引在卡名、描述和 ROM 中的上下文 |
 
 ## 已完成的数据提取
 

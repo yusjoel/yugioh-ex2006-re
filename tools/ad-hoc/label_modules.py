@@ -5,7 +5,6 @@ label_modules.py  --  方法 3 / 命名提案的共享映射表
 被以下脚本 import:
     merge_label_refs_to_proposals.py    label name → module
     propagate_label_tags.py             func name 前缀 → module
-    rewrite_tags.py                     旧 tag 转新 tag
     (可选) merge_agbcc_fid_to_proposals.py
 """
 

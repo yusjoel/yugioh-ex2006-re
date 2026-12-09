@@ -53,7 +53,7 @@ CT = {int(k): v for k, v in json.loads(
     open('tools/jp-decode/codetable.json', encoding='utf-8').read()
 )['by_idx'].items()}
 
-# Trained default idx per char (built by build_char_to_idx.py)
+# 只读取人工校对后的最终字符索引，不重建字符表。
 CHAR_DEFAULT_IDX = json.loads(
     open('tools/card-desc/char_to_idx.json', encoding='utf-8').read()
 )
