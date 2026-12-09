@@ -1,6 +1,6 @@
 # 函数和数据细化计划 · `asm/19_pack_eligibility_anim.s`
 
-> 建档: 2026-11-30。范围 `[0x080df368,0x080e90a0)`，40248字节。前置F18完成提交 `2b96ad0093be34f33710a05b7ad93d706bdebf47`。主序 19/25。本模块已完成 9/10 段，下一任务为 F19-Seg-10。
+> 建档: 2026-11-30。范围 `[0x080df368,0x080e90a0)`，40248字节。前置F18完成提交 `2b96ad0093be34f33710a05b7ad93d706bdebf47`。主序 20/25。本模块已完成 10/10 段。
 
 ## 一、范围与实际基线
 
@@ -22,13 +22,21 @@
 原始块须由所属段完整ROM引用扫描和真实消费者确定R4/R7或§5.1分类；Bootstrap没有给任何块预授分类。
 .zero也保留入口/引用和原生状态观测，不能只凭全零形态关闭工作。
 
-2026-12-09 本次执行范围为 F19-Seg-9，提交后停止。
+2026-12-09 本次执行范围为 F19-Seg-10，提交后停止。
 
 ## 三、进度
 
-当前 9/10。F19-Seg-9 的 83 个数据自动名已清零。模块现有 171 个函数、1,652 个 word 和 63 个数据自动名（DAT 47、PTR 16）。剩余的主序任务为 F19-Seg-10。
+10/10 段已验收。模块包含 171 个函数和 1,652 个 word，数据自动名已清零。最后一个 28 B 原始块经核对为零引用，已登记 §5.1。
 
 ## 四、完成记录
+
+### F19-Seg-10 · 已验收（2026-12-09）
+
+`[0x080e7e0c,0x080e90a0)`，4,756 B。完成 63 个字面量槽的符号化、32 处常量绑定和 3 条新 DATA 引用。将 `0x080e86e8` 订正为 BIOS CpuSet 的 32 位控制字并移除错误的 MMIO 引用。保留 21 个偶地址分发表项和 Thumb 回调的入口加 1。备用主菜单页表沿现有结构化数据增加标签。
+
+按主菜单、定点矩阵和动画帧语义更名 12 个既有函数，同步调用处、注释和命名库存。28 B 原始块通过全 ROM raw/Thumb 位扫描、已识别指令的入目标检查和 Ghidra 原生回读，登记 §5.1。31 处既有对齐共 62 B 按原结构保留。
+
+资源导出 44/44 完成，18,199 个资产文件 SHA256 一致，`data/main-menu.s` 增加一个标签。构建产物 33,554,432 B，经 `fc /b` 和独立字节比较与原 ROM 一致，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。 [提案](F19-Seg-10.proposal.md) · [评审与落地验收](F19-Seg-10.review.md)
 
 ### F19-Seg-9 · 已验收（2026-12-09）
 
@@ -185,11 +193,11 @@ R7只在源码结构化`[09e495f4,09e496ac)`184B：30个Function+1和1个NULL共
 | F19-Seg-7 | `0x080e51d8..0x080e61c0` | 4072 | 31 | 162 | 0 | 0/0 | ✅ 完整验收；既有code新建leaf1 |
 | F19-Seg-8 | `0x080e61c0..0x080e7188` | 4040 | 11 | 187 | 0 | 0/0 | ✅ 完整验收；提交后停止 |
 | F19-Seg-9 | `0x080e7188..0x080e7e0c` | 3204 | 13 | 101 | 0 | 0/0 | ✅ 已验收；段外菜单滚动表 32 B 已结构化 |
-| F19-Seg-10 | `0x080e7e0c..0x080e90a0` | 4756 | 18 | 152 | 63 | 1/28 | 未开始 |
+| F19-Seg-10 | `0x080e7e0c..0x080e90a0` | 4756 | 18 | 152 | 0 | 1/28 | ✅ 已验收；唯一 28 B 原始块登记 §5.1 |
 
 ### 5.1 未引用数据登记
 
-本模块累计15片/30B，全部属于F19-Seg-4 raw内部padding。14片每个byte地址及Thumb|1全ROM物理命中均0；E30C6物理raw命中1、Thumb|1命中0，按实际6bpp producer/decoder证实为像素偶合，保留原命中并明确真实pointer引用0。全部padding的bytes/type/context/symbol/reference保持；原8片已结构化.zero/16B不重复登记。本表不包含Seg-10尚未分类的28B。
+本模块累计登记 16 处、58 B。F19-Seg-4 登记 15 处共 30 B，其中 14 处的每个字节地址及 Thumb 位形式均无全 ROM 命中。E30C6 的一次 raw 命中已由 6bpp 像素解码证实为数值偶合。F19-Seg-10 登记一个 28 B 零引用原始块。既有结构化对齐不重复登记。
 
 F19-Seg-6的27片结构化.zero/54B整态保持，不新增§5.1；本表累计仍15片/30B。
 
@@ -214,10 +222,11 @@ F19-Seg-7的26片结构化.zero/52B保持，不新增§5.1；累计仍15片/30B�
 | F19-Seg-4 | `0x080e31ca..0x080e31cc` | 2 | 逐byte全ROM physical raw=0 / Thumb|1=0；Rooted CFG排除代码/池/表入口 | KEEP；登记§5.1 |
 | F19-Seg-4 | `0x080e3202..0x080e3204` | 2 | 逐byte全ROM physical raw=0 / Thumb|1=0；Rooted CFG排除代码/池/表入口 | KEEP；登记§5.1 |
 | F19-Seg-4 | `0x080e3242..0x080e3244` | 2 | 逐byte全ROM physical raw=0 / Thumb|1=0；Rooted CFG排除代码/池/表入口 | KEEP；登记§5.1 |
+| F19-Seg-10 | `0x080e84e4..0x080e8500` | 28 | 逐字节扫描全 ROM raw/Thumb 位均零命中；已识别 ARM/Thumb 指令无入目标，Ghidra 无引用、符号或归属函数 | 保留原始块 |
 
 ### 5.2 原始区分类与待处理清单
 
-原6块2546B中，Seg-4的5块2518B按2028B rooted code、376B DWORD池、84B bounded pointer表及30B padding分类；原9格pointer4位于这些raw之外，不重复计入。当前显式ROM_INCBIN仅1块/28B，仍留Seg-10按地址序处理。Seg-9 由本段两个消费者证实的段外表 `[0x09e5ee14,0x09e5ee34)` 共 32 B，已在 `asm/rom.s` 切出。
+原6块2546B中，Seg-4的5块2518B按2028B rooted code、376B DWORD池、84B bounded pointer表及30B padding分类；原9格pointer4位于这些raw之外，不重复计入。Seg-10 的 28 B 原始块已分类并登记 §5.1。它是模块内唯一保留的显式 ROM_INCBIN。Seg-9 由本段两个消费者证实的段外表 `[0x09e5ee14,0x09e5ee34)` 共 32 B，已在 `asm/rom.s` 切出。
 
 另记F19-Seg-6已定义数据误标订正：`[080e4184,080e4188)`原DWORD4→两条Thumb/4B，非ROM_INCBIN，不计入原6块raw库存。正常LAB418C保持自动身份，旧4188/418C与Function body/override/noReturn保持；27zero54B不新增§5.1。
 
@@ -228,12 +237,12 @@ F19-Seg-7的26片结构化.zero/52B保持，不新增§5.1；累计仍15片/30B�
 | F19-Seg-4 | `0x080e2c60..0x080e2cb4` | 84 | R4 code0B + DWORD0B + pointer84B；KEEP padding0B，padding见§5.1 |
 | F19-Seg-4 | `0x080e2cc0..0x080e3238` | 1400 | R4 code1146B + DWORD236B + pointer0B；KEEP padding18B，padding见§5.1 |
 | F19-Seg-4 | `0x080e3242..0x080e3258` | 22 | R4 code0B + DWORD20B + pointer0B；KEEP padding2B，padding见§5.1 |
-| F19-Seg-10 | `0x080e84e4..0x080e8500` | 28 | 未分类，所属段处理 |
+| F19-Seg-10 | `0x080e84e4..0x080e8500` | 28 | 全 ROM 零引用，见 §5.1 |
 
 ## 六、继承保护与历史任务
 
 - Previous17与Previous18的segment/extra_units/module_symbols/module_comments四字段完整继承；当前Bootstrap不是Seg-1最终七角色Scope。
-- 最新验收基线见 §四 F19-Seg-8：531pins、245ANALYSIS/CAMP2/OPP1、779归一化行与435表达式断言、1592机器空格项及2join。148manualW/76H共224cells/182physical保持；halfword旧62cells/32physical与14cells/2physical仍分栏。下一段从现存结果重新扫描，不引用已清理的旧runner快照。
+- 前序源码保护记录见 §四 F19-Seg-8：531pins、245ANALYSIS/CAMP2/OPP1、779归一化行与435表达式断言、1592机器空格项及2join。148manualW/76H共224cells/182physical保持；halfword旧62cells/32physical与14cells/2physical仍分栏。下一段从现存结果重新扫描，不引用已清理的旧runner快照。
 - E1: `09cebf64`既有pointer类型、原值至`09ced65c`、完整source/target symbol与reference字段独立保护，不把缺失Tiny边称作已观测。
 - 闭合数据库全15文件逐路径/大小/哈希完全保持；打开时两个明确role的presave文件须完整观测，不忽略任意`.ps`。物理文件清单按路径字符串统一排序，语义DTO数组保留原严格顺序。
 - 历史positive-reference backlog仍1。`R5-F18-PASSWORD-ENTRY-DDDD4-01`保持OPEN，独立于该计数，本段不回改旧段；全主序后另行复核。
@@ -241,6 +250,6 @@ F19-Seg-7的26片结构化.zero/52B保持，不新增§5.1；累计仍15片/30B�
 
 ## 七、下一步
 
-下一任务为 **F19-Seg-10** `[0x080e7e0c,0x080e90a0)`，4,756 B，含 18 个既有函数、152 个 word、63 个数据自动名。该段的原始块 `[0x080e84e4,0x080e8500)` 共 28 B，待核查引用并分类。分析以当前 Ghidra 工程和源码为基线。
+F19 主序已完成。本次在 F19-Seg-10 提交后停止。下次恢复主序时，按总进度从 F20 的分段路线图开始。
 
 历史正引用补漏、SB-OAM 和 R5 跟进见 [独立待办表](backlog.md)。

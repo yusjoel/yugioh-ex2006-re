@@ -252,3 +252,6 @@
 .equ obj_tile_vram_088, 0x06011100
 .equ obj_tile_vram_0d0, 0x06011a00
 .equ obj_tile_vram_281, 0x06015020
+
+@ F19-Seg-10：BIOS CpuSet 四个 32 位字复制控制字
+.equ CPU_SET_COPY_4_WORDS, 0x04000004

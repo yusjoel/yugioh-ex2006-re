@@ -226,6 +226,8 @@ def main():
         else:
             row_ref = f"0x{row_ptr:08x}"
 
+        if i == 6:
+            P("main_menu_alt_page_table:")
         P(f"    @ entry[{i}]: {str_comment(sid)}")
         P(f"    .hword {[k for k, v in str_consts if v == sid][0]}     @ title_string_id")
         P(f"    .hword 0")

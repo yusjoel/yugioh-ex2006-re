@@ -1210,7 +1210,7 @@ LAB_080f48e8:
 PTR_gPrng_080f48f4:
     .word  gPrng                          @ 080f48f4 40000003
 
-@ 把 page handler fn_ptr 写入 IWRAM 槽供 main_dispatch_loop 间接跳转. 入参 r0 = THUMB fn_ptr (e.g. 0x080e7e0d = FUN_080e7e0c+1). 内部清 多个 IWRAM 状态字 (gPrng+0x1f4/+0x1f8/+0x208 等), 重置 BG/blend 寄存器, 设置 fn_ptr 到 [gPrng+0x1f0]. main_dispatch_loop 下一帧从该 槽读出执行. 多 caller (各 page 切换点).
+@ Install the Thumb page handler from r0 in gPrng+0x1F0 for main_dispatch_loop, clear the frame callback state and reset the display controls. The default handler is tick_main_menu_scene+1.
 set_active_page_handler:
     push {r4,r5,r6,r7,lr}                    @ 080f48f8 f0b5
     ldr r1, PTR_gPrng_080f4990               @ 080f48fa 2549
@@ -1544,7 +1544,7 @@ tick_duel_puzzle_scene_frame:
     bx r0                                    @ 080f4b90 0047
     .zero  0x2
 
-@ 主调度循环 (无限循环): 每帧检查 IWRAM 状态 [0x03000184]/[gPrng+0x1f0] (active page handler fn_ptr 槽), 默认 fn = 0x080e7e0d (FUN_080e7e0c). 通过 FUN_0810e5c8 间接调用 page handler. handler 返回非 0 则调 set_active_page_handler 注册 default 后继续 loop. 这是游戏的主 game loop wrapper (在 BIOS V-Blank IRQ 之外的 main thread).
+@ Run the main page dispatch loop. Default an empty handler slot to tick_main_menu_scene+1, call the active handler through invoke_r0, and reinstall the default through set_active_page_handler when the handler returns nonzero.
 main_dispatch_loop:
     push {r4,r5,r6,lr}                       @ 080f4b94 70b5
     ldr r5, DAT_080f4c04                     @ 080f4b96 1b4d
@@ -1610,7 +1610,7 @@ DAT_080f4c08:
 DAT_080f4c0c:
     .word  0x0000fffe                     @ 080f4c0c feff0000
 DAT_080f4c10:
-    .word  0x080e7e0d                     @ 080f4c10 0d7e0e08
+    .word  tick_main_menu_scene+1         @ 080f4c10 0d7e0e08
 
 @ One-time system hardware and driver initialization. Three DMA3 transfers: first two copy from r0/r1, third copies from ROM(0x080000fc) to gPrng+4. Zero-fills gPrng region; initializes SRAM stub; writes IWRAM fn-ptr slots(0x03000000+0..0x3c, including frame driver and audio entry points). Configures interrupts: IE=0x2601(VBlank+Timer2+Serial), DISPSTAT=0x18, WAITCNT=0x4014; writes IRQ handler ptr. Clears input ring buffer; checks BIOS checksum writes parity bit; initializes audio engine. Sets init_complete flag. Uniquely called by crt0(0x080000c0) at game startup.
 init_system_hardware_and_drivers:

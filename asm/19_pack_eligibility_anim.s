@@ -18131,13 +18131,13 @@ LAB_080e7e06:
     pop {r1}                                 @ 080e7e08 02bc
     bx r1                                    @ 080e7e0a 0847
 
-@ Dispatch21 state cases from gPrng+200 bits13:6. Use six20byte menu-page records, initialize hardware, render game-string menu rows, manage selection/page transitions and child dispatch, and reload indexed page tiles/palettes. Approved callees include render_game_string_menu_row_to_bg, upload_menu_page_tiles_and_palette and clear_menu_palette_cycle_callback. Preserve the current Function name, ABI and body.
-tick_pack_scene_state_machine:
+@ Tick the main menu using the 21-way scene step at gPrng+0x200 bits13:6. Initialize six default or alternate 20-byte page records, handle page and child-row input, dispatch selected page and child callbacks, and reload menu tiles and palettes. Returns zero.
+tick_main_menu_scene:
     push {r4,r5,r6,r7,lr}                    @ 080e7e0c f0b5
     .hword 0x464f    @ 080e7e0e 4f46
     .hword 0x4646    @ 080e7e10 4646
     push {r6,r7}                             @ 080e7e12 c0b4
-    ldr r0, PTR_gPrng_080e7e34               @ 080e7e14 0748
+    ldr r0, gprng_source_7e34                @ 080e7e14 0748
     movs r1,#0x80    @ 080e7e16 8021
     lsls r1,r1,#0x2    @ 080e7e18 8900
     adds r0,r0,r1    @ 080e7e1a 4018
@@ -18149,57 +18149,57 @@ tick_pack_scene_state_machine:
     b switchD_080e7e30__caseD_7              @ 080e7e26 47e3
 LAB_080e7e28:
     lsls r0,r0,#0x2    @ 080e7e28 8000
-    ldr r1, DAT_080e7e38                     @ 080e7e2a 0349
+    ldr r1, main_menu_scene_step_dispatch_table_source_7e38 @ 080e7e2a 0349
     adds r0,r0,r1    @ 080e7e2c 4018
     ldr r0,[r0,#0x0]                         @ 080e7e2e 0068
 switchD_080e7e30__switchD:
     .hword 0x4687    @ 080e7e30 8746
     .zero  0x2
-PTR_gPrng_080e7e34:
-    .word  gPrng                          @ 080e7e34 40000003
-DAT_080e7e38:
-    .word  0x080e7e3c                     @ 080e7e38 3c7e0e08
+gprng_source_7e34:
+    .word  gPrng                          @ 080e7e34 40000003  Read the scene step from bits13:6 of u16(gPrng+200).
+main_menu_scene_step_dispatch_table_source_7e38:
+    .word  switchD_080e7e30__switchdataD_080e7e3c @ 080e7e38 3c7e0e08  Base of the 21-entry even-address Thumb MOV PC dispatch table.
 switchD_080e7e30__switchdataD_080e7e3c:
-    .word  0x080e7e90                     @ 080e7e3c 907e0e08
-    .word  0x080e7f14                     @ 080e7e40 147f0e08
-    .word  0x080e7f4c                     @ 080e7e44 4c7f0e08
-    .word  0x080e7f74                     @ 080e7e48 747f0e08
-    .word  0x080e7fd4                     @ 080e7e4c d47f0e08
-    .word  0x080e809c                     @ 080e7e50 9c800e08
-    .word  0x080e816c                     @ 080e7e54 6c810e08
-    .word  0x080e84b8                     @ 080e7e58 b8840e08
-    .word  0x080e84b8                     @ 080e7e5c b8840e08
-    .word  0x080e84b8                     @ 080e7e60 b8840e08
-    .word  0x080e82d4                     @ 080e7e64 d4820e08
-    .word  0x080e82f8                     @ 080e7e68 f8820e08
-    .word  0x080e8374                     @ 080e7e6c 74830e08
-    .word  0x080e83a4                     @ 080e7e70 a4830e08
-    .word  0x080e84b8                     @ 080e7e74 b8840e08
-    .word  0x080e83e0                     @ 080e7e78 e0830e08
-    .word  0x080e809c                     @ 080e7e7c 9c800e08
-    .word  0x080e8400                     @ 080e7e80 00840e08
-    .word  0x080e7f14                     @ 080e7e84 147f0e08
-    .word  0x080e7f4c                     @ 080e7e88 4c7f0e08
-    .word  0x080e7fd4                     @ 080e7e8c d47f0e08
+    .word  switchD_080e7e30__caseD_0      @ 080e7e3c 907e0e08
+    .word  switchD_080e7e30__caseD_1      @ 080e7e40 147f0e08
+    .word  switchD_080e7e30__caseD_2      @ 080e7e44 4c7f0e08
+    .word  switchD_080e7e30__caseD_3      @ 080e7e48 747f0e08
+    .word  switchD_080e7e30__caseD_4      @ 080e7e4c d47f0e08
+    .word  switchD_080e7e30__caseD_5      @ 080e7e50 9c800e08
+    .word  switchD_080e7e30__caseD_6      @ 080e7e54 6c810e08
+    .word  switchD_080e7e30__caseD_7      @ 080e7e58 b8840e08
+    .word  switchD_080e7e30__caseD_7      @ 080e7e5c b8840e08
+    .word  switchD_080e7e30__caseD_7      @ 080e7e60 b8840e08
+    .word  switchD_080e7e30__caseD_a      @ 080e7e64 d4820e08
+    .word  switchD_080e7e30__caseD_b      @ 080e7e68 f8820e08
+    .word  switchD_080e7e30__caseD_c      @ 080e7e6c 74830e08
+    .word  switchD_080e7e30__caseD_d      @ 080e7e70 a4830e08
+    .word  switchD_080e7e30__caseD_7      @ 080e7e74 b8840e08
+    .word  switchD_080e7e30__caseD_f      @ 080e7e78 e0830e08
+    .word  switchD_080e7e30__caseD_5      @ 080e7e7c 9c800e08
+    .word  switchD_080e7e30__caseD_11     @ 080e7e80 00840e08
+    .word  switchD_080e7e30__caseD_1      @ 080e7e84 147f0e08
+    .word  switchD_080e7e30__caseD_2      @ 080e7e88 4c7f0e08
+    .word  switchD_080e7e30__caseD_4      @ 080e7e8c d47f0e08
 switchD_080e7e30__caseD_0:
-    ldr r5, DAT_080e7f00                     @ 080e7e90 1b4d
+    ldr r5, gmenustate_source_7f00           @ 080e7e90 1b4d
     movs r1,#0x94    @ 080e7e92 9421
     lsls r1,r1,#0x2    @ 080e7e94 8900
     adds r0,r5,#0x0    @ 080e7e96 281c
     bl zero_fill_by_halfword                 @ 080e7e98 0cf0ecff
-    ldr r0, DAT_080e7f04                     @ 080e7e9c 1948
+    ldr r0, main_menu_page_table_source_7f04 @ 080e7e9c 1948
     str r0,[r5,#0x0]                         @ 080e7e9e 2860
     movs r2,#0x6    @ 080e7ea0 0622
     str r2,[r5,#0x4]                         @ 080e7ea2 6a60
-    ldr r1, PTR_gPrng_080e7f08               @ 080e7ea4 1849
-    ldr r3, DAT_080e7f0c                     @ 080e7ea6 194b
+    ldr r1, gprng_source_7f08                @ 080e7ea4 1849
+    ldr r3, gprng_main_menu_layout_flags_offset_source_7f0c @ 080e7ea6 194b
     adds r1,r1,r3    @ 080e7ea8 c918
     movs r0,#0x8    @ 080e7eaa 0820
     ldrb r1,[r1,#0x0]                        @ 080e7eac 0978
     ands r0,r1    @ 080e7eae 0840
     cmp r0,#0x0                              @ 080e7eb0 0028
     beq LAB_080e7eb8                         @ 080e7eb2 01d0
-    ldr r0, DAT_080e7f10                     @ 080e7eb4 1648
+    ldr r0, main_menu_alt_page_table_source_7f10 @ 080e7eb4 1648
     str r0,[r5,#0x0]                         @ 080e7eb6 2860
 LAB_080e7eb8:
     bl init_menu_bg_registers_and_vram         @ 080e7eb8 fef72afa
@@ -18225,26 +18225,26 @@ LAB_080e7ee2:
     bl upload_menu_page_tiles_and_palette   @ 080e7ee2 fdf7ddfb
     movs r0,#0x4    @ 080e7ee6 0420
     bl set_channel_if_changed                @ 080e7ee8 11f0f8fd
-    ldr r1, DAT_080e7f00                     @ 080e7eec 0449
+    ldr r1, gmenustate_source_7f00           @ 080e7eec 0449
     movs r0,#0x2    @ 080e7eee 0220
     ldrb r4,[r1,#0xe]                        @ 080e7ef0 8c7b
     orrs r0,r4    @ 080e7ef2 2043
     strb r0,[r1,#0xe]                        @ 080e7ef4 8873
-    ldr r2, PTR_gPrng_080e7f08               @ 080e7ef6 044a
+    ldr r2, gprng_source_7f08                @ 080e7ef6 044a
     movs r5,#0x80    @ 080e7ef8 8025
     lsls r5,r5,#0x2    @ 080e7efa ad00
     adds r2,r2,r5    @ 080e7efc 5219
     b LAB_080e84a2                           @ 080e7efe d0e2
-DAT_080e7f00:
-    .word  gMenuState                     @ 080e7f00 90950202
-DAT_080e7f04:
-    .word  main_menu_page_table           @ 080e7f04 24ede509
-PTR_gPrng_080e7f08:
-    .word  gPrng                          @ 080e7f08 40000003
-DAT_080e7f0c:
-    .word  0x0000023a                     @ 080e7f0c 3a020000
-DAT_080e7f10:
-    .word  0x09e5ed9c                     @ 080e7f10 9cede509
+gmenustate_source_7f00:
+    .word  gMenuState                     @ 080e7f00 90950202  Clear the menu state, initialize its page table and count, and set the initial display flag.
+main_menu_page_table_source_7f04:
+    .word  main_menu_page_table           @ 080e7f04 24ede509  Base of the standard group of six 20-byte main-menu page records.
+gprng_source_7f08:
+    .word  gPrng                          @ 080e7f08 40000003  Select the main-menu layout via the byte at +23A and advance the scene step at +200.
+gprng_main_menu_layout_flags_offset_source_7f0c:
+    .word  GPRNG_MAIN_MENU_LAYOUT_FLAGS_OFFSET @ 080e7f0c 3a020000  Byte offset +23A from gPrng; bit3 selects the alternate group of six main-menu records.
+main_menu_alt_page_table_source_7f10:
+    .word  main_menu_alt_page_table       @ 080e7f10 9cede509  Base of the alternate group of six 20-byte main-menu page records.
 switchD_080e7e30__caseD_1:
     movs r2,#0x80    @ 080e7f14 8022
     lsls r2,r2,#0x13    @ 080e7f16 d204
@@ -18260,20 +18260,20 @@ switchD_080e7e30__caseD_1:
     bne LAB_080e7f30                         @ 080e7f2c 00d1
     b switchD_080e7e30__caseD_7              @ 080e7f2e c3e2
 LAB_080e7f30:
-    ldr r1, DAT_080e7f44                     @ 080e7f30 0449
+    ldr r1, gmenustate_source_7f44           @ 080e7f30 0449
     ldrb r0,[r1,#0x4]                        @ 080e7f32 0879
     adds r0,#0x7    @ 080e7f34 0730
     strb r0,[r1,#0x8]                        @ 080e7f36 0872
-    ldr r2, PTR_gPrng_080e7f48               @ 080e7f38 034a
+    ldr r2, gprng_source_7f48                @ 080e7f38 034a
     movs r0,#0x80    @ 080e7f3a 8020
     lsls r0,r0,#0x2    @ 080e7f3c 8000
     adds r2,r2,r0    @ 080e7f3e 1218
     b LAB_080e84a2                           @ 080e7f40 afe2
     .zero  0x2
-DAT_080e7f44:
-    .word  gMenuState                     @ 080e7f44 90950202
-PTR_gPrng_080e7f48:
-    .word  gPrng                          @ 080e7f48 40000003
+gmenustate_source_7f44:
+    .word  gMenuState                     @ 080e7f44 90950202  Set the page-window counter at menu+8 to the page count plus seven.
+gprng_source_7f48:
+    .word  gPrng                          @ 080e7f48 40000003  Advance the scene step at +200 after the initial blend settles.
 switchD_080e7e30__caseD_2:
     movs r1,#0x1    @ 080e7f4c 0121
     rsbs r1,r1,#0    @ 080e7f4e 4942
@@ -18283,26 +18283,26 @@ switchD_080e7e30__caseD_2:
     bne LAB_080e7f5c                         @ 080e7f58 00d1
     b switchD_080e7e30__caseD_7              @ 080e7f5a ade2
 LAB_080e7f5c:
-    ldr r1, DAT_080e7f6c                     @ 080e7f5c 0349
+    ldr r1, gmenustate_source_7f6c           @ 080e7f5c 0349
     movs r0,#0x0    @ 080e7f5e 0020
     strb r0,[r1,#0x8]                        @ 080e7f60 0872
-    ldr r2, PTR_gPrng_080e7f70               @ 080e7f62 034a
+    ldr r2, gprng_source_7f70                @ 080e7f62 034a
     movs r1,#0x80    @ 080e7f64 8021
     lsls r1,r1,#0x2    @ 080e7f66 8900
     adds r2,r2,r1    @ 080e7f68 5218
     b LAB_080e84a2                           @ 080e7f6a 9ae2
-DAT_080e7f6c:
-    .word  gMenuState                     @ 080e7f6c 90950202
-PTR_gPrng_080e7f70:
-    .word  gPrng                          @ 080e7f70 40000003
+gmenustate_source_7f6c:
+    .word  gMenuState                     @ 080e7f6c 90950202  Clear the page-window counter at menu+8 when the initial page-row transition completes.
+gprng_source_7f70:
+    .word  gPrng                          @ 080e7f70 40000003  Advance the scene step at +200 after the first page-window transition.
 switchD_080e7e30__caseD_3:
     bl tick_pack_scroll_page_transition      @ 080e7f74 fff792fd
     cmp r0,#0x0                              @ 080e7f78 0028
     beq LAB_080e7fbc                         @ 080e7f7a 1fd0
     movs r0,#0x24    @ 080e7f7c 2420
     bl sync_state_and_init_sprite            @ 080e7f7e 11f099fd
-    ldr r1, DAT_080e7fc4                     @ 080e7f82 1049
-    ldr r0, DAT_080e7fc8                     @ 080e7f84 1048
+    ldr r1, gmenustate_source_7fc4           @ 080e7f82 1049
+    ldr r0, menu_child_row_index_clear_mask_source_7fc8 @ 080e7f84 1048
     ldrh r2,[r1,#0x10]                       @ 080e7f86 0a8a
     ands r0,r2    @ 080e7f88 1040
     strh r0,[r1,#0x10]                       @ 080e7f8a 0882
@@ -18315,7 +18315,7 @@ switchD_080e7e30__caseD_3:
     ldrb r4,[r1,#0x10]                       @ 080e7f98 0c7c
     ands r0,r4    @ 080e7f9a 2040
     strb r0,[r1,#0x10]                       @ 080e7f9c 0874
-    ldr r2, PTR_gPrng_080e7fcc               @ 080e7f9e 0b4a
+    ldr r2, gprng_source_7fcc                @ 080e7f9e 0b4a
     movs r5,#0x80    @ 080e7fa0 8025
     lsls r5,r5,#0x2    @ 080e7fa2 ad00
     adds r2,r2,r5    @ 080e7fa4 5219
@@ -18326,7 +18326,7 @@ switchD_080e7e30__caseD_3:
     movs r0,#0xff    @ 080e7fae ff20
     ands r1,r0    @ 080e7fb0 0140
     lsls r1,r1,#0x6    @ 080e7fb2 8901
-    ldr r0, DAT_080e7fd0                     @ 080e7fb4 0648
+    ldr r0, main_menu_scene_step_clear_mask_source_7fd0 @ 080e7fb4 0648
     ands r0,r3    @ 080e7fb6 1840
     orrs r0,r1    @ 080e7fb8 0843
     strh r0,[r2,#0x0]                        @ 080e7fba 1080
@@ -18334,17 +18334,17 @@ LAB_080e7fbc:
     bl write_menu_list_frame_oam         @ 080e7fbc fef7dafc
     b switchD_080e7e30__caseD_7              @ 080e7fc0 7ae2
     .zero  0x2
-DAT_080e7fc4:
-    .word  gMenuState                     @ 080e7fc4 90950202
-DAT_080e7fc8:
-    .word  0xfffffe3f                     @ 080e7fc8 3ffeffff
-PTR_gPrng_080e7fcc:
-    .word  gPrng                          @ 080e7fcc 40000003
-DAT_080e7fd0:
-    .word  0xffffc03f                     @ 080e7fd0 3fc0ffff
+gmenustate_source_7fc4:
+    .word  gMenuState                     @ 080e7fc4 90950202  Reset the child row index and its packed cursor fields at menu+F and +10.
+menu_child_row_index_clear_mask_source_7fc8:
+    .word  MENU_CHILD_ROW_INDEX_CLEAR_MASK @ 080e7fc8 3ffeffff  Clear bits8:6 of u16(gMenuState+10).
+gprng_source_7fcc:
+    .word  gPrng                          @ 080e7fcc 40000003  Advance the scene step at +200 after clearing the child selection.
+main_menu_scene_step_clear_mask_source_7fd0:
+    .word  MAIN_MENU_SCENE_STEP_CLEAR_MASK @ 080e7fd0 3fc0ffff  Advance the scene step in bits13:6 of u16(gPrng+200).
 switchD_080e7e30__caseD_4:
     bl write_menu_list_frame_oam         @ 080e7fd4 fef7cefc
-    ldr r4, DAT_080e807c                     @ 080e7fd8 284c
+    ldr r4, gmenustate_source_807c           @ 080e7fd8 284c
     ldrb r7,[r4,#0xb]                        @ 080e7fda e77a
     lsls r1,r7,#0x19    @ 080e7fdc 7906
     lsrs r1,r1,#0x1d    @ 080e7fde 490f
@@ -18403,7 +18403,7 @@ LAB_080e8026:
     cmp r6,#0x0                              @ 080e8048 002e
     bne LAB_080e8026                         @ 080e804a ecd1
 LAB_080e804c:
-    ldr r2, DAT_080e807c                     @ 080e804c 0b4a
+    ldr r2, gmenustate_source_807c           @ 080e804c 0b4a
     ldrb r3,[r2,#0xb]                        @ 080e804e d37a
     lsls r1,r3,#0x19    @ 080e8050 5906
     lsrs r1,r1,#0x1d    @ 080e8052 490f
@@ -18415,11 +18415,11 @@ LAB_080e804c:
     ldrb r0,[r0,#0x10]                       @ 080e805e 007c
     adds r0,#0x7    @ 080e8060 0730
     strb r0,[r2,#0x9]                        @ 080e8062 5072
-    ldr r2, PTR_gPrng_080e8080               @ 080e8064 064a
+    ldr r2, gprng_source_8080                @ 080e8064 064a
     movs r4,#0x80    @ 080e8066 8024
     lsls r4,r4,#0x2    @ 080e8068 a400
     adds r2,r2,r4    @ 080e806a 1219
-    ldr r0, DAT_080e8084                     @ 080e806c 0548
+    ldr r0, main_menu_scene_step_clear_mask_source_8084 @ 080e806c 0548
     ldrh r5,[r2,#0x0]                        @ 080e806e 1588
     ands r0,r5    @ 080e8070 2840
     movs r7,#0xa0    @ 080e8072 a027
@@ -18427,22 +18427,22 @@ LAB_080e804c:
     adds r1,r7,#0x0    @ 080e8076 391c
     b LAB_080e84b4                           @ 080e8078 1ce2
     .zero  0x2
-DAT_080e807c:
-    .word  gMenuState                     @ 080e807c 90950202
-PTR_gPrng_080e8080:
-    .word  gPrng                          @ 080e8080 40000003
-DAT_080e8084:
-    .word  0xffffc03f                     @ 080e8084 3fc0ffff
+gmenustate_source_807c:
+    .word  gMenuState                     @ 080e807c 90950202  Read the selected page, draw its child rows, and initialize the child count plus seven at menu+9.
+gprng_source_8080:
+    .word  gPrng                          @ 080e8080 40000003  Set the scene step at +200 after drawing the child menu.
+main_menu_scene_step_clear_mask_source_8084:
+    .word  MAIN_MENU_SCENE_STEP_CLEAR_MASK @ 080e8084 3fc0ffff  Select the child-menu opening step in bits13:6 of u16(gPrng+200).
 LAB_080e8088:
     bl clear_menu_palette_cycle_callback          @ 080e8088 fdf700fb
-    ldr r2, PTR_gPrng_080e8098               @ 080e808c 024a
+    ldr r2, gprng_source_8098                @ 080e808c 024a
     movs r0,#0x80    @ 080e808e 8020
     lsls r0,r0,#0x2    @ 080e8090 8000
     adds r2,r2,r0    @ 080e8092 1218
     b LAB_080e84a2                           @ 080e8094 05e2
     .zero  0x2
-PTR_gPrng_080e8098:
-    .word  gPrng                          @ 080e8098 40000003
+gprng_source_8098:
+    .word  gPrng                          @ 080e8098 40000003  Advance the scene step at +200 after the child rows finish opening.
 switchD_080e7e30__caseD_5:
     bl write_menu_list_frame_oam         @ 080e809c fef76afc
     movs r0,#0x4    @ 080e80a0 0420
@@ -18455,7 +18455,7 @@ LAB_080e80ac:
     lsls r1,r1,#0x13    @ 080e80ae c904
     movs r0,#0x0    @ 080e80b0 0020
     strh r0,[r1,#0x0]                        @ 080e80b2 0880
-    ldr r2, PTR_gPrng_080e8150               @ 080e80b4 264a
+    ldr r2, gprng_source_8150                @ 080e80b4 264a
     movs r1,#0xfa    @ 080e80b6 fa21
     lsls r1,r1,#0x1    @ 080e80b8 4900
     adds r0,r2,r1    @ 080e80ba 5018
@@ -18469,18 +18469,18 @@ LAB_080e80ac:
     lsls r4,r4,#0x2    @ 080e80ca a400
     adds r6,r2,r4    @ 080e80cc 1619
     ldr r0,[r6,#0x0]                         @ 080e80ce 3068
-    ldr r5, DAT_080e8154                     @ 080e80d0 204d
+    ldr r5, challenge_page_step_clear_mask_source_8154 @ 080e80d0 204d
     .hword 0x46a8    @ 080e80d2 a846
     ands r0,r5    @ 080e80d4 2840
     str r0,[r6,#0x0]                         @ 080e80d6 3060
-    ldr r7, DAT_080e8158                     @ 080e80d8 1f4f
+    ldr r7, gprng_step_idx_off_source_8158   @ 080e80d8 1f4f
     adds r1,r2,r7    @ 080e80da d119
-    ldr r3, DAT_080e815c                     @ 080e80dc 1f4b
+    ldr r3, gprng_step_ctr_mask_source_815c  @ 080e80dc 1f4b
     adds r0,r3,#0x0    @ 080e80de 181c
     ldrh r4,[r1,#0x0]                        @ 080e80e0 0c88
     ands r0,r4    @ 080e80e2 2040
     strh r0,[r1,#0x0]                        @ 080e80e4 0880
-    ldr r5, DAT_080e8160                     @ 080e80e6 1e4d
+    ldr r5, gprng_frame_ctrl_off_203_source_8160 @ 080e80e6 1e4d
     adds r1,r2,r5    @ 080e80e8 5119
     movs r5,#0x3f    @ 080e80ea 3f25
     adds r0,r5,#0x0    @ 080e80ec 281c
@@ -18504,13 +18504,13 @@ LAB_080e80ac:
     .hword 0x4647    @ 080e8110 4746
     ands r0,r7    @ 080e8112 3840
     str r0,[r1,#0x0]                         @ 080e8114 0860
-    ldr r0, DAT_080e8164                     @ 080e8116 1348
+    ldr r0, gprng_pack_page_high_u16_offset_source_8164 @ 080e8116 1348
     adds r1,r2,r0    @ 080e8118 1118
     adds r0,r3,#0x0    @ 080e811a 181c
     ldrh r7,[r1,#0x0]                        @ 080e811c 0f88
     ands r0,r7    @ 080e811e 3840
     strh r0,[r1,#0x0]                        @ 080e8120 0880
-    ldr r1, DAT_080e8168                     @ 080e8122 1149
+    ldr r1, gprng_pack_page_high_u8_offset_source_8168 @ 080e8122 1149
     adds r0,r2,r1    @ 080e8124 5018
     ldrb r7,[r0,#0x0]                        @ 080e8126 0778
     ands r5,r7    @ 080e8128 3d40
@@ -18533,22 +18533,22 @@ LAB_080e80ac:
     strh r3,[r6,#0x0]                        @ 080e814a 3380
     b switchD_080e7e30__caseD_7              @ 080e814c b4e1
     .zero  0x2
-PTR_gPrng_080e8150:
-    .word  gPrng                          @ 080e8150 40000003
-DAT_080e8154:
-    .word  0xffc03fff                     @ 080e8154 ff3fc0ff
-DAT_080e8158:
-    .word  0x00000202                     @ 080e8158 02020000
-DAT_080e815c:
-    .word  0xffffc03f                     @ 080e815c 3fc0ffff
-DAT_080e8160:
-    .word  0x00000203                     @ 080e8160 03020000
-DAT_080e8164:
-    .word  0x00000206                     @ 080e8164 06020000
-DAT_080e8168:
-    .word  0x00000207                     @ 080e8168 07020000
+gprng_source_8150:
+    .word  gPrng                          @ 080e8150 40000003  Clear frame callbacks at +1F4/+1F8 and reset the packed control fields during a display transition.
+challenge_page_step_clear_mask_source_8154:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e8154 ff3fc0ff  Clear bits21:14 of u32(gPrng+200) and u32(gPrng+204) during the transition reset.
+gprng_step_idx_off_source_8158:
+    .word  GPRNG_STEP_IDX_OFF             @ 080e8158 02020000  Offset +202 of the packed control halfword.
+gprng_step_ctr_mask_source_815c:
+    .word  GPRNG_STEP_CTR_MASK            @ 080e815c 3fc0ffff  Clear bits13:6 in the gPrng halfwords at +202, +204, +206 and subsequently replace the scene step at +200.
+gprng_frame_ctrl_off_203_source_8160:
+    .word  GPRNG_FRAME_CTRL_OFF_203       @ 080e8160 03020000  Offset +203 of the byte whose upper two bits are cleared.
+gprng_pack_page_high_u16_offset_source_8164:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080e8164 06020000  Offset +206 of the high halfword of u32(gPrng+204).
+gprng_pack_page_high_u8_offset_source_8168:
+    .word  GPRNG_PACK_PAGE_HIGH_U8_OFFSET @ 080e8168 07020000  Offset +207 of the top byte of u32(gPrng+204).
 switchD_080e7e30__caseD_6:
-    ldr r7, DAT_080e825c                     @ 080e816c 3b4f
+    ldr r7, gmenustate_source_825c           @ 080e816c 3b4f
     ldrb r2,[r7,#0xb]                        @ 080e816e fa7a
     lsls r1,r2,#0x19    @ 080e8170 5106
     lsrs r1,r1,#0x1d    @ 080e8172 490f
@@ -18575,10 +18575,10 @@ LAB_080e818a:
     lsls r0,r0,#0x2    @ 080e819c 8000
     adds r0,r0,r2    @ 080e819e 8018
     ldr r1,[r0,#0x8]                         @ 080e81a0 8168
-    ldr r0, DAT_080e8260                     @ 080e81a2 2f48
+    ldr r0, forb_ltd_lists_page_callback_source_8260 @ 080e81a2 2f48
     cmp r1,r0                                @ 080e81a4 8142
     bne LAB_080e8278                         @ 080e81a6 67d1
-    ldr r6, PTR_gPrng_080e8264               @ 080e81a8 2e4e
+    ldr r6, gprng_source_8264                @ 080e81a8 2e4e
     movs r5,#0x91    @ 080e81aa 9125
     lsls r5,r5,#0x2    @ 080e81ac ad00
     adds r1,r6,r5    @ 080e81ae 7119
@@ -18604,18 +18604,18 @@ LAB_080e818a:
     lsls r3,r3,#0x2    @ 080e81d6 9b00
     adds r1,r6,r3    @ 080e81d8 f118
     ldr r0,[r1,#0x0]                         @ 080e81da 0868
-    ldr r4, DAT_080e8268                     @ 080e81dc 224c
+    ldr r4, challenge_page_step_clear_mask_source_8268 @ 080e81dc 224c
     .hword 0x46a1    @ 080e81de a146
     ands r0,r4    @ 080e81e0 2040
     str r0,[r1,#0x0]                         @ 080e81e2 0860
     subs r5,#0x42    @ 080e81e4 423d
     adds r1,r6,r5    @ 080e81e6 7119
-    ldr r2, DAT_080e826c                     @ 080e81e8 204a
+    ldr r2, gprng_step_ctr_mask_source_826c  @ 080e81e8 204a
     adds r0,r2,#0x0    @ 080e81ea 101c
     ldrh r3,[r1,#0x0]                        @ 080e81ec 0b88
     ands r0,r3    @ 080e81ee 1840
     strh r0,[r1,#0x0]                        @ 080e81f0 0880
-    ldr r4, DAT_080e8270                     @ 080e81f2 1f4c
+    ldr r4, gprng_frame_ctrl_off_203_source_8270 @ 080e81f2 1f4c
     adds r1,r6,r4    @ 080e81f4 3119
     movs r4,#0x3f    @ 080e81f6 3f24
     adds r0,r4,#0x0    @ 080e81f8 201c
@@ -18639,7 +18639,7 @@ LAB_080e818a:
     .hword 0x464d    @ 080e821c 4d46
     ands r0,r5    @ 080e821e 2840
     str r0,[r1,#0x0]                         @ 080e8220 0860
-    ldr r1, DAT_080e8274                     @ 080e8222 1449
+    ldr r1, gprng_pack_page_high_u16_offset_source_8274 @ 080e8222 1449
     adds r0,r6,r1    @ 080e8224 7018
     ldrh r5,[r0,#0x0]                        @ 080e8226 0588
     ands r2,r5    @ 080e8228 2a40
@@ -18668,27 +18668,27 @@ LAB_080e818a:
     strb r0,[r7,#0xb]                        @ 080e8256 f872
     b switchD_080e7e30__caseD_7              @ 080e8258 2ee1
     .zero  0x2
-DAT_080e825c:
-    .word  gMenuState                     @ 080e825c 90950202
-DAT_080e8260:
-    .word  0x08108559                     @ 080e8260 59851008
-PTR_gPrng_080e8264:
-    .word  gPrng                          @ 080e8264 40000003
-DAT_080e8268:
-    .word  0xffc03fff                     @ 080e8268 ff3fc0ff
-DAT_080e826c:
-    .word  0xffffc03f                     @ 080e826c 3fc0ffff
-DAT_080e8270:
-    .word  0x00000203                     @ 080e8270 03020000
-DAT_080e8274:
-    .word  0x00000206                     @ 080e8274 06020000
+gmenustate_source_825c:
+    .word  gMenuState                     @ 080e825c 90950202  Read the selected page entry and invoke its +8 callback; on completion adjust the saved page cursor state.
+forb_ltd_lists_page_callback_source_8260:
+    .word  enter_forb_ltd_lists_page+1    @ 080e8260 59851008  Odd Thumb entry compared with the selected page callback before the card-list transition.
+gprng_source_8264:
+    .word  gPrng                          @ 080e8264 40000003  Test bit2 at +244 for the Forb/Ltd Lists path and reset the frame controls.
+challenge_page_step_clear_mask_source_8268:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e8268 ff3fc0ff  Clear bits21:14 of u32(gPrng+200) and u32(gPrng+204) before the card-list transition.
+gprng_step_ctr_mask_source_826c:
+    .word  GPRNG_STEP_CTR_MASK            @ 080e826c 3fc0ffff  Clear bits13:6 of u16(gPrng+202), u16(gPrng+204) and u16(gPrng+206) during the transition reset.
+gprng_frame_ctrl_off_203_source_8270:
+    .word  GPRNG_FRAME_CTRL_OFF_203       @ 080e8270 03020000  Offset +203 of the control byte whose upper two bits are cleared.
+gprng_pack_page_high_u16_offset_source_8274:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080e8274 06020000  Offset +206 of the high halfword of u32(gPrng+204).
 LAB_080e8278:
     bl init_menu_bg_registers_and_vram         @ 080e8278 fef74af8
     bl load_menu_bg_and_obj_base_resources       @ 080e827c fef79af8
     bl upload_menu_page_tiles_and_palette   @ 080e8280 fdf70efa
     movs r0,#0x4    @ 080e8284 0420
     bl set_channel_if_changed                @ 080e8286 11f029fc
-    ldr r1, DAT_080e82c8                     @ 080e828a 0f49
+    ldr r1, gmenustate_source_82c8           @ 080e828a 0f49
     movs r0,#0x2    @ 080e828c 0220
     ldrb r4,[r1,#0xe]                        @ 080e828e 8c7b
     orrs r0,r4    @ 080e8290 2043
@@ -18711,21 +18711,21 @@ LAB_080e82a0:
     cmp r4,r0                                @ 080e82b2 8442
     blt LAB_080e82a0                         @ 080e82b4 f4db
 LAB_080e82b6:
-    ldr r0, PTR_gPrng_080e82cc               @ 080e82b6 0548
+    ldr r0, gprng_source_82cc                @ 080e82b6 0548
     movs r5,#0x80    @ 080e82b8 8025
     lsls r5,r5,#0x2    @ 080e82ba ad00
     adds r0,r0,r5    @ 080e82bc 4019
-    ldr r1, DAT_080e82d0                     @ 080e82be 0449
+    ldr r1, main_menu_scene_step_clear_mask_source_82d0 @ 080e82be 0449
     ldrh r7,[r0,#0x0]                        @ 080e82c0 0788
     ands r1,r7    @ 080e82c2 3940
     movs r2,#0x40    @ 080e82c4 4022
     b LAB_080e83cc                           @ 080e82c6 81e0
-DAT_080e82c8:
-    .word  gMenuState                     @ 080e82c8 90950202
-PTR_gPrng_080e82cc:
-    .word  gPrng                          @ 080e82cc 40000003
-DAT_080e82d0:
-    .word  0xffffc03f                     @ 080e82d0 3fc0ffff
+gmenustate_source_82c8:
+    .word  gMenuState                     @ 080e82c8 90950202  Read the current page records and redraw the main menu rows.
+gprng_source_82cc:
+    .word  gPrng                          @ 080e82cc 40000003  Set the scene step at +200 after redrawing the main menu.
+main_menu_scene_step_clear_mask_source_82d0:
+    .word  MAIN_MENU_SCENE_STEP_CLEAR_MASK @ 080e82d0 3fc0ffff  Select the main-menu redraw step in bits13:6 of u16(gPrng+200).
 switchD_080e7e30__caseD_a:
     bl write_menu_list_frame_oam         @ 080e82d4 fef74efb
     movs r1,#0x1    @ 080e82d8 0121
@@ -18736,21 +18736,21 @@ switchD_080e7e30__caseD_a:
     bne LAB_080e82e8                         @ 080e82e4 00d1
     b switchD_080e7e30__caseD_7              @ 080e82e6 e7e0
 LAB_080e82e8:
-    ldr r2, PTR_gPrng_080e82f4               @ 080e82e8 024a
+    ldr r2, gprng_source_82f4                @ 080e82e8 024a
     movs r0,#0x80    @ 080e82ea 8020
     lsls r0,r0,#0x2    @ 080e82ec 8000
     adds r2,r2,r0    @ 080e82ee 1218
     b LAB_080e84a2                           @ 080e82f0 d7e0
     .zero  0x2
-PTR_gPrng_080e82f4:
-    .word  gPrng                          @ 080e82f4 40000003
+gprng_source_82f4:
+    .word  gPrng                          @ 080e82f4 40000003  Advance the scene step at +200 after opening the child rows.
 switchD_080e7e30__caseD_b:
     bl tick_pack_scroll_input                @ 080e82f8 fff75cfc
     cmp r0,#0x0                              @ 080e82fc 0028
     bne LAB_080e8302                         @ 080e82fe 00d1
     b LAB_080e7fbc                           @ 080e8300 5ce6
 LAB_080e8302:
-    ldr r4, PTR_gPrng_080e8368               @ 080e8302 194c
+    ldr r4, gprng_source_8368                @ 080e8302 194c
     movs r1,#0xa4    @ 080e8304 a421
     lsls r1,r1,#0x1    @ 080e8306 4900
     adds r5,r4,r1    @ 080e8308 6518
@@ -18764,7 +18764,7 @@ LAB_080e8302:
     movs r3,#0x80    @ 080e831a 8023
     lsls r3,r3,#0x2    @ 080e831c 9b00
     adds r0,r4,r3    @ 080e831e e018
-    ldr r1, DAT_080e836c                     @ 080e8320 1249
+    ldr r1, main_menu_scene_step_clear_mask_source_836c @ 080e8320 1249
     ldrh r7,[r0,#0x0]                        @ 080e8322 0788
     ands r1,r7    @ 080e8324 3940
     movs r3,#0xf0    @ 080e8326 f023
@@ -18785,7 +18785,7 @@ LAB_080e833c:
     movs r5,#0x80    @ 080e8342 8025
     lsls r5,r5,#0x2    @ 080e8344 ad00
     adds r2,r4,r5    @ 080e8346 6219
-    ldr r0, DAT_080e836c                     @ 080e8348 0848
+    ldr r0, main_menu_scene_step_clear_mask_source_836c @ 080e8348 0848
     ldrh r7,[r2,#0x0]                        @ 080e834a 1788
     ands r0,r7    @ 080e834c 3840
     movs r3,#0xc0    @ 080e834e c023
@@ -18793,7 +18793,7 @@ LAB_080e833c:
     adds r1,r3,#0x0    @ 080e8352 191c
     orrs r0,r1    @ 080e8354 0843
     strh r0,[r2,#0x0]                        @ 080e8356 1080
-    ldr r1, DAT_080e8370                     @ 080e8358 0549
+    ldr r1, gmenustate_source_8370           @ 080e8358 0549
     movs r0,#0x2    @ 080e835a 0220
     rsbs r0,r0,#0    @ 080e835c 4042
     ldrb r4,[r1,#0xe]                        @ 080e835e 8c7b
@@ -18801,12 +18801,12 @@ LAB_080e833c:
     strb r0,[r1,#0xe]                        @ 080e8362 8873
     b LAB_080e7fbc                           @ 080e8364 2ae6
     .zero  0x2
-PTR_gPrng_080e8368:
-    .word  gPrng                          @ 080e8368 40000003
-DAT_080e836c:
-    .word  0xffffc03f                     @ 080e836c 3fc0ffff
-DAT_080e8370:
-    .word  gMenuState                     @ 080e8370 90950202
+gprng_source_8368:
+    .word  gPrng                          @ 080e8368 40000003  Read confirm and cancel requests at +148 and select the next main-menu step at +200.
+main_menu_scene_step_clear_mask_source_836c:
+    .word  MAIN_MENU_SCENE_STEP_CLEAR_MASK @ 080e836c 3fc0ffff  Select the confirm or cancel step in bits13:6 of u16(gPrng+200).
+gmenustate_source_8370:
+    .word  gMenuState                     @ 080e8370 90950202  Clear menu+E bit0 when the B input leaves the child menu.
 switchD_080e7e30__caseD_c:
     bl write_menu_list_frame_oam         @ 080e8374 fef7fefa
     movs r1,#0x1    @ 080e8378 0121
@@ -18817,23 +18817,23 @@ switchD_080e7e30__caseD_c:
     bne LAB_080e8388                         @ 080e8384 00d1
     b switchD_080e7e30__caseD_7              @ 080e8386 97e0
 LAB_080e8388:
-    ldr r1, DAT_080e839c                     @ 080e8388 0449
+    ldr r1, gmenustate_source_839c           @ 080e8388 0449
     ldrb r0,[r1,#0x4]                        @ 080e838a 0879
     adds r0,#0x7    @ 080e838c 0730
     strb r0,[r1,#0x8]                        @ 080e838e 0872
-    ldr r2, PTR_gPrng_080e83a0               @ 080e8390 034a
+    ldr r2, gprng_source_83a0                @ 080e8390 034a
     movs r5,#0x80    @ 080e8392 8025
     lsls r5,r5,#0x2    @ 080e8394 ad00
     adds r2,r2,r5    @ 080e8396 5219
     b LAB_080e84a2                           @ 080e8398 83e0
     .zero  0x2
-DAT_080e839c:
-    .word  gMenuState                     @ 080e839c 90950202
-PTR_gPrng_080e83a0:
-    .word  gPrng                          @ 080e83a0 40000003
+gmenustate_source_839c:
+    .word  gMenuState                     @ 080e839c 90950202  Set the page-window counter at menu+8 to the page count plus seven.
+gprng_source_83a0:
+    .word  gPrng                          @ 080e83a0 40000003  Advance the scene step at +200 after the page window is complete.
 switchD_080e7e30__caseD_d:
     bl write_menu_list_frame_oam         @ 080e83a4 fef7e6fa
-    ldr r0, DAT_080e83d4                     @ 080e83a8 0a48
+    ldr r0, gmenustate_source_83d4           @ 080e83a8 0a48
     ldrb r0,[r0,#0xb]                        @ 080e83aa c07a
     lsls r1,r0,#0x19    @ 080e83ac 4106
     lsrs r1,r1,#0x1d    @ 080e83ae 490f
@@ -18843,11 +18843,11 @@ switchD_080e7e30__caseD_d:
     bne LAB_080e83bc                         @ 080e83b8 00d1
     b switchD_080e7e30__caseD_7              @ 080e83ba 7de0
 LAB_080e83bc:
-    ldr r0, PTR_gPrng_080e83d8               @ 080e83bc 0648
+    ldr r0, gprng_source_83d8                @ 080e83bc 0648
     movs r7,#0x80    @ 080e83be 8027
     lsls r7,r7,#0x2    @ 080e83c0 bf00
     adds r0,r0,r7    @ 080e83c2 c019
-    ldr r1, DAT_080e83dc                     @ 080e83c4 0549
+    ldr r1, main_menu_scene_step_clear_mask_source_83dc @ 080e83c4 0549
     ldrh r2,[r0,#0x0]                        @ 080e83c6 0288
     ands r1,r2    @ 080e83c8 1140
     movs r2,#0xc0    @ 080e83ca c022
@@ -18856,15 +18856,15 @@ LAB_080e83cc:
     strh r1,[r0,#0x0]                        @ 080e83ce 0180
     b switchD_080e7e30__caseD_7              @ 080e83d0 72e0
     .zero  0x2
-DAT_080e83d4:
-    .word  gMenuState                     @ 080e83d4 90950202
-PTR_gPrng_080e83d8:
-    .word  gPrng                          @ 080e83d8 40000003
-DAT_080e83dc:
-    .word  0xffffc03f                     @ 080e83dc 3fc0ffff
+gmenustate_source_83d4:
+    .word  gMenuState                     @ 080e83d4 90950202  Read selected page bits6:4 at menu+B to keep that row out of the page-window redraw.
+gprng_source_83d8:
+    .word  gPrng                          @ 080e83d8 40000003  Set the scene step at +200 after the page cursor update.
+main_menu_scene_step_clear_mask_source_83dc:
+    .word  MAIN_MENU_SCENE_STEP_CLEAR_MASK @ 080e83dc 3fc0ffff  Select the next main-menu step in bits13:6 of u16(gPrng+200).
 switchD_080e7e30__caseD_f:
     bl write_menu_list_frame_oam         @ 080e83e0 fef7c8fa
-    ldr r0, DAT_080e83fc                     @ 080e83e4 0548
+    ldr r0, gmenustate_source_83fc           @ 080e83e4 0548
     ldrh r0,[r0,#0x10]                       @ 080e83e6 008a
     lsls r1,r0,#0x17    @ 080e83e8 c105
     lsrs r1,r1,#0x1d    @ 080e83ea 490f
@@ -18874,10 +18874,10 @@ switchD_080e7e30__caseD_f:
     beq switchD_080e7e30__caseD_7            @ 080e83f4 60d0
     bl clear_menu_palette_cycle_callback          @ 080e83f6 fdf749f9
     b LAB_080e849a                           @ 080e83fa 4ee0
-DAT_080e83fc:
-    .word  gMenuState                     @ 080e83fc 90950202
+gmenustate_source_83fc:
+    .word  gMenuState                     @ 080e83fc 90950202  Read the selected child row from bits8:6 at menu+10 for the child-window redraw.
 switchD_080e7e30__caseD_11:
-    ldr r5, DAT_080e84c8                     @ 080e8400 314d
+    ldr r5, gmenustate_source_84c8           @ 080e8400 314d
     ldrb r4,[r5,#0xb]                        @ 080e8402 ec7a
     lsls r0,r4,#0x19    @ 080e8404 6006
     lsrs r0,r0,#0x1d    @ 080e8406 400f
@@ -18950,7 +18950,7 @@ LAB_080e8484:
     cmp r4,r0                                @ 080e8496 8442
     blt LAB_080e8484                         @ 080e8498 f4db
 LAB_080e849a:
-    ldr r2, PTR_gPrng_080e84cc               @ 080e849a 0c4a
+    ldr r2, gprng_source_84cc                @ 080e849a 0c4a
     movs r3,#0x80    @ 080e849c 8023
     lsls r3,r3,#0x2    @ 080e849e 9b00
     adds r2,r2,r3    @ 080e84a0 d218
@@ -18962,7 +18962,7 @@ LAB_080e84a2:
     movs r0,#0xff    @ 080e84aa ff20
     ands r1,r0    @ 080e84ac 0140
     lsls r1,r1,#0x6    @ 080e84ae 8901
-    ldr r0, DAT_080e84d0                     @ 080e84b0 0748
+    ldr r0, main_menu_scene_step_clear_mask_source_84d0 @ 080e84b0 0748
     ands r0,r3    @ 080e84b2 1840
 LAB_080e84b4:
     orrs r0,r1    @ 080e84b4 0843
@@ -18976,18 +18976,15 @@ switchD_080e7e30__caseD_7:
     pop {r1}                                 @ 080e84c2 02bc
     bx r1                                    @ 080e84c4 0847
     .zero  0x2
-DAT_080e84c8:
-    .word  gMenuState                     @ 080e84c8 90950202
-PTR_gPrng_080e84cc:
-    .word  gPrng                          @ 080e84cc 40000003
-DAT_080e84d0:
-    .word  0xffffc03f                     @ 080e84d0 3fc0ffff
+gmenustate_source_84c8:
+    .word  gMenuState                     @ 080e84c8 90950202  Use the page and child indices to invoke the child callback; restore display state and redraw pages when it completes.
+gprng_source_84cc:
+    .word  gPrng                          @ 080e84cc 40000003  Advance the scene step at +200 after redrawing the main-menu rows.
+main_menu_scene_step_clear_mask_source_84d0:
+    .word  MAIN_MENU_SCENE_STEP_CLEAR_MASK @ 080e84d0 3fc0ffff  Advance the scene step after redrawing the page rows in bits13:6 of u16(gPrng+200).
 
-@ Neutral initialization of a blend parameter struct. Writes {0x1000, 0, 0, 0x1000} to the 4-word struct at r0: [+0]=0x1000 (start scale), [+4]=0 (velocity a), [+8]=0 (velocity b), [+c]=0x1000 (end scale). 0x1000 = 0x80<<5 = 4096 = 1.0 in 20.12 fixed-point (blend full strength). Called from blend animation system during initialization.
-@ 
-@ Constants:
-@   SCALE_ONE = 0x80<<5 = 0x1000  // 20.12 fixed-point 1.0 (blend full strength)
-init_blend_param_neutral:
+@ Set the destination 2x2 fx32 matrix to identity: diagonal entries are 0x1000 and off-diagonal entries are zero.
+set_fx_mtx22_identity:
     movs r2,#0x80    @ 080e84d4 8022
     lsls r2,r2,#0x5    @ 080e84d6 5201
     str r2,[r0,#0x0]                         @ 080e84d8 0260
@@ -18998,14 +18995,8 @@ init_blend_param_neutral:
     bx lr                                    @ 080e84e2 7047
     ROM_INCBIN 0xe84e4, 0x1c
 
-@ Velocity-parameterized initialization of a blend parameter struct. Writes {r2, r1, -r1, r2} to the 4-word struct at r0: [+0]=r2 (color_a), [+4]=r1 (velocity), [+8]=-r1 (negated velocity via rsbs), [+c]=r2 (color_b). Called from blend animation system when setting initial velocity and color values.
-@ 
-@ Side effects:
-@   [r0+0x0] := r2 (color_a)
-@   [r0+0x4] := r1 (velocity)
-@   [r0+0x8] := -r1 (negated velocity)
-@   [r0+0xc] := r2 (color_b)
-init_blend_param_with_velocity:
+@ Write a row-major 2x2 rotation matrix to r0. The four entries are r2, r1, -r1, r2, with r1 carrying the sine sample and r2 the cosine sample.
+set_fx_mtx22_rotation:
     str r2,[r0,#0x0]                         @ 080e8500 0260
     str r1,[r0,#0x4]                         @ 080e8502 4160
     rsbs r1,r1,#0    @ 080e8504 4942
@@ -19013,14 +19004,8 @@ init_blend_param_with_velocity:
     str r2,[r0,#0xc]                         @ 080e8508 c260
     bx lr                                    @ 080e850a 7047
 
-@ Scales all 4 fields of a blend parameter struct by fixed-point multipliers. r0=src_ptr, r1=dst_ptr, r2=scale_lo (for words 0,1), r3=scale_hi (for words 2,3). For each of the 4 32-bit fields, multiplies by the corresponding scale using __muldi3 (64-bit multiply), extracts 32-bit result via 20.12 fixed-point shift (lsls r3,r1,#0x14 | lsrs r2,r0,#0xc), writes to dst. Contains two assert checks: src_ptr!=0 (line 0x70) and dst_ptr!=0 (line 0x71). No return value.
-@ 
-@ Constants:
-@   FP_SHIFT_HI   = 0x14 = 20  // high 20-bit left shift
-@   FP_SHIFT_LO   = 0x0c = 12  // low 12-bit right shift (20.12 fixed-point)
-@   ASSERT_LINE_A = 0x70        // src_ptr != 0 assert line
-@   ASSERT_LINE_B = 0x71        // scale != 0 assert line
-scale_blend_param_struct:
+@ Scale the rows of a 2x2 fx32 matrix from r0 into r1. Multiply the first two entries by r2 and the last two by r3 using signed 64-bit products shifted right by 12. Assert source and destination at fx_mtx22.c lines 0x70 and 0x71.
+scale_fx_mtx22_rows:
     push {r4,r5,r6,r7,lr}                    @ 080e850c f0b5
     .hword 0x464f    @ 080e850e 4f46
     .hword 0x4646    @ 080e8510 4646
@@ -19108,8 +19093,7 @@ scale_blend_param_struct_assert_psrc_null:
 scale_blend_param_struct_assert_pdst_null:
     .word  assert_pdst_null               @ 080e85bc 0c9de409  (pDst) != NULL
 
-@ Compute the inverse of a 2x2 affine matrix and write result to output struct. Called from NNS G2D SRT control module when reverse transform is needed. Input matrix: [pIn+0], [pIn+4], [pIn+8], [pIn+0xc] (12.20 fixed-point, row-major 2x2). Computes det = [0]*[c] - [4]*[8]; returns -1 if det==0 (singular). Otherwise uses SCALE_UNITY/det as scale factor, writes adjugate components to pOut. If pIn==pOut, uses sp-local frame as intermediate buffer, then bios_cpu_set (count=4 words, copy mode) writes back in-place.
-@ Constants: SCALE_UNITY=0x01000000 (movs r0,#0x80; lsls r0,r0,#0x11; python: 128*131072=16777216=0x1000000; 12.20 fixed-point 1.0) / BIOS_CPUSET_CTRL_COPY_4W=0x04000004 (count=4 words, bit24=0 copy mode) / ROUNDING_HALF=0x800 / SINGULAR_RETURN=-1.
+@ Invert a row-major 2x2 fx32 matrix through its determinant and adjugate. Round the signed 64-bit determinant with +0x800 before shifting right by 12. Return -1 for zero determinant and 0 for success. Use a stack matrix for aliased input and output, then copy four words back with bios_cpu_set.
 invert_srt_matrix:
     push {r4,r5,r6,r7,lr}                    @ 080e85c0 f0b5
     .hword 0x464f    @ 080e85c2 4f46
@@ -19158,8 +19142,8 @@ LAB_080e85f8:
     bl __muldi3                              @ 080e8618 26f0a8f8
     subs r4,r4,r0    @ 080e861c 241a
     sbcs r5,r1    @ 080e861e 8d41
-    ldr r0, DAT_080e8648                     @ 080e8620 0948
-    ldr r1, DAT_080e864c                     @ 080e8622 0a49
+    ldr r0, fx12_round_bias_low32_source_8648 @ 080e8620 0948
+    ldr r1, fx12_round_bias_high32_source_864c @ 080e8622 0a49
     adds r4,r4,r0    @ 080e8624 2418
     adcs r5,r1    @ 080e8626 4d41
     lsls r1,r5,#0x14    @ 080e8628 2905
@@ -19178,10 +19162,10 @@ invert_srt_matrix_assert_psrc_null:
     .word  assert_psrc_null               @ 080e8640 1c9de409  (pSrc) != NULL
 invert_srt_matrix_assert_pdst_null:
     .word  assert_pdst_null               @ 080e8644 0c9de409  (pDst) != NULL
-DAT_080e8648:
-    .word  0x00000800                     @ 080e8648 00080000
-DAT_080e864c:
-    .word  0x00000000                     @ 080e864c 00000000
+fx12_round_bias_low32_source_8648:
+    .word  FX12_ROUND_BIAS_LOW32          @ 080e8648 00080000  Low 32 bits of the +0x800 rounding bias added to the signed 64-bit determinant before shifting right by 12.
+fx12_round_bias_high32_source_864c:
+    .word  FX12_ROUND_BIAS_HIGH32         @ 080e864c 00000000  Zero high half of the signed 64-bit +0x800 rounding bias; ADC propagates carry from the low half.
 LAB_080e8650:
     movs r0,#0x80    @ 080e8650 8020
     lsls r0,r0,#0x11    @ 080e8652 4004
@@ -19241,7 +19225,7 @@ LAB_080e8650:
     str r0,[r2,#0xc]                         @ 080e86c8 d060
     cmp r8,sp                                @ 080e86ca e845
     bne LAB_080e86d8                         @ 080e86cc 04d1
-    ldr r2, PTR_DISPSTAT_080e86e8            @ 080e86ce 064a
+    ldr r2, cpu_set_copy_4_words_source_86e8 @ 080e86ce 064a
     .hword 0x4668    @ 080e86d0 6846
     .hword 0x4649    @ 080e86d2 4946
     bl bios_cpu_set                          @ 080e86d4 25f090fe
@@ -19255,11 +19239,10 @@ LAB_080e86da:
     pop {r4,r5,r6,r7}                        @ 080e86e2 f0bc
     pop {r1}                                 @ 080e86e4 02bc
     bx r1                                    @ 080e86e6 0847
-PTR_DISPSTAT_080e86e8:
-    .word  DISPSTAT                       @ 080e86e8 04000004
+cpu_set_copy_4_words_source_86e8:
+    .word  CPU_SET_COPY_4_WORDS           @ 080e86e8 04000004  BIOS CpuSet control in r2: copy four 32-bit words from the temporary matrix to the original destination.
 
-@ Multiply two 2x2 affine matrices and write result to output matrix. Called from NNS G2D SRT control module to combine two transform levels (e.g. parent-child SRT composition). r0=pMatA, r1=pMatB, r2=pMatOut (3rd param). Computes 4 output components: out[0]=A[0]*B[0]+A[4]*B[8], out[4]=A[0]*B[4]+A[4]*B[c], out[8]=A[8]*B[0]+A[c]*B[8], out[c]=A[8]*B[4]+A[c]*B[c] (12.20 fixed-point). Uses __muldi3 for 64-bit multiply then extracts 12.20 format high bits. If pMatB==pMatOut, uses sp-local frame as intermediate then writes back.
-@ Constants: FIXED_POINT_SHIFT=12 / FIXED_HI_SHIFT=20.
+@ Multiply two row-major 2x2 fx32 matrices. For each result entry, add the two signed 64-bit products, then select the low 32 bits after shifting right by 12. If the destination equals the second input, write a temporary matrix and copy all four words back.
 multiply_srt_matrices:
     push {r4,r5,r6,r7,lr}                    @ 080e86ec f0b5
     .hword 0x4657    @ 080e86ee 5746
@@ -19446,26 +19429,8 @@ multiply_srt_matrices_assert_b_null:
 multiply_srt_matrices_assert_ab_null:
     .word  assert_ab_null                 @ 080e8864 5c9de409  (ab) != NULL
 
-@ Computes 64-bit signed product and returns the middle 32 bits (result >> 12).
-@ Entry: asrs r3,r2,#0x1f sign-extends r2 to 64-bit pair (r2,r3).
-@ Calls __muldi3(r0,r1, r2,r3) for 64-bit multiply.
-@ Extracts result: r0 = (r1 << 0x14) | (r0 >> 0x0c) = 64-bit product right-shifted by 12
-@ and truncated to 32 bits.
-@ Used by upper-level NNS G2D animation code (indeg=0, fn-ptr or inlined call).
-@ 
-@ Constants:
-@   SIGN_EXT = asrs r3,r2,#0x1f  (sign-extends r2 to r2:r3 64-bit pair)
-@   SHIFT_HI = 0x14 = 20          (high 32-bit left shift amount)
-@   SHIFT_LO = 0x0c = 12          (low 32-bit right shift amount)
-@   NET_SHIFT = 12                 (net right shift of 64-bit result)
-@ 
-@ Inputs: r0=s64 product_lo (64-bit multiplicand low 32), r1=s64 product_hi (high 32),
-@         r2=s32 factor (32-bit signed multiplier, auto sign-extended).
-@ Returns: r0=s32 ((r0:r1 * sign_ext(r2)) >> 12 truncated to low 32 bits).
-@ Side effects: none.
-@ 
-@ Confidence: med -- r0/r1 usage as s64 pair vs s32-only caller unclear; fn-ptr site not found.
-compute_s64_product_hi32_shift12:
+@ Multiply signed r1:r0 by sign-extended r2 with __muldi3, then return the low 32 bits of the product shifted right by 12.
+multiply_s64_by_s32_shift12:
     push {lr}                                @ 080e8868 00b5
     asrs r3,r2,#0x1f    @ 080e886a d317
     bl __muldi3                              @ 080e886c 25f07eff
@@ -19537,8 +19502,8 @@ LAB_080e88c4:
     bx r0                                    @ 080e88c8 0047
     .zero  0x2
 
-@ NitroSDK nnsys/g2d/g2d_Animation.c -- animation controller frame advance. Called by step_anim_ctrl_by_frames (0x080e8d70). Asserts pAnimCtrl != NULL and pAnimCtrl->pCurrent != NULL (suppress lines 0xf8/0x4d). Reads [pAnimCtrl+0x14]/[pAnimCtrl+0x18] for sequence type (LOOP=2 / REVERSE=4). Toggles [pAnimCtrl+0x4] active flag, updates [pAnimCtrl+0x0] frame position via set_anim_ctrl_position_fwd (FUN_080e90fc). r0=ptr pAnimCtrl (NNS_G2dAnimController). Constants: ANIM_TYPE_LOOP=2 / ANIM_TYPE_REVERSE=4 / ANIM_CTRL_ACTIVE_OFFSET=0x4.
-advance_anim_ctrl_frame:
+@ Apply the animation play mode at a frame boundary. Consult the controller override at +0x14 or the sequence mode. Reverse modes toggle direction at +4. The boundary callback may run before the controller stops at +8 or restarts through set_anim_ctrl_position_fwd. Clamp the current frame pointer to the sequence endpoints.
+apply_anim_ctrl_boundary_mode:
     push {r4,r5,r6,lr}                       @ 080e88cc 70b5
     adds r6,r0,#0x0    @ 080e88ce 061c
     cmp r6,#0x0                              @ 080e88d0 002e
@@ -19888,8 +19853,8 @@ advance_anim_ctrl_frame_g2d_animation_c_filename_b64:
 advance_anim_ctrl_frame_assert_psequence_4c4_b68:
     .word  assert_psequence_4c4           @ 080e8b68 c4a4e409  pSequence
 
-@ g2d_Animation.c line 272-273. r0=NNS_G2dCellAnimation* pAnimCtrl (non-NULL), r1=u16 seqId [0..numSequences-1] (high 16 bits truncated), r2=NNS_G2dAnimBankData* pAnimBank (must already be bound). Asserts pAnimCtrl != NULL and pAnimCtrl->pAnimSequence != NULL, checks seqId < pAnimBank->numSequences, then writes &pAnimBank->pSequenceArrayHead[seqId*8] to pAnimCtrl->pAnimSequence (+0). Returns 1=success, 0=out-of-bounds. Side-effect: pAnimCtrl active sequence pointer updated.
-set_cell_anim_sequence_by_index:
+@ Select the current frame from the sequence at controller+0x18 using the low 16 bits of r1. Reject an index at or beyond the sequence count with return zero. Otherwise store frameBase + 8*index at controller+0 and return one. The assertion lines are 0x110 and 0x111 in g2d_Animation.c.
+select_anim_ctrl_frame_by_index:
     push {r4,r5,r6,lr}                       @ 080e8b6c 70b5
     adds r4,r0,#0x0    @ 080e8b6e 041c
     lsls r1,r1,#0x10    @ 080e8b70 0904
@@ -19908,7 +19873,7 @@ LAB_080e8b88:
     cmp r0,#0x0                              @ 080e8b8a 0028
     bne LAB_080e8b9a                         @ 080e8b8c 05d1
     ldr r0, set_cell_anim_sequence_by_index_g2d_animation_c_filename @ 080e8b8e 0648
-    ldr r1, DAT_080e8bb0                     @ 080e8b90 0749
+    ldr r1, g2d_anim_assert_line_set_sequence_index_source_8bb0 @ 080e8b90 0749
     ldr r2, set_cell_anim_sequence_by_index_assert_panimctrl_panimsequence @ 080e8b92 084a
     movs r3,#0x1    @ 080e8b94 0123
     bl suppress_assert_report                @ 080e8b96 11f0a1fc
@@ -19924,8 +19889,8 @@ set_cell_anim_sequence_by_index_g2d_animation_c_filename:
     .word  g2d_animation_c_filename       @ 080e8ba8 a8a4e409  nnsys/g2d/g2d_Animation.c
 set_cell_anim_sequence_by_index_assert_panimctrl:
     .word  assert_panimctrl               @ 080e8bac 9ca4e409  pAnimCtrl
-DAT_080e8bb0:
-    .word  0x00000111                     @ 080e8bb0 11010000
+g2d_anim_assert_line_set_sequence_index_source_8bb0:
+    .word  G2D_ANIM_ASSERT_LINE_SET_SEQUENCE_INDEX @ 080e8bb0 11010000  Assert pAnimCtrl->pAnimSequence at g2d_Animation.c line 273.
 set_cell_anim_sequence_by_index_assert_panimctrl_panimsequence:
     .word  assert_panimctrl_panimsequence @ 080e8bb4 d0a4e409  pAnimCtrl->pAnimSequence
 LAB_080e8bb8:
@@ -19939,14 +19904,14 @@ LAB_080e8bc2:
     pop {r1}                                 @ 080e8bc4 02bc
     bx r1                                    @ 080e8bc6 0847
 
-@ NitroSDK nnsys/g2d/g2d_Animation.c -- pure getter returning pAnimCtrl->pCurrent->pContent. Called by FUN_080e9350. Asserts pAnimCtrl != NULL (suppress line 0x12f), pCurrent != NULL (line 0x130), pContent != NULL (line 0x131). Returns [[pAnimCtrl+0]+0] = pCurrent->pContent via two-level pointer deref. No writes. r0=ptr pAnimCtrl -> ret ptr (current frame content). Constants: ANIM_CTRL_PCURRENT_OFFSET=0 / PCURRENT_PCONTENT_OFFSET=0.
-get_anim_ctrl_current_frame_ptr:
+@ Return pAnimCtrl->pCurrent->pContent. Check the controller, current frame and content with assertions at g2d_Animation.c lines 0x12F, 0x130 and 0x131. Used by apply_cell_anim_frame.
+get_anim_ctrl_current_frame_content:
     push {r4,lr}                             @ 080e8bc8 10b5
     adds r4,r0,#0x0    @ 080e8bca 041c
     cmp r4,#0x0                              @ 080e8bcc 002c
     bne LAB_080e8bdc                         @ 080e8bce 05d1
     ldr r0, get_anim_ctrl_current_frame_ptr_g2d_animation_c_filename @ 080e8bd0 0f48
-    ldr r1, DAT_080e8c14                     @ 080e8bd2 1049
+    ldr r1, g2d_anim_assert_line_current_content_ctrl_source_8c14 @ 080e8bd2 1049
     ldr r2, get_anim_ctrl_current_frame_ptr_assert_panimctrl @ 080e8bd4 104a
     movs r3,#0x1    @ 080e8bd6 0123
     bl suppress_assert_report                @ 080e8bd8 11f080fc
@@ -19966,7 +19931,7 @@ LAB_080e8bf0:
     cmp r0,#0x0                              @ 080e8bf4 0028
     bne LAB_080e8c04                         @ 080e8bf6 05d1
     ldr r0, get_anim_ctrl_current_frame_ptr_g2d_animation_c_filename @ 080e8bf8 0548
-    ldr r1, DAT_080e8c20                     @ 080e8bfa 0949
+    ldr r1, g2d_anim_assert_line_current_content_ptr_source_8c20 @ 080e8bfa 0949
     ldr r2, get_anim_ctrl_current_frame_ptr_assert_void_panimctrl_pcurrent_pconte @ 080e8bfc 094a
     movs r3,#0x1    @ 080e8bfe 0123
     bl suppress_assert_report                @ 080e8c00 11f06cfc
@@ -19979,20 +19944,19 @@ LAB_080e8c04:
     .zero  0x2
 get_anim_ctrl_current_frame_ptr_g2d_animation_c_filename:
     .word  g2d_animation_c_filename       @ 080e8c10 a8a4e409  nnsys/g2d/g2d_Animation.c
-DAT_080e8c14:
-    .word  0x0000012f                     @ 080e8c14 2f010000
+g2d_anim_assert_line_current_content_ctrl_source_8c14:
+    .word  G2D_ANIM_ASSERT_LINE_CURRENT_CONTENT_CTRL @ 080e8c14 2f010000  Assert pAnimCtrl at g2d_Animation.c line 303.
 get_anim_ctrl_current_frame_ptr_assert_panimctrl:
     .word  assert_panimctrl               @ 080e8c18 9ca4e409  pAnimCtrl
 get_anim_ctrl_current_frame_ptr_assert_panimctrl_pcurrent:
     .word  assert_panimctrl_pcurrent      @ 080e8c1c eca4e409  pAnimCtrl->pCurrent
-DAT_080e8c20:
-    .word  0x00000131                     @ 080e8c20 31010000
+g2d_anim_assert_line_current_content_ptr_source_8c20:
+    .word  G2D_ANIM_ASSERT_LINE_CURRENT_CONTENT_PTR @ 080e8c20 31010000  Assert pAnimCtrl->pCurrent->pContent at g2d_Animation.c line 305.
 get_anim_ctrl_current_frame_ptr_assert_void_panimctrl_pcurrent_pconte:
     .word  assert_void_panimctrl_pcurrent_pconte @ 080e8c24 38a5e409  (void*)pAnimCtrl->pCurrent->pContent
 
-@ Advance the animation frame pointer by one frame (+8 or -8 bytes) based on current direction flag, then clamp result to the valid range [pBank->base .. pBank->base + count*8). Called from NNS G2D animation driver (g2d_CellAnimation.c) in step_anim_ctrl_by_frames or frame-wrap logic. If frame pointer exceeds upper bound, forces wrap to upper bound; if below lower bound, holds at lower bound. Returns clamped frame data pointer [r5+0].
-@ Constants: FRAME_SIZE=8 (bytes per frame struct).
-advance_anim_frame_ptr_clamped:
+@ Return the adjacent frame content without changing the controller. Select a step of +8 or -8 bytes from the signed playback rate and direction at +4, clamp the candidate frame to the first or last sequence entry, and return its pContent.
+get_clamped_adjacent_anim_frame_content:
     push {r4,r5,r6,lr}                       @ 080e8c28 70b5
     adds r6,r0,#0x0    @ 080e8c2a 061c
     cmp r6,#0x0                              @ 080e8c2c 002e
@@ -20126,15 +20090,14 @@ advance_anim_frame_ptr_clamped_assert_psequence_4c4_d1c:
 advance_anim_frame_ptr_clamped_assert_pnext_pcontent:
     .word  assert_pnext_pcontent          @ 080e8d20 60a5e409  pNext->pContent
 
-@ Convert the animation controller position accumulator to a frame index. Called from NNS G2D animation frame advance path (g2d_Animation.c). Reads [pAnimCtrl+0xc] (position accumulator, 12.20 fixed-point left-shifted 0xc bits) and [pAnimCtrl+0][halfword+4] (per-frame speed, same shift), divides via bios_div, returns current absolute frame index. Assert pAnimCtrl non-NULL (line 0xac*2=0x158=344) and pCurrent non-NULL (line 0xac=172).
-@ Constants: POSITION_SHIFT=12 (12.20 fixed-point format).
-compute_anim_frame_index_from_pos:
+@ Divide the position accumulator at controller+0xC by the u16 duration at pCurrent+4. Shift both operands left by 12 before calling bios_div and return its integer quotient. The controller and current-frame assertions are g2d_Animation.c lines 0x157 and 0x158.
+divide_anim_ctrl_position_by_frame_duration:
     push {r4,lr}                             @ 080e8d24 10b5
     adds r4,r0,#0x0    @ 080e8d26 041c
     cmp r4,#0x0                              @ 080e8d28 002c
     bne LAB_080e8d38                         @ 080e8d2a 05d1
     ldr r0, compute_anim_frame_index_from_pos_g2d_animation_c_filename @ 080e8d2c 0c48
-    ldr r1, DAT_080e8d64                     @ 080e8d2e 0d49
+    ldr r1, g2d_anim_assert_line_frame_index_ctrl_source_8d64 @ 080e8d2e 0d49
     ldr r2, compute_anim_frame_index_from_pos_assert_panimctrl @ 080e8d30 0d4a
     movs r3,#0x1    @ 080e8d32 0123
     bl suppress_assert_report                @ 080e8d34 11f0d2fb
@@ -20160,14 +20123,14 @@ LAB_080e8d4c:
     bx r1                                    @ 080e8d5e 0847
 compute_anim_frame_index_from_pos_g2d_animation_c_filename:
     .word  g2d_animation_c_filename       @ 080e8d60 a8a4e409  nnsys/g2d/g2d_Animation.c
-DAT_080e8d64:
-    .word  0x00000157                     @ 080e8d64 57010000
+g2d_anim_assert_line_frame_index_ctrl_source_8d64:
+    .word  G2D_ANIM_ASSERT_LINE_FRAME_INDEX_CTRL @ 080e8d64 57010000  Assert pAnimCtrl at g2d_Animation.c line 343.
 compute_anim_frame_index_from_pos_assert_panimctrl:
     .word  assert_panimctrl               @ 080e8d68 9ca4e409  pAnimCtrl
 compute_anim_frame_index_from_pos_assert_panimctrl_pcurrent:
     .word  assert_panimctrl_pcurrent      @ 080e8d6c eca4e409  pAnimCtrl->pCurrent
 
-@ NitroSDK nnsys/g2d/g2d_Animation.c -- advance animation controller by N frames. Called by set_anim_ctrl_position_fwd (0x080e90fc) and FUN_080e957c. Asserts pAnimCtrl != NULL (suppress line 0x16d), pCurrent != NULL (line 0xb7), frames >= 0 (line 0x16f). If [pAnimCtrl+0x8]==1 (active): computes frames * pCurrent->speed (__muldi3) + 0x800 rounding, adds to [pAnimCtrl+0xc] (position accumulator). Returns new [pAnimCtrl+0xc] or 0 if inactive. r0=ptr pAnimCtrl, r1=s32 frames[0..MAX_INT]. Constants: ANIM_SPEED_SHIFT=12 / ROUNDING_OFFSET=0x800 / ACTIVE_FLAG=1.
+@ Step the animation controller by a nonnegative frame amount. If the controller is active, accumulate the magnitude of its +0x10 rate times the argument, rounded and shifted by 12. Spend the accumulator in current-frame durations, advance the frame pointer, apply boundary mode and dispatch the frame callback. Return one if a frame step ran and zero otherwise.
 step_anim_ctrl_by_frames:
     push {r4,r5,r6,r7,lr}                    @ 080e8d70 f0b5
     adds r5,r0,#0x0    @ 080e8d72 051c
@@ -20176,7 +20139,7 @@ step_anim_ctrl_by_frames:
     cmp r5,#0x0                              @ 080e8d78 002d
     bne LAB_080e8d88                         @ 080e8d7a 05d1
     ldr r0, step_anim_ctrl_by_frames_g2d_animation_c_filename @ 080e8d7c 0e48
-    ldr r1, DAT_080e8dbc                     @ 080e8d7e 0f49
+    ldr r1, g2d_anim_assert_line_step_ctrl_source_8dbc @ 080e8d7e 0f49
     ldr r2, step_anim_ctrl_by_frames_assert_panimctrl @ 080e8d80 0f4a
     movs r3,#0x1    @ 080e8d82 0123
     bl suppress_assert_report                @ 080e8d84 11f0aafb
@@ -20194,7 +20157,7 @@ LAB_080e8d9c:
     cmp r4,#0x0                              @ 080e8d9c 002c
     bge LAB_080e8dac                         @ 080e8d9e 05da
     ldr r0, step_anim_ctrl_by_frames_g2d_animation_c_filename @ 080e8da0 0548
-    ldr r1, DAT_080e8dc8                     @ 080e8da2 0949
+    ldr r1, g2d_anim_assert_line_step_nonnegative_source_8dc8 @ 080e8da2 0949
     ldr r2, step_anim_ctrl_by_frames_assert_frames_0 @ 080e8da4 094a
     movs r3,#0x1    @ 080e8da6 0123
     bl suppress_assert_report                @ 080e8da8 11f098fb
@@ -20207,14 +20170,14 @@ LAB_080e8dac:
     .zero  0x2
 step_anim_ctrl_by_frames_g2d_animation_c_filename:
     .word  g2d_animation_c_filename       @ 080e8db8 a8a4e409  nnsys/g2d/g2d_Animation.c
-DAT_080e8dbc:
-    .word  0x0000016d                     @ 080e8dbc 6d010000
+g2d_anim_assert_line_step_ctrl_source_8dbc:
+    .word  G2D_ANIM_ASSERT_LINE_STEP_CTRL @ 080e8dbc 6d010000  Assert pAnimCtrl at g2d_Animation.c line 365.
 step_anim_ctrl_by_frames_assert_panimctrl:
     .word  assert_panimctrl               @ 080e8dc0 9ca4e409  pAnimCtrl
 step_anim_ctrl_by_frames_assert_panimctrl_pcurrent:
     .word  assert_panimctrl_pcurrent      @ 080e8dc4 eca4e409  pAnimCtrl->pCurrent
-DAT_080e8dc8:
-    .word  0x0000016f                     @ 080e8dc8 6f010000
+g2d_anim_assert_line_step_nonnegative_source_8dc8:
+    .word  G2D_ANIM_ASSERT_LINE_STEP_NONNEGATIVE @ 080e8dc8 6f010000  Assert frames >= 0 at g2d_Animation.c line 367.
 step_anim_ctrl_by_frames_assert_frames_0:
     .word  assert_frames_0                @ 080e8dcc 70a5e409  frames >= 0
 LAB_080e8dd0:
@@ -20224,8 +20187,8 @@ LAB_080e8dd0:
     adds r2,r4,#0x0    @ 080e8dd6 221c
     asrs r3,r4,#0x1f    @ 080e8dd8 e317
     bl __muldi3                              @ 080e8dda 25f0c7fc
-    ldr r3, DAT_080e8e04                     @ 080e8dde 094b
-    ldr r2, DAT_080e8e00                     @ 080e8de0 074a
+    ldr r3, fx12_round_bias_high32_source_8e04 @ 080e8dde 094b
+    ldr r2, fx12_round_bias_low32_source_8e00 @ 080e8de0 074a
     adds r0,r0,r2    @ 080e8de2 8018
     adcs r1,r3    @ 080e8de4 5941
     lsls r3,r1,#0x14    @ 080e8de6 0b05
@@ -20242,10 +20205,10 @@ LAB_080e8df6:
     str r0,[r5,#0xc]                         @ 080e8dfa e860
     b LAB_080e8f48                           @ 080e8dfc a4e0
     .zero  0x2
-DAT_080e8e00:
-    .word  0x00000800                     @ 080e8e00 00080000
-DAT_080e8e04:
-    .word  0x00000000                     @ 080e8e04 00000000
+fx12_round_bias_low32_source_8e00:
+    .word  FX12_ROUND_BIAS_LOW32          @ 080e8e00 00080000  Low 32 bits of the +0x800 rounding bias added to the signed 64-bit speed product before shifting right by 12.
+fx12_round_bias_high32_source_8e04:
+    .word  FX12_ROUND_BIAS_HIGH32         @ 080e8e04 00000000  Zero high half of the signed 64-bit +0x800 rounding bias; ADC propagates carry from the low half.
 LAB_080e8e08:
     movs r7,#0x1    @ 080e8e08 0127
     ldr r0,[r5,#0x0]                         @ 080e8e0a 2868
@@ -20366,7 +20329,7 @@ LAB_080e8edc:
     cmp r0,#0x0                              @ 080e8ede 0028
     beq LAB_080e8ee8                         @ 080e8ee0 02d0
     adds r0,r5,#0x0    @ 080e8ee2 281c
-    bl advance_anim_ctrl_frame               @ 080e8ee4 fff7f2fc
+    bl apply_anim_ctrl_boundary_mode         @ 080e8ee4 fff7f2fc
 LAB_080e8ee8:
     ldr r0,[r5,#0x1c]                        @ 080e8ee8 e869
     cmp r0,#0x0                              @ 080e8eea 0028
@@ -20453,8 +20416,8 @@ step_anim_ctrl_by_frames_g2d_animation_c_filename_f80:
 step_anim_ctrl_by_frames_assert_panimctrl_pcurrent_f84:
     .word  assert_panimctrl_pcurrent      @ 080e8f84 eca4e409  pAnimCtrl->pCurrent
 
-@ nnsys/g2d/g2d_Animation.c line 0x1a9=425. Called by step_cell_anim_sequence_guarded (0x080e95ec). Asserts pCellAnim != NULL (line 425) and pCellAnim->pCurrentCell (+0x18) non-NULL (line 427). Calls set_cell_anim_sequence_by_index(pCellAnim, sequence_idx); if return non-zero: clears [pCellAnim+0xc] (reset sequence-changed flag). r0=NNS_G2dCellAnimation* pCellAnim [non-NULL], r1=u16 sequence_idx. Returns set_cell_anim_sequence_by_index return value.
-set_cell_anim_sequence_by_idx_guarded:
+@ Select a frame by the low 16 bits of the index through select_anim_ctrl_frame_by_index. Clear the position accumulator at controller+0xC only on success, then return the callee result. Assert the controller and its +0x18 sequence at lines 0x1A9 and 0x1AA.
+select_anim_ctrl_frame_and_reset_position:
     push {r4,r5,lr}                          @ 080e8f88 30b5
     adds r4,r0,#0x0    @ 080e8f8a 041c
     lsls r1,r1,#0x10    @ 080e8f8c 0904
@@ -20462,7 +20425,7 @@ set_cell_anim_sequence_by_idx_guarded:
     cmp r4,#0x0                              @ 080e8f90 002c
     bne LAB_080e8fa0                         @ 080e8f92 05d1
     ldr r0, set_cell_anim_sequence_by_idx_guarded_g2d_animation_c_filename @ 080e8f94 0e48
-    ldr r1, DAT_080e8fd4                     @ 080e8f96 0f49
+    ldr r1, g2d_anim_assert_line_set_sequence_guarded_source_8fd4 @ 080e8f96 0f49
     ldr r2, set_cell_anim_sequence_by_idx_guarded_assert_panimctrl @ 080e8f98 0f4a
     movs r3,#0x1    @ 080e8f9a 0123
     bl suppress_assert_report                @ 080e8f9c 11f09efa
@@ -20479,7 +20442,7 @@ LAB_080e8fa0:
 LAB_080e8fb4:
     adds r0,r4,#0x0    @ 080e8fb4 201c
     adds r1,r5,#0x0    @ 080e8fb6 291c
-    bl set_cell_anim_sequence_by_index       @ 080e8fb8 fff7d8fd
+    bl select_anim_ctrl_frame_by_index       @ 080e8fb8 fff7d8fd
     adds r1,r0,#0x0    @ 080e8fbc 011c
     cmp r1,#0x0                              @ 080e8fbe 0029
     beq LAB_080e8fc6                         @ 080e8fc0 01d0
@@ -20493,16 +20456,15 @@ LAB_080e8fc6:
     .zero  0x2
 set_cell_anim_sequence_by_idx_guarded_g2d_animation_c_filename:
     .word  g2d_animation_c_filename       @ 080e8fd0 a8a4e409  nnsys/g2d/g2d_Animation.c
-DAT_080e8fd4:
-    .word  0x000001a9                     @ 080e8fd4 a9010000
+g2d_anim_assert_line_set_sequence_guarded_source_8fd4:
+    .word  G2D_ANIM_ASSERT_LINE_SET_SEQUENCE_GUARDED @ 080e8fd4 a9010000  Assert pAnimCtrl at g2d_Animation.c line 425.
 set_cell_anim_sequence_by_idx_guarded_assert_panimctrl:
     .word  assert_panimctrl               @ 080e8fd8 9ca4e409  pAnimCtrl
 set_cell_anim_sequence_by_idx_guarded_assert_panimctrl_panimsequence:
     .word  assert_panimctrl_panimsequence @ 080e8fdc d0a4e409  pAnimCtrl->pAnimSequence
 
-@ Directly calls set_cell_anim_sequence_by_index to switch sequence without checking return value semantics or clearing the sequence-change flag at [pCellAnim+0xc]. Transparently passes through raw return value to caller. Exit is pop{r4,r5};pop{r1};bx r1 so r0 is not clobbered (Sub-case E: pop{r1};bx r1 does not void r0). Caller: 0x080e9500 (tags: [g2d]; role: set new sequence then conditionally reset frame position). Differs from set_cell_anim_sequence_by_idx_guarded: that variant clears sequence-change flag on success; this function only binds sequence and passes through result. Assert pCellAnim != NULL (line 0x1cf=463), pCurrent (+0x18) != NULL (line 0xe8*2=0x1d0=464).
-@ Constants: ANIM_TYPE_CELL=1.
-set_cell_anim_sequence_raw:
+@ Pass a frame index to select_anim_ctrl_frame_by_index and return its result. Assert the controller and the sequence pointer at +0x18 at g2d_Animation.c lines 0x1CF and 0x1D0. Preserve the position accumulator at +0xC.
+select_anim_ctrl_frame_preserving_position:
     push {r4,r5,lr}                          @ 080e8fe0 30b5
     adds r4,r0,#0x0    @ 080e8fe2 041c
     lsls r1,r1,#0x10    @ 080e8fe4 0904
@@ -20510,7 +20472,7 @@ set_cell_anim_sequence_raw:
     cmp r4,#0x0                              @ 080e8fe8 002c
     bne LAB_080e8ff8                         @ 080e8fea 05d1
     ldr r0, set_cell_anim_sequence_raw_g2d_animation_c_filename @ 080e8fec 0b48
-    ldr r1, DAT_080e9020                     @ 080e8fee 0c49
+    ldr r1, g2d_anim_assert_line_set_sequence_raw_source_9020 @ 080e8fee 0c49
     ldr r2, set_cell_anim_sequence_raw_assert_panimctrl @ 080e8ff0 0c4a
     movs r3,#0x1    @ 080e8ff2 0123
     bl suppress_assert_report                @ 080e8ff4 11f072fa
@@ -20527,22 +20489,21 @@ LAB_080e8ff8:
 LAB_080e900c:
     adds r0,r4,#0x0    @ 080e900c 201c
     adds r1,r5,#0x0    @ 080e900e 291c
-    bl set_cell_anim_sequence_by_index       @ 080e9010 fff7acfd
+    bl select_anim_ctrl_frame_by_index       @ 080e9010 fff7acfd
     pop {r4,r5}                              @ 080e9014 30bc
     pop {r1}                                 @ 080e9016 02bc
     bx r1                                    @ 080e9018 0847
     .zero  0x2
 set_cell_anim_sequence_raw_g2d_animation_c_filename:
     .word  g2d_animation_c_filename       @ 080e901c a8a4e409  nnsys/g2d/g2d_Animation.c
-DAT_080e9020:
-    .word  0x000001cf                     @ 080e9020 cf010000
+g2d_anim_assert_line_set_sequence_raw_source_9020:
+    .word  G2D_ANIM_ASSERT_LINE_SET_SEQUENCE_RAW @ 080e9020 cf010000  Assert pAnimCtrl at g2d_Animation.c line 463.
 set_cell_anim_sequence_raw_assert_panimctrl:
     .word  assert_panimctrl               @ 080e9024 9ca4e409  pAnimCtrl
 set_cell_anim_sequence_raw_assert_panimctrl_panimsequence:
     .word  assert_panimctrl_panimsequence @ 080e9028 d0a4e409  pAnimCtrl->pAnimSequence
 
-@ Compute the offset of the current frame pointer relative to the pContent base address of the sequence, convert to an 8-byte-unit frame number, and return truncated as u16. Callers: 0x080156d0 (tags: [g2d]; role: u16 wrapper for frame offset getter) and 0x080e9500 (tags: [g2d]; role: query current frame offset before sequence reset). Computation: (([pAnimCtrl+0]-[pAnimCtrl->pCurrent+0xc]) << 0xd) >> 0x10 => (frame_ptr - base) >> 3 = frame index (net effect <<13>>16 = >>3 = /8; python: x<<13>>16 == x>>3). Assert pAnimCtrl != NULL (line 0x21=33).
-@ Constants: FRAME_SIZE_SHIFT=0xd (lsls r0,r0,#0xd; lsrs r0,r0,#0x10; net effect >>3 = /8 = 8 bytes per frame; python: x<<13>>16 == x>>3).
+@ Return the current frame index within the sequence. Subtract the frame-array base at [controller+0x18]+0xC from the current pointer at controller+0 and project the difference using LSL 13 then LSR 16. This extracts bits18:3 of the byte offset.
 get_anim_ctrl_frame_offset:
     push {r4,lr}                             @ 080e902c 10b5
     adds r4,r0,#0x0    @ 080e902e 041c
@@ -20569,14 +20530,14 @@ get_anim_ctrl_frame_offset_g2d_animation_c_filename:
 get_anim_ctrl_frame_offset_assert_panimctrl:
     .word  assert_panimctrl               @ 080e9058 9ca4e409  pAnimCtrl
 
-@ nnsys/g2d/g2d_Animation.c -- full NNS_G2dAnimController initialisation. Called by bind_cell_anim_to_bank (0x080e9400). Asserts pAnimCtrl != NULL (line 0x1F7=503). Calls zero_anim_ctrl_fields(pAnimCtrl+0x1C), then sets main struct: [+0x0]=0, [+0x4]=0, [+0x8]=1, [+0xC]=0, [+0x10]=0x1000 (speed), [+0x14]=0, [+0x18]=0. Equivalent to NNS_G2dInitAnimCtrl. r0=NNS_G2dAnimController* pAnimCtrl [non-NULL]. Constants: ANIM_CTRL_DEFAULT_SPEED=0x1000 / ANIM_CTRL_DEFAULT_LOOP_COUNT=1.
+@ Initialize the animation controller. Clear the callback functor at +0x1C and the fields at +0, +4, +0xC, +0x14 and +0x18. Set the active flag at +8 to one and set the fx32 playback rate at +0x10 to 0x1000. The controller assertion is g2d_Animation.c line 0x1F7.
 init_anim_ctrl:
     push {r4,lr}                             @ 080e905c 10b5
     adds r4,r0,#0x0    @ 080e905e 041c
     cmp r4,#0x0                              @ 080e9060 002c
     bne LAB_080e9070                         @ 080e9062 05d1
     ldr r0, init_anim_ctrl_g2d_animation_c_filename @ 080e9064 0b48
-    ldr r1, DAT_080e9098                     @ 080e9066 0c49
+    ldr r1, g2d_anim_assert_line_init_ctrl_source_9098 @ 080e9066 0c49
     ldr r2, init_anim_ctrl_assert_panimctrl  @ 080e9068 0c4a
     movs r3,#0x1    @ 080e906a 0123
     bl suppress_assert_report                @ 080e906c 11f036fa
@@ -20600,8 +20561,8 @@ LAB_080e9070:
     bx r0                                    @ 080e9092 0047
 init_anim_ctrl_g2d_animation_c_filename:
     .word  g2d_animation_c_filename       @ 080e9094 a8a4e409  nnsys/g2d/g2d_Animation.c
-DAT_080e9098:
-    .word  0x000001f7                     @ 080e9098 f7010000
+g2d_anim_assert_line_init_ctrl_source_9098:
+    .word  G2D_ANIM_ASSERT_LINE_INIT_CTRL @ 080e9098 f7010000  Assert pAnimCtrl at g2d_Animation.c line 503.
 init_anim_ctrl_assert_panimctrl:
     .word  assert_panimctrl               @ 080e909c 9ca4e409  pAnimCtrl
 

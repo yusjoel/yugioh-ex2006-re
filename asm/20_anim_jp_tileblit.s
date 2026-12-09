@@ -52,7 +52,7 @@ DAT_080e90f4:
 zero_anim_ctrl_fields_assert_pcallback:
     .word  assert_pcallback               @ 080e90f8 7ca5e409  pCallBack
 
-@ NitroSDK nnsys/g2d/g2d_Animation.c -- reset animation controller frame pointer to sequence start. Called by advance_anim_ctrl_frame (0x080e88cc), bind_anim_ctrl_callback (0x080e91a8), FUN_080e9500. Asserts pAnimCtrl != NULL. Reads [pAnimCtrl+0x10] speed: if speed>0 computes forward base = pContent + count*8; else base = pContent + totalFrames*8 - 8. Writes [pAnimCtrl+0x0]=base, [pAnimCtrl+0xc]=0, then calls step_anim_ctrl_by_frames(pAnimCtrl,0). r0=ptr pAnimCtrl (NNS_G2dAnimController). Constants: FRAME_SIZE=8 / POSITION_INIT=0.
+@ Reset the animation controller current frame pointer to a sequence endpoint according to the playback rate and direction, clear the position accumulator, then call step_anim_ctrl_by_frames with zero. Called from apply_anim_ctrl_boundary_mode and the sequence binding paths.
 set_anim_ctrl_position_fwd:
     push {r4,r5,r6,lr}                       @ 080e90fc 70b5
     adds r6,r0,#0x0    @ 080e90fe 061c
@@ -365,7 +365,7 @@ check_anim_ctrl_loop_is_reversible_assert_panimctrl_panimsequence:
     .word  assert_panimctrl_panimsequence @ 080e933c d0a4e409  pAnimCtrl->pAnimSequence
     .byte  0x01, 0x1c, 0x03, 0x31, 0x80, 0x20, 0x40, 0x02, 0x88, 0x40, 0x00, 0x0c, 0x70, 0x47, 0x00, 0x00
 
-@ nnsys/g2d/g2d_CellAnimation.c -- apply current animation frame to CellAnimation controller. Called by init_cell_anim_with_seq (0x080e94a4) and update paths. Asserts pCellAnim != NULL (line 0x16), pCellAnim->pCellDataBank != NULL (line 0x17). Reads current frame ptr via get_anim_ctrl_current_frame_ptr, calls get_nob_cell_data_ptr -> stores result at [pCellAnim+0x2C]; calls bind_srt_ctrl_data to init SRT sub-controller at [pCellAnim+0x38]; dispatch on frame transform type (0/2/6): type 2 -> set_nob_cell_position; type 6 -> set_srt_ctrl_translate. r0=NNS_G2dCellAnimation* pCellAnim [non-NULL]. Constants: CELL_ANIM_CELL_DATA_BANK_OFFSET=0x30 / CELL_ANIM_CURRENT_CELL_OFFSET=0x2C / CELL_ANIM_SRT_CTRL_OFFSET=0x38.
+@ Read the current frame content with get_anim_ctrl_current_frame_content, resolve its cell entry from the cell data bank, and store it at cellAnim+0x2C. Initialize the SRT sub-controller at +0x38 and dispatch the frame content format to apply the available position or translation fields.
 apply_cell_anim_frame:
     push {r4,r5,r6,lr}                       @ 080e9350 70b5
     adds r5,r0,#0x0    @ 080e9352 051c
@@ -391,7 +391,7 @@ LAB_080e9376:
     cmp r0,#0x0                              @ 080e937a 0028
     beq LAB_080e93f8                         @ 080e937c 3cd0
     adds r0,r5,#0x0    @ 080e937e 281c
-    bl get_anim_ctrl_current_frame_ptr       @ 080e9380 fff722fc
+    bl get_anim_ctrl_current_frame_content   @ 080e9380 fff722fc
     adds r4,r0,#0x0    @ 080e9384 041c
     ldr r0,[r5,#0x30]                        @ 080e9386 286b
     ldrh r1,[r4,#0x0]                        @ 080e9388 2188
@@ -579,30 +579,7 @@ init_cell_anim_with_seq_assert_panimseq:
 init_cell_anim_with_seq_assert_nns_g2dgetanimsequenceanimtype:
     .word  assert_nns_g2dgetanimsequenceanimtype @ 080e94fc d0aee409  NNS_G2dGetAnimSequenceAnimType( pAnimSeq ) == NNS_G2D_ANIMAT
 
-@ Initializes an NNS G2D CellAnimation sequence and resets frame position to start.
-@ r0=NNS_G2dCellAnimation* pCellAnim, r1=NNS_G2dAnimSequence* pSequence.
-@ Asserts: pCellAnim!=NULL (file=g2d_CellAnimation.c, line=0x100);
-@          pSequence!=NULL (line=0x101);
-@          pSequence->type (halfword [+6]) == 1 = NNS_G2D_ANIMATIONTYPE_CELL (line=0x103).
-@ Calls get_anim_ctrl_frame_offset(pCellAnim) to get current frame offset.
-@ Stores pSequence into [pCellAnim+0x18] (pCurrentCell field).
-@ Calls set_cell_anim_sequence_raw(pCellAnim, frame_offset).
-@ If that returns 0: calls set_anim_ctrl_position_fwd(pCellAnim) to reset frame to start.
-@ Finally calls apply_cell_anim_frame(pCellAnim) to apply OAM data.
-@ indeg=0, fn-ptr entry; same translation unit as g2d_CellAnimation.c.
-@ 
-@ Constants:
-@   ASSERT_FILE_A = 0x09e4ae60  (g2d_CellAnimation.c ROM string)
-@   ASSERT_NULL   = 0x09e4ad64  (assert string "pCellAnim != NULL")
-@   SEQ_TYPE_CELL = 0x0001      (NNS_G2D_ANIMATIONTYPE_CELL, halfword [+6])
-@   ASSERT_LINE_B = 0x101 = 257 (pSequence NULL check line)
-@   ASSERT_LINE_C = 0x103 = 259 (anim type check line)
-@   PSEQUENCE_OFF = 0x18        ([pCellAnim+0x18] = pCurrentCell sequence ptr)
-@ 
-@ Inputs: r0=ptr pCellAnim [non-NULL], r1=ptr pSequence [non-NULL, type==1].
-@ Returns: void (pop {r0}; bx r0).
-@ Side effects: writes pSequence to [pCellAnim+0x18];
-@               updates OAM via apply_cell_anim_frame.
+@ Record the current frame index, bind the supplied animation sequence, and call select_anim_ctrl_frame_preserving_position with the recorded index. If the index is outside the new sequence, reset playback position through set_anim_ctrl_position_fwd. The selected frame is then applied to the cell animation.
 init_cell_anim_sequence_and_frame:
     push {r4,r5,lr}                          @ 080e9500 30b5
     adds r4,r0,#0x0    @ 080e9502 041c
@@ -640,7 +617,7 @@ LAB_080e953a:
     lsrs r1,r1,#0x10    @ 080e9544 090c
     str r5,[r4,#0x18]                        @ 080e9546 a561
     adds r0,r4,#0x0    @ 080e9548 201c
-    bl set_cell_anim_sequence_raw            @ 080e954a fff749fd
+    bl select_anim_ctrl_frame_preserving_position @ 080e954a fff749fd
     cmp r0,#0x0                              @ 080e954e 0028
     bne LAB_080e9558                         @ 080e9550 02d1
     adds r0,r4,#0x0    @ 080e9552 201c
@@ -722,7 +699,7 @@ DAT_080e95e4:
 advance_cell_anim_frame_guarded_assert_nns_g2dgetanimsequenceanimtype_f40:
     .word  assert_nns_g2dgetanimsequenceanimtype_f40 @ 080e95e8 40afe409  NNS_G2dGetAnimSequenceAnimType( pCellAnim->animCtrl.pAnimSeq
 
-@ nnsys/g2d/g2d_CellAnimation.c. Called by dispatch_cell_anim_sequence_step (0x080156e0, D_shared_mid hub indeg=6) and FUN_08015ea4. Asserts pCellAnim != NULL (g2d_Animation.c:0x143=323), pCellAnim->pCurrentCell (+0x18) non-NULL. Calls set_cell_anim_sequence_by_idx_guarded(pCellAnim, seq_idx); if return non-zero: calls apply_cell_anim_frame to apply OAM data. r0=NNS_G2dCellAnimation* pCellAnim, r1=u16 sequence_idx. Returns 0=no frame change, non-zero=frame applied.
+@ Call select_anim_ctrl_frame_and_reset_position with the supplied u16 frame index. If frame selection succeeds, call apply_cell_anim_frame.
 step_cell_anim_sequence_guarded:
     push {r4,r5,lr}                          @ 080e95ec 30b5
     adds r4,r0,#0x0    @ 080e95ee 041c
@@ -748,7 +725,7 @@ LAB_080e9606:
 LAB_080e9618:
     adds r0,r4,#0x0    @ 080e9618 201c
     adds r1,r5,#0x0    @ 080e961a 291c
-    bl set_cell_anim_sequence_by_idx_guarded @ 080e961c fff7b4fc
+    bl select_anim_ctrl_frame_and_reset_position @ 080e961c fff7b4fc
     cmp r0,#0x0                              @ 080e9620 0028
     beq LAB_080e962a                         @ 080e9622 02d0
     adds r0,r4,#0x0    @ 080e9624 201c
@@ -5467,22 +5444,7 @@ init_srt_ctrl_state_assert_pctrl_type_nns_g2d_srtcontrolt:
 DAT_080eb9cc:
     .word  0x0100000c                     @ 080eb9cc 0c000001
 
-@ nnsys/g2d SRT controller blend parameter initialization function (src variant).
-@ r0=NNS_G2dSRTControl* pSrcCtrl (saved to r5), r1=NNS_G2dBlendParam* pBlend (saved to r4).
-@ Asserts both ptrs non-NULL (lines 0xab=171, 0xac=172) and verifies pSrcCtrl type==1
-@ (line 0xad=173, [pSrcCtrl+0]==1).
-@ Calls init_blend_param_neutral(pBlend) to zero blend params to neutral state.
-@ Reads initial velocity r7 and offset velocity r6 from ROM velocity table
-@ (DAT_080eba78=0x09e399d0) indexed by [pSrcCtrl+0x10] (frame sequence type byte).
-@ Asserts pBlend non-NULL again (line 0x77=119).
-@ Calls init_blend_param_with_velocity(pBlend, r7, r6) to write velocity fields.
-@ Calls scale_blend_param_struct(pBlend, pBlend, [pSrcCtrl+4], [pSrcCtrl+8]) to finalize scaling.
-@ indeg=0 (grep ".word 0x080eb9d1" = 0 hits); sibling init_blend_param_from_srt_dst (0x080eba7c) has identical structure.
-@ 
-@ Constants:
-@ - SRT_CTRL_TYPE_ACTIVE = 1 ([pSrcCtrl+0] type field)
-@ - velocity_table = 0x09e399d0 (DAT_080eba78, ROM velocity parameter table)
-@ - assert line 0xab=171, 0xac=172, 0xad=173, 0x30=48, 0x77=119
+@ Build a 2x2 fx32 matrix at r1 from the type-1 SRT controller at r0. Initialize the matrix with set_fx_mtx22_identity, look up sine and cosine samples at the controller angle byte, call set_fx_mtx22_rotation, then call scale_fx_mtx22_rows in place with the controller fields at +4 and +8.
 init_blend_param_from_srt_src:
     push {r4,r5,r6,r7,lr}                    @ 080eb9d0 f0b5
     adds r5,r0,#0x0    @ 080eb9d2 051c
@@ -5521,7 +5483,7 @@ LAB_080eba08:
     bl suppress_assert_report                @ 080eba14 0ef062fd
 LAB_080eba18:
     adds r0,r4,#0x0    @ 080eba18 201c
-    bl init_blend_param_neutral              @ 080eba1a fcf75bfd
+    bl set_fx_mtx22_identity                 @ 080eba1a fcf75bfd
     ldr r2, DAT_080eba78                     @ 080eba1e 164a
     ldrb r1,[r5,#0x10]                       @ 080eba20 297c
     lsls r0,r1,#0x1    @ 080eba22 4800
@@ -5544,12 +5506,12 @@ LAB_080eba44:
     adds r0,r4,#0x0    @ 080eba44 201c
     adds r1,r7,#0x0    @ 080eba46 391c
     adds r2,r6,#0x0    @ 080eba48 321c
-    bl init_blend_param_with_velocity        @ 080eba4a fcf759fd
+    bl set_fx_mtx22_rotation                 @ 080eba4a fcf759fd
     ldr r2,[r5,#0x4]                         @ 080eba4e 6a68
     ldr r3,[r5,#0x8]                         @ 080eba50 ab68
     adds r0,r4,#0x0    @ 080eba52 201c
     adds r1,r4,#0x0    @ 080eba54 211c
-    bl scale_blend_param_struct              @ 080eba56 fcf759fd
+    bl scale_fx_mtx22_rows                   @ 080eba56 fcf759fd
     pop {r4,r5,r6,r7}                        @ 080eba5a f0bc
     pop {r0}                                 @ 080eba5c 01bc
     bx r0                                    @ 080eba5e 0047
@@ -5568,22 +5530,7 @@ init_blend_param_from_srt_src_assert_pdst_null_8fc:
 DAT_080eba78:
     .word  0x09e399d0                     @ 080eba78 d099e309
 
-@ nnsys/g2d SRT controller blend parameter initialization function (dst variant).
-@ Symmetric sibling of init_blend_param_from_srt_src (0x080eb9d0) with reversed parameter order.
-@ r0=NNS_G2dBlendParam* pBlend (saved to r4), r1=NNS_G2dSRTControl* pSrcCtrl (saved to r5).
-@ Asserts pBlend non-NULL (line 0xca=202), pSrcCtrl non-NULL (line 0xcb=203),
-@ and [pBlend+0]==1 (type validation, line 0xcc=204).
-@ Reads initial velocity r7 and offset velocity r6 from velocity table
-@ (DAT_080ebb08=0x09e399d0) indexed by [pBlend+0x10] frame type byte.
-@ Asserts pSrcCtrl non-NULL (line 0x77=119).
-@ Calls init_blend_param_with_velocity(pSrcCtrl, r7, r6) to write velocity to pSrcCtrl.
-@ Calls scale_blend_param_struct(pSrcCtrl, pSrcCtrl, [pBlend+4], [pBlend+8]) to finalize.
-@ Difference from sibling: writes to pSrcCtrl (r5) instead of pBlend, hence 'dst' variant.
-@ 
-@ Constants:
-@ - SRT_CTRL_TYPE_ACTIVE = 1
-@ - velocity_table = 0x09e399d0 (DAT_080ebb08)
-@ - assert line 0xca=202, 0xcb=203, 0xcc=204, 0x77=119
+@ Build a 2x2 fx32 matrix at r1 from the type-1 SRT controller at r0. Look up sine and cosine samples at the controller angle byte, call set_fx_mtx22_rotation, then call scale_fx_mtx22_rows in place with the controller fields at +4 and +8.
 init_blend_param_from_srt_dst:
     push {r4,r5,r6,r7,lr}                    @ 080eba7c f0b5
     adds r4,r0,#0x0    @ 080eba7e 041c
@@ -5635,12 +5582,12 @@ LAB_080ebada:
     adds r0,r5,#0x0    @ 080ebada 281c
     adds r1,r7,#0x0    @ 080ebadc 391c
     adds r2,r6,#0x0    @ 080ebade 321c
-    bl init_blend_param_with_velocity        @ 080ebae0 fcf70efd
+    bl set_fx_mtx22_rotation                 @ 080ebae0 fcf70efd
     ldr r2,[r4,#0x4]                         @ 080ebae4 6268
     ldr r3,[r4,#0x8]                         @ 080ebae6 a368
     adds r0,r5,#0x0    @ 080ebae8 281c
     adds r1,r5,#0x0    @ 080ebaea 291c
-    bl scale_blend_param_struct              @ 080ebaec fcf70efd
+    bl scale_fx_mtx22_rows                   @ 080ebaec fcf70efd
     pop {r4,r5,r6,r7}                        @ 080ebaf0 f0bc
     pop {r0}                                 @ 080ebaf2 01bc
     bx r0                                    @ 080ebaf4 0047

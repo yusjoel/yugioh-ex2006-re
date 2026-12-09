@@ -1,0 +1,1 @@
+Return pAnimCtrl->pCurrent->pContent. Check the controller, current frame and content with assertions at g2d_Animation.c lines 0x12F, 0x130 and 0x131. Used by apply_cell_anim_frame.

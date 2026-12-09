@@ -1,0 +1,1 @@
+Select a frame by the low 16 bits of the index through select_anim_ctrl_frame_by_index. Clear the position accumulator at controller+0xC only on success, then return the callee result. Assert the controller and its +0x18 sequence at lines 0x1A9 and 0x1AA.

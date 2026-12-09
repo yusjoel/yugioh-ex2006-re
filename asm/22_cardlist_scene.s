@@ -1,25 +1,7 @@
 @ ==== 22_cardlist_scene.s ====
 @ puzzle/pack 场景初始化 + 卡表类型 + 卡框场景
 .thumb
-@ Called by dispatch_game_text_scene_step_by_table (0x080fde9c) via indirect step table; decides whether to enter duel puzzle scene or pack scene based on EWRAM integrity flag.
-@ First reads [0x02029eb0+0x390] bit1 and writes to gPrng+0x23a bit1 (syncs integrity flag).
-@ If bit1=0 (integrity check passed): calls set_active_page_handler(0x080fc2f5) to install puzzle scene handler, calls verify_puzzle_ewram_integrity for re-check;
-@ On pass (non-zero): calls init_puzzle_scene for full puzzle scene init, then sets gPrng+0x204 to (old & 0xffffc03f)|0x2c0 (puzzle BG0CNT field), returns 0;
-@ On fail (zero): calls init_pack_vram_minimal for minimal pack VRAM init, sets gPrng+0x204 to (old & 0xffffc03f)|0x500 (pack minimal BG0CNT), returns 0.
-@ If bit1=1: calls set_active_page_handler(0x080e7e0d) to restore default handler, returns 0.
-@ All paths return 0 (scene switch handled by page handler).
-@ 
-@ Constants:
-@   EWRAM_STATE_BASE = 0x02029eb0 (DAT_080fdd88; title_ex/pack state struct base addr)
-@   INTEGRITY_FLAG_OFF = 0x390 (0xe4*4; EWRAM integrity flag offset)
-@   INTEGRITY_BIT = 0x2 (bit1; integrity verification flag bit)
-@   PRNG_FLAG_OFF = 0x23a (DAT_080fdd90; gPrng flag byte offset)
-@   PUZZLE_HANDLER = 0x080fc2f5 (DAT_080fdd94; puzzle scene page handler THUMB ptr)
-@   DEFAULT_HANDLER = 0x080e7e0d (DAT_080fddcc; default page handler THUMB ptr)
-@   BG0CNT_MASK = 0xffffc03f (DAT_080fdd98; clear BG0CNT screen_base bits)
-@   PUZZLE_BG0CNT = 0x2c0 (0xb0*4; bits[9:8] for puzzle scene screen base)
-@   PACK_BG0CNT = 0x500 (0xa0*8; bits[10:8] for pack minimal scene)
-@   GPRNG_BG0CNT_OFF = 0x204 (0x81*4; gPrng BG0CNT mirror field offset)
+@ Copy the EWRAM integrity flag at +0x390 bit1 into gPrng+0x23A bit1. When the bit is set, install tick_main_menu_scene+1 as the default page handler. Otherwise select the puzzle handler, check EWRAM integrity again and initialize the puzzle display or minimal pack display. Return zero.
 init_puzzle_scene_or_pack_by_ewram_flag:
     push {r4,lr}                             @ 080fdd3c 10b5
     ldr r0, DAT_080fdd88                     @ 080fdd3e 1248
@@ -93,7 +75,7 @@ LAB_080fddc2:
     bx r1                                    @ 080fddc8 0847
     .zero  0x2
 DAT_080fddcc:
-    .word  0x080e7e0d                     @ 080fddcc 0d7e0e08
+    .word  tick_main_menu_scene+1         @ 080fddcc 0d7e0e08
 
 @ Charset and ROM region selection initialization function. First calls verify_puzzle_ewram_integrity: if returns non-zero clears gPrng+0x204 bits[21:14] and advances state machine with OR 0x8000, then returns 0. If returns zero reads [0x080000ae] >> 8 to get region ID: 0x4a(JP) calls write_puzzle_charset_flag(0) then advances; 0x45(EN) calls write_puzzle_charset_flag(1) then advances; 0x50(PT) calls write_puzzle_charset_flag(1) then advances to next step (+1). All paths return 0. indeg=0, fn-ptr table entry.
 @ 

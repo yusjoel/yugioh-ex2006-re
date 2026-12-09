@@ -1,0 +1,1 @@
+Select the current frame from the sequence at controller+0x18 using the low 16 bits of r1. Reject an index at or beyond the sequence count with return zero. Otherwise store frameBase + 8*index at controller+0 and return one. The assertion lines are 0x110 and 0x111 in g2d_Animation.c.

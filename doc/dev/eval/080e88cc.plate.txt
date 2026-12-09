@@ -1,0 +1,1 @@
+Apply the animation play mode at a frame boundary. Consult the controller override at +0x14 or the sequence mode. Reverse modes toggle direction at +4. The boundary callback may run before the controller stops at +8 or restarts through set_anim_ctrl_position_fwd. Clamp the current frame pointer to the sequence endpoints.
