@@ -24,6 +24,8 @@ build.bat    @ 汇编、链接并生成 output/2343.gba
 clean.bat    @ 清理编译产物
 ```
 
+字符表直接使用已经人工校对的最终结果：`tools/jp-decode/codetable.json` 和 `tools/{card-desc,card-names,game-strings}/char_to_idx.json`。导出、构建和检查只读取这四个文件；OCR 结果、卡名参考 CSV 和历史建表脚本不参与当前流程。最终表缺失时恢复已确认版本，禁止自动重建。
+
 构建流水线：`asm/rom.s` → (as) → `output/rom.o` → (ld) → `output/2343.elf` → (objcopy) → `output/2343.gba`
 
 ## 目录结构

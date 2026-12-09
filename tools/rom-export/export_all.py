@@ -15,14 +15,23 @@
 注意事项:
 - export_card_data.py 必须最先跑（生成 card-names.s，其他 7 个脚本依赖它）。
 - 其余脚本相互独立，按稳定顺序执行。
-- Step 4/5 依赖 codetable.json (tools/jp-decode/) 已建好.
+- Step 4/5 只读取已人工校对的 codetable.json 和三个 dataset 的 char_to_idx.json.
+- 最终字符表是权威输入，禁止在导出/构建中重建或改写；OCR 和卡名参考 CSV 不参与构建.
 - Step 5 跑完后 data/<text-dataset>.s 应与 Step 1-3 的输出 byte-identical.
 """
 
 import importlib.util
+import json
 import os
 import sys
 import time
+
+FINAL_CHARACTER_TABLES = (
+    'tools/jp-decode/codetable.json',
+    'tools/card-desc/char_to_idx.json',
+    'tools/card-names/char_to_idx.json',
+    'tools/game-strings/char_to_idx.json',
+)
 
 # 按依赖顺序执行 — (路径前缀, 脚本名) 形式; 路径前缀以 tools/ 为根
 # None = tools/rom-export/, 其他值 = tools/<dir>/
@@ -77,17 +86,32 @@ EXPORT_PIPELINE = [
 
     # Step 5: text/<text-dataset>/*.txt → data/<text-dataset>.s (重编码闭环, 等价 build.bat encoder)
     # 跑完后 data/*.s 与 Step 1-3 的输出应 byte-identical
-    ('jp-decode',    'iterate_codetable.py'),         # tools/jp-decode/codetable.json (前置: 多源合并)
-    ('jp-decode',    'fix_halfwidth_to_fullwidth.py'),# 半角→全角 + Math Bold 唯一占位
-    ('card-desc',    'build_char_to_idx.py'),         # tools/card-desc/char_to_idx.json
-    ('card-names',   'build_char_to_idx.py'),         # tools/card-names/char_to_idx.json
-    ('game-strings', 'build_char_to_idx.py'),         # tools/game-strings/char_to_idx.json
+    # 直接使用人工校对后的最终字符表，不运行历史建表/自动修正脚本。
     ('card-desc',    'encode_txt_to_s.py'),           # data/card-descriptions.s
     ('card-names',   'encode_txt_to_s.py'),           # data/card-names.s
     ('game-strings', 'encode_txt_to_s.py'),           # data/game-strings-ja.s
     ('game-strings', 'build_pointer_table.py'),       # data/game-strings-pointer-table.s (master 表 1651 行)
     ('game-strings', 'build_remap_table.py'),         # data/game-strings-remap-table.s (ID->row 表 1651 u16)
 ]
+
+
+def read_final_character_tables(project_root):
+    """只读检查最终字符表，并保存原始字节供导出结束时核对。"""
+    tables = {}
+    for relative_path in FINAL_CHARACTER_TABLES:
+        try:
+            with open(os.path.join(project_root, relative_path), 'rb') as stream:
+                raw = stream.read()
+            value = json.loads(raw)
+            if not isinstance(value, dict) or not value:
+                raise ValueError('字符表必须是非空 JSON 对象')
+        except (OSError, ValueError) as exc:
+            raise SystemExit(
+                f'ERROR: 无法读取人工校对后的最终字符表 {relative_path}: {exc}\n'
+                '请恢复已确认的最终文件；不要运行建表脚本。'
+            ) from exc
+        tables[relative_path] = raw
+    return tables
 
 
 def run_script(tools_dir, subdir, name):
@@ -122,6 +146,8 @@ def main():
         print(f'ERROR: {rom_path} not found. Place the original ROM there first.')
         sys.exit(1)
 
+    final_tables = read_final_character_tables(project_root)
+
     os.makedirs('data', exist_ok=True)
     os.makedirs('graphics', exist_ok=True)
     os.makedirs('text', exist_ok=True)
@@ -141,9 +167,16 @@ def main():
         if run_script(tools_dir, subdir, name):
             ok += 1
 
+    current_tables = read_final_character_tables(project_root)
+    changed_tables = [path for path in final_tables
+                      if current_tables[path] != final_tables[path]]
+    if changed_tables:
+        raise RuntimeError('导出流程改写了最终字符表: ' + ', '.join(changed_tables))
+
     elapsed = time.time() - t0
     print(f'\n{"=" * 60}')
     print(f'  完成: {ok}/{len(EXPORT_PIPELINE)} 个脚本, 耗时 {elapsed:.1f}s')
+    print('  人工校对后的最终字符表保持不变')
     print(f'{"=" * 60}')
 
 
