@@ -151,7 +151,7 @@ Total 字段在 EWRAM/IWRAM 中**没有匹配到 u16/u32 对齐的 "0→1500" �
 
 ---
 
-## 六、下一步建议
+## 六、历史候选与待证线索
 
 1. **验证 DP 存储单位**: 在 `0x02006C38` 下 EWRAM watchpoint, 触发 Exchange, 记录写入指令的立即数和源寄存器. 若写 `-150` 则存储单位 = 10×display; 若写 `-1500` 则当前猜测错了, DP 在别处.
 2. **定位 `pack_cost_table`**: ROM 搜 `.word 0x05DC` (1500 的 4字节) + `.half 0x05DC` 出现位置, 筛可能是表 (连续 50 个 u16 有效范围的).
@@ -176,3 +176,9 @@ doc/temp/pack-analysis/
 ├── state{1-7}_*_iwram.bin       # 32 KB IWRAM × 7
 └── state{1-7}_*_sram.bin        # 64 KB SRAM × 7
 ```
+
+## 七、静态搜索的历史结果
+
+2026-04-16 曾搜索 1500（0x05dc）、连续 cost 表和 pack-name 字符串指针，没有锁定价格表；ATK/DEF 数据区造成了大量假阳性。不能把这些旧失败搜索当作当前 pack 数据布局结论。SRAM nibble 到 slot_id 的简单线性偏移假设也与当时缺号事实冲突。
+
+保留的待证项是 DP 字段存储单位、pack price 的实际消费者，以及 SRAM 库存到卡牌索引的映射。应从当前已命名消费者和现有数据表开始核对；这里的快照只记录历史观察，不能直接用旧 session 的临时文件、旧 GDB 限制或旧搜索脚本续跑。调试入口以 `doc/dev/tools/` 文档为准。

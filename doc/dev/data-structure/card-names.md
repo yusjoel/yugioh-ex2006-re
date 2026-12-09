@@ -77,8 +77,8 @@ card_name_ptr = 0x0183A924 + u32_le[0x0183885C + name_index × 4]
 
 ## 编码细节
 
-- CP1252 字符表与 GAS 汇编语法对齐规范 → 见 `string-encodings.md`（未来写入）
-- XX 编码的 2 字节值 → 字符 映射表 → 见 `string-encodings.md`
+- CP1252 字符串的 GAS 写法见 [现行规范](../cp1252-strings-in-gas.md)。
+- 日文文本使用 [最终人工校对字符表](character-tables.md)，不从历史参考数据重建。
 
 ---
 
@@ -88,4 +88,4 @@ card_name_ptr = 0x0183A924 + u32_le[0x0183885C + name_index × 4]
 |------|------|
 | `data/card-names.s` | 卡名池 + 2098×6 u32 指针表 合并汇编 |
 | `tools/rom-export/export_card_data.py` | 从 ROM 重建 `card-names.s` |
-| `tools/xx_codec.py` | XX 编码解码器（已映射 ~130 字符，覆盖率 37.8%） |
+| `tools/xx_codec.py` | 早期 XX 字段局部解码辅助，不作为最终字符表覆盖率依据 |

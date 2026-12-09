@@ -236,7 +236,7 @@ FUN_0801e440 (顶层):              ← 卡牌信息页入口
    - `ldr rN, =0xXXX` → 源/目标地址
    - `ldrh / ldrb / ldr` 元素宽度 → 数据单元大小
    - `lsls / adds` 索引计算 → stride、flag 公式
-   - `bl FUN_XXX` → 加载函数；若已由 Ghidra 命名（`doc/dev/ghidra-function-names.md`）直接读语义
+   - `bl FUN_XXX` → 加载函数；若已由 Ghidra 命名（`doc/dev/naming-proposals.csv`）直接读语义
 4. **未命名函数处理**：用参数类型 + 调用链取临时名（如 `maybe_tile_loader_at_0xXXX`）
 5. **产物**：地址 → 用途 → 加载函数 表，写入 `doc/analysis/<阶段>-xref.md`
 

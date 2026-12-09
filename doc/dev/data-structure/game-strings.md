@@ -162,4 +162,4 @@ Fight On!
 ## 十、相关方法论
 
 - `doc/dev/methodology/symbolization.md` — 字面量池符号化通用流程
-- `doc/dev/methodology/font-glyph-ocr.md` — JA 字库码表逆向（codetable 数据来源）
+- [最终字符表](character-tables.md) — 人工校对后的 JA 码表和编码映射，只读使用

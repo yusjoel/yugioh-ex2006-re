@@ -198,4 +198,4 @@ BGDT.tilemap        → VRAM SBB y（由 BG?CNT.SBB 决定），但 tile entry �
 - `tools/fs-decompress.py` — LZ77 解压 + FID 索引
 - `tools/rom-export/render_gbtn.py` — .gbtn → PNG 预览渲染器
 - `doc/analysis/name-input-page-location.md` §4 — 跨页 .gbtn ↔ BG 层对号实战
-- `doc/dev/ghidra-function-names.md` 第五轮 — `fs_load` / `bios_lz77_uncomp` / `cpu_copy_auto` 登记
+- `doc/dev/naming-proposals.csv` — 当前 fs_load、BIOS 包装与复制函数命名登记

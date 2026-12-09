@@ -268,6 +268,8 @@ Windows 批处理包装，调用 Ghidra `support/analyzeHeadless.bat` 以无 GUI
 - GUI 模式：走 `ask*` 交互（XREFS 开关、起止地址、输出文件、是否导出 structs）
 - Headless 模式：通过 `getScriptArgs()` 读 `<start> <end> <out> [xrefs]` 四个位置参数，跳过所有 `ask*`
 
+**Thumb BL 历史问题**：Ghidra context 曾把部分 4 字节 Thumb BL 标为 ARM，引发 `misaligned branch destination`。导出器的模式判定需要优先检查指令原始字节：首半字 `& 0xF800 == 0xF000`，次半字 `& 0xF800` 为 `0xF800` 或 `0xE800` 时按 Thumb BL/BLX 路径处理。不能因 context 或指令宽度单独判断模式；仍以重建 ROM 逐字节验证为准。
+
 #### 3. `tools/asm-regen/inject_modes.py`
 
 Python 3 后处理脚本。**强烈依赖 Jython 导出每行末尾注释中的 hex bytes**（`@ <addr> <hex>`）。
@@ -481,7 +483,7 @@ SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。
 | GDB 脚本 | `doc/dev/scripts/gdb_<场景>.gdb`（可选） | ✓ |
 | Spec 文档 | `doc/dev/data-structure/<模块>.md` | ✓ |
 | Narrative 文档 | `doc/analysis/<模块>-location.md`（若是从零定位） | ✓ |
-| 函数名登记 | `doc/dev/ghidra-function-names.md`（追加） | ✓ |
+| 函数名登记 | `doc/dev/naming-proposals.csv` 与 `doc/dev/eval/*.plate.txt` | ✓ |
 | README | `README.md` | ✓ |
 | tile 二进制 | `graphics/bin/<模块>/*.bin` | ✗（导出生成） |
 | 彩色预览 | `graphics/images/<模块>/*.png` | ✗（导出生成） |
@@ -495,5 +497,5 @@ SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。
 | [`asset-location.md`](asset-location.md) | Phase 1 定位方法论（动态 + 静态路径） |
 | [`../tools/gdb-debugging.md`](../tools/gdb-debugging.md) | GDB batch 脚本、断点矩阵、12 个坑 |
 | [`../tools/mgba-mcp.md`](../tools/mgba-mcp.md) | mGBA MCP 15 个工具 + Lua 教程 |
-| `doc/dev/ghidra-function-names.md` | Ghidra 重命名登记表（Phase 3 产出） |
+| `doc/dev/naming-proposals.csv` | 当前函数命名登记；由真实工程库存同步 |
 | `data-analysis-coverage.md` | ROM 分析覆盖率总览（每次结构化后更新） |

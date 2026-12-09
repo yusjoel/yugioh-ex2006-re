@@ -94,9 +94,9 @@ clean.bat    @ 清理编译产物
 │   │   ├── methodology/               # 方法论：资产定位 + 构建流水线 + 符号化
 │   │   ├── tools/                     # 工具链：mGBA MCP + GDB 调试
 │   │   ├── scripts/                   # GDB / Python 辅助脚本
-│   │   ├── ghidra-function-names.md   # Ghidra 函数重命名登记
+│   │   ├── refine-progress.md         # 细化总进度与下一任务
 │   │   ├── fs-*.md                    # 文件系统专题（待整理）
-│   │   ├── p2/p4-*.md                 # 阶段性发现（待整理）
+│   │   ├── p2-*.md                    # 字库定位记录
 │   │   └── t-*.md                     # 游戏机制研究
 │   ├── analysis/                      # Narrative：调研叙事与案例研究（入库）
 │   │   ├── card-image-location.md     # 卡图加载函数逆向时间线（Phase A→B0→B1→B2→B3）
@@ -110,6 +110,8 @@ clean.bat    @ 清理编译产物
 ├── clean.bat             # 清理脚本
 └── PLAN.md               # 数据汇编化进度计划
 ```
+
+文档入口见 [doc/README.md](doc/README.md)；当前细化任务见 [refine-progress.md](doc/dev/refine-progress.md)。
 
 ## 文档组织原则
 
@@ -183,11 +185,11 @@ python tools/asm-regen/verify_rom_labels.py output/rom-labels/candidate.inc --ap
 
 第一条只验证，第二条在验证通过后更新 `constants/rom_data.inc`。两者都检查候选及源码快照，在 `output/verify-rom-labels-*` 隔离目录运行资产导出、构建和完整 ROM 逐字节比对；最终字符表只读。候选非法、常量重定义、快照过期、导出或构建失败、ROM 不一致均拒绝覆盖。日志、验证结果和覆盖前备份保存在该隔离目录；更新后再次导出须使用新候选路径。
 
-完整工作流（含 2026-04-15 Thumb BL 修正踩坑）见 [`doc/dev/ghidra-function-names.md`](doc/dev/ghidra-function-names.md) §与 asm/all.s 重导出的联动。
+完整工作流与 Thumb 模式判定见 [构建流水线](doc/dev/methodology/build-pipeline.md)，写入规范见 [Ghidra 脚本编写与验收](doc/dev/methodology/ghidra-scripting.md)。
 
 ### Ghidra 反向标注（`tools/ghidra-labeling/`）
 
-Jython 脚本，通过 `ghidra-run-script.bat` 以 headless 模式跑。命名登记：`doc/dev/ghidra-function-names.md`。
+Jython 脚本，通过 `ghidra-run-script.bat` 以 headless 模式跑。当前命名登记：`doc/dev/naming-proposals.csv`。
 
 | 脚本 | 作用 |
 |------|------|

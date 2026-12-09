@@ -1,5 +1,7 @@
 # XX 自定义编码分析（卡牌名称表 lang=0 槽）
 
+> 本文记录早期 XX 字段假说与局部解码结果，不是最终字符表规范。历史卡名 CSV 只用于当时参考，当前不得据此补表或覆盖人工结果；最终输入见 [字符表规范](data-structure/character-tables.md)。
+
 **写作日期**：2026-04-17
 **前置依赖**：
 - `data/card-names.s`（lang=0 槽）
@@ -200,39 +202,13 @@ F0 row 共 48 个不同 lo-byte 出现，已识别 29 个（空格 + 中点 + �
 
 平假名/片假名假说**完全有效**。
 
-## 八、未尽工作
+## 八、当前使用边界
 
-1. **平假名 80..85**：6 个 lo-byte 未对齐，可能是 a-行变体或独立字符。需找含这些字节的卡牌验证。
-2. **F0 特殊符号扩充**：48 个 lo-byte 仅识别 2 个（・、ー）。
-3. **汉字码表**：~250-400 个未识别 kanji 编码。可与 yugioh-card-search CSV 自动比对补全。
-4. **F2 A2..FF**：38 个 lo-byte 未识别（疑似汉字延伸或别的字符集）。
+本记录的局部映射和覆盖率只对应早期研究，不能作为新的补表任务或当前字符表完整性结论。日文文本解码、编码以 [最终人工校对字符表](data-structure/character-tables.md) 为准；不再通过参考 CSV 匹配或旧脚本骨架自动扩表。
 
-## 九、附：解码脚本骨架
+XX 字段的实际运行时用途仍需从当前消费者验证，独立于最终字符表的维护。
 
-```python
-F1_KATA = "アィイゥウェエォオカガキギクグケゲコゴサザシジスズセゼソゾタダチヂッツヅテデトドナニヌネノハバパ"
-F2_KATA = "ヒビピフブプヘベペホボポマミムメモャヤュユョヨラリルレロヮワヰヱヲン"
-HIRA = {0x86:'か', 0x87:'が', 0x88:'き', ..., 0xCE:'ん'}
-F0_SP = {0x84:'・', 0x8B:'ー'}
-
-def decode_xx(xx_bytes):
-    out = []
-    for i in range(0, len(xx_bytes), 2):
-        hi, lo = xx_bytes[i], xx_bytes[i+1]
-        if hi == 0xF1 and lo >= 0xD0:
-            out.append(F1_KATA[lo - 0xD0])
-        elif hi == 0xF2 and lo <= 0xA1:
-            out.append(F2_KATA[lo - 0x80])
-        elif hi == 0xF1 and lo in HIRA:
-            out.append(HIRA[lo])
-        elif hi == 0xF0:
-            out.append(F0_SP.get(lo, f'[F0_{lo:02X}]'))
-        else:
-            out.append(f'[{hi:02X}{lo:02X}]')   # 汉字占位
-    return ''.join(out)
-```
-
-## 十、参考
+## 九、参考
 
 - 假说提出与 50-音表顺序对应来自 katakana 区 ア(D0)→イ(D2) 的 +2 步进 + dakuten=+1 规律
 - 验证锚点：`封印されし者の右足` (cid=17, 9 字)、`デーモンの召喚` (cid=22, 7 字)、`ブラック・マジシャン` (cid=37, 10 字) 等

@@ -470,4 +470,4 @@ Ghidra 的 `ARM Aggressive Instruction Finder` 分析器**不受 `reAnalyzeAll(a
 - [`asset-location.md`](asset-location.md)：数据段定位（命名工作的前置）
 - [`symbolization.md`](symbolization.md)：数据 label 落地（方法 3 的前置）
 - [`build-pipeline.md`](build-pipeline.md)：Ghidra 改动后重导 asm/all.s + 构建 round-trip
-- [`font-glyph-ocr.md`](font-glyph-ocr.md)：字符串泄漏锚的特殊场景（字模识别）
+- [最终字符表](../data-structure/character-tables.md)：使用人工校对结果解码，不重走 OCR/自动建表流程

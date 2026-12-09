@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## 项目性质
 
-GBA ROM 反汇编项目，目标是将《Yu-Gi-Oh! Ultimate Masters: WCT 2006》(`roms/2343.gba`，游戏代码 `BY6E`) 逐步从 `.incbin` 替换为带注释的结构化汇编，最终重新汇编出与原 ROM **byte-identical** 的 `output/2343.gba`（33,554,176 B / `0x1FFFF00`）。进度跟踪在 `PLAN.md`。
+GBA ROM 反汇编项目，目标是将《Yu-Gi-Oh! Ultimate Masters: WCT 2006》(`roms/2343.gba`，游戏代码 `BY6E`) 逐步从 `.incbin` 替换为带注释的结构化汇编，最终重新汇编出与原 ROM **byte-identical** 的 `output/2343.gba`（33,554,432 B / `0x02000000`）。进度跟踪在 `PLAN.md`。
 
 ## 交流/文档语言
 
@@ -35,7 +35,7 @@ build-all.bat    :: export_all.py → build.bat → ROM 校验 → temp 比对 (
 - `constants/gba_constants.inc`：GBA 硬件寄存器
 - `tools/`：Python 数据导出脚本（`export_gfx.py`、`export_card_data.py`、`export_game_strings.py` 等）+ GDB/mGBA 调试辅助
 - `doc/dev/`：所有逆向分析、调试笔记、阶段性计划（`p0-*`、`p1-*`）
-- `doc/dev/methodology/asset-location.md`：**核心方法论**——ROM 资产定位（动态路径六步流程 + 静态路径四阶段流程 + 卡图/字库/pack-banner 三份实战复盘）；`doc/dev/methodology/build-pipeline.md`：构建流水线 + asm/all.s 再生成；`doc/dev/methodology/symbolization.md`：字面量池符号化（Ghidra↔asm 三方同步、白名单策略、ROM 段边界三连击验证、131 icon 修正案例）；`doc/dev/methodology/font-glyph-ocr.md`：12×12 像素字库 OCR 流程（PaddleOCR 选型 + 多 pass 投票 + 形近字人工复核）；`doc/dev/methodology/function-naming.md`：FUN_xxxxxxxx → 语义名 6 层方法论（FID / IO 寄存器簇 / 数据 label 反推 / 字符串泄漏锚 / 状态表 / 调用图 hub）+ pointer-scan 与 AAIF 反模式
+- `doc/dev/methodology/asset-location.md`：**核心方法论**——ROM 资产定位（动态路径六步流程 + 静态路径四阶段流程 + 卡图/字库/pack-banner 三份实战复盘）；`doc/dev/methodology/build-pipeline.md`：构建流水线 + asm/all.s 再生成；`doc/dev/methodology/symbolization.md`：字面量池符号化（Ghidra↔asm 三方同步、白名单策略、ROM 段边界三连击验证、131 icon 修正案例）；`doc/dev/data-structure/character-tables.md`：四份人工校对最终字符表（只读使用，禁止脚本重建）；`doc/dev/methodology/function-naming.md`：FUN_xxxxxxxx → 语义名 6 层方法论（FID / IO 寄存器簇 / 数据 label 反推 / 字符串泄漏锚 / 状态表 / 调用图 hub）+ pointer-scan 与 AAIF 反模式
 - `doc/um06-*`：外部参考（Google Sheets 转 Markdown）
 
 ## 本地机器路径
@@ -107,7 +107,7 @@ GDB MCP 无法处理断点命中后的状态，改用 batch 脚本：
 
 ## 反汇编细化体系 (refine-loop)
 
-**用途**: 在**已命名**基础上对一个模块文件做**内部细化**——立即数符号化 / 消灭 `DAT_` 自动名 / 误标数据反汇编 / 函数间 `ROM_INCBIN` carve / 注释订正, 全程 byte-identical。与命名互补。**总目标**: `asm/` 下 25 个模块全部细化。完整方法论 `doc/dev/methodology/refine-loop.md`, **跨文件总进度 `doc/dev/refine-progress.md`** (当前文件 00, 自动推进到下一文件: 先按地址拆 ~10 段, 再逐批)。
+**用途**: 在**已命名**基础上对一个模块文件做**内部细化**——立即数符号化 / 消灭 `DAT_` 自动名 / 误标数据反汇编 / 函数间 `ROM_INCBIN` carve / 注释订正, 全程 byte-identical。与命名互补。**总目标**: `asm/` 下 25 个模块全部细化。完整方法论 `doc/dev/methodology/refine-loop.md`, **跨文件总进度 `doc/dev/refine-progress.md`** (从总进度读取当前文件及下一段；先拆分，再按地址推进)。
 
 **组件**:
 - 3 sub-agent: `refine-{executor,reviewer,fixer}` (位于 `.claude/agents/`; executor 测绘+ref-scan分类+计划 → reviewer C1-C13 自主复核 → fixer 模式A改proposal/模式B落地)

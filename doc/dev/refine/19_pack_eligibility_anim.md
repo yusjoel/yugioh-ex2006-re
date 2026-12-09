@@ -225,7 +225,7 @@ F19-Seg-7的26片结构化.zero/52B保持，不新增§5.1；累计仍15片/30B�
 ## 六、继承保护与历史任务
 
 - Previous17与Previous18的segment/extra_units/module_symbols/module_comments四字段完整继承；当前Bootstrap不是Seg-1最终七角色Scope。
-- 当前Word原AST与Source projection实测514pin(完整502继承前缀+12当前实际新增)、245ANALYSIS(245继承、当前0)、CAMP2/OPP1，共762条归一化与410表达式断言。完整继承1029机器空格项和2join，最终1359项按实际runner原序传递。148manualW/76H共224cells/182physical保持，halfword旧62cells/32physical与14cells/2physical分栏。
+- 最新验收基线见 §四 F19-Seg-8：531pins、245ANALYSIS/CAMP2/OPP1、779归一化行与435表达式断言、1592机器空格项及2join。148manualW/76H共224cells/182physical保持；halfword旧62cells/32physical与14cells/2physical仍分栏。下一段从现存结果重新扫描，不引用已清理的旧runner快照。
 - E1: `09cebf64`既有pointer类型、原值至`09ced65c`、完整source/target symbol与reference字段独立保护，不把缺失Tiny边称作已观测。
 - 闭合数据库全15文件逐路径/大小/哈希完全保持；打开时两个明确role的presave文件须完整观测，不忽略任意`.ps`。物理文件清单按路径字符串统一排序，语义DTO数组保留原严格顺序。
 - 历史positive-reference backlog仍1。`R5-F18-PASSWORD-ENTRY-DDDD4-01`保持OPEN，独立于该计数，本段不回改旧段；全主序后另行复核。
@@ -233,5 +233,8 @@ F19-Seg-7的26片结构化.zero/52B保持，不新增§5.1；累计仍15片/30B�
 
 ## 七、下一步
 
-提交F19-Seg-7后继续F19-Seg-8 `[0x080e61c0,0x080e7188)`，4040B、11个既有Function、187word/187数据auto、raw0。先冻结本段完整369成员后态与闭合15文件，保留ignored菜单消费者及全部旧366/phase369副本；下一canonical3按真实集合推导phase372，不复用旧366基线。继承514pins/245ANALYSIS/CAMP2/OPP1、148manualW/76H、2join及最终1359有限机器空格目录。无raw不关闭结构化.zero引用审查；SB-OAM的runtime bit13未证约束、historical positive-reference backlog1与R5-F18-PASSWORD-ENTRY-DDDD4-01 OPEN保持。
-F19-Seg-8的12片结构化zero/24B保持，不新增§5.1；累计仍15片/30B。
+当前 F19-Seg-8 已验收并提交 `11d924a0`，F19 已完成 8/10；下一任务为 **F19-Seg-9** `[0x080e7188,0x080e7e0c)`，3204 B、13 个既有 Function、101 word、83 个数据自动名，无显式 raw 块，尚未开始。
+
+恢复细化时，从现存 Ghidra 工程和源码重新建立该段完整基线；旧 `output/refine-run-*`、库存副本与执行控制器已清理，不能依赖旧路径或复用 Seg-7/Seg-8 的冻结快照。上一段的验收事实见 §四 F19-Seg-8：531 pins、245 ANALYSIS/CAMP2/OPP1、779 归一化行、435 表达式断言、1592 项机器空格及 2 join；两条 Source-only 注释规则、148 WORD/76 HALFWORD 的保护范围与 Native 原 EOL 都需按现存结果核对，不能以这些历史计数代替实际扫描。
+
+Seg-10 的未分类 raw 块 `[0x080e84e4,0x080e8500)` 共 28 B 留待所属段。SB-OAM、历史正引用补漏 1 项和 R5 跟进仍 OPEN，见 [独立待办表](backlog.md)；F20 的 EE010/EE15C 名称复核也在该表索引。结构化 zero 仍需引用审查，不因 raw 数量为零而关闭。
