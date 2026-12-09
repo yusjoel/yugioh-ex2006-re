@@ -1,7 +1,7 @@
 # Ghidra 函数命名登记表
 
 本文件登记《Yu-Gi-Oh! EX2006》(BY6E) 工程中从 `FUN_xxxxxxxx` 重命名后的**已知语义**函数。
-批量 rename 脚本：`tools/ghidra-labeling/RenameKnownFunctions.py`（TG.4）。
+本文保存 TG.1–TG.4 的历史分析快照，旧脚本从 Git `14b9f5eb` 追溯。当前全量真名以 Ghidra 库存和 `naming-proposals.csv` 为准；新操作使用 `RenameFromCSV.py` 与 [统一脚本规范](methodology/ghidra-scripting.md)。
 
 - 运行后效果：Ghidra 里 `FUN_xxxxxxxx` 会被替换成下表 `新名称`。
 - 来源文档以 p1/p2 findings 为主；后续每轮 TG.4 应在此表追加新条目。
@@ -111,30 +111,11 @@ bl  fs_load                          @ FUN_08014FA8
 - `FUN_080f21e8`：`text_render_wrapper` 内唯一调用目标，层数 = 1 的字符串布局辅助。候选名 `layout_string_row`。
 - `FUN_0801d290` 的 caller `FUN_0801d998` 还会调 `FUN_0801d860` 之类的小函数（待 Ghidra XREF 面板看）——把它们命名。
 
-## 使用方式（headless，无需打开 Ghidra GUI）
+## 当前使用方式
 
-```bat
-:: 1) TG.1 + TG.3: 新建类型 (CardStats/DeckEntry + 4 个 enum) 并应用到数据区
-tools\asm-regen\ghidra-run-script.bat CreateCardStatsType.py
+旧 TG 初始化、固定类型导入和回读脚本已经退役，不再整批重放。按 [Ghidra 脚本规范](methodology/ghidra-scripting.md) 编写当前评审任务，用 `ghidra-run-script.bat --read-only <脚本路径> check` 先检查，备份后再 apply。Ghidra 注释全部 ASCII。
 
-:: 2) TG.2: 5170 card_XXXX + 25 对手卡组 + 文件级锚点
-tools\asm-regen\ghidra-run-script.bat ImportProjectLabels.py
-
-:: 3) TG.4: 18 个已知 FUN_xxx -> 语义名
-tools\asm-regen\ghidra-run-script.bat RenameKnownFunctions.py
-
-:: 4) 回读验证 (types / 数组 / label / 函数名抽样)
-tools\asm-regen\ghidra-run-script.bat VerifyTgRun.py
-```
-
-每个脚本支持 `dry` 参数（`... ImportProjectLabels.py dry`）预览改动不落盘。
-驱动脚本基于 `analyzeHeadless.bat`，默认非 `-readOnly`，改动由 Ghidra 自动 `Save succeeded`。
-
-**前置约束**：
-
-- Ghidra 12.0.3 默认把 `.py` 当 PyGhidra，Jython 脚本首部必须带 `#@runtime Jython` 头
-- 所有脚本使用 `SourceType.USER_DEFINED`，不会被 Ghidra 自动分析覆盖
-- 运行前建议把 `ghidra/Yu-Gi-Oh WCT 2006.rep/` 复制一份（`.bak` 后缀）兜底
+旧卡牌统计表导入曾按统一 22 字节步长计算，遗漏首条 20 字节记录；当前数据布局以 `tools/rom-export/export_card_data.py` 为准，不能复用旧初始化算法。
 
 ## 与 asm/all.s 重导出的联动
 

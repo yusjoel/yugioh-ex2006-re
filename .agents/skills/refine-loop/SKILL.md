@@ -46,12 +46,12 @@ description: Drive the address-ordered per-segment refinement loop for an alread
      测绘段 + ref-scan 分类数据块 + 读消费者 + 符号化/carve/disasm/§5.1 计划。不动 Ghidra。
 2. refine-reviewer → doc/dev/refine/<Seg-N>.review.md (C1-C13 自主复核, 重跑 ref-scan)
 3. 状态判定:
-     PASS      → fixer 模式 B 落地 → commit (auto-commit 已授权)
+     PASS      → fixer 模式 B 落地 → 当前用户已授权时提交
      NEEDS_FIX → fixer 模式 A 改 proposal → 回 step 2 (max-iter=3)
      BLOCKED   → §5.1 登记 / 求助用户
      P0_FAILED → 退回 executor
 4. refine-fixer 模式 B 落地 phase:
-     备份 .rep → 物化 RefineSeg<N>*.py (equate/ref/rename/plate) + rom.s carve + disasm
+     备份 .rep → 按 ghidra-scripting.md 在 output/ghidra-runs/<段>/ 生成执行脚本 (equate/ref/rename/plate) + rom.s carve + disasm
      → ghidra-export-range 080000c0 084c7637 → inject_modes → split_all_s → build
      → byte-identical SHA1 → §5.1/文档更新 → (改名才) CSV sync → commit → MEMORY 续接
 ```
@@ -91,5 +91,5 @@ R8 图形目视核对 · R9 byte-identical + 备份。
 | `doc/dev/p5-refine-<file>.md` | 活动文件进度 + §五 Seg 路线图 + §5.1 登记 |
 | `.Codex/skills/symbolization` 或 `doc/dev/methodology/symbolization.md` | 字面量池符号化细节 |
 | `tools/asm-regen/{ghidra-run-script,ghidra-export-range}.bat` | Ghidra 脚本 / 重导出 |
-| `tools/ghidra-labeling/RefineSeg*.py` + `DisassembleSeg5cJpHandlers.py` | 逐段脚本 + R4 disasm 范例 |
+| `doc/dev/methodology/ghidra-scripting.md` | 脚本模板、API 和验收；逐段脚本写入 output/ghidra-runs/ |
 | `tools/ghidra-labeling/DisassembleHiddenFuncs.py` | R4 disasm 参考实现 |

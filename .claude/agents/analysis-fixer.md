@@ -71,7 +71,7 @@ cp -r "ghidra/Yu-Gi-Oh WCT 2006.rep" "ghidra/Yu-Gi-Oh WCT 2006.rep.bak-${TS}-pre
 
 #### 3b. Ghidra rename + plate comment (CSV-driven, 2026-05-16 起)
 
-新协议: 不再向 RenameKnownFunctions.py / RenameBatch<N>.py 追加 Python tuple. 数据走文件:
+编写规范见 `doc/dev/methodology/ghidra-scripting.md`；不累积每批执行脚本或巨型 Python tuple。数据走文件:
 
 每个函数三步:
 1. **写 plate 文件**: `doc/dev/eval/<addr_8hex>.plate.txt` (纯 ASCII 英文 plate, 与 Ghidra 写入完全一致; addr_8hex = 不带 0x 的 8 位 hex, 全小写)
@@ -85,7 +85,7 @@ RenameFromCSV.py 行为:
 
 > **Jython 2.7 plate 文本 ASCII-only**: plate 文件中禁用弯引号、全角括号、中文顿号等一切非 ASCII 排版字符 — 见 `~/.claude/projects/E--Workspace-yugioh-ex2006-re/memory/feedback_jython_unicode_plate_comment.md`. plate.txt 写入前 grep `[^\x00-\x7f]` 自检.
 
-> **历史脚本** `RenameKnownFunctions.py` (1515 条) 和 `RenameBatch63.py` (21 条) 保留为 disaster recovery 一次性脚本, 不再追加.
+> **恢复依据**：当前工程及最近两份完整备份。旧批次脚本仅在 Git 历史中追溯，不作为当前恢复入口。
 
 > **R3 栈参数漏填**: 若 reviewer 以"missing stack arg at [sp,#M]"扣 R3，须计算 push 帧大小 F=saved_regs*4，将所有 M>=F 的 ldr [sp,#M] 追踪唯一 caller 并补入参数行 — 见 `~/.claude/projects/E--Workspace-yugioh-ex2006-re/memory/feedback_stack_arg_beyond_r3.md`
 
@@ -151,7 +151,7 @@ driver 在以下情况调本 phase 而非 Phase 3:
 动作:
 1. 在 PROGRESS.md "失败追踪" 段追加一行: `0x<ADDR> | <YYYY-MM-DD> | <reason> | <一句 why>`
    - 首次写入时若表格仍是 `| _(空)_ | — | — | — |`, 用 Edit 把这行替换成首条失败记录
-2. 不参与本 batch 的 Phase 3 落地 (跳过该函数的 RenameKnownFunctions.py 条目)
+2. 不参与本 batch 的 Phase 3 落地 (从本批落地计划中排除该函数，不更新其 CSV/plate)
 3. batch 中其他 PASSED/BLOCKED-named 函数照常落地
 
 不停下询问。下次 pick_batch 自动 skip 该函数及其 callers。

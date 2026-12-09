@@ -81,7 +81,7 @@ address,name,proposed_name,score,tags
        │
        │  apply:
        │    - score=5 自动: ApplyNamingProposals
-       │    - 手工命名:    RenameKnownFunctions / Annotate*.py
+       │    - 手工命名:    RenameFromCSV / 已评审临时脚本
        ▼
 [状态 4] Ghidra 已命名, CSV 未同步
   name=FUN_xxx (CSV 滞后), proposed='font_jp_xxx', score='3', tags='font_jp;...'
@@ -124,7 +124,7 @@ address,name,proposed_name,score,tags
 | 场景 | 跑哪些脚本 | 顺序 |
 |---|---|---|
 | 新加批量 FID 匹配 | `merge_agbcc_fid_to_proposals.py` → `ApplyNamingProposals.py` | 提案 → apply |
-| 新加 USER_DEFINED label（如 `LabelDataCrystalRomMap.py`） | `AddLiteralPoolReferences.py` → `ExportRomLabelsToInc.py` → `merge_label_refs_to_proposals.py` → `propagate_label_tags.py` | 加 label → 补 ref → 写 .equ → 重抽 module tag → 重扩散 |
+| 新加 USER_DEFINED label（按统一脚本规范） | `AddLiteralPoolReferences.py` → 重导并拆分源码 → ROM 标签候选及验证准入 → `merge_label_refs_to_proposals.py` → `propagate_label_tags.py` | 加 label → 补 ref → 写 .equ → 重抽 module tag → 重扩散 |
 | 深入分析单函数后 | 见 `methodology/build-pipeline.md` §三 / `analyze-function` skill | 完整 6 步 |
 | 新做一类业务模块归类（如 game_str module） | 写专项 `merge_<module>_tags.py` → `propagate_label_tags.py` | 写业务 tag → 重扩散 |
 | 大批量 score=5 落地 | `ApplyNamingProposals.py` → `ExportFunctionInventory.py` → `sync_ghidra_names_to_proposals.py` | apply → 重抽 inventory → sync 回 CSV |

@@ -247,7 +247,7 @@ for each known data label L:
 
 ### 适用阶段
 
-`ImportProjectLabels.py` 之类的脚本跑过、关键数据 label 已落地之后。
+关键数据标签已按 [统一脚本规范](ghidra-scripting.md) 落地之后。
 
 ---
 

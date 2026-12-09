@@ -20,7 +20,8 @@
 #   3. plate 写入: 仅在 .rep 当前无 plate 或 user-rename 时覆盖 (保护手编内容)
 #
 # 历史 (1147+21=1168 函数) 已经在 .rep 内 rename + plate; 本脚本只处理 batch #64 起.
-# 旧批次 disaster recovery: 先跑 RenameKnownFunctions.py + RenameBatch63.py, 再跑本脚本.
+# 恢复以完整工程备份为准；历史脚本在 Git 中追溯，不作为当前恢复入口。
+# 编写和验收：doc/dev/methodology/ghidra-scripting.md
 #
 # Usage:
 #   ghidra-run-script.bat RenameFromCSV.py            # 应用 (默认非 dry)

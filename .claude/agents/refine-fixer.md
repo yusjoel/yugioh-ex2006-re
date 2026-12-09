@@ -35,10 +35,10 @@ model: sonnet
 ### B0 备份
 `cp -r "ghidra/Yu-Gi-Oh WCT 2006.rep" "ghidra/...rep.bak-<ts>-pre-<seg>"`
 
-### B1 物化 Ghidra 脚本 `tools/ghidra-labeling/RefineSeg<N>*.py`
+### B1 物化 Ghidra 脚本 `output/ghidra-runs/<段>/apply.py`
 按 proposal 的 EQ_SLOTS / REF_SLOTS / RENAME_SLOTS / FUNC_RENAME / PLATE 表生成脚本
-(模板见 `RefineSeg5bApplyBgdtObjd.py` 等)。要点:
-- equate: `EquateTable.createEquate(name,val)` + `eq.addReference(slot,0)` + `createLabel(slot,label,USER)`; 带 `_check(slot,val)` 值核对 (FAIL 即跳过该项并报告)。
+(模板与全量预检见 `doc/dev/methodology/ghidra-scripting.md`)。要点:
+- equate: `EquateTable.createEquate(name,val)` + `eq.addReference(slot,0)` + `createLabel(slot,label,USER)`; 带 `_check(slot,val)` 值核对 (任一 FAIL 则整批终止，写入前先检查全部条目)。
 - ref: `createLabel(target,gas_label,USER)` + `addMemoryReference(slot,target,DATA)` + setPrimary + `createLabel(slot,slot_label,USER)`。
 - plate: `setComment(PLATE_COMMENT, ...)`; EOL: `setComment(EOL_COMMENT, ...)` —— 文本**必 ASCII**。
 - FUNC_RENAME: `getFunctionAt(addr).setName(new, USER)`。
@@ -48,15 +48,18 @@ model: sonnet
 按 proposal carve 计划 Edit `asm/rom.s`: 缩 incbin + 加 `<label>:` 结构化 (`.word <fn>+1` / `.asciz`)。
 constants: 新增 `constants/<topic>.inc` 并 `.include` 进 rom.s (复用优先)。新全局写 `constants/{ewram,iwram,gba_mem}.inc`。
 
-### B3 disasm (R4, 如有) `tools/ghidra-labeling/DisassembleSeg<N>*.py`
+### B3 disasm (R4, 如有) `output/ghidra-runs/<段>/disassemble.py`
 clearListing → setTMode(THUMB=1) → DisassembleCommand。**跳转表目标块逐 stub** disasm;
 重跑前先 clearListing 整 range 再 setTMode (否则 ContextChangeException)。
 
 ### B4 pipeline + 验证 (红线)
 ```
-tools/asm-regen/ghidra-run-script.bat RefineSeg<N>*.py    (先 dry 再实跑)
+tools/asm-regen/ghidra-run-script.bat --read-only output/ghidra-runs/TASK/apply.py check
+# 全量预检通过并备份后，再去掉 --read-only，以 apply 模式执行
 tools/asm-regen/ghidra-export-range.bat 080000c0 084c7637 asm/all.s 0
-python tools/asm-regen/inject_modes.py && python tools/asm-regen/split_all_s.py
+# 按 ghidra-scripting.md 去掉 mode 行、显式 inject_modes 输入/输出并 split_all_s
+# ROM 标签必须经候选文件和 verify_rom_labels.py 验证准入
+python tools/rom-export/export_all.py
 NOPAUSE=1 build.bat
 sha1sum output/2343.gba  ==  9689337d6aac1ce9699ab60aac73fc2cfdccad9b ?
 ```
@@ -67,8 +70,8 @@ sha1sum output/2343.gba  ==  9689337d6aac1ce9699ab60aac73fc2cfdccad9b ?
 - 活动 refine 文档: §四 加 `### 4.0x Seg-<N> 完成记录`; §三 进度表标 ✅; §5.1 填 0-引用块; §五 该段标 ✅。
 - (改了函数名才) `ExportFunctionInventory.py` + `sync_ghidra_names_to_proposals.py` + 手改 `doc/dev/naming-proposals.csv` 那行。
 
-### B6 commit (用户已授权 auto-commit) + MEMORY 续接
-- `refine(asm): p5 Seg-<N> <简述>` (heredoc `git commit -F -`, 末尾 Co-Authored-By)。
+### B6 commit (仅当前用户已授权时) + MEMORY 续接
+- 用户未授权提交时只报告可审阅结果；已授权时用 `refine(asm): p5 Seg-<N> <简述>` (heredoc `git commit -F -`, 末尾 Co-Authored-By)。
 - 更新 MEMORY 续接指针 (下一段)。
 
 ## Fixer Report (返回 driver 最后一行)

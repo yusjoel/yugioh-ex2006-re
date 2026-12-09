@@ -12,7 +12,7 @@ sync_ghidra_names_to_proposals.py
                                   doc/dev/naming-proposals.csv  <-- (本脚本)
 
 何时用:
-  跑完 RenameKnownFunctions.py / ApplyNamingProposals.py / 自定义 Annotate*.py 之后,
+  跑完 RenameFromCSV.py / ApplyNamingProposals.py / 已评审的临时落地脚本之后,
   Ghidra 内函数已改名, 但 CSV 的 name 列仍是 FUN_xxxxxxxx. 本脚本把 Ghidra 真名拷回 CSV.
 
 策略:

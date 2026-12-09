@@ -25,9 +25,9 @@ Ghidra symbol table              asm 源（rom.s/data/*.s/*.inc）
 | 三处名字不一致 | `redefinition` 或 `undefined`，构建失败 |
 
 **自动化分工**（项目已建好）：
-- `tools/ghidra-labeling/LabelDataCrystalRomMap.py`：手工维护 Ghidra label 列表
+- 按 [Ghidra 脚本规范](ghidra-scripting.md) 生成已评审标签计划与临时脚本，保存工程、源码和评审结果
 - `tools/ghidra-labeling/MarkRamIoPointers.py`：扫代码区 4-byte data，自动 `createData(Pointer)` 让 Ghidra 建 outgoing reference
-- `tools/ghidra-labeling/ExportRomLabelsToInc.py`：扫 Ghidra symbol table，自动写 `constants/rom_data.inc`（asm 源已有同名 label 时 exclude，避免 redefinition）
+- `tools/ghidra-labeling/ExportRomLabelsToInc.py`：扫 Ghidra symbol table，只读导出候选，验证器在整 ROM 验证通过后更新 `constants/rom_data.inc`（asm 源已有同名 label 时 exclude，避免 redefinition）
 - `tools/asm-regen/ghidra/ExportRangeToGas.py::resolve_word_symbol()`：导出 asm/all.s 时，把 `.word 0xXXXXXXXX` 替换成 `.word <symbol>`（白名单 EWRAM/IWRAM/MMIO + ROM `LABEL` 类型）
 
 ---
@@ -40,7 +40,7 @@ asm/all.s 残留裸 .word 0xXXXXXXXX
       ├─ 0x02xxxxxx (EWRAM) / 0x03xxxxxx (IWRAM) → 加 .equ 到 ewram.inc / iwram.inc
       ├─ 0x04xxxxxx (MMIO)                       → 已在 gba_io.inc (96 个)
       ├─ 0x08xxxxxx / 0x09xxxxxx (ROM 数据段)
-      │     ├─ asm 源已有 label:                 → LabelDataCrystalRomMap.py 加条目同步 Ghidra
+      │     ├─ asm 源已有 label:                 → 评审计划与临时脚本同步 Ghidra
       │     └─ asm 源无 label                    → 加 label: 到 asm/rom.s 或 data/*.s,
       │                                            或 ExportRomLabelsToInc 自动生成 .equ
       └─ THUMB 函数地址 (0x08xxxxxx 末位 1)        → 不符号化 (FUNCTION 缺 |1 位破坏 byte-identical)
@@ -78,30 +78,9 @@ asm/all.s 残留裸 .word 0xXXXXXXXX
 
 ## 三、标准 pipeline（6 步）
 
-每次新增/修改 label 后跑一遍：
+每次新增/修改 label 后按 [统一验收顺序](ghidra-scripting.md) 执行：全量只读预检 → 备份 → 标签/引用写入 → 重导 listing、规范化并拆分源码 → ROM 标签候选与验证准入 → 资源导出、构建、逐字节及 SHA1 比较。源码必须先包含新标签，避免导出为重复 `.equ`。
 
-```bat
-:: 1. 同步 Ghidra symbol table
-tools\asm-regen\ghidra-run-script.bat LabelDataCrystalRomMap.py
-
-:: 2. 批量 pointer 化字面量池 (Ghidra outgoing reference 才能建立)
-tools\asm-regen\ghidra-run-script.bat MarkRamIoPointers.py
-
-:: 3. 重生成 constants/rom_data.inc (ROM 段 .equ, exclude asm 源已有 label)
-tools\asm-regen\ghidra-run-script.bat ExportRomLabelsToInc.py
-
-:: 4. 重导出 asm/all.s
-tools\asm-regen\ghidra-export-range.bat 080000c0 084c7637 asm\all.s 0
-python tools\asm-regen\inject_modes.py
-
-:: 5. 构建
-build.bat
-
-:: 6. byte-identical 验证 (必须无差异)
-fc /b roms\2343.gba output\2343.gba
-```
-
-完整步骤无差异即完成。如果 fc 报差异 → 立刻 git diff 查看 asm/all.s 看哪行变了，常见原因见 §五。
+通用 `MarkRamIoPointers.py` 会修改工程，只有任务确实需要且已经检查其影响范围时才执行。失败时记录偏移并恢复本任务工程与源码。
 
 ---
 
@@ -176,7 +155,7 @@ ROM offset 范围              GBA 地址前缀
 
 ## 七、命名一致性
 
-`LabelDataCrystalRomMap.py` 提供 `RENAMES` 和 `REMOVALS` 机制实现幂等迁移：
+历史迁移计划使用 `RENAMES` 和 `REMOVALS` 数据表示旧名替换和错误标签删除，示例如下。新任务按统一规范增加地址、原字节与旧值检查：
 
 ```python
 RENAMES = [
@@ -193,7 +172,7 @@ REMOVALS = [
 ]
 ```
 
-每次跑 `LabelDataCrystalRomMap.py` 都执行 rename + remove，幂等。
+执行前检查旧名/新名和地址；新名已存在时回读验证，不重复修改。不删除计划以外的别名。
 
 **命名规范**：
 - 数据池（实际 byte 数据）：`<scope>_table`（如 `card_names_table`、`card_stats_table`）
@@ -225,7 +204,7 @@ REMOVALS = [
 **修正**：
 - `export_gfx.py` ICONS list 改为 `[(f'icon_{i:03d}', tile_base+i*0x120, pal_base+i*0x20) for i in range(131)]`
 - `asm/rom.s` 重切：前段 incbin `0x26510 → 0x259D0`、新 131 icon tile + 131 palette、后段起点 `0x1896730 → 0x18972F0`
-- `LabelDataCrystalRomMap.py` 加 `icon_tiles_base / icon_palettes_base`
+- 历史脚本（Git `14b9f5eb`）添加 `icon_tiles_base / icon_palettes_base`
 - 跑 §三 pipeline → byte-identical ✓
 
 **教训**：
@@ -239,7 +218,7 @@ REMOVALS = [
 
 | 文件 | 用途 |
 |---|---|
-| `tools/ghidra-labeling/LabelDataCrystalRomMap.py` | Ghidra label 主表 + RENAMES + REMOVALS |
+| [ghidra-scripting.md](ghidra-scripting.md) | 当前标签计划、预检、临时脚本与验收 |
 | `tools/ghidra-labeling/MarkRamIoPointers.py` | 扫代码区批量 pointer 化字面量 |
 | `tools/ghidra-labeling/ExportRomLabelsToInc.py` | Ghidra → constants/rom_data.inc 自动同步 |
 | `tools/asm-regen/ghidra/ExportRangeToGas.py` | 符号化核心：`resolve_word_symbol()`（地址指针）+ `resolve_word_equate()`（纯数值常量 data-equate）；`emit_defined_data` 还支持数据行 EOL 注释 |

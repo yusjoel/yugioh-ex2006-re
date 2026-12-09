@@ -25,8 +25,8 @@
 ├─────────────────────────────────────────────────────────────┤
 │  Phase 3: 反向标注                                          │
 │  ⑩ 备份 .rep                                                 │
-│  ⑪ Ghidra 函数重命名 (RenameKnownFunctions.py)              │
-│  ⑫ Ghidra 数据 label (LabelDataCrystalRomMap.py)            │
+│  ⑪ Ghidra 函数重命名 (RenameFromCSV.py)              │
+│  ⑫ Ghidra 数据 label (评审计划 + 临时脚本)            │
 │  ⑬ 重导出 asm/all.s + 构建验证 (含字面量池三连击)            │
 │  ⑭ Ghidra → CSV 函数名同步 (sync_ghidra_names_to_proposals) │
 │  ⑮ (可选) ExportComments 注释纳入 git                        │
@@ -114,46 +114,23 @@ cp -r "ghidra/Yu-Gi-Oh WCT 2006.rep" "ghidra/Yu-Gi-Oh WCT 2006.rep.bak-${TS}-pre
 
 #### ⑪ Ghidra 函数重命名
 
-**脚本**：`tools/ghidra-labeling/RenameKnownFunctions.py`
+使用 `RenameFromCSV.py` 的正式 CSV/ASCII plate 协议，先 `--read-only RenameFromCSV.py dry` 检查预期改动全集，备份后再执行写入。参数、签名、行级注释和其他专属操作按 [落地脚本编写与验收](ghidra-scripting.md) 在 `output/ghidra-runs/<任务>/` 生成。不要向中央历史脚本追加登记。Ghidra EOL/plate 一律 ASCII，中文解释放文档。
 
-**流程**：
-1. 追加本次定位的新函数名到脚本（`(orig, new, plate_comment)` 三元组）
-2. headless 执行：`tools\asm-regen\ghidra-run-script.bat RenameKnownFunctions.py`
-3. Ghidra 自动 `Save succeeded`
+#### ⑫ Ghidra 数据标签与常量
 
-Ghidra 会把 `FUN_xxxxxxxx` 替换为语义名，并在 plate comment 里写一行简短说明。完整登记表与脚本用法见 `doc/dev/ghidra-function-names.md`。
+根据已评审计划校验原字节、地址、旧符号及同名冲突，先检查全部条目后再写入。需要时运行通用 `AddLiteralPoolReferences.py` 接通引用。先重导并拆分源码，让新标签出现在 asm，再只读导出 `ExportRomLabelsToInc.py --output output/rom-labels-candidate.inc`；由 `verify_rom_labels.py <候选> --apply` 在隔离构建和整 ROM 验证通过后准入覆盖正式常量。
 
-⚠️ **mojibake 坑（2026-04-30 修过历史 110 条）**：中文注释字符串必须 `.decode("utf-8")` 转成 unicode 再传给 Java API（如 `cu.setComment`），否则 Java 把 utf-8 字节当 Latin-1 收成 String，存进 .rep 全是乱码。`RenameKnownFunctions.do_rename` 已修。如发现历史 mojibake，跑 `tools/ghidra-labeling/FixCommentEncoding.py` 一次性修（latin-1↔utf-8 round-trip 检测，幂等）。
-
-#### ⑫ Ghidra 数据 label
-
-**脚本**：`tools/ghidra-labeling/LabelDataCrystalRomMap.py`（共享中央表）/ `LabelPackBanners.py` / `LabelPackCardLists.py` 等，每类数据一个脚本。
-
-**特点**：从 ROM 指针表动态读取各地址，不硬编码——即使数据位置调整脚本也能自动跟随。
-
-加新 label **三连击**（缺一漏一就 build fail "undefined reference"）：
-
-```bash
-# 1. 加 USER_DEFINED label
-tools/asm-regen/ghidra-run-script.bat LabelDataCrystalRomMap.py
-# 2. 给字面量池 .word <addr> 加 DATA reference, 让 .word 自动符号化为 .word <label_name>
-tools/asm-regen/ghidra-run-script.bat AddLiteralPoolReferences.py
-# 3. 把 INCBIN 内部 label (如 game_str_id_remap_table @ 0x250) 写成 .equ 给 GAS 链接器
-tools/asm-regen/ghidra-run-script.bat ExportRomLabelsToInc.py
-```
-
-`ExportRomLabelsToInc.py` 范围 = `[0x080000C0, 0x09FFFFFF]`，但已在 asm/*.s 中以 `name:` 形式 disasm 出的会自动跳过（`scan_existing_asm_labels`），不重复 .equ。
-
-⚠ **顺序陷阱（E1）**：给**代码区地址**（`[0x080000C0, 0x084C7637]` 内，会被反汇编出 `name:`）新建 Ghidra label 时，必须**先重导出 asm/all.s（让 `name:` 进 asm）再跑 `ExportRomLabelsToInc.py`**。若顺序反了，新 label 尚未在 asm 里、`scan_existing_asm_labels` 抓不到，会被误收进 `rom_data.inc` → 与重导出后的 asm `name:` 双定义。数据段（`0x084C7638+`，不反汇编）label 无此问题，可直接 regen。
-- 同理：carve 进 `rom.s`/`data/*.s` 的 `<label>: .asciz/.byte` 因带 `name:`，`scan_existing_asm_labels` 自动跳过，不进 rom_data.inc（**E2**）。
+导出器过滤源码自有符号、非法名称和同名异值。不得绕过候选快照直接覆盖 `rom_data.inc`。carve 在 `rom.s` 或 `data/*.s` 中定义的标签也由源码持有；IWRAM/EWRAM 常量另行同步。
 
 #### ⑬ 重导出 asm/all.s + 校验
 
 ```bash
-tools/asm-regen/ghidra-export-range.bat 080000c0 084c7637 asm/all.s 0
-python tools/asm-regen/inject_modes.py    # 无参 = 原地改 asm/all.s
+tools/asm-regen/ghidra-export-range.bat 080000c0 084c7637 asm/all.s.raw 0
+# 先去除 raw 中独占行的 .arm/.thumb，写到 asm/all.s.raw.nomode（见下文）
+python tools/asm-regen/inject_modes.py asm/all.s.raw.nomode asm/all.s
 python tools/asm-regen/split_all_s.py     # all.s → asm/*.s 拆分模块 (见 §七)
 rm -f asm/all.s asm/all.s.raw asm/all.s.raw.nomode   # 拆分后中间产物即可删
+python tools/rom-export/export_all.py       # 只读取最终字符表
 NOPAUSE=1 ./build.bat                       # bash harness 下必须 NOPAUSE=1
 sha1sum roms/2343.gba output/2343.gba       # 必须一致
 ```
@@ -199,7 +176,7 @@ tools/asm-regen/ghidra-run-script.bat ExportComments.py
 | Narrative（调研叙事） | `doc/analysis/<名>-location.md` | 按时间线展开，失败路径归档 |
 | 方法论更新 | `doc/dev/methodology/` | 仅当发现新方法或修正旧结论 |
 | README | `README.md` | 构建前置步骤、数据提取表、工具脚本表 |
-| 函数名登记 | `doc/dev/ghidra-function-names.md` | 追加本轮 rename 条目 |
+| 函数名登记 | `doc/dev/naming-proposals.csv`、`doc/dev/eval/*.plate.txt` | 同步当前真名和已评审 ASCII plate |
 
 ---
 
@@ -233,7 +210,7 @@ asm/all.s                           （更新完成）
 output/2343.gba   ✓ byte-identical
 ```
 
-**导出范围**：`0x080000c0 – 0x08ffffff`（16 MB，跳过 ROM 头；ROM 头由 `asm/rom_header.s` 和 `asm/crt0.s` 维护）。
+**导出范围**：当前拆分源码使用 `0x080000c0 – 0x084c7637`（跳过 ROM 头；ROM 头由 `asm/rom_header.s` 和 `asm/crt0.s` 维护）。
 
 **完整流水线耗时**：Ghidra headless 导出约 90 秒，`inject_modes.py` 约 20 秒，build 约 5 秒。
 
@@ -414,78 +391,34 @@ SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。
 
 **用本流程的判定**：函数已读懂用途、入参、返回值、关键数据；不是猜测性命名。猜测性的留 CSV 提案，不写 Ghidra。
 
-### 完整步骤（实战记录: 2026-04-30 game_str_id_to_row 落地）
+### 完整步骤
 
-```bash
-# === 0. 备份 ===
-TS=$(date +%Y%m%d-%H%M%S)
-cp -r "ghidra/Yu-Gi-Oh WCT 2006.rep" \
-      "ghidra/Yu-Gi-Oh WCT 2006.rep.bak-${TS}-pre-<funcname>"
-
-# === 1. 加 USER_DEFINED label 给关联数据 ===
-# 编辑 tools/ghidra-labeling/LabelDataCrystalRomMap.py 加条目:
-#   (0x08000240, "game_str_id_remap_count"),   # u16, count
-#   (0x08000250, "game_str_id_remap_table"),   # 1651 × u16 sorted
-tools/asm-regen/ghidra-run-script.bat LabelDataCrystalRomMap.py
-# 已 exists 的 label 会 [skip], 幂等
-
-# === 2. 函数 rename + plate comment ===
-# 编辑 tools/ghidra-labeling/RenameKnownFunctions.py 加条目:
-#   ("FUN_080f4e18", "game_str_id_to_row",
-#       "二分查找 game_str_id_remap_table @ 0x08000250 ... ")
-# ⚠ 中文必须 utf-8: do_rename 已自动 .decode("utf-8")
-tools/asm-regen/ghidra-run-script.bat RenameKnownFunctions.py
-
-# === 3. 字面量池符号化三连击 ===
-tools/asm-regen/ghidra-run-script.bat AddLiteralPoolReferences.py
-# .word 0x08000240 -> .word game_str_id_remap_count (加 DATA ref)
-tools/asm-regen/ghidra-run-script.bat ExportRomLabelsToInc.py
-# 把 INCBIN 内部 label 写成 .equ 给 GAS 链接器 (asm/*.s 已有 name: 的自动 skip)
-
-# === 4. 重导 asm + 校验 ===
-tools/asm-regen/ghidra-export-range.bat 080000c0 084c7637 asm/all.s 0
-python tools/asm-regen/inject_modes.py
-NOPAUSE=1 ./build.bat
-sha1sum roms/2343.gba output/2343.gba
-# 必须一致: 9689337d6aac1ce9699ab60aac73fc2cfdccad9b
-
-# === 5. 同步 Ghidra 函数名回 CSV (rename 后必跑) ===
-tools/asm-regen/ghidra-run-script.bat ExportFunctionInventory.py
-python tools/ad-hoc/sync_ghidra_names_to_proposals.py
-# CSV name 列更新为 Ghidra 真名, proposed/score 清空 (proposal 已落地)
-
-# === 6. 注释备份导出 (可选但推荐) ===
-tools/asm-regen/ghidra-run-script.bat ExportComments.py
-# 输出 temp/ghidra-comments.csv
-# git add temp/ghidra-comments.csv  # 如要纳入 git
-```
+按 [Ghidra 落地脚本编写与验收](ghidra-scripting.md) 执行。2026-04-30 的 `game_str_id_to_row` 案例说明了标签、引用与重命名的联系；当时执行脚本可在 Git `14b9f5eb` 中追溯，不再作为当前入口。新任务保存评审后的原字节/旧值/新值表，在 `output/ghidra-runs/<任务>/` 生成脚本，先只读预检再写入。注释全用 ASCII。
 
 ### 失败模式与排查
 
 | 现象 | 根因 | 修复 |
 |---|---|---|
-| `bl FUN_080f4e18` 在 asm/all.s 中**没**变成新名字 | rename 没生效 / 没 save | 看 RenameKnownFunctions 输出有 `[ok] FUN_xxx -> new_name`；重跑确认 `[miss] (already renamed)` |
+| `bl FUN_080f4e18` 在 asm/all.s 中**没**变成新名字 | rename 没生效 / 没 save | 按评审计划逐项回读入口、函数名和 plate，核对实际条目数 |
 | `.word 0x08000240` 没符号化 | 缺 DATA reference | 跑 `AddLiteralPoolReferences.py`，查 dry 输出有该地址 |
-| build 报 `undefined reference to game_str_id_remap_table` | label 在 INCBIN 内部，没 .equ | 跑 `ExportRomLabelsToInc.py` 重生 `constants/rom_data.inc`，确认含 `.equ <name>, 0xNNNNNNNN` |
+| build 报 `undefined reference to game_str_id_remap_table` | label 在 INCBIN 内部，没 .equ | 先重导源码，再导出 ROM 标签候选并由验证器准入更新 `constants/rom_data.inc`，确认含 `.equ <name>, 0xNNNNNNNN` |
 | build 报 `use of r13 is deprecated` | inject_modes 没跑 | 在 `./build.bat` 前加 `python tools/asm-regen/inject_modes.py` |
 | sha1 不一致 | 改动外溢 / disasm 边界变化 / inject_modes 补丁失效 | 回滚 .rep 备份，二分定位哪步引入差异 |
-| 中文 plate comment 显示 mojibake (`äºåæ¥æ¾`) | 老脚本写入时没 .decode("utf-8") | 跑 `tools/ghidra-labeling/FixCommentEncoding.py` 全工程批量修 |
+| 中文 plate comment 显示 mojibake (`äºåæ¥æ¾`) | 老脚本写入时没 .decode("utf-8") | 按评审计划核对旧文本，在限定地址写入 ASCII 注释并回读；不全工程盲目改写 |
 
 ### 工具职责矩阵
 
 | 工具 | 作用域 | 写入 .rep | 改 asm/all.s | 改其它入库文件 |
 |---|---|:---:|:---:|---|
-| `LabelDataCrystalRomMap.py` | 加 USER_DEFINED label | ✓ | 间接 (下次 export) | — |
-| `RenameKnownFunctions.py` | 函数 rename + plate comment | ✓ | 间接 | — |
-| `Annotate*.py`（per-function） | 参数签名 + 行级 EOL/PRE/POST 注释 | ✓ | 间接 | — |
+| `RenameFromCSV.py` | CSV 驱动命名 + ASCII plate | ✓ | 间接 | — |
+| `output/ghidra-runs/<任务>/apply.py` | 限定计划内的标签、签名与注释 | apply 模式 | 间接 | — |
 | `AddLiteralPoolReferences.py` | 给 4-byte data 加 DATA ref | ✓ | 间接 (符号化生效) | — |
-| `ExportRomLabelsToInc.py` | 扫 USER_DEFINED label → .equ | — | — | `constants/rom_data.inc` |
+| `ExportRomLabelsToInc.py` | 扫 USER_DEFINED label → 候选 .equ | — | — | 候选文件；验证器通过后才更新正式常量 |
 | `ExportFunctionInventory.py` | 全函数清单导出 | — | — | `temp/ghidra-functions.csv` |
 | `sync_ghidra_names_to_proposals.py` | 单向 Ghidra → CSV 名字同步 | — | — | `doc/dev/naming-proposals.csv` |
 | `ExportRangeToGas.py`（包装在 `ghidra-export-range.bat`）| 反汇编 → asm/all.s | — | ✓ 全文重写 | — |
 | `inject_modes.py` | mode 切换 + s 后缀 + 硬补丁 | — | ✓ 原地改 | — |
 | `ExportComments.py` | 导出所有注释 | — | — | `temp/ghidra-comments.csv` |
-| `FixCommentEncoding.py` | 修历史 mojibake 注释 | ✓ | 间接 | — |
 | `build.bat` | as → ld → objcopy | — | — | `output/2343.gba` |
 
 ### 何时 *不* 用此流程
@@ -516,11 +449,11 @@ tools/asm-regen/ghidra-run-script.bat ExportComments.py
 
 **Phase 3 反向标注**：
 - [ ] **备份 .rep**（写入前必做：`cp -r ghidra/*.rep ghidra/*.rep.bak-<ts>-pre-<task>`）
-- [ ] Ghidra 函数重命名（追加 `RenameKnownFunctions.py`，中文注释 `.decode("utf-8")`）
-- [ ] Ghidra 数据 label（`LabelDataCrystalRomMap.py` 或新建 `Label<模块>.py`）
-- [ ] （深入分析）参数签名 + 行级注释：写 `Annotate<Module>.py`
-- [ ] 加新 label 后三连击：`AddLiteralPoolReferences.py` + `ExportRomLabelsToInc.py`
-- [ ] 重导出 `asm/all.s` + `inject_modes.py` + `NOPAUSE=1 ./build.bat`
+- [ ] Ghidra 函数重命名（正式 CSV + ASCII plate，先只读预检）
+- [ ] Ghidra 数据 label（评审计划 + output/ 下临时脚本，全量预检后 apply）
+- [ ] （深入分析）参数签名 + 行级注释：按统一文档生成临时脚本，注释为 ASCII
+- [ ] 接通 DATA 引用、先重导源码，再导出标签候选并验证准入
+- [ ] 重导 listing、去 mode、inject_modes 显式输入/输出、split_all_s、资源导出及构建
 - [ ] sha1sum byte-identical 校验
 - [ ] **同步 Ghidra 名字回 CSV**：`ExportFunctionInventory.py` + `sync_ghidra_names_to_proposals.py`
 - [ ] （可选）`ExportComments.py` 导出注释纳入 git
@@ -528,7 +461,7 @@ tools/asm-regen/ghidra-run-script.bat ExportComments.py
 **Phase 4 文档**：
 - [ ] Spec 写入 `doc/dev/data-structure/<名>.md`
 - [ ] Narrative 写入 `doc/analysis/<名>-location.md`
-- [ ] 函数名登记表 (`ghidra-function-names.md`) 追加
+- [ ] 正式命名 CSV、ASCII plate 和评审记录同步
 - [ ] README + data-analysis-coverage.md 更新
 
 ---
@@ -542,9 +475,9 @@ tools/asm-regen/ghidra-run-script.bat ExportComments.py
 | 导出脚本 | `tools/rom-export/export_<模块>.py` | ✓ |
 | 结构化汇编 | `data/<模块>.s` | ✓ |
 | ROM 引用 | `asm/rom.s`（拆分 incbin + .include） | ✓ |
-| 反汇编代码 | `asm/all.s`（函数名更新） | ✓ |
-| Ghidra 脚本 | `tools/ghidra-labeling/RenameKnownFunctions.py`（追加条目） | ✓ |
-| Ghidra 脚本 | `tools/ghidra-labeling/Label<模块>.py`（新数据 label） | ✓ |
+| 反汇编代码 | `asm/NN_*.s` 与 `asm/includes.inc` | ✓ |
+| 临时执行脚本 | `output/ghidra-runs/<任务>/apply.py` | 否 |
+| 落地计划与评审 | `doc/dev/refine/` 或 `doc/dev/eval/`，包括数据标签与引用的具体地址和值 | ✓ |
 | GDB 脚本 | `doc/dev/scripts/gdb_<场景>.gdb`（可选） | ✓ |
 | Spec 文档 | `doc/dev/data-structure/<模块>.md` | ✓ |
 | Narrative 文档 | `doc/analysis/<模块>-location.md`（若是从零定位） | ✓ |

@@ -138,6 +138,13 @@ eval 文档 / proposal / commit message / agent 输出中出现以下任一 → 
 - ✓ `apply_zone_cursor_step` / `commit_line_buffer_to_sprite_vram`
 - ✗ `helper` / `process_data` / `do_thing` / `func_N` / `handler_N`
 
+## Ghidra 脚本保存约定
+
+- 编写与验收统一遵循 `doc/dev/methodology/ghidra-scripting.md`；通用工具保留于 `tools/ghidra-labeling/`。
+- 每段/每批执行脚本生成到 `output/ghidra-runs/<任务>/`，不再向工具目录累积历史脚本或巨型登记数据。
+- 长期保存已落地工程及最近两份完整备份、源码、CSV/plate、proposal/review 和验证记录；旧执行脚本通过 Git 历史追溯。
+- 工程检查使用 `ghidra-run-script.bat --read-only <脚本路径> ...`。临时脚本通过驱动设置的 `REPO_ROOT` 定位仓库；Ghidra EOL/plate 只写 ASCII。
+
 ## Shell 注意
 
 harness 是 bash（Git Bash / MSYS），但 `build.bat`、`clean.bat`、`tools/*.bat`、`tools/*.ps1` 都是 Windows 脚本——直接调用它们即可（不要移植到 sh）。路径在 bash 命令里用正斜杠。

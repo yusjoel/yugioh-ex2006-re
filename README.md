@@ -191,16 +191,15 @@ Jython 脚本，通过 `ghidra-run-script.bat` 以 headless 模式跑。命名�
 
 | 脚本 | 作用 |
 |------|------|
-| `CreateCardStatsType.py` | 在 `/ygo_ex2006` category 下建 `CardStats`(22B) / `DeckEntry`(4B) + `AttrCode/RaceCode/SubtypeCode/SpSubCode` enum，并应用到 `0x098169B6`（CardStats[5170]）等数据区（TG.1+TG.3） |
-| `ImportProjectLabels.py` | 扫 `data/*.s` 生成 5170 条 `card_XXXX` + 25 对手卡组 + 12 个文件级锚点（TG.2） |
-| `RenameKnownFunctions.py` | 历史批量重命名执行器；2,235 条登记数据位于 `registries/known_function_renames.json`，按脚本路径加载；`--check-data` 仅校验加载，不修改工程。新增登记不再追加巨型 Python 常量 |
-| `DisassembleNameInputRegion.py` | Force-disassemble 之前漏掉的 `ROM_INCBIN 0x19C44..0x1A49C`（pass_input 代码区）；`scan_region_define_data()` 扫全 code 范围批量 `createData(Dword)` 修复 PC-rel DAT 引用未定义坑（通用救灾函数）|
-| `LabelPackBanners.py` | 53 个数据标签：调色板 + 指针表 + 51 pack tile（从指针表动态读取地址） |
-| `LabelPackCardLists.py` | 46 个数据标签：信息表 + 45 个 pack 卡牌列表（从信息表指针动态读取） |
-| `LabelCardDescriptions.py` | 3 个数据标签：描述文本表 + 数据表 + 指针表 |
-| `VerifyTgRun.py` | 回读验证：types/arrays/labels/函数名抽样 |
+| `ExportFunctionInventory.py` / `ExportComments.py` | 只读导出当前函数库存和注释 |
+| `ExportFunctionCallGraph.py` / `ExportFunctionLabelRefs.py` | 导出调用图和标签引用 |
+| `RenameFromCSV.py` | 从命名 CSV 和 ASCII plate 文件执行命名 |
+| `AddLiteralPoolReferences.py` / `MarkRamIoPointers.py` | 补充字面量池引用和指针标注 |
+| `ExportRomLabelsToInc.py` | 只生成标签候选，验证通过后由验证器更新正式常量 |
 
-每个脚本支持 `dry` 参数预览改动不落盘。脚本首部必须带 `#@runtime Jython`（Ghidra 12 默认 `.py` 走 PyGhidra）。
+通用工具完整清单见 [tools/README.md](tools/README.md)。历史固定批次脚本已退役，编写新任务脚本请遵循 [Ghidra 落地脚本编写与验收](doc/dev/methodology/ghidra-scripting.md)，生成到 `output/ghidra-runs/<任务>/`。
+
+驱动支持 `--read-only` 和临时脚本路径。各脚本参数不同，不统一假设支持 `dry`。Jython 脚本首部带 `#@runtime Jython`；写入 Ghidra 的 EOL/plate 全部 ASCII。
 
 ### mGBA 环境脚本（`tools/mgba-scripts/`）
 

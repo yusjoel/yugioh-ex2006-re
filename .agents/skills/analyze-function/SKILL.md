@@ -116,136 +116,34 @@ cp -r "ghidra/Yu-Gi-Oh WCT 2006.rep" "ghidra/Yu-Gi-Oh WCT 2006.rep.bak-${TS}-pre
 
 `<funcname>` 用本次新命名（如 `pack-ui-dialog`、`game-str-id-to-row`），简短 kebab-case。
 
-### B1. 编辑中央 Ghidra 脚本（添加条目，不重写）
+### B1. 按统一规范准备落地计划
 
-#### B1a. `tools/ghidra-labeling/RenameKnownFunctions.py`
+阅读 `doc/dev/methodology/ghidra-scripting.md`。使用评审通过的地址、旧名、原字节、新名和 ASCII plate，先预检所有条目。批量命名使用 `RenameFromCSV.py` 的 CSV/plate 协议；它读取正式 CSV，只有 `dry` 为检查模式，默认会写入。
 
-在 `RENAMES = [...]` 列表末尾追加：
+### B2. 参数、注释、数据标签与引用
 
-```python
-("FUN_<addr>", "<proposed_name>",
-    "<plate comment - 简明扼要的功能 / 入参 / 关键数据 / 返回值>"),
+需要专属操作时生成 `output/ghidra-runs/<任务>/apply.py`，模板和 API 检查项见统一规范。不要添加固定批次脚本到 `tools/ghidra-labeling/`。EOL/plate 全部 ASCII；中文解释留在 doc/。IWRAM/EWRAM 标签同时同步相应 constants 文件。
+
+### B3. 先只读检查，再落地
+
+```bat
+tools\asm-regen\ghidra-run-script.bat --read-only output\ghidra-runs\TASK\apply.py check
+rem 确认全量预检通过，并按 B0 备份后执行
+tools\asm-regen\ghidra-run-script.bat output\ghidra-runs\TASK\apply.py apply
 ```
 
-中文注释直接写（`do_rename` 自动 `.decode("utf-8")` 转 unicode 进 Java API）。
+检查脚本成功标记、条目数和回读结果；进程退出码和 Save succeeded 不足以单独证明成功。
 
-#### B1b. `tools/ghidra-labeling/LabelDataCrystalRomMap.py`（如有新数据 label）
+### B4. 重导源码、候选常量与整 ROM 验证
 
-在合适的段（按地址区域 ROM/EWRAM/IWRAM）追加：
+严格按统一规范的验收顺序执行：重导 listing → 去掉已有 mode 行 → inject_modes 显式输入/输出 → split_all_s → ROM 标签候选 → verify_rom_labels 验证准入 → 统一资源导出 → build → fc /b、长度和 SHA1 检查。
 
-```python
-(0x<addr>, "<label_name>"),  # <说明>
-```
-
-如果是 IWRAM/EWRAM label，**还需手工**在 `constants/iwram.inc` 或 `constants/ewram.inc` 加一行 `.equ`：
-
-```
-.equ <label_name>,    0x<addr>  @ <说明>
-```
-
-（IWRAM/EWRAM label 不归 ROM 段的 rom_data.inc 管，需要手工同步）
-
-### B2. 写专属 Annotate 脚本（参数签名 + 行级注释）
-
-文件：`tools/ghidra-labeling/Annotate<Module>.py`
-
-每个深入分析的函数（或一组相关函数）一个脚本。模板见 `AnnotatePackUIDialog.py`（实战范例）。
-
-**两类内容**：
-
-**(1) 参数签名**（仅当函数对外接口已定型）：
-
-```python
-from ghidra.program.model.listing import ParameterImpl, Function
-from ghidra.program.model.data import (
-    UnsignedIntegerDataType, PointerDataType, CharDataType
-)
-from ghidra.program.model.symbol import SourceType
-
-func = getFunctionAt(toAddr(0x<addr>))
-uint_dt = UnsignedIntegerDataType.dataType
-char_ptr = PointerDataType(CharDataType.dataType)
-
-params = [
-    ParameterImpl("<param1_name>", uint_dt, currentProgram, SourceType.USER_DEFINED),
-    ParameterImpl("<param2_name>", char_ptr, currentProgram, SourceType.USER_DEFINED),
-    ...
-]
-func.replaceParameters(
-    Function.FunctionUpdateType.DYNAMIC_STORAGE_FORMAL_PARAMS,
-    True, SourceType.USER_DEFINED, *params)
-```
-
-**(2) 行级 EOL 注释**（关键指令，不每条都注释）：
-
-```python
-def u(s):
-    if isinstance(s, str): return s.decode("utf-8")
-    return s
-
-EOL_COMMENTS = [
-    (0x<addr+offset>, "r0 = <语义>"),
-    (0x<addr+offset>, "<callee_name>(<param 描述>)"),
-    (0x<addr+offset>, "<state>[+0xN] = <value> (含义)"),
-    (0x<addr+offset>, "return <value> (含义)"),
-]
-
-listing = currentProgram.getListing()
-from ghidra.program.model.listing import CodeUnit
-for addr, txt in EOL_COMMENTS:
-    cu = listing.getCodeUnitAt(toAddr(addr))
-    if cu: cu.setComment(CodeUnit.EOL_COMMENT, u(txt))
-```
-
-**注释选址原则**：
-- 入口 / 出口 / 参数加载 / 关键 callee 调用 / 状态切换 / 返回值
-- **不要**注释 game_str lookup chain 内部 12 条 ldr/lsl/add（写一条 marker 标记进入即可）
-- 中文 + 简短，每行 < 80 字符
-
-### B3. 跑写入 Ghidra 的脚本链（按顺序）
-
-```bash
-# 1. 加 USER_DEFINED label (如有 B1b 改动)
-tools/asm-regen/ghidra-run-script.bat LabelDataCrystalRomMap.py
-
-# 2. 函数 rename + plate comment
-tools/asm-regen/ghidra-run-script.bat RenameKnownFunctions.py
-
-# 3. 参数 + 行注释
-tools/asm-regen/ghidra-run-script.bat Annotate<Module>.py
-
-# 4. 字面量池符号化三连击
-tools/asm-regen/ghidra-run-script.bat AddLiteralPoolReferences.py
-tools/asm-regen/ghidra-run-script.bat ExportRomLabelsToInc.py
-```
-
-每步看输出确认有 `[ok] FUN_xxx -> new_name` / `[ok] <label> @ <addr>` / `refs added: N`。
-
-### B4. 重导 asm + build + sha1 校验
-
-```bash
-tools/asm-regen/ghidra-export-range.bat 080000c0 084c7637 asm/all.s 0
-python tools/asm-regen/inject_modes.py
-NOPAUSE=1 ./build.bat
-sha1sum roms/2343.gba output/2343.gba
-```
-
-**必须 SHA1 一致**：`9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。不一致就回滚 .rep 备份，二分定位。
-
-#### B4 失败排查
-
-| 现象 | 根因 | 修复 |
-|---|---|---|
-| `bl FUN_<addr>` 在 asm/all.s 没变成新名 | rename 没生效 | 看 RenameKnownFunctions 输出 `[ok]` |
-| `.word 0x<addr>` 没符号化为 label | 缺 DATA reference | 跑 AddLiteralPoolReferences 看是否覆盖 |
-| build 报 `undefined reference to <label>` | INCBIN 内部 label 没 .equ | 跑 ExportRomLabelsToInc 重生 rom_data.inc; IWRAM/EWRAM label 还要手工加 iwram.inc/ewram.inc |
-| build 报 `cannot honor width suffix` | inject_modes 没补 s 后缀 | 检查行末是否被 EOL 注释打断 inject_modes regex |
-| sha1 不一致 | 改动外溢 | 回滚 .rep 备份，二分定位 |
+原 ROM SHA1 为 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。失败时关闭所有 JVM，恢复完整 .rep 备份及本任务源码，记录失败偏移，不能宣告落地完成。不得重建四份人工校对字符表。
 
 ### B5. Ghidra 名字同步回 CSV（必跑）
 
 ```bash
-tools/asm-regen/ghidra-run-script.bat ExportFunctionInventory.py
+tools/asm-regen/ghidra-run-script.bat --read-only ExportFunctionInventory.py
 python tools/ad-hoc/sync_ghidra_names_to_proposals.py
 ```
 
@@ -254,7 +152,7 @@ python tools/ad-hoc/sync_ghidra_names_to_proposals.py
 ### B6. 注释备份导出（推荐）
 
 ```bash
-tools/asm-regen/ghidra-run-script.bat ExportComments.py
+tools/asm-regen/ghidra-run-script.bat --read-only ExportComments.py
 ```
 
 输出 `temp/ghidra-comments.csv`（plate / pre / post / eol / func_repeatable 全部）。
@@ -277,9 +175,7 @@ tools/asm-regen/ghidra-run-script.bat ExportComments.py
 
 **文件改动**：
 - ghidra/<rep>.bak-<ts>-pre-<task>     (新)
-- tools/ghidra-labeling/RenameKnownFunctions.py     (+1 entry)
-- tools/ghidra-labeling/LabelDataCrystalRomMap.py   (+N entries)  (如有)
-- tools/ghidra-labeling/Annotate<Module>.py         (新)
+- output/ghidra-runs/<任务>/apply.py                  (临时执行脚本，可清理)
 - constants/iwram.inc 或 ewram.inc                   (+N .equ)  (如有 IWRAM/EWRAM)
 - asm/all.s                                          (重生)
 - constants/rom_data.inc                             (重生, 可能没动)
@@ -294,7 +190,7 @@ tools/asm-regen/ghidra-run-script.bat ExportComments.py
 ## 关键约束（AGENTS.md）
 
 - **byte-identical 是硬门槛** —— sha1 不一致就回滚
-- **mojibake** —— Ghidra 写中文必须 `.decode("utf-8")` 转 unicode
+- **ASCII 注释** —— Ghidra EOL/plate 只写 ASCII，中文解释保存在文档
 - **Don't auto-commit** —— `git add` OK，但必须 user 明确要求才 `git commit`
 - **NOPAUSE=1** —— bash harness 下 build 必须设
 - **inject_modes 必跑** —— GAS 不接受 raw Ghidra 反汇编
@@ -310,11 +206,10 @@ tools/asm-regen/ghidra-run-script.bat ExportComments.py
 
 | 工具 | 作用 | 写 .rep | 改 asm/all.s | 改其它 |
 |---|---|:---:|:---:|---|
-| LabelDataCrystalRomMap.py | USER_DEFINED label | ✓ | 间接 | — |
-| RenameKnownFunctions.py | 函数 rename + plate | ✓ | 间接 | — |
-| Annotate<Module>.py | 参数签名 + 行级 EOL | ✓ | 间接 | — |
+| RenameFromCSV.py | CSV 驱动命名 + ASCII plate | ✓ | 间接 | — |
+| output/ghidra-runs/<任务>/apply.py | 评审通过的专属操作 | apply 模式 | 间接 | — |
 | AddLiteralPoolReferences.py | 字面量池 DATA ref | ✓ | 间接 | — |
-| ExportRomLabelsToInc.py | label → .equ | — | — | constants/rom_data.inc |
+| ExportRomLabelsToInc.py | label → .equ | — | — | output/ 下候选；验证器准入后覆盖 |
 | ghidra-export-range.bat (ExportRangeToGas.py) | 反汇编导出 | — | ✓ 全文 | — |
 | inject_modes.py | mode + s 后缀补 | — | ✓ 原地 | — |
 | ExportFunctionInventory.py | 函数清单 | — | — | temp/ghidra-functions.csv |

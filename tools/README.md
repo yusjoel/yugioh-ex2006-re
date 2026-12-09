@@ -26,14 +26,23 @@
 
 `card-desc/check_idx_context.py` 等只读诊断工具继续保留，供定位字符使用位置。
 
-## Ghidra 库存与落地记录
+## Ghidra 通用工具与脚本编写
 
-- 库存与注释：`ExportFunctionInventory.py`、`ExportComments.py`、`ExportFunctionCallGraph.py`、`ExportFunctionLabelRefs.py`。
-- 当前命名落地：`RenameFromCSV.py`；同步库存：`ad-hoc/sync_ghidra_names_to_proposals.py`。
-- 历史恢复登记：`RenameKnownFunctions.py`、`RenameBatch63.py`。前者的数据位于 `ghidra-labeling/registries/known_function_renames.json`，支持 `--check-data` 只校验加载。
-- `Refine*`、`Disassemble*`、`Annotate*` 等历史落地脚本保存了标签、常量、引用、函数边界及注释的具体变更，是细化评审与当前符号来源的证据，因此保留。
+保留 24 个可复用脚本，固定段、固定批次、一次性修复脚本已经退役：
 
-部分历史落地脚本绑定当时的 `output/` 快照或输入哈希。恢复某段时须先核对这些前提；这些脚本不属于日常构建入口，也不应整批重放。
+| 职责 | 脚本 |
+|---|---|
+| 库存、注释与关系导出 | `ExportFunctionInventory.py`、`ExportComments.py`、`ExportFunctionCallGraph.py`、`ExportFunctionLabelRefs.py`、`ExportRomLabelsToInc.py` |
+| CSV 命名与质量检查 | `RenameFromCSV.py`、`ApplyNamingProposals.py`、`AuditFunctionQuality.py` |
+| 函数发现与提升 | `FindFunctionPrologues.py`、`DisassembleHiddenFuncs.py`、`DisassembleSubRefs.py`、`PromoteCallTargetsToFunctions.py`、`PromotePointerTableTargets.py`、`DecompilerDrivenPromotion.py` |
+| 引用、断言与指针 | `DumpRefsToRange.py`、`AddLiteralPoolReferences.py`、`MarkRamIoPointers.py`、`AddAssertStringLabels.py`、`SetAssertSlotLabels.py` |
+| 字符串、状态表与 IO 分析 | `ScanFsLoadStrings.py`、`ScanFsLoadStringsRecursive.py`、`ScanPageStateTables.py`、`TagFunctionsByIORegs.py`、`PropagateIOTagsViaCallGraph.py` |
+
+断言工具的 `assert_labels.csv`、`assert_slots.csv` 和 `assert_carve_block.txt` 保留，`rom-export/export_assert_strings.py` 继续作为对应导出入口。
+
+[落地脚本编写与验收规范](../doc/dev/methodology/ghidra-scripting.md) 保存模板、API、前置检查和验证流程。每段执行脚本生成到 `output/ghidra-runs/<任务>/`，不再累积在工具目录。通用驱动支持脚本路径与 `--read-only`；各脚本是否支持 `dry` 及其参数以脚本自身为准。
+
+2026-12-09 进一步删除 463 个历史 Ghidra 脚本和 `registries/known_function_renames.json`。删除前版本在 Git `14b9f5eb` 中可追溯；当前工程及最近两份完整备份保存落地状态，历史 proposal/review 中的脚本路径保留为操作记录。部分旧脚本依赖未入库的旧 `output/` 内容，不保证从 Git 重放工程。
 
 ## 通用分析与调试
 

@@ -77,3 +77,6 @@ refs/stevexmh-nds-patch-walkthrough
 refs/NITRO SDK v2.0RC3/
 refs/NitroSDK-1_0-040416/
 refs/NitroSDK-*.zip
+
+# Bash 崩溃转储
+*.stackdump
