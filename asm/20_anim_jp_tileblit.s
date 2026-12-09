@@ -1,7 +1,7 @@
 @ ==== 20_anim_jp_tileblit.s ====
 @ anim_ctrl 辅助字段 + 日文字串渲染 + tile nibble blit
 .thumb
-@ Clear the NNS_G2dAnimController auxiliary fields (offsets +0x1c, +0x20, +0x24, +0x28) to zero. Called from NNS G2D animation subsystem. Only clears auxiliary fields, does not initialize main control fields (differs from init_anim_ctrl which also writes [+0x8]=1 / [+0x10]=0x1000 default values). Assert pAnimCtrl != NULL (line 0x85*4=0x214=532). Equivalent to NNS G2D internal ResetAnimCtrlSubStruct.
+@ Clear the animation controller callback substructure at +0x1C through reset_anim_callback_fields.
 clear_anim_ctrl_aux_fields:
     push {r4,lr}                             @ 080e90a0 10b5
     adds r4,r0,#0x0    @ 080e90a2 041c
@@ -16,7 +16,7 @@ clear_anim_ctrl_aux_fields:
 LAB_080e90b6:
     adds r0,r4,#0x0    @ 080e90b6 201c
     adds r0,#0x1c    @ 080e90b8 1c30
-    bl zero_anim_ctrl_fields                 @ 080e90ba 00f007f8
+    bl reset_anim_callback_fields            @ 080e90ba 00f007f8
     pop {r4}                                 @ 080e90be 10bc
     pop {r0}                                 @ 080e90c0 01bc
     bx r0                                    @ 080e90c2 0047
@@ -25,14 +25,14 @@ clear_anim_ctrl_aux_fields_g2d_animation_c_filename:
 clear_anim_ctrl_aux_fields_assert_panimctrl:
     .word  assert_panimctrl               @ 080e90c8 9ca4e409  pAnimCtrl
 
-@ nnsys/g2d/g2d_Animation.c -- zero animation controller sub-struct fields. Called by init_anim_ctrl (0x080e905c) and FUN_080e90a0. Asserts pAnimCtrl != NULL (line 0x225=549). Writes 0 to [pAnimCtrl+0x0], [+0x4], [+0x8] (word each), and halfword 0 to [pAnimCtrl+0xC]. r0=NNS_G2dAnimController* pAnimCtrl (caller passes pAnim+0x1C sub-struct). Constants: ANIM_CTRL_SUB_STRUCT_OFFSET=0x1C.
-zero_anim_ctrl_fields:
+@ Clear the callback kind, context and function words at +0, +4 and +8, and the frame index halfword at +0xC. The input is the callback substructure at controller+0x1C. The assertion is pCallBack at g2d_Animation.c line 549.
+reset_anim_callback_fields:
     push {r4,lr}                             @ 080e90cc 10b5
     adds r4,r0,#0x0    @ 080e90ce 041c
     cmp r4,#0x0                              @ 080e90d0 002c
     bne LAB_080e90e0                         @ 080e90d2 05d1
     ldr r0, zero_anim_ctrl_fields_g2d_animation_c_filename @ 080e90d4 0648
-    ldr r1, DAT_080e90f4                     @ 080e90d6 0749
+    ldr r1, g2d_anim_assert_line_reset_callback_source_90f4 @ 080e90d6 0749
     ldr r2, zero_anim_ctrl_fields_assert_pcallback @ 080e90d8 074a
     movs r3,#0x1    @ 080e90da 0123
     bl suppress_assert_report                @ 080e90dc 11f0fef9
@@ -47,20 +47,20 @@ LAB_080e90e0:
     bx r0                                    @ 080e90ee 0047
 zero_anim_ctrl_fields_g2d_animation_c_filename:
     .word  g2d_animation_c_filename       @ 080e90f0 a8a4e409  nnsys/g2d/g2d_Animation.c
-DAT_080e90f4:
-    .word  0x00000225                     @ 080e90f4 25020000
+g2d_anim_assert_line_reset_callback_source_90f4:
+    .word  G2D_ANIM_ASSERT_LINE_RESET_CALLBACK @ 080e90f4 25020000  Assertion line 549 in g2d_Animation.c checks pCallBack.
 zero_anim_ctrl_fields_assert_pcallback:
     .word  assert_pcallback               @ 080e90f8 7ca5e409  pCallBack
 
-@ Reset the animation controller current frame pointer to a sequence endpoint according to the playback rate and direction, clear the position accumulator, then call step_anim_ctrl_by_frames with zero. Called from apply_anim_ctrl_boundary_mode and the sequence binding paths.
-set_anim_ctrl_position_fwd:
+@ Reset the current frame pointer to the sequence frame-array base plus eight times its loop-start index, or to the last sequence frame, according to the playback rate and direction. Clear the position accumulator and call step_anim_ctrl_by_frames with zero.
+reset_anim_ctrl_frame_position:
     push {r4,r5,r6,lr}                       @ 080e90fc 70b5
     adds r6,r0,#0x0    @ 080e90fe 061c
     cmp r6,#0x0                              @ 080e9100 002e
     bne LAB_080e9120                         @ 080e9102 0dd1
-    ldr r4, DAT_080e9134                     @ 080e9104 0b4c
-    ldr r1, DAT_080e9138                     @ 080e9106 0c49
-    ldr r5, DAT_080e913c                     @ 080e9108 0c4d
+    ldr r4, reset_anim_ctrl_position_assert_filename_source_9134 @ 080e9104 0b4c
+    ldr r1, g2d_anim_assert_line_reset_position_source_9138 @ 080e9106 0c49
+    ldr r5, reset_anim_ctrl_position_assert_ctrl_source_913c @ 080e9108 0c4d
     adds r0,r4,#0x0    @ 080e910a 201c
     adds r2,r5,#0x0    @ 080e910c 2a1c
     movs r3,#0x1    @ 080e910e 0123
@@ -81,12 +81,12 @@ LAB_080e9120:
     orrs r1,r0    @ 080e912e 0143
     lsrs r1,r1,#0x1f    @ 080e9130 c90f
     b LAB_080e9148                           @ 080e9132 09e0
-DAT_080e9134:
-    .word  0x09e4a4a8                     @ 080e9134 a8a4e409
-DAT_080e9138:
-    .word  0x0000023b                     @ 080e9138 3b020000
-DAT_080e913c:
-    .word  0x09e4a49c                     @ 080e913c 9ca4e409
+reset_anim_ctrl_position_assert_filename_source_9134:
+    .word  g2d_animation_c_filename       @ 080e9134 a8a4e409  File string shared by both initial controller assertions.
+g2d_anim_assert_line_reset_position_source_9138:
+    .word  G2D_ANIM_ASSERT_LINE_RESET_POSITION @ 080e9138 3b020000  Assertion line 571 in g2d_Animation.c checks pAnimCtrl.
+reset_anim_ctrl_position_assert_ctrl_source_913c:
+    .word  assert_panimctrl               @ 080e913c 9ca4e409  pAnimCtrl expression shared by both initial assertions.
 LAB_080e9140:
     ldr r1,[r6,#0x4]                         @ 080e9140 7168
     cmp r1,#0x0                              @ 080e9142 0029
@@ -143,8 +143,8 @@ set_anim_ctrl_position_fwd_g2d_animation_c_filename_1a0:
 set_anim_ctrl_position_fwd_assert_psequence_4c4_1a4:
     .word  assert_psequence_4c4           @ 080e91a4 c4a4e409  pSequence
 
-@ NitroSDK nnsys/g2d/g2d_Animation.c -- bind animation sequence to controller and reset position. Called by FUN_080e94a4. Asserts pAnimCtrl != NULL (suppress line 0x260) and pCallBack != NULL. Stores pCallBack to [pAnimCtrl+0x18] (pCurrent field), then calls set_anim_ctrl_position_fwd (FUN_080e90fc) to reset frame pointer. Equivalent to NNS_G2dSetAnimCtrlCurrentAnimSequence. r0=ptr pAnimCtrl, r1=ptr pCallBack (NNS_G2dAnimSequence). Constants: ANIM_CTRL_PCURRENT_OFFSET=0x18.
-bind_anim_ctrl_callback:
+@ Bind r1 as the current animation sequence at controller+0x18, then call reset_anim_ctrl_frame_position. Assert the controller and sequence at g2d_Animation.c lines 608 and 609.
+bind_anim_ctrl_sequence:
     push {r4,r5,lr}                          @ 080e91a8 30b5
     adds r4,r0,#0x0    @ 080e91aa 041c
     adds r5,r1,#0x0    @ 080e91ac 0d1c
@@ -160,14 +160,14 @@ LAB_080e91c0:
     cmp r5,#0x0                              @ 080e91c0 002d
     bne LAB_080e91d0                         @ 080e91c2 05d1
     ldr r0, bind_anim_ctrl_callback_g2d_animation_c_filename @ 080e91c4 0648
-    ldr r1, DAT_080e91e8                     @ 080e91c6 0849
+    ldr r1, g2d_anim_assert_line_bind_sequence_source_91e8 @ 080e91c6 0849
     ldr r2, bind_anim_ctrl_callback_assert_panimsequence @ 080e91c8 084a
     movs r3,#0x1    @ 080e91ca 0123
     bl suppress_assert_report                @ 080e91cc 11f086f9
 LAB_080e91d0:
     str r5,[r4,#0x18]                        @ 080e91d0 a561
     adds r0,r4,#0x0    @ 080e91d2 201c
-    bl set_anim_ctrl_position_fwd            @ 080e91d4 fff792ff
+    bl reset_anim_ctrl_frame_position        @ 080e91d4 fff792ff
     pop {r4,r5}                              @ 080e91d8 30bc
     pop {r0}                                 @ 080e91da 01bc
     bx r0                                    @ 080e91dc 0047
@@ -176,14 +176,13 @@ bind_anim_ctrl_callback_g2d_animation_c_filename:
     .word  g2d_animation_c_filename       @ 080e91e0 a8a4e409  nnsys/g2d/g2d_Animation.c
 bind_anim_ctrl_callback_assert_panimctrl:
     .word  assert_panimctrl               @ 080e91e4 9ca4e409  pAnimCtrl
-DAT_080e91e8:
-    .word  0x00000261                     @ 080e91e8 61020000
+g2d_anim_assert_line_bind_sequence_source_91e8:
+    .word  G2D_ANIM_ASSERT_LINE_BIND_SEQUENCE @ 080e91e8 61020000  Assertion line 609 in g2d_Animation.c checks pAnimSequence.
 bind_anim_ctrl_callback_assert_panimsequence:
     .word  assert_panimsequence           @ 080e91ec 88a5e409  pAnimSequence
 
-@ Write the callback dispatch fields of NNS_G2dCellAnimation for subsequent frame event triggering. Called from NNS G2D CellAnimation init path (g2d_Animation.c line 0x27f=639). Assert pCellAnim non-NULL (line 0x27f), pCallbackData non-NULL (line 0xa0*4=0x280=640), loop_type != 2 (line 0x283=643 -- type 2 must use set_cell_anim_callback_type2). Writes: [+0x1c]=loop_type, [+0x20]=pDataA, [+0x24]=pDataB, [+0x28]=0 (reset counter).
-@ Constants: LOOP_TYPE_CELL2_RESERVED=2 (not accepted by this interface).
-set_cell_anim_callback_fields:
+@ Register an animation controller callback. Store r1 as the callback kind at +0x1C, r2 as context at +0x20 and r3 as the function at +0x24, then clear the frame index at +0x28. The kind assertion excludes the specified-frame kind.
+set_anim_ctrl_callback:
     push {r4,r5,r6,r7,lr}                    @ 080e91f0 f0b5
     adds r4,r0,#0x0    @ 080e91f2 041c
     adds r6,r1,#0x0    @ 080e91f4 0e1c
@@ -192,7 +191,7 @@ set_cell_anim_callback_fields:
     cmp r4,#0x0                              @ 080e91fa 002c
     bne LAB_080e920a                         @ 080e91fc 05d1
     ldr r0, set_cell_anim_callback_fields_g2d_animation_c_filename @ 080e91fe 0f48
-    ldr r1, DAT_080e9240                     @ 080e9200 0f49
+    ldr r1, g2d_anim_assert_line_register_callback_ctrl_source_9240 @ 080e9200 0f49
     ldr r2, set_cell_anim_callback_fields_assert_panimctrl @ 080e9202 104a
     movs r3,#0x1    @ 080e9204 0123
     bl suppress_assert_report                @ 080e9206 11f069f9
@@ -209,7 +208,7 @@ LAB_080e921c:
     cmp r6,#0x2                              @ 080e921c 022e
     bne LAB_080e922c                         @ 080e921e 05d1
     ldr r0, set_cell_anim_callback_fields_g2d_animation_c_filename @ 080e9220 0648
-    ldr r1, DAT_080e924c                     @ 080e9222 0a49
+    ldr r1, g2d_anim_assert_line_register_callback_kind_source_924c @ 080e9222 0a49
     ldr r2, set_cell_anim_callback_fields_assert_type_nns_g2d_anmcallbacktype_s @ 080e9224 0a4a
     movs r3,#0x1    @ 080e9226 0123
     bl suppress_assert_report                @ 080e9228 11f058f9
@@ -224,20 +223,19 @@ LAB_080e922c:
     bx r0                                    @ 080e923a 0047
 set_cell_anim_callback_fields_g2d_animation_c_filename:
     .word  g2d_animation_c_filename       @ 080e923c a8a4e409  nnsys/g2d/g2d_Animation.c
-DAT_080e9240:
-    .word  0x0000027f                     @ 080e9240 7f020000
+g2d_anim_assert_line_register_callback_ctrl_source_9240:
+    .word  G2D_ANIM_ASSERT_LINE_REGISTER_CALLBACK_CTRL @ 080e9240 7f020000  Assertion line 639 in g2d_Animation.c checks pAnimCtrl.
 set_cell_anim_callback_fields_assert_panimctrl:
     .word  assert_panimctrl               @ 080e9244 9ca4e409  pAnimCtrl
 set_cell_anim_callback_fields_assert_void_pfunc:
     .word  assert_void_pfunc              @ 080e9248 98a5e409  (void*)pFunc
-DAT_080e924c:
-    .word  0x00000283                     @ 080e924c 83020000
+g2d_anim_assert_line_register_callback_kind_source_924c:
+    .word  G2D_ANIM_ASSERT_LINE_REGISTER_CALLBACK_KIND @ 080e924c 83020000  Assertion line 643 in g2d_Animation.c checks type != NNS_G2D_ANMCALLBACKTYPE_SPEC_FRM.
 set_cell_anim_callback_fields_assert_type_nns_g2d_anmcallbacktype_s:
     .word  assert_type_nns_g2d_anmcallbacktype_s @ 080e9250 a8a5e409  type != NNS_G2D_ANMCALLBACKTYPE_SPEC_FRM
 
-@ Write the callback dispatch fields of NNS_G2dCellAnimation with loop_type forced to 2 (NNS_G2D_ANIMATIONTYPE_CELL2 mode). Called from NNS G2D CellAnimation init path (g2d_Animation.c line 0x2a2=674). Assert pCellAnim non-NULL (line 0x2a2), pDataA non-NULL (line 0x2a3). Complementary to set_cell_anim_callback_fields: that function rejects type==2; this one handles type==2 exclusively. Writes: [+0x1c]=2, [+0x24]=pDataA, [+0x20]=pDataB, [+0x28]=seqId_u16.
-@ Constants: LOOP_TYPE_CELL2=2.
-set_cell_anim_callback_type2:
+@ Register a specified-frame animation callback. Set kind 2 at +0x1C, store r1 context at +0x20 and r2 function at +0x24, and write the low halfword of r3 as the frame index at +0x28.
+set_anim_ctrl_callback_at_frame:
     push {r4,r5,r6,r7,lr}                    @ 080e9254 f0b5
     adds r4,r0,#0x0    @ 080e9256 041c
     adds r7,r1,#0x0    @ 080e9258 0f1c
@@ -247,7 +245,7 @@ set_cell_anim_callback_type2:
     cmp r4,#0x0                              @ 080e9260 002c
     bne LAB_080e9270                         @ 080e9262 05d1
     ldr r0, set_cell_anim_callback_type2_g2d_animation_c_filename @ 080e9264 0a48
-    ldr r1, DAT_080e9294                     @ 080e9266 0b49
+    ldr r1, g2d_anim_assert_line_register_frame_callback_ctrl_source_9294 @ 080e9266 0b49
     ldr r2, set_cell_anim_callback_type2_assert_panimctrl @ 080e9268 0b4a
     movs r3,#0x1    @ 080e926a 0123
     bl suppress_assert_report                @ 080e926c 11f036f9
@@ -255,7 +253,7 @@ LAB_080e9270:
     cmp r5,#0x0                              @ 080e9270 002d
     bne LAB_080e9280                         @ 080e9272 05d1
     ldr r0, set_cell_anim_callback_type2_g2d_animation_c_filename @ 080e9274 0648
-    ldr r1, DAT_080e929c                     @ 080e9276 0949
+    ldr r1, g2d_anim_assert_line_register_frame_callback_func_source_929c @ 080e9276 0949
     ldr r2, set_cell_anim_callback_type2_assert_void_pfunc @ 080e9278 094a
     movs r3,#0x1    @ 080e927a 0123
     bl suppress_assert_report                @ 080e927c 11f02ef9
@@ -270,24 +268,23 @@ LAB_080e9280:
     bx r0                                    @ 080e928e 0047
 set_cell_anim_callback_type2_g2d_animation_c_filename:
     .word  g2d_animation_c_filename       @ 080e9290 a8a4e409  nnsys/g2d/g2d_Animation.c
-DAT_080e9294:
-    .word  0x000002a2                     @ 080e9294 a2020000
+g2d_anim_assert_line_register_frame_callback_ctrl_source_9294:
+    .word  G2D_ANIM_ASSERT_LINE_REGISTER_FRAME_CALLBACK_CTRL @ 080e9294 a2020000  Assertion line 674 in g2d_Animation.c checks pAnimCtrl.
 set_cell_anim_callback_type2_assert_panimctrl:
     .word  assert_panimctrl               @ 080e9298 9ca4e409  pAnimCtrl
-DAT_080e929c:
-    .word  0x000002a3                     @ 080e929c a3020000
+g2d_anim_assert_line_register_frame_callback_func_source_929c:
+    .word  G2D_ANIM_ASSERT_LINE_REGISTER_FRAME_CALLBACK_FUNC @ 080e929c a3020000  Assertion line 675 in g2d_Animation.c checks (void*)pFunc.
 set_cell_anim_callback_type2_assert_void_pfunc:
     .word  assert_void_pfunc              @ 080e92a0 98a5e409  (void*)pFunc
 
-@ Check whether animation controller is in reversible (LOOP or REVERSE) mode; returns 1 if reversible, 0 if unidirectional. Called from NNS G2D animation direction control path (g2d_Animation.c line 0x2bb=699). Assert pAnimCtrl non-NULL (lines 0x2bb and 0x3e). If [pAnimCtrl+0x14] is nonzero, uses that field as type; otherwise reads [pAnimCtrl+0x18][+0x8] (pCurrent->type). Returns 1 if type==2 (LOOP) or type==4 (REVERSE).
-@ Constants: ANIM_TYPE_LOOP=2 / ANIM_TYPE_REVERSE=4.
-check_anim_ctrl_loop_is_reversible:
+@ Return one for animation play modes 2 and 4, which restart at the sequence boundary. Read the controller override at +0x14 when nonzero, otherwise use the mode at sequence+8.
+check_anim_ctrl_play_mode_loops:
     push {r4,lr}                             @ 080e92a4 10b5
     adds r4,r0,#0x0    @ 080e92a6 041c
     cmp r4,#0x0                              @ 080e92a8 002c
     bne LAB_080e92b8                         @ 080e92aa 05d1
     ldr r0, check_anim_ctrl_loop_is_reversible_g2d_animation_c_filename @ 080e92ac 2048
-    ldr r1, DAT_080e9334                     @ 080e92ae 2149
+    ldr r1, g2d_anim_assert_line_loop_mode_ctrl_source_9334 @ 080e92ae 2149
     ldr r2, check_anim_ctrl_loop_is_reversible_assert_panimctrl @ 080e92b0 214a
     movs r3,#0x1    @ 080e92b2 0123
     bl suppress_assert_report                @ 080e92b4 11f012f9
@@ -357,8 +354,8 @@ LAB_080e9326:
     .zero  0x2
 check_anim_ctrl_loop_is_reversible_g2d_animation_c_filename:
     .word  g2d_animation_c_filename       @ 080e9330 a8a4e409  nnsys/g2d/g2d_Animation.c
-DAT_080e9334:
-    .word  0x000002bb                     @ 080e9334 bb020000
+g2d_anim_assert_line_loop_mode_ctrl_source_9334:
+    .word  G2D_ANIM_ASSERT_LINE_LOOP_MODE_CTRL @ 080e9334 bb020000  Assertion line 699 in g2d_Animation.c checks pAnimCtrl.
 check_anim_ctrl_loop_is_reversible_assert_panimctrl:
     .word  assert_panimctrl               @ 080e9338 9ca4e409  pAnimCtrl
 check_anim_ctrl_loop_is_reversible_assert_panimctrl_panimsequence:
@@ -451,7 +448,7 @@ LAB_080e93f8:
     bx r0                                    @ 080e93fc 0047
     .zero  0x2
 
-@ nnsys/g2d/g2d_CellAnimation.c -- main CellAnimation init entry. Called by game layer 0x08015d30 (fs tag). Asserts pCellAnim/pCellDataBank/pAnimSeq non-NULL (line 0x87/0x88/0x89 and 0x64/0x65/0x66). Calls bind_srt_ctrl_data(pCellAnim+0x38), init_anim_ctrl(pCellAnim), init_cell_anim_with_seq(pCellAnim, pAnimSeq). Writes pCellDataBank to [pCellAnim+0x30], -1 to [pCellAnim+0x34] (frame counter). Equivalent to NNS_G2dInitCellAnimation. r0=NNS_G2dCellAnimation* pCellAnim, r1=NNS_G2dCellDataBank* pCellDataBank, r2=NNS_G2dAnimSequence* pAnimSeq. Constants: CELL_ANIM_SRT_CTRL_OFFSET=0x38 / CELL_ANIM_CELL_DATA_BANK_OFFSET=0x30 / CELL_ANIM_FRAME_COUNTER_OFFSET=0x34.
+@ Initialize a cell animation from r0 cell animation, r1 animation sequence and r2 cell data bank. Store the bank at +0x30 and -1 at +0x34. Initialize the SRT block at +0x38 and the animation controller, then call init_cell_anim_with_seq with the supplied sequence.
 bind_cell_anim_to_bank:
     push {r4,r5,r6,lr}                       @ 080e9400 70b5
     adds r4,r0,#0x0    @ 080e9402 041c
@@ -532,7 +529,7 @@ bind_cell_anim_to_bank_assert_pcelldatabank:
     .word  assert_pcelldatabank           @ 080e949c c0aee409  pCellDataBank
     .byte  0x70, 0x47, 0x00, 0x00
 
-@ nnsys/g2d/g2d_CellAnimation.c -- bind animation sequence to CellAnimation and apply first frame. Called by bind_cell_anim_to_bank (0x080e9400). Asserts pCellAnim != NULL (line 0xE5), pAnimSeq != NULL (line 0xE6), pAnimSeq type == NNS_G2D_ANIMATIONTYPE_CELL (line 0xE8). Calls bind_anim_ctrl_callback to bind sequence, then apply_cell_anim_frame to write first frame. Equivalent to NNS_G2dSetCellAnimationSequence. r0=NNS_G2dCellAnimation* pCellAnim, r1=NNS_G2dAnimSequence* pAnimSeq. Constants: ANIM_TYPE_CELL=1.
+@ Bind the cell sequence in r1 to the cell animation in r0 with bind_anim_ctrl_sequence, then apply its current frame. Assert a nonnull cell animation and sequence and require the cell animation type.
 init_cell_anim_with_seq:
     push {r4,r5,lr}                          @ 080e94a4 30b5
     adds r5,r0,#0x0    @ 080e94a6 051c
@@ -564,7 +561,7 @@ LAB_080e94ca:
 LAB_080e94dc:
     adds r0,r5,#0x0    @ 080e94dc 281c
     adds r1,r4,#0x0    @ 080e94de 211c
-    bl bind_anim_ctrl_callback               @ 080e94e0 fff762fe
+    bl bind_anim_ctrl_sequence               @ 080e94e0 fff762fe
     adds r0,r5,#0x0    @ 080e94e4 281c
     bl apply_cell_anim_frame                 @ 080e94e6 fff733ff
     pop {r4,r5}                              @ 080e94ea 30bc
@@ -579,7 +576,7 @@ init_cell_anim_with_seq_assert_panimseq:
 init_cell_anim_with_seq_assert_nns_g2dgetanimsequenceanimtype:
     .word  assert_nns_g2dgetanimsequenceanimtype @ 080e94fc d0aee409  NNS_G2dGetAnimSequenceAnimType( pAnimSeq ) == NNS_G2D_ANIMAT
 
-@ Record the current frame index, bind the supplied animation sequence, and call select_anim_ctrl_frame_preserving_position with the recorded index. If the index is outside the new sequence, reset playback position through set_anim_ctrl_position_fwd. The selected frame is then applied to the cell animation.
+@ Save the current frame index, install the supplied sequence, and call select_anim_ctrl_frame_preserving_position with the saved index. Reset through reset_anim_ctrl_frame_position if the index is outside the new sequence, then apply the current frame.
 init_cell_anim_sequence_and_frame:
     push {r4,r5,lr}                          @ 080e9500 30b5
     adds r4,r0,#0x0    @ 080e9502 041c
@@ -596,7 +593,7 @@ LAB_080e9518:
     cmp r5,#0x0                              @ 080e9518 002d
     bne LAB_080e9528                         @ 080e951a 05d1
     ldr r0, init_cell_anim_sequence_and_frame_g2d_cellanimation_c_filename @ 080e951c 1148
-    ldr r1, DAT_080e956c                     @ 080e951e 1349
+    ldr r1, g2d_cellanim_assert_line_rebind_sequence_source_956c @ 080e951e 1349
     ldr r2, init_cell_anim_sequence_and_frame_assert_panimseq @ 080e9520 134a
     movs r3,#0x1    @ 080e9522 0123
     bl suppress_assert_report                @ 080e9524 10f0daff
@@ -605,7 +602,7 @@ LAB_080e9528:
     cmp r0,#0x1                              @ 080e952a 0128
     beq LAB_080e953a                         @ 080e952c 05d0
     ldr r0, init_cell_anim_sequence_and_frame_g2d_cellanimation_c_filename @ 080e952e 0d48
-    ldr r1, DAT_080e9574                     @ 080e9530 1049
+    ldr r1, g2d_cellanim_assert_line_rebind_cell_anim_type_source_9574 @ 080e9530 1049
     ldr r2, init_cell_anim_sequence_and_frame_assert_nns_g2dgetanimsequenceanimtype @ 080e9532 114a
     movs r3,#0x1    @ 080e9534 0123
     bl suppress_assert_report                @ 080e9536 10f0d1ff
@@ -621,7 +618,7 @@ LAB_080e953a:
     cmp r0,#0x0                              @ 080e954e 0028
     bne LAB_080e9558                         @ 080e9550 02d1
     adds r0,r4,#0x0    @ 080e9552 201c
-    bl set_anim_ctrl_position_fwd            @ 080e9554 fff7d2fd
+    bl reset_anim_ctrl_frame_position        @ 080e9554 fff7d2fd
 LAB_080e9558:
     adds r0,r4,#0x0    @ 080e9558 201c
     bl apply_cell_anim_frame                 @ 080e955a fff7f9fe
@@ -632,16 +629,16 @@ init_cell_anim_sequence_and_frame_g2d_cellanimation_c_filename:
     .word  g2d_cellanimation_c_filename   @ 080e9564 60aee409  nnsys/g2d/g2d_CellAnimation.c
 init_cell_anim_sequence_and_frame_assert_pcellanim:
     .word  assert_pcellanim               @ 080e9568 64ade409  pCellAnim
-DAT_080e956c:
-    .word  0x00000101                     @ 080e956c 01010000
+g2d_cellanim_assert_line_rebind_sequence_source_956c:
+    .word  G2D_CELLANIM_ASSERT_LINE_REBIND_SEQUENCE @ 080e956c 01010000  Assertion line 257 in g2d_CellAnimation.c checks pAnimSeq.
 init_cell_anim_sequence_and_frame_assert_panimseq:
     .word  assert_panimseq                @ 080e9570 b4aee409  pAnimSeq
-DAT_080e9574:
-    .word  0x00000103                     @ 080e9574 03010000
+g2d_cellanim_assert_line_rebind_cell_anim_type_source_9574:
+    .word  G2D_CELLANIM_ASSERT_LINE_REBIND_CELL_ANIM_TYPE @ 080e9574 03010000  Assertion line 259 in g2d_CellAnimation.c checks NNS_G2dGetAnimSequenceAnimType(pAnimSeq) == NNS_G2D_ANIMATIONTYPE_CELL.
 init_cell_anim_sequence_and_frame_assert_nns_g2dgetanimsequenceanimtype:
     .word  assert_nns_g2dgetanimsequenceanimtype @ 080e9578 d0aee409  NNS_G2dGetAnimSequenceAnimType( pAnimSeq ) == NNS_G2D_ANIMAT
 
-@ nnsys/g2d/g2d_CellAnimation.c line 0x122=290. Called by dispatch_cell_anim_frame_advance (0x0801571c, D_shared_mid hub indeg=6). Asserts pCellAnim != NULL (line 290), pCellAnim->pCurrentCell (+0x18) non-NULL (line 291), animation sequence type == NNS_G2D_ANIMATIONTYPE_CELL (line 293). Calls step_anim_ctrl_by_frames(pCellAnim, frames); if return non-zero (frame changed): calls apply_cell_anim_frame to update OAM. Sibling of step_cell_anim_sequence_guarded: this advances frames, that switches sequences. r0=NNS_G2dCellAnimation* pCellAnim, r1=s16 frames [0..N]. Returns 0=no change, non-zero=frame changed.
+@ Advance the cell animation controller by the supplied frame amount. Assert a cell sequence is bound, call step_anim_ctrl_by_frames and apply the current frame if the step reports a frame change.
 advance_cell_anim_frame_guarded:
     push {r4,r5,lr}                          @ 080e957c 30b5
     adds r4,r0,#0x0    @ 080e957e 041c
@@ -659,7 +656,7 @@ LAB_080e9594:
     cmp r0,#0x0                              @ 080e9596 0028
     bne LAB_080e95a6                         @ 080e9598 05d1
     ldr r0, advance_cell_anim_frame_guarded_g2d_cellanimation_c_filename @ 080e959a 0e48
-    ldr r1, DAT_080e95dc                     @ 080e959c 0f49
+    ldr r1, g2d_cellanim_assert_line_advance_sequence_source_95dc @ 080e959c 0f49
     ldr r2, advance_cell_anim_frame_guarded_assert_pcellanim_animctrl_panimsequen @ 080e959e 104a
     movs r3,#0x1    @ 080e95a0 0123
     bl suppress_assert_report                @ 080e95a2 10f09bff
@@ -669,7 +666,7 @@ LAB_080e95a6:
     cmp r0,#0x1                              @ 080e95aa 0128
     beq LAB_080e95ba                         @ 080e95ac 05d0
     ldr r0, advance_cell_anim_frame_guarded_g2d_cellanimation_c_filename @ 080e95ae 0948
-    ldr r1, DAT_080e95e4                     @ 080e95b0 0c49
+    ldr r1, g2d_cellanim_assert_line_advance_cell_anim_type_source_95e4 @ 080e95b0 0c49
     ldr r2, advance_cell_anim_frame_guarded_assert_nns_g2dgetanimsequenceanimtype_f40 @ 080e95b2 0d4a
     movs r3,#0x1    @ 080e95b4 0123
     bl suppress_assert_report                @ 080e95b6 10f091ff
@@ -690,17 +687,17 @@ advance_cell_anim_frame_guarded_g2d_cellanimation_c_filename:
     .word  g2d_cellanimation_c_filename   @ 080e95d4 60aee409  nnsys/g2d/g2d_CellAnimation.c
 advance_cell_anim_frame_guarded_assert_pcellanim:
     .word  assert_pcellanim               @ 080e95d8 64ade409  pCellAnim
-DAT_080e95dc:
-    .word  0x00000123                     @ 080e95dc 23010000
+g2d_cellanim_assert_line_advance_sequence_source_95dc:
+    .word  G2D_CELLANIM_ASSERT_LINE_ADVANCE_SEQUENCE @ 080e95dc 23010000  Assertion line 291 in g2d_CellAnimation.c checks pCellAnim->animCtrl.pAnimSequence.
 advance_cell_anim_frame_guarded_assert_pcellanim_animctrl_panimsequen:
     .word  assert_pcellanim_animctrl_panimsequen @ 080e95e0 1cafe409  pCellAnim->animCtrl.pAnimSequence
-DAT_080e95e4:
-    .word  0x00000125                     @ 080e95e4 25010000
+g2d_cellanim_assert_line_advance_cell_anim_type_source_95e4:
+    .word  G2D_CELLANIM_ASSERT_LINE_ADVANCE_CELL_ANIM_TYPE @ 080e95e4 25010000  Assertion line 293 in g2d_CellAnimation.c checks the animation sequence type is NNS_G2D_ANIMATIONTYPE_CELL.
 advance_cell_anim_frame_guarded_assert_nns_g2dgetanimsequenceanimtype_f40:
     .word  assert_nns_g2dgetanimsequenceanimtype_f40 @ 080e95e8 40afe409  NNS_G2dGetAnimSequenceAnimType( pCellAnim->animCtrl.pAnimSeq
 
-@ Call select_anim_ctrl_frame_and_reset_position with the supplied u16 frame index. If frame selection succeeds, call apply_cell_anim_frame.
-step_cell_anim_sequence_guarded:
+@ Select the supplied u16 frame index within the current cell animation sequence via select_anim_ctrl_frame_and_reset_position. Apply the current frame if selection succeeds.
+select_cell_anim_frame_by_index:
     push {r4,r5,lr}                          @ 080e95ec 30b5
     adds r4,r0,#0x0    @ 080e95ee 041c
     lsls r1,r1,#0x10    @ 080e95f0 0904
@@ -718,7 +715,7 @@ LAB_080e9606:
     cmp r0,#0x0                              @ 080e9608 0028
     bne LAB_080e9618                         @ 080e960a 05d1
     ldr r0, step_cell_anim_sequence_guarded_g2d_cellanimation_c_filename @ 080e960c 0848
-    ldr r1, DAT_080e9638                     @ 080e960e 0a49
+    ldr r1, g2d_cellanim_assert_line_select_frame_sequence_source_9638 @ 080e960e 0a49
     ldr r2, step_cell_anim_sequence_guarded_assert_pcellanim_animctrl_panimsequen @ 080e9610 0a4a
     movs r3,#0x1    @ 080e9612 0123
     bl suppress_assert_report                @ 080e9614 10f062ff
@@ -738,12 +735,12 @@ step_cell_anim_sequence_guarded_g2d_cellanimation_c_filename:
     .word  g2d_cellanimation_c_filename   @ 080e9630 60aee409  nnsys/g2d/g2d_CellAnimation.c
 step_cell_anim_sequence_guarded_assert_pcellanim:
     .word  assert_pcellanim               @ 080e9634 64ade409  pCellAnim
-DAT_080e9638:
-    .word  0x00000143                     @ 080e9638 43010000
+g2d_cellanim_assert_line_select_frame_sequence_source_9638:
+    .word  G2D_CELLANIM_ASSERT_LINE_SELECT_FRAME_SEQUENCE @ 080e9638 43010000  Assertion line 323 in g2d_CellAnimation.c checks pCellAnim->animCtrl.pAnimSequence.
 step_cell_anim_sequence_guarded_assert_pcellanim_animctrl_panimsequen:
     .word  assert_pcellanim_animctrl_panimsequen @ 080e963c 1cafe409  pCellAnim->animCtrl.pAnimSequence
 
-@ Set the animation playback speed field [+0x10] of NNS_G2dCellAnimation. Called from NNS G2D CellAnimation config path (g2d_CellAnimation.c line 0x15f=351). Assert pCellAnim non-NULL (line 0x15f=351 and two NULL checks 0xb0*2=0x160=352). Also checks [pCellAnim+0x18] (pCurrent) is non-NULL. Writes r1 (speed) to [pCellAnim+0x10]. Side effect: animation playback rate takes effect immediately on next step_anim_ctrl_by_frames call.
+@ Write the supplied signed fx32 playback rate to cell animation controller+0x10. Assert the cell animation and its bound sequence, then check the embedded controller before the write.
 set_cell_anim_ctrl_speed:
     push {r4,r5,lr}                          @ 080e9640 30b5
     adds r4,r0,#0x0    @ 080e9642 041c
@@ -751,7 +748,7 @@ set_cell_anim_ctrl_speed:
     cmp r4,#0x0                              @ 080e9646 002c
     bne LAB_080e9656                         @ 080e9648 05d1
     ldr r0, set_cell_anim_ctrl_speed_g2d_cellanimation_c_filename @ 080e964a 0e48
-    ldr r1, DAT_080e9688                     @ 080e964c 0e49
+    ldr r1, g2d_cellanim_assert_line_set_speed_ctrl_source_9688 @ 080e964c 0e49
     ldr r2, set_cell_anim_ctrl_speed_assert_pcellanim @ 080e964e 0f4a
     movs r3,#0x1    @ 080e9650 0123
     bl suppress_assert_report                @ 080e9652 10f043ff
@@ -781,8 +778,8 @@ LAB_080e967a:
     .zero  0x2
 set_cell_anim_ctrl_speed_g2d_cellanimation_c_filename:
     .word  g2d_cellanimation_c_filename   @ 080e9684 60aee409  nnsys/g2d/g2d_CellAnimation.c
-DAT_080e9688:
-    .word  0x0000015f                     @ 080e9688 5f010000
+g2d_cellanim_assert_line_set_speed_ctrl_source_9688:
+    .word  G2D_CELLANIM_ASSERT_LINE_SET_SPEED_CTRL @ 080e9688 5f010000  Assertion line 351 in g2d_CellAnimation.c checks pCellAnim.
 set_cell_anim_ctrl_speed_assert_pcellanim:
     .word  assert_pcellanim               @ 080e968c 64ade409  pCellAnim
 set_cell_anim_ctrl_speed_assert_pcellanim_animctrl_panimsequen:
@@ -792,7 +789,7 @@ set_cell_anim_ctrl_speed_g2d_animation_inline_h_filename_cdc:
 set_cell_anim_ctrl_speed_assert_panimctrl_d04:
     .word  assert_panimctrl_d04           @ 080e9698 04ade409  pAnimCtrl
 
-@ Called by setup_isd_cell_anim_oam_entry (0x08015954). Transforms all cell OAM objects of current NNS_G2dCellAnimation frame via SRT affine and writes result to output buffer (pDst). Source: inc/nnsys/g2d/fmt/g2d_Cell_data.h + g2d_Animation_inline.h asserts. Core loop: reads attr0/attr1/attr2 (3x u16), extracts flip flags and OAM mode, applies SRT transform via __muldi3 (12.20 fixed-point matrix multiply), re-encodes transformed X/Y into attr0/attr1. Loop from 0 to min(cell_oam_count, max_limit). r0=void* pDst_base [gOamAttrBuildBuf (0x030007f8) at callsite], r1=u16 max_oam_count [0..128], r2=NNS_G2dCellData* pCell, r3=NNS_G2dAnimController* pAnimCtrl. Returns u16 actual OAM count written. Side-effects: [pDst+i*8] per-entry OAM attr0/attr1 pair written.
+@ Copy min(cell count, limit) records from a six-byte-stride cell array into eight-byte-stride OAM records. When requested, adjust coordinates using the fx32 matrix and translation inputs. Use object shape and size to look up the width and height for origin corrections. Return the number copied.
 build_oam_attrs_from_cell_with_affine:
     push {r4,r5,r6,r7,lr}                    @ 080e969c f0b5
     .hword 0x4657    @ 080e969e 5746
@@ -835,7 +832,7 @@ LAB_080e96da:
     cmp r7,#0x0                              @ 080e96e2 002f
     bne LAB_080e96f2                         @ 080e96e4 05d1
     ldr r0, build_oam_attrs_from_cell_with_affine_g2d_cell_data_h_filename @ 080e96e6 2248
-    ldr r1, DAT_080e9774                     @ 080e96e8 2249
+    ldr r1, g2d_cell_data_assert_line_oam_dst_source_9774 @ 080e96e8 2249
     ldr r2, build_oam_attrs_from_cell_with_affine_assert_pdst @ 080e96ea 234a
     movs r3,#0x1    @ 080e96ec 0123
     bl suppress_assert_report                @ 080e96ee 10f0f5fe
@@ -861,12 +858,12 @@ LAB_080e96f2:
     bne LAB_080e971a                         @ 080e9716 00d1
     b LAB_080e99b4                           @ 080e9718 4ce1
 LAB_080e971a:
-    ldr r1, DAT_080e977c                     @ 080e971a 1849
+    ldr r1, oam_attr1_x_mask_source_977c     @ 080e971a 1849
     ldrh r2,[r7,#0x2]                        @ 080e971c 7a88
     ands r1,r2    @ 080e971e 1140
     cmp r1,#0xff                             @ 080e9720 ff29
     ble LAB_080e972e                         @ 080e9722 04dd
-    ldr r3, DAT_080e9780                     @ 080e9724 164b
+    ldr r3, oam_coord_sign_extend_mask_source_9780 @ 080e9724 164b
     adds r0,r3,#0x0    @ 080e9726 181c
     orrs r1,r0    @ 080e9728 0143
     lsls r0,r1,#0x10    @ 080e972a 0804
@@ -878,7 +875,7 @@ LAB_080e972e:
     ldrb r1,[r7,#0x0]                        @ 080e9734 3978
     cmp r1,#0x7f                             @ 080e9736 7f29
     ble LAB_080e9744                         @ 080e9738 04dd
-    ldr r4, DAT_080e9780                     @ 080e973a 114c
+    ldr r4, oam_coord_sign_extend_mask_source_9780 @ 080e973a 114c
     adds r0,r4,#0x0    @ 080e973c 201c
     orrs r1,r0    @ 080e973e 0143
     lsls r0,r1,#0x10    @ 080e9740 0804
@@ -910,14 +907,14 @@ LAB_080e976a:
     .zero  0x2
 build_oam_attrs_from_cell_with_affine_g2d_cell_data_h_filename:
     .word  g2d_cell_data_h_filename       @ 080e9770 6cace409  inc/nnsys/g2d/fmt/g2d_Cell_data.h
-DAT_080e9774:
-    .word  0x000002ab                     @ 080e9774 ab020000
+g2d_cell_data_assert_line_oam_dst_source_9774:
+    .word  G2D_CELL_DATA_ASSERT_LINE_OAM_DST @ 080e9774 ab020000  Assertion line 683 in g2d_Cell_data.h checks pDst.
 build_oam_attrs_from_cell_with_affine_assert_pdst:
     .word  assert_pdst                    @ 080e9778 a4ace409  pDst
-DAT_080e977c:
-    .word  0x000001ff                     @ 080e977c ff010000
-DAT_080e9780:
-    .word  0xffffff00                     @ 080e9780 00ffffff
+oam_attr1_x_mask_source_977c:
+    .word  OAM_ATTR1_X_MASK               @ 080e977c ff010000  Extract the low nine X-coordinate bits from OAM attr1.
+oam_coord_sign_extend_mask_source_9780:
+    .word  OAM_COORD_SIGN_EXTEND_MASK     @ 080e9780 00ffffff  Fill high bits after the sign-bit test on the 9-bit X or 8-bit Y coordinate.
 LAB_080e9784:
     movs r0,#0xc0    @ 080e9784 c020
     lsls r0,r0,#0x16    @ 080e9786 8005
@@ -930,7 +927,7 @@ LAB_080e978c:
     cmp r0,r10                               @ 080e9792 5045
     bne LAB_080e97c4                         @ 080e9794 16d1
     ldr r0,[r7,#0x0]                         @ 080e9796 3868
-    ldr r1, DAT_080e98d8                     @ 080e9798 4f49
+    ldr r1, oam_attr01_shape_size_mask_source_98d8 @ 080e9798 4f49
     ands r0,r1    @ 080e979a 0840
     lsrs r2,r0,#0x1d    @ 080e979c 420f
     movs r1,#0xc0    @ 080e979e c021
@@ -938,11 +935,11 @@ LAB_080e978c:
     ands r0,r1    @ 080e97a2 0840
     lsrs r0,r0,#0xb    @ 080e97a4 c00a
     adds r2,r2,r0    @ 080e97a6 1218
-    ldr r3, DAT_080e98dc                     @ 080e97a8 4c4b
+    ldr r3, oam_shape_size_widths_origin_offset_source_98dc @ 080e97a8 4c4b
     adds r0,r2,r3    @ 080e97aa d018
     ldrh r0,[r0,#0x0]                        @ 080e97ac 0088
     lsls r1,r0,#0xb    @ 080e97ae c102
-    ldr r0, DAT_080e98e0                     @ 080e97b0 4b48
+    ldr r0, oam_shape_size_heights_origin_offset_source_98e0 @ 080e97b0 4b48
     adds r2,r2,r0    @ 080e97b2 1218
     ldrh r2,[r2,#0x0]                        @ 080e97b4 1288
     lsls r2,r2,#0xb    @ 080e97b6 d202
@@ -987,8 +984,8 @@ LAB_080e97de:
     adds r2,r4,#0x0    @ 080e9800 221c
     asrs r3,r4,#0x1f    @ 080e9802 e317
     bl __muldi3                              @ 080e9804 24f0b2ff
-    ldr r3, DAT_080e98e4                     @ 080e9808 364b
-    ldr r4, DAT_080e98e8                     @ 080e980a 374c
+    ldr r3, oam_affine_product_bias_lo_source_98e4 @ 080e9808 364b
+    ldr r4, oam_affine_product_bias_hi_source_98e8 @ 080e980a 374c
     adds r0,r0,r3    @ 080e980c c018
     adcs r1,r4    @ 080e980e 6141
     adds r0,r0,r5    @ 080e9810 4019
@@ -1017,8 +1014,8 @@ LAB_080e97de:
     adds r2,r4,#0x0    @ 080e9840 221c
     asrs r3,r4,#0x1f    @ 080e9842 e317
     bl __muldi3                              @ 080e9844 24f092ff
-    ldr r3, DAT_080e98e4                     @ 080e9848 264b
-    ldr r4, DAT_080e98e8                     @ 080e984a 274c
+    ldr r3, oam_affine_product_bias_lo_source_98e4 @ 080e9848 264b
+    ldr r4, oam_affine_product_bias_hi_source_98e8 @ 080e984a 274c
     adds r0,r0,r3    @ 080e984c c018
     adcs r1,r4    @ 080e984e 6141
     adds r0,r0,r5    @ 080e9850 4019
@@ -1059,7 +1056,7 @@ LAB_080e97de:
     cmp r8,r10                               @ 080e9896 d045
     beq LAB_080e98a6                         @ 080e9898 05d0
     ldr r0, build_oam_attrs_from_cell_with_affine_g2_oam_h_filename @ 080e989a 1448
-    ldr r1, DAT_080e98f0                     @ 080e989c 1449
+    ldr r1, gx_oam_assert_line_transform_effect_source_98f0 @ 080e989c 1449
     ldr r2, build_oam_attrs_from_cell_with_affine_assert_effect_gx_oam_effect_none_effe @ 080e989e 154a
     movs r3,#0x1    @ 080e98a0 0123
     bl suppress_assert_report                @ 080e98a2 10f01bfe
@@ -1083,35 +1080,35 @@ LAB_080e98ba:
     cmp r8,r0                                @ 080e98c6 8045
     beq LAB_080e9900                         @ 080e98c8 1ad0
     ldr r0,[r7,#0x0]                         @ 080e98ca 3868
-    ldr r1, DAT_080e98fc                     @ 080e98cc 0b49
+    ldr r1, oam_attr01_effect_param_clear_mask_source_98fc @ 080e98cc 0b49
     ands r0,r1    @ 080e98ce 0840
     .hword 0x4642    @ 080e98d0 4246
     orrs r0,r2    @ 080e98d2 1043
     b LAB_080e9910                           @ 080e98d4 1ce0
     .zero  0x2
-DAT_080e98d8:
-    .word  0xc000c000                     @ 080e98d8 00c000c0
-DAT_080e98dc:
-    .word  0x09e4acaa                     @ 080e98dc aaace409
-DAT_080e98e0:
-    .word  0x09e4acc2                     @ 080e98e0 c2ace409
-DAT_080e98e4:
-    .word  0x00001000                     @ 080e98e4 00100000
-DAT_080e98e8:
-    .word  0x00000000                     @ 080e98e8 00000000
+oam_attr01_shape_size_mask_source_98d8:
+    .word  OAM_ATTR01_SHAPE_SIZE_MASK     @ 080e98d8 00c000c0  Extract attr0 shape bits 14:15 and attr1 size bits 14:15 from packed attr0/attr1.
+oam_shape_size_widths_origin_offset_source_98dc:
+    .word  oam_shape_size_widths          @ 080e98dc aaace409  Width in pixels for the object whose center correction is being prepared.
+oam_shape_size_heights_origin_offset_source_98e0:
+    .word  oam_shape_size_heights         @ 080e98e0 c2ace409  Height in pixels for the object whose center correction is being prepared.
+oam_affine_product_bias_lo_source_98e4:
+    .word  OAM_AFFINE_PRODUCT_BIAS_LO     @ 080e98e4 00100000  Low half of the +0x1000 bias added to each signed 64-bit product sum before its shift by 12.
+oam_affine_product_bias_hi_source_98e8:
+    .word  OAM_AFFINE_PRODUCT_BIAS_HI     @ 080e98e8 00000000  Zero high half of the 64-bit affine product bias. ADC propagates carry from its low half.
 build_oam_attrs_from_cell_with_affine_g2_oam_h_filename:
     .word  g2_oam_h_filename              @ 080e98ec d4a5e409  inc/nitro/g2_oam.h
-DAT_080e98f0:
-    .word  0x000001d5                     @ 080e98f0 d5010000
+gx_oam_assert_line_transform_effect_source_98f0:
+    .word  GX_OAM_ASSERT_LINE_TRANSFORM_EFFECT @ 080e98f0 d5010000  Assertion line 469 in g2_oam.h checks the effect value is one of the listed GX_OAM_EFFECT values.
 build_oam_attrs_from_cell_with_affine_assert_effect_gx_oam_effect_none_effe:
     .word  assert_effect_gx_oam_effect_none_effe @ 080e98f4 aca6e409  (effect) == GX_OAM_EFFECT_NONE || (effect) == GX_OAM_EFFECT_
 build_oam_attrs_from_cell_with_affine_assert_rsparam_0_rsparam_31:
     .word  assert_rsparam_0_rsparam_31    @ 080e98f8 b0a7e409  (rsParam) >= ( 0) && (rsParam) <= ( 31)
-DAT_080e98fc:
-    .word  0xc1fffcff                     @ 080e98fc fffcffc1
+oam_attr01_effect_param_clear_mask_source_98fc:
+    .word  OAM_ATTR01_EFFECT_PARAM_CLEAR_MASK @ 080e98fc fffcffc1  Clear packed attr0 effect bits 8:9 and attr1 affine parameter bits 9:13 before inserting the new effect.
 LAB_080e9900:
     ldr r0,[r7,#0x0]                         @ 080e9900 3868
-    ldr r1, DAT_080e99d8                     @ 080e9902 3549
+    ldr r1, oam_attr01_effect_param_clear_mask_source_99d8 @ 080e9902 3549
     ands r0,r1    @ 080e9904 0840
     .hword 0x4643    @ 080e9906 4346
     orrs r0,r3    @ 080e9908 1843
@@ -1121,7 +1118,7 @@ LAB_080e9900:
 LAB_080e9910:
     str r0,[r7,#0x0]                         @ 080e9910 3860
     ldr r0,[r7,#0x0]                         @ 080e9912 3868
-    ldr r1, DAT_080e99dc                     @ 080e9914 3149
+    ldr r1, oam_attr01_shape_size_mask_source_99dc @ 080e9914 3149
     ands r0,r1    @ 080e9916 0840
     lsrs r2,r0,#0x1d    @ 080e9918 420f
     movs r1,#0xc0    @ 080e991a c021
@@ -1129,11 +1126,11 @@ LAB_080e9910:
     ands r0,r1    @ 080e991e 0840
     lsrs r0,r0,#0xb    @ 080e9920 c00a
     adds r2,r2,r0    @ 080e9922 1218
-    ldr r1, DAT_080e99e0                     @ 080e9924 2e49
+    ldr r1, oam_shape_size_widths_transform_offset_source_99e0 @ 080e9924 2e49
     adds r0,r2,r1    @ 080e9926 5018
     ldrh r0,[r0,#0x0]                        @ 080e9928 0088
     lsrs r3,r0,#0x1    @ 080e992a 4308
-    ldr r0, DAT_080e99e4                     @ 080e992c 2d48
+    ldr r0, oam_shape_size_heights_transform_offset_source_99e4 @ 080e992c 2d48
     adds r2,r2,r0    @ 080e992e 1218
     ldrh r2,[r2,#0x0]                        @ 080e9930 1288
     lsrs r2,r2,#0x1    @ 080e9932 5208
@@ -1193,7 +1190,7 @@ LAB_080e998e:
     adds r0,r0,r1    @ 080e999a 4018
     asrs r0,r0,#0xc    @ 080e999c 0013
     ldr r2,[r7,#0x0]                         @ 080e999e 3a68
-    ldr r1, DAT_080e99e8                     @ 080e99a0 1149
+    ldr r1, oam_attr01_xy_clear_mask_source_99e8 @ 080e99a0 1149
     ands r2,r1    @ 080e99a2 0a40
     movs r1,#0xff    @ 080e99a4 ff21
     ands r0,r1    @ 080e99a6 0840
@@ -1223,20 +1220,20 @@ LAB_080e99c6:
     pop {r4,r5,r6,r7}                        @ 080e99d2 f0bc
     pop {r1}                                 @ 080e99d4 02bc
     bx r1                                    @ 080e99d6 0847
-DAT_080e99d8:
-    .word  0xc1fffcff                     @ 080e99d8 fffcffc1
-DAT_080e99dc:
-    .word  0xc000c000                     @ 080e99dc 00c000c0
-DAT_080e99e0:
-    .word  0x09e4acaa                     @ 080e99e0 aaace409
-DAT_080e99e4:
-    .word  0x09e4acc2                     @ 080e99e4 c2ace409
-DAT_080e99e8:
-    .word  0xfe00ff00                     @ 080e99e8 00ff00fe
+oam_attr01_effect_param_clear_mask_source_99d8:
+    .word  OAM_ATTR01_EFFECT_PARAM_CLEAR_MASK @ 080e99d8 fffcffc1  Clear effect and affine parameter fields before inserting affine mode and the five-bit index.
+oam_attr01_shape_size_mask_source_99dc:
+    .word  OAM_ATTR01_SHAPE_SIZE_MASK     @ 080e99dc 00c000c0  Extract the destination object shape and size fields for the width and height lookups.
+oam_shape_size_widths_transform_offset_source_99e0:
+    .word  oam_shape_size_widths          @ 080e99e0 aaace409  Width in pixels for the half-extent correction of the destination object.
+oam_shape_size_heights_transform_offset_source_99e4:
+    .word  oam_shape_size_heights         @ 080e99e4 c2ace409  Height in pixels for the half-extent correction of the destination object.
+oam_attr01_xy_clear_mask_source_99e8:
+    .word  OAM_ATTR01_XY_CLEAR_MASK       @ 080e99e8 00ff00fe  Clear packed attr0 Y bits 0:7 and attr1 X bits 0:8 before writing transformed coordinates.
     .byte  0x70, 0x47, 0x00, 0x00
 
-@ nnsys/g2d/g2d_Image.c -- validate VRAM offset against type capacity. Called by load_img_proxy_to_vram (0x080e9de8). type==0 or 1 -> max 0x300000 (0xC0<<14, 2D MAIN/SUB OBJ VRAM 192KB); type==2 -> max 0x200000 (0x80<<14, 3D VRAM 128KB); other type -> returns 0. Applies -0x10 bias to offset before comparison; returns 1 (valid) or 0 (out of range). r0=u32 type [0..2], r1=u32 offset (bytes). Constants: VRAM_2D_SIZE=0x300000 (0xC0<<14) / VRAM_3D_SIZE=0x200000 (0x80<<14).
-check_vram_size_for_type:
+@ Check the unsigned mapping code range for a target type. Accept code minus 0x10 through 0x300000 for types 0 and 1, or through 0x200000 for type 2. Reject other types.
+check_img_mapping_type_range:
     cmp r0,#0x1                              @ 080e99f0 0128
     bls LAB_080e99fc                         @ 080e99f2 03d9
     cmp r0,#0x2                              @ 080e99f4 0228
@@ -1263,8 +1260,8 @@ LAB_080e9a14:
 LAB_080e9a16:
     bx lr                                    @ 080e9a16 7047
 
-@ nnsys/g2d/g2d_Image.c -- validate image mapping type compatibility with VRAM target. Called by load_img_proxy_to_vram (0x080e9de8) and FUN_080ea0a0. type==0 (3D_MAIN) -> returns 1 immediately (no mapping check). Otherwise reads [pSrcData+0x8] (mappingType), compares against predefined constants (0x00100010=NNS_G2D_1D_32K / 0x00200010 / 0x00300010 etc.) with capacity bounds check. Returns 1 (compatible) or 0 (incompatible). Equivalent to NNS_G2D internal IsValid1DMappingType_. r0=NNS_G2dCharacterData* pSrcData, r1=u32 type [0..2].
-check_img_mapping_type:
+@ Accept type 0 immediately. For other types, read the mapping code at source+8 and byte count at source+0x10. Codes 0 and 0x10 permit 32 KiB; codes 0x00100010, 0x00200010 and 0x00300010 permit 64, 128 and 256 KiB respectively. Reject other codes.
+check_img_size_for_mapping_type:
     adds r2,r0,#0x0    @ 080e9a18 021c
     cmp r1,#0x0                              @ 080e9a1a 0029
     bne LAB_080e9a22                         @ 080e9a1c 01d1
@@ -1272,7 +1269,7 @@ check_img_mapping_type:
     b LAB_080e9a90                           @ 080e9a20 36e0
 LAB_080e9a22:
     ldr r1,[r2,#0x8]                         @ 080e9a22 9168
-    ldr r0, DAT_080e9a38                     @ 080e9a24 0448
+    ldr r0, g2d_obj_mapping_1d_64k_source_9a38 @ 080e9a24 0448
     cmp r1,r0                                @ 080e9a26 8142
     beq LAB_080e9a68                         @ 080e9a28 1ed0
     cmp r1,r0                                @ 080e9a2a 8142
@@ -1282,21 +1279,21 @@ LAB_080e9a22:
     cmp r1,#0x10                             @ 080e9a32 1029
     beq LAB_080e9a5e                         @ 080e9a34 13d0
     b LAB_080e9a8e                           @ 080e9a36 2ae0
-DAT_080e9a38:
-    .word  0x00100010                     @ 080e9a38 10001000
+g2d_obj_mapping_1d_64k_source_9a38:
+    .word  G2D_OBJ_MAPPING_1D_64K         @ 080e9a38 10001000  Mapping code with a 64 KiB source-data limit in this check.
 LAB_080e9a3c:
-    ldr r0, DAT_080e9a4c                     @ 080e9a3c 0348
+    ldr r0, g2d_obj_mapping_1d_128k_source_9a4c @ 080e9a3c 0348
     cmp r1,r0                                @ 080e9a3e 8142
     beq LAB_080e9a72                         @ 080e9a40 17d0
-    ldr r0, DAT_080e9a50                     @ 080e9a42 0348
+    ldr r0, g2d_obj_mapping_1d_256k_source_9a50 @ 080e9a42 0348
     cmp r1,r0                                @ 080e9a44 8142
     beq LAB_080e9a7c                         @ 080e9a46 19d0
     b LAB_080e9a8e                           @ 080e9a48 21e0
     .zero  0x2
-DAT_080e9a4c:
-    .word  0x00200010                     @ 080e9a4c 10002000
-DAT_080e9a50:
-    .word  0x00300010                     @ 080e9a50 10003000
+g2d_obj_mapping_1d_128k_source_9a4c:
+    .word  G2D_OBJ_MAPPING_1D_128K        @ 080e9a4c 10002000  Mapping code with a 128 KiB source-data limit in this check.
+g2d_obj_mapping_1d_256k_source_9a50:
+    .word  G2D_OBJ_MAPPING_1D_256K        @ 080e9a50 10003000  Mapping code with a 256 KiB source-data limit in this check.
 LAB_080e9a54:
     movs r3,#0x0    @ 080e9a54 0023
     ldr r1,[r2,#0x10]                        @ 080e9a56 1169
@@ -1346,7 +1343,7 @@ init_img_proxy_fields:
     cmp r4,#0x0                              @ 080e9a98 002c
     bne LAB_080e9aa8                         @ 080e9a9a 05d1
     ldr r0, init_img_proxy_fields_g2d_image_c_filename @ 080e9a9c 0848
-    ldr r1, DAT_080e9ac4                     @ 080e9a9e 0949
+    ldr r1, g2d_image_assert_line_init_image_proxy_source_9ac4 @ 080e9a9e 0949
     ldr r2, init_img_proxy_fields_assert_pimg @ 080e9aa0 094a
     movs r3,#0x1    @ 080e9aa2 0123
     bl suppress_assert_report                @ 080e9aa4 10f01afd
@@ -1366,12 +1363,12 @@ LAB_080e9ab0:
     .zero  0x2
 init_img_proxy_fields_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080e9ac0 1cb6e409  nnsys/g2d/g2d_Image.c
-DAT_080e9ac4:
-    .word  0x00000175                     @ 080e9ac4 75010000
+g2d_image_assert_line_init_image_proxy_source_9ac4:
+    .word  G2D_IMAGE_ASSERT_LINE_INIT_IMAGE_PROXY @ 080e9ac4 75010000  Assertion line 373 in g2d_Image.c checks pImg.
 init_img_proxy_fields_assert_pimg:
     .word  assert_pimg                    @ 080e9ac8 ccb7e409  pImg
 
-@ nnsys/g2d/g2d_Image.c -- write VRAM base address into image proxy slot. Called by load_img_proxy_to_vram (0x080e9de8) and 3 other image load paths. Asserts pImgProxy != NULL (line 0xC8=200), type <= 2 (line 0x189=393 and 0x20=32), pImgProxy != NULL (line 0x1F=31). Calls check_vram_location_slot, then writes baseAddr to [pImgProxy + type*4]. r0=NNS_G2dImageProxy* pImgProxy [non-NULL], r1=u32 type [0..2], r2=u32 baseAddr. Constants: NNS_G2D_VRAM_TYPE_MAX=3 / IMG_PROXY_SLOT_STRIDE=4.
+@ Write r2 as the VRAM location of the image proxy slot selected by r1 at r0+4*r1. Assert the proxy and target type, then check the slot before storing.
 set_img_proxy_vram_location:
     push {r4,r5,r6,lr}                       @ 080e9acc 70b5
     adds r5,r0,#0x0    @ 080e9ace 051c
@@ -1389,7 +1386,7 @@ LAB_080e9ae6:
     cmp r4,#0x2                              @ 080e9ae6 022c
     bls LAB_080e9af6                         @ 080e9ae8 05d9
     ldr r0, set_img_proxy_vram_location_g2d_image_c_filename @ 080e9aea 1048
-    ldr r1, DAT_080e9b34                     @ 080e9aec 1149
+    ldr r1, g2d_image_assert_line_set_image_vram_type_source_9b34 @ 080e9aec 1149
     ldr r2, set_img_proxy_vram_location_assert_type_nns_g2d_vram_type_3dmain @ 080e9aee 124a
     movs r3,#0x1    @ 080e9af0 0123
     bl suppress_assert_report                @ 080e9af2 10f0f3fc
@@ -1424,8 +1421,8 @@ set_img_proxy_vram_location_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080e9b2c 1cb6e409  nnsys/g2d/g2d_Image.c
 set_img_proxy_vram_location_assert_pimg:
     .word  assert_pimg                    @ 080e9b30 ccb7e409  pImg
-DAT_080e9b34:
-    .word  0x00000189                     @ 080e9b34 89010000
+g2d_image_assert_line_set_image_vram_type_source_9b34:
+    .word  G2D_IMAGE_ASSERT_LINE_SET_IMAGE_VRAM_TYPE @ 080e9b34 89010000  Assertion line 393 in g2d_Image.c checks the VRAM type is in the range 0..2.
 set_img_proxy_vram_location_assert_type_nns_g2d_vram_type_3dmain:
     .word  assert_type_nns_g2d_vram_type_3dmain @ 080e9b38 44b6e409  ( type ) == NNS_G2D_VRAM_TYPE_3DMAIN || ( type ) == NNS_G2D_
 set_img_proxy_vram_location_assert_pvramlocation:
@@ -1449,7 +1446,7 @@ LAB_080e9b58:
     cmp r4,#0x2                              @ 080e9b58 022c
     bls LAB_080e9b68                         @ 080e9b5a 05d9
     ldr r0, get_img_proxy_vram_location_g2d_image_c_filename @ 080e9b5c 0d48
-    ldr r1, DAT_080e9b9c                     @ 080e9b5e 0f49
+    ldr r1, g2d_image_assert_line_get_image_vram_type_source_9b9c @ 080e9b5e 0f49
     ldr r2, get_img_proxy_vram_location_assert_type_nns_g2d_vram_type_3dmain @ 080e9b60 0f4a
     movs r3,#0x1    @ 080e9b62 0123
     bl suppress_assert_report                @ 080e9b64 10f0bafc
@@ -1480,8 +1477,8 @@ get_img_proxy_vram_location_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080e9b94 1cb6e409  nnsys/g2d/g2d_Image.c
 get_img_proxy_vram_location_assert_pimg:
     .word  assert_pimg                    @ 080e9b98 ccb7e409  pImg
-DAT_080e9b9c:
-    .word  0x0000019d                     @ 080e9b9c 9d010000
+g2d_image_assert_line_get_image_vram_type_source_9b9c:
+    .word  G2D_IMAGE_ASSERT_LINE_GET_IMAGE_VRAM_TYPE @ 080e9b9c 9d010000  Assertion line 413 in g2d_Image.c checks the VRAM type is in the range 0..2.
 get_img_proxy_vram_location_assert_type_nns_g2d_vram_type_3dmain:
     .word  assert_type_nns_g2d_vram_type_3dmain @ 080e9ba0 44b6e409  ( type ) == NNS_G2D_VRAM_TYPE_3DMAIN || ( type ) == NNS_G2D_
 get_img_proxy_vram_location_assert_pvramlocation:
@@ -1496,7 +1493,7 @@ check_img_proxy_vram_location_valid:
     cmp r5,#0x0                              @ 080e9bae 002d
     bne LAB_080e9bbe                         @ 080e9bb0 05d1
     ldr r0, check_img_proxy_vram_location_valid_g2d_image_c_filename @ 080e9bb2 1c48
-    ldr r1, DAT_080e9c28                     @ 080e9bb4 1c49
+    ldr r1, g2d_image_assert_line_test_image_proxy_source_9c28 @ 080e9bb4 1c49
     ldr r2, check_img_proxy_vram_location_valid_assert_pimg @ 080e9bb6 1d4a
     movs r3,#0x1    @ 080e9bb8 0123
     bl suppress_assert_report                @ 080e9bba 10f08ffc
@@ -1554,8 +1551,8 @@ LAB_080e9c10:
     bx r1                                    @ 080e9c22 0847
 check_img_proxy_vram_location_valid_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080e9c24 1cb6e409  nnsys/g2d/g2d_Image.c
-DAT_080e9c28:
-    .word  0x000001af                     @ 080e9c28 af010000
+g2d_image_assert_line_test_image_proxy_source_9c28:
+    .word  G2D_IMAGE_ASSERT_LINE_TEST_IMAGE_PROXY @ 080e9c28 af010000  Assertion line 431 in g2d_Image.c checks pImg.
 check_img_proxy_vram_location_valid_assert_pimg:
     .word  assert_pimg                    @ 080e9c2c ccb7e409  pImg
 check_img_proxy_vram_location_valid_assert_type_nns_g2d_vram_type_3dmain:
@@ -1563,14 +1560,14 @@ check_img_proxy_vram_location_valid_assert_type_nns_g2d_vram_type_3dmain:
 check_img_proxy_vram_location_valid_assert_pvramlocation:
     .word  assert_pvramlocation           @ 080e9c34 34b6e409  pVramLocation
 
-@ GL/IG2D_Main.c g2d_Image.c line 449. r0=NNS_G2dRendererImageProxy* pProxy (non-NULL). Asserts pProxy != NULL, then writes 0xFFFFFFFF (-1) to fields [pProxy+0x8], [pProxy+0xc], [pProxy+0x10] (3 VRAM location slots). Symmetric sibling to init_img_proxy_fields (0x080e9a94) which covers +0..+8. Side-effect: RendererImageProxy VRAM slots +8/+c/+10 marked invalid.
-init_renderer_img_proxy_fields:
+@ Initialize the three palette proxy VRAM locations at +8, +0xC and +0x10 to -1. Leave the two prefix words unchanged.
+init_palette_proxy_vram_locations:
     push {r4,lr}                             @ 080e9c38 10b5
     adds r4,r0,#0x0    @ 080e9c3a 041c
     cmp r4,#0x0                              @ 080e9c3c 002c
     bne LAB_080e9c4c                         @ 080e9c3e 05d1
     ldr r0, init_renderer_img_proxy_fields_g2d_image_c_filename @ 080e9c40 0948
-    ldr r1, DAT_080e9c6c                     @ 080e9c42 0a49
+    ldr r1, g2d_image_assert_line_init_palette_proxy_source_9c6c @ 080e9c42 0a49
     ldr r2, init_renderer_img_proxy_fields_assert_pimg @ 080e9c44 0a4a
     movs r3,#0x1    @ 080e9c46 0123
     bl suppress_assert_report                @ 080e9c48 10f048fc
@@ -1592,13 +1589,13 @@ LAB_080e9c56:
     .zero  0x2
 init_renderer_img_proxy_fields_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080e9c68 1cb6e409  nnsys/g2d/g2d_Image.c
-DAT_080e9c6c:
-    .word  0x000001c1                     @ 080e9c6c c1010000
+g2d_image_assert_line_init_palette_proxy_source_9c6c:
+    .word  G2D_IMAGE_ASSERT_LINE_INIT_PALETTE_PROXY @ 080e9c6c c1010000  Assertion line 449 in g2d_Image.c checks pImg.
 init_renderer_img_proxy_fields_assert_pimg:
     .word  assert_pimg                    @ 080e9c70 ccb7e409  pImg
 
-@ GL/IG2D_Main.c g2d_Image.c line 468-469. r0=NNS_G2dImageProxy* pProxy (non-NULL), r1=void* pImg (image data ptr, non-NULL), r2=NNS_G2dVRamType type [0..2] (0=3D_MAIN, 1=2D_MAIN, 2=2D_SUB). Asserts all args, calls check_vram_location_slot, then writes pImg to pProxy[type] (str pImg,[pProxy+type*4]). Side-effect: NNS_G2dImageProxy VRAM slot[type] set to pImg.
-set_img_proxy_vram_slot:
+@ Write r2 as the VRAM location of the palette proxy slot selected by r1 at r0+8+4*r1. Assert the proxy and target type, then check the slot before storing.
+set_palette_proxy_vram_location:
     push {r4,r5,r6,lr}                       @ 080e9c74 70b5
     adds r4,r0,#0x0    @ 080e9c76 041c
     adds r5,r1,#0x0    @ 080e9c78 0d1c
@@ -1615,7 +1612,7 @@ LAB_080e9c8e:
     cmp r5,#0x2                              @ 080e9c8e 022d
     bls LAB_080e9c9e                         @ 080e9c90 05d9
     ldr r0, set_img_proxy_vram_slot_g2d_image_c_filename @ 080e9c92 1048
-    ldr r1, DAT_080e9cdc                     @ 080e9c94 1149
+    ldr r1, g2d_image_assert_line_set_palette_vram_type_source_9cdc @ 080e9c94 1149
     ldr r2, set_img_proxy_vram_slot_assert_type_nns_g2d_vram_type_3dmain @ 080e9c96 124a
     movs r3,#0x1    @ 080e9c98 0123
     bl suppress_assert_report                @ 080e9c9a 10f01ffc
@@ -1650,16 +1647,15 @@ set_img_proxy_vram_slot_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080e9cd4 1cb6e409  nnsys/g2d/g2d_Image.c
 set_img_proxy_vram_slot_assert_pimg:
     .word  assert_pimg                    @ 080e9cd8 ccb7e409  pImg
-DAT_080e9cdc:
-    .word  0x000001d5                     @ 080e9cdc d5010000
+g2d_image_assert_line_set_palette_vram_type_source_9cdc:
+    .word  G2D_IMAGE_ASSERT_LINE_SET_PALETTE_VRAM_TYPE @ 080e9cdc d5010000  Assertion line 469 in g2d_Image.c checks the VRAM type is in the range 0..2.
 set_img_proxy_vram_slot_assert_type_nns_g2d_vram_type_3dmain:
     .word  assert_type_nns_g2d_vram_type_3dmain @ 080e9ce0 44b6e409  ( type ) == NNS_G2D_VRAM_TYPE_3DMAIN || ( type ) == NNS_G2D_
 set_img_proxy_vram_slot_assert_pvramlocation:
     .word  assert_pvramlocation           @ 080e9ce4 34b6e409  pVramLocation
 
-@ Read the base address of the specified VRAM type slot from NNS_G2dRendererImageProxy. Called from NNS G2D Image renderer proxy read path (g2d_Image.c line 0xf4*2=0x1e8=488). Assert pRendererProxy non-NULL, type [0..2]. Adds 8 to r5 (=pRendererProxy) to skip first two fields, then computes (pRendererProxy+8)[type*4] and returns it. Symmetric with get_img_proxy_vram_location (0x080e9b40), differing in read start offset +8.
-@ Constants: NNS_G2D_VRAM_TYPE_MAX=3.
-get_renderer_img_proxy_vram_location:
+@ Read the VRAM location from palette proxy+8+4*type after checking the proxy and target type.
+get_palette_proxy_vram_location:
     push {r4,r5,lr}                          @ 080e9ce8 30b5
     adds r5,r0,#0x0    @ 080e9cea 051c
     adds r4,r1,#0x0    @ 080e9cec 0c1c
@@ -1675,7 +1671,7 @@ LAB_080e9d00:
     cmp r4,#0x2                              @ 080e9d00 022c
     bls LAB_080e9d10                         @ 080e9d02 05d9
     ldr r0, get_renderer_img_proxy_vram_location_g2d_image_c_filename @ 080e9d04 0e48
-    ldr r1, DAT_080e9d48                     @ 080e9d06 1049
+    ldr r1, g2d_image_assert_line_get_palette_vram_type_source_9d48 @ 080e9d06 1049
     ldr r2, get_renderer_img_proxy_vram_location_assert_type_nns_g2d_vram_type_3dmain @ 080e9d08 104a
     movs r3,#0x1    @ 080e9d0a 0123
     bl suppress_assert_report                @ 080e9d0c 10f0e6fb
@@ -1708,23 +1704,22 @@ get_renderer_img_proxy_vram_location_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080e9d40 1cb6e409  nnsys/g2d/g2d_Image.c
 get_renderer_img_proxy_vram_location_assert_pimg:
     .word  assert_pimg                    @ 080e9d44 ccb7e409  pImg
-DAT_080e9d48:
-    .word  0x000001e9                     @ 080e9d48 e9010000
+g2d_image_assert_line_get_palette_vram_type_source_9d48:
+    .word  G2D_IMAGE_ASSERT_LINE_GET_PALETTE_VRAM_TYPE @ 080e9d48 e9010000  Assertion line 489 in g2d_Image.c checks the VRAM type is in the range 0..2.
 get_renderer_img_proxy_vram_location_assert_type_nns_g2d_vram_type_3dmain:
     .word  assert_type_nns_g2d_vram_type_3dmain @ 080e9d4c 44b6e409  ( type ) == NNS_G2D_VRAM_TYPE_3DMAIN || ( type ) == NNS_G2D_
 get_renderer_img_proxy_vram_location_assert_pvramlocation:
     .word  assert_pvramlocation           @ 080e9d50 34b6e409  pVramLocation
 
-@ Check whether the specified VRAM type slot of NNS_G2dRendererImageProxy has been validly initialized (i.e. value != 0xFFFFFFFF/-1). Called from NNS G2D renderer image proxy validity check path (g2d_Image.c line 0x1fb=507). Assert pRendererProxy non-NULL, type [0..2]. Adds 8 to r4, reads (pRendererProxy+8)[type*4], then uses mvns+rsbs+orrs+lsrs #0x1f standard nonzero test; returns 1 if not -1 (valid), 0 if -1 (uninitialized). Symmetric with check_img_proxy_vram_location_valid (0x080e9ba8), differing in read offset +8.
-@ Constants: INVALID_VRAM_LOCATION=0xFFFFFFFF.
-check_renderer_img_proxy_vram_location_valid:
+@ Return one if the selected VRAM location at palette proxy+8+4*type is different from -1, zero otherwise.
+check_palette_proxy_vram_location_valid:
     push {r4,r5,lr}                          @ 080e9d54 30b5
     adds r4,r0,#0x0    @ 080e9d56 041c
     adds r5,r1,#0x0    @ 080e9d58 0d1c
     cmp r4,#0x0                              @ 080e9d5a 002c
     bne LAB_080e9d6a                         @ 080e9d5c 05d1
     ldr r0, check_renderer_img_proxy_vram_location_valid_g2d_image_c_filename @ 080e9d5e 1d48
-    ldr r1, DAT_080e9dd8                     @ 080e9d60 1d49
+    ldr r1, g2d_image_assert_line_test_palette_proxy_source_9dd8 @ 080e9d60 1d49
     ldr r2, check_renderer_img_proxy_vram_location_valid_assert_pimg @ 080e9d62 1e4a
     movs r3,#0x1    @ 080e9d64 0123
     bl suppress_assert_report                @ 080e9d66 10f0b9fb
@@ -1784,8 +1779,8 @@ LAB_080e9dbe:
     .zero  0x2
 check_renderer_img_proxy_vram_location_valid_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080e9dd4 1cb6e409  nnsys/g2d/g2d_Image.c
-DAT_080e9dd8:
-    .word  0x000001fb                     @ 080e9dd8 fb010000
+g2d_image_assert_line_test_palette_proxy_source_9dd8:
+    .word  G2D_IMAGE_ASSERT_LINE_TEST_PALETTE_PROXY @ 080e9dd8 fb010000  Assertion line 507 in g2d_Image.c checks pImg.
 check_renderer_img_proxy_vram_location_valid_assert_pimg:
     .word  assert_pimg                    @ 080e9ddc ccb7e409  pImg
 check_renderer_img_proxy_vram_location_valid_assert_type_nns_g2d_vram_type_3dmain:
@@ -1793,7 +1788,7 @@ check_renderer_img_proxy_vram_location_valid_assert_type_nns_g2d_vram_type_3dmai
 check_renderer_img_proxy_vram_location_valid_assert_pvramlocation:
     .word  assert_pvramlocation           @ 080e9de4 34b6e409  pVramLocation
 
-@ nnsys/g2d/g2d_Image.c -- load character image to OBJ tile VRAM and update image proxy. Called by game layer 0x08015d30 (fs tag). Asserts pImgProxy != NULL (line 0x221), pSrcData != NULL (line 0x222). Validates via check_vram_size_for_type + check_img_mapping_type; dispatches 32-way switch on [pSrcData+0x2] (mapType) to internal enum 0-5; calls copy_to_obj_tile_vram to write pixel data, then set_img_proxy_vram_location to update proxy. r0=NNS_G2dImageProxy* pImgProxy, r1=u32 dst_word_offset [0..0x1FFF] (saved to r8), r2=NNS_G2dCharacterData* pSrcData, r3=u32 type [0..2]. Constants: CHAR_FMT_CHAR=NNS_G2D_CHARACTER_FMT_CHAR / MAP_TYPE_COUNT=32.
+@ Validate source character data r0, destination offset r1, target type r2 and output proxy r3. Copy character data for target type 1 and record the VRAM location. The two 32-entry tables map width W at +2 and height H at +0 to proxy attribute codes.
 load_img_proxy_to_vram:
     push {r4,r5,r6,r7,lr}                    @ 080e9de8 f0b5
     .hword 0x4647    @ 080e9dea 4746
@@ -1805,7 +1800,7 @@ load_img_proxy_to_vram:
     cmp r4,#0x0                              @ 080e9df6 002c
     bne LAB_080e9e06                         @ 080e9df8 05d1
     ldr r0, load_img_proxy_to_vram_g2d_image_c_filename @ 080e9dfa 2248
-    ldr r1, DAT_080e9e88                     @ 080e9dfc 2249
+    ldr r1, g2d_image_assert_line_load_src_data_source_9e88 @ 080e9dfc 2249
     ldr r2, load_img_proxy_to_vram_assert_psrcdata_790 @ 080e9dfe 234a
     movs r3,#0x1    @ 080e9e00 0123
     bl suppress_assert_report                @ 080e9e02 10f06bfb
@@ -1813,14 +1808,14 @@ LAB_080e9e06:
     cmp r6,#0x0                              @ 080e9e06 002e
     bne LAB_080e9e16                         @ 080e9e08 05d1
     ldr r0, load_img_proxy_to_vram_g2d_image_c_filename @ 080e9e0a 1e48
-    ldr r1, DAT_080e9e90                     @ 080e9e0c 2049
+    ldr r1, g2d_image_assert_line_load_output_proxy_source_9e90 @ 080e9e0c 2049
     ldr r2, load_img_proxy_to_vram_assert_pimgproxy @ 080e9e0e 214a
     movs r3,#0x1    @ 080e9e10 0123
     bl suppress_assert_report                @ 080e9e12 10f063fb
 LAB_080e9e16:
     ldr r1,[r4,#0x8]                         @ 080e9e16 a168
     adds r0,r7,#0x0    @ 080e9e18 381c
-    bl check_vram_size_for_type              @ 080e9e1a fff7e9fd
+    bl check_img_mapping_type_range          @ 080e9e1a fff7e9fd
     cmp r0,#0x0                              @ 080e9e1e 0028
     bne LAB_080e9e30                         @ 080e9e20 06d1
     ldr r0, load_img_proxy_to_vram_g2d_image_c_filename @ 080e9e22 1848
@@ -1832,11 +1827,11 @@ LAB_080e9e16:
 LAB_080e9e30:
     adds r0,r4,#0x0    @ 080e9e30 201c
     adds r1,r7,#0x0    @ 080e9e32 391c
-    bl check_img_mapping_type                @ 080e9e34 fff7f0fd
+    bl check_img_size_for_mapping_type       @ 080e9e34 fff7f0fd
     cmp r0,#0x0                              @ 080e9e38 0028
     bne LAB_080e9e48                         @ 080e9e3a 05d1
     ldr r0, load_img_proxy_to_vram_g2d_image_c_filename @ 080e9e3c 1148
-    ldr r1, DAT_080e9e9c                     @ 080e9e3e 1749
+    ldr r1, g2d_image_assert_line_load_data_size_source_9e9c @ 080e9e3e 1749
     ldr r2, load_img_proxy_to_vram_assert_isvaliddatasize_psrcdata_type @ 080e9e40 174a
     movs r3,#0x1    @ 080e9e42 0123
     bl suppress_assert_report                @ 080e9e44 10f04afb
@@ -1872,18 +1867,18 @@ LAB_080e9e76:
     .zero  0x2
 load_img_proxy_to_vram_g2d_image_c_filename:
     .word  g2d_image_c_filename           @ 080e9e84 1cb6e409  nnsys/g2d/g2d_Image.c
-DAT_080e9e88:
-    .word  0x00000221                     @ 080e9e88 21020000
+g2d_image_assert_line_load_src_data_source_9e88:
+    .word  G2D_IMAGE_ASSERT_LINE_LOAD_SOURCE @ 080e9e88 21020000  Assertion line 545 in g2d_Image.c checks pSrcData.
 load_img_proxy_to_vram_assert_psrcdata_790:
     .word  assert_psrcdata_790            @ 080e9e8c 90b7e409  pSrcData
-DAT_080e9e90:
-    .word  0x00000222                     @ 080e9e90 22020000
+g2d_image_assert_line_load_output_proxy_source_9e90:
+    .word  G2D_IMAGE_ASSERT_LINE_LOAD_OUTPUT_PROXY @ 080e9e90 22020000  Assertion line 546 in g2d_Image.c checks pImgProxy.
 load_img_proxy_to_vram_assert_pimgproxy:
     .word  assert_pimgproxy               @ 080e9e94 10b6e409  pImgProxy
 load_img_proxy_to_vram_assert_isvalid1dmappingtype_type_psrc:
     .word  assert_isvalid1dmappingtype_type_psrc @ 080e9e98 d4b7e409  IsValid1DMappingType_( type  pSrcData->mapingType )
-DAT_080e9e9c:
-    .word  0x00000226                     @ 080e9e9c 26020000
+g2d_image_assert_line_load_data_size_source_9e9c:
+    .word  G2D_IMAGE_ASSERT_LINE_LOAD_DATA_SIZE @ 080e9e9c 26020000  Assertion line 550 in g2d_Image.c checks IsValidDataSize_(pSrcData, type).
 load_img_proxy_to_vram_assert_isvaliddatasize_psrcdata_type:
     .word  assert_isvaliddatasize_psrcdata_type @ 080e9ea0 08b8e409  IsValidDataSize_( pSrcData  type )
 load_img_proxy_to_vram_assert_nnsi_g2discharactervramtransfe:
@@ -1925,7 +1920,7 @@ LAB_080e9ee4:
     cmp r0,#0x1f                             @ 080e9ee8 1f28
     bhi switchD_080e9ef4__caseD_1            @ 080e9eea 59d8
     lsls r0,r0,#0x2    @ 080e9eec 8000
-    ldr r1, DAT_080e9f08                     @ 080e9eee 0649
+    ldr r1, img_proxy_width_code_dispatch_table_source_9f08 @ 080e9eee 0649
     adds r0,r0,r1    @ 080e9ef0 4018
     ldr r0,[r0,#0x0]                         @ 080e9ef2 0068
 switchD_080e9ef4__switchD:
@@ -1939,41 +1934,41 @@ load_img_proxy_to_vram_assert_psrc_6b8:
     .word  assert_psrc_6b8                @ 080e9f00 b8b6e409  pSrc
 load_img_proxy_to_vram_assert_pdst_6c0:
     .word  assert_pdst_6c0                @ 080e9f04 c0b6e409  pDst
-DAT_080e9f08:
-    .word  0x080e9f0c                     @ 080e9f08 0c9f0e08
+img_proxy_width_code_dispatch_table_source_9f08:
+    .word  switchD_080e9ef4__switchdataD_080e9f0c @ 080e9f08 0c9f0e08  Base of the 32-entry even-address MOV PC table indexed by the source width W at +2.
 switchD_080e9ef4__switchdataD_080e9f0c:
-    .word  0x080e9fa0                     @ 080e9f0c a09f0e08
-    .word  0x080e9f8c                     @ 080e9f10 8c9f0e08
-    .word  0x080e9fa0                     @ 080e9f14 a09f0e08
-    .word  0x080e9f90                     @ 080e9f18 909f0e08
-    .word  0x080e9fa0                     @ 080e9f1c a09f0e08
-    .word  0x080e9fa0                     @ 080e9f20 a09f0e08
-    .word  0x080e9fa0                     @ 080e9f24 a09f0e08
-    .word  0x080e9f94                     @ 080e9f28 949f0e08
-    .word  0x080e9fa0                     @ 080e9f2c a09f0e08
-    .word  0x080e9fa0                     @ 080e9f30 a09f0e08
-    .word  0x080e9fa0                     @ 080e9f34 a09f0e08
-    .word  0x080e9fa0                     @ 080e9f38 a09f0e08
-    .word  0x080e9fa0                     @ 080e9f3c a09f0e08
-    .word  0x080e9fa0                     @ 080e9f40 a09f0e08
-    .word  0x080e9fa0                     @ 080e9f44 a09f0e08
-    .word  0x080e9f98                     @ 080e9f48 989f0e08
-    .word  0x080e9fa0                     @ 080e9f4c a09f0e08
-    .word  0x080e9fa0                     @ 080e9f50 a09f0e08
-    .word  0x080e9fa0                     @ 080e9f54 a09f0e08
-    .word  0x080e9fa0                     @ 080e9f58 a09f0e08
-    .word  0x080e9fa0                     @ 080e9f5c a09f0e08
-    .word  0x080e9fa0                     @ 080e9f60 a09f0e08
-    .word  0x080e9fa0                     @ 080e9f64 a09f0e08
-    .word  0x080e9fa0                     @ 080e9f68 a09f0e08
-    .word  0x080e9fa0                     @ 080e9f6c a09f0e08
-    .word  0x080e9fa0                     @ 080e9f70 a09f0e08
-    .word  0x080e9fa0                     @ 080e9f74 a09f0e08
-    .word  0x080e9fa0                     @ 080e9f78 a09f0e08
-    .word  0x080e9fa0                     @ 080e9f7c a09f0e08
-    .word  0x080e9fa0                     @ 080e9f80 a09f0e08
-    .word  0x080e9fa0                     @ 080e9f84 a09f0e08
-    .word  0x080e9f9c                     @ 080e9f88 9c9f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f0c a09f0e08
+    .word  switchD_080e9ef4__caseD_2      @ 080e9f10 8c9f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f14 a09f0e08
+    .word  switchD_080e9ef4__caseD_4      @ 080e9f18 909f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f1c a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f20 a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f24 a09f0e08
+    .word  switchD_080e9ef4__caseD_8      @ 080e9f28 949f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f2c a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f30 a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f34 a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f38 a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f3c a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f40 a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f44 a09f0e08
+    .word  switchD_080e9ef4__caseD_10     @ 080e9f48 989f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f4c a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f50 a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f54 a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f58 a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f5c a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f60 a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f64 a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f68 a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f6c a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f70 a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f74 a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f78 a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f7c a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f80 a09f0e08
+    .word  switchD_080e9ef4__caseD_1      @ 080e9f84 a09f0e08
+    .word  switchD_080e9ef4__caseD_20     @ 080e9f88 9c9f0e08
 switchD_080e9ef4__caseD_2:
     movs r0,#0x1    @ 080e9f8c 0120
     b LAB_080e9fa2                           @ 080e9f8e 08e0
@@ -1998,47 +1993,47 @@ LAB_080e9fa2:
     cmp r0,#0x1f                             @ 080e9fa8 1f28
     bhi switchD_080e9fb4__caseD_1            @ 080e9faa 51d8
     lsls r0,r0,#0x2    @ 080e9fac 8000
-    ldr r1, DAT_080e9fb8                     @ 080e9fae 0249
+    ldr r1, img_proxy_height_code_dispatch_table_source_9fb8 @ 080e9fae 0249
     adds r0,r0,r1    @ 080e9fb0 4018
     ldr r0,[r0,#0x0]                         @ 080e9fb2 0068
 switchD_080e9fb4__switchD:
     .hword 0x4687    @ 080e9fb4 8746
     .zero  0x2
-DAT_080e9fb8:
-    .word  0x080e9fbc                     @ 080e9fb8 bc9f0e08
+img_proxy_height_code_dispatch_table_source_9fb8:
+    .word  switchD_080e9fb4__switchdataD_080e9fbc @ 080e9fb8 bc9f0e08  Base of the 32-entry even-address MOV PC table indexed by the source height H at +0.
 switchD_080e9fb4__switchdataD_080e9fbc:
-    .word  0x080ea050                     @ 080e9fbc 50a00e08
-    .word  0x080ea03c                     @ 080e9fc0 3ca00e08
-    .word  0x080ea050                     @ 080e9fc4 50a00e08
-    .word  0x080ea040                     @ 080e9fc8 40a00e08
-    .word  0x080ea050                     @ 080e9fcc 50a00e08
-    .word  0x080ea050                     @ 080e9fd0 50a00e08
-    .word  0x080ea050                     @ 080e9fd4 50a00e08
-    .word  0x080ea044                     @ 080e9fd8 44a00e08
-    .word  0x080ea050                     @ 080e9fdc 50a00e08
-    .word  0x080ea050                     @ 080e9fe0 50a00e08
-    .word  0x080ea050                     @ 080e9fe4 50a00e08
-    .word  0x080ea050                     @ 080e9fe8 50a00e08
-    .word  0x080ea050                     @ 080e9fec 50a00e08
-    .word  0x080ea050                     @ 080e9ff0 50a00e08
-    .word  0x080ea050                     @ 080e9ff4 50a00e08
-    .word  0x080ea048                     @ 080e9ff8 48a00e08
-    .word  0x080ea050                     @ 080e9ffc 50a00e08
-    .word  0x080ea050                     @ 080ea000 50a00e08
-    .word  0x080ea050                     @ 080ea004 50a00e08
-    .word  0x080ea050                     @ 080ea008 50a00e08
-    .word  0x080ea050                     @ 080ea00c 50a00e08
-    .word  0x080ea050                     @ 080ea010 50a00e08
-    .word  0x080ea050                     @ 080ea014 50a00e08
-    .word  0x080ea050                     @ 080ea018 50a00e08
-    .word  0x080ea050                     @ 080ea01c 50a00e08
-    .word  0x080ea050                     @ 080ea020 50a00e08
-    .word  0x080ea050                     @ 080ea024 50a00e08
-    .word  0x080ea050                     @ 080ea028 50a00e08
-    .word  0x080ea050                     @ 080ea02c 50a00e08
-    .word  0x080ea050                     @ 080ea030 50a00e08
-    .word  0x080ea050                     @ 080ea034 50a00e08
-    .word  0x080ea04c                     @ 080ea038 4ca00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080e9fbc 50a00e08
+    .word  switchD_080e9fb4__caseD_2      @ 080e9fc0 3ca00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080e9fc4 50a00e08
+    .word  switchD_080e9fb4__caseD_4      @ 080e9fc8 40a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080e9fcc 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080e9fd0 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080e9fd4 50a00e08
+    .word  switchD_080e9fb4__caseD_8      @ 080e9fd8 44a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080e9fdc 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080e9fe0 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080e9fe4 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080e9fe8 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080e9fec 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080e9ff0 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080e9ff4 50a00e08
+    .word  switchD_080e9fb4__caseD_10     @ 080e9ff8 48a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080e9ffc 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080ea000 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080ea004 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080ea008 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080ea00c 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080ea010 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080ea014 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080ea018 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080ea01c 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080ea020 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080ea024 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080ea028 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080ea02c 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080ea030 50a00e08
+    .word  switchD_080e9fb4__caseD_1      @ 080ea034 50a00e08
+    .word  switchD_080e9fb4__caseD_20     @ 080ea038 4ca00e08
 switchD_080e9fb4__caseD_2:
     movs r0,#0x1    @ 080ea03c 0120
     b LAB_080ea052                           @ 080ea03e 08e0
@@ -2098,8 +2093,7 @@ load_img_proxy_to_vram_g2d_image_c_filename_098:
 load_img_proxy_to_vram_assert_psrc_w_nns_g2d_1d_mapping_char:
     .word  assert_psrc_w_nns_g2d_1d_mapping_char @ 080ea09c c8b6e409  (pSrc->W == NNS_G2D_1D_MAPPING_CHAR_SIZE) && (pSrc->H == NNS
 
-@ Load character data from NNS_G2dImageProxy into VRAM using 1D OBJ mapping mode. Called from NNS G2D Image load path (g2d_Image.c line 0x24d=589). Assert pImgProxy non-NULL, pSrc non-NULL, [pImgProxy+0x8] (3D texture ptr) == 0 (line 0x24f=591, prohibits existing 3D texture), mapping type bit8 == 0 (line 0x88=136, prohibits VRAM-transfer mode). Symmetric with load_img_proxy_to_vram (0x080e9de8); differs in skipping check_vram_size_for_type and calling copy_to_obj_tile_vram directly for OBJ char VRAM write, then writing base address to pOutProxy.
-@ Constants: MAPPING_VRAM_TRANSFER_BIT=bit8-of-[pImgProxy+0xc].
+@ Load source character data in r0 and update the output image proxy in r3. Call check_img_size_for_mapping_type with the source data and the target type in r2. Copy source character data to OBJ tile VRAM for target type 1 using destination offset r1.
 load_img_proxy_to_vram_1d:
     push {r4,r5,r6,r7,lr}                    @ 080ea0a0 f0b5
     .hword 0x4647    @ 080ea0a2 4746
@@ -2135,7 +2129,7 @@ LAB_080ea0ce:
 LAB_080ea0e0:
     adds r0,r4,#0x0    @ 080ea0e0 201c
     adds r1,r7,#0x0    @ 080ea0e2 391c
-    bl check_img_mapping_type                @ 080ea0e4 fff798fc
+    bl check_img_size_for_mapping_type       @ 080ea0e4 fff798fc
     cmp r0,#0x0                              @ 080ea0e8 0028
     bne LAB_080ea0f8                         @ 080ea0ea 05d1
     ldr r0, load_img_proxy_to_vram_1d_g2d_image_c_filename @ 080ea0ec 1148
@@ -2627,8 +2621,7 @@ load_img_proxy_to_vram_vt_g2d_image_c_filename_55c:
 load_img_proxy_to_vram_vt_assert_psrc_w_nns_g2d_1d_mapping_char:
     .word  assert_psrc_w_nns_g2d_1d_mapping_char @ 080ea560 c8b6e409  (pSrc->W == NNS_G2D_1D_MAPPING_CHAR_SIZE) && (pSrc->H == NNS
 
-@ Write palette data from NNS_G2dImageProxy to OBJ palette VRAM and update the output proxy slot. Called from NNS G2D palette load path (g2d_Image.c line 0x29f=671, NNS_G2dLoadPaletteData). Assert pImgProxy non-NULL, type [0..2], pSrcData non-NULL. When type==1 (2D_MAIN OBJ), calls bios_cpu_fast_set to copy palette data to 0x05000200 (OBJ palette VRAM) + dst_word_offset; other types cause assert failure. Calls set_img_proxy_vram_slot to write output proxy.
-@ Constants: OBJ_PALETTE_VRAM=0x05000200.
+@ Copy source palette data in r0 to OBJ palette RAM at 0x05000200+r1 through BIOS CpuFastSet for target type 1. Copy the first two source fields to the output palette proxy in r3 and call set_palette_proxy_vram_location with target type r2 and destination offset r1.
 load_palette_proxy_to_vram:
     push {r4,r5,r6,r7,lr}                    @ 080ea564 f0b5
     .hword 0x4647    @ 080ea566 4746
@@ -2710,7 +2703,7 @@ LAB_080ea5f6:
     adds r0,r5,#0x0    @ 080ea5fe 281c
     adds r1,r7,#0x0    @ 080ea600 391c
     .hword 0x4642    @ 080ea602 4246
-    bl set_img_proxy_vram_slot               @ 080ea604 fff736fb
+    bl set_palette_proxy_vram_location       @ 080ea604 fff736fb
     pop {r3}                                 @ 080ea608 08bc
     .hword 0x4698    @ 080ea60a 9846
     pop {r4,r5,r6,r7}                        @ 080ea60c f0bc
@@ -2722,8 +2715,7 @@ load_palette_proxy_to_vram_g2d_image_c_filename_614:
 load_palette_proxy_to_vram_assert_false_788:
     .word  assert_false_788               @ 080ea618 88b7e409  FALSE
 
-@ Batch-write palette data from NNS_G2dPlttBankData grouped palette structure to OBJ palette VRAM, updating output proxy. Called from NNS G2D palette bank load path (g2d_Image.c line 0x2c7=711, NNS_G2dLoadPaletteBankData). Assert pPlttBankData/pAnimBank/pSrcData non-NULL, type [0..2]. Checks [pPlttBankData+0] for palette type: ==3 (16-color, 32 bytes/entry) or ==4 (256-color, 512 bytes/entry). Loops over all entries in pAnimBank ([pAnimBank+0] count), fetches each entry data from pSrcData, calls bios_cpu_fast_set to write 0x05000200+dst+offset. Copies pPlttBankData first two fields to pOutProxy and calls set_img_proxy_vram_slot.
-@ Constants: NNS_G2D_PLTT_BANK_16=3 (32-bytes/entry) / NNS_G2D_PLTT_BANK_256=4 (512-bytes/entry) / OBJ_PALETTE_VRAM=0x05000200 / PALETTE_VRAM_MASK=0x001fffff.
+@ Copy palette entries using the count and destination indices in the compression information pCmpInfo in r1. Copy the first two source palette fields into the output palette proxy and call set_palette_proxy_vram_location.
 load_pltt_bank_proxy_to_vram:
     push {r4,r5,r6,r7,lr}                    @ 080ea61c f0b5
     .hword 0x4657    @ 080ea61e 5746
@@ -2919,7 +2911,7 @@ LAB_080ea788:
     ldr r0,[sp,#0x24]                        @ 080ea792 0998
     .hword 0x4649    @ 080ea794 4946
     ldr r2,[sp,#0x0]                         @ 080ea796 009a
-    bl set_img_proxy_vram_slot               @ 080ea798 fff76cfa
+    bl set_palette_proxy_vram_location       @ 080ea798 fff76cfa
     add sp,#0x4                              @ 080ea79c 01b0
     pop {r3,r4,r5}                           @ 080ea79e 38bc
     .hword 0x4698    @ 080ea7a0 9846
@@ -3736,11 +3728,7 @@ upload_pltt_entries_to_palette_vram_g2d_image_c_filename_de8:
 upload_pltt_entries_to_palette_vram_assert_false_788:
     .word  assert_false_788               @ 080eadec 88b7e409  FALSE
 
-@ nnsys/g2d/g2d_Image.c line 846/847. Copy first two words from source palette proxy struct to dest, then call set_img_proxy_vram_slot to register the VRAM slot. Copies [pPltProxySrc+0] and [pPltProxySrc+4] to [pPltProxyDst+0] and [pPltProxyDst+4]. Then calls set_img_proxy_vram_slot (0x080e9c74) with pPltProxyDst, type, pImgProxy.
-@ 
-@ Constants:
-@ - assert line 0x34e=846 (pPltProxy!=NULL), 0x34f=847 (type<=2)
-@ - assert DAT_080eae58 = 0x09e4b898: "pPltProxy" string anchor
+@ Copy the first two fields of the source palette data in r0 to the output palette proxy pPltProxy in r3. Call set_palette_proxy_vram_location with the proxy, target type r2 and supplied VRAM location r1.
 init_plt_proxy_vram_slot_from_src:
     push {r4,r5,r6,r7,lr}                    @ 080eadf0 f0b5
     adds r5,r0,#0x0    @ 080eadf2 051c
@@ -3779,7 +3767,7 @@ LAB_080eae2c:
     adds r0,r4,#0x0    @ 080eae34 201c
     adds r1,r6,#0x0    @ 080eae36 311c
     adds r2,r7,#0x0    @ 080eae38 3a1c
-    bl set_img_proxy_vram_slot               @ 080eae3a fef71bff
+    bl set_palette_proxy_vram_location       @ 080eae3a fef71bff
     pop {r4,r5,r6,r7}                        @ 080eae3e f0bc
     pop {r0}                                 @ 080eae40 01bc
     bx r0                                    @ 080eae42 0047

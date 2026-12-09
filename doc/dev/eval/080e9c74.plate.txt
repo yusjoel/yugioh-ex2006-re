@@ -1,0 +1,1 @@
+Write r2 as the VRAM location of the palette proxy slot selected by r1 at r0+8+4*r1. Assert the proxy and target type, then check the slot before storing.

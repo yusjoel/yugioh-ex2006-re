@@ -4769,12 +4769,12 @@ get_anim_ctrl_frame_offset_u16:
     bx r1                                    @ 080156dc 0847
     .zero  0x2
 
-@ D_shared_mid hub (indeg=6) shared across 5 scenes (scene_demo 0x08013a68/0x0801bb28 + 3 unnamed scene 0x08018260/0x0801a49c/0x0801c5d8). Body: u16 mask on r1 (lsls/lsrs #0x10) then tail-call step_cell_anim_sequence_guarded (0x080e95ec). Provides unified entry + width truncation ensuring sequence_idx is u16 for NNS G2D layer. r0=NNS_G2dCellAnimation* pCellAnim, r1=u16 sequence_idx. Returns transparent from step_cell_anim_sequence_guarded.
+@ Truncate the supplied frame index to u16 and call select_cell_anim_frame_by_index for the supplied cell animation.
 dispatch_cell_anim_sequence_step:
     push {lr}                                @ 080156e0 00b5
     lsls r1,r1,#0x10    @ 080156e2 0904
     lsrs r1,r1,#0x10    @ 080156e4 090c
-    bl step_cell_anim_sequence_guarded       @ 080156e6 d3f081ff
+    bl select_cell_anim_frame_by_index       @ 080156e6 d3f081ff
     pop {r0}                                 @ 080156ea 01bc
     bx r0                                    @ 080156ec 0047
     .byte  0x00, 0x00, 0xc1, 0x60, 0x70, 0x47
@@ -5559,7 +5559,7 @@ LAB_08015c8a:
     pop {r1}                                 @ 08015c8c 02bc
     bx r1                                    @ 08015c8e 0847
 
-@ GL/IG2D_Main.c line 729-730. r0=NNS_G2dPaletteData* pSrcData (non-NULL), r1=u32 vram_offset (added to OBJ palette base OBJ_PALRAM_BASE (0x05000200)), r2=NNS_G2dVRamType vram_type [0..2], r3=NNS_G2dImageProxy* pPltProxt (non-NULL). If r6==1: bios_cpu_fast_set DMA copies palette to OBJ VRAM at OBJ_PALRAM_BASE (0x05000200)+offset; else assert_false (line 739). Calls set_img_proxy_vram_slot to update proxy slot. Side-effects: OBJ palette VRAM written; ImageProxy slot updated.
+@ Copy source palette data in r0 to OBJ palette RAM at OBJ_PALRAM_BASE+r1 through BIOS CpuFastSet for target type 1. Other target types trigger an assertion. Copy the first two source fields into the output palette proxy in r3 and call set_palette_proxy_vram_location with the target type r2 and destination offset r1.
 copy_pltt_data_to_vram_proxy:
     push {r4,r5,r6,r7,lr}                    @ 08015c90 f0b5
     adds r5,r0,#0x0    @ 08015c92 051c
@@ -5618,7 +5618,7 @@ LAB_08015cf4:
     adds r0,r4,#0x0    @ 08015cfc 201c
     adds r1,r6,#0x0    @ 08015cfe 311c
     adds r2,r7,#0x0    @ 08015d00 3a1c
-    bl set_img_proxy_vram_slot               @ 08015d02 d3f0b7ff
+    bl set_palette_proxy_vram_location       @ 08015d02 d3f0b7ff
     pop {r4,r5,r6,r7}                        @ 08015d06 f0bc
     pop {r0}                                 @ 08015d08 01bc
     bx r0                                    @ 08015d0a 0047
@@ -5630,7 +5630,7 @@ copy_pltt_data_to_vram_proxy_assert_false:
     .word  assert_false                   @ 08015d14 c0a5e309  FALSE
     ROM_INCBIN 0x15d18, 0x18
 
-@ GL/IG2D_Main.c core G2D OBJ resource loader, line 813-874, indeg=6. r0=void* pOutState, r1=NNS_G2dCellAnimation** ppAnimCtrl (r8 via 0x4689), r2=G2dObjPathConfig* pPaths {ncer*,nanr*,ncgr*,nclr*}, r3=u32 vramFlags. Stack args: flag0/flag1/pFilePathTable/flag3/bufSize. Sequence: init_img_proxy_fields + init_renderer_img_proxy_fields, load_nce_cell_bank_from_file + load_nanr_anim_bank_from_file, alloc_cell_anim_slot + get_anim_sequence_ptr_by_index + bind_cell_anim_to_bank per seq, optional load_ncgr_char_data_from_file + load_img_proxy_to_vram (NCGR path), optional load_nclr_pltt_data_from_file + copy_pltt_data_to_vram_proxy (NCLR path). Side-effects: VRAM OBJ tile+palette written; ppAnimCtrl slots bound; ImageProxy set.
+@ GL/IG2D_Main.c core G2D OBJ resource loader, line 813-874, indeg=6. r0=void* pOutState, r1=NNS_G2dCellAnimation** ppAnimCtrl (r8 via 0x4689), r2=G2dObjPathConfig* pPaths {ncer*,nanr*,ncgr*,nclr*}, r3=u32 vramFlags. Stack args: flag0/flag1/pFilePathTable/flag3/bufSize. Sequence: init_img_proxy_fields + init_palette_proxy_vram_locations, load_nce_cell_bank_from_file + load_nanr_anim_bank_from_file, alloc_cell_anim_slot + get_anim_sequence_ptr_by_index + bind_cell_anim_to_bank per seq, optional load_ncgr_char_data_from_file + load_img_proxy_to_vram (NCGR path), optional load_nclr_pltt_data_from_file + copy_pltt_data_to_vram_proxy (NCLR path). Side-effects: VRAM OBJ tile+palette written; ppAnimCtrl slots bound; ImageProxy set.
 load_g2d_obj_resource_set:
     push {r4,r5,r6,r7,lr}                    @ 08015d30 f0b5
     .hword 0x4657    @ 08015d32 5746
@@ -5648,7 +5648,7 @@ load_g2d_obj_resource_set:
     bl init_img_proxy_fields                 @ 08015d4a d3f0a3fe
     add r4,sp,#0x28                          @ 08015d4e 0aac
     adds r0,r4,#0x0    @ 08015d50 201c
-    bl init_renderer_img_proxy_fields        @ 08015d52 d3f071ff
+    bl init_palette_proxy_vram_locations     @ 08015d52 d3f071ff
     .hword 0x4652    @ 08015d56 5246
     ldr r1,[r2,#0x0]                         @ 08015d58 1168
     cmp r1,#0x0                              @ 08015d5a 0029
@@ -5812,11 +5812,11 @@ load_g2d_obj_resource_set_assert_line_355:
 load_g2d_obj_resource_set_assert_line_36a:
     .word  0x0000036a                     @ 08015ea0 6a030000
 
-@ Splits a decimal integer into digits and for each calls step_cell_anim_sequence_guarded to set animation frame then dispatch_isd_cell_anim_oam_setup to build OAM entry. Two execution paths: path A (r3!=0): loop divmod(10) to extract decimal digits, one cell anim tick and OAM build per digit; path B (r3==0): same OAM build logic for fixed sequence slots. Each iteration locates pCellAnim via r8 (array base + stride offset). indeg=0; caller not found in callgraph.
+@ Splits a decimal integer into digits and for each calls select_cell_anim_frame_by_index to set animation frame then dispatch_isd_cell_anim_oam_setup to build OAM entry. Two execution paths: path A (r3!=0): loop divmod(10) to extract decimal digits, one cell anim tick and OAM build per digit; path B (r3==0): same OAM build logic for fixed sequence slots. Each iteration locates pCellAnim via r8 (array base + stride offset). indeg=0; caller not found in callgraph.
 @ 
 @ Params: r0=void* pCellAnim_base; r1=u16 base_seq_idx; r2=NNS_G2dCellDataBank* pCellBank; r3=s32 value_to_display; sp[0x50]=void* oam_base; sp[0x54]=void* pCell; sp[0x58]=u16 digit_stride; sp[0x5c]=u16 digit_count; sp[0x60]=u32 extra_flag
 @ Returns: void (pop {r0}=lr overwrites r0)
-@ Side effects: [gOamAttrBuildBuf (0x030007f8)+offset]: OAM attrs written via dispatch_isd_cell_anim_oam_setup; cell anim state updated via step_cell_anim_sequence_guarded
+@ Side effects: [gOamAttrBuildBuf (0x030007f8)+offset]: OAM attrs written via dispatch_isd_cell_anim_oam_setup; cell anim state updated via select_cell_anim_frame_by_index
 @ Constants: __divsi3/__modsi3 divisor=10 (decimal digit extraction); OAM_BUF=gOamAttrBuildBuf (0x030007f8)
 setup_decimal_digit_oam_batch:
     push {r4,r5,r6,r7,lr}                    @ 08015ea4 f0b5
@@ -5873,7 +5873,7 @@ LAB_08015eea:
     lsls r1,r1,#0x10    @ 08015f0c 0904
     lsrs r1,r1,#0x10    @ 08015f0e 090c
     .hword 0x4648    @ 08015f10 4846
-    bl step_cell_anim_sequence_guarded       @ 08015f12 d3f06bfb
+    bl select_cell_anim_frame_by_index       @ 08015f12 d3f06bfb
     .hword 0x4648    @ 08015f16 4846
     ldr r1,[r0,#0x2c]                        @ 08015f18 c16a
     str r6,[sp,#0x0]                         @ 08015f1a 0096
@@ -5923,7 +5923,7 @@ LAB_08015f6a:
     str r1,[r7,#0x4]                         @ 08015f70 7960
     .hword 0x4648    @ 08015f72 4846
     lsrs r1,r6,#0x10    @ 08015f74 310c
-    bl step_cell_anim_sequence_guarded       @ 08015f76 d3f039fb
+    bl select_cell_anim_frame_by_index       @ 08015f76 d3f039fb
     .hword 0x464a    @ 08015f7a 4a46
     ldr r1,[r2,#0x2c]                        @ 08015f7c d16a
     str r4,[sp,#0x0]                         @ 08015f7e 0094

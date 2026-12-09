@@ -1,0 +1,1 @@
+Reset the current frame pointer to the sequence frame-array base plus eight times its loop-start index, or to the last sequence frame, according to the playback rate and direction. Clear the position accumulator and call step_anim_ctrl_by_frames with zero.

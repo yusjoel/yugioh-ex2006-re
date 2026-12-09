@@ -1858,7 +1858,16 @@ g2d_cell_data_h_filename:
 	.incbin "roms/2343.gba", 0x1E4AC8E, 0x16
 assert_pdst:
 	.asciz "pDst"
-	.incbin "roms/2343.gba", 0x1E4ACA9, 0x33
+    .zero 1
+oam_shape_size_widths:
+    .hword 8, 16, 32, 64
+    .hword 16, 32, 32, 64
+    .hword 8, 8, 16, 32
+oam_shape_size_heights:
+    .hword 8, 16, 32, 64
+    .hword 8, 8, 16, 32
+    .hword 16, 32, 32, 64
+    .zero 2
 g2d_animation_inline_h_filename_cdc:
 	.asciz "inc/nnsys/g2d/g2d_Animation_inline.h"
 	.incbin "roms/2343.gba", 0x1E4AD01, 0x3

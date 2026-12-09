@@ -19502,7 +19502,7 @@ LAB_080e88c4:
     bx r0                                    @ 080e88c8 0047
     .zero  0x2
 
-@ Apply the animation play mode at a frame boundary. Consult the controller override at +0x14 or the sequence mode. Reverse modes toggle direction at +4. The boundary callback may run before the controller stops at +8 or restarts through set_anim_ctrl_position_fwd. Clamp the current frame pointer to the sequence endpoints.
+@ Apply the animation play mode at a frame boundary. Consult the controller override at +0x14 or the sequence mode. Reverse modes toggle direction at +4. The boundary callback may run before the controller stops at +8 or restarts through reset_anim_ctrl_frame_position. Clamp the current frame pointer to the sequence endpoints.
 apply_anim_ctrl_boundary_mode:
     push {r4,r5,r6,lr}                       @ 080e88cc 70b5
     adds r6,r0,#0x0    @ 080e88ce 061c
@@ -19671,7 +19671,7 @@ advance_anim_ctrl_frame_assert_panimctrl_callbackfunctor_pfun:
     .word  assert_panimctrl_callbackfunctor_pfun @ 080e8a08 14a5e409  pAnimCtrl->callbackFunctor.pFunc
 LAB_080e8a0c:
     adds r0,r6,#0x0    @ 080e8a0c 301c
-    bl set_anim_ctrl_position_fwd            @ 080e8a0e 00f075fb
+    bl reset_anim_ctrl_frame_position        @ 080e8a0e 00f075fb
     b LAB_080e8ae2                           @ 080e8a12 66e0
 LAB_080e8a14:
     cmp r6,#0x0                              @ 080e8a14 002e
@@ -19778,7 +19778,7 @@ advance_anim_ctrl_frame_g2d_animation_inline_h_filename:
     .word  g2d_animation_inline_h_filename @ 080e8ad8 74a4e409  inc/nnsys/g2d/g2d_Animation_inline.h
 LAB_080e8adc:
     adds r0,r6,#0x0    @ 080e8adc 301c
-    bl set_anim_ctrl_position_fwd            @ 080e8ade 00f00dfb
+    bl reset_anim_ctrl_frame_position        @ 080e8ade 00f00dfb
 LAB_080e8ae2:
     ldr r4,[r6,#0x18]                        @ 080e8ae2 b469
     cmp r4,#0x0                              @ 080e8ae4 002c
@@ -20544,7 +20544,7 @@ init_anim_ctrl:
 LAB_080e9070:
     adds r0,r4,#0x0    @ 080e9070 201c
     adds r0,#0x1c    @ 080e9072 1c30
-    bl zero_anim_ctrl_fields                 @ 080e9074 00f02af8
+    bl reset_anim_callback_fields            @ 080e9074 00f02af8
     movs r1,#0x0    @ 080e9078 0021
     str r1,[r4,#0x0]                         @ 080e907a 2160
     str r1,[r4,#0x4]                         @ 080e907c 6160

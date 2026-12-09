@@ -1,0 +1,1 @@
+Select the supplied u16 frame index within the current cell animation sequence via select_anim_ctrl_frame_and_reset_position. Apply the current frame if selection succeeds.

@@ -1,0 +1,1 @@
+Bind r1 as the current animation sequence at controller+0x18, then call reset_anim_ctrl_frame_position. Assert the controller and sequence at g2d_Animation.c lines 608 and 609.

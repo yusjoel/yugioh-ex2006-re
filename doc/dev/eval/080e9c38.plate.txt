@@ -1,0 +1,1 @@
+Initialize the three palette proxy VRAM locations at +8, +0xC and +0x10 to -1. Leave the two prefix words unchanged.

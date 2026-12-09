@@ -1,0 +1,1 @@
+Clear the callback kind, context and function words at +0, +4 and +8, and the frame index halfword at +0xC. The input is the callback substructure at controller+0x1C. The assertion is pCallBack at g2d_Animation.c line 549.

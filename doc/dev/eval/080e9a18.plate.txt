@@ -1,0 +1,1 @@
+Accept type 0 immediately. For other types, read the mapping code at source+8 and byte count at source+0x10. Codes 0 and 0x10 permit 32 KiB; codes 0x00100010, 0x00200010 and 0x00300010 permit 64, 128 and 256 KiB respectively. Reject other codes.

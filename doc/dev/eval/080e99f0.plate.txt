@@ -1,0 +1,1 @@
+Check the unsigned mapping code range for a target type. Accept code minus 0x10 through 0x300000 for types 0 and 1, or through 0x200000 for type 2. Reject other types.
