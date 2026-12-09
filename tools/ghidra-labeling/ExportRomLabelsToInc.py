@@ -1,154 +1,96 @@
 # -*- coding: utf-8 -*-
 #@runtime Jython
 #@category Ygo-ex2006
-# ExportRomLabelsToInc.py  (Jython 2.7 / Ghidra script)
-#
-# 扫 Ghidra symbol table,把 ROM 段 [0x084C7638, 0x09FFFFFF] 所有 USER_DEFINED
-# SymbolType.LABEL 写到 constants/rom_data.inc (每条一行 .equ)。
-#
-# 范围下界 0x084C7638 = asm/all.s 导出范围的上界 + 1:
-#   - asm/all.s 范围 [0x080000C0, 0x084C7637] 内的 label 由 asm 源自身 label: 提供
-#     (asm/all.s 里的 FUN_*/LAB_*/DAT_* 由 GAS 在汇编阶段 resolve)
-#   - 0x084C7638+ 是纯 data 段 (data/*.s 用 .incbin 引入,不含 asm label)
-#     这部分 symbol 必须靠 .equ 才能被 .word <name> 引用
-#
-# 排除:
-#   - Ghidra auto-gen 前缀 (DAT_/LAB_/FUN_/PTR_/SUB_/UNK_/SWITCH_)
-#   - SymbolType.FUNCTION (只在 ROM 数据段扫,函数入口不应出现在此范围)
-#
-# 触发 asm/rom.s 接入:
-#   .include "constants/rom_data.inc"  (紧跟 ewram/iwram/gba_io)
-#
-# 无参数: 生成并写文件; "dry" 参数则只打印统计不写文件。
-
-import codecs
+# 只读导出 ROM USER_DEFINED LABEL；始终写候选文件，不覆盖正式常量。
+# 已有源码标签和 .equ/.set/赋值归原文件所有；不导出 foo+1 等表达式名。
+# 用法: ExportRomLabelsToInc.py [dry | --output output/rom-labels/candidate.inc]
+# 验证并覆盖: python tools/asm-regen/verify_rom_labels.py <candidate> --apply
 import os
-import re
+import sys
+from java.security import MessageDigest
+from jarray import zeros
 from ghidra.program.model.symbol import SymbolType, SourceType
 
-RANGE_LO = 0x080000C0   # 包含 ROM main code 段; main code 内已 disasm 的 label
-                        # (如 game_str_pointer_table) 通过 scan_existing_asm_labels 跳过,
-                        # 此 .inc 仅补 INCBIN 内部 label (如 game_str_id_remap_table @ 0x250)
-RANGE_HI = 0x09FFFFFF
 
-AUTO_PREFIXES = ("DAT_", "LAB_", "FUN_", "PTR_", "SUB_", "UNK_", "SWITCH_")
-
-RUN_DRY = False
-try:
-    _args = list(getScriptArgs())
-    if _args and _args[0].lower() in ("dry", "--dry", "1", "true"):
-        RUN_DRY = True
-except Exception:
-    pass
-
-
-def scan_existing_asm_labels(repo_root):
-    """
-    扫 data/*.s 和 asm/*.s 里已有的 `^name:` label,返回 set。
-    这些 label 已由 asm 源自身定义,rom_data.inc 不应重复 .equ (否则 GAS 会报
-    symbol redefinition)。典型: data/card-stats.s 的 5170 个 card_XXXX:。
-    """
-    label_re = re.compile(r"^([A-Za-z_][A-Za-z0-9_]*)\s*:")
-    existing = set()
-    for sub in ("data", "asm"):
-        d = os.path.join(repo_root, sub)
-        if not os.path.isdir(d):
-            continue
-        for fname in os.listdir(d):
-            if not fname.endswith(".s"):
-                continue
-            p = os.path.join(d, fname)
-            try:
-                f = open(p, "r")
-            except IOError:
-                continue
-            try:
-                for line in f:
-                    m = label_re.match(line)
-                    if m:
-                        existing.add(m.group(1))
-            finally:
-                f.close()
-    return existing
+def repository_root():
+    configured = os.environ.get('REPO_ROOT')
+    if configured:
+        return os.path.realpath(configured)
+    return os.path.dirname(os.path.dirname(os.path.dirname(
+        os.path.realpath(str(getSourceFile().getAbsolutePath())))))
 
 
 def main():
-    symtab = currentProgram.getSymbolTable()
+    root = repository_root()
+    exporter = os.path.join(root, 'tools', 'ghidra-labeling', 'ExportRomLabelsToInc.py')
+    if os.path.normcase(os.path.realpath(str(getSourceFile().getAbsolutePath()))) != os.path.normcase(exporter):
+        raise RuntimeError('Script source must match the bound repository exporter')
+    helper_path = os.path.join(root, 'tools', 'asm-regen', 'rom_label_export.py')
+    scope = {'__name__': 'rom_label_export', '__file__': helper_path}
+    with open(helper_path, 'rb') as stream:
+        exec(compile(stream.read(), helper_path, 'exec'), scope)
+    args = [str(x) for x in getScriptArgs()]
+    dry = len(args) == 1 and args[0].lower() in ('dry', '--dry', '1', 'true')
+    if not args or dry:
+        output = 'output/rom-labels/rom_data.inc.candidate'
+    elif len(args) == 2 and args[0] in ('--output', '--out'):
+        output = args[1]
+    else:
+        raise RuntimeError('Usage: ExportRomLabelsToInc.py [dry | --output output/<candidate>]')
+    output = scope['candidate_path'](root, output)
+    manifest_path = output + '.json'
+    if not dry and (os.path.exists(output) or os.path.exists(manifest_path)):
+        raise RuntimeError('Candidate already exists; choose a new --output path')
 
-    repo_root = os.environ.get("REPO_ROOT") or os.getcwd()
-    existing = scan_existing_asm_labels(repo_root)
-    print("[scan] existing asm labels in data/*.s + asm/*.s: %d" % len(existing))
+    labels, definitions, inputs = scope['source_context'](root)
+    target_before = scope['record_file'](root, os.path.join(root, scope['TARGET']))
+    code_inputs = [scope['record_file'](root, os.path.join(root, p)) for p in scope['CODE_INPUTS']]
 
-    rows = []
-    seen_names = set()
-    skipped_asm_defined = 0
-    for s in symtab.getAllSymbols(True):
-        if s.getSymbolType() != SymbolType.LABEL:
-            continue
-        if s.getSource() != SourceType.USER_DEFINED:
-            continue
-
-        addr = s.getAddress().getOffset()
-        if not (RANGE_LO <= addr <= RANGE_HI):
-            continue
-
-        name = s.getName()
-        if any(name.startswith(p) for p in AUTO_PREFIXES):
-            continue
-        if name in existing:
-            skipped_asm_defined += 1
-            continue
-        if name in seen_names:
-            continue
-        seen_names.add(name)
-
-        rows.append((addr, name))
-
-    rows.sort()
-
-    print("[scan] %d ROM LABEL symbols in [0x%08X, 0x%08X]" %
-          (len(rows), RANGE_LO, RANGE_HI))
-    print("[scan] %d skipped (already defined as label in asm/*.s or data/*.s)" %
-          skipped_asm_defined)
-    for addr, name in rows[:5]:
-        print("  0x%08X = %s" % (addr, name))
-    if len(rows) > 5:
-        print("  ... (%d more)" % (len(rows) - 5))
-
-    if RUN_DRY:
-        print("[dry] not writing file")
+    symbols = []
+    for symbol in currentProgram.getSymbolTable().getAllSymbols(True):
+        if symbol.getSymbolType() == SymbolType.LABEL and symbol.getSource() == SourceType.USER_DEFINED:
+            symbols.append((long(symbol.getAddress().getOffset()), unicode(symbol.getName())))
+    rows, filtering = scope['select_labels'](symbols, labels, definitions)
+    candidate = scope['render_candidate'](rows)
+    print('[scan] exported=%d source-defined=%d externally-defined=%d invalid=%d' % (
+        len(rows), filtering['counts']['source_labels'],
+        filtering['counts']['external_definitions'], filtering['counts']['invalid_names']))
+    if dry:
+        print('[dry] candidate only; no files or Program changes')
         return
 
-    # 写 constants/rom_data.inc
-    # 通过环境变量或 Ghidra 当前目录判断 repo root;保守用绝对路径重建
-    repo_root = os.environ.get("REPO_ROOT")
-    if not repo_root:
-        # headless bat 脚本的 CWD 是 repo 根
-        repo_root = os.getcwd()
-    out_path = os.path.join(repo_root, "constants", "rom_data.inc")
+    # 绑定工程内完整 ROM 字节与原始 ROM，防止从另一工程导出可构建但错误的地址表。
+    rom = scope['record_file'](root, os.path.join(root, 'roms', '2343.gba'))
+    digest = MessageDigest.getInstance('SHA-256')
+    offset = 0
+    memory = currentProgram.getMemory()
+    while offset < rom['size']:
+        amount = min(65536, rom['size'] - offset)
+        buffer = zeros(amount, 'b')
+        actual = memory.getBytes(toAddr(0x08000000 + offset), buffer)
+        if actual != amount:
+            raise RuntimeError('Incomplete ROM memory at 0x%08x' % (0x08000000 + offset))
+        digest.update(buffer)
+        offset += amount
+    memory_sha256 = ''.join('%02x' % (x & 255) for x in digest.digest())
+    if memory_sha256 != rom['sha256']:
+        raise RuntimeError('Ghidra ROM memory does not match roms/2343.gba')
+    for row in inputs + code_inputs + [target_before, rom]:
+        scope['check_record'](root, row)
 
-    w = max([len(n) for _, n in rows]) if rows else 12
-    lines = [
-        "@ =============================================================================",
-        "@ ROM data-section USER_DEFINED LABEL symbols",
-        "@ Source: Ghidra symbol table (refs/gba-ghidra-loader + project scripts)",
-        "@ Generator: tools/ghidra-labeling/ExportRomLabelsToInc.py",
-        "@",
-        "@ Range: [0x%08X, 0x%08X] (whole ROM; main-code labels in asm/*.s auto-skipped)" % (RANGE_LO, RANGE_HI),
-        "@ Usage: .word <name> in asm; GAS substitutes via .equ",
-        "@ =============================================================================",
-        "",
-    ]
-    for addr, name in rows:
-        lines.append(".equ %-*s 0x%08X" % (w, name + ",", addr))
-
-    f = open(out_path, "w")
-    try:
-        f.write("\n".join(lines) + "\n")
-    finally:
-        f.close()
-
-    print("[done] wrote %s" % out_path)
+    parent = os.path.dirname(output)
+    if not os.path.isdir(parent):
+        os.makedirs(parent)
+    scope['write_new'](output, candidate)
+    manifest = dict(schema='ROM_LABEL_CANDIDATE_V1',
+        candidate=scope['record_file'](root, output), target_before=target_before,
+        source_inputs=inputs, code_inputs=code_inputs, rom=rom,
+        program_name=unicode(currentProgram.getName()), program_rom_sha256=memory_sha256,
+        filtering=filtering, Program_writes=0, primary_file_written=False)
+    scope['write_json_new'](manifest_path, manifest)
+    print('[done] candidate: ' + output)
+    print('[done] manifest: ' + manifest_path)
+    print('[next] python tools/asm-regen/verify_rom_labels.py <candidate> [--apply]')
 
 
 main()

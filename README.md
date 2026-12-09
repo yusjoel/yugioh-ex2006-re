@@ -170,6 +170,15 @@ clean.bat    @ 清理编译产物
 | `tools/asm-regen/ghidra/ExportRangeToGas.py` | Jython 脚本，在 Ghidra 内遍历地址范围输出带 label/XREFS 的 `.s`，做 `ldr`/`adr`/`b/bl` 语法修正和 `DAT_` 合成；headless 通过 `getScriptArgs()` 传参。**Thumb BL 优先按 hex 指纹识别**（解决 ProgramContext 偶发误判）|
 | `tools/asm-regen/inject_modes.py` | Python 后处理：注入 `.arm`/`.thumb` 模式切换（基于 hex 宽度判 THUMB/ARM，并跟随上游已发出的 mode 指令避免冗余），补 Thumb-1 设标志指令的 `s` 后缀（≈14 万处），应用少量硬编码补丁。支持 `<in> [out]` 参数 |
 
+ROM labels 使用候选文件验证流程：在 Ghidra Headless 中带 `-readOnly -noanalysis` 执行 `ExportRomLabelsToInc.py --output output/rom-labels/candidate.inc`，生成候选常量及同目录 `.json` 快照。省略参数时写到 `output/rom-labels/rom_data.inc.candidate`；已有候选文件不会被覆盖。导出器排除 `foo+1` 等表达式名，以及其他源码文件已定义的标签、`.equ`、`.set` 和赋值；保留有效标签的奇数地址，同名候选若指向不同地址则报错。
+
+```bat
+python tools/asm-regen/verify_rom_labels.py output/rom-labels/candidate.inc
+python tools/asm-regen/verify_rom_labels.py output/rom-labels/candidate.inc --apply
+```
+
+第一条只验证，第二条在验证通过后更新 `constants/rom_data.inc`。两者都检查候选及源码快照，在 `output/verify-rom-labels-*` 隔离目录运行资产导出、构建和完整 ROM 逐字节比对；最终字符表只读。候选非法、常量重定义、快照过期、导出或构建失败、ROM 不一致均拒绝覆盖。日志、验证结果和覆盖前备份保存在该隔离目录；更新后再次导出须使用新候选路径。
+
 完整工作流（含 2026-04-15 Thumb BL 修正踩坑）见 [`doc/dev/ghidra-function-names.md`](doc/dev/ghidra-function-names.md) §与 asm/all.s 重导出的联动。
 
 ### Ghidra 反向标注（`tools/ghidra-labeling/`）
