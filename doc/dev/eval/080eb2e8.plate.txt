@@ -1,0 +1,1 @@
+Relocate the OBJ character payload at r0 in place by adding its base to pRawData at +0x14. If characterFmt at +0xc and mappingType at +8 are both zero, require W at +2 to equal 32 for pixel format 3 or 16 for pixel format 4. This is the CHAR format and 2D OBJ mapping check.

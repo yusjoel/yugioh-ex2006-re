@@ -1,0 +1,1 @@
+Set the SRT controller's two fx32 scale values from r1 and r2. For type 1, write the words at +4 and +8 and set affine-enable bit 1 in the flags at +0x12. Other types use the assertion path.

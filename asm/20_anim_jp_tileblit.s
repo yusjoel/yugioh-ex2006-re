@@ -362,7 +362,7 @@ check_anim_ctrl_loop_is_reversible_assert_panimctrl_panimsequence:
     .word  assert_panimctrl_panimsequence @ 080e933c d0a4e409  pAnimCtrl->pAnimSequence
     .byte  0x01, 0x1c, 0x03, 0x31, 0x80, 0x20, 0x40, 0x02, 0x88, 0x40, 0x00, 0x0c, 0x70, 0x47, 0x00, 0x00
 
-@ Read the current frame content with get_anim_ctrl_current_frame_content, resolve its cell entry from the cell data bank, and store it at cellAnim+0x2C. Initialize the SRT sub-controller at +0x38 and dispatch the frame content format to apply the available position or translation fields.
+@ Read current frame content with get_anim_ctrl_current_frame_content, resolve the cell from its bank and store it at cellAnim+0x2c. Initialize the SRT block at +0x38 with init_srt_ctrl_type. Format 0 leaves the transform at its defaults. Format 2 calls set_srt_ctrl_translation with signed halfwords from +4 and +6. The remaining path calls set_srt_ctrl_scale, set_srt_ctrl_rotation, and set_srt_ctrl_translation with fields from the current frame content.
 apply_cell_anim_frame:
     push {r4,r5,r6,lr}                       @ 080e9350 70b5
     adds r5,r0,#0x0    @ 080e9352 051c
@@ -407,7 +407,7 @@ LAB_080e93a0:
     adds r5,#0x38    @ 080e93a4 3835
     adds r0,r5,#0x0    @ 080e93a6 281c
     movs r1,#0x1    @ 080e93a8 0121
-    bl bind_srt_ctrl_data                    @ 080e93aa 02f0cffa
+    bl init_srt_ctrl_type                    @ 080e93aa 02f0cffa
     cmp r6,#0x0                              @ 080e93ae 002e
     beq LAB_080e93f8                         @ 080e93b0 22d0
     cmp r6,#0x2                              @ 080e93b2 022e
@@ -417,7 +417,7 @@ LAB_080e93a0:
     movs r0,#0x6    @ 080e93ba 0620
     ldrsh r2,[r4,r0]                         @ 080e93bc 225e
     adds r0,r5,#0x0    @ 080e93be 281c
-    bl set_nob_cell_position                 @ 080e93c0 02f072fa
+    bl set_srt_ctrl_translation              @ 080e93c0 02f072fa
     b LAB_080e93f8                           @ 080e93c4 18e0
     .zero  0x2
 apply_cell_anim_frame_g2d_cellanimation_c_filename:
@@ -432,23 +432,23 @@ LAB_080e93d8:
     ldr r1,[r4,#0x4]                         @ 080e93d8 6168
     ldr r2,[r4,#0x8]                         @ 080e93da a268
     adds r0,r5,#0x0    @ 080e93dc 281c
-    bl set_srt_ctrl_translate                @ 080e93de 02f09bfa
+    bl set_srt_ctrl_scale                    @ 080e93de 02f09bfa
     ldrh r1,[r4,#0x2]                        @ 080e93e2 6188
     adds r0,r5,#0x0    @ 080e93e4 281c
-    bl set_nob_cell_frame_idx                @ 080e93e6 02f07dfa
+    bl set_srt_ctrl_rotation                 @ 080e93e6 02f07dfa
     movs r0,#0xc    @ 080e93ea 0c20
     ldrsh r1,[r4,r0]                         @ 080e93ec 215e
     movs r0,#0xe    @ 080e93ee 0e20
     ldrsh r2,[r4,r0]                         @ 080e93f0 225e
     adds r0,r5,#0x0    @ 080e93f2 281c
-    bl set_nob_cell_position                 @ 080e93f4 02f058fa
+    bl set_srt_ctrl_translation              @ 080e93f4 02f058fa
 LAB_080e93f8:
     pop {r4,r5,r6}                           @ 080e93f8 70bc
     pop {r0}                                 @ 080e93fa 01bc
     bx r0                                    @ 080e93fc 0047
     .zero  0x2
 
-@ Initialize a cell animation from r0 cell animation, r1 animation sequence and r2 cell data bank. Store the bank at +0x30 and -1 at +0x34. Initialize the SRT block at +0x38 and the animation controller, then call init_cell_anim_with_seq with the supplied sequence.
+@ Initialize a cell animation from r0 cell animation, r1 animation sequence and r2 cell data bank. Store the bank at +0x30 and -1 at +0x34. Initialize the +0x38 SRT block with init_srt_ctrl_type, initialize the animation controller, then call init_cell_anim_with_seq with the supplied sequence.
 bind_cell_anim_to_bank:
     push {r4,r5,r6,lr}                       @ 080e9400 70b5
     adds r4,r0,#0x0    @ 080e9402 041c
@@ -509,7 +509,7 @@ LAB_080e9468:
     adds r0,r4,#0x0    @ 080e9470 201c
     adds r0,#0x38    @ 080e9472 3830
     movs r1,#0x1    @ 080e9474 0121
-    bl bind_srt_ctrl_data                    @ 080e9476 02f069fa
+    bl init_srt_ctrl_type                    @ 080e9476 02f069fa
     adds r0,r4,#0x0    @ 080e947a 201c
     bl init_anim_ctrl                        @ 080e947c fff7eefd
     adds r0,r4,#0x0    @ 080e9480 201c
@@ -4251,7 +4251,7 @@ relocate_abnk_anim_bank_ptrs_g2d_nan_load_c_filename_1ec:
 relocate_abnk_anim_bank_ptrs_assert_checkanimsequencevalidity_pseq:
     .word  assert_checkanimsequencevalidity_pseq @ 080eb1f0 44c8e409  CheckAnimSequenceValidity_( &pSeq[i] )
 
-@ GL/IG2D_Main.c g2d_NAN_load.c line 203 / g2d_NAN_load.h line 21. r0=NNS_G2dAnimBankData* pAnimBank (non-NULL), r1=u16 seqIndex [0..numSequences-1] (high 16 bits truncated). Asserts pAnimBank != NULL and seqIndex < numSequences, then returns &pAnimBank->pSequenceArrayHead[seqIndex] (each entry 16 bytes). Returns NULL on out-of-bounds. No side-effects (pure address computation).
+@ Return the animation sequence at index u16(r1) in the bank at r0. Read the sequence count at +0 and return null when the index is outside that count. Otherwise add index times 16 to the sequence array pointer at +4. The two source-level null checks use assert_panimbank.
 get_anim_sequence_ptr_by_index:
     push {r4,r5,r6,lr}                       @ 080eb1f4 70b5
     adds r5,r0,#0x0    @ 080eb1f6 051c
@@ -4260,7 +4260,7 @@ get_anim_sequence_ptr_by_index:
     cmp r5,#0x0                              @ 080eb1fc 002d
     bne LAB_080eb21a                         @ 080eb1fe 0cd1
     ldr r0, get_anim_sequence_ptr_by_index_g2d_nan_load_c_filename @ 080eb200 0848
-    ldr r4, DAT_080eb228                     @ 080eb202 094c
+    ldr r4, nan_bank_sequence_assert_nonnull_b228 @ 080eb202 094c
     movs r1,#0xcb    @ 080eb204 cb21
     adds r2,r4,#0x0    @ 080eb206 221c
     movs r3,#0x1    @ 080eb208 0123
@@ -4278,8 +4278,8 @@ LAB_080eb21a:
     b LAB_080eb236                           @ 080eb222 08e0
 get_anim_sequence_ptr_by_index_g2d_nan_load_c_filename:
     .word  g2d_nan_load_c_filename        @ 080eb224 44c7e409  nnsys/g2d/g2d_NAN_load.c
-DAT_080eb228:
-    .word  0x09e4c738                     @ 080eb228 38c7e409
+nan_bank_sequence_assert_nonnull_b228:
+    .word  assert_panimbank               @ 080eb228 38c7e409  The NAN loader and its header assert that pAnimBank is non-null.
 get_anim_sequence_ptr_by_index_g2d_nan_load_h_filename:
     .word  g2d_nan_load_h_filename        @ 080eb22c 14c7e409  inc/nnsys/g2d/load/g2d_NAN_load.h
 LAB_080eb230:
@@ -4291,23 +4291,23 @@ LAB_080eb236:
     pop {r1}                                 @ 080eb238 02bc
     bx r1                                    @ 080eb23a 0847
 
-@ GL/IG2D_Main.c g2d_NCG_load.c pipeline. r0=const void* pNcgrFile (must be non-NULL, magic==0x4E434752 'NCGR'), r1=NNS_G2dCharacterData** ppCharData (non-NULL). Validates magic and version, calls find_bin_block_by_type for 'RAHC' (CHAR block), then calls fixup_char_block_data_ptr and writes result to *ppCharData. Returns 1=success, 0=fail (bad magic or no CHAR block). Side-effect: *ppCharData points to fixup'd CHAR data block, or NULL on failure.
-parse_ncgr_char_data:
+@ Load OBJ character data from an NCGR file in r0. r1 receives a pointer to the in-place payload. Check the NCGR file signature and minimum version 1.0 through the assertion path, then find the CHAR block. On a match skip its eight-byte header, call relocate_ncgr_obj_character_data, store the payload and return 1. On a miss store null and return 0.
+load_ncgr_obj_character_data:
     push {r4,r5,lr}                          @ 080eb23c 30b5
     adds r4,r0,#0x0    @ 080eb23e 041c
     adds r5,r1,#0x0    @ 080eb240 0d1c
     cmp r4,#0x0                              @ 080eb242 002c
     bne LAB_080eb252                         @ 080eb244 05d1
-    ldr r0, parse_ncgr_char_data_g2d_ncg_load_c_filename @ 080eb246 1c48
-    ldr r2, parse_ncgr_char_data_assert_pncgrfile @ 080eb248 1c4a
+    ldr r0, load_ncgr_obj_character_data_g2d_ncg_load_c_filename @ 080eb246 1c48
+    ldr r2, load_ncgr_obj_character_data_assert_pncgrfile @ 080eb248 1c4a
     movs r1,#0x34    @ 080eb24a 3421
     movs r3,#0x1    @ 080eb24c 0123
     bl suppress_assert_report                @ 080eb24e 0ff045f9
 LAB_080eb252:
     cmp r5,#0x0                              @ 080eb252 002d
     bne LAB_080eb262                         @ 080eb254 05d1
-    ldr r0, parse_ncgr_char_data_g2d_ncg_load_c_filename @ 080eb256 1848
-    ldr r2, parse_ncgr_char_data_assert_ppchardata @ 080eb258 194a
+    ldr r0, load_ncgr_obj_character_data_g2d_ncg_load_c_filename @ 080eb256 1848
+    ldr r2, load_ncgr_obj_character_data_assert_ppchardata @ 080eb258 194a
     movs r1,#0x35    @ 080eb25a 3521
     movs r3,#0x1    @ 080eb25c 0123
     bl suppress_assert_report                @ 080eb25e 0ff03df9
@@ -4316,15 +4316,15 @@ LAB_080eb262:
     cmp r4,#0x0                              @ 080eb264 002c
     beq LAB_080eb272                         @ 080eb266 04d0
     ldr r1,[r4,#0x0]                         @ 080eb268 2168
-    ldr r0, DAT_080eb2c4                     @ 080eb26a 1648
+    ldr r0, ncgr_file_signature_b2c4         @ 080eb26a 1648
     cmp r1,r0                                @ 080eb26c 8142
     bne LAB_080eb272                         @ 080eb26e 00d1
     movs r2,#0x1    @ 080eb270 0122
 LAB_080eb272:
     cmp r2,#0x0                              @ 080eb272 002a
     bne LAB_080eb282                         @ 080eb274 05d1
-    ldr r0, parse_ncgr_char_data_g2d_ncg_load_c_filename @ 080eb276 1048
-    ldr r2, parse_ncgr_char_data_assert_nnsi_g2disbinfilesignaturevali_fd8 @ 080eb278 134a
+    ldr r0, load_ncgr_obj_character_data_g2d_ncg_load_c_filename @ 080eb276 1048
+    ldr r2, load_ncgr_obj_character_data_assert_nnsi_g2disbinfilesignaturevali_fd8 @ 080eb278 134a
     movs r1,#0x39    @ 080eb27a 3921
     movs r3,#0x1    @ 080eb27c 0123
     bl suppress_assert_report                @ 080eb27e 0ff02df9
@@ -4341,13 +4341,13 @@ LAB_080eb282:
 LAB_080eb294:
     cmp r1,#0x0                              @ 080eb294 0029
     bne LAB_080eb2a4                         @ 080eb296 05d1
-    ldr r0, parse_ncgr_char_data_g2d_ncg_load_c_filename @ 080eb298 0748
-    ldr r2, parse_ncgr_char_data_assert_nnsi_g2disbinfileversionvalid_014 @ 080eb29a 0c4a
+    ldr r0, load_ncgr_obj_character_data_g2d_ncg_load_c_filename @ 080eb298 0748
+    ldr r2, load_ncgr_obj_character_data_assert_nnsi_g2disbinfileversionvalid_014 @ 080eb29a 0c4a
     movs r1,#0x3d    @ 080eb29c 3d21
     movs r3,#0x1    @ 080eb29e 0123
     bl suppress_assert_report                @ 080eb2a0 0ff01cf9
 LAB_080eb2a4:
-    ldr r1, DAT_080eb2d0                     @ 080eb2a4 0a49
+    ldr r1, ncgr_character_block_signature_b2d0 @ 080eb2a4 0a49
     adds r0,r4,#0x0    @ 080eb2a6 201c
     bl find_bin_block_by_type                @ 080eb2a8 fff70cfe
     cmp r0,#0x0                              @ 080eb2ac 0028
@@ -4356,25 +4356,25 @@ LAB_080eb2a4:
     movs r0,#0x0    @ 080eb2b2 0020
     b LAB_080eb2e2                           @ 080eb2b4 15e0
     .zero  0x2
-parse_ncgr_char_data_g2d_ncg_load_c_filename:
+load_ncgr_obj_character_data_g2d_ncg_load_c_filename:
     .word  g2d_ncg_load_c_filename        @ 080eb2b8 a4cfe409  nnsys/g2d/g2d_NCG_load.c
-parse_ncgr_char_data_assert_pncgrfile:
+load_ncgr_obj_character_data_assert_pncgrfile:
     .word  assert_pncgrfile               @ 080eb2bc c0cfe409  pNcgrFile
-parse_ncgr_char_data_assert_ppchardata:
+load_ncgr_obj_character_data_assert_ppchardata:
     .word  assert_ppchardata              @ 080eb2c0 cccfe409  ppCharData
-DAT_080eb2c4:
-    .word  0x4e434752                     @ 080eb2c4 5247434e
-parse_ncgr_char_data_assert_nnsi_g2disbinfilesignaturevali_fd8:
+ncgr_file_signature_b2c4:
+    .word  G2D_NCGR_FILE_SIGNATURE        @ 080eb2c4 5247434e  NCGR file signature. Bytes in ROM are RGCN.
+load_ncgr_obj_character_data_assert_nnsi_g2disbinfilesignaturevali_fd8:
     .word  assert_nnsi_g2disbinfilesignaturevali_fd8 @ 080eb2c8 d8cfe409  NNSi_G2dIsBinFileSignatureValid( pNcgrFile  (u32)'NCGR' )
-parse_ncgr_char_data_assert_nnsi_g2disbinfileversionvalid_014:
+load_ncgr_obj_character_data_assert_nnsi_g2disbinfileversionvalid_014:
     .word  assert_nnsi_g2disbinfileversionvalid_014 @ 080eb2cc 14d0e409  NNSi_G2dIsBinFileVersionValid( pNcgrFile  NNS_G2dMakeVersion
-DAT_080eb2d0:
-    .word  0x43484152                     @ 080eb2d0 52414843
+ncgr_character_block_signature_b2d0:
+    .word  G2D_CHAR_BLOCK_SIGNATURE       @ 080eb2d0 52414843  CHAR block signature. Bytes in ROM are RAHC.
 LAB_080eb2d4:
     adds r4,r0,#0x0    @ 080eb2d4 041c
     adds r4,#0x8    @ 080eb2d6 0834
     adds r0,r4,#0x0    @ 080eb2d8 201c
-    bl fixup_char_block_data_ptr             @ 080eb2da 00f005f8
+    bl relocate_ncgr_obj_character_data      @ 080eb2da 00f005f8
     str r4,[r5,#0x0]                         @ 080eb2de 2c60
     movs r0,#0x1    @ 080eb2e0 0120
 LAB_080eb2e2:
@@ -4382,14 +4382,14 @@ LAB_080eb2e2:
     pop {r1}                                 @ 080eb2e4 02bc
     bx r1                                    @ 080eb2e6 0847
 
-@ GL/IG2D_Main.c g2d_NCG_load.c pipeline. r0=NNS_G2dCharacterData* pCharData (NCGR bin +8, non-NULL assert line 92). Asserts pCharData != NULL, then adds pCharData base to [pCharData+0x14] (relative pixel-data offset -> absolute pointer fixup). Checks [pCharData+0xc] and may skip trailing branch. Side-effect: [pCharData+0x14] updated from relative offset to absolute address.
-fixup_char_block_data_ptr:
+@ Relocate the OBJ character payload at r0 in place by adding its base to pRawData at +0x14. If characterFmt at +0xc and mappingType at +8 are both zero, require W at +2 to equal 32 for pixel format 3 or 16 for pixel format 4. This is the CHAR format and 2D OBJ mapping check.
+relocate_ncgr_obj_character_data:
     push {r4,lr}                             @ 080eb2e8 10b5
     adds r4,r0,#0x0    @ 080eb2ea 041c
     cmp r4,#0x0                              @ 080eb2ec 002c
     bne LAB_080eb2fc                         @ 080eb2ee 05d1
-    ldr r0, fixup_char_block_data_ptr_g2d_ncg_load_c_filename @ 080eb2f0 1148
-    ldr r2, fixup_char_block_data_ptr_assert_pchardata @ 080eb2f2 124a
+    ldr r0, relocate_ncgr_obj_character_data_g2d_ncg_load_c_filename @ 080eb2f0 1148
+    ldr r2, relocate_ncgr_obj_character_data_assert_pchardata @ 080eb2f2 124a
     movs r1,#0x5c    @ 080eb2f4 5c21
     movs r3,#0x1    @ 080eb2f6 0123
     bl suppress_assert_report                @ 080eb2f8 0ff0f0f8
@@ -4416,8 +4416,8 @@ LAB_080eb31a:
     cmp r4,#0x10                             @ 080eb320 102c
     beq LAB_080eb330                         @ 080eb322 05d0
 LAB_080eb324:
-    ldr r0, fixup_char_block_data_ptr_g2d_ncg_load_c_filename @ 080eb324 0448
-    ldr r2, fixup_char_block_data_ptr_assert_pchardata_pixelfmt_gx_texfmt_p @ 080eb326 064a
+    ldr r0, relocate_ncgr_obj_character_data_g2d_ncg_load_c_filename @ 080eb324 0448
+    ldr r2, relocate_ncgr_obj_character_data_assert_pchardata_pixelfmt_gx_texfmt_p @ 080eb326 064a
     movs r1,#0x77    @ 080eb328 7721
     movs r3,#0x1    @ 080eb32a 0123
     bl suppress_assert_report                @ 080eb32c 0ff0d6f8
@@ -4426,46 +4426,30 @@ LAB_080eb330:
     pop {r0}                                 @ 080eb332 01bc
     bx r0                                    @ 080eb334 0047
     .zero  0x2
-fixup_char_block_data_ptr_g2d_ncg_load_c_filename:
+relocate_ncgr_obj_character_data_g2d_ncg_load_c_filename:
     .word  g2d_ncg_load_c_filename        @ 080eb338 a4cfe409  nnsys/g2d/g2d_NCG_load.c
-fixup_char_block_data_ptr_assert_pchardata:
+relocate_ncgr_obj_character_data_assert_pchardata:
     .word  assert_pchardata               @ 080eb33c 68d0e409  pCharData
-fixup_char_block_data_ptr_assert_pchardata_pixelfmt_gx_texfmt_p:
+relocate_ncgr_obj_character_data_assert_pchardata_pixelfmt_gx_texfmt_p:
     .word  assert_pchardata_pixelfmt_gx_texfmt_p @ 080eb340 74d0e409  ( pCharData->pixelFmt == GX_TEXFMT_PLTT16 && pCharData->W ==
 
-@ nnsys/g2d/g2d_NCG_load.c NCGR character data block loader entry.
-@ r0=NNS_G2dBinaryFileHeader* pNcgrFile, r1=NNS_G2dCharacterData** ppCharData.
-@ Asserts both ptrs non-NULL (lines 0x84=132, 0x85=133), checks file magic==0x4e434752 ('NCGR')
-@ and version [pNcgrFile+6]>=0x100 (lines 0x89=137, 0x8d=141).
-@ Calls find_bin_block_by_type(pNcgrFile, 'CHAR') to locate 'CHAR' data block.
-@ If not found: *ppCharData=NULL, return 0.
-@ If found: skip 8-byte block header (+8), call fixup_ncgr_char_data_ptr to convert
-@ relative offsets to absolute ptrs, *ppCharData=block+8, return 1.
-@ Symmetric sibling of find_ncgr_char_pos_block (0x080eb3f0): same structure,
-@ differs in block type ('CHAR' vs 'CPOS') and version threshold (0x100 vs 0x101).
-@ 
-@ Constants:
-@ - NCGR_MAGIC = 0x4e434752 ('NCGR')
-@ - CHAR_BLOCK_TYPE = 0x43484152 ('CHAR', DAT_080eb3d8)
-@ - NCGR_VERSION_MIN = 0x100 (0x80 << 1)
-@ - assert line 0x84=132 (pNcgrFile != NULL)
-@ - assert line 0x85=133 (ppCharData != NULL)
-load_ncgr_char_data_block:
+@ Load BG character data from the NCGR file in r0. r1 receives a pointer to the in-place payload. Check the file signature and minimum version 1.0 through the assertion path. Find CHAR, skip its eight-byte block header and run relocate_ncgr_bg_character_data. Return 1 and the payload on a match, or 0 and null on a miss.
+load_ncgr_bg_character_data:
     push {r4,r5,lr}                          @ 080eb344 30b5
     adds r4,r0,#0x0    @ 080eb346 041c
     adds r5,r1,#0x0    @ 080eb348 0d1c
     cmp r4,#0x0                              @ 080eb34a 002c
     bne LAB_080eb35a                         @ 080eb34c 05d1
-    ldr r0, load_ncgr_char_data_block_g2d_ncg_load_c_filename @ 080eb34e 1c48
-    ldr r2, load_ncgr_char_data_block_assert_pncgrfile @ 080eb350 1c4a
+    ldr r0, load_ncgr_bg_character_data_g2d_ncg_load_c_filename @ 080eb34e 1c48
+    ldr r2, load_ncgr_bg_character_data_assert_pncgrfile @ 080eb350 1c4a
     movs r1,#0x84    @ 080eb352 8421
     movs r3,#0x1    @ 080eb354 0123
     bl suppress_assert_report                @ 080eb356 0ff0c1f8
 LAB_080eb35a:
     cmp r5,#0x0                              @ 080eb35a 002d
     bne LAB_080eb36a                         @ 080eb35c 05d1
-    ldr r0, load_ncgr_char_data_block_g2d_ncg_load_c_filename @ 080eb35e 1848
-    ldr r2, load_ncgr_char_data_block_assert_ppchardata @ 080eb360 194a
+    ldr r0, load_ncgr_bg_character_data_g2d_ncg_load_c_filename @ 080eb35e 1848
+    ldr r2, load_ncgr_bg_character_data_assert_ppchardata @ 080eb360 194a
     movs r1,#0x85    @ 080eb362 8521
     movs r3,#0x1    @ 080eb364 0123
     bl suppress_assert_report                @ 080eb366 0ff0b9f8
@@ -4474,15 +4458,15 @@ LAB_080eb36a:
     cmp r4,#0x0                              @ 080eb36c 002c
     beq LAB_080eb37a                         @ 080eb36e 04d0
     ldr r1,[r4,#0x0]                         @ 080eb370 2168
-    ldr r0, DAT_080eb3cc                     @ 080eb372 1648
+    ldr r0, ncgr_file_signature_b3cc         @ 080eb372 1648
     cmp r1,r0                                @ 080eb374 8142
     bne LAB_080eb37a                         @ 080eb376 00d1
     movs r2,#0x1    @ 080eb378 0122
 LAB_080eb37a:
     cmp r2,#0x0                              @ 080eb37a 002a
     bne LAB_080eb38a                         @ 080eb37c 05d1
-    ldr r0, load_ncgr_char_data_block_g2d_ncg_load_c_filename @ 080eb37e 1048
-    ldr r2, load_ncgr_char_data_block_assert_nnsi_g2disbinfilesignaturevali_fd8 @ 080eb380 134a
+    ldr r0, load_ncgr_bg_character_data_g2d_ncg_load_c_filename @ 080eb37e 1048
+    ldr r2, load_ncgr_bg_character_data_assert_nnsi_g2disbinfilesignaturevali_fd8 @ 080eb380 134a
     movs r1,#0x89    @ 080eb382 8921
     movs r3,#0x1    @ 080eb384 0123
     bl suppress_assert_report                @ 080eb386 0ff0a9f8
@@ -4499,13 +4483,13 @@ LAB_080eb38a:
 LAB_080eb39c:
     cmp r1,#0x0                              @ 080eb39c 0029
     bne LAB_080eb3ac                         @ 080eb39e 05d1
-    ldr r0, load_ncgr_char_data_block_g2d_ncg_load_c_filename @ 080eb3a0 0748
-    ldr r2, load_ncgr_char_data_block_assert_nnsi_g2disbinfileversionvalid_014 @ 080eb3a2 0c4a
+    ldr r0, load_ncgr_bg_character_data_g2d_ncg_load_c_filename @ 080eb3a0 0748
+    ldr r2, load_ncgr_bg_character_data_assert_nnsi_g2disbinfileversionvalid_014 @ 080eb3a2 0c4a
     movs r1,#0x8d    @ 080eb3a4 8d21
     movs r3,#0x1    @ 080eb3a6 0123
     bl suppress_assert_report                @ 080eb3a8 0ff098f8
 LAB_080eb3ac:
-    ldr r1, DAT_080eb3d8                     @ 080eb3ac 0a49
+    ldr r1, ncgr_character_block_signature_b3d8 @ 080eb3ac 0a49
     adds r0,r4,#0x0    @ 080eb3ae 201c
     bl find_bin_block_by_type                @ 080eb3b0 fff788fd
     cmp r0,#0x0                              @ 080eb3b4 0028
@@ -4514,25 +4498,25 @@ LAB_080eb3ac:
     movs r0,#0x0    @ 080eb3ba 0020
     b LAB_080eb3ea                           @ 080eb3bc 15e0
     .zero  0x2
-load_ncgr_char_data_block_g2d_ncg_load_c_filename:
+load_ncgr_bg_character_data_g2d_ncg_load_c_filename:
     .word  g2d_ncg_load_c_filename        @ 080eb3c0 a4cfe409  nnsys/g2d/g2d_NCG_load.c
-load_ncgr_char_data_block_assert_pncgrfile:
+load_ncgr_bg_character_data_assert_pncgrfile:
     .word  assert_pncgrfile               @ 080eb3c4 c0cfe409  pNcgrFile
-load_ncgr_char_data_block_assert_ppchardata:
+load_ncgr_bg_character_data_assert_ppchardata:
     .word  assert_ppchardata              @ 080eb3c8 cccfe409  ppCharData
-DAT_080eb3cc:
-    .word  0x4e434752                     @ 080eb3cc 5247434e
-load_ncgr_char_data_block_assert_nnsi_g2disbinfilesignaturevali_fd8:
+ncgr_file_signature_b3cc:
+    .word  G2D_NCGR_FILE_SIGNATURE        @ 080eb3cc 5247434e  NCGR file signature. Bytes in ROM are RGCN.
+load_ncgr_bg_character_data_assert_nnsi_g2disbinfilesignaturevali_fd8:
     .word  assert_nnsi_g2disbinfilesignaturevali_fd8 @ 080eb3d0 d8cfe409  NNSi_G2dIsBinFileSignatureValid( pNcgrFile  (u32)'NCGR' )
-load_ncgr_char_data_block_assert_nnsi_g2disbinfileversionvalid_014:
+load_ncgr_bg_character_data_assert_nnsi_g2disbinfileversionvalid_014:
     .word  assert_nnsi_g2disbinfileversionvalid_014 @ 080eb3d4 14d0e409  NNSi_G2dIsBinFileVersionValid( pNcgrFile  NNS_G2dMakeVersion
-DAT_080eb3d8:
-    .word  0x43484152                     @ 080eb3d8 52414843
+ncgr_character_block_signature_b3d8:
+    .word  G2D_CHAR_BLOCK_SIGNATURE       @ 080eb3d8 52414843  CHAR block signature. Bytes in ROM are RAHC.
 LAB_080eb3dc:
     adds r4,r0,#0x0    @ 080eb3dc 041c
     adds r4,#0x8    @ 080eb3de 0834
     adds r0,r4,#0x0    @ 080eb3e0 201c
-    bl fixup_ncgr_char_data_ptr              @ 080eb3e2 00f057f8
+    bl relocate_ncgr_bg_character_data       @ 080eb3e2 00f057f8
     str r4,[r5,#0x0]                         @ 080eb3e6 2c60
     movs r0,#0x1    @ 080eb3e8 0120
 LAB_080eb3ea:
@@ -4540,29 +4524,23 @@ LAB_080eb3ea:
     pop {r1}                                 @ 080eb3ec 02bc
     bx r1                                    @ 080eb3ee 0847
 
-@ nnsys/g2d/g2d_NCG_load.c line 195/196. Find CPOS (Character Position) block in NCGR file and write output pointer. Validates magic = 0x4e434752 ('NCGR'), version >= 0x101. Calls find_bin_block_by_type(pNcgrFile, 0x43504f53='CPOS'). If found: *ppCharPosInfo = block+8 (skip block header), returns 1. If not found: *ppCharPosInfo = NULL, returns 0.
-@ 
-@ Constants:
-@ - NCGR_MAGIC = 0x4e434752 (DAT_080eb474, 'N','C','G','R')
-@ - CPOS_BLOCK_TYPE = 0x43504f53 (DAT_080eb484, 'C','P','O','S')
-@ - NCGR_VERSION_MIN = 0x101 (DAT_080eb47c)
-@ - assert line 0xc3=195 (pNcgrFile!=NULL), 0xc4=196 (ppCharPosInfo!=NULL)
-find_ncgr_char_pos_block:
+@ Return character position information from the CPOS block of the NCGR file in r0. r1 receives a pointer to position data. Check the file signature and minimum version 1.1 through the assertion path. Find CPOS and store the payload address (block+8) and return 1, or store null and return 0.
+load_ncgr_character_position_info:
     push {r4,r5,lr}                          @ 080eb3f0 30b5
     adds r4,r0,#0x0    @ 080eb3f2 041c
     adds r5,r1,#0x0    @ 080eb3f4 0d1c
     cmp r4,#0x0                              @ 080eb3f6 002c
     bne LAB_080eb406                         @ 080eb3f8 05d1
-    ldr r0, find_ncgr_char_pos_block_g2d_ncg_load_c_filename @ 080eb3fa 1b48
-    ldr r2, find_ncgr_char_pos_block_assert_pncgrfile @ 080eb3fc 1b4a
+    ldr r0, load_ncgr_character_position_info_g2d_ncg_load_c_filename @ 080eb3fa 1b48
+    ldr r2, load_ncgr_character_position_info_assert_pncgrfile @ 080eb3fc 1b4a
     movs r1,#0xc3    @ 080eb3fe c321
     movs r3,#0x1    @ 080eb400 0123
     bl suppress_assert_report                @ 080eb402 0ff06bf8
 LAB_080eb406:
     cmp r5,#0x0                              @ 080eb406 002d
     bne LAB_080eb416                         @ 080eb408 05d1
-    ldr r0, find_ncgr_char_pos_block_g2d_ncg_load_c_filename @ 080eb40a 1748
-    ldr r2, find_ncgr_char_pos_block_assert_ppcharposinfo @ 080eb40c 184a
+    ldr r0, load_ncgr_character_position_info_g2d_ncg_load_c_filename @ 080eb40a 1748
+    ldr r2, load_ncgr_character_position_info_assert_ppcharposinfo @ 080eb40c 184a
     movs r1,#0xc4    @ 080eb40e c421
     movs r3,#0x1    @ 080eb410 0123
     bl suppress_assert_report                @ 080eb412 0ff063f8
@@ -4571,15 +4549,15 @@ LAB_080eb416:
     cmp r4,#0x0                              @ 080eb418 002c
     beq LAB_080eb426                         @ 080eb41a 04d0
     ldr r1,[r4,#0x0]                         @ 080eb41c 2168
-    ldr r0, DAT_080eb474                     @ 080eb41e 1548
+    ldr r0, ncgr_file_signature_b474         @ 080eb41e 1548
     cmp r1,r0                                @ 080eb420 8142
     bne LAB_080eb426                         @ 080eb422 00d1
     movs r2,#0x1    @ 080eb424 0122
 LAB_080eb426:
     cmp r2,#0x0                              @ 080eb426 002a
     bne LAB_080eb436                         @ 080eb428 05d1
-    ldr r0, find_ncgr_char_pos_block_g2d_ncg_load_c_filename @ 080eb42a 0f48
-    ldr r2, find_ncgr_char_pos_block_assert_nnsi_g2disbinfilesignaturevali_fd8 @ 080eb42c 124a
+    ldr r0, load_ncgr_character_position_info_g2d_ncg_load_c_filename @ 080eb42a 0f48
+    ldr r2, load_ncgr_character_position_info_assert_nnsi_g2disbinfilesignaturevali_fd8 @ 080eb42c 124a
     movs r1,#0xc8    @ 080eb42e c821
     movs r3,#0x1    @ 080eb430 0123
     bl suppress_assert_report                @ 080eb432 0ff053f8
@@ -4587,7 +4565,7 @@ LAB_080eb436:
     movs r1,#0x0    @ 080eb436 0021
     cmp r4,#0x0                              @ 080eb438 002c
     beq LAB_080eb446                         @ 080eb43a 04d0
-    ldr r0, DAT_080eb47c                     @ 080eb43c 0f48
+    ldr r0, ncgr_cpos_min_version_b47c       @ 080eb43c 0f48
     ldrh r2,[r4,#0x6]                        @ 080eb43e e288
     cmp r2,r0                                @ 080eb440 8242
     bcc LAB_080eb446                         @ 080eb442 00d3
@@ -4595,13 +4573,13 @@ LAB_080eb436:
 LAB_080eb446:
     cmp r1,#0x0                              @ 080eb446 0029
     bne LAB_080eb456                         @ 080eb448 05d1
-    ldr r0, find_ncgr_char_pos_block_g2d_ncg_load_c_filename @ 080eb44a 0748
-    ldr r2, find_ncgr_char_pos_block_assert_nnsi_g2disbinfileversionvalid_10c @ 080eb44c 0c4a
+    ldr r0, load_ncgr_character_position_info_g2d_ncg_load_c_filename @ 080eb44a 0748
+    ldr r2, load_ncgr_character_position_info_assert_nnsi_g2disbinfileversionvalid_10c @ 080eb44c 0c4a
     movs r1,#0xcc    @ 080eb44e cc21
     movs r3,#0x1    @ 080eb450 0123
     bl suppress_assert_report                @ 080eb452 0ff043f8
 LAB_080eb456:
-    ldr r1, DAT_080eb484                     @ 080eb456 0b49
+    ldr r1, ncgr_cpos_block_signature_b484   @ 080eb456 0b49
     adds r0,r4,#0x0    @ 080eb458 201c
     bl find_bin_block_by_type                @ 080eb45a fff733fd
     cmp r0,#0x0                              @ 080eb45e 0028
@@ -4609,22 +4587,22 @@ LAB_080eb456:
     str r0,[r5,#0x0]                         @ 080eb462 2860
     movs r0,#0x0    @ 080eb464 0020
     b LAB_080eb48e                           @ 080eb466 12e0
-find_ncgr_char_pos_block_g2d_ncg_load_c_filename:
+load_ncgr_character_position_info_g2d_ncg_load_c_filename:
     .word  g2d_ncg_load_c_filename        @ 080eb468 a4cfe409  nnsys/g2d/g2d_NCG_load.c
-find_ncgr_char_pos_block_assert_pncgrfile:
+load_ncgr_character_position_info_assert_pncgrfile:
     .word  assert_pncgrfile               @ 080eb46c c0cfe409  pNcgrFile
-find_ncgr_char_pos_block_assert_ppcharposinfo:
+load_ncgr_character_position_info_assert_ppcharposinfo:
     .word  assert_ppcharposinfo           @ 080eb470 fcd0e409  ppCharPosInfo
-DAT_080eb474:
-    .word  0x4e434752                     @ 080eb474 5247434e
-find_ncgr_char_pos_block_assert_nnsi_g2disbinfilesignaturevali_fd8:
+ncgr_file_signature_b474:
+    .word  G2D_NCGR_FILE_SIGNATURE        @ 080eb474 5247434e  NCGR file signature. Bytes in ROM are RGCN.
+load_ncgr_character_position_info_assert_nnsi_g2disbinfilesignaturevali_fd8:
     .word  assert_nnsi_g2disbinfilesignaturevali_fd8 @ 080eb478 d8cfe409  NNSi_G2dIsBinFileSignatureValid( pNcgrFile  (u32)'NCGR' )
-DAT_080eb47c:
-    .word  0x00000101                     @ 080eb47c 01010000
-find_ncgr_char_pos_block_assert_nnsi_g2disbinfileversionvalid_10c:
+ncgr_cpos_min_version_b47c:
+    .word  G2D_NCGR_CPOS_MIN_VERSION      @ 080eb47c 01010000  Minimum NCGR version 1.1 for the character position data.
+load_ncgr_character_position_info_assert_nnsi_g2disbinfileversionvalid_10c:
     .word  assert_nnsi_g2disbinfileversionvalid_10c @ 080eb480 0cd1e409  NNSi_G2dIsBinFileVersionValid( pNcgrFile  NNS_G2dMakeVersion
-DAT_080eb484:
-    .word  0x43504f53                     @ 080eb484 534f5043
+ncgr_cpos_block_signature_b484:
+    .word  G2D_CPOS_BLOCK_SIGNATURE       @ 080eb484 534f5043  CPOS character position block signature. Bytes in ROM are SOPC.
 LAB_080eb488:
     adds r0,#0x8    @ 080eb488 0830
     str r0,[r5,#0x0]                         @ 080eb48a 2860
@@ -4634,18 +4612,14 @@ LAB_080eb48e:
     pop {r1}                                 @ 080eb490 02bc
     bx r1                                    @ 080eb492 0847
 
-@ nnsys/g2d/g2d_NCG_load.c line 230 (0xe6). Fix up NCGR char data block internal data pointer: adds relative offset [pCharData+0x14] to pCharData base to convert to absolute pointer. Also checks [pCharData+0xc] charFmt low byte; if nonzero asserts failure (format must be linear, line 0xf6=246). Assert string DAT_080eb4d0 = 0x09e4d160 contains "NNSi_G2dGetCharacterFmtType".
-@ 
-@ Constants:
-@ - assert line 0xe6=230 (pCharData!=NULL), 0xf6=246 (charFmt==0)
-@ - assert DAT_080eb4d0 = 0x09e4d160: "NNSi_G2dGetCharacterFmtType" string anchor
-fixup_ncgr_char_data_ptr:
+@ Relocate the BG character payload in r0 by adding the payload base to pRawData at +0x14. Inspect the low byte of characterFmt at +0xc and assert that the format type is CHAR (zero).
+relocate_ncgr_bg_character_data:
     push {r4,lr}                             @ 080eb494 10b5
     adds r4,r0,#0x0    @ 080eb496 041c
     cmp r4,#0x0                              @ 080eb498 002c
     bne LAB_080eb4a8                         @ 080eb49a 05d1
-    ldr r0, fixup_ncgr_char_data_ptr_g2d_ncg_load_c_filename @ 080eb49c 0a48
-    ldr r2, fixup_ncgr_char_data_ptr_assert_pchardata @ 080eb49e 0b4a
+    ldr r0, relocate_ncgr_bg_character_data_g2d_ncg_load_c_filename @ 080eb49c 0a48
+    ldr r2, relocate_ncgr_bg_character_data_assert_pchardata @ 080eb49e 0b4a
     movs r1,#0xe6    @ 080eb4a0 e621
     movs r3,#0x1    @ 080eb4a2 0123
     bl suppress_assert_report                @ 080eb4a4 0ff01af8
@@ -4656,8 +4630,8 @@ LAB_080eb4a8:
     ldrb r0,[r4,#0xc]                        @ 080eb4ae 207b
     cmp r0,#0x0                              @ 080eb4b0 0028
     beq LAB_080eb4c0                         @ 080eb4b2 05d0
-    ldr r0, fixup_ncgr_char_data_ptr_g2d_ncg_load_c_filename @ 080eb4b4 0448
-    ldr r2, fixup_ncgr_char_data_ptr_assert_nnsi_g2dgetcharacterfmttype_pc @ 080eb4b6 064a
+    ldr r0, relocate_ncgr_bg_character_data_g2d_ncg_load_c_filename @ 080eb4b4 0448
+    ldr r2, relocate_ncgr_bg_character_data_assert_nnsi_g2dgetcharacterfmttype_pc @ 080eb4b6 064a
     movs r1,#0xf6    @ 080eb4b8 f621
     movs r3,#0x1    @ 080eb4ba 0123
     bl suppress_assert_report                @ 080eb4bc 0ff00ef8
@@ -4666,21 +4640,14 @@ LAB_080eb4c0:
     pop {r0}                                 @ 080eb4c2 01bc
     bx r0                                    @ 080eb4c4 0047
     .zero  0x2
-fixup_ncgr_char_data_ptr_g2d_ncg_load_c_filename:
+relocate_ncgr_bg_character_data_g2d_ncg_load_c_filename:
     .word  g2d_ncg_load_c_filename        @ 080eb4c8 a4cfe409  nnsys/g2d/g2d_NCG_load.c
-fixup_ncgr_char_data_ptr_assert_pchardata:
+relocate_ncgr_bg_character_data_assert_pchardata:
     .word  assert_pchardata               @ 080eb4cc 68d0e409  pCharData
-fixup_ncgr_char_data_ptr_assert_nnsi_g2dgetcharacterfmttype_pc:
+relocate_ncgr_bg_character_data_assert_nnsi_g2dgetcharacterfmttype_pc:
     .word  assert_nnsi_g2dgetcharacterfmttype_pc @ 080eb4d0 60d1e409  NNSi_G2dGetCharacterFmtType( pCharData->characterFmt ) == NN
 
-@ nnsys/g2d/g2d_NCL_load.c line 25/26. Debug palette entry dump function (suppressed in release build via suppress_display_output). Prints palette header "\n --- palette ---\n", loops i=0..0xff (256 iterations) outputting each palette entry: newline "\n" every 16 entries, each entry as " %04X ". Prints footer "\n" after loop. All suppress_display_output calls are no-ops in release build.
-@ 
-@ Constants:
-@ - PALETTE_ENTRY_COUNT = 0x100 = 256 (0xff..0)
-@ - LINE_ENTRIES = 16 (every 0xf mask)
-@ - assert line 0x19=25 (pPlttData!=NULL), 0x1a=26 (pRawData!=NULL)
-@ - DAT_080eb534 = 0x09e4d8f0: "nnsys/g2d/g2d_NCL_load.c"
-@ - DAT_080eb53c = 0x09e4d918: "pPlttData->pRawData"
+@ Pass a 256-entry NCLR palette to the suppressed debug output path. Assert the palette and its pRawData at +0xc. Print the same palette banner before and after the entries. Emit a newline before every group of 16 colors, and pass each unsigned halfword to the format string for one four-digit hexadecimal color.
 dump_nclr_palette_entries:
     push {r4,r5,lr}                          @ 080eb4d4 30b5
     adds r4,r0,#0x0    @ 080eb4d6 041c
@@ -4702,7 +4669,7 @@ LAB_080eb4e8:
     bl suppress_assert_report                @ 080eb4f6 0ef0f1ff
 LAB_080eb4fa:
     ldr r5,[r4,#0xc]                         @ 080eb4fa e568
-    ldr r0, DAT_080eb540                     @ 080eb4fc 1048
+    ldr r0, nclr_dump_banner_ptr_b540        @ 080eb4fc 1048
     bl suppress_display_output               @ 080eb4fe 0ef0e5ff
     movs r4,#0x0    @ 080eb502 0024
 LAB_080eb504:
@@ -4710,20 +4677,20 @@ LAB_080eb504:
     ands r0,r4    @ 080eb506 2040
     cmp r0,#0x0                              @ 080eb508 0028
     bne LAB_080eb512                         @ 080eb50a 02d1
-    ldr r0, DAT_080eb544                     @ 080eb50c 0d48
+    ldr r0, nclr_dump_newline_ptr_b544       @ 080eb50c 0d48
     bl suppress_display_output               @ 080eb50e 0ef0ddff
 LAB_080eb512:
     lsls r0,r4,#0x1    @ 080eb512 6000
     adds r0,r0,r5    @ 080eb514 4019
     ldrh r1,[r0,#0x0]                        @ 080eb516 0188
-    ldr r0, DAT_080eb548                     @ 080eb518 0b48
+    ldr r0, nclr_dump_color_fmt_ptr_b548     @ 080eb518 0b48
     bl suppress_display_output               @ 080eb51a 0ef0d7ff
     adds r0,r4,#0x1    @ 080eb51e 601c
     lsls r0,r0,#0x10    @ 080eb520 0004
     lsrs r4,r0,#0x10    @ 080eb522 040c
     cmp r4,#0xff                             @ 080eb524 ff2c
     bls LAB_080eb504                         @ 080eb526 edd9
-    ldr r0, DAT_080eb540                     @ 080eb528 0548
+    ldr r0, nclr_dump_banner_ptr_b540        @ 080eb528 0548
     bl suppress_display_output               @ 080eb52a 0ef0cfff
     pop {r4,r5}                              @ 080eb52e 30bc
     pop {r0}                                 @ 080eb530 01bc
@@ -4734,14 +4701,14 @@ dump_nclr_palette_entries_assert_pplttdata:
     .word  assert_pplttdata               @ 080eb538 0cd9e409  pPlttData
 dump_nclr_palette_entries_assert_pplttdata_prawdata:
     .word  assert_pplttdata_prawdata      @ 080eb53c 18d9e409  pPlttData->pRawData
-DAT_080eb540:
-    .word  0x09e4d92c                     @ 080eb540 2cd9e409
-DAT_080eb544:
-    .word  0x09e4d95c                     @ 080eb544 5cd9e409
-DAT_080eb548:
-    .word  0x09e4d960                     @ 080eb548 60d9e409
+nclr_dump_banner_ptr_b540:
+    .word  nclr_palette_dump_banner       @ 080eb540 2cd9e409  Diagnostic palette banner printed before and after the palette entries.
+nclr_dump_newline_ptr_b544:
+    .word  nclr_palette_dump_newline      @ 080eb544 5cd9e409  Diagnostic line break before each set of 16 colors.
+nclr_dump_color_fmt_ptr_b548:
+    .word  nclr_palette_dump_color_fmt    @ 080eb548 60d9e409  Diagnostic format string for one 16-bit color.
 
-@ nnsys/g2d/g2d_NCL_load.c line 49 (pNclrFile). NCLR palette file loader: verify magic, find 'PLTT' block, relocate, write *ppPltData. r0=NNS_G2dBinaryFileHeader* pNclrFile, r1=NNS_G2dPaletteData** ppPltData. Asserts both non-NULL; verifies magic=='NCLR'(0x4e434c52) or 'NCPR'(0x4e435052); checks [pNclrFile+6] u16 version>=0x100 and <0x100 for bitdepth; calls find_bin_block_by_type(pNclrFile,'PLTT')(0x504c5454); calls relocate_ncl_pltt_data_ptr; *ppPltData=block+8; returns 1/0.
+@ Load palette data from the NCLR or NCPR file in r0. r1 receives a pointer to the in-place palette payload. Check the signature and minimum version 1.0 through the assertion path. Find PLTT, skip its block header, and relocate pRawData via relocate_ncl_pltt_data_ptr. On a match return 1 and the payload, otherwise return 0 and null.
 load_nclr_pltt_data:
     push {r4,r5,lr}                          @ 080eb54c 30b5
     adds r4,r0,#0x0    @ 080eb54e 041c
@@ -4763,10 +4730,10 @@ LAB_080eb562:
     bl suppress_assert_report                @ 080eb56e 0ef0b5ff
 LAB_080eb572:
     ldr r1,[r4,#0x0]                         @ 080eb572 2168
-    ldr r0, DAT_080eb5c4                     @ 080eb574 1348
+    ldr r0, nclr_file_signature_b5c4         @ 080eb574 1348
     cmp r1,r0                                @ 080eb576 8142
     beq LAB_080eb58c                         @ 080eb578 08d0
-    ldr r0, DAT_080eb5c8                     @ 080eb57a 1348
+    ldr r0, ncpr_file_signature_b5c8         @ 080eb57a 1348
     cmp r1,r0                                @ 080eb57c 8142
     beq LAB_080eb58c                         @ 080eb57e 05d0
     ldr r0, load_nclr_pltt_data_g2d_ncl_load_c_filename @ 080eb580 0d48
@@ -4789,7 +4756,7 @@ LAB_080eb596:
     movs r3,#0x1    @ 080eb5a0 0123
     bl suppress_assert_report                @ 080eb5a2 0ef09bff
 LAB_080eb5a6:
-    ldr r1, DAT_080eb5d4                     @ 080eb5a6 0b49
+    ldr r1, nclr_palette_block_signature_b5d4 @ 080eb5a6 0b49
     adds r0,r4,#0x0    @ 080eb5a8 201c
     bl find_bin_block_by_type                @ 080eb5aa fff78bfc
     cmp r0,#0x0                              @ 080eb5ae 0028
@@ -4803,16 +4770,16 @@ load_nclr_pltt_data_assert_pnclrfile:
     .word  assert_pnclrfile               @ 080eb5bc 68d9e409  pNclrFile
 load_nclr_pltt_data_assert_pppltdata:
     .word  assert_pppltdata               @ 080eb5c0 74d9e409  ppPltData
-DAT_080eb5c4:
-    .word  0x4e434c52                     @ 080eb5c4 524c434e
-DAT_080eb5c8:
-    .word  0x4e435052                     @ 080eb5c8 5250434e
+nclr_file_signature_b5c4:
+    .word  G2D_NCLR_FILE_SIGNATURE        @ 080eb5c4 524c434e  NCLR file signature. Bytes in ROM are RLCN.
+ncpr_file_signature_b5c8:
+    .word  G2D_NCPR_FILE_SIGNATURE        @ 080eb5c8 5250434e  NCPR alternate palette-file signature. Bytes in ROM are RPCN.
 load_nclr_pltt_data_assert_pbinfile_signature_u32_nclr_pb:
     .word  assert_pbinfile_signature_u32_nclr_pb @ 080eb5cc 80d9e409  pBinFile->signature == (u32)'NCLR' || pBinFile->signature ==
 load_nclr_pltt_data_assert_nnsi_g2disbinfileversionvalid_9cc:
     .word  assert_nnsi_g2disbinfileversionvalid_9cc @ 080eb5d0 ccd9e409  NNSi_G2dIsBinFileVersionValid( pNclrFile  NNS_G2dMakeVersion
-DAT_080eb5d4:
-    .word  0x504c5454                     @ 080eb5d4 54544c50
+nclr_palette_block_signature_b5d4:
+    .word  G2D_PLTT_BLOCK_SIGNATURE       @ 080eb5d4 54544c50  PLTT palette block signature. Bytes in ROM are TTLP.
 LAB_080eb5d8:
     adds r4,r0,#0x0    @ 080eb5d8 041c
     adds r4,#0x8    @ 080eb5da 0834
@@ -4825,52 +4792,36 @@ LAB_080eb5e6:
     pop {r1}                                 @ 080eb5e8 02bc
     bx r1                                    @ 080eb5ea 0847
 
-@ nnsys/g2d/g2d_NCL_load.c NCLR palette compression (PCMP) block loader entry.
-@ r0=NNS_G2dBinaryFileHeader* pNclrFile, r1=NNS_G2dPlttCmpInfo** ppPlttCmpInfo.
-@ Asserts both ptrs non-NULL (lines 0x5f=95, 0x60=96).
-@ Verifies file magic == 0x4e434c52 ('NCLR') or 0x4e435052 ('NCPR') (line 0x68=104),
-@ checks version [pNclrFile+6] >= 0x100 (line 0x6d=109).
-@ Calls find_bin_block_by_type(pNclrFile, 0x50434d50='PCMP') to find palette compression block.
-@ If not found: *ppPlttCmpInfo=NULL, return 0.
-@ If found: r4=block+8, call fixup_pcmp_cmpinfo_data_ptr to convert internal relative offsets
-@ to absolute ptrs, *ppPlttCmpInfo=block+8, return 1.
-@ Symmetric sibling of load_nclr_pltt_data (0x080eb54c): same structure,
-@ differs in target block type ('PCMP' vs 'PLTT') and fixup function.
-@ 
-@ Constants:
-@ - NCLR_MAGIC_1 = 0x4e434c52 ('NCLR', DAT_080eb664)
-@ - NCLR_MAGIC_2 = 0x4e435052 ('NCPR', DAT_080eb668)
-@ - PCMP_BLOCK_TYPE = 0x50434d50 ('PCMP', DAT_080eb674)
-@ - NCLR_VERSION_MIN = 0x100
-load_nclr_pcmp_block:
+@ Load palette compression information from the NCLR or NCPR file in r0. r1 receives the payload pointer. Check the signature and minimum version 1.0 through the assertion path, find PCMP, then relocate its palette index table via relocate_pcmp_palette_index_table. Return 1 with the payload after the eight-byte header, or 0 and null when the block is absent.
+load_nclr_palette_compression_info:
     push {r4,r5,lr}                          @ 080eb5ec 30b5
     adds r4,r0,#0x0    @ 080eb5ee 041c
     adds r5,r1,#0x0    @ 080eb5f0 0d1c
     cmp r4,#0x0                              @ 080eb5f2 002c
     bne LAB_080eb602                         @ 080eb5f4 05d1
-    ldr r0, load_nclr_pcmp_block_g2d_ncl_load_c_filename @ 080eb5f6 1848
-    ldr r2, load_nclr_pcmp_block_assert_pnclrfile @ 080eb5f8 184a
+    ldr r0, load_nclr_palette_compression_info_g2d_ncl_load_c_filename @ 080eb5f6 1848
+    ldr r2, load_nclr_palette_compression_info_assert_pnclrfile @ 080eb5f8 184a
     movs r1,#0x5f    @ 080eb5fa 5f21
     movs r3,#0x1    @ 080eb5fc 0123
     bl suppress_assert_report                @ 080eb5fe 0ef06dff
 LAB_080eb602:
     cmp r5,#0x0                              @ 080eb602 002d
     bne LAB_080eb612                         @ 080eb604 05d1
-    ldr r0, load_nclr_pcmp_block_g2d_ncl_load_c_filename @ 080eb606 1448
-    ldr r2, load_nclr_pcmp_block_assert_pppltcmpinfo @ 080eb608 154a
+    ldr r0, load_nclr_palette_compression_info_g2d_ncl_load_c_filename @ 080eb606 1448
+    ldr r2, load_nclr_palette_compression_info_assert_pppltcmpinfo @ 080eb608 154a
     movs r1,#0x60    @ 080eb60a 6021
     movs r3,#0x1    @ 080eb60c 0123
     bl suppress_assert_report                @ 080eb60e 0ef065ff
 LAB_080eb612:
     ldr r1,[r4,#0x0]                         @ 080eb612 2168
-    ldr r0, DAT_080eb664                     @ 080eb614 1348
+    ldr r0, nclr_file_signature_b664         @ 080eb614 1348
     cmp r1,r0                                @ 080eb616 8142
     beq LAB_080eb62c                         @ 080eb618 08d0
-    ldr r0, DAT_080eb668                     @ 080eb61a 1348
+    ldr r0, ncpr_file_signature_b668         @ 080eb61a 1348
     cmp r1,r0                                @ 080eb61c 8142
     beq LAB_080eb62c                         @ 080eb61e 05d0
-    ldr r0, load_nclr_pcmp_block_g2d_ncl_load_c_filename @ 080eb620 0d48
-    ldr r2, load_nclr_pcmp_block_assert_pbinfile_signature_u32_nclr_pb @ 080eb622 124a
+    ldr r0, load_nclr_palette_compression_info_g2d_ncl_load_c_filename @ 080eb620 0d48
+    ldr r2, load_nclr_palette_compression_info_assert_pbinfile_signature_u32_nclr_pb @ 080eb622 124a
     movs r1,#0x68    @ 080eb624 6821
     movs r3,#0x1    @ 080eb626 0123
     bl suppress_assert_report                @ 080eb628 0ef058ff
@@ -4883,13 +4834,13 @@ LAB_080eb62c:
 LAB_080eb636:
     cmp r0,#0x0                              @ 080eb636 0028
     bne LAB_080eb646                         @ 080eb638 05d1
-    ldr r0, load_nclr_pcmp_block_g2d_ncl_load_c_filename @ 080eb63a 0748
-    ldr r2, load_nclr_pcmp_block_assert_nnsi_g2disbinfileversionvalid_9cc @ 080eb63c 0c4a
+    ldr r0, load_nclr_palette_compression_info_g2d_ncl_load_c_filename @ 080eb63a 0748
+    ldr r2, load_nclr_palette_compression_info_assert_nnsi_g2disbinfileversionvalid_9cc @ 080eb63c 0c4a
     movs r1,#0x6d    @ 080eb63e 6d21
     movs r3,#0x1    @ 080eb640 0123
     bl suppress_assert_report                @ 080eb642 0ef04bff
 LAB_080eb646:
-    ldr r1, DAT_080eb674                     @ 080eb646 0b49
+    ldr r1, nclr_compression_block_signature_b674 @ 080eb646 0b49
     adds r0,r4,#0x0    @ 080eb648 201c
     bl find_bin_block_by_type                @ 080eb64a fff73bfc
     cmp r0,#0x0                              @ 080eb64e 0028
@@ -4897,27 +4848,27 @@ LAB_080eb646:
     str r0,[r5,#0x0]                         @ 080eb652 2860
     movs r0,#0x0    @ 080eb654 0020
     b LAB_080eb686                           @ 080eb656 16e0
-load_nclr_pcmp_block_g2d_ncl_load_c_filename:
+load_nclr_palette_compression_info_g2d_ncl_load_c_filename:
     .word  g2d_ncl_load_c_filename        @ 080eb658 f0d8e409  nnsys/g2d/g2d_NCL_load.c
-load_nclr_pcmp_block_assert_pnclrfile:
+load_nclr_palette_compression_info_assert_pnclrfile:
     .word  assert_pnclrfile               @ 080eb65c 68d9e409  pNclrFile
-load_nclr_pcmp_block_assert_pppltcmpinfo:
+load_nclr_palette_compression_info_assert_pppltcmpinfo:
     .word  assert_pppltcmpinfo            @ 080eb660 20dae409  ppPltCmpInfo
-DAT_080eb664:
-    .word  0x4e434c52                     @ 080eb664 524c434e
-DAT_080eb668:
-    .word  0x4e435052                     @ 080eb668 5250434e
-load_nclr_pcmp_block_assert_pbinfile_signature_u32_nclr_pb:
+nclr_file_signature_b664:
+    .word  G2D_NCLR_FILE_SIGNATURE        @ 080eb664 524c434e  NCLR file signature. Bytes in ROM are RLCN.
+ncpr_file_signature_b668:
+    .word  G2D_NCPR_FILE_SIGNATURE        @ 080eb668 5250434e  NCPR alternate palette-file signature. Bytes in ROM are RPCN.
+load_nclr_palette_compression_info_assert_pbinfile_signature_u32_nclr_pb:
     .word  assert_pbinfile_signature_u32_nclr_pb @ 080eb66c 80d9e409  pBinFile->signature == (u32)'NCLR' || pBinFile->signature ==
-load_nclr_pcmp_block_assert_nnsi_g2disbinfileversionvalid_9cc:
+load_nclr_palette_compression_info_assert_nnsi_g2disbinfileversionvalid_9cc:
     .word  assert_nnsi_g2disbinfileversionvalid_9cc @ 080eb670 ccd9e409  NNSi_G2dIsBinFileVersionValid( pNclrFile  NNS_G2dMakeVersion
-DAT_080eb674:
-    .word  0x50434d50                     @ 080eb674 504d4350
+nclr_compression_block_signature_b674:
+    .word  G2D_PCMP_BLOCK_SIGNATURE       @ 080eb674 504d4350  PCMP palette compression block signature. Bytes in ROM are PMCP.
 LAB_080eb678:
     adds r4,r0,#0x0    @ 080eb678 041c
     adds r4,#0x8    @ 080eb67a 0834
     adds r0,r4,#0x0    @ 080eb67c 201c
-    bl fixup_pcmp_cmpinfo_data_ptr           @ 080eb67e 00f005f8
+    bl relocate_pcmp_palette_index_table     @ 080eb67e 00f005f8
     str r4,[r5,#0x0]                         @ 080eb682 2c60
     movs r0,#0x1    @ 080eb684 0120
 LAB_080eb686:
@@ -4925,18 +4876,14 @@ LAB_080eb686:
     pop {r1}                                 @ 080eb688 02bc
     bx r1                                    @ 080eb68a 0847
 
-@ nnsys/g2d/g2d_NCL_load.c line 140 (0x8c). Fix up PCMP (Palette Compression) block pCmpInfo internal data pointer: adds relative offset [pPlttCmpInfo+0x4] to pPlttCmpInfo base to convert to absolute pointer. Assert pPlttCmpInfo != NULL (DAT_080eb6b0 = 0x09e4da30). Symmetric with relocate_ncl_pltt_data_ptr (0x080eb6b4); differs in field offset (+0x4 vs +0xc).
-@ 
-@ Constants:
-@ - assert line 0x8c=140 (pPlttCmpInfo!=NULL)
-@ - DAT_080eb6b0 = 0x09e4da30: "pPlttCmpInfo" assert string anchor
-fixup_pcmp_cmpinfo_data_ptr:
+@ Relocate pPlttIdxTbl at +4 in the PCMP palette compression payload in r0. Add the payload base to the table offset. The table provides destination palette indices for compressed palette uploads.
+relocate_pcmp_palette_index_table:
     push {r4,lr}                             @ 080eb68c 10b5
     adds r4,r0,#0x0    @ 080eb68e 041c
     cmp r4,#0x0                              @ 080eb690 002c
     bne LAB_080eb6a0                         @ 080eb692 05d1
-    ldr r0, fixup_pcmp_cmpinfo_data_ptr_g2d_ncl_load_c_filename @ 080eb694 0548
-    ldr r2, fixup_pcmp_cmpinfo_data_ptr_assert_pplttcmpinfo @ 080eb696 064a
+    ldr r0, relocate_pcmp_palette_index_table_g2d_ncl_load_c_filename @ 080eb694 0548
+    ldr r2, relocate_pcmp_palette_index_table_assert_pplttcmpinfo @ 080eb696 064a
     movs r1,#0x8c    @ 080eb698 8c21
     movs r3,#0x1    @ 080eb69a 0123
     bl suppress_assert_report                @ 080eb69c 0ef01eff
@@ -4947,12 +4894,12 @@ LAB_080eb6a0:
     pop {r4}                                 @ 080eb6a6 10bc
     pop {r0}                                 @ 080eb6a8 01bc
     bx r0                                    @ 080eb6aa 0047
-fixup_pcmp_cmpinfo_data_ptr_g2d_ncl_load_c_filename:
+relocate_pcmp_palette_index_table_g2d_ncl_load_c_filename:
     .word  g2d_ncl_load_c_filename        @ 080eb6ac f0d8e409  nnsys/g2d/g2d_NCL_load.c
-fixup_pcmp_cmpinfo_data_ptr_assert_pplttcmpinfo:
+relocate_pcmp_palette_index_table_assert_pplttcmpinfo:
     .word  assert_pplttcmpinfo            @ 080eb6b0 30dae409  pPlttCmpInfo
 
-@ nnsys/g2d/g2d_NCL_load.c line 151 (pPlttData). Patch palette data block raw-data relative pointer to absolute address. r0=NNS_G2dPaletteData* pPlttData. Asserts pPlttData != NULL; then: [pPlttData+0xc] += pPlttData (converts pRawData field from relative offset to absolute ptr). Called by load_nclr_pltt_data after finding PLTT block.
+@ Relocate the palette payload in r0 by adding its base to pRawData at +0xc. The caller load_nclr_pltt_data supplies the payload after the PLTT block header.
 relocate_ncl_pltt_data_ptr:
     push {r4,lr}                             @ 080eb6b4 10b5
     adds r4,r0,#0x0    @ 080eb6b6 041c
@@ -4975,14 +4922,14 @@ relocate_ncl_pltt_data_ptr_g2d_ncl_load_c_filename:
 relocate_ncl_pltt_data_ptr_assert_pplttdata:
     .word  assert_pplttdata               @ 080eb6d8 0cd9e409  pPlttData
 
-@ nnsys/g2d/g2d_NOB_load.c line 11 (pCellBank). Compute byte offset of a cell entry in a NOB cell bank by format flag. r0=NNS_G2dCellBank* pCellBank, r1=u16 cell_idx [0..count-1]. [pCellBank+0x2] bit0: 0=stride 8 bytes (lsls #3), 1=stride 16 bytes (lsls #4). Returns [pCellBank+0x4] + cell_idx*stride (absolute address of cell entry). Equivalent to NNSi_G2dGetCellDataAddress.
-get_nob_cell_data_offset:
+@ Return the base of the OAM attribute array immediately after the cells in the cell bank at r0. Multiply the halfword numCells at +0 by 8, or by 16 when bankAttr bit 0 is set, then add the cell array pointer at +4. The indicated larger cell records include a bounding rectangle.
+get_ncer_cell_oam_array_base:
     push {r4,lr}                             @ 080eb6dc 10b5
     adds r4,r0,#0x0    @ 080eb6de 041c
     cmp r4,#0x0                              @ 080eb6e0 002c
     bne LAB_080eb6f0                         @ 080eb6e2 05d1
-    ldr r0, get_nob_cell_data_offset_g2d_nob_load_c_filename @ 080eb6e4 0648
-    ldr r2, get_nob_cell_data_offset_assert_pcellbank @ 080eb6e6 074a
+    ldr r0, get_ncer_cell_oam_array_base_g2d_nob_load_c_filename @ 080eb6e4 0648
+    ldr r2, get_ncer_cell_oam_array_base_assert_pcellbank @ 080eb6e6 074a
     movs r1,#0xb    @ 080eb6e8 0b21
     movs r3,#0x1    @ 080eb6ea 0123
     bl suppress_assert_report                @ 080eb6ec 0ef0f6fe
@@ -4995,9 +4942,9 @@ LAB_080eb6f0:
     ldrh r0,[r4,#0x0]                        @ 080eb6fa 2088
     lsls r1,r0,#0x3    @ 080eb6fc c100
     b LAB_080eb70c                           @ 080eb6fe 05e0
-get_nob_cell_data_offset_g2d_nob_load_c_filename:
+get_ncer_cell_oam_array_base_g2d_nob_load_c_filename:
     .word  g2d_nob_load_c_filename        @ 080eb700 78e1e409  nnsys/g2d/g2d_NOB_load.c
-get_nob_cell_data_offset_assert_pcellbank:
+get_ncer_cell_oam_array_base_assert_pcellbank:
     .word  assert_pcellbank               @ 080eb704 fce0e409  pCellBank
 LAB_080eb708:
     ldrh r0,[r4,#0x0]                        @ 080eb708 2088
@@ -5010,7 +4957,7 @@ LAB_080eb70c:
     bx r1                                    @ 080eb714 0847
     .zero  0x2
 
-@ nnsys/g2d/g2d_NOB_load.c line 28 (pExData). Relocate internal pointers in a NOB extra-data block. Assert the block pointer in r0. Skip the 8-byte block header and pass the cell attribute bank payload to relocate_cell_attr_bank_ptrs. relocate_nob_cell_bank_ptrs calls this when the extension pointer at pNcerData +0x14 is present.
+@ Relocate an NCER extension block. Assert the block pointer in r0, skip its eight-byte header and pass the cell attribute bank payload to relocate_cell_attr_bank_ptrs. Called by relocate_nob_cell_bank_ptrs when the extension pointer is present.
 relocate_nob_exdata_block_ptrs:
     push {r4,lr}                             @ 080eb718 10b5
     adds r4,r0,#0x0    @ 080eb71a 041c
@@ -5034,7 +4981,7 @@ relocate_nob_exdata_block_ptrs_g2d_nob_load_c_filename:
 relocate_nob_exdata_block_ptrs_assert_pexdata:
     .word  assert_pexdata                 @ 080eb740 94e1e409  pExData
 
-@ nnsys/g2d/g2d_NOB_load.c line 41 (pNcerFile). NCER cell bank loader: verify magic, find 'CBEK' block, relocate, write *ppCellBank. r0=NNS_G2dBinaryFileHeader* pNcerFile, r1=NNS_G2dCellBank** ppCellBank. Asserts both non-NULL; verifies magic==0x4e434552 ('NCER'); version>=0x100; calls find_bin_block_by_type(pNcerFile,0x4345424b 'CBEK'); calls relocate_nob_cell_bank_ptrs; *ppCellBank=block+8; returns 1/0. Constants: NCER_SIGNATURE=0x4e434552, CBEK_BLOCK_TYPE=0x4345424b.
+@ Load the cell bank payload from the NCER file in r0. r1 receives the payload pointer. Check the file signature and minimum version 1.0 through the assertion path. Find CBEK, skip the block header and relocate its payload in place with relocate_nob_cell_bank_ptrs. Return 1 and the bank, or 0 and null when the block is absent.
 load_ncer_cell_bank:
     push {r4,r5,lr}                          @ 080eb744 30b5
     adds r4,r0,#0x0    @ 080eb746 041c
@@ -5059,7 +5006,7 @@ LAB_080eb76a:
     cmp r4,#0x0                              @ 080eb76c 002c
     beq LAB_080eb77a                         @ 080eb76e 04d0
     ldr r1,[r4,#0x0]                         @ 080eb770 2168
-    ldr r0, DAT_080eb7cc                     @ 080eb772 1648
+    ldr r0, ncer_file_signature_b7cc         @ 080eb772 1648
     cmp r1,r0                                @ 080eb774 8142
     bne LAB_080eb77a                         @ 080eb776 00d1
     movs r2,#0x1    @ 080eb778 0122
@@ -5090,7 +5037,7 @@ LAB_080eb79c:
     movs r3,#0x1    @ 080eb7a6 0123
     bl suppress_assert_report                @ 080eb7a8 0ef098fe
 LAB_080eb7ac:
-    ldr r1, DAT_080eb7d8                     @ 080eb7ac 0a49
+    ldr r1, ncer_cell_bank_block_signature_b7d8 @ 080eb7ac 0a49
     adds r0,r4,#0x0    @ 080eb7ae 201c
     bl find_bin_block_by_type                @ 080eb7b0 fff788fb
     cmp r0,#0x0                              @ 080eb7b4 0028
@@ -5105,14 +5052,14 @@ load_ncer_cell_bank_assert_pncerfile:
     .word  assert_pncerfile               @ 080eb7c4 9ce1e409  pNcerFile
 load_ncer_cell_bank_assert_ppcellbank:
     .word  assert_ppcellbank              @ 080eb7c8 a8e1e409  ppCellBank
-DAT_080eb7cc:
-    .word  0x4e434552                     @ 080eb7cc 5245434e
+ncer_file_signature_b7cc:
+    .word  G2D_NCER_FILE_SIGNATURE        @ 080eb7cc 5245434e  NCER file signature. Bytes in ROM are RECN.
 load_ncer_cell_bank_assert_nnsi_g2disbinfilesignaturevali_1b4:
     .word  assert_nnsi_g2disbinfilesignaturevali_1b4 @ 080eb7d0 b4e1e409  NNSi_G2dIsBinFileSignatureValid( pNcerFile  (u32)'NCER' )
 load_ncer_cell_bank_assert_nnsi_g2disbinfileversionvalid_1f0:
     .word  assert_nnsi_g2disbinfileversionvalid_1f0 @ 080eb7d4 f0e1e409  NNSi_G2dIsBinFileVersionValid( pNcerFile  NNS_G2dMakeVersion
-DAT_080eb7d8:
-    .word  0x4345424b                     @ 080eb7d8 4b424543
+ncer_cell_bank_block_signature_b7d8:
+    .word  G2D_CBEK_BLOCK_SIGNATURE       @ 080eb7d8 4b424543  CBEK cell bank block signature. Bytes in ROM are KEBC.
 LAB_080eb7dc:
     adds r4,r0,#0x0    @ 080eb7dc 041c
     adds r4,#0x8    @ 080eb7de 0834
@@ -5125,7 +5072,7 @@ LAB_080eb7ea:
     pop {r1}                                 @ 080eb7ec 02bc
     bx r1                                    @ 080eb7ee 0847
 
-@ NitroSDK nnsys/g2d/g2d_NOB_load.c -- return pointer to cell entry by slot index. Called by FUN_080e9350 and FUN_080eb838. Asserts pCellData != NULL (suppress line 0x51). Checks slot_index (u16) < pCellData->count (halfword at [pCellData+0]); returns NULL if out of range. Format flag [pCellData+0x2] bit0: 0 -> stride=8 bytes (lsls slot,#3); 1 -> stride=16 bytes (lsls slot,#4). Returns [pCellData+0x4] + index*stride. r0=ptr pCellData (NNS_G2dCellData), r1=u16 slot_index[0..count-1] -> ret ptr (cell entry or NULL). Constants: CELL_STRIDE_8B=8 / CELL_STRIDE_16B=16 / COUNT_OFFSET=0 / FORMAT_FLAG_OFFSET=2 / DATA_BASE_OFFSET=4.
+@ Return the cell at u16(r1) in the bank at r0, or null when the index is outside numCells. The base pointer is at +4; bankAttr bit 0 selects 16-byte cells with a bounding rectangle instead of 8-byte cells.
 get_nob_cell_data_ptr:
     push {r4,r5,r6,lr}                       @ 080eb7f0 70b5
     adds r4,r0,#0x0    @ 080eb7f2 041c
@@ -5168,7 +5115,7 @@ LAB_080eb830:
     bx r1                                    @ 080eb834 0847
     .zero  0x2
 
-@ nnsys/g2d/g2d_NOB_load.c line 110 (pCellData). Full internal pointer relocation for a NCER cell bank data block. r0=NNS_G2dCellBank* pNcerData (block body after 8-byte header). [pNcerData+4]+=pNcerData (cell array base abs); iterates each cell via get_nob_cell_data_offset: [cell+4]+=r6 (cell data ptr abs); if [pNcerData+0xc]!=0: abs + patch [ext+4]; if [pNcerData+0x14]!=0: abs + call relocate_nob_exdata_block_ptrs. Called by load_ncer_cell_bank.
+@ Relocate a CBEK cell bank in place. Rebase pCellDataArrayHead at +4 to the payload and compute the OAM array base with get_ncer_cell_oam_array_base. Rebase every cell's +4 OAM pointer to that array. When present, rebase the VRAM transfer data at +0xc and its +4 transfer array, and rebase the extension pointer at +0x14 before calling relocate_nob_exdata_block_ptrs.
 relocate_nob_cell_bank_ptrs:
     push {r4,r5,r6,lr}                       @ 080eb838 70b5
     adds r4,r0,#0x0    @ 080eb83a 041c
@@ -5184,7 +5131,7 @@ LAB_080eb84c:
     adds r0,r0,r4    @ 080eb84e 0019
     str r0,[r4,#0x4]                         @ 080eb850 6060
     adds r0,r4,#0x0    @ 080eb852 201c
-    bl get_nob_cell_data_offset              @ 080eb854 fff742ff
+    bl get_ncer_cell_oam_array_base          @ 080eb854 fff742ff
     adds r6,r0,#0x0    @ 080eb858 061c
     movs r5,#0x0    @ 080eb85a 0025
     b LAB_080eb87c                           @ 080eb85c 0ee0
@@ -5228,8 +5175,8 @@ LAB_080eb8a0:
     bx r0                                    @ 080eb8a4 0047
     .zero  0x2
 
-@ NitroSDK nnsys/g2d/g2d_NOB_load.c -- set X/Y position of a NOB cell entry. Called by FUN_080e9350. Checks [pCell+0]==1 (CELL_TYPE_ACTIVE); if ok: sets [pCell+0x12] bit3 (position valid flag), writes strh x_pos to [pCell+0xc], strh y_pos to [pCell+0xe]. Type mismatch triggers suppress_assert_report (line 0x27). r0=ptr pCell (NNS_G2dNOBCell), r1=u16 x_pos[0..65535], r2=u16 y_pos[0..65535]. Constants: CELL_TYPE_ACTIVE=1 / CELL_FLAG_POS_SET=0x8 / CELL_X_OFFSET=0xc / CELL_Y_OFFSET=0xe.
-set_nob_cell_position:
+@ Set signed 16-bit X and Y translation in r1 and r2 for the SRT controller at r0. For type 1, write the halfwords at +0xc and +0xe and set affine-enable bit 3 in the flags at +0x12. Other types use the assertion path.
+set_srt_ctrl_translation:
     push {r4,lr}                             @ 080eb8a8 10b5
     adds r3,r0,#0x0    @ 080eb8aa 031c
     lsls r1,r1,#0x10    @ 080eb8ac 0904
@@ -5247,8 +5194,8 @@ set_nob_cell_position:
     strh r2,[r3,#0xe]                        @ 080eb8c4 da81
     b LAB_080eb8d4                           @ 080eb8c6 05e0
 LAB_080eb8c8:
-    ldr r0, set_nob_cell_position_g2d_srtcontrol_c_filename @ 080eb8c8 0448
-    ldr r2, DAT_080eb8e0                     @ 080eb8ca 054a
+    ldr r0, set_srt_ctrl_translation_g2d_srtcontrol_c_filename @ 080eb8c8 0448
+    ldr r2, srt_translation_invalid_type_assert_ptr_b8e0 @ 080eb8ca 054a
     movs r1,#0x27    @ 080eb8cc 2721
     movs r3,#0x1    @ 080eb8ce 0123
     bl suppress_assert_report                @ 080eb8d0 0ef004fe
@@ -5257,13 +5204,13 @@ LAB_080eb8d4:
     pop {r0}                                 @ 080eb8d6 01bc
     bx r0                                    @ 080eb8d8 0047
     .zero  0x2
-set_nob_cell_position_g2d_srtcontrol_c_filename:
+set_srt_ctrl_translation_g2d_srtcontrol_c_filename:
     .word  g2d_srtcontrol_c_filename      @ 080eb8dc 1ce9e409  nnsys/g2d/g2d_SRTControl.c
-DAT_080eb8e0:
-    .word  0x09e4e938                     @ 080eb8e0 38e9e409
+srt_translation_invalid_type_assert_ptr_b8e0:
+    .word  srt_invalid_type_assert_zero   @ 080eb8e0 38e9e409  SRT translation rejects other controller types with expression 0.
 
-@ NitroSDK nnsys/g2d/g2d_NOB_load.c -- set frame index of a NOB cell entry. Called by FUN_080e9350. Checks [pCell+0]==1 (CELL_TYPE_ACTIVE); if ok: sets [pCell+0x12] bit2 (frame-idx valid flag), writes strh frame_idx to [pCell+0x10]. Type mismatch triggers suppress_assert_report (line 0x45). r0=ptr pCell (NNS_G2dNOBCell), r1=u16 frame_idx[0..65535]. Constants: CELL_TYPE_ACTIVE=1 / CELL_FLAG_FRAME_SET=0x4 / CELL_FRAME_IDX_OFFSET=0x10.
-set_nob_cell_frame_idx:
+@ Set the SRT controller's Z rotation from u16(r1). For type 1, write the halfword at +0x10 and set affine-enable bit 2 in the flags at +0x12. Other types use the assertion path.
+set_srt_ctrl_rotation:
     push {lr}                                @ 080eb8e4 00b5
     adds r2,r0,#0x0    @ 080eb8e6 021c
     lsls r1,r1,#0x10    @ 080eb8e8 0904
@@ -5278,8 +5225,8 @@ set_nob_cell_frame_idx:
     strh r1,[r2,#0x10]                       @ 080eb8fa 1182
     b LAB_080eb90a                           @ 080eb8fc 05e0
 LAB_080eb8fe:
-    ldr r0, set_nob_cell_frame_idx_g2d_srtcontrol_c_filename @ 080eb8fe 0448
-    ldr r2, DAT_080eb914                     @ 080eb900 044a
+    ldr r0, set_srt_ctrl_rotation_g2d_srtcontrol_c_filename  @ 080eb8fe 0448
+    ldr r2, srt_rotation_invalid_type_assert_ptr_b914 @ 080eb900 044a
     movs r1,#0x45    @ 080eb902 4521
     movs r3,#0x1    @ 080eb904 0123
     bl suppress_assert_report                @ 080eb906 0ef0e9fd
@@ -5287,13 +5234,13 @@ LAB_080eb90a:
     pop {r0}                                 @ 080eb90a 01bc
     bx r0                                    @ 080eb90c 0047
     .zero  0x2
-set_nob_cell_frame_idx_g2d_srtcontrol_c_filename:
+set_srt_ctrl_rotation_g2d_srtcontrol_c_filename:
     .word  g2d_srtcontrol_c_filename      @ 080eb910 1ce9e409  nnsys/g2d/g2d_SRTControl.c
-DAT_080eb914:
-    .word  0x09e4e938                     @ 080eb914 38e9e409
+srt_rotation_invalid_type_assert_ptr_b914:
+    .word  srt_invalid_type_assert_zero   @ 080eb914 38e9e409  SRT rotation rejects other controller types with expression 0.
 
-@ nnsys/g2d/g2d_SRTControl.c -- SRT controller translate write. Called by apply_cell_anim_frame (0x080e9350) when frame type==6. Asserts [pCtrl+0x0]==1 (SRT_STATE_ACTIVE, line 0x62); writes r1 (tx) to [pCtrl+0x4], r2 (ty) to [pCtrl+0x8], sets [pCtrl+0x12] bit1 (translate-dirty flag). r0=NNS_G2dSRTControl* pCtrl [active], r1=s16 tx, r2=s16 ty. Constants: SRT_STATE_ACTIVE=1 / SRT_TRANSLATE_FLAG=0x2 / SRT_TRANSLATE_X_OFFSET=0x4 / SRT_TRANSLATE_Y_OFFSET=0x8 / SRT_FLAGS_OFFSET=0x12.
-set_srt_ctrl_translate:
+@ Set the SRT controller's two fx32 scale values from r1 and r2. For type 1, write the words at +4 and +8 and set affine-enable bit 1 in the flags at +0x12. Other types use the assertion path.
+set_srt_ctrl_scale:
     push {r4,lr}                             @ 080eb918 10b5
     adds r3,r0,#0x0    @ 080eb91a 031c
     ldr r0,[r3,#0x0]                         @ 080eb91c 1868
@@ -5307,8 +5254,8 @@ set_srt_ctrl_translate:
     str r2,[r3,#0x8]                         @ 080eb92c 9a60
     b LAB_080eb93c                           @ 080eb92e 05e0
 LAB_080eb930:
-    ldr r0, set_srt_ctrl_translate_g2d_srtcontrol_c_filename @ 080eb930 0448
-    ldr r2, DAT_080eb948                     @ 080eb932 054a
+    ldr r0, set_srt_ctrl_scale_g2d_srtcontrol_c_filename     @ 080eb930 0448
+    ldr r2, srt_scale_invalid_type_assert_ptr_b948 @ 080eb932 054a
     movs r1,#0x62    @ 080eb934 6221
     movs r3,#0x1    @ 080eb936 0123
     bl suppress_assert_report                @ 080eb938 0ef0d0fd
@@ -5317,20 +5264,20 @@ LAB_080eb93c:
     pop {r0}                                 @ 080eb93e 01bc
     bx r0                                    @ 080eb940 0047
     .zero  0x2
-set_srt_ctrl_translate_g2d_srtcontrol_c_filename:
+set_srt_ctrl_scale_g2d_srtcontrol_c_filename:
     .word  g2d_srtcontrol_c_filename      @ 080eb944 1ce9e409  nnsys/g2d/g2d_SRTControl.c
-DAT_080eb948:
-    .word  0x09e4e938                     @ 080eb948 38e9e409
+srt_scale_invalid_type_assert_ptr_b948:
+    .word  srt_invalid_type_assert_zero   @ 080eb948 38e9e409  SRT scale rejects other controller types with expression 0.
 
-@ NitroSDK nnsys/g2d/g2d_SRTControl.c -- bind data pointer to SRT controller and initialise state. Called by FUN_080e9350 and FUN_080e9400. Asserts pCtrl != NULL (suppress line 0x77). Stores pData to [pCtrl+0x0] (data field), then calls init_srt_ctrl_state (FUN_080eb978) to set scale=0x1000, clear rotate/translate. Equivalent to NNS_G2dInitSRTControl. r0=ptr pCtrl (NNS_G2dSRTControl), r1=ptr pData. Constants: SRT_CTRL_DATA_OFFSET=0.
-bind_srt_ctrl_data:
+@ Initialize the SRT controller at r0 using the type enum in r1. Store the enum at +0 and call init_srt_ctrl_state for default transform values. The two cell animation callers pass type 1.
+init_srt_ctrl_type:
     push {r4,r5,lr}                          @ 080eb94c 30b5
     adds r4,r0,#0x0    @ 080eb94e 041c
     adds r5,r1,#0x0    @ 080eb950 0d1c
     cmp r4,#0x0                              @ 080eb952 002c
     bne LAB_080eb962                         @ 080eb954 05d1
-    ldr r0, bind_srt_ctrl_data_g2d_srtcontrol_c_filename @ 080eb956 0648
-    ldr r2, bind_srt_ctrl_data_assert_pctrl  @ 080eb958 064a
+    ldr r0, init_srt_ctrl_type_g2d_srtcontrol_c_filename @ 080eb956 0648
+    ldr r2, init_srt_ctrl_type_assert_pctrl  @ 080eb958 064a
     movs r1,#0x77    @ 080eb95a 7721
     movs r3,#0x1    @ 080eb95c 0123
     bl suppress_assert_report                @ 080eb95e 0ef0bdfd
@@ -5341,12 +5288,12 @@ LAB_080eb962:
     pop {r4,r5}                              @ 080eb96a 30bc
     pop {r0}                                 @ 080eb96c 01bc
     bx r0                                    @ 080eb96e 0047
-bind_srt_ctrl_data_g2d_srtcontrol_c_filename:
+init_srt_ctrl_type_g2d_srtcontrol_c_filename:
     .word  g2d_srtcontrol_c_filename      @ 080eb970 1ce9e409  nnsys/g2d/g2d_SRTControl.c
-bind_srt_ctrl_data_assert_pctrl:
+init_srt_ctrl_type_assert_pctrl:
     .word  assert_pctrl                   @ 080eb974 3ce9e409  pCtrl
 
-@ NitroSDK nnsys/g2d/g2d_SRTControl.c -- initialise SRT controller scale/rotate/translate fields. Called by bind_srt_ctrl_data (0x080eb94c). Asserts pCtrl != NULL (suppress line 0x8f) and type==NNS_G2D_SRTCONTROLTYPE_SRT==1 (line 0x90). Clears [pCtrl+0] halfword, calls bios_cpu_set fill-0 (control word 0x0100000c) to zero [pCtrl+4..0xf] (12 bytes), then writes [pCtrl+4]=0x1000 and [pCtrl+8]=0x1000 (scale=1.0 in 4.12). r0=ptr pCtrl (NNS_G2dSRTControl). Constants: SRT_SCALE_INIT=0x1000 / SRT_CLEAR_LEN=0xc / NNS_G2D_SRTCONTROLTYPE_SRT=1.
+@ Initialize default transform values for the SRT controller at r0. Assert a non-null controller and check type 1. Use the BIOS CpuSet fixed-source 16-bit fill to clear 12 halfwords starting at +4, then write fx32 one (0x1000) to the X and Y scales at +4 and +8. Preserve the type word.
 init_srt_ctrl_state:
     push {r4,lr}                             @ 080eb978 10b5
     sub sp,#0x4                              @ 080eb97a 81b0
@@ -5372,7 +5319,7 @@ LAB_080eb9a0:
     movs r0,#0x0    @ 080eb9a2 0020
     strh r0,[r1,#0x0]                        @ 080eb9a4 0880
     adds r1,r4,#0x4    @ 080eb9a6 211d
-    ldr r2, DAT_080eb9cc                     @ 080eb9a8 084a
+    ldr r2, srt_initial_data_cpu_set_control_b9cc @ 080eb9a8 084a
     .hword 0x4668    @ 080eb9aa 6846
     bl bios_cpu_set                          @ 080eb9ac 22f024fd
     movs r0,#0x80    @ 080eb9b0 8020
@@ -5389,26 +5336,26 @@ init_srt_ctrl_state_assert_pctrl:
     .word  assert_pctrl                   @ 080eb9c4 3ce9e409  pCtrl
 init_srt_ctrl_state_assert_pctrl_type_nns_g2d_srtcontrolt:
     .word  assert_pctrl_type_nns_g2d_srtcontrolt @ 080eb9c8 44e9e409  ( pCtrl->type ) == NNS_G2D_SRTCONTROLTYPE_SRT
-DAT_080eb9cc:
-    .word  0x0100000c                     @ 080eb9cc 0c000001
+srt_initial_data_cpu_set_control_b9cc:
+    .word  SRT_CTRL_CPU_SET_CLEAR         @ 080eb9cc 0c000001  BIOS CpuSet fixed-source 16-bit fill of 12 halfwords, starting at pCtrl+4.
 
-@ Build a 2x2 fx32 matrix at r1 from the type-1 SRT controller at r0. Initialize the matrix with set_fx_mtx22_identity, look up sine and cosine samples at the controller angle byte, call set_fx_mtx22_rotation, then call scale_fx_mtx22_rows in place with the controller fields at +4 and +8.
-init_blend_param_from_srt_src:
+@ Build the 2D SRT path's 2 by 2 fx32 matrix at r1 from the type-1 controller at r0. Start with set_fx_mtx22_identity. Read signed sine and cosine values from trig_table using the angle byte at +0x10 and its quarter-turn offset. Use set_fx_mtx22_rotation and scale_fx_mtx22_rows with the two scale words at +4 and +8.
+build_srt_matrix_2d:
     push {r4,r5,r6,r7,lr}                    @ 080eb9d0 f0b5
     adds r5,r0,#0x0    @ 080eb9d2 051c
     adds r4,r1,#0x0    @ 080eb9d4 0c1c
     cmp r5,#0x0                              @ 080eb9d6 002d
     bne LAB_080eb9e6                         @ 080eb9d8 05d1
-    ldr r0, init_blend_param_from_srt_src_g2d_srtcontrol_c_filename @ 080eb9da 2148
-    ldr r2, init_blend_param_from_srt_src_assert_pctrl @ 080eb9dc 214a
+    ldr r0, build_srt_matrix_2d_g2d_srtcontrol_c_filename           @ 080eb9da 2148
+    ldr r2, build_srt_matrix_2d_assert_pctrl           @ 080eb9dc 214a
     movs r1,#0xab    @ 080eb9de ab21
     movs r3,#0x1    @ 080eb9e0 0123
     bl suppress_assert_report                @ 080eb9e2 0ef07bfd
 LAB_080eb9e6:
     cmp r4,#0x0                              @ 080eb9e6 002c
     bne LAB_080eb9f6                         @ 080eb9e8 05d1
-    ldr r0, init_blend_param_from_srt_src_g2d_srtcontrol_c_filename @ 080eb9ea 1d48
-    ldr r2, init_blend_param_from_srt_src_assert_pdst_974 @ 080eb9ec 1e4a
+    ldr r0, build_srt_matrix_2d_g2d_srtcontrol_c_filename           @ 080eb9ea 1d48
+    ldr r2, build_srt_matrix_2d_assert_pdst_974           @ 080eb9ec 1e4a
     movs r1,#0xac    @ 080eb9ee ac21
     movs r3,#0x1    @ 080eb9f0 0123
     bl suppress_assert_report                @ 080eb9f2 0ef073fd
@@ -5416,23 +5363,23 @@ LAB_080eb9f6:
     ldr r0,[r5,#0x0]                         @ 080eb9f6 2868
     cmp r0,#0x1                              @ 080eb9f8 0128
     beq LAB_080eba08                         @ 080eb9fa 05d0
-    ldr r0, init_blend_param_from_srt_src_g2d_srtcontrol_c_filename @ 080eb9fc 1848
-    ldr r2, init_blend_param_from_srt_src_assert_pctrl_type_nns_g2d_srtcontrolt @ 080eb9fe 1b4a
+    ldr r0, build_srt_matrix_2d_g2d_srtcontrol_c_filename           @ 080eb9fc 1848
+    ldr r2, build_srt_matrix_2d_assert_pctrl_type_nns_g2d_srtcontrolt           @ 080eb9fe 1b4a
     movs r1,#0xad    @ 080eba00 ad21
     movs r3,#0x1    @ 080eba02 0123
     bl suppress_assert_report                @ 080eba04 0ef06afd
 LAB_080eba08:
     cmp r4,#0x0                              @ 080eba08 002c
     bne LAB_080eba18                         @ 080eba0a 05d1
-    ldr r0, init_blend_param_from_srt_src_fx_mtx22_h_filename @ 080eba0c 1848
-    ldr r2, init_blend_param_from_srt_src_assert_pdst_null_8fc @ 080eba0e 194a
+    ldr r0, build_srt_matrix_2d_fx_mtx22_h_filename           @ 080eba0c 1848
+    ldr r2, build_srt_matrix_2d_assert_pdst_null_8fc           @ 080eba0e 194a
     movs r1,#0x30    @ 080eba10 3021
     movs r3,#0x1    @ 080eba12 0123
     bl suppress_assert_report                @ 080eba14 0ef062fd
 LAB_080eba18:
     adds r0,r4,#0x0    @ 080eba18 201c
     bl set_fx_mtx22_identity                 @ 080eba1a fcf75bfd
-    ldr r2, DAT_080eba78                     @ 080eba1e 164a
+    ldr r2, srt_mtx22_trig_table_ptr_ba78    @ 080eba1e 164a
     ldrb r1,[r5,#0x10]                       @ 080eba20 297c
     lsls r0,r1,#0x1    @ 080eba22 4800
     adds r0,r0,r2    @ 080eba24 8018
@@ -5445,8 +5392,8 @@ LAB_080eba18:
     ldrsh r6,[r1,r0]                         @ 080eba32 0e5e
     cmp r4,#0x0                              @ 080eba34 002c
     bne LAB_080eba44                         @ 080eba36 05d1
-    ldr r0, init_blend_param_from_srt_src_fx_mtx22_h_filename @ 080eba38 0d48
-    ldr r2, init_blend_param_from_srt_src_assert_pdst_null_8fc @ 080eba3a 0e4a
+    ldr r0, build_srt_matrix_2d_fx_mtx22_h_filename           @ 080eba38 0d48
+    ldr r2, build_srt_matrix_2d_assert_pdst_null_8fc           @ 080eba3a 0e4a
     movs r1,#0x77    @ 080eba3c 7721
     movs r3,#0x1    @ 080eba3e 0123
     bl suppress_assert_report                @ 080eba40 0ef04cfd
@@ -5463,38 +5410,38 @@ LAB_080eba44:
     pop {r4,r5,r6,r7}                        @ 080eba5a f0bc
     pop {r0}                                 @ 080eba5c 01bc
     bx r0                                    @ 080eba5e 0047
-init_blend_param_from_srt_src_g2d_srtcontrol_c_filename:
+build_srt_matrix_2d_g2d_srtcontrol_c_filename:
     .word  g2d_srtcontrol_c_filename      @ 080eba60 1ce9e409  nnsys/g2d/g2d_SRTControl.c
-init_blend_param_from_srt_src_assert_pctrl:
+build_srt_matrix_2d_assert_pctrl:
     .word  assert_pctrl                   @ 080eba64 3ce9e409  pCtrl
-init_blend_param_from_srt_src_assert_pdst_974:
+build_srt_matrix_2d_assert_pdst_974:
     .word  assert_pdst_974                @ 080eba68 74e9e409  pDst
-init_blend_param_from_srt_src_assert_pctrl_type_nns_g2d_srtcontrolt:
+build_srt_matrix_2d_assert_pctrl_type_nns_g2d_srtcontrolt:
     .word  assert_pctrl_type_nns_g2d_srtcontrolt @ 080eba6c 44e9e409  ( pCtrl->type ) == NNS_G2D_SRTCONTROLTYPE_SRT
-init_blend_param_from_srt_src_fx_mtx22_h_filename:
+build_srt_matrix_2d_fx_mtx22_h_filename:
     .word  fx_mtx22_h_filename            @ 080eba70 e4e8e409  inc/nitro/fx_mtx22.h
-init_blend_param_from_srt_src_assert_pdst_null_8fc:
+build_srt_matrix_2d_assert_pdst_null_8fc:
     .word  assert_pdst_null_8fc           @ 080eba74 fce8e409  (pDst) != NULL
-DAT_080eba78:
-    .word  0x09e399d0                     @ 080eba78 d099e309
+srt_mtx22_trig_table_ptr_ba78:
+    .word  trig_table                     @ 080eba78 d099e309  Read signed sine and cosine samples at angle and angle+0x40.
 
-@ Build a 2x2 fx32 matrix at r1 from the type-1 SRT controller at r0. Look up sine and cosine samples at the controller angle byte, call set_fx_mtx22_rotation, then call scale_fx_mtx22_rows in place with the controller fields at +4 and +8.
-init_blend_param_from_srt_dst:
+@ Build the 3D sprite SRT path's 2 by 2 fx32 matrix at r1 from the type-1 controller at r0. Read signed sine and cosine samples from trig_table, construct the rotation directly with set_fx_mtx22_rotation, then apply the controller scale words with scale_fx_mtx22_rows.
+build_srt_matrix_3d:
     push {r4,r5,r6,r7,lr}                    @ 080eba7c f0b5
     adds r4,r0,#0x0    @ 080eba7e 041c
     adds r5,r1,#0x0    @ 080eba80 0d1c
     cmp r4,#0x0                              @ 080eba82 002c
     bne LAB_080eba92                         @ 080eba84 05d1
-    ldr r0, init_blend_param_from_srt_dst_g2d_srtcontrol_c_filename @ 080eba86 1c48
-    ldr r2, init_blend_param_from_srt_dst_assert_pctrl @ 080eba88 1c4a
+    ldr r0, build_srt_matrix_3d_g2d_srtcontrol_c_filename           @ 080eba86 1c48
+    ldr r2, build_srt_matrix_3d_assert_pctrl           @ 080eba88 1c4a
     movs r1,#0xca    @ 080eba8a ca21
     movs r3,#0x1    @ 080eba8c 0123
     bl suppress_assert_report                @ 080eba8e 0ef025fd
 LAB_080eba92:
     cmp r5,#0x0                              @ 080eba92 002d
     bne LAB_080ebaa2                         @ 080eba94 05d1
-    ldr r0, init_blend_param_from_srt_dst_g2d_srtcontrol_c_filename @ 080eba96 1848
-    ldr r2, init_blend_param_from_srt_dst_assert_pdst_974 @ 080eba98 194a
+    ldr r0, build_srt_matrix_3d_g2d_srtcontrol_c_filename           @ 080eba96 1848
+    ldr r2, build_srt_matrix_3d_assert_pdst_974           @ 080eba98 194a
     movs r1,#0xcb    @ 080eba9a cb21
     movs r3,#0x1    @ 080eba9c 0123
     bl suppress_assert_report                @ 080eba9e 0ef01dfd
@@ -5502,13 +5449,13 @@ LAB_080ebaa2:
     ldr r0,[r4,#0x0]                         @ 080ebaa2 2068
     cmp r0,#0x1                              @ 080ebaa4 0128
     beq LAB_080ebab4                         @ 080ebaa6 05d0
-    ldr r0, init_blend_param_from_srt_dst_g2d_srtcontrol_c_filename @ 080ebaa8 1348
-    ldr r2, init_blend_param_from_srt_dst_assert_pctrl_type_nns_g2d_srtcontrolt @ 080ebaaa 164a
+    ldr r0, build_srt_matrix_3d_g2d_srtcontrol_c_filename           @ 080ebaa8 1348
+    ldr r2, build_srt_matrix_3d_assert_pctrl_type_nns_g2d_srtcontrolt           @ 080ebaaa 164a
     movs r1,#0xcc    @ 080ebaac cc21
     movs r3,#0x1    @ 080ebaae 0123
     bl suppress_assert_report                @ 080ebab0 0ef014fd
 LAB_080ebab4:
-    ldr r2, DAT_080ebb08                     @ 080ebab4 144a
+    ldr r2, srt_mtx22_trig_table_ptr_bb08    @ 080ebab4 144a
     ldrb r1,[r4,#0x10]                       @ 080ebab6 217c
     lsls r0,r1,#0x1    @ 080ebab8 4800
     adds r0,r0,r2    @ 080ebaba 8018
@@ -5521,8 +5468,8 @@ LAB_080ebab4:
     ldrsh r6,[r1,r0]                         @ 080ebac8 0e5e
     cmp r5,#0x0                              @ 080ebaca 002d
     bne LAB_080ebada                         @ 080ebacc 05d1
-    ldr r0, init_blend_param_from_srt_dst_fx_mtx22_h_filename @ 080ebace 0f48
-    ldr r2, init_blend_param_from_srt_dst_assert_pdst_null_8fc @ 080ebad0 0f4a
+    ldr r0, build_srt_matrix_3d_fx_mtx22_h_filename           @ 080ebace 0f48
+    ldr r2, build_srt_matrix_3d_assert_pdst_null_8fc           @ 080ebad0 0f4a
     movs r1,#0x77    @ 080ebad2 7721
     movs r3,#0x1    @ 080ebad4 0123
     bl suppress_assert_report                @ 080ebad6 0ef001fd
@@ -5540,52 +5487,44 @@ LAB_080ebada:
     pop {r0}                                 @ 080ebaf2 01bc
     bx r0                                    @ 080ebaf4 0047
     .zero  0x2
-init_blend_param_from_srt_dst_g2d_srtcontrol_c_filename:
+build_srt_matrix_3d_g2d_srtcontrol_c_filename:
     .word  g2d_srtcontrol_c_filename      @ 080ebaf8 1ce9e409  nnsys/g2d/g2d_SRTControl.c
-init_blend_param_from_srt_dst_assert_pctrl:
+build_srt_matrix_3d_assert_pctrl:
     .word  assert_pctrl                   @ 080ebafc 3ce9e409  pCtrl
-init_blend_param_from_srt_dst_assert_pdst_974:
+build_srt_matrix_3d_assert_pdst_974:
     .word  assert_pdst_974                @ 080ebb00 74e9e409  pDst
-init_blend_param_from_srt_dst_assert_pctrl_type_nns_g2d_srtcontrolt:
+build_srt_matrix_3d_assert_pctrl_type_nns_g2d_srtcontrolt:
     .word  assert_pctrl_type_nns_g2d_srtcontrolt @ 080ebb04 44e9e409  ( pCtrl->type ) == NNS_G2D_SRTCONTROLTYPE_SRT
-DAT_080ebb08:
-    .word  0x09e399d0                     @ 080ebb08 d099e309
-init_blend_param_from_srt_dst_fx_mtx22_h_filename:
+srt_mtx22_trig_table_ptr_bb08:
+    .word  trig_table                     @ 080ebb08 d099e309  Read signed sine and cosine samples at angle and angle+0x40.
+build_srt_matrix_3d_fx_mtx22_h_filename:
     .word  fx_mtx22_h_filename            @ 080ebb0c e4e8e409  inc/nitro/fx_mtx22.h
-init_blend_param_from_srt_dst_assert_pdst_null_8fc:
+build_srt_matrix_3d_assert_pdst_null_8fc:
     .word  assert_pdst_null_8fc           @ 080ebb10 fce8e409  (pDst) != NULL
-    ldr r2, PTR_BG3VOFS_080ebb28             @ 080ebb14 044a
-    ldr r0, PTR_gPrng_080ebb2c               @ 080ebb16 0548
-    ldr r1, DAT_080ebb30                     @ 080ebb18 0549
+update_lang_select_bg3_scroll:
+    ldr r2, lang_select_scroll_bg3_vofs_reg_bb28 @ 080ebb14 044a
+    ldr r0, lang_select_scroll_frame_state_ptr_bb2c @ 080ebb16 0548
+    ldr r1, lang_select_scroll_frame_counter_off_bb30 @ 080ebb18 0549
     adds r0,r0,r1    @ 080ebb1a 4018
     ldrh r0,[r0,#0x0]                        @ 080ebb1c 0088
     lsrs r1,r0,#0x1    @ 080ebb1e 4108
     strh r1,[r2,#0x0]                        @ 080ebb20 1180
-    ldr r0, PTR_BG3HOFS_080ebb34             @ 080ebb22 0448
+    ldr r0, lang_select_scroll_bg3_hofs_reg_bb34 @ 080ebb22 0448
     strh r1,[r0,#0x0]                        @ 080ebb24 0180
     bx lr                                    @ 080ebb26 7047
-PTR_BG3VOFS_080ebb28:
-    .word  BG3VOFS                        @ 080ebb28 1e000004
-PTR_gPrng_080ebb2c:
-    .word  gPrng                          @ 080ebb2c 40000003
-DAT_080ebb30:
-    .word  0x0000020e                     @ 080ebb30 0e020000
-PTR_BG3HOFS_080ebb34:
-    .word  BG3HOFS                        @ 080ebb34 1c000004
+lang_select_scroll_bg3_vofs_reg_bb28:
+    .word  BG3VOFS                        @ 080ebb28 1e000004  Vertical BG3 scroll receives the frame counter divided by two.
+lang_select_scroll_frame_state_ptr_bb2c:
+    .word  gPrng                          @ 080ebb2c 40000003  Base of the per-frame counter read by the BG3 scroll callback.
+lang_select_scroll_frame_counter_off_bb30:
+    .word  GPRNG_FRAME_COUNTER_OFFSET     @ 080ebb30 0e020000  Offset of the halfword frame counter read by the scroll callback.
+lang_select_scroll_bg3_hofs_reg_bb34:
+    .word  BG3HOFS                        @ 080ebb34 1c000004  Horizontal BG3 scroll receives the frame counter divided by two.
 
-@ Language Selection page VRAM and IO register initialization. Called by enter_language_selection_page (0x080ebfb8) at state=0. Writes gPrng[+0x174]=1 (page-enter flag), clears DISPCNT to disable display. Calls reset_display_and_obj_vram and store_ewram_ctx_ptr_and_clear_mode_flags. Reads [0x02000000+0x6c2c] (gSettings language field) and writes extracted bits to 0x020297e0 EWRAM state word. Sets BG0CNT=0x4, BG1CNT=0x105, BG2CNT=0x206, BG3CNT=0x307. Calls reset_all_bg_scroll_regs_and_shadows and upload_pack_vram_and_palette. Zero-fills three BG VRAM blocks: 0x06004000 / 0x06000000 / 0x06010000 each 0x8000 halfwords.
-@ 
-@ Constants:
-@ - gPrng+0x174 = 0xba*2 (language page enter flag)
-@ - DISPCNT = 0x04000000
-@ - BG0CNT=0x4, BG1CNT=0x105, BG2CNT=0x206, BG3CNT=0x307
-@ - OBJ tile VRAM base = 0x06004000
-@ - BG VRAM zero-fill = 0x06000000 (0xc0<<0x13)
-@ - BG tile VRAM base = 0x06010000
-@ - EWRAM gSettings = [0x02000000+0x6c2c]
+@ Initialize the Language Selection display in stage 0. Set the display-mode halfword at gPrng+0x174 to 1, clear DISPCNT, reset the display and register gMenuTextTileBuffer with the font context. Copy the active language from gSettings into bits 5..8 of gLangSelectState. Set BG0CNT through BG3CNT to 0x4, 0x105, 0x206 and 0x307. Reset BG scroll and upload the common pack display resources. Clear 0x8000 bytes at 0x06004000, 0x2000 bytes at 0x06000000, and 0x8000 bytes at OBJ_TILE_VRAM_BASE.
 init_lang_select_vram_and_regs:
     push {r4,lr}                             @ 080ebb38 10b5
-    ldr r0, PTR_gPrng_080ebbc0               @ 080ebb3a 2148
+    ldr r0, display_init_frame_state_ptr_bbc0 @ 080ebb3a 2148
     movs r1,#0xba    @ 080ebb3c ba21
     lsls r1,r1,#0x1    @ 080ebb3e 4900
     adds r0,r0,r1    @ 080ebb40 4018
@@ -5595,40 +5534,40 @@ init_lang_select_vram_and_regs:
     movs r0,#0x80    @ 080ebb48 8020
     lsls r0,r0,#0x13    @ 080ebb4a c004
     strh r2,[r0,#0x0]                        @ 080ebb4c 0280
-    ldr r0, PTR_gVijaState_080ebbc4          @ 080ebb4e 1d48
+    ldr r0, display_init_vija_state_ptr_bbc4 @ 080ebb4e 1d48
     bl reset_display_and_obj_vram            @ 080ebb50 0bf090fd
-    ldr r0, PTR_DAT_080ebbc8                 @ 080ebb54 1c48
+    ldr r0, display_init_text_tile_buffer_ptr_bbc8 @ 080ebb54 1c48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080ebb56 08f0a3fb
-    ldr r2, PTR_DAT_080ebbcc                 @ 080ebb5a 1c4a
-    ldr r0, PTR_EWRAM_BASE_080ebbd0          @ 080ebb5c 1c48
-    ldr r3, DAT_080ebbd4                     @ 080ebb5e 1d4b
+    ldr r2, lang_select_page_state_ptr_bbcc  @ 080ebb5a 1c4a
+    ldr r0, lang_select_settings_ewram_base_bbd0 @ 080ebb5c 1c48
+    ldr r3, lang_select_settings_off_bbd4    @ 080ebb5e 1d4b
     adds r0,r0,r3    @ 080ebb60 c018
     ldrb r0,[r0,#0x0]                        @ 080ebb62 0078
     lsls r1,r0,#0x1d    @ 080ebb64 4107
     lsrs r1,r1,#0x18    @ 080ebb66 090e
-    ldr r0, DAT_080ebbd8                     @ 080ebb68 1b48
+    ldr r0, lang_select_index_clear_mask_bbd8 @ 080ebb68 1b48
     ldrh r3,[r2,#0x0]                        @ 080ebb6a 1388
     ands r0,r3    @ 080ebb6c 1840
     orrs r0,r1    @ 080ebb6e 0843
     strh r0,[r2,#0x0]                        @ 080ebb70 1080
-    ldr r1, PTR_BG0CNT_080ebbdc              @ 080ebb72 1a49
+    ldr r1, display_init_bg_control_regs_bbdc @ 080ebb72 1a49
     movs r0,#0x4    @ 080ebb74 0420
     strh r0,[r1,#0x0]                        @ 080ebb76 0880
     adds r1,#0x2    @ 080ebb78 0231
-    ldr r2, DAT_080ebbe0                     @ 080ebb7a 194a
+    ldr r2, display_init_bg1_control_bbe0    @ 080ebb7a 194a
     adds r0,r2,#0x0    @ 080ebb7c 101c
     strh r0,[r1,#0x0]                        @ 080ebb7e 0880
     adds r1,#0x2    @ 080ebb80 0231
-    ldr r3, DAT_080ebbe4                     @ 080ebb82 184b
+    ldr r3, display_init_bg2_control_bbe4    @ 080ebb82 184b
     adds r0,r3,#0x0    @ 080ebb84 181c
     strh r0,[r1,#0x0]                        @ 080ebb86 0880
     adds r1,#0x2    @ 080ebb88 0231
-    ldr r2, DAT_080ebbe8                     @ 080ebb8a 174a
+    ldr r2, display_init_bg3_control_bbe8    @ 080ebb8a 174a
     adds r0,r2,#0x0    @ 080ebb8c 101c
     strh r0,[r1,#0x0]                        @ 080ebb8e 0880
     bl reset_all_bg_scroll_regs_and_shadows  @ 080ebb90 09f07aff
     bl upload_pack_vram_and_palette          @ 080ebb94 09f080ff
-    ldr r0, DAT_080ebbec                     @ 080ebb98 1448
+    ldr r0, display_init_bg_char_vram_ptr_bbec @ 080ebb98 1448
     movs r4,#0x80    @ 080ebb9a 8024
     lsls r4,r4,#0x8    @ 080ebb9c 2402
     adds r1,r4,#0x0    @ 080ebb9e 211c
@@ -5638,61 +5577,54 @@ init_lang_select_vram_and_regs:
     movs r1,#0x80    @ 080ebba8 8021
     lsls r1,r1,#0x6    @ 080ebbaa 8901
     bl zero_fill_by_halfword                 @ 080ebbac 09f062f9
-    ldr r0, DAT_080ebbf0                     @ 080ebbb0 0f48
+    ldr r0, lang_display_obj_tile_vram_ptr_bbf0 @ 080ebbb0 0f48
     adds r1,r4,#0x0    @ 080ebbb2 211c
     bl zero_fill_by_halfword                 @ 080ebbb4 09f05ef9
     pop {r4}                                 @ 080ebbb8 10bc
     pop {r0}                                 @ 080ebbba 01bc
     bx r0                                    @ 080ebbbc 0047
     .zero  0x2
-PTR_gPrng_080ebbc0:
-    .word  gPrng                          @ 080ebbc0 40000003
-PTR_gVijaState_080ebbc4:
-    .word  gVijaState                     @ 080ebbc4 b09e0202
-PTR_DAT_080ebbc8:
-    .word  0x0202a2c0                     @ 080ebbc8 c0a20202
-PTR_DAT_080ebbcc:
-    .word  0x020297e0                     @ 080ebbcc e0970202
-PTR_EWRAM_BASE_080ebbd0:
-    .word  EWRAM_BASE                     @ 080ebbd0 00000002
-DAT_080ebbd4:
-    .word  0x00006c2c                     @ 080ebbd4 2c6c0000
-DAT_080ebbd8:
-    .word  0xfffffe1f                     @ 080ebbd8 1ffeffff
-PTR_BG0CNT_080ebbdc:
-    .word  BG0CNT                         @ 080ebbdc 08000004
-DAT_080ebbe0:
-    .word  0x00000105                     @ 080ebbe0 05010000
-DAT_080ebbe4:
-    .word  0x00000206                     @ 080ebbe4 06020000
-DAT_080ebbe8:
-    .word  0x00000307                     @ 080ebbe8 07030000
-DAT_080ebbec:
-    .word  0x06004000                     @ 080ebbec 00400006
-DAT_080ebbf0:
-    .word  0x06010000                     @ 080ebbf0 00000106
+display_init_frame_state_ptr_bbc0:
+    .word  gPrng                          @ 080ebbc0 40000003  Base of the display mode halfword at gPrng+0x174.
+display_init_vija_state_ptr_bbc4:
+    .word  gVijaState                     @ 080ebbc4 b09e0202  State argument to reset_display_and_obj_vram.
+display_init_text_tile_buffer_ptr_bbc8:
+    .word  gMenuTextTileBuffer            @ 080ebbc8 c0a20202  Menu tile-buffer pointer installed in gFontJpCtx by the display initializer.
+lang_select_page_state_ptr_bbcc:
+    .word  gLangSelectState               @ 080ebbcc e0970202  Language choice in bits 5..8 and cursor visibility in bit 14.
+lang_select_settings_ewram_base_bbd0:
+    .word  EWRAM_BASE                     @ 080ebbd0 00000002  EWRAM base used with GSETTINGS_OFFSET to read the active language.
+lang_select_settings_off_bbd4:
+    .word  GSETTINGS_OFFSET               @ 080ebbd4 2c6c0000  Offset of gSettings from EWRAM_BASE.
+lang_select_index_clear_mask_bbd8:
+    .word  LANG_SELECT_INDEX_CLEAR_MASK   @ 080ebbd8 1ffeffff  Clear language-selection bits 5..8 in the packed state halfword.
+display_init_bg_control_regs_bbdc:
+    .word  BG0CNT                         @ 080ebbdc 08000004  BG0CNT base of the four consecutive BG control registers.
+display_init_bg1_control_bbe0:
+    .word  DISPLAY_INIT_BG1CNT            @ 080ebbe0 05010000  BG1CNT value shared by the mode 1 and mode 0x11 initializers.
+display_init_bg2_control_bbe4:
+    .word  DISPLAY_INIT_BG2CNT            @ 080ebbe4 06020000  BG2CNT value shared by the mode 1 and mode 0x11 initializers.
+display_init_bg3_control_bbe8:
+    .word  DISPLAY_INIT_BG3CNT            @ 080ebbe8 07030000  BG3CNT value shared by the mode 1 and mode 0x11 initializers.
+display_init_bg_char_vram_ptr_bbec:
+    .word  BG_CHAR_VRAM_CB2               @ 080ebbec 00400006  BG character VRAM clear destination at VRAM+0x4000.
+lang_display_obj_tile_vram_ptr_bbf0:
+    .word  OBJ_TILE_VRAM_BASE             @ 080ebbf0 00000106  Base of OBJ tile VRAM, cleared before loading language screen graphics.
 
-@ Language Selection page tile/map loading and text rendering. Called by enter_language_selection_page (0x080ebfb8) at state=0 immediately after init_lang_select_vram_and_regs. Reads [0x080000ae] high byte to detect ROM region (0x45='E' selects alternate pack address). Calls load_pack_tile_and_map_to_vram 3 times to load background tiles and map. Zero-fills 0x06010000 VRAM. Copies two palette batches to 0x05000220. Sets line_buf start position (x=0x18, font=2). Reads gSettings language bits to select font from font_jp_base_table. Computes game title text width and centers it; calls text_render_wrapper to render title and subtitle rows into BG tile VRAM. Loops i=0..5 to render 6 language option strings into BG tile VRAM. Writes gPrng[+0x1f4] function pointer (0x080ebb15).
-@ 
-@ Constants:
-@ - ROM_REGION_ADDR = 0x080000ae (region byte, 0x45='E' for US/EU)
-@ - BG_TILE_VRAM = 0x06010040, 0x06010800, 0x06010a00
-@ - PALETTE_2DMAIN = 0x05000220
-@ - gSettings = [0x02000000+0x6c2c]
-@ - gPrng+0x1f4 = 0xfa*2 (fn ptr)
+@ Load three Language Selection BG bundles, using ROM_REGION_CODE_ADDR to choose the first bundle. Clear OBJ tile VRAM and copy the screen palette and additional tiles to OBJ destinations. Configure gFontJpCtx for the active language, center the localized title using its byte count, render both title passes, and transfer the title buffer to OBJ tiles. Render the six localized option names from the game string table and transfer their buffer to OBJ tiles. Install update_lang_select_bg3_scroll as the Thumb per-frame callback at gPrng+0x1f4.
 render_lang_select_tiles_and_text:
     push {r4,r5,r6,r7,lr}                    @ 080ebbf4 f0b5
     .hword 0x4657    @ 080ebbf6 5746
     .hword 0x464e    @ 080ebbf8 4e46
     .hword 0x4645    @ 080ebbfa 4546
     push {r5,r6,r7}                          @ 080ebbfc e0b4
-    ldr r0, DAT_080ebcb0                     @ 080ebbfe 2c48
+    ldr r0, lang_select_region_code_ptr_bcb0 @ 080ebbfe 2c48
     ldrh r0,[r0,#0x0]                        @ 080ebc00 0088
     lsrs r0,r0,#0x8    @ 080ebc02 000a
-    ldr r3, DAT_080ebcb4                     @ 080ebc04 2b4b
+    ldr r3, lang_select_default_bg_bundle_ptr_bcb4 @ 080ebc04 2b4b
     cmp r0,#0x45                             @ 080ebc06 4528
     bne LAB_080ebc0c                         @ 080ebc08 00d1
-    ldr r3, DAT_080ebcb8                     @ 080ebc0a 2b4b
+    ldr r3, lang_select_region_e_bg_bundle_ptr_bcb8 @ 080ebc0a 2b4b
 LAB_080ebc0c:
     movs r0,#0x0    @ 080ebc0c 0020
     movs r1,#0x10    @ 080ebc0e 1021
@@ -5700,35 +5632,35 @@ LAB_080ebc0c:
     bl load_pack_tile_and_map_to_vram        @ 080ebc12 02f0fdf9
     movs r0,#0x80    @ 080ebc16 8020
     lsls r0,r0,#0x3    @ 080ebc18 c000
-    ldr r3, DAT_080ebcbc                     @ 080ebc1a 284b
+    ldr r3, lang_select_second_bg_bundle_ptr_bcbc @ 080ebc1a 284b
     movs r1,#0x20    @ 080ebc1c 2021
     movs r2,#0x62    @ 080ebc1e 6222
     bl load_pack_tile_and_map_to_vram        @ 080ebc20 02f0f6f9
     movs r0,#0xc0    @ 080ebc24 c020
     lsls r0,r0,#0x4    @ 080ebc26 0001
-    ldr r3, DAT_080ebcc0                     @ 080ebc28 254b
+    ldr r3, lang_select_third_bg_bundle_ptr_bcc0 @ 080ebc28 254b
     movs r1,#0x30    @ 080ebc2a 3021
     movs r2,#0x8a    @ 080ebc2c 8a22
     bl load_pack_tile_and_map_to_vram        @ 080ebc2e 02f0eff9
-    ldr r0, DAT_080ebcc4                     @ 080ebc32 2448
+    ldr r0, lang_display_obj_tile_vram_ptr_bcc4 @ 080ebc32 2448
     movs r1,#0x80    @ 080ebc34 8021
     lsls r1,r1,#0x8    @ 080ebc36 0902
     bl zero_fill_by_halfword                 @ 080ebc38 09f01cf9
-    ldr r0, DAT_080ebcc8                     @ 080ebc3c 2248
-    ldr r1, DAT_080ebccc                     @ 080ebc3e 2349
+    ldr r0, lang_select_obj_palette_destination_bcc8 @ 080ebc3c 2248
+    ldr r1, lang_select_obj_palette_ptr_bccc @ 080ebc3e 2349
     movs r2,#0x20    @ 080ebc40 2022
     bl copy_bytes_by_halfword                @ 080ebc42 09f02ff9
-    ldr r0, DAT_080ebcd0                     @ 080ebc46 2248
-    ldr r1, DAT_080ebcd4                     @ 080ebc48 2249
+    ldr r0, lang_select_extra_obj_tile_destination_bcd0 @ 080ebc46 2248
+    ldr r1, lang_select_extra_obj_tile_ptr_bcd4 @ 080ebc48 2249
     movs r2,#0x80    @ 080ebc4a 8022
     lsls r2,r2,#0x6    @ 080ebc4c 9201
     bl copy_bytes_by_halfword                @ 080ebc4e 09f029f9
     movs r0,#0x18    @ 080ebc52 1820
     movs r1,#0x2    @ 080ebc54 0221
     bl setup_line_buf_pos_and_font           @ 080ebc56 04f0adff
-    ldr r2, DAT_080ebcd8                     @ 080ebc5a 1f4a
-    ldr r0, DAT_080ebcdc                     @ 080ebc5c 1f48
-    ldr r1, DAT_080ebce0                     @ 080ebc5e 2049
+    ldr r2, lang_select_font_ctx_ptr_bcd8    @ 080ebc5a 1f4a
+    ldr r0, lang_select_settings_ewram_base_bcdc @ 080ebc5c 1f48
+    ldr r1, lang_select_settings_off_bce0    @ 080ebc5e 2049
     adds r0,r0,r1    @ 080ebc60 4018
     movs r4,#0x7    @ 080ebc62 0724
     ldrb r0,[r0,#0x0]                        @ 080ebc64 0078
@@ -5743,7 +5675,7 @@ LAB_080ebc0c:
     movs r1,#0x2    @ 080ebc76 0221
     orrs r0,r1    @ 080ebc78 0843
     strb r0,[r2,#0x8]                        @ 080ebc7a 1072
-    ldr r3, PTR_font_jp_base_table_080ebce4  @ 080ebc7c 194b
+    ldr r3, lang_select_font_base_table_ptr_bce4 @ 080ebc7c 194b
     lsls r1,r0,#0x1e    @ 080ebc7e 8107
     lsrs r1,r1,#0x1f    @ 080ebc80 c90f
     lsls r1,r1,#0x2    @ 080ebc82 8900
@@ -5762,70 +5694,70 @@ LAB_080ebc0c:
     beq LAB_080ebcf8                         @ 080ebc9c 2cd0
     cmp r4,#0x4                              @ 080ebc9e 042c
     beq LAB_080ebcf0                         @ 080ebca0 26d0
-    ldr r0, DAT_080ebce8                     @ 080ebca2 1148
+    ldr r0, lang_select_title_ja_ptr_bce8    @ 080ebca2 1148
     cmp r4,#0x5                              @ 080ebca4 052c
     bne LAB_080ebd0a                         @ 080ebca6 30d1
-    ldr r1, DAT_080ebcec                     @ 080ebca8 1049
+    ldr r1, lang_select_title_es_delta_bcec  @ 080ebca8 1049
     adds r0,r0,r1    @ 080ebcaa 4018
     b LAB_080ebd0a                           @ 080ebcac 2de0
     .zero  0x2
-DAT_080ebcb0:
-    .word  0x080000ae                     @ 080ebcb0 ae000008
-DAT_080ebcb4:
-    .word  lang_select_gfx_1              @ 080ebcb4 88b50008
-DAT_080ebcb8:
-    .word  lang_select_gfx_0              @ 080ebcb8 10aa0008
-DAT_080ebcbc:
-    .word  lang_select_gfx_2              @ 080ebcbc 40c20008
-DAT_080ebcc0:
-    .word  lang_select_gfx_3              @ 080ebcc0 18cd0008
-DAT_080ebcc4:
-    .word  0x06010000                     @ 080ebcc4 00000106
-DAT_080ebcc8:
-    .word  0x05000220                     @ 080ebcc8 20020005
-DAT_080ebccc:
-    .word  lang_select_palette            @ 080ebccc 90dd0008
-DAT_080ebcd0:
-    .word  0x06010800                     @ 080ebcd0 00080106
-DAT_080ebcd4:
-    .word  lang_select_extra_tiles        @ 080ebcd4 b0dd0008
-DAT_080ebcd8:
-    .word  0x02006ed0                     @ 080ebcd8 d06e0002
-DAT_080ebcdc:
-    .word  0x02000000                     @ 080ebcdc 00000002
-DAT_080ebce0:
-    .word  0x00006c2c                     @ 080ebce0 2c6c0000
-PTR_font_jp_base_table_080ebce4:
-    .word  font_jp_base_table             @ 080ebce4 54f8e509
-DAT_080ebce8:
-    .word  0x09dbff7a                     @ 080ebce8 7affdb09
-DAT_080ebcec:
-    .word  0x0003ab22                     @ 080ebcec 22ab0300
+lang_select_region_code_ptr_bcb0:
+    .word  ROM_REGION_CODE_ADDR           @ 080ebcb0 ae000008  The high byte of the game-code halfword selects the first BG bundle.
+lang_select_default_bg_bundle_ptr_bcb4:
+    .word  lang_select_gfx_1              @ 080ebcb4 88b50008  Default tile, palette, and map bundle for the first BG load.
+lang_select_region_e_bg_bundle_ptr_bcb8:
+    .word  lang_select_gfx_0              @ 080ebcb8 10aa0008  Tile, palette, and map bundle selected for the E region byte.
+lang_select_second_bg_bundle_ptr_bcbc:
+    .word  lang_select_gfx_2              @ 080ebcbc 40c20008  Tile, palette, and map bundle for the second BG load.
+lang_select_third_bg_bundle_ptr_bcc0:
+    .word  lang_select_gfx_3              @ 080ebcc0 18cd0008  Tile, palette, and map bundle for the third BG load.
+lang_display_obj_tile_vram_ptr_bcc4:
+    .word  OBJ_TILE_VRAM_BASE             @ 080ebcc4 00000106  Base of OBJ tile VRAM, cleared before loading language screen graphics.
+lang_select_obj_palette_destination_bcc8:
+    .word  OBJ_PAL_SLOT_1                 @ 080ebcc8 20020005  Destination of the 0x20-byte language screen OBJ palette copy.
+lang_select_obj_palette_ptr_bccc:
+    .word  lang_select_palette            @ 080ebccc 90dd0008  Source of the 0x20-byte language screen OBJ palette copy.
+lang_select_extra_obj_tile_destination_bcd0:
+    .word  LANG_SELECT_EXTRA_OBJ_TILE_VRAM @ 080ebcd0 00080106  OBJ tile VRAM destination of the 0x2000-byte extra-tile copy.
+lang_select_extra_obj_tile_ptr_bcd4:
+    .word  lang_select_extra_tiles        @ 080ebcd4 b0dd0008  Source of 0x2000 bytes of additional language screen OBJ tiles.
+lang_select_font_ctx_ptr_bcd8:
+    .word  gFontJpCtx                     @ 080ebcd8 d06e0002  Font context modified before rendering the title.
+lang_select_settings_ewram_base_bcdc:
+    .word  EWRAM_BASE                     @ 080ebcdc 00000002  EWRAM base used with GSETTINGS_OFFSET to read the active language.
+lang_select_settings_off_bce0:
+    .word  GSETTINGS_OFFSET               @ 080ebce0 2c6c0000  Offset of gSettings from EWRAM_BASE.
+lang_select_font_base_table_ptr_bce4:
+    .word  font_jp_base_table             @ 080ebce4 54f8e509  Font dispatch table indexed by the low two context flags.
+lang_select_title_ja_ptr_bce8:
+    .word  game_str_ja_0866               @ 080ebce8 7affdb09  Japanese Language Selection title and base for the Spanish title offset.
+lang_select_title_es_delta_bcec:
+    .word  LANG_SELECT_TITLE_ES_DELTA     @ 080ebcec 22ab0300  Add to the Japanese title address to reach the Spanish title.
 LAB_080ebcf0:
-    ldr r0, DAT_080ebcf4                     @ 080ebcf0 0048
+    ldr r0, lang_select_title_it_ptr_bcf4    @ 080ebcf0 0048
     b LAB_080ebd0a                           @ 080ebcf2 0ae0
-DAT_080ebcf4:
-    .word  0x09deeed2                     @ 080ebcf4 d2eede09
+lang_select_title_it_ptr_bcf4:
+    .word  game_str_it_0866               @ 080ebcf4 d2eede09  Italian Language Selection title.
 LAB_080ebcf8:
-    ldr r0, DAT_080ebcfc                     @ 080ebcf8 0048
+    ldr r0, lang_select_title_fr_ptr_bcfc    @ 080ebcf8 0048
     b LAB_080ebd0a                           @ 080ebcfa 06e0
-DAT_080ebcfc:
-    .word  0x09de2a1c                     @ 080ebcfc 1c2ade09
+lang_select_title_fr_ptr_bcfc:
+    .word  game_str_fr_0866               @ 080ebcfc 1c2ade09  French Language Selection title.
 LAB_080ebd00:
-    ldr r0, DAT_080ebd04                     @ 080ebd00 0048
+    ldr r0, lang_select_title_de_ptr_bd04    @ 080ebd00 0048
     b LAB_080ebd0a                           @ 080ebd02 02e0
-DAT_080ebd04:
-    .word  0x09dd6692                     @ 080ebd04 9266dd09
+lang_select_title_de_ptr_bd04:
+    .word  game_str_de_0866               @ 080ebd04 9266dd09  German Language Selection title.
 LAB_080ebd08:
-    ldr r0, DAT_080ebd40                     @ 080ebd08 0d48
+    ldr r0, lang_select_title_en_ptr_bd40    @ 080ebd08 0d48
 LAB_080ebd0a:
     bl count_bytes_until_null                @ 080ebd0a 09f0e9fb
     lsls r1,r0,#0x1    @ 080ebd0e 4100
     adds r1,r1,r0    @ 080ebd10 0918
     movs r0,#0x60    @ 080ebd12 6020
     subs r5,r0,r1    @ 080ebd14 451a
-    ldr r0, DAT_080ebd44                     @ 080ebd16 0b48
-    ldr r2, DAT_080ebd48                     @ 080ebd18 0b4a
+    ldr r0, lang_select_settings_ewram_base_bd44 @ 080ebd16 0b48
+    ldr r2, lang_select_settings_off_bd48    @ 080ebd18 0b4a
     adds r0,r0,r2    @ 080ebd1a 8018
     movs r1,#0x7    @ 080ebd1c 0721
     ldrb r0,[r0,#0x0]                        @ 080ebd1e 0078
@@ -5838,47 +5770,47 @@ LAB_080ebd0a:
     beq LAB_080ebd5c                         @ 080ebd2c 16d0
     cmp r1,#0x4                              @ 080ebd2e 0429
     beq LAB_080ebd54                         @ 080ebd30 10d0
-    ldr r3, DAT_080ebd4c                     @ 080ebd32 064b
+    ldr r3, lang_select_title_ja_ptr_bd4c    @ 080ebd32 064b
     cmp r1,#0x5                              @ 080ebd34 0529
     bne LAB_080ebd6e                         @ 080ebd36 1ad1
-    ldr r0, DAT_080ebd50                     @ 080ebd38 0548
+    ldr r0, lang_select_title_es_delta_bd50  @ 080ebd38 0548
     adds r3,r3,r0    @ 080ebd3a 1b18
     b LAB_080ebd6e                           @ 080ebd3c 17e0
     .zero  0x2
-DAT_080ebd40:
-    .word  0x09dcad60                     @ 080ebd40 60addc09
-DAT_080ebd44:
-    .word  0x02000000                     @ 080ebd44 00000002
-DAT_080ebd48:
-    .word  0x00006c2c                     @ 080ebd48 2c6c0000
-DAT_080ebd4c:
-    .word  0x09dbff7a                     @ 080ebd4c 7affdb09
-DAT_080ebd50:
-    .word  0x0003ab22                     @ 080ebd50 22ab0300
+lang_select_title_en_ptr_bd40:
+    .word  game_str_en_0866               @ 080ebd40 60addc09  English Language Selection title.
+lang_select_settings_ewram_base_bd44:
+    .word  EWRAM_BASE                     @ 080ebd44 00000002  EWRAM base used with GSETTINGS_OFFSET to read the active language.
+lang_select_settings_off_bd48:
+    .word  GSETTINGS_OFFSET               @ 080ebd48 2c6c0000  Offset of gSettings from EWRAM_BASE.
+lang_select_title_ja_ptr_bd4c:
+    .word  game_str_ja_0866               @ 080ebd4c 7affdb09  Japanese Language Selection title and base for the Spanish title offset.
+lang_select_title_es_delta_bd50:
+    .word  LANG_SELECT_TITLE_ES_DELTA     @ 080ebd50 22ab0300  Add to the Japanese title address to reach the Spanish title.
 LAB_080ebd54:
-    ldr r3, DAT_080ebd58                     @ 080ebd54 004b
+    ldr r3, lang_select_title_it_ptr_bd58    @ 080ebd54 004b
     b LAB_080ebd6e                           @ 080ebd56 0ae0
-DAT_080ebd58:
-    .word  0x09deeed2                     @ 080ebd58 d2eede09
+lang_select_title_it_ptr_bd58:
+    .word  game_str_it_0866               @ 080ebd58 d2eede09  Italian Language Selection title.
 LAB_080ebd5c:
-    ldr r3, DAT_080ebd60                     @ 080ebd5c 004b
+    ldr r3, lang_select_title_fr_ptr_bd60    @ 080ebd5c 004b
     b LAB_080ebd6e                           @ 080ebd5e 06e0
-DAT_080ebd60:
-    .word  0x09de2a1c                     @ 080ebd60 1c2ade09
+lang_select_title_fr_ptr_bd60:
+    .word  game_str_fr_0866               @ 080ebd60 1c2ade09  French Language Selection title.
 LAB_080ebd64:
-    ldr r3, DAT_080ebd68                     @ 080ebd64 004b
+    ldr r3, lang_select_title_de_ptr_bd68    @ 080ebd64 004b
     b LAB_080ebd6e                           @ 080ebd66 02e0
-DAT_080ebd68:
-    .word  0x09dd6692                     @ 080ebd68 9266dd09
+lang_select_title_de_ptr_bd68:
+    .word  game_str_de_0866               @ 080ebd68 9266dd09  German Language Selection title.
 LAB_080ebd6c:
-    ldr r3, DAT_080ebda0                     @ 080ebd6c 0c4b
+    ldr r3, lang_select_title_en_ptr_bda0    @ 080ebd6c 0c4b
 LAB_080ebd6e:
     adds r0,r5,#0x0    @ 080ebd6e 281c
     movs r1,#0x2    @ 080ebd70 0221
-    ldr r2, DAT_080ebda4                     @ 080ebd72 0c4a
+    ldr r2, lang_select_title_shadow_render_param_bda4 @ 080ebd72 0c4a
     bl text_render_wrapper                   @ 080ebd74 06f082fe
-    ldr r0, DAT_080ebda8                     @ 080ebd78 0b48
-    ldr r1, DAT_080ebdac                     @ 080ebd7a 0c49
+    ldr r0, lang_select_settings_ewram_base_bda8 @ 080ebd78 0b48
+    ldr r1, lang_select_settings_off_bdac    @ 080ebd7a 0c49
     adds r0,r0,r1    @ 080ebd7c 4018
     movs r1,#0x7    @ 080ebd7e 0721
     ldrb r0,[r0,#0x0]                        @ 080ebd80 0078
@@ -5891,56 +5823,56 @@ LAB_080ebd6e:
     beq LAB_080ebdc0                         @ 080ebd8e 17d0
     cmp r1,#0x4                              @ 080ebd90 0429
     beq LAB_080ebdb8                         @ 080ebd92 11d0
-    ldr r3, DAT_080ebdb0                     @ 080ebd94 064b
+    ldr r3, lang_select_title_ja_ptr_bdb0    @ 080ebd94 064b
     cmp r1,#0x5                              @ 080ebd96 0529
     bne LAB_080ebdd2                         @ 080ebd98 1bd1
-    ldr r2, DAT_080ebdb4                     @ 080ebd9a 064a
+    ldr r2, lang_select_title_es_delta_bdb4  @ 080ebd9a 064a
     adds r3,r3,r2    @ 080ebd9c 9b18
     b LAB_080ebdd2                           @ 080ebd9e 18e0
-DAT_080ebda0:
-    .word  0x09dcad60                     @ 080ebda0 60addc09
-DAT_080ebda4:
-    .word  0x00008008                     @ 080ebda4 08800000
-DAT_080ebda8:
-    .word  0x02000000                     @ 080ebda8 00000002
-DAT_080ebdac:
-    .word  0x00006c2c                     @ 080ebdac 2c6c0000
-DAT_080ebdb0:
-    .word  0x09dbff7a                     @ 080ebdb0 7affdb09
-DAT_080ebdb4:
-    .word  0x0003ab22                     @ 080ebdb4 22ab0300
+lang_select_title_en_ptr_bda0:
+    .word  game_str_en_0866               @ 080ebda0 60addc09  English Language Selection title.
+lang_select_title_shadow_render_param_bda4:
+    .word  LANG_SELECT_TITLE_SHADOW_RENDER_PARAM @ 080ebda4 08800000  Packed glyph-render argument for the first title pass.
+lang_select_settings_ewram_base_bda8:
+    .word  EWRAM_BASE                     @ 080ebda8 00000002  EWRAM base used with GSETTINGS_OFFSET to read the active language.
+lang_select_settings_off_bdac:
+    .word  GSETTINGS_OFFSET               @ 080ebdac 2c6c0000  Offset of gSettings from EWRAM_BASE.
+lang_select_title_ja_ptr_bdb0:
+    .word  game_str_ja_0866               @ 080ebdb0 7affdb09  Japanese Language Selection title and base for the Spanish title offset.
+lang_select_title_es_delta_bdb4:
+    .word  LANG_SELECT_TITLE_ES_DELTA     @ 080ebdb4 22ab0300  Add to the Japanese title address to reach the Spanish title.
 LAB_080ebdb8:
-    ldr r3, DAT_080ebdbc                     @ 080ebdb8 004b
+    ldr r3, lang_select_title_it_ptr_bdbc    @ 080ebdb8 004b
     b LAB_080ebdd2                           @ 080ebdba 0ae0
-DAT_080ebdbc:
-    .word  0x09deeed2                     @ 080ebdbc d2eede09
+lang_select_title_it_ptr_bdbc:
+    .word  game_str_it_0866               @ 080ebdbc d2eede09  Italian Language Selection title.
 LAB_080ebdc0:
-    ldr r3, DAT_080ebdc4                     @ 080ebdc0 004b
+    ldr r3, lang_select_title_fr_ptr_bdc4    @ 080ebdc0 004b
     b LAB_080ebdd2                           @ 080ebdc2 06e0
-DAT_080ebdc4:
-    .word  0x09de2a1c                     @ 080ebdc4 1c2ade09
+lang_select_title_fr_ptr_bdc4:
+    .word  game_str_fr_0866               @ 080ebdc4 1c2ade09  French Language Selection title.
 LAB_080ebdc8:
-    ldr r3, DAT_080ebdcc                     @ 080ebdc8 004b
+    ldr r3, lang_select_title_de_ptr_bdcc    @ 080ebdc8 004b
     b LAB_080ebdd2                           @ 080ebdca 02e0
-DAT_080ebdcc:
-    .word  0x09dd6692                     @ 080ebdcc 9266dd09
+lang_select_title_de_ptr_bdcc:
+    .word  game_str_de_0866               @ 080ebdcc 9266dd09  German Language Selection title.
 LAB_080ebdd0:
-    ldr r3, DAT_080ebe78                     @ 080ebdd0 294b
+    ldr r3, lang_select_title_en_ptr_be78    @ 080ebdd0 294b
 LAB_080ebdd2:
     adds r0,r5,#0x0    @ 080ebdd2 281c
     movs r1,#0x2    @ 080ebdd4 0221
     movs r2,#0x7    @ 080ebdd6 0722
     bl text_render_wrapper                   @ 080ebdd8 06f050fe
-    ldr r0, DAT_080ebe7c                     @ 080ebddc 2748
+    ldr r0, lang_select_title_obj_tiles_destination_be7c @ 080ebddc 2748
     movs r1,#0x0    @ 080ebdde 0021
     bl write_line_buf_to_bg_tile_vram        @ 080ebde0 07f0f8fc
     movs r0,#0xa    @ 080ebde4 0a20
     movs r1,#0xc    @ 080ebde6 0c21
     bl setup_line_buf_pos_and_font           @ 080ebde8 04f0e4fe
     movs r6,#0x0    @ 080ebdec 0026
-    ldr r3, PTR_game_str_pointer_table_080ebe80 @ 080ebdee 244b
+    ldr r3, lang_select_game_string_offsets_ptr_be80 @ 080ebdee 244b
     .hword 0x469a    @ 080ebdf0 9a46
-    ldr r0, PTR_gSettings_080ebe84           @ 080ebdf2 2448
+    ldr r0, lang_select_option_text_settings_ptr_be84 @ 080ebdf2 2448
     .hword 0x4681    @ 080ebdf4 8146
     movs r1,#0x2    @ 080ebdf6 0221
     .hword 0x4688    @ 080ebdf8 8846
@@ -5963,7 +5895,7 @@ LAB_080ebdfc:
     lsls r1,r1,#0x2    @ 080ebe1a 8900
     add r1,r10                               @ 080ebe1c 5144
     ldr r4,[r1,#0x0]                         @ 080ebe1e 0c68
-    ldr r0, PTR_game_str_ja_080ebe88         @ 080ebe20 1948
+    ldr r0, lang_select_game_strings_rom_base_be88 @ 080ebe20 1948
     adds r4,r4,r0    @ 080ebe22 2418
     adds r0,r4,#0x0    @ 080ebe24 201c
     bl count_bytes_until_null                @ 080ebe26 09f05bfb
@@ -5987,14 +5919,14 @@ LAB_080ebdfc:
     adds r6,#0x1    @ 080ebe50 0136
     cmp r6,#0x5                              @ 080ebe52 052e
     ble LAB_080ebdfc                         @ 080ebe54 d2dd
-    ldr r0, DAT_080ebe8c                     @ 080ebe56 0d48
+    ldr r0, lang_select_options_obj_tiles_destination_be8c @ 080ebe56 0d48
     movs r1,#0x0    @ 080ebe58 0021
     bl write_line_buf_to_bg_tile_vram        @ 080ebe5a 07f0bbfc
-    ldr r0, PTR_gPrng_080ebe90               @ 080ebe5e 0c48
+    ldr r0, lang_select_video_callback_owner_be90 @ 080ebe5e 0c48
     movs r1,#0xfa    @ 080ebe60 fa21
     lsls r1,r1,#0x1    @ 080ebe62 4900
     adds r0,r0,r1    @ 080ebe64 4018
-    ldr r1, DAT_080ebe94                     @ 080ebe66 0b49
+    ldr r1, lang_select_bg3_scroll_callback_ptr_be94 @ 080ebe66 0b49
     str r1,[r0,#0x0]                         @ 080ebe68 0160
     pop {r3,r4,r5}                           @ 080ebe6a 38bc
     .hword 0x4698    @ 080ebe6c 9846
@@ -6003,31 +5935,24 @@ LAB_080ebdfc:
     pop {r4,r5,r6,r7}                        @ 080ebe72 f0bc
     pop {r0}                                 @ 080ebe74 01bc
     bx r0                                    @ 080ebe76 0047
-DAT_080ebe78:
-    .word  0x09dcad60                     @ 080ebe78 60addc09
-DAT_080ebe7c:
-    .word  0x06010040                     @ 080ebe7c 40000106
-PTR_game_str_pointer_table_080ebe80:
-    .word  game_str_pointer_table         @ 080ebe80 400f0008
-PTR_gSettings_080ebe84:
-    .word  gSettings                      @ 080ebe84 2c6c0002
-PTR_game_str_ja_080ebe88:
-    .word  game_str_ja                    @ 080ebe88 109cdb09
-DAT_080ebe8c:
-    .word  0x06010a00                     @ 080ebe8c 000a0106
-PTR_gPrng_080ebe90:
-    .word  gPrng                          @ 080ebe90 40000003
-DAT_080ebe94:
-    .word  0x080ebb15                     @ 080ebe94 15bb0e08
+lang_select_title_en_ptr_be78:
+    .word  game_str_en_0866               @ 080ebe78 60addc09  English Language Selection title.
+lang_select_title_obj_tiles_destination_be7c:
+    .word  LANG_SELECT_TITLE_OBJ_TILE_VRAM @ 080ebe7c 40000106  OBJ tile VRAM destination of the completed title line buffer.
+lang_select_game_string_offsets_ptr_be80:
+    .word  game_str_pointer_table         @ 080ebe80 400f0008  Six language offsets per row of the game string pointer table.
+lang_select_option_text_settings_ptr_be84:
+    .word  gSettings                      @ 080ebe84 2c6c0002  Low three bits select the language column for option strings.
+lang_select_game_strings_rom_base_be88:
+    .word  game_str_ja                    @ 080ebe88 109cdb09  Base added to the selected game string offset.
+lang_select_options_obj_tiles_destination_be8c:
+    .word  LANG_SELECT_OPTIONS_OBJ_TILE_VRAM @ 080ebe8c 000a0106  OBJ tile VRAM destination of the six option label lines.
+lang_select_video_callback_owner_be90:
+    .word  gPrng                          @ 080ebe90 40000003  Owner of the per-frame callback pointer at gPrng+0x1f4.
+lang_select_bg3_scroll_callback_ptr_be94:
+    .word  update_lang_select_bg3_scroll + 1 @ 080ebe94 15bb0e08  Thumb entry for the per-frame BG3 horizontal and vertical scroll update.
 
-@ Language Selection page OAM entry write. Called by enter_language_selection_page (0x080ebfb8) at state=0 render phase. Loop 1: i=5..0 (6 iterations), writes 6 OBJ sprite entries (cursor/selection icons), VRAM slot starting at r6=0x20000 (0x80<<0xa, lsrs#0x10=2 tile slot), increments 0x80000 (0x80<<0xf) each iteration. Loop 2: i=0..5 (6 iterations), uses modulo 3 / divide 3 for grid layout (3 columns), writes 3 OBJ sprites per iteration. If [0x020297e0+1] bit6 set: reads OBJ attr from DAT_080ebfa4 (0x09e5ee34) table, calls write_obj_attr_packed for 3 attrs.
-@ 
-@ Constants:
-@ - TILE_SLOT_INIT = 0x20000 (0x80<<0xa), lsrs#0x10 = 2, OAM attr2 tile index start
-@ - GRID_COLS = 3
-@ - EWRAM_STATE = 0x020297e0
-@ - OBJ_ATTR_TABLE = 0x09e5ee34
-@ - 0x003c0020, 0x003c0040: OAM packed arg offset constants
+@ Write the Language Selection OAM entries. First emit six sprite entries, then draw three pieces per option label on a three-column grid. When cursor-visible bit 14 is set in gLangSelectState, use the packed XY in lang_select_cursor_positions for the current selection and emit three cursor pieces with write_obj_attr_packed.
 write_lang_select_oam_entries:
     push {r4,r5,r6,r7,lr}                    @ 080ebe98 f0b5
     .hword 0x464f    @ 080ebe9a 4f46
@@ -6084,12 +6009,12 @@ LAB_080ebed8:
     lsrs r2,r6,#0x10    @ 080ebf02 320c
     .hword 0x4649    @ 080ebf04 4946
     bl write_oam_entry_from_packed_args      @ 080ebf06 0af031f9
-    ldr r1, DAT_080ebf98                     @ 080ebf0a 2349
+    ldr r1, lang_select_option_center_xy_add_bf98 @ 080ebf0a 2349
     adds r0,r4,r1    @ 080ebf0c 6018
     lsrs r2,r7,#0x10    @ 080ebf0e 3a0c
     .hword 0x4649    @ 080ebf10 4946
     bl write_oam_entry_from_packed_args      @ 080ebf12 0af02bf9
-    ldr r0, DAT_080ebf9c                     @ 080ebf16 2148
+    ldr r0, lang_select_option_right_xy_add_bf9c @ 080ebf16 2148
     adds r4,r4,r0    @ 080ebf18 2418
     .hword 0x4641    @ 080ebf1a 4146
     lsrs r2,r1,#0x10    @ 080ebf1c 0a0c
@@ -6104,13 +6029,13 @@ LAB_080ebed8:
     adds r5,#0x1    @ 080ebf30 0135
     cmp r5,#0x5                              @ 080ebf32 052d
     ble LAB_080ebed8                         @ 080ebf34 d0dd
-    ldr r6, DAT_080ebfa0                     @ 080ebf36 1a4e
+    ldr r6, lang_select_page_state_ptr_bfa0  @ 080ebf36 1a4e
     movs r0,#0x40    @ 080ebf38 4020
     ldrb r1,[r6,#0x1]                        @ 080ebf3a 7178
     ands r0,r1    @ 080ebf3c 0840
     cmp r0,#0x0                              @ 080ebf3e 0028
     beq LAB_080ebf8a                         @ 080ebf40 23d0
-    ldr r4, DAT_080ebfa4                     @ 080ebf42 184c
+    ldr r4, lang_select_cursor_positions_ptr_bfa4 @ 080ebf42 184c
     ldr r0,[r6,#0x0]                         @ 080ebf44 3068
     lsls r0,r0,#0x17    @ 080ebf46 c005
     lsrs r0,r0,#0x1c    @ 080ebf48 000f
@@ -6128,8 +6053,8 @@ LAB_080ebed8:
     adds r0,r0,r4    @ 080ebf62 0019
     ldr r0,[r0,#0x0]                         @ 080ebf64 0068
     adds r0,#0x40    @ 080ebf66 4030
-    ldr r5, DAT_080ebfa8                     @ 080ebf68 0f4d
-    ldr r2, DAT_080ebfac                     @ 080ebf6a 104a
+    ldr r5, lang_select_cursor_tall_obj_attr_bfa8 @ 080ebf68 0f4d
+    ldr r2, lang_select_cursor_center_obj_attr2_bfac @ 080ebf6a 104a
     adds r1,r5,#0x0    @ 080ebf6c 291c
     bl write_obj_attr_packed                 @ 080ebf6e 0af039f9
     ldr r0,[r6,#0x0]                         @ 080ebf72 3068
@@ -6138,9 +6063,9 @@ LAB_080ebed8:
     lsls r0,r0,#0x2    @ 080ebf78 8000
     adds r0,r0,r4    @ 080ebf7a 0019
     ldr r0,[r0,#0x0]                         @ 080ebf7c 0068
-    ldr r1, DAT_080ebfb0                     @ 080ebf7e 0c49
+    ldr r1, lang_select_cursor_lower_xy_add_bfb0 @ 080ebf7e 0c49
     adds r0,r0,r1    @ 080ebf80 4018
-    ldr r2, DAT_080ebfb4                     @ 080ebf82 0c4a
+    ldr r2, lang_select_cursor_lower_obj_attr2_bfb4 @ 080ebf82 0c4a
     adds r1,r5,#0x0    @ 080ebf84 291c
     bl write_obj_attr_packed                 @ 080ebf86 0af02df9
 LAB_080ebf8a:
@@ -6151,27 +6076,27 @@ LAB_080ebf8a:
     pop {r0}                                 @ 080ebf92 01bc
     bx r0                                    @ 080ebf94 0047
     .zero  0x2
-DAT_080ebf98:
-    .word  0x003c0020                     @ 080ebf98 20003c00
-DAT_080ebf9c:
-    .word  0x003c0040                     @ 080ebf9c 40003c00
-DAT_080ebfa0:
-    .word  0x020297e0                     @ 080ebfa0 e0970202
-DAT_080ebfa4:
-    .word  0x09e5ee34                     @ 080ebfa4 34eee509
-DAT_080ebfa8:
-    .word  0x00008080                     @ 080ebfa8 80800000
-DAT_080ebfac:
-    .word  0x00001448                     @ 080ebfac 48140000
-DAT_080ebfb0:
-    .word  0x00200040                     @ 080ebfb0 40002000
-DAT_080ebfb4:
-    .word  0x000014c8                     @ 080ebfb4 c8140000
+lang_select_option_center_xy_add_bf98:
+    .word  LANG_SELECT_OPTION_CENTER_XY_ADD @ 080ebf98 20003c00  Add 32 to X and 60 to Y for the middle OBJ of an option label.
+lang_select_option_right_xy_add_bf9c:
+    .word  LANG_SELECT_OPTION_RIGHT_XY_ADD @ 080ebf9c 40003c00  Add 64 to X and 60 to Y for the right OBJ of an option label.
+lang_select_page_state_ptr_bfa0:
+    .word  gLangSelectState               @ 080ebfa0 e0970202  Language choice in bits 5..8 and cursor visibility in bit 14.
+lang_select_cursor_positions_ptr_bfa4:
+    .word  lang_select_cursor_positions   @ 080ebfa4 34eee509  Six packed XY positions indexed by the current selection.
+lang_select_cursor_tall_obj_attr_bfa8:
+    .word  OAM_PACKED_TALL_16X32_ATTR     @ 080ebfa8 80800000  Packed shape and size argument to write_obj_attr_packed for two 16-by-32 cursor OBJs.
+lang_select_cursor_center_obj_attr2_bfac:
+    .word  LANG_SELECT_CURSOR_CENTER_OBJ_ATTR2 @ 080ebfac 48140000  Attr2 for the second cursor OBJ, tile 0x48, priority 1, palette 1.
+lang_select_cursor_lower_xy_add_bfb0:
+    .word  LANG_SELECT_CURSOR_LOWER_XY_ADD @ 080ebfb0 40002000  Add 64 to X and 32 to Y for the lower 16-by-32 cursor OBJ.
+lang_select_cursor_lower_obj_attr2_bfb4:
+    .word  LANG_SELECT_CURSOR_LOWER_OBJ_ATTR2 @ 080ebfb4 c8140000  Attr2 for the third cursor OBJ, tile 0xc8, priority 1, palette 1.
 
-@ Options 子菜单 'Language Selection' (0x0a8f) 入口. options_rows row[1] init_fn. 待 runtime 验证.
+@ Run the Language Selection subpage from options_rows[1]. Read the current stage from bits 6..13 of gPrng+0x204. Initialize display and text at stage 0. Enable the display, animate the blend, and show the cursor in stage 1. In stage 2, update the selection from lang_select_navigation_table on d-pad input. B exits without applying the choice. A saves the selected language with write_puzzle_charset_flag and updates the associated WRAM state when required. On exit run the blend stage, disable display and clear the per-frame callback once complete.
 enter_language_selection_page:
     push {r4,r5,r6,r7,lr}                    @ 080ebfb8 f0b5
-    ldr r7, PTR_gPrng_080ebfd8               @ 080ebfba 074f
+    ldr r7, lang_select_page_frame_state_ptr_bfd8 @ 080ebfba 074f
     movs r0,#0x81    @ 080ebfbc 8120
     lsls r0,r0,#0x2    @ 080ebfbe 8000
     adds r6,r7,r0    @ 080ebfc0 3e18
@@ -6186,8 +6111,8 @@ enter_language_selection_page:
     cmp r4,#0x0                              @ 080ebfd2 002c
     beq LAB_080ebfe8                         @ 080ebfd4 08d0
     b LAB_080ec1e4                           @ 080ebfd6 05e1
-PTR_gPrng_080ebfd8:
-    .word  gPrng                          @ 080ebfd8 40000003
+lang_select_page_frame_state_ptr_bfd8:
+    .word  gPrng                          @ 080ebfd8 40000003  Scene stage bits 6..13 in the halfword at gPrng+0x204.
 LAB_080ebfdc:
     cmp r4,#0x2                              @ 080ebfdc 022c
     beq LAB_080ec068                         @ 080ebfde 43d0
@@ -6199,7 +6124,7 @@ LAB_080ebfe6:
 LAB_080ebfe8:
     bl init_lang_select_vram_and_regs        @ 080ebfe8 fff7a6fd
     bl render_lang_select_tiles_and_text     @ 080ebfec fff702fe
-    ldr r1, DAT_080ec000                     @ 080ebff0 0349
+    ldr r1, lang_select_page_state_ptr_c000  @ 080ebff0 0349
     movs r0,#0x41    @ 080ebff2 4120
     rsbs r0,r0,#0    @ 080ebff4 4042
     ldrb r2,[r1,#0x1]                        @ 080ebff6 4a78
@@ -6207,8 +6132,8 @@ LAB_080ebfe8:
     strb r0,[r1,#0x1]                        @ 080ebffa 4870
     b LAB_080ec1c6                           @ 080ebffc e3e0
     .zero  0x2
-DAT_080ec000:
-    .word  0x020297e0                     @ 080ec000 e0970202
+lang_select_page_state_ptr_c000:
+    .word  gLangSelectState               @ 080ec000 e0970202  Language choice in bits 5..8 and cursor visibility in bit 14.
 LAB_080ec004:
     movs r2,#0x80    @ 080ec004 8022
     lsls r2,r2,#0x13    @ 080ec006 d204
@@ -6232,33 +6157,33 @@ LAB_080ec024:
     movs r0,#0xff    @ 080ec02c ff20
     ands r1,r0    @ 080ec02e 0140
     lsls r1,r1,#0x6    @ 080ec030 8901
-    ldr r0, DAT_080ec058                     @ 080ec032 0948
+    ldr r0, lang_select_page_stage_clear_mask_c058 @ 080ec032 0948
     ands r0,r2    @ 080ec034 1040
     orrs r0,r1    @ 080ec036 0843
     strh r0,[r6,#0x0]                        @ 080ec038 3080
-    ldr r1, PTR_BLDCNT_080ec05c              @ 080ec03a 0849
+    ldr r1, lang_select_blend_control_reg_c05c @ 080ec03a 0849
     movs r2,#0xfd    @ 080ec03c fd22
     lsls r2,r2,#0x6    @ 080ec03e 9201
     adds r0,r2,#0x0    @ 080ec040 101c
     strh r0,[r1,#0x0]                        @ 080ec042 0880
     adds r1,#0x2    @ 080ec044 0231
-    ldr r3, DAT_080ec060                     @ 080ec046 064b
+    ldr r3, lang_select_blend_alpha_init_c060 @ 080ec046 064b
     adds r0,r3,#0x0    @ 080ec048 181c
     strh r0,[r1,#0x0]                        @ 080ec04a 0880
-    ldr r1, DAT_080ec064                     @ 080ec04c 0549
+    ldr r1, lang_select_page_state_ptr_c064  @ 080ec04c 0549
     movs r0,#0x40    @ 080ec04e 4020
     ldrb r2,[r1,#0x1]                        @ 080ec050 4a78
     orrs r0,r2    @ 080ec052 1043
     strb r0,[r1,#0x1]                        @ 080ec054 4870
     b LAB_080ec1ac                           @ 080ec056 a9e0
-DAT_080ec058:
-    .word  0xffffc03f                     @ 080ec058 3fc0ffff
-PTR_BLDCNT_080ec05c:
-    .word  BLDCNT                         @ 080ec05c 50000004
-DAT_080ec060:
-    .word  0x00001807                     @ 080ec060 07180000
-DAT_080ec064:
-    .word  0x020297e0                     @ 080ec064 e0970202
+lang_select_page_stage_clear_mask_c058:
+    .word  LANG_SELECT_STAGE_CLEAR_MASK   @ 080ec058 3fc0ffff  Clear bits 6..13 of the packed language-page stage halfword at gPrng+0x204.
+lang_select_blend_control_reg_c05c:
+    .word  BLDCNT                         @ 080ec05c 50000004  Base of BLDCNT and the adjacent BLDALPHA register.
+lang_select_blend_alpha_init_c060:
+    .word  LANG_SELECT_BLDALPHA_INIT      @ 080ec060 07180000  Initial BLDALPHA coefficient register word, EVA 7 and EVB 24.
+lang_select_page_state_ptr_c064:
+    .word  gLangSelectState               @ 080ec064 e0970202  Language choice in bits 5..8 and cursor visibility in bit 14.
 LAB_080ec068:
     bl write_lang_select_oam_entries         @ 080ec068 fff716ff
     movs r3,#0xa4    @ 080ec06c a423
@@ -6271,8 +6196,8 @@ LAB_080ec068:
     beq LAB_080ec0a2                         @ 080ec07a 12d0
     movs r0,#0x0    @ 080ec07c 0020
     bl sync_state_and_init_sprite            @ 080ec07e 0df019fd
-    ldr r2, DAT_080ec154                     @ 080ec082 344a
-    ldr r1, DAT_080ec158                     @ 080ec084 3449
+    ldr r2, lang_select_page_state_ptr_c154  @ 080ec082 344a
+    ldr r1, lang_select_navigation_table_ptr_c158 @ 080ec084 3449
     ldr r0,[r2,#0x0]                         @ 080ec086 1068
     lsls r0,r0,#0x17    @ 080ec088 c005
     lsrs r0,r0,#0x1c    @ 080ec08a 000f
@@ -6282,7 +6207,7 @@ LAB_080ec068:
     movs r0,#0xf    @ 080ec092 0f20
     ands r1,r0    @ 080ec094 0140
     lsls r1,r1,#0x5    @ 080ec096 4901
-    ldr r0, DAT_080ec15c                     @ 080ec098 3048
+    ldr r0, lang_select_index_clear_mask_c15c @ 080ec098 3048
     ldrh r3,[r2,#0x0]                        @ 080ec09a 1388
     ands r0,r3    @ 080ec09c 1840
     orrs r0,r1    @ 080ec09e 0843
@@ -6295,8 +6220,8 @@ LAB_080ec0a2:
     beq LAB_080ec0d4                         @ 080ec0aa 13d0
     movs r0,#0x0    @ 080ec0ac 0020
     bl sync_state_and_init_sprite            @ 080ec0ae 0df001fd
-    ldr r2, DAT_080ec154                     @ 080ec0b2 284a
-    ldr r1, DAT_080ec158                     @ 080ec0b4 2849
+    ldr r2, lang_select_page_state_ptr_c154  @ 080ec0b2 284a
+    ldr r1, lang_select_navigation_table_ptr_c158 @ 080ec0b4 2849
     ldr r0,[r2,#0x0]                         @ 080ec0b6 1068
     lsls r0,r0,#0x17    @ 080ec0b8 c005
     lsrs r0,r0,#0x1c    @ 080ec0ba 000f
@@ -6307,7 +6232,7 @@ LAB_080ec0a2:
     movs r0,#0xf    @ 080ec0c4 0f20
     ands r1,r0    @ 080ec0c6 0140
     lsls r1,r1,#0x5    @ 080ec0c8 4901
-    ldr r0, DAT_080ec15c                     @ 080ec0ca 2448
+    ldr r0, lang_select_index_clear_mask_c15c @ 080ec0ca 2448
     ldrh r3,[r2,#0x0]                        @ 080ec0cc 1388
     ands r0,r3    @ 080ec0ce 1840
     orrs r0,r1    @ 080ec0d0 0843
@@ -6320,8 +6245,8 @@ LAB_080ec0d4:
     beq LAB_080ec106                         @ 080ec0dc 13d0
     movs r0,#0x0    @ 080ec0de 0020
     bl sync_state_and_init_sprite            @ 080ec0e0 0df0e8fc
-    ldr r2, DAT_080ec154                     @ 080ec0e4 1b4a
-    ldr r1, DAT_080ec158                     @ 080ec0e6 1c49
+    ldr r2, lang_select_page_state_ptr_c154  @ 080ec0e4 1b4a
+    ldr r1, lang_select_navigation_table_ptr_c158 @ 080ec0e6 1c49
     ldr r0,[r2,#0x0]                         @ 080ec0e8 1068
     lsls r0,r0,#0x17    @ 080ec0ea c005
     lsrs r0,r0,#0x1c    @ 080ec0ec 000f
@@ -6332,7 +6257,7 @@ LAB_080ec0d4:
     movs r0,#0xf    @ 080ec0f6 0f20
     ands r1,r0    @ 080ec0f8 0140
     lsls r1,r1,#0x5    @ 080ec0fa 4901
-    ldr r0, DAT_080ec15c                     @ 080ec0fc 1748
+    ldr r0, lang_select_index_clear_mask_c15c @ 080ec0fc 1748
     ldrh r3,[r2,#0x0]                        @ 080ec0fe 1388
     ands r0,r3    @ 080ec100 1840
     orrs r0,r1    @ 080ec102 0843
@@ -6345,8 +6270,8 @@ LAB_080ec106:
     beq LAB_080ec138                         @ 080ec10e 13d0
     movs r0,#0x0    @ 080ec110 0020
     bl sync_state_and_init_sprite            @ 080ec112 0df0cffc
-    ldr r2, DAT_080ec154                     @ 080ec116 0f4a
-    ldr r1, DAT_080ec158                     @ 080ec118 0f49
+    ldr r2, lang_select_page_state_ptr_c154  @ 080ec116 0f4a
+    ldr r1, lang_select_navigation_table_ptr_c158 @ 080ec118 0f49
     ldr r0,[r2,#0x0]                         @ 080ec11a 1068
     lsls r0,r0,#0x17    @ 080ec11c c005
     lsrs r0,r0,#0x1c    @ 080ec11e 000f
@@ -6357,7 +6282,7 @@ LAB_080ec106:
     movs r0,#0xf    @ 080ec128 0f20
     ands r1,r0    @ 080ec12a 0140
     lsls r1,r1,#0x5    @ 080ec12c 4901
-    ldr r0, DAT_080ec15c                     @ 080ec12e 0b48
+    ldr r0, lang_select_index_clear_mask_c15c @ 080ec12e 0b48
     ldrh r3,[r2,#0x0]                        @ 080ec130 1388
     ands r0,r3    @ 080ec132 1840
     orrs r0,r1    @ 080ec134 0843
@@ -6369,19 +6294,19 @@ LAB_080ec138:
     beq LAB_080ec160                         @ 080ec13e 0fd0
     movs r0,#0x1    @ 080ec140 0120
     bl sync_state_and_init_sprite            @ 080ec142 0df0b7fc
-    ldr r1, DAT_080ec154                     @ 080ec146 0349
+    ldr r1, lang_select_page_state_ptr_c154  @ 080ec146 0349
     movs r0,#0x41    @ 080ec148 4120
     rsbs r0,r0,#0    @ 080ec14a 4042
     ldrb r2,[r1,#0x1]                        @ 080ec14c 4a78
     ands r0,r2    @ 080ec14e 1040
     strb r0,[r1,#0x1]                        @ 080ec150 4870
     b LAB_080ec1c6                           @ 080ec152 38e0
-DAT_080ec154:
-    .word  0x020297e0                     @ 080ec154 e0970202
-DAT_080ec158:
-    .word  0x09e5ee4c                     @ 080ec158 4ceee509
-DAT_080ec15c:
-    .word  0xfffffe1f                     @ 080ec15c 1ffeffff
+lang_select_page_state_ptr_c154:
+    .word  gLangSelectState               @ 080ec154 e0970202  Language choice in bits 5..8 and cursor visibility in bit 14.
+lang_select_navigation_table_ptr_c158:
+    .word  lang_select_navigation_table   @ 080ec158 4ceee509  Six rows of four u32 next choices in up, down, left, right order.
+lang_select_index_clear_mask_c15c:
+    .word  LANG_SELECT_INDEX_CLEAR_MASK   @ 080ec15c 1ffeffff  Clear language-selection bits 5..8 in the packed state halfword.
 LAB_080ec160:
     movs r0,#0x1    @ 080ec160 0120
     ands r0,r1    @ 080ec162 0840
@@ -6389,7 +6314,7 @@ LAB_080ec160:
     beq LAB_080ec1ac                         @ 080ec166 21d0
     movs r0,#0x24    @ 080ec168 2420
     bl sync_state_and_init_sprite            @ 080ec16a 0df0a3fc
-    ldr r4, DAT_080ec1b0                     @ 080ec16e 104c
+    ldr r4, lang_select_page_state_ptr_c1b0  @ 080ec16e 104c
     ldr r0,[r4,#0x0]                         @ 080ec170 2068
     lsls r0,r0,#0x17    @ 080ec172 c005
     lsrs r0,r0,#0x1c    @ 080ec174 000f
@@ -6414,17 +6339,17 @@ LAB_080ec186:
     movs r0,#0xff    @ 080ec19e ff20
     ands r1,r0    @ 080ec1a0 0140
     lsls r1,r1,#0x6    @ 080ec1a2 8901
-    ldr r0, DAT_080ec1b4                     @ 080ec1a4 0348
+    ldr r0, lang_select_page_stage_clear_mask_c1b4 @ 080ec1a4 0348
     ands r0,r2    @ 080ec1a6 1040
     orrs r0,r1    @ 080ec1a8 0843
     strh r0,[r3,#0x0]                        @ 080ec1aa 1880
 LAB_080ec1ac:
     movs r0,#0x0    @ 080ec1ac 0020
     b LAB_080ec1f8                           @ 080ec1ae 23e0
-DAT_080ec1b0:
-    .word  0x020297e0                     @ 080ec1b0 e0970202
-DAT_080ec1b4:
-    .word  0xffffc03f                     @ 080ec1b4 3fc0ffff
+lang_select_page_state_ptr_c1b0:
+    .word  gLangSelectState               @ 080ec1b0 e0970202  Language choice in bits 5..8 and cursor visibility in bit 14.
+lang_select_page_stage_clear_mask_c1b4:
+    .word  LANG_SELECT_STAGE_CLEAR_MASK   @ 080ec1b4 3fc0ffff  Clear bits 6..13 of the packed language-page stage halfword at gPrng+0x204.
 LAB_080ec1b8:
     bl write_lang_select_oam_entries         @ 080ec1b8 fff76efe
     movs r0,#0x4    @ 080ec1bc 0420
@@ -6439,14 +6364,14 @@ LAB_080ec1c6:
     movs r0,#0xff    @ 080ec1ce ff20
     ands r1,r0    @ 080ec1d0 0140
     lsls r1,r1,#0x6    @ 080ec1d2 8901
-    ldr r0, DAT_080ec1e0                     @ 080ec1d4 0248
+    ldr r0, lang_select_page_stage_clear_mask_c1e0 @ 080ec1d4 0248
     ands r0,r2    @ 080ec1d6 1040
     orrs r0,r1    @ 080ec1d8 0843
     strh r0,[r6,#0x0]                        @ 080ec1da 3080
     b LAB_080ec1ac                           @ 080ec1dc e6e7
     .zero  0x2
-DAT_080ec1e0:
-    .word  0xffffc03f                     @ 080ec1e0 3fc0ffff
+lang_select_page_stage_clear_mask_c1e0:
+    .word  LANG_SELECT_STAGE_CLEAR_MASK   @ 080ec1e0 3fc0ffff  Clear bits 6..13 of the packed language-page stage halfword at gPrng+0x204.
 LAB_080ec1e4:
     movs r1,#0x80    @ 080ec1e4 8021
     lsls r1,r1,#0x13    @ 080ec1e6 c904
@@ -6464,30 +6389,10 @@ LAB_080ec1f8:
     bx r1                                    @ 080ec1fc 0847
     .zero  0x2
 
-@ Language selection page hardware register and VRAM initialization function.
-@ No independent APCS input (r0 overwritten by ldr gPrng at entry).
-@ Sequence: (1) write gPrng[+0xba*2=+0x174]=0x11 (page-enter flag);
-@ (2) write DISPCNT=0 (disable display);
-@ (3) call reset_display_and_obj_vram(0x02029eb0) to clear OBJ VRAM and display regs;
-@ (4) call store_ewram_ctx_ptr_and_clear_mode_flags(0x0202a2c0);
-@ (5) write BG0CNT=0x4, BG1CNT=0x105, BG2CNT=0x206, BG3CNT=0x307;
-@ (6) call reset_all_bg_scroll_regs_and_shadows;
-@ (7) call upload_pack_vram_and_palette;
-@ (8) three calls to zero_fill_by_halfword: BG VRAM 0x06004000 (0x8000 halfwords),
-@ 0x06000000 (0x2000 halfwords), 0x06010000 (0x8000 halfwords).
-@ Called by language selection page state machine enter_language_selection_page at state=0.
-@ 
-@ Constants:
-@ - gPrng+0x174 = gPrng+0xba*2 (page-enter flag offset)
-@ - DISPCNT = 0x04000000 (0x80<<0x13)
-@ - BG0CNT = 0x04000008
-@ - EWRAM_CTX_BASE = 0x0202a2c0
-@ - VRAM_BG0_TILE = 0x06004000
-@ - VRAM_OBJ = 0x06000000 (0xc0<<0x13)
-@ - VRAM_BG1_TILE = 0x06010000
-init_lang_select_vram_and_regs__080ec200:
+@ Initialize display VRAM and registers for mode value 0x11. Set the mode at gPrng+0x174, clear DISPCNT, reset display and register gMenuTextTileBuffer with the font context. Program the four BG control values, reset BG scroll, and upload common pack display resources. Clear 0x8000 bytes at 0x06004000, 0x2000 bytes at 0x06000000, and 0x8000 bytes at OBJ_TILE_VRAM_BASE.
+init_display_vram_for_mode_11:
     push {r4,lr}                             @ 080ec200 10b5
-    ldr r0, DWORD_080ec270                   @ 080ec202 1b48
+    ldr r0, display_init_frame_state_ptr_c270 @ 080ec202 1b48
     movs r1,#0xba    @ 080ec204 ba21
     lsls r1,r1,#0x1    @ 080ec206 4900
     adds r0,r0,r1    @ 080ec208 4018
@@ -6497,28 +6402,28 @@ init_lang_select_vram_and_regs__080ec200:
     movs r0,#0x80    @ 080ec210 8020
     lsls r0,r0,#0x13    @ 080ec212 c004
     strh r2,[r0,#0x0]                        @ 080ec214 0280
-    ldr r0, DWORD_080ec274                   @ 080ec216 1748
+    ldr r0, display_init_vija_state_ptr_c274 @ 080ec216 1748
     bl reset_display_and_obj_vram            @ 080ec218 0bf02cfa
-    ldr r0, DWORD_080ec278                   @ 080ec21c 1648
+    ldr r0, display_init_text_tile_buffer_ptr_c278 @ 080ec21c 1648
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080ec21e 08f03ff8
-    ldr r1, DWORD_080ec27c                   @ 080ec222 1649
+    ldr r1, display_init_bg_control_regs_c27c @ 080ec222 1649
     movs r0,#0x4    @ 080ec224 0420
     strh r0,[r1,#0x0]                        @ 080ec226 0880
     adds r1,#0x2    @ 080ec228 0231
-    ldr r2, DWORD_080ec280                   @ 080ec22a 154a
+    ldr r2, display_init_bg1_control_c280    @ 080ec22a 154a
     adds r0,r2,#0x0    @ 080ec22c 101c
     strh r0,[r1,#0x0]                        @ 080ec22e 0880
     adds r1,#0x2    @ 080ec230 0231
-    ldr r2, DWORD_080ec284                   @ 080ec232 144a
+    ldr r2, display_init_bg2_control_c284    @ 080ec232 144a
     adds r0,r2,#0x0    @ 080ec234 101c
     strh r0,[r1,#0x0]                        @ 080ec236 0880
     adds r1,#0x2    @ 080ec238 0231
-    ldr r2, DWORD_080ec288                   @ 080ec23a 134a
+    ldr r2, display_init_bg3_control_c288    @ 080ec23a 134a
     adds r0,r2,#0x0    @ 080ec23c 101c
     strh r0,[r1,#0x0]                        @ 080ec23e 0880
     bl reset_all_bg_scroll_regs_and_shadows  @ 080ec240 09f022fc
     bl upload_pack_vram_and_palette          @ 080ec244 09f028fc
-    ldr r0, DWORD_080ec28c                   @ 080ec248 1048
+    ldr r0, display_init_bg_char_vram_ptr_c28c @ 080ec248 1048
     movs r4,#0x80    @ 080ec24a 8024
     lsls r4,r4,#0x8    @ 080ec24c 2402
     adds r1,r4,#0x0    @ 080ec24e 211c
@@ -6528,61 +6433,47 @@ init_lang_select_vram_and_regs__080ec200:
     movs r1,#0x80    @ 080ec258 8021
     lsls r1,r1,#0x6    @ 080ec25a 8901
     bl zero_fill_by_halfword                 @ 080ec25c 08f00afe
-    ldr r0, DWORD_080ec290                   @ 080ec260 0b48
+    ldr r0, display_init_obj_tile_vram_ptr_c290 @ 080ec260 0b48
     adds r1,r4,#0x0    @ 080ec262 211c
     bl zero_fill_by_halfword                 @ 080ec264 08f006fe
     pop {r4}                                 @ 080ec268 10bc
     pop {r0}                                 @ 080ec26a 01bc
     bx r0                                    @ 080ec26c 0047
     .zero  0x2
-DWORD_080ec270:
-    .word  gPrng                          @ 080ec270 40000003
-DWORD_080ec274:
-    .word  0x02029eb0                     @ 080ec274 b09e0202
-DWORD_080ec278:
-    .word  0x0202a2c0                     @ 080ec278 c0a20202
-DWORD_080ec27c:
-    .word  BG0CNT                         @ 080ec27c 08000004
-DWORD_080ec280:
-    .word  0x00000105                     @ 080ec280 05010000
-DWORD_080ec284:
-    .word  0x00000206                     @ 080ec284 06020000
-DWORD_080ec288:
-    .word  0x00000307                     @ 080ec288 07030000
-DWORD_080ec28c:
-    .word  0x06004000                     @ 080ec28c 00400006
-DWORD_080ec290:
-    .word  0x06010000                     @ 080ec290 00000106
+display_init_frame_state_ptr_c270:
+    .word  gPrng                          @ 080ec270 40000003  Base of the display mode halfword at gPrng+0x174.
+display_init_vija_state_ptr_c274:
+    .word  gVijaState                     @ 080ec274 b09e0202  State argument to reset_display_and_obj_vram.
+display_init_text_tile_buffer_ptr_c278:
+    .word  gMenuTextTileBuffer            @ 080ec278 c0a20202  Menu tile-buffer pointer installed in gFontJpCtx by the display initializer.
+display_init_bg_control_regs_c27c:
+    .word  BG0CNT                         @ 080ec27c 08000004  BG0CNT base of the four consecutive BG control registers.
+display_init_bg1_control_c280:
+    .word  DISPLAY_INIT_BG1CNT            @ 080ec280 05010000  BG1CNT value shared by the mode 1 and mode 0x11 initializers.
+display_init_bg2_control_c284:
+    .word  DISPLAY_INIT_BG2CNT            @ 080ec284 06020000  BG2CNT value shared by the mode 1 and mode 0x11 initializers.
+display_init_bg3_control_c288:
+    .word  DISPLAY_INIT_BG3CNT            @ 080ec288 07030000  BG3CNT value shared by the mode 1 and mode 0x11 initializers.
+display_init_bg_char_vram_ptr_c28c:
+    .word  BG_CHAR_VRAM_CB2               @ 080ec28c 00400006  BG character VRAM clear destination at VRAM+0x4000.
+display_init_obj_tile_vram_ptr_c290:
+    .word  OBJ_TILE_VRAM_BASE             @ 080ec290 00000106  Base of OBJ tile VRAM cleared by the mode 0x11 display initializer.
 
-@ Upload icon tile and palette data to OBJ VRAM and palette RAM by slot index.
-@ r0=slot_index [0..13] (u16).
-@ Calls copy_words_aligned to copy 0x20 words (32 bytes = one 16-color palette) from
-@ icon_palettes_base + slot_index*0x20*4 to OBJ palette dest 0x05000240 + slot_index*0x20.
-@ Calls tile_2d_row_copy to write 3x3 tile block from icon_tiles_base + slot_index*9*0x20
-@ to OBJ tile VRAM 0x06011000 + slot_index*9*0x20.
-@ indeg=0 (grep ".word 0x080ec295" = 0 hits); called by pack/card icon display path.
-@ 
-@ Constants:
-@ - PALETTE_BASE = 0x05000240 (DAT_080ec2c0)
-@ - PAL_STRIDE = 0x20 words (lsls slot,#5)
-@ - icon_palettes_base = DAT_080ec2c4 (ROM icon palette table base)
-@ - TILE_VRAM_BASE = 0x06011000 (DAT_080ec2c8)
-@ - icon_tiles_base = DAT_080ec2cc (ROM icon tile table base)
-@ - TILE_SLOT_STRIDE = slot*9 (lsls slot,#3 then adds slot => *9), *0x20
+@ Upload one icon's palette and 3 by 3 tiles from source slot r0. Copy 0x20 bytes from icon_palettes_base + 0x20*r0 to OBJ_PAL_ICON_BASE. Use tile_2d_row_copy to write the icon tiles from icon_tiles_base + 0x120*r0 to ICON_SLOT_OBJ_TILE_VRAM_BASE. The two resource tables contain 131 records; this routine performs no bounds checking.
 upload_icon_tile_and_palette_by_slot:
     push {r4,lr}                             @ 080ec294 10b5
     adds r4,r0,#0x0    @ 080ec296 041c
-    ldr r0, DWORD_080ec2c0                   @ 080ec298 0948
+    ldr r0, icon_slot_palette_destination_c2c0 @ 080ec298 0948
     lsls r1,r4,#0x5    @ 080ec29a 6101
-    ldr r2, DWORD_080ec2c4                   @ 080ec29c 094a
+    ldr r2, icon_slot_palette_table_ptr_c2c4 @ 080ec29c 094a
     adds r1,r1,r2    @ 080ec29e 8918
     movs r2,#0x20    @ 080ec2a0 2022
     bl copy_words_aligned                    @ 080ec2a2 08f015fe
-    ldr r0, DWORD_080ec2c8                   @ 080ec2a6 0848
+    ldr r0, icon_slot_tiles_destination_c2c8 @ 080ec2a6 0848
     lsls r1,r4,#0x3    @ 080ec2a8 e100
     adds r1,r1,r4    @ 080ec2aa 0919
     lsls r1,r1,#0x5    @ 080ec2ac 4901
-    ldr r2, DWORD_080ec2cc                   @ 080ec2ae 074a
+    ldr r2, icon_slot_tiles_table_ptr_c2cc   @ 080ec2ae 074a
     adds r1,r1,r2    @ 080ec2b0 8918
     movs r2,#0x3    @ 080ec2b2 0322
     movs r3,#0x3    @ 080ec2b4 0323
@@ -6590,14 +6481,14 @@ upload_icon_tile_and_palette_by_slot:
     pop {r4}                                 @ 080ec2ba 10bc
     pop {r0}                                 @ 080ec2bc 01bc
     bx r0                                    @ 080ec2be 0047
-DWORD_080ec2c0:
-    .word  0x05000240                     @ 080ec2c0 40020005
-DWORD_080ec2c4:
-    .word  icon_palettes_base             @ 080ec2c4 90628909
-DWORD_080ec2c8:
-    .word  0x06011000                     @ 080ec2c8 00100106
-DWORD_080ec2cc:
-    .word  icon_tiles_base                @ 080ec2cc 30cf8809
+icon_slot_palette_destination_c2c0:
+    .word  OBJ_PAL_ICON_BASE              @ 080ec2c0 40020005  Fixed OBJ palette destination for one 32-byte icon palette.
+icon_slot_palette_table_ptr_c2c4:
+    .word  icon_palettes_base             @ 080ec2c4 90628909  Source palette record at slot index times 0x20 bytes.
+icon_slot_tiles_destination_c2c8:
+    .word  ICON_SLOT_OBJ_TILE_VRAM_BASE   @ 080ec2c8 00100106  Fixed OBJ tile VRAM destination for the 3 by 3 icon.
+icon_slot_tiles_table_ptr_c2cc:
+    .word  icon_tiles_base                @ 080ec2cc 30cf8809  Source tile record at slot index times 0x120 bytes.
 
 @ Compute percentage of active (bit0==1) entries in a range of challenge slot entries.
 @ r0=slot_start_index (u16) [0..125], r1=slot_count (u16) [0..126].

@@ -1,0 +1,1 @@
+Set the SRT controller's Z rotation from u16(r1). For type 1, write the halfword at +0x10 and set affine-enable bit 2 in the flags at +0x12. Other types use the assertion path.

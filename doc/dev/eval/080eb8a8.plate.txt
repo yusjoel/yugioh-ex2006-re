@@ -1,0 +1,1 @@
+Set signed 16-bit X and Y translation in r1 and r2 for the SRT controller at r0. For type 1, write the halfwords at +0xc and +0xe and set affine-enable bit 3 in the flags at +0x12. Other types use the assertion path.

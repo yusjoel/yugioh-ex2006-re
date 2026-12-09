@@ -1,0 +1,1 @@
+Load OBJ character data from an NCGR file in r0. r1 receives a pointer to the in-place payload. Check the NCGR file signature and minimum version 1.0 through the assertion path, then find the CHAR block. On a match skip its eight-byte header, call relocate_ncgr_obj_character_data, store the payload and return 1. On a miss store null and return 0.

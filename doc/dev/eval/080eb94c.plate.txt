@@ -1,0 +1,1 @@
+Initialize the SRT controller at r0 using the type enum in r1. Store the enum at +0 and call init_srt_ctrl_state for default transform values. The two cell animation callers pass type 1.

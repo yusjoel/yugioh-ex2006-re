@@ -1,0 +1,1 @@
+Return the base of the OAM attribute array immediately after the cells in the cell bank at r0. Multiply the halfword numCells at +0 by 8, or by 16 when bankAttr bit 0 is set, then add the cell array pointer at +4. The indicated larger cell records include a bounding rectangle.

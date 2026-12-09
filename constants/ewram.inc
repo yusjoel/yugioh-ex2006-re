@@ -760,3 +760,7 @@ gDuelPhaseFlags_criteria_arr_base = 0x0201b850  @ gDuelPhaseFlags+0x5c0: base ad
 
 @ 挑战规则检查与提示共用的消息缓冲区
 .equ gChallengeRuleMessage, 0x0203a2c0
+
+@ F20-Seg-3 供字体上下文使用的菜单图块缓冲区及语言选择状态
+.equ gMenuTextTileBuffer, 0x0202a2c0
+.equ gLangSelectState, 0x020297e0

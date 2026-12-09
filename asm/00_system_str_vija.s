@@ -5457,7 +5457,7 @@ LAB_08015bca:
     pop {r1}                                 @ 08015bcc 02bc
     bx r1                                    @ 08015bce 0847
 
-@ GL/IG2D_Main.c line 574-575. r0=NNS_G2dCharacterData** ppCharData (non-NULL), r1=const char* pFname (NCGR file path, non-NULL). Calls invoke_fs_load to load NCGR file into system-allocated buffer, then calls parse_ncgr_char_data to parse CHAR block into *ppCharData. Returns file buffer ptr on success, NULL on failure. Side-effects: FS memory allocated, *ppCharData set to parsed char data.
+@ Load an NCGR file from the path in r1 with invoke_fs_load. Pass the allocated buffer and the output pointer in r0 to load_ncgr_obj_character_data. Return the file buffer when the loader succeeds, or null on failure. The output points to the relocated CHAR payload in the buffer.
 load_ncgr_char_data_from_file:
     push {r4,r5,lr}                          @ 08015bd0 30b5
     adds r5,r0,#0x0    @ 08015bd2 051c
@@ -5485,7 +5485,7 @@ LAB_08015bf6:
     cmp r4,#0x0                              @ 08015c00 002c
     beq LAB_08015c28                         @ 08015c02 11d0
     adds r1,r5,#0x0    @ 08015c04 291c
-    bl parse_ncgr_char_data                  @ 08015c06 d5f019fb
+    bl load_ncgr_obj_character_data          @ 08015c06 d5f019fb
     cmp r0,#0x0                              @ 08015c0a 0028
     beq LAB_08015c28                         @ 08015c0c 0cd0
     adds r0,r4,#0x0    @ 08015c0e 201c

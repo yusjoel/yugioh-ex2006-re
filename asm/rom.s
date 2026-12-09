@@ -1965,7 +1965,10 @@ assert_pcursor:
 	.incbin "roms/2343.gba", 0x1E4C00C, 0x708
 g2d_nan_load_h_filename:
 	.asciz "inc/nnsys/g2d/load/g2d_NAN_load.h"
-	.incbin "roms/2343.gba", 0x1E4C736, 0xE
+    .zero 2
+assert_panimbank:
+    .asciz "pAnimBank"
+    .zero 2
 g2d_nan_load_c_filename:
 	.asciz "nnsys/g2d/g2d_NAN_load.c"
 	.incbin "roms/2343.gba", 0x1E4C75D, 0x3
@@ -2027,7 +2030,15 @@ assert_pplttdata:
 	.incbin "roms/2343.gba", 0x1E4D916, 0x2
 assert_pplttdata_prawdata:
 	.asciz "pPlttData->pRawData"
-	.incbin "roms/2343.gba", 0x1E4D92C, 0x3C
+nclr_palette_dump_banner:
+    .asciz "\n ---------------- palette ---------------- \n"
+    .zero 2
+nclr_palette_dump_newline:
+    .asciz "\n"
+    .zero 2
+nclr_palette_dump_color_fmt:
+    .asciz " %04X "
+    .zero 1
 assert_pnclrfile:
 	.asciz "pNclrFile"
 	.incbin "roms/2343.gba", 0x1E4D972, 0x2
@@ -2077,7 +2088,10 @@ assert_pdst_null_8fc:
 	.incbin "roms/2343.gba", 0x1E4E90B, 0x11
 g2d_srtcontrol_c_filename:
 	.asciz "nnsys/g2d/g2d_SRTControl.c"
-	.incbin "roms/2343.gba", 0x1E4E937, 0x5
+    .zero 1
+srt_invalid_type_assert_zero:
+    .asciz "0"
+    .zero 2
 assert_pctrl:
 	.asciz "pCtrl"
 	.incbin "roms/2343.gba", 0x1E4E942, 0x2
@@ -2381,7 +2395,17 @@ menu_row_window_column_offsets:
     .word 0, 1, 3, 6, 10, 15, 21, 28
 
 @ 主菜单滚动表之后至禁卡表之前的原始数据
-	.incbin "roms/2343.gba", 0x1E5EE34, 0xFC
+lang_select_cursor_positions:
+    .word 0x00170002, 0x00170051, 0x001700a0
+    .word 0x00500002, 0x00500051, 0x005000a0
+lang_select_navigation_table:
+    .word 3, 3, 2, 1
+    .word 4, 4, 0, 2
+    .word 5, 5, 1, 0
+    .word 0, 0, 5, 4
+    .word 1, 1, 3, 5
+    .word 2, 2, 4, 3
+    .incbin "roms/2343.gba", 0x1E5EEAC, 0x84
 
 @ 禁卡表数据 + Banlist Master Table（ROM偏移 0x1E5EF30 - 0x1E5F71B）
 @ 8 个 banlist (487 条 × 4B) + master table (10 × 8B = 80 B), 共 0x7EC 字节
