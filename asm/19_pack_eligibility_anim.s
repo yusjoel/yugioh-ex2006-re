@@ -155,12 +155,12 @@ render_card_action_labels_to_obj_vram:
     movs r0,#0x1    @ 080df494 0120
     movs r1,#0x3    @ 080df496 0321
     adds r3,r7,#0x0    @ 080df498 3b1c
-    bl render_text_with_u16_width_a          @ 080df49a 13f0bffb
+    bl render_text_with_packed_glyph_style_a @ 080df49a 13f0bffb
     ldr r2, password_foreground_glyph_param_080df52c                     @ 080df49e 234a
     movs r0,#0x0    @ 080df4a0 0020
     movs r1,#0x2    @ 080df4a2 0221
     adds r3,r7,#0x0    @ 080df4a4 3b1c
-    bl render_text_with_u16_width_a          @ 080df4a6 13f0b9fb
+    bl render_text_with_packed_glyph_style_a @ 080df4a6 13f0b9fb
     ldr r0, password_return_text_obj_tiles_080df530                     @ 080df4aa 2148
     movs r1,#0x0    @ 080df4ac 0021
     bl blit_tile_nibble_row_lsb              @ 080df4ae 14f01dfd
@@ -275,12 +275,12 @@ LAB_080df570:
     movs r1,#0x3    @ 080df586 0321
     movs r2,#0x8    @ 080df588 0822
     adds r3,r7,#0x0    @ 080df58a 3b1c
-    bl render_text_with_u16_width_a          @ 080df58c 13f046fb
+    bl render_text_with_packed_glyph_style_a @ 080df58c 13f046fb
     adds r0,r4,#0x0    @ 080df590 201c
     movs r1,#0x2    @ 080df592 0221
     movs r2,#0x7    @ 080df594 0722
     adds r3,r7,#0x0    @ 080df596 3b1c
-    bl render_text_with_u16_width_a          @ 080df598 13f040fb
+    bl render_text_with_packed_glyph_style_a @ 080df598 13f040fb
     adds r0,r6,#0x0    @ 080df59c 301c
     movs r1,#0x0    @ 080df59e 0021
     bl blit_tile_nibble_row_lsb              @ 080df5a0 14f0a4fc
@@ -5721,7 +5721,7 @@ LAB_080e1fae:
     movs r1,#0x2    @ 080e1fb0 0221
     .hword 0x464a    @ 080e1fb2 4a46
     ldr r3,[sp,#0x30]                        @ 080e1fb4 0c9b
-    bl render_jp_string_nowrap               @ 080e1fb6 10f045fd
+    bl render_jp_string_without_offset_pass  @ 080e1fb6 10f045fd
     lsrs r0,r0,#0x10    @ 080e1fba 000c
     ldr r2,[sp,#0x8]                         @ 080e1fbc 029a
     lsls r1,r2,#0x3    @ 080e1fbe d100

@@ -12049,7 +12049,7 @@ LAB_080dba80:
     movs r0,#0x3a    @ 080dbb08 3a20
     movs r1,#0x3    @ 080dbb0a 0321
     .hword 0x464a    @ 080dbb0c 4a46
-    bl render_text_with_u16_width            @ 080dbb0e 17f08df8
+    bl render_text_with_packed_glyph_style   @ 080dbb0e 17f08df8
     adds r0,r6,#0x0    @ 080dbb12 301c
     bl game_str_id_to_row                    @ 080dbb14 19f080f9
     lsls r0,r0,#0x10    @ 080dbb18 0004
@@ -12068,7 +12068,7 @@ LAB_080dba80:
     movs r0,#0x3a    @ 080dbb32 3a20
     movs r1,#0x3    @ 080dbb34 0321
     .hword 0x4652    @ 080dbb36 5246
-    bl render_text_with_u16_width            @ 080dbb38 17f078f8
+    bl render_text_with_packed_glyph_style   @ 080dbb38 17f078f8
     adds r0,r7,#0x0    @ 080dbb3c 381c
     movs r1,#0x0    @ 080dbb3e 0021
     bl commit_line_buffer_to_sprite_vram     @ 080dbb40 17f084f9
@@ -14711,7 +14711,7 @@ LAB_080dcf0a:
     movs r0,#0x1    @ 080dcf6e 0120
     adds r2,r4,#0x0    @ 080dcf70 221c
     ldr r3,[sp,#0x4]                         @ 080dcf72 019b
-    bl render_jp_string_nowrap_with_offset   @ 080dcf74 15f074fd
+    bl render_jp_string_with_height_check    @ 080dcf74 15f074fd
     ldrh r2,[r7,#0xe]                        @ 080dcf78 fa89
     subs r2,#0x2    @ 080dcf7a 023a
     lsls r2,r2,#0x3    @ 080dcf7c d200
@@ -14923,7 +14923,7 @@ LAB_080dd0a4:
     movs r0,#0x0    @ 080dd114 0020
     movs r1,#0x0    @ 080dd116 0021
     .hword 0x4643    @ 080dd118 4346
-    bl render_jp_string_nowrap               @ 080dd11a 15f093fc
+    bl render_jp_string_without_offset_pass  @ 080dd11a 15f093fc
     adds r1,r0,#0x0    @ 080dd11e 011c
     ldrh r2,[r5,#0xa]                        @ 080dd120 6a89
     lsls r0,r2,#0x14    @ 080dd122 1005
@@ -17437,12 +17437,12 @@ LAB_080de2d8:
     movs r1,#0x3    @ 080de368 0321
     adds r2,r5,#0x0    @ 080de36a 2a1c
     adds r3,r4,#0x0    @ 080de36c 231c
-    bl render_text_with_u16_width            @ 080de36e 14f05dfc
+    bl render_text_with_packed_glyph_style   @ 080de36e 14f05dfc
     movs r0,#0x38    @ 080de372 3820
     movs r1,#0x3    @ 080de374 0321
     movs r2,#0x7    @ 080de376 0722
     adds r3,r4,#0x0    @ 080de378 231c
-    bl render_text_with_u16_width            @ 080de37a 14f057fc
+    bl render_text_with_packed_glyph_style   @ 080de37a 14f057fc
     movs r1,#0xa0    @ 080de37e a021
     lsls r1,r1,#0x2    @ 080de380 8900
     ldr r0,[sp,#0x0]                         @ 080de382 0098

@@ -16218,22 +16218,7 @@ bfsb_gunlocked_duelists_offset:
 bfsb_ptr_gduelscenebase:
     .word  gDuelSceneBase                 @ 08024a64 60330202
 
-@ Selects a ROM font data pointer based on gPrng+0x6c2c bits[2:0] (font_type, [1..5]),
-@ stores it in high registers r8/r9/r10/r11, then calls setup_line_buf_pos_and_font
-@ (x=0x16, font_id=2) to configure the line buffer position, and finally calls
-@ render_text_with_u16_width for actual text rendering. Input r0 determines the line
-@ buffer Y offset ((r0&7)*0x2c + 0x152) and X offset ((r0&0xf)*2+6, truncated to 5 bits).
-@ Called by FUN_08026748 and FUN_08026858 in text rendering scenes.
-@ 
-@ Constants:
-@ - gPrng+0x6c2c = 0x02006c2c (font_type field, bits[2:0])
-@ - 0xa9*2 = 0x152 (Y base offset)
-@ - 0x2c = 44 (line spacing step)
-@ - font_type 1 ptr = 0x09dca398 (DAT_08024c60)
-@ - font_type 2 ptr = 0x09dd5b3a (DAT_08024af0)
-@ - font_type 3 ptr = 0x09de1e76 (DAT_08024ae4)
-@ - font_type 4 ptr = 0x09dee362 (DAT_08024ad8)
-@ - font_type 5 ptr = 0x09df9f2a (DAT_08024ac8 0x09dbf4d6 + DAT_08024acc 0x0003aa54)
+@ Select localized text with the low three bits of gSettings. Initialize a 0x16 by 2 tile buffer with setup_line_buf_pos_and_font. Build a NUL-terminated prefix of two digits and a colon on the stack. Pass it in r3 to render_text_with_packed_glyph_style with X=0, Y=2 and style=7. Draw the selected text through text_render_wrapper, then commit the line buffer to BG character VRAM.
 render_text_with_font_type_select:
     push {r4,r5,r6,r7,lr}                    @ 08024a68 f0b5
     .hword 0x4657    @ 08024a6a 5746
@@ -16374,7 +16359,7 @@ LAB_08024af8:
     movs r1,#0x2    @ 08024b76 0221
     movs r2,#0x7    @ 08024b78 0722
     .hword 0x466b    @ 08024b7a 6b46
-    bl render_text_with_u16_width            @ 08024b7c cef056f8
+    bl render_text_with_packed_glyph_style   @ 08024b7c cef056f8
     adds r0,r7,#0x0    @ 08024b80 381c
     cmp r7,#0x0                              @ 08024b82 002f
     bge LAB_08024b88                         @ 08024b84 00da

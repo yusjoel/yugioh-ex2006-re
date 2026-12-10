@@ -13752,21 +13752,7 @@ DAT_080f9e18:
 DAT_080f9e1c:
     .word  0x06009480                     @ 080f9e1c 80940006
 
-@ Renders the pack title string to Sprite VRAM 0x06005a00. Pipeline:
-@ (1) setup_line_buf_pos_and_font(0x20, 2) initializes line buffer and font mode;
-@ (2) reads [0x02006ed0+8] charset flag, applies rsbs/ands/orrs to set bit1:=1, selects font from font_jp_base_table via bit1 index, writes to [0x02006ed0+4];
-@ (3) resolves pack title string ID from game_str_pointer_table (base 0x02006c2c), calls game_str_id_to_row to get row offset, combines with game_str_ja base;
-@ (4) calls render_text_with_u16_width_a(r0=str, r1=1, r2=0x87) for first line;
-@ (5) second charset flag update and font re-select;
-@ (6) calls render_text_with_u16_width for second line;
-@ (7) commit_line_buffer_to_sprite_vram(0x06005a00, 0xc) flushes tile data to OBJ VRAM.
-@ Called by two pack state machine case handlers (0x080fa07c init path, 0x080fa138 animation path).
-@ 
-@ Constants:
-@ - SPRITE_VRAM_TITLE = 0x06005a00 (pack title text target OBJ VRAM address)
-@ - FONT_JP_CTX = 0x02006ed0 (font_jp context EWRAM address)
-@ - FONT_JP_CHARSET_FLAG_OFFSET = 0x8 (bit1 = charset select bit)
-@ - GAME_STR_BASE = 0x02006c2c (game_str table base offset)
+@ Initialize a 0x20 by 2 tile buffer with setup_line_buf_pos_and_font. Resolve the string ID 0x0fa0 (4000) + (gSettings & 7) through game_str_id_to_row and game_str_pointer_table, whose address comes from the literal at 0x080f9ec4. Add the resulting offset to game_str_ja and pass that string in r3 to render_text_with_packed_glyph_style_a with X=1, Y=1 and style=0x87. Reselect the font and draw the second text resource at X=0x50, Y=1 with style=0x15 through render_text_with_packed_glyph_style. Commit the line buffer to BG character VRAM at 0x06005a00.
 render_pack_title_text_to_vram:
     push {r4,r5,r6,lr}                       @ 080f9e20 70b5
     movs r0,#0x20    @ 080f9e22 2020
@@ -13810,7 +13796,7 @@ render_pack_title_text_to_vram:
     movs r0,#0x1    @ 080f9e72 0120
     movs r1,#0x1    @ 080f9e74 0121
     movs r2,#0x87    @ 080f9e76 8722
-    bl render_text_with_u16_width_a          @ 080f9e78 f8f7d0fe
+    bl render_text_with_packed_glyph_style_a @ 080f9e78 f8f7d0fe
     movs r0,#0x1    @ 080f9e7c 0120
     ldrb r1,[r4,#0x8]                        @ 080f9e7e 217a
     orrs r0,r1    @ 080f9e80 0843
@@ -13830,7 +13816,7 @@ render_pack_title_text_to_vram:
     movs r0,#0x50    @ 080f9e9c 5020
     movs r1,#0x1    @ 080f9e9e 0121
     movs r2,#0x15    @ 080f9ea0 1522
-    bl render_text_with_u16_width            @ 080f9ea2 f8f7c3fe
+    bl render_text_with_packed_glyph_style   @ 080f9ea2 f8f7c3fe
     ldr r0, DWORD_080f9ed0                   @ 080f9ea6 0a48
     movs r1,#0xc    @ 080f9ea8 0c21
     bl commit_line_buffer_to_sprite_vram     @ 080f9eaa f8f7cfff
@@ -14929,16 +14915,7 @@ DAT_080fa630:
 DAT_080fa634:
     .word  0x02029eb0                     @ 080fa634 b09e0202
 
-@ Renders the text string at r0 as tile data into Sprite VRAM region 0x06005c00.
-@ Calls setup_line_buf_pos_and_font(x=0x20, font_mode=4) to initialize the line buffer; selects a font from font_jp_base_table based on bit1 of font_jp context (0x02006ed0+0x8); calls render_text_with_u16_width_a to render the string; then commits via commit_line_buffer_to_sprite_vram.
-@ Called by font_jp path case2 handler (0x080fa7e4) to render pack label text.
-@ 
-@ Constants:
-@ - LINE_BUF_X = 0x20 (horizontal start position)
-@ - FONT_MODE = 4 (font mode parameter)
-@ - FONT_JP_CTX = 0x02006ed0 (font_jp context EWRAM address)
-@ - FONT_JP_CHARSET_FLAG_OFFSET = 0x8 (bit1 = charset select bit)
-@ - SPRITE_VRAM_LABEL = 0x06005c00 (pack label text target VRAM)
+@ Initialize a 0x20 by 4 tile buffer with setup_line_buf_pos_and_font. Select the font from font_jp_base_table using bit 1 of the updated gFontJpCtx flags. Pass the input string from r0 in r3 to render_text_with_packed_glyph_style_a with X=8, Y=0 and style=5. Commit the rendered line buffer to BG character VRAM at 0x06005c00.
 render_pack_label_text_to_vram:
     push {r4,lr}                             @ 080fa638 10b5
     adds r4,r0,#0x0    @ 080fa63a 041c
@@ -14964,7 +14941,7 @@ render_pack_label_text_to_vram:
     movs r1,#0x0    @ 080fa664 0021
     movs r2,#0x5    @ 080fa666 0522
     adds r3,r4,#0x0    @ 080fa668 231c
-    bl render_text_with_u16_width_a          @ 080fa66a f8f7d7fa
+    bl render_text_with_packed_glyph_style_a @ 080fa66a f8f7d7fa
     ldr r0, DAT_080fa684                     @ 080fa66e 0548
     movs r1,#0x0    @ 080fa670 0021
     bl commit_line_buffer_to_sprite_vram     @ 080fa672 f8f7ebfb
@@ -15114,12 +15091,12 @@ LAB_080fa73a:
     movs r0,#0x40    @ 080fa776 4020
     movs r1,#0xc    @ 080fa778 0c21
     adds r3,r4,#0x0    @ 080fa77a 231c
-    bl render_text_with_u16_width_a          @ 080fa77c f8f74efa
+    bl render_text_with_packed_glyph_style_a @ 080fa77c f8f74efa
     ldr r2, DWORD_080fa7d0                   @ 080fa780 134a
     movs r0,#0x40    @ 080fa782 4020
     movs r1,#0xc    @ 080fa784 0c21
     adds r3,r4,#0x0    @ 080fa786 231c
-    bl render_text_with_u16_width_a          @ 080fa788 f8f748fa
+    bl render_text_with_packed_glyph_style_a @ 080fa788 f8f748fa
     ldr r0, DWORD_080fa7d4                   @ 080fa78c 1148
     movs r1,#0x0    @ 080fa78e 0021
     bl commit_line_buffer_to_sprite_vram     @ 080fa790 f8f75cfb

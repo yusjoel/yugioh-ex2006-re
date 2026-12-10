@@ -6877,7 +6877,7 @@ LAB_080ec586:
     movs r0,#0x3a    @ 080ec5bc 3a20
     movs r1,#0x12    @ 080ec5be 1221
     movs r2,#0x1    @ 080ec5c0 0122
-    bl render_text_with_u16_width_a          @ 080ec5c2 06f02bfb
+    bl render_text_with_packed_glyph_style_a @ 080ec5c2 06f02bfb
     b LAB_080ec60e                           @ 080ec5c6 22e0
 your_status_title_en_text_ptr_c5c8:
     .word  game_str_en_0893               @ 080ec5c8 f0aedc09  Address of the English Your Status string.
@@ -6913,7 +6913,7 @@ LAB_080ec5e0:
     movs r0,#0x3a    @ 080ec604 3a20
     movs r1,#0x12    @ 080ec606 1221
     movs r2,#0x1    @ 080ec608 0122
-    bl render_text_with_u16_width            @ 080ec60a 06f00ffb
+    bl render_text_with_packed_glyph_style   @ 080ec60a 06f00ffb
 LAB_080ec60e:
     ldr r2, your_status_font_context_ptr_c6b8 @ 080ec60e 2a4a
     ldr r5, your_status_save_ewram_base_c6c4 @ 080ec610 2c4d
@@ -7047,7 +7047,7 @@ LAB_080ec70c:
     movs r0,#0xbc    @ 080ec70c bc20
     movs r1,#0x33    @ 080ec70e 3321
     movs r2,#0x1    @ 080ec710 0122
-    bl render_text_with_u16_width_a          @ 080ec712 06f083fa
+    bl render_text_with_packed_glyph_style_a @ 080ec712 06f083fa
     ldr r0, your_status_save_ewram_base_c744 @ 080ec716 0b48
     ldr r1, your_status_language_settings_offset_c748 @ 080ec718 0b49
     adds r0,r0,r1    @ 080ec71a 4018
@@ -7167,7 +7167,7 @@ LAB_080ec7f6:
     movs r0,#0xc8    @ 080ec7f6 c820
     movs r1,#0x42    @ 080ec7f8 4221
     movs r2,#0x1    @ 080ec7fa 0122
-    bl render_text_with_u16_width_a          @ 080ec7fc 06f00efa
+    bl render_text_with_packed_glyph_style_a @ 080ec7fc 06f00efa
     ldr r0, your_status_save_ewram_base_c82c @ 080ec800 0a48
     ldr r1, your_status_language_settings_offset_c830 @ 080ec802 0b49
     adds r0,r0,r1    @ 080ec804 4018
@@ -7280,7 +7280,7 @@ LAB_080ec8ce:
     movs r0,#0xc8    @ 080ec8ce c820
     movs r1,#0x52    @ 080ec8d0 5221
     movs r2,#0x1    @ 080ec8d2 0122
-    bl render_text_with_u16_width_a          @ 080ec8d4 06f0a2f9
+    bl render_text_with_packed_glyph_style_a @ 080ec8d4 06f0a2f9
     ldr r0, your_status_save_ewram_base_c904 @ 080ec8d8 0a48
     ldr r1, your_status_language_settings_offset_c908 @ 080ec8da 0b49
     adds r0,r0,r1    @ 080ec8dc 4018
@@ -7396,7 +7396,7 @@ LAB_080ec9ae:
     movs r0,#0xc8    @ 080ec9ae c820
     movs r1,#0x62    @ 080ec9b0 6221
     movs r2,#0x1    @ 080ec9b2 0122
-    bl render_text_with_u16_width_a          @ 080ec9b4 06f032f9
+    bl render_text_with_packed_glyph_style_a @ 080ec9b4 06f032f9
     ldr r0, your_status_save_ewram_base_c9e4 @ 080ec9b8 0a48
     ldr r1, your_status_language_settings_offset_c9e8 @ 080ec9ba 0b49
     adds r0,r0,r1    @ 080ec9bc 4018
@@ -7513,7 +7513,7 @@ LAB_080eca92:
     movs r0,#0xc8    @ 080eca92 c820
     movs r1,#0x72    @ 080eca94 7221
     movs r2,#0x1    @ 080eca96 0122
-    bl render_text_with_u16_width_a          @ 080eca98 06f0c0f8
+    bl render_text_with_packed_glyph_style_a @ 080eca98 06f0c0f8
     ldr r0, your_status_save_ewram_base_cac8 @ 080eca9c 0a48
     ldr r1, your_status_language_settings_offset_cacc @ 080eca9e 0b49
     adds r0,r0,r1    @ 080ecaa0 4018
@@ -18163,7 +18163,7 @@ LAB_080f1b7c:
 glyph_ascii_8x8_font_ascii_8x8_1bb8:
     .word  font_ascii_8x8                 @ 080f1bb8 90cacc09  Existing 8-byte ASCII core font glyph table.
 
-@ 由 font_jp_080c76c0/font_jp_080f21e8 在行换行判断前调用, 测量下一个词元的字符数. 从当前字节指针逐字节扫描: 空白/连字符停止返回; 行末禁則字符(!//:;?)计入后立即返回; 转义前缀(%/@ 0x25/0x40)跳过继续扫; 句点'.'后跟'.'则连续扫否则计入停止. 返回值供调用方乘以字符宽度后与行宽阈值 0x17<<3=184px 比较决定是否换行. 纯叶子函数, 无外部副作用.
+@ Count bytes in the next word-like prefix of the string at r0 under word_charlen_dispatch. Percent and at-sign prefixes skip the following byte without increasing the count. Selected punctuation adds one before stopping. Whitespace and hyphen finish at the current count, returning one when a boundary occurs before any byte has been counted. Count a dot before testing whether another dot follows. Return the count when the cursor reaches NUL.
 count_word_charlen:
     adds r2,r0,#0x0    @ 080f1bbc 021c
     movs r3,#0x0    @ 080f1bbe 0023
@@ -18173,214 +18173,214 @@ LAB_080f1bc2:
     subs r0,#0x9    @ 080f1bc4 0938
     cmp r0,#0xb2                             @ 080f1bc6 b228
     bls LAB_080f1bcc                         @ 080f1bc8 00d9
-    b switchD_080f1bd4__caseD_b              @ 080f1bca 79e1
+    b word_charlen_count_and_continue        @ 080f1bca 79e1
 LAB_080f1bcc:
     lsls r0,r0,#0x2    @ 080f1bcc 8000
-    ldr r1, DAT_080f1bd8                     @ 080f1bce 0249
+    ldr r1, word_charlen_dispatch_base_1bd8  @ 080f1bce 0249
     adds r0,r0,r1    @ 080f1bd0 4018
     ldr r0,[r0,#0x0]                         @ 080f1bd2 0068
 switchD_080f1bd4__switchD:
     .hword 0x4687    @ 080f1bd4 8746
     .zero  0x2
-DAT_080f1bd8:
-    .word  0x080f1bdc                     @ 080f1bd8 dc1b0f08
-switchD_080f1bd4__switchdataD_080f1bdc:
-    .word  0x080f1eae                     @ 080f1bdc ae1e0f08
-    .word  0x080f1eae                     @ 080f1be0 ae1e0f08
-    .word  0x080f1ec0                     @ 080f1be4 c01e0f08
-    .word  0x080f1ec0                     @ 080f1be8 c01e0f08
-    .word  0x080f1eae                     @ 080f1bec ae1e0f08
-    .word  0x080f1ec0                     @ 080f1bf0 c01e0f08
-    .word  0x080f1ec0                     @ 080f1bf4 c01e0f08
-    .word  0x080f1ec0                     @ 080f1bf8 c01e0f08
-    .word  0x080f1ec0                     @ 080f1bfc c01e0f08
-    .word  0x080f1ec0                     @ 080f1c00 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c04 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c08 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c0c c01e0f08
-    .word  0x080f1ec0                     @ 080f1c10 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c14 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c18 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c1c c01e0f08
-    .word  0x080f1ec0                     @ 080f1c20 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c24 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c28 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c2c c01e0f08
-    .word  0x080f1ec0                     @ 080f1c30 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c34 c01e0f08
-    .word  0x080f1eae                     @ 080f1c38 ae1e0f08
-    .word  0x080f1eac                     @ 080f1c3c ac1e0f08
-    .word  0x080f1ec0                     @ 080f1c40 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c44 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c48 c01e0f08
-    .word  0x080f1ea8                     @ 080f1c4c a81e0f08
-    .word  0x080f1ec0                     @ 080f1c50 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c54 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c58 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c5c c01e0f08
-    .word  0x080f1ec0                     @ 080f1c60 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c64 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c68 c01e0f08
-    .word  0x080f1eae                     @ 080f1c6c ae1e0f08
-    .word  0x080f1eb6                     @ 080f1c70 b61e0f08
-    .word  0x080f1eac                     @ 080f1c74 ac1e0f08
-    .word  0x080f1ec0                     @ 080f1c78 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c7c c01e0f08
-    .word  0x080f1ec0                     @ 080f1c80 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c84 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c88 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c8c c01e0f08
-    .word  0x080f1ec0                     @ 080f1c90 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c94 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c98 c01e0f08
-    .word  0x080f1ec0                     @ 080f1c9c c01e0f08
-    .word  0x080f1eac                     @ 080f1ca0 ac1e0f08
-    .word  0x080f1eac                     @ 080f1ca4 ac1e0f08
-    .word  0x080f1ec0                     @ 080f1ca8 c01e0f08
-    .word  0x080f1ec0                     @ 080f1cac c01e0f08
-    .word  0x080f1ec0                     @ 080f1cb0 c01e0f08
-    .word  0x080f1eac                     @ 080f1cb4 ac1e0f08
-    .word  0x080f1ea8                     @ 080f1cb8 a81e0f08
-    .word  0x080f1ec0                     @ 080f1cbc c01e0f08
-    .word  0x080f1ec0                     @ 080f1cc0 c01e0f08
-    .word  0x080f1ec0                     @ 080f1cc4 c01e0f08
-    .word  0x080f1ec0                     @ 080f1cc8 c01e0f08
-    .word  0x080f1ec0                     @ 080f1ccc c01e0f08
-    .word  0x080f1ec0                     @ 080f1cd0 c01e0f08
-    .word  0x080f1ec0                     @ 080f1cd4 c01e0f08
-    .word  0x080f1ec0                     @ 080f1cd8 c01e0f08
-    .word  0x080f1ec0                     @ 080f1cdc c01e0f08
-    .word  0x080f1ec0                     @ 080f1ce0 c01e0f08
-    .word  0x080f1ec0                     @ 080f1ce4 c01e0f08
-    .word  0x080f1ec0                     @ 080f1ce8 c01e0f08
-    .word  0x080f1ec0                     @ 080f1cec c01e0f08
-    .word  0x080f1ec0                     @ 080f1cf0 c01e0f08
-    .word  0x080f1ec0                     @ 080f1cf4 c01e0f08
-    .word  0x080f1ec0                     @ 080f1cf8 c01e0f08
-    .word  0x080f1ec0                     @ 080f1cfc c01e0f08
-    .word  0x080f1ec0                     @ 080f1d00 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d04 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d08 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d0c c01e0f08
-    .word  0x080f1ec0                     @ 080f1d10 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d14 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d18 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d1c c01e0f08
-    .word  0x080f1ec0                     @ 080f1d20 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d24 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d28 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d2c c01e0f08
-    .word  0x080f1ec0                     @ 080f1d30 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d34 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d38 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d3c c01e0f08
-    .word  0x080f1ec0                     @ 080f1d40 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d44 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d48 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d4c c01e0f08
-    .word  0x080f1ec0                     @ 080f1d50 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d54 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d58 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d5c c01e0f08
-    .word  0x080f1ec0                     @ 080f1d60 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d64 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d68 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d6c c01e0f08
-    .word  0x080f1ec0                     @ 080f1d70 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d74 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d78 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d7c c01e0f08
-    .word  0x080f1ec0                     @ 080f1d80 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d84 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d88 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d8c c01e0f08
-    .word  0x080f1ec0                     @ 080f1d90 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d94 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d98 c01e0f08
-    .word  0x080f1ec0                     @ 080f1d9c c01e0f08
-    .word  0x080f1ec0                     @ 080f1da0 c01e0f08
-    .word  0x080f1ec0                     @ 080f1da4 c01e0f08
-    .word  0x080f1ec0                     @ 080f1da8 c01e0f08
-    .word  0x080f1ec0                     @ 080f1dac c01e0f08
-    .word  0x080f1ec0                     @ 080f1db0 c01e0f08
-    .word  0x080f1ec0                     @ 080f1db4 c01e0f08
-    .word  0x080f1ec0                     @ 080f1db8 c01e0f08
-    .word  0x080f1ec0                     @ 080f1dbc c01e0f08
-    .word  0x080f1ec0                     @ 080f1dc0 c01e0f08
-    .word  0x080f1ec0                     @ 080f1dc4 c01e0f08
-    .word  0x080f1ec0                     @ 080f1dc8 c01e0f08
-    .word  0x080f1ec0                     @ 080f1dcc c01e0f08
-    .word  0x080f1ec0                     @ 080f1dd0 c01e0f08
-    .word  0x080f1ec0                     @ 080f1dd4 c01e0f08
-    .word  0x080f1ec0                     @ 080f1dd8 c01e0f08
-    .word  0x080f1ec0                     @ 080f1ddc c01e0f08
-    .word  0x080f1ec0                     @ 080f1de0 c01e0f08
-    .word  0x080f1ec0                     @ 080f1de4 c01e0f08
-    .word  0x080f1ec0                     @ 080f1de8 c01e0f08
-    .word  0x080f1ec0                     @ 080f1dec c01e0f08
-    .word  0x080f1ec0                     @ 080f1df0 c01e0f08
-    .word  0x080f1ec0                     @ 080f1df4 c01e0f08
-    .word  0x080f1ec0                     @ 080f1df8 c01e0f08
-    .word  0x080f1eac                     @ 080f1dfc ac1e0f08
-    .word  0x080f1eac                     @ 080f1e00 ac1e0f08
-    .word  0x080f1eac                     @ 080f1e04 ac1e0f08
-    .word  0x080f1eac                     @ 080f1e08 ac1e0f08
-    .word  0x080f1ec0                     @ 080f1e0c c01e0f08
-    .word  0x080f1ec0                     @ 080f1e10 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e14 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e18 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e1c c01e0f08
-    .word  0x080f1ec0                     @ 080f1e20 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e24 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e28 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e2c c01e0f08
-    .word  0x080f1ec0                     @ 080f1e30 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e34 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e38 c01e0f08
-    .word  0x080f1eac                     @ 080f1e3c ac1e0f08
-    .word  0x080f1ec0                     @ 080f1e40 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e44 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e48 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e4c c01e0f08
-    .word  0x080f1ec0                     @ 080f1e50 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e54 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e58 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e5c c01e0f08
-    .word  0x080f1ec0                     @ 080f1e60 c01e0f08
-    .word  0x080f1eac                     @ 080f1e64 ac1e0f08
-    .word  0x080f1ec0                     @ 080f1e68 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e6c c01e0f08
-    .word  0x080f1ec0                     @ 080f1e70 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e74 c01e0f08
-    .word  0x080f1eac                     @ 080f1e78 ac1e0f08
-    .word  0x080f1ec0                     @ 080f1e7c c01e0f08
-    .word  0x080f1ec0                     @ 080f1e80 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e84 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e88 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e8c c01e0f08
-    .word  0x080f1ec0                     @ 080f1e90 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e94 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e98 c01e0f08
-    .word  0x080f1ec0                     @ 080f1e9c c01e0f08
-    .word  0x080f1ec0                     @ 080f1ea0 c01e0f08
-    .word  0x080f1eac                     @ 080f1ea4 ac1e0f08
-switchD_080f1bd4__caseD_25:
+word_charlen_dispatch_base_1bd8:
+    .word  word_charlen_dispatch          @ 080f1bd8 dc1b0f08  Base of the existing even jump table for Thumb MOV PC.
+word_charlen_dispatch:
+    .word  word_charlen_finish_boundary   @ 080f1bdc ae1e0f08
+    .word  word_charlen_finish_boundary   @ 080f1be0 ae1e0f08
+    .word  word_charlen_count_and_continue @ 080f1be4 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1be8 c01e0f08
+    .word  word_charlen_finish_boundary   @ 080f1bec ae1e0f08
+    .word  word_charlen_count_and_continue @ 080f1bf0 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1bf4 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1bf8 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1bfc c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c00 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c04 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c08 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c0c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c10 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c14 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c18 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c1c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c20 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c24 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c28 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c2c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c30 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c34 c01e0f08
+    .word  word_charlen_finish_boundary   @ 080f1c38 ae1e0f08
+    .word  word_charlen_count_then_stop   @ 080f1c3c ac1e0f08
+    .word  word_charlen_count_and_continue @ 080f1c40 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c44 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c48 c01e0f08
+    .word  word_charlen_skip_escaped_byte @ 080f1c4c a81e0f08
+    .word  word_charlen_count_and_continue @ 080f1c50 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c54 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c58 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c5c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c60 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c64 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c68 c01e0f08
+    .word  word_charlen_finish_boundary   @ 080f1c6c ae1e0f08
+    .word  word_charlen_count_dot         @ 080f1c70 b61e0f08
+    .word  word_charlen_count_then_stop   @ 080f1c74 ac1e0f08
+    .word  word_charlen_count_and_continue @ 080f1c78 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c7c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c80 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c84 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c88 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c8c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c90 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c94 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c98 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1c9c c01e0f08
+    .word  word_charlen_count_then_stop   @ 080f1ca0 ac1e0f08
+    .word  word_charlen_count_then_stop   @ 080f1ca4 ac1e0f08
+    .word  word_charlen_count_and_continue @ 080f1ca8 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1cac c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1cb0 c01e0f08
+    .word  word_charlen_count_then_stop   @ 080f1cb4 ac1e0f08
+    .word  word_charlen_skip_escaped_byte @ 080f1cb8 a81e0f08
+    .word  word_charlen_count_and_continue @ 080f1cbc c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1cc0 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1cc4 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1cc8 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1ccc c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1cd0 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1cd4 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1cd8 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1cdc c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1ce0 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1ce4 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1ce8 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1cec c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1cf0 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1cf4 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1cf8 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1cfc c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d00 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d04 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d08 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d0c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d10 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d14 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d18 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d1c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d20 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d24 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d28 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d2c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d30 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d34 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d38 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d3c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d40 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d44 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d48 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d4c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d50 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d54 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d58 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d5c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d60 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d64 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d68 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d6c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d70 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d74 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d78 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d7c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d80 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d84 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d88 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d8c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d90 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d94 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d98 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1d9c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1da0 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1da4 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1da8 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1dac c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1db0 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1db4 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1db8 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1dbc c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1dc0 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1dc4 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1dc8 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1dcc c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1dd0 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1dd4 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1dd8 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1ddc c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1de0 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1de4 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1de8 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1dec c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1df0 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1df4 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1df8 c01e0f08
+    .word  word_charlen_count_then_stop   @ 080f1dfc ac1e0f08
+    .word  word_charlen_count_then_stop   @ 080f1e00 ac1e0f08
+    .word  word_charlen_count_then_stop   @ 080f1e04 ac1e0f08
+    .word  word_charlen_count_then_stop   @ 080f1e08 ac1e0f08
+    .word  word_charlen_count_and_continue @ 080f1e0c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e10 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e14 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e18 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e1c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e20 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e24 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e28 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e2c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e30 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e34 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e38 c01e0f08
+    .word  word_charlen_count_then_stop   @ 080f1e3c ac1e0f08
+    .word  word_charlen_count_and_continue @ 080f1e40 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e44 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e48 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e4c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e50 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e54 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e58 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e5c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e60 c01e0f08
+    .word  word_charlen_count_then_stop   @ 080f1e64 ac1e0f08
+    .word  word_charlen_count_and_continue @ 080f1e68 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e6c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e70 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e74 c01e0f08
+    .word  word_charlen_count_then_stop   @ 080f1e78 ac1e0f08
+    .word  word_charlen_count_and_continue @ 080f1e7c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e80 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e84 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e88 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e8c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e90 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e94 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e98 c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1e9c c01e0f08
+    .word  word_charlen_count_and_continue @ 080f1ea0 c01e0f08
+    .word  word_charlen_count_then_stop   @ 080f1ea4 ac1e0f08
+word_charlen_skip_escaped_byte:
     adds r2,#0x1    @ 080f1ea8 0132
     b LAB_080f1ec2                           @ 080f1eaa 0ae0
-switchD_080f1bd4__caseD_21:
+word_charlen_count_then_stop:
     adds r3,#0x1    @ 080f1eac 0133
-switchD_080f1bd4__caseD_9:
+word_charlen_finish_boundary:
     cmp r3,#0x0                              @ 080f1eae 002b
     bne LAB_080f1ecc                         @ 080f1eb0 0cd1
     movs r0,#0x1    @ 080f1eb2 0120
     b LAB_080f1ece                           @ 080f1eb4 0be0
-switchD_080f1bd4__caseD_2e:
+word_charlen_count_dot:
     adds r3,#0x1    @ 080f1eb6 0133
     ldrb r0,[r2,#0x1]                        @ 080f1eb8 5078
     cmp r0,#0x2e                             @ 080f1eba 2e28
     beq LAB_080f1ec2                         @ 080f1ebc 01d0
     b LAB_080f1ecc                           @ 080f1ebe 05e0
-switchD_080f1bd4__caseD_b:
+word_charlen_count_and_continue:
     adds r3,#0x1    @ 080f1ec0 0133
 LAB_080f1ec2:
     adds r2,#0x1    @ 080f1ec2 0132
@@ -18394,15 +18394,7 @@ LAB_080f1ecc:
 LAB_080f1ece:
     bx lr                                    @ 080f1ece 7047
 
-@ Scans a string until character count r3 reaches limit r1 or NUL is encountered. Its own 179-entry table at 0x080F1EF4 uses the byte-minus-nine indexing pattern also used by count_wrap_prefix_columns. Case 0x25 (space control char): advances byte pointer r2 only (no count); case 0x2e ('.') followed by 0x2e: increments line count r3+1 and loops back; default (normal byte): r2+=1, r3+=1. Entry: r2=str_ptr, r1=char_limit, r3=0. Exits when r3>=r1 or NUL; returns r0=current byte pointer (end_ptr). indeg=0 in callgraph.
-@ 
-@ Constants:
-@ - SWITCH_TABLE_BASE=0x080f1ef4 // 179-entry jump table
-@ - CASE_DOUBLE_BYTE=0x25 // double-byte char control code (skip 1 extra byte)
-@ - CASE_PERIOD=0x2e // period; if followed by 0x2e counts as line break
-@ - INPUT_OFFSET=0x9 // all indices adjusted by -0x9 before table lookup
-@ 
-@ R7 form(c): grep ".word 0x080f1ed1" asm/all.s -> 0 hits. callgraph indeg=0 + no function pointer references -> dead-code or runtime dynamic load.
+@ Scan the string at r0 up to the signed count limit at r1. Return the current pointer on NUL, when the count reaches the limit, or when string_char_limit_dispatch selects a stop byte. Percent and at-sign prefixes advance by two bytes with no count increment. A dot increments the count and stops at that byte unless another dot follows. Ordinary input adds one to both the count and the pointer. This table shares the unsigned byte-minus-nine indexing of count_word_charlen.
 scan_string_to_char_limit:
     push {r4,lr}                             @ 080f1ed0 10b5
     adds r2,r0,#0x0    @ 080f1ed2 021c
@@ -18414,225 +18406,225 @@ LAB_080f1eda:
     subs r0,#0x9    @ 080f1edc 0938
     cmp r0,#0xb2                             @ 080f1ede b228
     bls LAB_080f1ee4                         @ 080f1ee0 00d9
-    b switchD_080f1eec__caseD_b              @ 080f1ee2 74e1
+    b string_char_limit_count_and_continue   @ 080f1ee2 74e1
 LAB_080f1ee4:
     lsls r0,r0,#0x2    @ 080f1ee4 8000
-    ldr r1, DAT_080f1ef0                     @ 080f1ee6 0249
+    ldr r1, string_char_limit_dispatch_base_1ef0 @ 080f1ee6 0249
     adds r0,r0,r1    @ 080f1ee8 4018
     ldr r0,[r0,#0x0]                         @ 080f1eea 0068
 switchD_080f1eec__switchD:
     .hword 0x4687    @ 080f1eec 8746
     .zero  0x2
-DAT_080f1ef0:
-    .word  0x080f1ef4                     @ 080f1ef0 f41e0f08
-switchD_080f1eec__switchdataD_080f1ef4:
-    .word  0x080f21de                     @ 080f1ef4 de210f08
-    .word  0x080f21de                     @ 080f1ef8 de210f08
-    .word  0x080f21ce                     @ 080f1efc ce210f08
-    .word  0x080f21ce                     @ 080f1f00 ce210f08
-    .word  0x080f21de                     @ 080f1f04 de210f08
-    .word  0x080f21ce                     @ 080f1f08 ce210f08
-    .word  0x080f21ce                     @ 080f1f0c ce210f08
-    .word  0x080f21ce                     @ 080f1f10 ce210f08
-    .word  0x080f21ce                     @ 080f1f14 ce210f08
-    .word  0x080f21ce                     @ 080f1f18 ce210f08
-    .word  0x080f21ce                     @ 080f1f1c ce210f08
-    .word  0x080f21ce                     @ 080f1f20 ce210f08
-    .word  0x080f21ce                     @ 080f1f24 ce210f08
-    .word  0x080f21ce                     @ 080f1f28 ce210f08
-    .word  0x080f21ce                     @ 080f1f2c ce210f08
-    .word  0x080f21ce                     @ 080f1f30 ce210f08
-    .word  0x080f21ce                     @ 080f1f34 ce210f08
-    .word  0x080f21ce                     @ 080f1f38 ce210f08
-    .word  0x080f21ce                     @ 080f1f3c ce210f08
-    .word  0x080f21ce                     @ 080f1f40 ce210f08
-    .word  0x080f21ce                     @ 080f1f44 ce210f08
-    .word  0x080f21ce                     @ 080f1f48 ce210f08
-    .word  0x080f21ce                     @ 080f1f4c ce210f08
-    .word  0x080f21de                     @ 080f1f50 de210f08
-    .word  0x080f21de                     @ 080f1f54 de210f08
-    .word  0x080f21ce                     @ 080f1f58 ce210f08
-    .word  0x080f21ce                     @ 080f1f5c ce210f08
-    .word  0x080f21ce                     @ 080f1f60 ce210f08
-    .word  0x080f21c0                     @ 080f1f64 c0210f08
-    .word  0x080f21ce                     @ 080f1f68 ce210f08
-    .word  0x080f21ce                     @ 080f1f6c ce210f08
-    .word  0x080f21ce                     @ 080f1f70 ce210f08
-    .word  0x080f21ce                     @ 080f1f74 ce210f08
-    .word  0x080f21ce                     @ 080f1f78 ce210f08
-    .word  0x080f21ce                     @ 080f1f7c ce210f08
-    .word  0x080f21ce                     @ 080f1f80 ce210f08
-    .word  0x080f21de                     @ 080f1f84 de210f08
-    .word  0x080f21c4                     @ 080f1f88 c4210f08
-    .word  0x080f21de                     @ 080f1f8c de210f08
-    .word  0x080f21ce                     @ 080f1f90 ce210f08
-    .word  0x080f21ce                     @ 080f1f94 ce210f08
-    .word  0x080f21ce                     @ 080f1f98 ce210f08
-    .word  0x080f21ce                     @ 080f1f9c ce210f08
-    .word  0x080f21ce                     @ 080f1fa0 ce210f08
-    .word  0x080f21ce                     @ 080f1fa4 ce210f08
-    .word  0x080f21ce                     @ 080f1fa8 ce210f08
-    .word  0x080f21ce                     @ 080f1fac ce210f08
-    .word  0x080f21ce                     @ 080f1fb0 ce210f08
-    .word  0x080f21ce                     @ 080f1fb4 ce210f08
-    .word  0x080f21de                     @ 080f1fb8 de210f08
-    .word  0x080f21de                     @ 080f1fbc de210f08
-    .word  0x080f21ce                     @ 080f1fc0 ce210f08
-    .word  0x080f21ce                     @ 080f1fc4 ce210f08
-    .word  0x080f21ce                     @ 080f1fc8 ce210f08
-    .word  0x080f21de                     @ 080f1fcc de210f08
-    .word  0x080f21c0                     @ 080f1fd0 c0210f08
-    .word  0x080f21ce                     @ 080f1fd4 ce210f08
-    .word  0x080f21ce                     @ 080f1fd8 ce210f08
-    .word  0x080f21ce                     @ 080f1fdc ce210f08
-    .word  0x080f21ce                     @ 080f1fe0 ce210f08
-    .word  0x080f21ce                     @ 080f1fe4 ce210f08
-    .word  0x080f21ce                     @ 080f1fe8 ce210f08
-    .word  0x080f21ce                     @ 080f1fec ce210f08
-    .word  0x080f21ce                     @ 080f1ff0 ce210f08
-    .word  0x080f21ce                     @ 080f1ff4 ce210f08
-    .word  0x080f21ce                     @ 080f1ff8 ce210f08
-    .word  0x080f21ce                     @ 080f1ffc ce210f08
-    .word  0x080f21ce                     @ 080f2000 ce210f08
-    .word  0x080f21ce                     @ 080f2004 ce210f08
-    .word  0x080f21ce                     @ 080f2008 ce210f08
-    .word  0x080f21ce                     @ 080f200c ce210f08
-    .word  0x080f21ce                     @ 080f2010 ce210f08
-    .word  0x080f21ce                     @ 080f2014 ce210f08
-    .word  0x080f21ce                     @ 080f2018 ce210f08
-    .word  0x080f21ce                     @ 080f201c ce210f08
-    .word  0x080f21ce                     @ 080f2020 ce210f08
-    .word  0x080f21ce                     @ 080f2024 ce210f08
-    .word  0x080f21ce                     @ 080f2028 ce210f08
-    .word  0x080f21ce                     @ 080f202c ce210f08
-    .word  0x080f21ce                     @ 080f2030 ce210f08
-    .word  0x080f21ce                     @ 080f2034 ce210f08
-    .word  0x080f21ce                     @ 080f2038 ce210f08
-    .word  0x080f21ce                     @ 080f203c ce210f08
-    .word  0x080f21ce                     @ 080f2040 ce210f08
-    .word  0x080f21ce                     @ 080f2044 ce210f08
-    .word  0x080f21ce                     @ 080f2048 ce210f08
-    .word  0x080f21ce                     @ 080f204c ce210f08
-    .word  0x080f21ce                     @ 080f2050 ce210f08
-    .word  0x080f21ce                     @ 080f2054 ce210f08
-    .word  0x080f21ce                     @ 080f2058 ce210f08
-    .word  0x080f21ce                     @ 080f205c ce210f08
-    .word  0x080f21ce                     @ 080f2060 ce210f08
-    .word  0x080f21ce                     @ 080f2064 ce210f08
-    .word  0x080f21ce                     @ 080f2068 ce210f08
-    .word  0x080f21ce                     @ 080f206c ce210f08
-    .word  0x080f21ce                     @ 080f2070 ce210f08
-    .word  0x080f21ce                     @ 080f2074 ce210f08
-    .word  0x080f21ce                     @ 080f2078 ce210f08
-    .word  0x080f21ce                     @ 080f207c ce210f08
-    .word  0x080f21ce                     @ 080f2080 ce210f08
-    .word  0x080f21ce                     @ 080f2084 ce210f08
-    .word  0x080f21ce                     @ 080f2088 ce210f08
-    .word  0x080f21ce                     @ 080f208c ce210f08
-    .word  0x080f21ce                     @ 080f2090 ce210f08
-    .word  0x080f21ce                     @ 080f2094 ce210f08
-    .word  0x080f21ce                     @ 080f2098 ce210f08
-    .word  0x080f21ce                     @ 080f209c ce210f08
-    .word  0x080f21ce                     @ 080f20a0 ce210f08
-    .word  0x080f21ce                     @ 080f20a4 ce210f08
-    .word  0x080f21ce                     @ 080f20a8 ce210f08
-    .word  0x080f21ce                     @ 080f20ac ce210f08
-    .word  0x080f21ce                     @ 080f20b0 ce210f08
-    .word  0x080f21ce                     @ 080f20b4 ce210f08
-    .word  0x080f21ce                     @ 080f20b8 ce210f08
-    .word  0x080f21ce                     @ 080f20bc ce210f08
-    .word  0x080f21ce                     @ 080f20c0 ce210f08
-    .word  0x080f21ce                     @ 080f20c4 ce210f08
-    .word  0x080f21ce                     @ 080f20c8 ce210f08
-    .word  0x080f21ce                     @ 080f20cc ce210f08
-    .word  0x080f21ce                     @ 080f20d0 ce210f08
-    .word  0x080f21ce                     @ 080f20d4 ce210f08
-    .word  0x080f21ce                     @ 080f20d8 ce210f08
-    .word  0x080f21ce                     @ 080f20dc ce210f08
-    .word  0x080f21ce                     @ 080f20e0 ce210f08
-    .word  0x080f21ce                     @ 080f20e4 ce210f08
-    .word  0x080f21ce                     @ 080f20e8 ce210f08
-    .word  0x080f21ce                     @ 080f20ec ce210f08
-    .word  0x080f21ce                     @ 080f20f0 ce210f08
-    .word  0x080f21ce                     @ 080f20f4 ce210f08
-    .word  0x080f21ce                     @ 080f20f8 ce210f08
-    .word  0x080f21ce                     @ 080f20fc ce210f08
-    .word  0x080f21ce                     @ 080f2100 ce210f08
-    .word  0x080f21ce                     @ 080f2104 ce210f08
-    .word  0x080f21ce                     @ 080f2108 ce210f08
-    .word  0x080f21ce                     @ 080f210c ce210f08
-    .word  0x080f21ce                     @ 080f2110 ce210f08
-    .word  0x080f21de                     @ 080f2114 de210f08
-    .word  0x080f21de                     @ 080f2118 de210f08
-    .word  0x080f21de                     @ 080f211c de210f08
-    .word  0x080f21de                     @ 080f2120 de210f08
-    .word  0x080f21ce                     @ 080f2124 ce210f08
-    .word  0x080f21ce                     @ 080f2128 ce210f08
-    .word  0x080f21ce                     @ 080f212c ce210f08
-    .word  0x080f21ce                     @ 080f2130 ce210f08
-    .word  0x080f21ce                     @ 080f2134 ce210f08
-    .word  0x080f21ce                     @ 080f2138 ce210f08
-    .word  0x080f21ce                     @ 080f213c ce210f08
-    .word  0x080f21ce                     @ 080f2140 ce210f08
-    .word  0x080f21ce                     @ 080f2144 ce210f08
-    .word  0x080f21ce                     @ 080f2148 ce210f08
-    .word  0x080f21ce                     @ 080f214c ce210f08
-    .word  0x080f21ce                     @ 080f2150 ce210f08
-    .word  0x080f21de                     @ 080f2154 de210f08
-    .word  0x080f21ce                     @ 080f2158 ce210f08
-    .word  0x080f21ce                     @ 080f215c ce210f08
-    .word  0x080f21ce                     @ 080f2160 ce210f08
-    .word  0x080f21ce                     @ 080f2164 ce210f08
-    .word  0x080f21ce                     @ 080f2168 ce210f08
-    .word  0x080f21ce                     @ 080f216c ce210f08
-    .word  0x080f21ce                     @ 080f2170 ce210f08
-    .word  0x080f21ce                     @ 080f2174 ce210f08
-    .word  0x080f21ce                     @ 080f2178 ce210f08
-    .word  0x080f21de                     @ 080f217c de210f08
-    .word  0x080f21ce                     @ 080f2180 ce210f08
-    .word  0x080f21ce                     @ 080f2184 ce210f08
-    .word  0x080f21ce                     @ 080f2188 ce210f08
-    .word  0x080f21ce                     @ 080f218c ce210f08
-    .word  0x080f21de                     @ 080f2190 de210f08
-    .word  0x080f21ce                     @ 080f2194 ce210f08
-    .word  0x080f21ce                     @ 080f2198 ce210f08
-    .word  0x080f21ce                     @ 080f219c ce210f08
-    .word  0x080f21ce                     @ 080f21a0 ce210f08
-    .word  0x080f21ce                     @ 080f21a4 ce210f08
-    .word  0x080f21ce                     @ 080f21a8 ce210f08
-    .word  0x080f21ce                     @ 080f21ac ce210f08
-    .word  0x080f21ce                     @ 080f21b0 ce210f08
-    .word  0x080f21ce                     @ 080f21b4 ce210f08
-    .word  0x080f21ce                     @ 080f21b8 ce210f08
-    .word  0x080f21de                     @ 080f21bc de210f08
-switchD_080f1eec__caseD_25:
+string_char_limit_dispatch_base_1ef0:
+    .word  string_char_limit_dispatch     @ 080f1ef0 f41e0f08  Base of the existing even jump table for Thumb MOV PC.
+string_char_limit_dispatch:
+    .word  string_char_limit_stop         @ 080f1ef4 de210f08
+    .word  string_char_limit_stop         @ 080f1ef8 de210f08
+    .word  string_char_limit_count_and_continue @ 080f1efc ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f00 ce210f08
+    .word  string_char_limit_stop         @ 080f1f04 de210f08
+    .word  string_char_limit_count_and_continue @ 080f1f08 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f0c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f10 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f14 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f18 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f1c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f20 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f24 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f28 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f2c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f30 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f34 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f38 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f3c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f40 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f44 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f48 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f4c ce210f08
+    .word  string_char_limit_stop         @ 080f1f50 de210f08
+    .word  string_char_limit_stop         @ 080f1f54 de210f08
+    .word  string_char_limit_count_and_continue @ 080f1f58 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f5c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f60 ce210f08
+    .word  string_char_limit_skip_escaped_byte @ 080f1f64 c0210f08
+    .word  string_char_limit_count_and_continue @ 080f1f68 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f6c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f70 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f74 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f78 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f7c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f80 ce210f08
+    .word  string_char_limit_stop         @ 080f1f84 de210f08
+    .word  string_char_limit_count_dot    @ 080f1f88 c4210f08
+    .word  string_char_limit_stop         @ 080f1f8c de210f08
+    .word  string_char_limit_count_and_continue @ 080f1f90 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f94 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f98 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1f9c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1fa0 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1fa4 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1fa8 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1fac ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1fb0 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1fb4 ce210f08
+    .word  string_char_limit_stop         @ 080f1fb8 de210f08
+    .word  string_char_limit_stop         @ 080f1fbc de210f08
+    .word  string_char_limit_count_and_continue @ 080f1fc0 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1fc4 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1fc8 ce210f08
+    .word  string_char_limit_stop         @ 080f1fcc de210f08
+    .word  string_char_limit_skip_escaped_byte @ 080f1fd0 c0210f08
+    .word  string_char_limit_count_and_continue @ 080f1fd4 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1fd8 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1fdc ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1fe0 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1fe4 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1fe8 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1fec ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1ff0 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1ff4 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1ff8 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f1ffc ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2000 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2004 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2008 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f200c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2010 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2014 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2018 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f201c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2020 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2024 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2028 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f202c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2030 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2034 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2038 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f203c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2040 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2044 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2048 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f204c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2050 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2054 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2058 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f205c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2060 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2064 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2068 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f206c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2070 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2074 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2078 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f207c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2080 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2084 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2088 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f208c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2090 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2094 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2098 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f209c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20a0 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20a4 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20a8 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20ac ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20b0 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20b4 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20b8 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20bc ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20c0 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20c4 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20c8 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20cc ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20d0 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20d4 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20d8 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20dc ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20e0 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20e4 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20e8 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20ec ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20f0 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20f4 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20f8 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f20fc ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2100 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2104 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2108 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f210c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2110 ce210f08
+    .word  string_char_limit_stop         @ 080f2114 de210f08
+    .word  string_char_limit_stop         @ 080f2118 de210f08
+    .word  string_char_limit_stop         @ 080f211c de210f08
+    .word  string_char_limit_stop         @ 080f2120 de210f08
+    .word  string_char_limit_count_and_continue @ 080f2124 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2128 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f212c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2130 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2134 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2138 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f213c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2140 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2144 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2148 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f214c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2150 ce210f08
+    .word  string_char_limit_stop         @ 080f2154 de210f08
+    .word  string_char_limit_count_and_continue @ 080f2158 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f215c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2160 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2164 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2168 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f216c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2170 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2174 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2178 ce210f08
+    .word  string_char_limit_stop         @ 080f217c de210f08
+    .word  string_char_limit_count_and_continue @ 080f2180 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2184 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2188 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f218c ce210f08
+    .word  string_char_limit_stop         @ 080f2190 de210f08
+    .word  string_char_limit_count_and_continue @ 080f2194 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f2198 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f219c ce210f08
+    .word  string_char_limit_count_and_continue @ 080f21a0 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f21a4 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f21a8 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f21ac ce210f08
+    .word  string_char_limit_count_and_continue @ 080f21b0 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f21b4 ce210f08
+    .word  string_char_limit_count_and_continue @ 080f21b8 ce210f08
+    .word  string_char_limit_stop         @ 080f21bc de210f08
+string_char_limit_skip_escaped_byte:
     adds r2,#0x1    @ 080f21c0 0132
     b LAB_080f21d0                           @ 080f21c2 05e0
-switchD_080f1eec__caseD_2e:
+string_char_limit_count_dot:
     adds r3,#0x1    @ 080f21c4 0133
     ldrb r0,[r2,#0x1]                        @ 080f21c6 5078
     cmp r0,#0x2e                             @ 080f21c8 2e28
     beq LAB_080f21d0                         @ 080f21ca 01d0
-    b switchD_080f1eec__caseD_9              @ 080f21cc 07e0
-switchD_080f1eec__caseD_b:
+    b string_char_limit_stop                 @ 080f21cc 07e0
+string_char_limit_count_and_continue:
     adds r3,#0x1    @ 080f21ce 0133
 LAB_080f21d0:
     adds r2,#0x1    @ 080f21d0 0132
 LAB_080f21d2:
     ldrb r0,[r2,#0x0]                        @ 080f21d2 1078
     cmp r0,#0x0                              @ 080f21d4 0028
-    beq switchD_080f1eec__caseD_9            @ 080f21d6 02d0
+    beq string_char_limit_stop               @ 080f21d6 02d0
     cmp r3,r4                                @ 080f21d8 a342
-    bge switchD_080f1eec__caseD_9            @ 080f21da 00da
+    bge string_char_limit_stop               @ 080f21da 00da
     b LAB_080f1eda                           @ 080f21dc 7de6
-switchD_080f1eec__caseD_9:
+string_char_limit_stop:
     adds r0,r2,#0x0    @ 080f21de 101c
     pop {r4}                                 @ 080f21e0 10bc
     pop {r1}                                 @ 080f21e2 02bc
     bx r1                                    @ 080f21e4 0847
     .zero  0x2
 
-@ font_jp 模块主字形渲染循环. 被 text_render_wrapper(0x080f2a7c,wrap=1)/FUN_080f2a44(wrap=0)/FUN_080f2a60(wrap=0,extra_x_offset) 三个薄包装调用. 入参: r0=x_start(格), r1=y_tile_offset, r2=line_width(格), r3=str_ptr, sp+0x0=wrap_flag, sp+0x4=extra_offset. 初始化 gfx_ctx[0x02006ed0] 各字段, 逐字节遍历字符串, 按编码范围+[gfx_ctx+0x15]标志位派发到四条渲染路径: render_glyph_jp_dual_layer(8bpp默认双层)/render_glyph_jp_4bpp_dual_layer(bit4=1时4bpp路径)/render_glyph_indexed_dual_layer(glyph_index直传4bpp路径)/render_glyph_jp_single_layer(单字节字符). 换行前调 count_word_charlen 测量词元宽度, 调 test_char_kinsoku_head 实现行首禁則检测. 推进 [gfx_ctx+0x24] 游标, 遇0x00或超行宽退出. 返回 r0=cursor_end_packed ([gfx_ctx+0xe]<<6|[gfx_ctx+0xc]).
+@ Render the string at r3 into the configured font buffer using starting X in r0 and Y in r1. Store both in the packed ten-bit current and starting coordinate fields. Use the low halfword of r2 as glyph style. Decode the input, select the glyph rendering path, and advance the cursor at gFontJpCtx+0x24. Apply word-prefix and line-head checks using the configured limits. A nonzero fifth argument permits an extra glyph pass at X+1, Y+1 when the style tests pass. A nonzero sixth argument enables the final height-limit correction. The return packs the measured extents as (height << 16) | width.
 render_jp_string_glyph_loop:
     push {r4,r5,r6,r7,lr}                    @ 080f21e8 f0b5
     .hword 0x4657    @ 080f21ea 5746
@@ -18643,7 +18635,7 @@ render_jp_string_glyph_loop:
     lsls r2,r2,#0x10    @ 080f21f4 1204
     lsrs r2,r2,#0x10    @ 080f21f6 120c
     .hword 0x4692    @ 080f21f8 9246
-    ldr r5, DAT_080f22bc                     @ 080f21fa 304d
+    ldr r5, font_ctx_22bc                    @ 080f21fa 304d
     ldrb r4,[r5,#0x8]                        @ 080f21fc 2c7a
     lsls r2,r4,#0x1f    @ 080f21fe e207
     lsrs r2,r2,#0x1f    @ 080f2200 d20f
@@ -18657,7 +18649,7 @@ render_jp_string_glyph_loop:
     ldrh r4,[r5,#0xc]                        @ 080f2210 ac89
     ands r2,r4    @ 080f2212 2240
     strh r2,[r5,#0xc]                        @ 080f2214 aa81
-    ldr r2, DAT_080f22c0                     @ 080f2216 2a4a
+    ldr r2, font_jp_height_extent_clear_mask_22c0 @ 080f2216 2a4a
     ldrh r7,[r5,#0xe]                        @ 080f2218 ef89
     ands r2,r7    @ 080f221a 3a40
     strh r2,[r5,#0xe]                        @ 080f221c ea81
@@ -18681,12 +18673,12 @@ render_jp_string_glyph_loop:
     ands r2,r4    @ 080f2240 2240
     orrs r2,r0    @ 080f2242 0243
     strb r2,[r5,#0x10]                       @ 080f2244 2a74
-    ldr r7, DAT_080f22c4                     @ 080f2246 1f4f
+    ldr r7, font_jp_packed_coord_mask_22c4   @ 080f2246 1f4f
     adds r0,r7,#0x0    @ 080f2248 381c
     adds r2,r1,#0x0    @ 080f224a 0a1c
     ands r2,r0    @ 080f224c 0240
     lsls r2,r2,#0x4    @ 080f224e 1201
-    ldr r0, DAT_080f22c8                     @ 080f2250 1d48
+    ldr r0, font_jp_current_y_clear_mask_22c8 @ 080f2250 1d48
     ldrh r4,[r5,#0x10]                       @ 080f2252 2c8a
     ands r0,r4    @ 080f2254 2040
     orrs r0,r2    @ 080f2256 1043
@@ -18696,7 +18688,7 @@ render_jp_string_glyph_loop:
     ands r2,r7    @ 080f225e 3a40
     lsls r2,r2,#0xe    @ 080f2260 9203
     ldr r0,[r5,#0x10]                        @ 080f2262 2869
-    ldr r4, DAT_080f22cc                     @ 080f2264 194c
+    ldr r4, font_jp_line_start_x_clear_mask_22cc @ 080f2264 194c
     ands r0,r4    @ 080f2266 2040
     orrs r0,r2    @ 080f2268 1043
     str r0,[r5,#0x10]                        @ 080f226a 2861
@@ -18718,41 +18710,41 @@ render_jp_string_glyph_loop:
 LAB_080f228a:
     movs r6,#0x1    @ 080f228a 0126
     movs r5,#0x0    @ 080f228c 0025
-    ldr r2, DAT_080f22bc                     @ 080f228e 0b4a
+    ldr r2, font_ctx_22bc                    @ 080f228e 0b4a
     ldrh r2,[r2,#0x10]                       @ 080f2290 128a
     lsls r0,r2,#0x12    @ 080f2292 9004
     lsrs r0,r0,#0x16    @ 080f2294 800d
     add r0,r9                                @ 080f2296 4844
-    ldr r3, DAT_080f22bc                     @ 080f2298 084b
+    ldr r3, font_ctx_22bc                    @ 080f2298 084b
     ldrb r3,[r3,#0xb]                        @ 080f229a db7a
     lsrs r2,r3,#0x4    @ 080f229c 1a09
     movs r1,#0x3f    @ 080f229e 3f21
-    ldr r4, DAT_080f22bc                     @ 080f22a0 064c
+    ldr r4, font_ctx_22bc                    @ 080f22a0 064c
     ldrb r4,[r4,#0xc]                        @ 080f22a2 247b
     ands r1,r4    @ 080f22a4 2140
     lsls r1,r1,#0x4    @ 080f22a6 0901
     orrs r1,r2    @ 080f22a8 1143
     cmp r0,r1                                @ 080f22aa 8842
     ble LAB_080f22d0                         @ 080f22ac 10dd
-    ldr r5, DAT_080f22bc                     @ 080f22ae 034d
+    ldr r5, font_ctx_22bc                    @ 080f22ae 034d
     ldrh r5,[r5,#0xe]                        @ 080f22b0 ed89
     lsls r0,r5,#0x16    @ 080f22b2 a805
-    ldr r7, DAT_080f22bc                     @ 080f22b4 014f
+    ldr r7, font_ctx_22bc                    @ 080f22b4 014f
     ldrh r7,[r7,#0xc]                        @ 080f22b6 bf89
     orrs r0,r7    @ 080f22b8 3843
     b LAB_080f2a2c                           @ 080f22ba b7e3
-DAT_080f22bc:
-    .word  0x02006ed0                     @ 080f22bc d06e0002
-DAT_080f22c0:
-    .word  0xfffffc00                     @ 080f22c0 00fcffff
-DAT_080f22c4:
-    .word  0x000003ff                     @ 080f22c4 ff030000
-DAT_080f22c8:
-    .word  0xffffc00f                     @ 080f22c8 0fc0ffff
-DAT_080f22cc:
-    .word  0xff003fff                     @ 080f22cc ff3f00ff
+font_ctx_22bc:
+    .word  gFontJpCtx                     @ 080f22bc d06e0002  Shared font renderer context.
+font_jp_height_extent_clear_mask_22c0:
+    .word  FONT_JP_HEIGHT_EXTENT_CLEAR_MASK @ 080f22c0 00fcffff  Clear the low ten height-extent bits at context offset 0xE.
+font_jp_packed_coord_mask_22c4:
+    .word  FONT_JP_PACKED_COORD_MASK      @ 080f22c4 ff030000  Keep the low ten bits of the initial Y and line-start X coordinates.
+font_jp_current_y_clear_mask_22c8:
+    .word  FONT_JP_CURRENT_Y_CLEAR_MASK   @ 080f22c8 0fc0ffff  Clear current Y at context offset 0x10 bits 4 through 13.
+font_jp_line_start_x_clear_mask_22cc:
+    .word  FONT_JP_LINE_START_X_CLEAR_MASK @ 080f22cc ff3f00ff  Clear line-start X at context offset 0x10 bits 14 through 23.
 LAB_080f22d0:
-    ldr r0, DAT_080f22f0                     @ 080f22d0 0748
+    ldr r0, font_ctx_22f0                    @ 080f22d0 0748
     ldr r1,[r0,#0x24]                        @ 080f22d2 416a
     ldrb r0,[r1,#0x0]                        @ 080f22d4 0878
     cmp r0,#0x1f                             @ 080f22d6 1f28
@@ -18769,8 +18761,8 @@ LAB_080f22d0:
 LAB_080f22ec:
     b LAB_080f23b4                           @ 080f22ec 62e0
     .zero  0x2
-DAT_080f22f0:
-    .word  0x02006ed0                     @ 080f22f0 d06e0002
+font_ctx_22f0:
+    .word  gFontJpCtx                     @ 080f22f0 d06e0002  Shared font renderer context.
 LAB_080f22f4:
     cmp r0,#0xc                              @ 080f22f4 0c28
     ble LAB_080f23b4                         @ 080f22f6 5ddd
@@ -18788,15 +18780,15 @@ LAB_080f22fa:
     cmp r0,#0x30                             @ 080f230c 3028
     blt LAB_080f23ec                         @ 080f230e 6ddb
     movs r0,#0x40    @ 080f2310 4020
-    ldr r1, DAT_080f2320                     @ 080f2312 0349
+    ldr r1, font_ctx_2320                    @ 080f2312 0349
     ldrb r1,[r1,#0x15]                       @ 080f2314 497d
     ands r0,r1    @ 080f2316 0840
     cmp r0,#0x0                              @ 080f2318 0028
     beq LAB_080f23d8                         @ 080f231a 5dd0
     b LAB_080f23c4                           @ 080f231c 52e0
     .zero  0x2
-DAT_080f2320:
-    .word  0x02006ed0                     @ 080f2320 d06e0002
+font_ctx_2320:
+    .word  gFontJpCtx                     @ 080f2320 d06e0002  Shared font renderer context.
 LAB_080f2324:
     cmp r0,#0xff                             @ 080f2324 ff28
     bgt LAB_080f23f0                         @ 080f2326 63dc
@@ -18804,7 +18796,7 @@ LAB_080f2324:
     ldr r6,[sp,#0x0]                         @ 080f232a 009e
     b LAB_080f23f0                           @ 080f232c 60e0
 LAB_080f232e:
-    ldr r3, DAT_080f23a8                     @ 080f232e 1e4b
+    ldr r3, font_ctx_23a8                    @ 080f232e 1e4b
     ldr r2,[r3,#0x10]                        @ 080f2330 1a69
     lsls r2,r2,#0x8    @ 080f2332 1202
     lsrs r2,r2,#0x16    @ 080f2334 920d
@@ -18813,11 +18805,11 @@ LAB_080f232e:
     ands r1,r2    @ 080f233a 1140
     lsls r1,r1,#0x2    @ 080f233c 8900
     movs r0,#0x3    @ 080f233e 0320
-    ldr r4, DAT_080f23a8                     @ 080f2340 194c
+    ldr r4, font_ctx_23a8                    @ 080f2340 194c
     ldrb r4,[r4,#0xf]                        @ 080f2342 e47b
     ands r0,r4    @ 080f2344 2040
     orrs r0,r1    @ 080f2346 0843
-    ldr r7, DAT_080f23a8                     @ 080f2348 174f
+    ldr r7, font_ctx_23a8                    @ 080f2348 174f
     strb r0,[r7,#0xf]                        @ 080f234a f873
     lsrs r2,r2,#0x6    @ 080f234c 9209
     movs r0,#0x10    @ 080f234e 1020
@@ -18834,18 +18826,18 @@ LAB_080f232e:
     lsrs r0,r0,#0x1b    @ 080f2364 c00e
     add r0,r9                                @ 080f2366 4844
     adds r1,r1,r0    @ 080f2368 0918
-    ldr r7, DAT_080f23ac                     @ 080f236a 104f
+    ldr r7, font_jp_packed_coord_mask_23ac   @ 080f236a 104f
     adds r0,r7,#0x0    @ 080f236c 381c
     ands r1,r0    @ 080f236e 0140
     lsls r1,r1,#0x4    @ 080f2370 0901
-    ldr r2, DAT_080f23b0                     @ 080f2372 0f4a
+    ldr r2, font_jp_current_y_clear_mask_23b0 @ 080f2372 0f4a
     ands r2,r4    @ 080f2374 2240
     orrs r2,r1    @ 080f2376 0a43
-    ldr r0, DAT_080f23a8                     @ 080f2378 0b48
+    ldr r0, font_ctx_23a8                    @ 080f2378 0b48
     strh r2,[r0,#0x10]                       @ 080f237a 0282
     ldr r0,[r0,#0x24]                        @ 080f237c 406a
     adds r0,#0x1    @ 080f237e 0130
-    ldr r1, DAT_080f23a8                     @ 080f2380 0949
+    ldr r1, font_ctx_23a8                    @ 080f2380 0949
     str r0,[r1,#0x24]                        @ 080f2382 4862
     lsls r2,r2,#0x12    @ 080f2384 9204
     lsrs r2,r2,#0x16    @ 080f2386 920d
@@ -18860,31 +18852,31 @@ LAB_080f232e:
     ble LAB_080f23f0                         @ 080f2398 2add
     ldrh r1,[r1,#0xe]                        @ 080f239a c989
     lsls r0,r1,#0x16    @ 080f239c 8805
-    ldr r2, DAT_080f23a8                     @ 080f239e 024a
+    ldr r2, font_ctx_23a8                    @ 080f239e 024a
     ldrh r2,[r2,#0xc]                        @ 080f23a0 9289
     orrs r0,r2    @ 080f23a2 1043
     b LAB_080f2a2c                           @ 080f23a4 42e3
     .zero  0x2
-DAT_080f23a8:
-    .word  0x02006ed0                     @ 080f23a8 d06e0002
-DAT_080f23ac:
-    .word  0x000003ff                     @ 080f23ac ff030000
-DAT_080f23b0:
-    .word  0xffffc00f                     @ 080f23b0 0fc0ffff
+font_ctx_23a8:
+    .word  gFontJpCtx                     @ 080f23a8 d06e0002  Shared font renderer context.
+font_jp_packed_coord_mask_23ac:
+    .word  FONT_JP_PACKED_COORD_MASK      @ 080f23ac ff030000  Keep the low ten bits of the next line Y coordinate.
+font_jp_current_y_clear_mask_23b0:
+    .word  FONT_JP_CURRENT_Y_CLEAR_MASK   @ 080f23b0 0fc0ffff  Clear current Y at context offset 0x10 bits 4 through 13.
 LAB_080f23b4:
-    ldr r3, DAT_080f23c0                     @ 080f23b4 024b
+    ldr r3, font_ctx_23c0                    @ 080f23b4 024b
     ldr r0,[r3,#0x24]                        @ 080f23b6 586a
     adds r0,#0x1    @ 080f23b8 0130
     str r0,[r3,#0x24]                        @ 080f23ba 5862
     b LAB_080f23f0                           @ 080f23bc 18e0
     .zero  0x2
-DAT_080f23c0:
-    .word  0x02006ed0                     @ 080f23c0 d06e0002
+font_ctx_23c0:
+    .word  gFontJpCtx                     @ 080f23c0 d06e0002  Shared font renderer context.
 LAB_080f23c4:
-    ldr r0, DAT_080f23e4                     @ 080f23c4 0748
+    ldr r0, font_jp_glyph_style_low_nibble_clear_mask_23e4 @ 080f23c4 0748
     .hword 0x4654    @ 080f23c6 5446
     ands r4,r0    @ 080f23c8 0440
-    ldr r7, DAT_080f23e8                     @ 080f23ca 074f
+    ldr r7, font_ctx_23e8                    @ 080f23ca 074f
     ldr r1,[r7,#0x24]                        @ 080f23cc 796a
     movs r0,#0xf    @ 080f23ce 0f20
     ldrb r1,[r1,#0x1]                        @ 080f23d0 4978
@@ -18892,16 +18884,16 @@ LAB_080f23c4:
     orrs r4,r0    @ 080f23d4 0443
     .hword 0x46a2    @ 080f23d6 a246
 LAB_080f23d8:
-    ldr r1, DAT_080f23e8                     @ 080f23d8 0349
+    ldr r1, font_ctx_23e8                    @ 080f23d8 0349
     ldr r0,[r1,#0x24]                        @ 080f23da 486a
     adds r0,#0x2    @ 080f23dc 0230
     str r0,[r1,#0x24]                        @ 080f23de 4862
     b LAB_080f23f0                           @ 080f23e0 06e0
     .zero  0x2
-DAT_080f23e4:
-    .word  0x0000fff0                     @ 080f23e4 f0ff0000
-DAT_080f23e8:
-    .word  0x02006ed0                     @ 080f23e8 d06e0002
+font_jp_glyph_style_low_nibble_clear_mask_23e4:
+    .word  FONT_JP_GLYPH_STYLE_LOW_NIBBLE_CLEAR_MASK @ 080f23e4 f0ff0000  Clear the low style nibble before inserting the next input byte low nibble.
+font_ctx_23e8:
+    .word  gFontJpCtx                     @ 080f23e8 d06e0002  Shared font renderer context.
 LAB_080f23ec:
     movs r6,#0x1    @ 080f23ec 0126
     b LAB_080f23f6                           @ 080f23ee 02e0
@@ -18920,11 +18912,11 @@ LAB_080f23f6:
 LAB_080f2406:
     movs r2,#0x1    @ 080f2406 0122
     str r2,[sp,#0x4]                         @ 080f2408 0192
-    ldr r3, DAT_080f24bc                     @ 080f240a 2c4b
+    ldr r3, font_ctx_24bc                    @ 080f240a 2c4b
     ldr r0,[r3,#0x24]                        @ 080f240c 586a
     bl count_word_charlen                    @ 080f240e fff7d5fb
     str r0,[sp,#0x8]                         @ 080f2412 0290
-    ldr r4, DAT_080f24bc                     @ 080f2414 294c
+    ldr r4, font_ctx_24bc                    @ 080f2414 294c
     ldrb r7,[r4,#0xf]                        @ 080f2416 e77b
     lsrs r1,r7,#0x2    @ 080f2418 b908
     movs r5,#0xf    @ 080f241a 0f25
@@ -18937,13 +18929,13 @@ LAB_080f2406:
     .hword 0x4646    @ 080f2428 4646
     muls r6,r4    @ 080f242a 6643
     adds r1,r3,r6    @ 080f242c 9919
-    ldr r0, DAT_080f24bc                     @ 080f242e 2348
+    ldr r0, font_ctx_24bc                    @ 080f242e 2348
     ldrh r0,[r0,#0xa]                        @ 080f2430 4089
     lsls r4,r0,#0x14    @ 080f2432 0405
     lsrs r0,r4,#0x16    @ 080f2434 a00d
     cmp r1,r0                                @ 080f2436 8142
     ble LAB_080f24c8                         @ 080f2438 46dd
-    ldr r1, DAT_080f24bc                     @ 080f243a 2049
+    ldr r1, font_ctx_24bc                    @ 080f243a 2049
     ldr r0,[r1,#0x10]                        @ 080f243c 0869
     lsls r2,r0,#0x8    @ 080f243e 0202
     lsrs r0,r2,#0x16    @ 080f2440 900d
@@ -18967,7 +18959,7 @@ LAB_080f2458:
     movs r0,#0x3    @ 080f2462 0320
     ands r0,r7    @ 080f2464 3840
     orrs r0,r1    @ 080f2466 0843
-    ldr r4, DAT_080f24bc                     @ 080f2468 144c
+    ldr r4, font_ctx_24bc                    @ 080f2468 144c
     strb r0,[r4,#0xf]                        @ 080f246a e073
     lsrs r2,r2,#0x6    @ 080f246c 9209
     ands r2,r5    @ 080f246e 2a40
@@ -18985,14 +18977,14 @@ LAB_080f2458:
     lsrs r0,r0,#0x1b    @ 080f2486 c00e
     add r0,r9                                @ 080f2488 4844
     adds r1,r1,r0    @ 080f248a 0918
-    ldr r4, DAT_080f24c0                     @ 080f248c 0c4c
+    ldr r4, font_jp_packed_coord_mask_24c0   @ 080f248c 0c4c
     adds r0,r4,#0x0    @ 080f248e 201c
     ands r1,r0    @ 080f2490 0140
     lsls r1,r1,#0x4    @ 080f2492 0901
-    ldr r0, DAT_080f24c4                     @ 080f2494 0b48
+    ldr r0, font_jp_current_y_clear_mask_24c4 @ 080f2494 0b48
     ands r0,r2    @ 080f2496 1040
     orrs r0,r1    @ 080f2498 0843
-    ldr r5, DAT_080f24bc                     @ 080f249a 084d
+    ldr r5, font_ctx_24bc                    @ 080f249a 084d
     strh r0,[r5,#0x10]                       @ 080f249c 2882
     lsls r0,r0,#0x12    @ 080f249e 8004
     lsrs r0,r0,#0x16    @ 080f24a0 800d
@@ -19009,19 +19001,19 @@ LAB_080f2458:
     lsls r0,r3,#0x16    @ 080f24b6 9805
     ldrh r4,[r5,#0xc]                        @ 080f24b8 ac89
     b LAB_080f2a2a                           @ 080f24ba b6e2
-DAT_080f24bc:
-    .word  0x02006ed0                     @ 080f24bc d06e0002
-DAT_080f24c0:
-    .word  0x000003ff                     @ 080f24c0 ff030000
-DAT_080f24c4:
-    .word  0xffffc00f                     @ 080f24c4 0fc0ffff
+font_ctx_24bc:
+    .word  gFontJpCtx                     @ 080f24bc d06e0002  Shared font renderer context.
+font_jp_packed_coord_mask_24c0:
+    .word  FONT_JP_PACKED_COORD_MASK      @ 080f24c0 ff030000  Keep the low ten bits of the next line Y coordinate.
+font_jp_current_y_clear_mask_24c4:
+    .word  FONT_JP_CURRENT_Y_CLEAR_MASK   @ 080f24c4 0fc0ffff  Clear current Y at context offset 0x10 bits 4 through 13.
 LAB_080f24c8:
     ldr r5,[sp,#0x4]                         @ 080f24c8 019d
     cmp r5,#0x0                              @ 080f24ca 002d
     bne LAB_080f24d0                         @ 080f24cc 00d1
     b LAB_080f29c8                           @ 080f24ce 7be2
 LAB_080f24d0:
-    ldr r3, DAT_080f2530                     @ 080f24d0 174b
+    ldr r3, font_ctx_2530                    @ 080f24d0 174b
     ldr r0,[r3,#0x24]                        @ 080f24d2 586a
     ldrb r0,[r0,#0x0]                        @ 080f24d4 0078
     cmp r0,#0x0                              @ 080f24d6 0028
@@ -19055,7 +19047,7 @@ LAB_080f24f8:
     cmp r1,r0                                @ 080f250a 8142
     beq LAB_080f24f8                         @ 080f250c f4d0
 LAB_080f250e:
-    ldr r7, DAT_080f2530                     @ 080f250e 084f
+    ldr r7, font_ctx_2530                    @ 080f250e 084f
     ldr r0,[r7,#0x24]                        @ 080f2510 786a
     ldrb r5,[r0,#0x0]                        @ 080f2512 0578
     cmp r5,#0x40                             @ 080f2514 402d
@@ -19072,8 +19064,8 @@ LAB_080f250e:
     movs r1,#0x0    @ 080f252a 0021
     str r1,[sp,#0x4]                         @ 080f252c 0191
     b LAB_080f2724                           @ 080f252e f9e0
-DAT_080f2530:
-    .word  0x02006ed0                     @ 080f2530 d06e0002
+font_ctx_2530:
+    .word  gFontJpCtx                     @ 080f2530 d06e0002  Shared font renderer context.
 LAB_080f2534:
     cmp r5,#0x1f                             @ 080f2534 1f2d
     bgt LAB_080f2542                         @ 080f2536 04dc
@@ -19089,7 +19081,7 @@ LAB_080f2542:
     bne LAB_080f254a                         @ 080f2546 00d1
     b LAB_080f2724                           @ 080f2548 ece0
 LAB_080f254a:
-    ldr r7, DAT_080f25d8                     @ 080f254a 234f
+    ldr r7, font_ctx_25d8                    @ 080f254a 234f
     ldrb r4,[r7,#0xf]                        @ 080f254c fc7b
     lsrs r0,r4,#0x2    @ 080f254e a008
     movs r6,#0xf    @ 080f2550 0f26
@@ -19100,13 +19092,13 @@ LAB_080f254a:
     orrs r1,r0    @ 080f255a 0143
     .hword 0x4647    @ 080f255c 4746
     adds r3,r1,r7    @ 080f255e cb19
-    ldr r0, DAT_080f25d8                     @ 080f2560 1d48
+    ldr r0, font_ctx_25d8                    @ 080f2560 1d48
     ldrh r0,[r0,#0xa]                        @ 080f2562 4089
     lsls r2,r0,#0x14    @ 080f2564 0205
     lsrs r0,r2,#0x16    @ 080f2566 900d
     cmp r3,r0                                @ 080f2568 8342
     ble LAB_080f25e4                         @ 080f256a 3bdd
-    ldr r1, DAT_080f25d8                     @ 080f256c 1a49
+    ldr r1, font_ctx_25d8                    @ 080f256c 1a49
     ldr r2,[r1,#0x10]                        @ 080f256e 0a69
     lsls r2,r2,#0x8    @ 080f2570 1202
     lsrs r2,r2,#0x16    @ 080f2572 920d
@@ -19117,7 +19109,7 @@ LAB_080f254a:
     movs r0,#0x3    @ 080f257c 0320
     ands r0,r4    @ 080f257e 2040
     orrs r0,r1    @ 080f2580 0843
-    ldr r4, DAT_080f25d8                     @ 080f2582 154c
+    ldr r4, font_ctx_25d8                    @ 080f2582 154c
     strb r0,[r4,#0xf]                        @ 080f2584 e073
     lsrs r2,r2,#0x6    @ 080f2586 9209
     ands r2,r6    @ 080f2588 3240
@@ -19135,14 +19127,14 @@ LAB_080f254a:
     lsrs r0,r0,#0x1b    @ 080f25a0 c00e
     add r0,r9                                @ 080f25a2 4844
     adds r1,r1,r0    @ 080f25a4 0918
-    ldr r4, DAT_080f25dc                     @ 080f25a6 0d4c
+    ldr r4, font_jp_packed_coord_mask_25dc   @ 080f25a6 0d4c
     adds r0,r4,#0x0    @ 080f25a8 201c
     ands r1,r0    @ 080f25aa 0140
     lsls r1,r1,#0x4    @ 080f25ac 0901
-    ldr r0, DAT_080f25e0                     @ 080f25ae 0c48
+    ldr r0, font_jp_current_y_clear_mask_25e0 @ 080f25ae 0c48
     ands r0,r2    @ 080f25b0 1040
     orrs r0,r1    @ 080f25b2 0843
-    ldr r5, DAT_080f25d8                     @ 080f25b4 084d
+    ldr r5, font_ctx_25d8                    @ 080f25b4 084d
     strh r0,[r5,#0x10]                       @ 080f25b6 2882
     lsls r0,r0,#0x12    @ 080f25b8 8004
     lsrs r0,r0,#0x16    @ 080f25ba 800d
@@ -19155,18 +19147,18 @@ LAB_080f254a:
     orrs r3,r1    @ 080f25c8 0b43
     cmp r0,r3                                @ 080f25ca 9842
     bgt LAB_080f25d0                         @ 080f25cc 00dc
-    b switchD_080f2734__caseD_23             @ 080f25ce fde0
+    b glyph_wrap_test_pending                @ 080f25ce fde0
 LAB_080f25d0:
     ldrh r3,[r5,#0xe]                        @ 080f25d0 eb89
     lsls r0,r3,#0x16    @ 080f25d2 9805
     ldrh r4,[r5,#0xc]                        @ 080f25d4 ac89
     b LAB_080f2a2a                           @ 080f25d6 28e2
-DAT_080f25d8:
-    .word  0x02006ed0                     @ 080f25d8 d06e0002
-DAT_080f25dc:
-    .word  0x000003ff                     @ 080f25dc ff030000
-DAT_080f25e0:
-    .word  0xffffc00f                     @ 080f25e0 0fc0ffff
+font_ctx_25d8:
+    .word  gFontJpCtx                     @ 080f25d8 d06e0002  Shared font renderer context.
+font_jp_packed_coord_mask_25dc:
+    .word  FONT_JP_PACKED_COORD_MASK      @ 080f25dc ff030000  Keep the low ten bits of the next line Y coordinate.
+font_jp_current_y_clear_mask_25e0:
+    .word  FONT_JP_CURRENT_Y_CLEAR_MASK   @ 080f25e0 0fc0ffff  Clear current Y at context offset 0x10 bits 4 through 13.
 LAB_080f25e4:
     ldr r7,[sp,#0x8]                         @ 080f25e4 029f
     .hword 0x4641    @ 080f25e6 4146
@@ -19180,7 +19172,7 @@ LAB_080f25e4:
     cmp r1,r0                                @ 080f25f6 8142
     ble LAB_080f2604                         @ 080f25f8 04dd
     movs r5,#0x2d    @ 080f25fa 2d25
-    ldr r1, DAT_080f2674                     @ 080f25fc 1d49
+    ldr r1, font_ctx_2674                    @ 080f25fc 1d49
     ldr r0,[r1,#0x24]                        @ 080f25fe 486a
     subs r0,#0x1    @ 080f2600 0138
     str r0,[r1,#0x24]                        @ 080f2602 4862
@@ -19199,12 +19191,12 @@ LAB_080f2604:
     ands r0,r1    @ 080f261a 0840
     cmp r0,#0x6                              @ 080f261c 0628
     bhi LAB_080f2648                         @ 080f261e 13d8
-    ldr r3, DAT_080f2678                     @ 080f2620 154b
+    ldr r3, font_jp_glyph_style_bit3_clear_mask_2678 @ 080f2620 154b
     .hword 0x4654    @ 080f2622 5446
     ands r3,r4    @ 080f2624 2340
     movs r0,#0x8    @ 080f2626 0820
     orrs r3,r0    @ 080f2628 0343
-    ldr r0, DAT_080f2674                     @ 080f262a 1248
+    ldr r0, font_ctx_2674                    @ 080f262a 1248
     ldrb r7,[r0,#0xf]                        @ 080f262c c77b
     lsrs r2,r7,#0x2    @ 080f262e ba08
     ldrb r4,[r0,#0x10]                       @ 080f2630 047c
@@ -19219,7 +19211,7 @@ LAB_080f2604:
     adds r0,r5,#0x0    @ 080f2642 281c
     bl render_glyph_jp_single_layer          @ 080f2644 fff7aef9
 LAB_080f2648:
-    ldr r2, DAT_080f2674                     @ 080f2648 0a4a
+    ldr r2, font_ctx_2674                    @ 080f2648 0a4a
     movs r0,#0x10    @ 080f264a 1020
     ldrb r7,[r2,#0x15]                       @ 080f264c 577d
     ands r0,r7    @ 080f264e 3840
@@ -19240,10 +19232,10 @@ LAB_080f2648:
     bl render_glyph_indexed_dual_layer       @ 080f266c fff758f8
     b LAB_080f2698                           @ 080f2670 12e0
     .zero  0x2
-DAT_080f2674:
-    .word  0x02006ed0                     @ 080f2674 d06e0002
-DAT_080f2678:
-    .word  0x0000fff7                     @ 080f2678 f7ff0000
+font_ctx_2674:
+    .word  gFontJpCtx                     @ 080f2674 d06e0002  Shared font renderer context.
+font_jp_glyph_style_bit3_clear_mask_2678:
+    .word  FONT_JP_GLYPH_STYLE_BIT3_CLEAR_MASK @ 080f2678 f7ff0000  Clear style bit 3 before forcing it high for the offset glyph pass.
 LAB_080f267c:
     ldrb r4,[r2,#0xf]                        @ 080f267c d47b
     lsrs r0,r4,#0x2    @ 080f267e a008
@@ -19259,7 +19251,7 @@ LAB_080f267c:
     .hword 0x4653    @ 080f2692 5346
     bl render_glyph_jp_single_layer          @ 080f2694 fff786f9
 LAB_080f2698:
-    ldr r1, DAT_080f2738                     @ 080f2698 2749
+    ldr r1, font_ctx_2738                    @ 080f2698 2749
     ldrh r6,[r1,#0xc]                        @ 080f269a 8e89
     lsrs r3,r6,#0x6    @ 080f269c b309
     ldrb r0,[r1,#0xf]                        @ 080f269e c87b
@@ -19279,10 +19271,10 @@ LAB_080f2698:
     movs r0,#0x3f    @ 080f26ba 3f20
     ands r0,r6    @ 080f26bc 3040
     orrs r0,r1    @ 080f26be 0843
-    ldr r3, DAT_080f2738                     @ 080f26c0 1d4b
+    ldr r3, font_ctx_2738                    @ 080f26c0 1d4b
     strh r0,[r3,#0xc]                        @ 080f26c2 9881
 LAB_080f26c4:
-    ldr r4, DAT_080f2738                     @ 080f26c4 1c4c
+    ldr r4, font_ctx_2738                    @ 080f26c4 1c4c
     ldrh r3,[r4,#0xe]                        @ 080f26c6 e389
     lsls r1,r3,#0x16    @ 080f26c8 9905
     lsrs r1,r1,#0x16    @ 080f26ca 890d
@@ -19294,15 +19286,15 @@ LAB_080f26c4:
     bge LAB_080f26ea                         @ 080f26d6 08da
     lsrs r0,r2,#0x16    @ 080f26d8 900d
     add r0,r9                                @ 080f26da 4844
-    ldr r2, DAT_080f273c                     @ 080f26dc 174a
+    ldr r2, font_jp_packed_coord_mask_273c   @ 080f26dc 174a
     adds r1,r2,#0x0    @ 080f26de 111c
     ands r0,r1    @ 080f26e0 0840
-    ldr r1, DAT_080f2740                     @ 080f26e2 1749
+    ldr r1, font_jp_height_extent_clear_mask_2740 @ 080f26e2 1749
     ands r1,r3    @ 080f26e4 1940
     orrs r1,r0    @ 080f26e6 0143
     strh r1,[r4,#0xe]                        @ 080f26e8 e181
 LAB_080f26ea:
-    ldr r4, DAT_080f2738                     @ 080f26ea 134c
+    ldr r4, font_ctx_2738                    @ 080f26ea 134c
     ldrb r3,[r4,#0xf]                        @ 080f26ec e37b
     lsrs r0,r3,#0x2    @ 080f26ee 9808
     adds r1,r7,#0x0    @ 080f26f0 391c
@@ -19335,66 +19327,66 @@ LAB_080f2724:
     adds r0,r5,#0x0    @ 080f2724 281c
     subs r0,#0x20    @ 080f2726 2038
     cmp r0,#0x1f                             @ 080f2728 1f28
-    bhi switchD_080f2734__caseD_23           @ 080f272a 4fd8
+    bhi glyph_wrap_test_pending              @ 080f272a 4fd8
     lsls r0,r0,#0x2    @ 080f272c 8000
-    ldr r1, DAT_080f2744                     @ 080f272e 0549
+    ldr r1, glyph_wrap_after_byte_dispatch_base_2744 @ 080f272e 0549
     adds r0,r0,r1    @ 080f2730 4018
     ldr r0,[r0,#0x0]                         @ 080f2732 0068
 switchD_080f2734__switchD:
     .hword 0x4687    @ 080f2734 8746
     .zero  0x2
-DAT_080f2738:
-    .word  0x02006ed0                     @ 080f2738 d06e0002
-DAT_080f273c:
-    .word  0x000003ff                     @ 080f273c ff030000
-DAT_080f2740:
-    .word  0xfffffc00                     @ 080f2740 00fcffff
-DAT_080f2744:
-    .word  0x080f2748                     @ 080f2744 48270f08
-switchD_080f2734__switchdataD_080f2748:
-    .word  0x080f27c8                     @ 080f2748 c8270f08
-    .word  0x080f27c8                     @ 080f274c c8270f08
-    .word  0x080f27c8                     @ 080f2750 c8270f08
-    .word  0x080f27cc                     @ 080f2754 cc270f08
-    .word  0x080f27cc                     @ 080f2758 cc270f08
-    .word  0x080f27cc                     @ 080f275c cc270f08
-    .word  0x080f27cc                     @ 080f2760 cc270f08
-    .word  0x080f27cc                     @ 080f2764 cc270f08
-    .word  0x080f27cc                     @ 080f2768 cc270f08
-    .word  0x080f27c8                     @ 080f276c c8270f08
-    .word  0x080f27cc                     @ 080f2770 cc270f08
-    .word  0x080f27cc                     @ 080f2774 cc270f08
-    .word  0x080f27cc                     @ 080f2778 cc270f08
-PTR_caseD_20_080f277c:
-    .word  0x080f27c8                     @ 080f277c c8270f08
-    .word  0x080f27c8                     @ 080f2780 c8270f08
-    .word  0x080f27c8                     @ 080f2784 c8270f08
-    .word  0x080f27cc                     @ 080f2788 cc270f08
-    .word  0x080f27cc                     @ 080f278c cc270f08
-    .word  0x080f27cc                     @ 080f2790 cc270f08
-    .word  0x080f27cc                     @ 080f2794 cc270f08
-    .word  0x080f27cc                     @ 080f2798 cc270f08
-    .word  0x080f27cc                     @ 080f279c cc270f08
-    .word  0x080f27cc                     @ 080f27a0 cc270f08
-    .word  0x080f27cc                     @ 080f27a4 cc270f08
-    .word  0x080f27cc                     @ 080f27a8 cc270f08
-    .word  0x080f27cc                     @ 080f27ac cc270f08
-    .word  0x080f27c8                     @ 080f27b0 c8270f08
-    .word  0x080f27c8                     @ 080f27b4 c8270f08
-    .word  0x080f27cc                     @ 080f27b8 cc270f08
-    .word  0x080f27cc                     @ 080f27bc cc270f08
-    .word  0x080f27cc                     @ 080f27c0 cc270f08
-    .word  0x080f27c8                     @ 080f27c4 c8270f08
-switchD_080f2734__caseD_20:
+font_ctx_2738:
+    .word  gFontJpCtx                     @ 080f2738 d06e0002  Shared font renderer context.
+font_jp_packed_coord_mask_273c:
+    .word  FONT_JP_PACKED_COORD_MASK      @ 080f273c ff030000  Keep the low ten bits of the updated height extent.
+font_jp_height_extent_clear_mask_2740:
+    .word  FONT_JP_HEIGHT_EXTENT_CLEAR_MASK @ 080f2740 00fcffff  Clear the low ten height-extent bits at context offset 0xE.
+glyph_wrap_after_byte_dispatch_base_2744:
+    .word  glyph_wrap_after_byte_dispatch @ 080f2744 48270f08  Base of the existing even jump table for Thumb MOV PC.
+glyph_wrap_after_byte_dispatch:
+    .word  glyph_wrap_clear_pending       @ 080f2748 c8270f08
+    .word  glyph_wrap_clear_pending       @ 080f274c c8270f08
+    .word  glyph_wrap_clear_pending       @ 080f2750 c8270f08
+    .word  glyph_wrap_test_pending        @ 080f2754 cc270f08
+    .word  glyph_wrap_test_pending        @ 080f2758 cc270f08
+    .word  glyph_wrap_test_pending        @ 080f275c cc270f08
+    .word  glyph_wrap_test_pending        @ 080f2760 cc270f08
+    .word  glyph_wrap_test_pending        @ 080f2764 cc270f08
+    .word  glyph_wrap_test_pending        @ 080f2768 cc270f08
+    .word  glyph_wrap_clear_pending       @ 080f276c c8270f08
+    .word  glyph_wrap_test_pending        @ 080f2770 cc270f08
+    .word  glyph_wrap_test_pending        @ 080f2774 cc270f08
+    .word  glyph_wrap_test_pending        @ 080f2778 cc270f08
+glyph_wrap_hyphen_case_277c:
+    .word  glyph_wrap_clear_pending       @ 080f277c c8270f08  Hyphen dispatch. Clear the pending word continuation flag.
+    .word  glyph_wrap_clear_pending       @ 080f2780 c8270f08
+    .word  glyph_wrap_clear_pending       @ 080f2784 c8270f08
+    .word  glyph_wrap_test_pending        @ 080f2788 cc270f08
+    .word  glyph_wrap_test_pending        @ 080f278c cc270f08
+    .word  glyph_wrap_test_pending        @ 080f2790 cc270f08
+    .word  glyph_wrap_test_pending        @ 080f2794 cc270f08
+    .word  glyph_wrap_test_pending        @ 080f2798 cc270f08
+    .word  glyph_wrap_test_pending        @ 080f279c cc270f08
+    .word  glyph_wrap_test_pending        @ 080f27a0 cc270f08
+    .word  glyph_wrap_test_pending        @ 080f27a4 cc270f08
+    .word  glyph_wrap_test_pending        @ 080f27a8 cc270f08
+    .word  glyph_wrap_test_pending        @ 080f27ac cc270f08
+    .word  glyph_wrap_clear_pending       @ 080f27b0 c8270f08
+    .word  glyph_wrap_clear_pending       @ 080f27b4 c8270f08
+    .word  glyph_wrap_test_pending        @ 080f27b8 cc270f08
+    .word  glyph_wrap_test_pending        @ 080f27bc cc270f08
+    .word  glyph_wrap_test_pending        @ 080f27c0 cc270f08
+    .word  glyph_wrap_clear_pending       @ 080f27c4 c8270f08
+glyph_wrap_clear_pending:
     movs r4,#0x0    @ 080f27c8 0024
     str r4,[sp,#0x4]                         @ 080f27ca 0194
-switchD_080f2734__caseD_23:
+glyph_wrap_test_pending:
     ldr r5,[sp,#0x4]                         @ 080f27cc 019d
     cmp r5,#0x0                              @ 080f27ce 002d
     bne LAB_080f27d4                         @ 080f27d0 00d1
     b LAB_080f29c8                           @ 080f27d2 f9e0
 LAB_080f27d4:
-    ldr r3, DAT_080f27e4                     @ 080f27d4 034b
+    ldr r3, font_ctx_27e4                    @ 080f27d4 034b
     ldr r0,[r3,#0x24]                        @ 080f27d6 586a
     ldrb r0,[r0,#0x0]                        @ 080f27d8 0078
     cmp r0,#0x0                              @ 080f27da 0028
@@ -19403,10 +19395,10 @@ LAB_080f27d4:
 LAB_080f27e0:
     b LAB_080f29c8                           @ 080f27e0 f2e0
     .zero  0x2
-DAT_080f27e4:
-    .word  0x02006ed0                     @ 080f27e4 d06e0002
+font_ctx_27e4:
+    .word  gFontJpCtx                     @ 080f27e4 d06e0002  Shared font renderer context.
 LAB_080f27e8:
-    ldr r2, DAT_080f289c                     @ 080f27e8 2c4a
+    ldr r2, font_ctx_289c                    @ 080f27e8 2c4a
     ldr r0,[r2,#0x24]                        @ 080f27ea 506a
     ldrb r1,[r0,#0x0]                        @ 080f27ec 0178
     lsls r7,r1,#0x8    @ 080f27ee 0f02
@@ -19447,7 +19439,7 @@ LAB_080f281c:
 LAB_080f2834:
     cmp r5,#0x0                              @ 080f2834 002d
     beq LAB_080f28a8                         @ 080f2836 37d0
-    ldr r4, DAT_080f289c                     @ 080f2838 184c
+    ldr r4, font_ctx_289c                    @ 080f2838 184c
     ldr r2,[r4,#0x10]                        @ 080f283a 2269
     lsls r2,r2,#0x8    @ 080f283c 1202
     lsrs r2,r2,#0x16    @ 080f283e 920d
@@ -19475,11 +19467,11 @@ LAB_080f2834:
     lsrs r0,r0,#0x1b    @ 080f286a c00e
     add r0,r9                                @ 080f286c 4844
     adds r1,r1,r0    @ 080f286e 0918
-    ldr r5, DAT_080f28a0                     @ 080f2870 0b4d
+    ldr r5, font_jp_packed_coord_mask_28a0   @ 080f2870 0b4d
     adds r0,r5,#0x0    @ 080f2872 281c
     ands r1,r0    @ 080f2874 0140
     lsls r1,r1,#0x4    @ 080f2876 0901
-    ldr r0, DAT_080f28a4                     @ 080f2878 0a48
+    ldr r0, font_jp_current_y_clear_mask_28a4 @ 080f2878 0a48
     ands r0,r2    @ 080f287a 1040
     orrs r0,r1    @ 080f287c 0843
     strh r0,[r4,#0x10]                       @ 080f287e 2082
@@ -19497,14 +19489,14 @@ LAB_080f2834:
     ldrh r7,[r4,#0xe]                        @ 080f2896 e789
     lsls r0,r7,#0x16    @ 080f2898 b805
     b LAB_080f2a28                           @ 080f289a c5e0
-DAT_080f289c:
-    .word  0x02006ed0                     @ 080f289c d06e0002
-DAT_080f28a0:
-    .word  0x000003ff                     @ 080f28a0 ff030000
-DAT_080f28a4:
-    .word  0xffffc00f                     @ 080f28a4 0fc0ffff
+font_ctx_289c:
+    .word  gFontJpCtx                     @ 080f289c d06e0002  Shared font renderer context.
+font_jp_packed_coord_mask_28a0:
+    .word  FONT_JP_PACKED_COORD_MASK      @ 080f28a0 ff030000  Keep the low ten bits of the next line Y coordinate.
+font_jp_current_y_clear_mask_28a4:
+    .word  FONT_JP_CURRENT_Y_CLEAR_MASK   @ 080f28a4 0fc0ffff  Clear current Y at context offset 0x10 bits 4 through 13.
 LAB_080f28a8:
-    ldr r4, DAT_080f2960                     @ 080f28a8 2d4c
+    ldr r4, font_ctx_2960                    @ 080f28a8 2d4c
     ldrh r5,[r4,#0xc]                        @ 080f28aa a589
     lsrs r2,r5,#0x6    @ 080f28ac aa09
     ldrb r0,[r4,#0xf]                        @ 080f28ae e07b
@@ -19537,10 +19529,10 @@ LAB_080f28d2:
     bge LAB_080f28f6                         @ 080f28e2 08da
     lsrs r1,r2,#0x16    @ 080f28e4 910d
     add r1,r9                                @ 080f28e6 4944
-    ldr r5, DAT_080f2964                     @ 080f28e8 1e4d
+    ldr r5, font_jp_packed_coord_mask_2964   @ 080f28e8 1e4d
     adds r0,r5,#0x0    @ 080f28ea 281c
     ands r1,r0    @ 080f28ec 0140
-    ldr r0, DAT_080f2968                     @ 080f28ee 1e48
+    ldr r0, font_jp_height_extent_clear_mask_2968 @ 080f28ee 1e48
     ands r0,r3    @ 080f28f0 1840
     orrs r0,r1    @ 080f28f2 0843
     strh r0,[r4,#0xe]                        @ 080f28f4 e081
@@ -19558,7 +19550,7 @@ LAB_080f28f6:
     ands r0,r6    @ 080f290a 3040
     cmp r0,#0x6                              @ 080f290c 0628
     bhi LAB_080f2934                         @ 080f290e 11d8
-    ldr r3, DAT_080f296c                     @ 080f2910 164b
+    ldr r3, font_jp_glyph_style_bit3_clear_mask_296c @ 080f2910 164b
     .hword 0x4655    @ 080f2912 5546
     ands r3,r5    @ 080f2914 2b40
     movs r0,#0x8    @ 080f2916 0820
@@ -19576,7 +19568,7 @@ LAB_080f28f6:
     adds r0,r7,#0x0    @ 080f292e 381c
     bl render_glyph_jp_dual_layer            @ 080f2930 fef7a8ff
 LAB_080f2934:
-    ldr r2, DAT_080f2960                     @ 080f2934 0a4a
+    ldr r2, font_ctx_2960                    @ 080f2934 0a4a
     movs r0,#0x10    @ 080f2936 1020
     ldrb r3,[r2,#0x15]                       @ 080f2938 537d
     ands r0,r3    @ 080f293a 1840
@@ -19597,14 +19589,14 @@ LAB_080f2934:
     bl render_glyph_jp_4bpp_dual_layer       @ 080f2958 fef772fd
     b LAB_080f298c                           @ 080f295c 16e0
     .zero  0x2
-DAT_080f2960:
-    .word  0x02006ed0                     @ 080f2960 d06e0002
-DAT_080f2964:
-    .word  0x000003ff                     @ 080f2964 ff030000
-DAT_080f2968:
-    .word  0xfffffc00                     @ 080f2968 00fcffff
-DAT_080f296c:
-    .word  0x0000fff7                     @ 080f296c f7ff0000
+font_ctx_2960:
+    .word  gFontJpCtx                     @ 080f2960 d06e0002  Shared font renderer context.
+font_jp_packed_coord_mask_2964:
+    .word  FONT_JP_PACKED_COORD_MASK      @ 080f2964 ff030000  Keep the low ten bits of the updated height extent.
+font_jp_height_extent_clear_mask_2968:
+    .word  FONT_JP_HEIGHT_EXTENT_CLEAR_MASK @ 080f2968 00fcffff  Clear the low ten height-extent bits at context offset 0xE.
+font_jp_glyph_style_bit3_clear_mask_296c:
+    .word  FONT_JP_GLYPH_STYLE_BIT3_CLEAR_MASK @ 080f296c f7ff0000  Clear style bit 3 before forcing it high for the offset glyph pass.
 LAB_080f2970:
     ldrb r1,[r2,#0xf]                        @ 080f2970 d17b
     lsrs r0,r1,#0x2    @ 080f2972 8808
@@ -19620,7 +19612,7 @@ LAB_080f2970:
     .hword 0x4653    @ 080f2986 5346
     bl render_glyph_jp_dual_layer            @ 080f2988 fef77cff
 LAB_080f298c:
-    ldr r3, DAT_080f2a08                     @ 080f298c 1e4b
+    ldr r3, font_ctx_2a08                    @ 080f298c 1e4b
     ldrb r4,[r3,#0xf]                        @ 080f298e dc7b
     lsrs r0,r4,#0x2    @ 080f2990 a008
     movs r5,#0xf    @ 080f2992 0f25
@@ -19654,7 +19646,7 @@ LAB_080f29c8:
     ldr r3,[sp,#0x30]                        @ 080f29c8 0c9b
     cmp r3,#0x0                              @ 080f29ca 002b
     beq LAB_080f2a14                         @ 080f29cc 22d0
-    ldr r5, DAT_080f2a08                     @ 080f29ce 0e4d
+    ldr r5, font_ctx_2a08                    @ 080f29ce 0e4d
     ldrh r4,[r5,#0xe]                        @ 080f29d0 ec89
     lsls r3,r4,#0x16    @ 080f29d2 a305
     ldrb r7,[r5,#0xb]                        @ 080f29d4 ef7a
@@ -19670,37 +19662,37 @@ LAB_080f29c8:
     adds r1,r2,#0x0    @ 080f29e8 111c
     .hword 0x464b    @ 080f29ea 4b46
     subs r1,r1,r3    @ 080f29ec c91a
-    ldr r5, DAT_080f2a0c                     @ 080f29ee 074d
+    ldr r5, font_jp_packed_coord_mask_2a0c   @ 080f29ee 074d
     adds r0,r5,#0x0    @ 080f29f0 281c
     ands r1,r0    @ 080f29f2 0140
-    ldr r0, DAT_080f2a10                     @ 080f29f4 0648
+    ldr r0, font_jp_height_extent_clear_mask_2a10 @ 080f29f4 0648
     ands r0,r4    @ 080f29f6 2040
     orrs r0,r1    @ 080f29f8 0843
-    ldr r7, DAT_080f2a08                     @ 080f29fa 034f
+    ldr r7, font_ctx_2a08                    @ 080f29fa 034f
     strh r0,[r7,#0xe]                        @ 080f29fc f881
     lsls r0,r0,#0x16    @ 080f29fe 8005
     ldrh r1,[r7,#0xc]                        @ 080f2a00 b989
     orrs r0,r1    @ 080f2a02 0843
     b LAB_080f2a2c                           @ 080f2a04 12e0
     .zero  0x2
-DAT_080f2a08:
-    .word  0x02006ed0                     @ 080f2a08 d06e0002
-DAT_080f2a0c:
-    .word  0x000003ff                     @ 080f2a0c ff030000
-DAT_080f2a10:
-    .word  0xfffffc00                     @ 080f2a10 00fcffff
+font_ctx_2a08:
+    .word  gFontJpCtx                     @ 080f2a08 d06e0002  Shared font renderer context.
+font_jp_packed_coord_mask_2a0c:
+    .word  FONT_JP_PACKED_COORD_MASK      @ 080f2a0c ff030000  Keep the low ten bits of the corrected height extent.
+font_jp_height_extent_clear_mask_2a10:
+    .word  FONT_JP_HEIGHT_EXTENT_CLEAR_MASK @ 080f2a10 00fcffff  Clear the low ten height-extent bits at context offset 0xE.
 LAB_080f2a14:
-    ldr r2, DAT_080f2a40                     @ 080f2a14 0a4a
+    ldr r2, font_ctx_2a40                    @ 080f2a14 0a4a
     ldr r0,[r2,#0x24]                        @ 080f2a16 506a
     ldrb r0,[r0,#0x0]                        @ 080f2a18 0078
     cmp r0,#0x0                              @ 080f2a1a 0028
     beq LAB_080f2a20                         @ 080f2a1c 00d0
     b LAB_080f228a                           @ 080f2a1e 34e4
 LAB_080f2a20:
-    ldr r3, DAT_080f2a40                     @ 080f2a20 074b
+    ldr r3, font_ctx_2a40                    @ 080f2a20 074b
     ldrh r3,[r3,#0xe]                        @ 080f2a22 db89
     lsls r0,r3,#0x16    @ 080f2a24 9805
-    ldr r4, DAT_080f2a40                     @ 080f2a26 064c
+    ldr r4, font_ctx_2a40                    @ 080f2a26 064c
 LAB_080f2a28:
     ldrh r4,[r4,#0xc]                        @ 080f2a28 a489
 LAB_080f2a2a:
@@ -19716,11 +19708,11 @@ LAB_080f2a2c:
     pop {r1}                                 @ 080f2a3a 02bc
     bx r1                                    @ 080f2a3c 0847
     .zero  0x2
-DAT_080f2a40:
-    .word  0x02006ed0                     @ 080f2a40 d06e0002
+font_ctx_2a40:
+    .word  gFontJpCtx                     @ 080f2a40 d06e0002  Shared font renderer context.
 
-@ Render through render_jp_string_glyph_loop with wrapping disabled and extra offset0. Forward r0/r1/r3, zero-extend the packed glyph parameter from r2 low16, and pass two zero stack arguments. Return the delegated packed pixel extent. The shared glyph loop updates gFontJpCtx and its line buffer; this wrapper does not choose a VRAM destination.
-render_jp_string_nowrap:
+@ Forward the coordinates, low 16 bits of the glyph style and string to render_jp_string_glyph_loop. Pass zero for both the optional offset glyph pass and the final height check. Return the packed pixel extents.
+render_jp_string_without_offset_pass:
     push {r4,lr}                             @ 080f2a44 10b5
     sub sp,#0x8                              @ 080f2a46 82b0
     lsls r2,r2,#0x10    @ 080f2a48 1204
@@ -19735,8 +19727,8 @@ render_jp_string_nowrap:
     bx r1                                    @ 080f2a5c 0847
     .zero  0x2
 
-@ Render through render_jp_string_glyph_loop with wrapping disabled. Forward r0/r1/r3 and zero-extend the packed glyph parameter from r2 low16. Pass the caller fifth argument at originalSP as the delegated extra offset, with wrap flag0; the local frame reads it at sp+0x14. Return the delegated packed pixel extent. Used by render_text_overlay_glyph_tiles; destination selection occurs in that caller.
-render_jp_string_nowrap_with_offset:
+@ Forward the coordinates, low 16 bits of the glyph style and string to render_jp_string_glyph_loop. Disable the optional offset glyph pass and forward the caller's fifth argument as the final height-check flag. Return the packed pixel extents. The overlay caller configures the output buffer and supplies a nonzero flag.
+render_jp_string_with_height_check:
     push {r4,r5,lr}                          @ 080f2a60 30b5
     sub sp,#0x8                              @ 080f2a62 82b0
     ldr r5,[sp,#0x14]                        @ 080f2a64 059d
@@ -19751,7 +19743,7 @@ render_jp_string_nowrap_with_offset:
     pop {r1}                                 @ 080f2a78 02bc
     bx r1                                    @ 080f2a7a 0847
 
-@ p2: render_string_to_line_buffer 的薄包装
+@ Pass the coordinates, low 16 bits of the glyph style and string to render_jp_string_glyph_loop. Enable the style-gated offset glyph pass and disable the extra final height check. Return the difference between the final string cursor at gFontJpCtx+0x24 and the input pointer in r3.
 text_render_wrapper:
     push {r4,lr}                             @ 080f2a7c 10b5
     sub sp,#0x8                              @ 080f2a7e 82b0
@@ -19764,7 +19756,7 @@ text_render_wrapper:
     str r3,[sp,#0x4]                         @ 080f2a8c 0193
     adds r3,r4,#0x0    @ 080f2a8e 231c
     bl render_jp_string_glyph_loop           @ 080f2a90 fff7aafb
-    ldr r0, DAT_080f2aa4                     @ 080f2a94 0348
+    ldr r0, font_ctx_2aa4                    @ 080f2a94 0348
     ldr r0,[r0,#0x24]                        @ 080f2a96 406a
     subs r0,r0,r4    @ 080f2a98 001b
     add sp,#0x8                              @ 080f2a9a 02b0
@@ -19772,10 +19764,10 @@ text_render_wrapper:
     pop {r1}                                 @ 080f2a9e 02bc
     bx r1                                    @ 080f2aa0 0847
     .zero  0x2
-DAT_080f2aa4:
-    .word  0x02006ed0                     @ 080f2aa4 d06e0002
+font_ctx_2aa4:
+    .word  gFontJpCtx                     @ 080f2aa4 d06e0002  Context with the resulting string-byte cursor at offset 0x24.
 
-@ p2: 逐字符遍历, 处理 \n/\r/\t/空格
+@ Draw single-byte characters into the configured font buffer through draw_ascii_8x8_glyph_to_buf. Start at X in r0 and Y in r1 with the low 16 bits of r2 as style and r3 as the input pointer. Handle tab and line-control bytes. Use the font context flags for horizontal wrap checks, leading-space handling and the vertical limit. Track the maximum rendered extents and return the byte offset from the original string to the current cursor.
 render_string_to_line_buffer:
     push {r4,r5,r6,r7,lr}                    @ 080f2aa8 f0b5
     .hword 0x4657    @ 080f2aaa 5746
@@ -19794,41 +19786,41 @@ render_string_to_line_buffer:
     .hword 0x46b1    @ 080f2ac4 b146
     str r4,[sp,#0x4]                         @ 080f2ac6 0194
     movs r7,#0x0    @ 080f2ac8 0027
-    ldr r1, DAT_080f2ae0                     @ 080f2aca 0549
+    ldr r1, font_ctx_2ae0                    @ 080f2aca 0549
     movs r0,#0x3f    @ 080f2acc 3f20
     ldrh r3,[r1,#0xc]                        @ 080f2ace 8b89
     ands r0,r3    @ 080f2ad0 1840
     strh r0,[r1,#0xc]                        @ 080f2ad2 8881
-    ldr r0, DAT_080f2ae4                     @ 080f2ad4 0348
+    ldr r0, font_jp_height_extent_clear_mask_2ae4 @ 080f2ad4 0348
     ldrh r2,[r1,#0xe]                        @ 080f2ad6 ca89
     ands r0,r2    @ 080f2ad8 1040
     strh r0,[r1,#0xe]                        @ 080f2ada c881
     b LAB_080f2bf2                           @ 080f2adc 89e0
     .zero  0x2
-DAT_080f2ae0:
-    .word  0x02006ed0                     @ 080f2ae0 d06e0002
-DAT_080f2ae4:
-    .word  0xfffffc00                     @ 080f2ae4 00fcffff
+font_ctx_2ae0:
+    .word  gFontJpCtx                     @ 080f2ae0 d06e0002  Shared font renderer context.
+font_jp_height_extent_clear_mask_2ae4:
+    .word  FONT_JP_HEIGHT_EXTENT_CLEAR_MASK @ 080f2ae4 00fcffff  Clear the low ten height-extent bits at context offset 0xE.
 LAB_080f2ae8:
     ldrb r0,[r4,#0x0]                        @ 080f2ae8 2078
     cmp r0,#0xa                              @ 080f2aea 0a28
     beq LAB_080f2b06                         @ 080f2aec 0bd0
     cmp r0,#0xa                              @ 080f2aee 0a28
     bgt LAB_080f2b00                         @ 080f2af0 06dc
-    ldr r2, DAT_080f2afc                     @ 080f2af2 024a
+    ldr r2, font_ctx_2afc                    @ 080f2af2 024a
     cmp r0,#0x9                              @ 080f2af4 0928
     beq LAB_080f2b16                         @ 080f2af6 0ed0
     b LAB_080f2b18                           @ 080f2af8 0ee0
     .zero  0x2
-DAT_080f2afc:
-    .word  0x02006ed0                     @ 080f2afc d06e0002
+font_ctx_2afc:
+    .word  gFontJpCtx                     @ 080f2afc d06e0002  Shared font renderer context.
 LAB_080f2b00:
-    ldr r2, DAT_080f2b8c                     @ 080f2b00 224a
+    ldr r2, font_ctx_2b8c                    @ 080f2b00 224a
     cmp r0,#0xd                              @ 080f2b02 0d28
     bne LAB_080f2b18                         @ 080f2b04 08d1
 LAB_080f2b06:
     .hword 0x464e    @ 080f2b06 4e46
-    ldr r1, DAT_080f2b8c                     @ 080f2b08 2049
+    ldr r1, font_ctx_2b8c                    @ 080f2b08 2049
     ldrb r3,[r1,#0x14]                       @ 080f2b0a 0b7d
     lsls r0,r3,#0x19    @ 080f2b0c 5806
     lsrs r0,r0,#0x1b    @ 080f2b0e c00e
@@ -19861,7 +19853,7 @@ LAB_080f2b40:
     ldrb r0,[r4,#0x0]                        @ 080f2b40 2078
     bl get_narrow_glyph_pixel_width          @ 080f2b42 fdf75dfb
     adds r0,r6,r0    @ 080f2b46 3018
-    ldr r2, DAT_080f2b8c                     @ 080f2b48 104a
+    ldr r2, font_ctx_2b8c                    @ 080f2b48 104a
     ldrh r3,[r2,#0xa]                        @ 080f2b4a 5389
     lsls r1,r3,#0x14    @ 080f2b4c 1905
     lsrs r1,r1,#0x16    @ 080f2b4e 890d
@@ -19897,8 +19889,8 @@ LAB_080f2b66:
     ldr r1,[sp,#0x4]                         @ 080f2b86 0199
     subs r0,r4,r1    @ 080f2b88 601a
     b LAB_080f2bfe                           @ 080f2b8a 38e0
-DAT_080f2b8c:
-    .word  0x02006ed0                     @ 080f2b8c d06e0002
+font_ctx_2b8c:
+    .word  gFontJpCtx                     @ 080f2b8c d06e0002  Shared font renderer context.
 LAB_080f2b90:
     movs r0,#0x1    @ 080f2b90 0120
     ldrb r2,[r2,#0x15]                       @ 080f2b92 527d
@@ -19923,7 +19915,7 @@ LAB_080f2bb0:
     .hword 0x4642    @ 080f2bb4 4246
     ldr r3,[sp,#0x0]                         @ 080f2bb6 009b
     bl draw_ascii_8x8_glyph_to_buf           @ 080f2bb8 fef7d2ff
-    ldr r3, DAT_080f2c10                     @ 080f2bbc 144b
+    ldr r3, font_ctx_2c10                    @ 080f2bbc 144b
     ldrh r2,[r3,#0xc]                        @ 080f2bbe 9a89
     lsrs r0,r2,#0x6    @ 080f2bc0 9009
     adds r1,r7,#0x0    @ 080f2bc2 391c
@@ -19940,10 +19932,10 @@ LAB_080f2bd2:
     lsrs r0,r0,#0x16    @ 080f2bd6 800d
     cmp r0,r5                                @ 080f2bd8 a842
     bge LAB_080f2bec                         @ 080f2bda 07da
-    ldr r2, DAT_080f2c14                     @ 080f2bdc 0d4a
+    ldr r2, font_jp_packed_coord_mask_2c14   @ 080f2bdc 0d4a
     adds r0,r2,#0x0    @ 080f2bde 101c
     ands r5,r0    @ 080f2be0 0540
-    ldr r2, DAT_080f2c18                     @ 080f2be2 0d4a
+    ldr r2, font_jp_height_extent_clear_mask_2c18 @ 080f2be2 0d4a
     adds r0,r2,#0x0    @ 080f2be4 101c
     ands r0,r1    @ 080f2be6 0840
     orrs r0,r5    @ 080f2be8 2843
@@ -19970,15 +19962,15 @@ LAB_080f2bfe:
     pop {r1}                                 @ 080f2c0a 02bc
     bx r1                                    @ 080f2c0c 0847
     .zero  0x2
-DAT_080f2c10:
-    .word  0x02006ed0                     @ 080f2c10 d06e0002
-DAT_080f2c14:
-    .word  0x000003ff                     @ 080f2c14 ff030000
-DAT_080f2c18:
-    .word  0xfffffc00                     @ 080f2c18 00fcffff
+font_ctx_2c10:
+    .word  gFontJpCtx                     @ 080f2c10 d06e0002  Shared font renderer context.
+font_jp_packed_coord_mask_2c14:
+    .word  FONT_JP_PACKED_COORD_MASK      @ 080f2c14 ff030000  Keep the low ten bits of the ASCII line-buffer height extent.
+font_jp_height_extent_clear_mask_2c18:
+    .word  FONT_JP_HEIGHT_EXTENT_CLEAR_MASK @ 080f2c18 00fcffff  Clear the low ten height-extent bits at context offset 0xE.
 
-@ Zero-extend r2 from its low16 bits, then delegate to text_render_wrapper with r0, r1 and r3 unchanged. The delegated glyph loop consumes r2 as a packed render parameter, not a column width. Return the delegated r0 byte count. The function name remains a historical alias and the Native ABI/body is unchanged.
-render_text_with_u16_width_a:
+@ Zero-extend the low 16 bits of the glyph style in r2 and forward the coordinates and string to text_render_wrapper. Return the consumed byte count. This entry is used by the Your Status page and pack text callers.
+render_text_with_packed_glyph_style_a:
     push {lr}                                @ 080f2c1c 00b5
     lsls r2,r2,#0x10    @ 080f2c1e 1204
     lsrs r2,r2,#0x10    @ 080f2c20 120c
@@ -19987,8 +19979,8 @@ render_text_with_u16_width_a:
     bx r1                                    @ 080f2c28 0847
     .zero  0x2
 
-@ Zero-extend r2 from its low16 bits, then delegate to text_render_wrapper with r0, r1 and r3 unchanged. r2 is the packed glyph-render parameter consumed by the delegated glyph loop, not a column width. Return the delegated r0 result, the consumed string byte count. The function name is a historical alias; native ABI is unchanged.
-render_text_with_u16_width:
+@ Zero-extend the low 16 bits of the glyph style in r2 and forward the coordinates and string to text_render_wrapper. Return the consumed byte count.
+render_text_with_packed_glyph_style:
     push {lr}                                @ 080f2c2c 00b5
     lsls r2,r2,#0x10    @ 080f2c2e 1204
     lsrs r2,r2,#0x10    @ 080f2c30 120c
@@ -19997,28 +19989,8 @@ render_text_with_u16_width:
     bx r1                                    @ 080f2c38 0847
     .zero  0x2
 
-@ Sibling of render_text_with_u16_width_a (0x080f2c1c) and render_text_with_u16_width (0x080f2c2c).
-@ All three share the same body: push{lr}; lsls r2,r2,#0x10; lsrs r2,r2,#0x10; bl text_render_wrapper;
-@ pop{r1}; bx r1. The only difference is the bl offset to text_render_wrapper.
-@ 
-@ Zero-extends r2 (width/column parameter) to u16 before forwarding to text_render_wrapper,
-@ clearing any sign-extension in the high 16 bits of r2.
-@ 
-@ indeg=0: no static callsite and no fn-ptr reference; Sub-type A
-@ (grep ".word 0x080f2c3d" asm/all.s -> 0 hits).
-@ Likely a spare fn-ptr slot candidate, contrasting with the higher indeg of its two siblings.
-@ 
-@ r0: forwarded as-is to text_render_wrapper r0
-@ r1: forwarded as-is to text_render_wrapper r1
-@ r2: u16 width/column_offset (high 16 bits zeroed before passing)
-@ r3: forwarded as-is to text_render_wrapper r3
-@ Returns: void (forwarded from text_render_wrapper; pop{r1};bx r1)
-@ 
-@ Constants:
-@   U16_MASK_SHIFT = 0x10  (lsls/lsrs pair removes high 16 bits of r2)
-@ 
-@ Side effects: forwarded from text_render_wrapper (BG tile / sprite VRAM write)
-render_text_with_u16_width_b:
+@ Zero-extend the low 16 bits of the glyph style in r2 and forward the coordinates and string to text_render_wrapper. Return the consumed byte count. This entry shares the body pattern of render_text_with_packed_glyph_style_a and render_text_with_packed_glyph_style.
+render_text_with_packed_glyph_style_b:
     push {lr}                                @ 080f2c3c 00b5
     lsls r2,r2,#0x10    @ 080f2c3e 1204
     lsrs r2,r2,#0x10    @ 080f2c40 120c
@@ -20027,7 +19999,7 @@ render_text_with_u16_width_b:
     bx r1                                    @ 080f2c48 0847
     .zero  0x2
 
-@ Render signed-arithmetic decimal r3 right-to-left into the configured font buffer, emitting at least one digit. Use signed remainder/division by10 and addFFFF824F to each remainder for the JP glyph code. Pass X=r0, Y=r1 and u16(r2) glyph parameter to render_glyph_jp_dual_layer; subtract its returned advance from X. r0/r1 are coordinates, not value/destination. There is no explicit minus-sign or absolute-value conversion.
+@ Render the decimal value in r3 from right to left at X in r0 and Y in r1. Use the low 16 bits of r2 as style. The signed remainder is added to the Shift-JIS fullwidth-zero code and truncated to a halfword for render_glyph_jp_dual_layer. Move X left by the advance returned by the glyph renderer and repeat on the signed quotient until it is zero. Emit at least one glyph. The routine has no absolute-value or minus-sign step.
 render_decimal_digits_jp_signed:
     push {r4,r5,r6,r7,lr}                    @ 080f2c4c f0b5
     adds r5,r0,#0x0    @ 080f2c4e 051c
@@ -20039,7 +20011,7 @@ LAB_080f2c58:
     adds r0,r4,#0x0    @ 080f2c58 201c
     movs r1,#0xa    @ 080f2c5a 0a21
     bl __modsi3                              @ 080f2c5c 1bf01efd
-    ldr r1, DAT_080f2c88                     @ 080f2c60 0949
+    ldr r1, sjis_fullwidth_zero_s16_2c88     @ 080f2c60 0949
     adds r0,r0,r1    @ 080f2c62 4018
     lsls r0,r0,#0x10    @ 080f2c64 0004
     lsrs r0,r0,#0x10    @ 080f2c66 000c
@@ -20057,10 +20029,10 @@ LAB_080f2c58:
     pop {r4,r5,r6,r7}                        @ 080f2c82 f0bc
     pop {r0}                                 @ 080f2c84 01bc
     bx r0                                    @ 080f2c86 0047
-DAT_080f2c88:
-    .word  0xffff824f                     @ 080f2c88 4f82ffff
+sjis_fullwidth_zero_s16_2c88:
+    .word  SJIS_FULLWIDTH_ZERO_S16        @ 080f2c88 4f82ffff  Sign-extended Shift-JIS fullwidth zero, used before truncating to a 16-bit glyph code.
 
-@ Render decimal r3 right-to-left into the configured font line buffer, emitting at least one digit. Obtain each digit and quotient with the signed remainder/division helpers. Pass r2 truncated to u16 as the glyph parameter. After each glyph, decrease X by5 plus context+8 bit1, giving5 or6 pixels. Current selected-count callers render nonnegative quantities twice with outline/foreground parameters.
+@ Render the decimal value in r3 from right to left at X in r0 and Y in r1. Turn each signed remainder into a byte by adding ASCII zero and pass the low 16 bits of r2 as style to render_glyph_jp_single_layer. After drawing, move X left by 5 pixels plus bit 1 of the font flags at gFontJpCtx+8. Repeat on the signed quotient until it is zero, drawing at least one glyph.
 render_decimal_digits_jp:
     push {r4,r5,r6,r7,lr}                    @ 080f2c8c f0b5
     adds r5,r0,#0x0    @ 080f2c8e 051c
@@ -20080,7 +20052,7 @@ LAB_080f2c98:
     adds r3,r6,#0x0    @ 080f2caa 331c
     bl render_glyph_jp_single_layer          @ 080f2cac fef77afe
     subs r1,r5,#0x5    @ 080f2cb0 691f
-    ldr r0, DAT_080f2cd0                     @ 080f2cb2 0748
+    ldr r0, font_ctx_2cd0                    @ 080f2cb2 0748
     ldrb r0,[r0,#0x8]                        @ 080f2cb4 007a
     lsls r0,r0,#0x1e    @ 080f2cb6 8007
     lsrs r0,r0,#0x1f    @ 080f2cb8 c00f
@@ -20094,20 +20066,10 @@ LAB_080f2c98:
     pop {r4,r5,r6,r7}                        @ 080f2cca f0bc
     pop {r0}                                 @ 080f2ccc 01bc
     bx r0                                    @ 080f2cce 0047
-DAT_080f2cd0:
-    .word  0x02006ed0                     @ 080f2cd0 d06e0002
+font_ctx_2cd0:
+    .word  gFontJpCtx                     @ 080f2cd0 d06e0002  Font rendering context, with spacing mode in offset 8 bit 1.
 
-@ Extended variant of render_decimal_digits_jp (0x080f2c8c): adds digit_count parameter (r4=sp+0x18) to limit rendering to at most N decimal digit characters. Loop identical to render_decimal_digits_jp: r3 % 10 -> char_code (+0x30), bl render_glyph_jp_single_layer, x -= glyph width (read from [0x02006ed0+0x8] bit0), r3 /= 10, repeat until digit_count decrements to 0. Parameter r1 (y_row) is spilled to r8 (.hword 0x4688) and passed into each bl via .hword 0x4642 (mov r2,r8). r8 is saved in prologue (mov r7,r8 + push {r7}) and restored in epilogue (pop {r3}; mov r8,r3). indeg=0 (dead-code or function pointer call).
-@ 
-@ Constants:
-@ - FONT_CTX=0x02006ed0 // EWRAM font_jp context
-@ - CHAR_DIGIT_BASE=0x30 // ASCII '0' digit base char code
-@ - DIGIT_WIDTH_FLAG=[FONT_CTX+0x8] bit0 // 0=10px JP wide; 1=5px ASCII narrow
-@ 
-@ R7 form(c): grep ".word 0x080f2cd5" asm/all.s -> 0 hits. callgraph indeg=0 + no function pointer references -> dead-code or runtime dynamic load.
-@ 
-@ Side effects:
-@ - Calls render_glyph_jp_single_layer to write font_jp tile buffer (right-to-left per digit)
+@ Render exactly the supplied digit count from the caller's fifth argument, including leading zeros after the quotient reaches zero. A zero count draws no glyphs. Use X from r0, Y from r1, the low 16 bits of r2 as style and r3 as the initial decimal value. Draw through render_glyph_jp_single_layer and step left by 5 or 6 pixels according to the font flags.
 render_decimal_digits_jp_with_count:
     push {r4,r5,r6,r7,lr}                    @ 080f2cd4 f0b5
     .hword 0x4647    @ 080f2cd6 4746
@@ -20132,7 +20094,7 @@ LAB_080f2cea:
     adds r3,r7,#0x0    @ 080f2cfc 3b1c
     bl render_glyph_jp_single_layer          @ 080f2cfe fef751fe
     subs r1,r5,#0x5    @ 080f2d02 691f
-    ldr r0, DAT_080f2d28                     @ 080f2d04 0848
+    ldr r0, font_ctx_2d28                    @ 080f2d04 0848
     ldrb r0,[r0,#0x8]                        @ 080f2d06 007a
     lsls r0,r0,#0x1e    @ 080f2d08 8007
     lsrs r0,r0,#0x1f    @ 080f2d0a c00f
@@ -20150,11 +20112,11 @@ LAB_080f2d1e:
     pop {r4,r5,r6,r7}                        @ 080f2d22 f0bc
     pop {r0}                                 @ 080f2d24 01bc
     bx r0                                    @ 080f2d26 0047
-DAT_080f2d28:
-    .word  0x02006ed0                     @ 080f2d28 d06e0002
+font_ctx_2d28:
+    .word  gFontJpCtx                     @ 080f2d28 d06e0002  Font rendering context, with spacing mode in offset 8 bit 1.
 
-@ Render a decimal integer right to left using the fixed 8x8 ASCII font. Extract a digit by remainder modulo 10, add 0x30 and call draw_ascii_8x8_glyph_to_buf to draw all eight rows. Move left by eight pixels and divide the value by ten for the next digit. Continue until the quotient is zero.
-render_decimal_digits_jp_row_pair:
+@ Render the decimal value in r3 from right to left with draw_ascii_8x8_glyph_to_buf. Use X in r0, Y in r1 and the low 16 bits of r2 as glyph style. Add ASCII zero to each signed remainder and step X left by 8 pixels after each glyph. Emit at least one glyph and continue until the signed quotient is zero.
+render_decimal_digits_ascii_8x8:
     push {r4,r5,r6,r7,lr}                    @ 080f2d2c f0b5
     adds r5,r0,#0x0    @ 080f2d2e 051c
     adds r7,r1,#0x0    @ 080f2d30 0f1c
@@ -20184,28 +20146,8 @@ LAB_080f2d38:
     bx r0                                    @ 080f2d64 0047
     .zero  0x2
 
-@ indeg=0 (no static callsite, no fn-ptr table reference). Sub-type A.
-@ Located between render_decimal_digits_jp_signed (0x080f2c4c) and
-@ commit_line_buffer_to_sprite_vram (0x080f2e4c).
-@ 
-@ Reads 4 bytes from source array r0[0..3], extracts the low 4 bits of each byte,
-@ and packs them into a 16-bit halfword using a bit-reversal scheme:
-@   byte[0] bits[3:0] -> result[3:0]
-@   byte[1..3] bits are shifted and OR'd into successive nibble positions.
-@ Uses BIC+OR loop to merge the four 1-bit-packed nibble sequences.
-@ Writes the packed 16-bit value to [r1+0].
-@ Returns: r0 = ldrh [r1,#0] (readback of written value; exit via pop{r1};bx r1)
-@ 
-@ r0 = ptr source 4-byte array (each byte's low 4 bits = one nibble)
-@ r1 = ptr destination halfword (receives merged 16-bit packed value)
-@ 
-@ Constants:
-@   NIBBLE_MASK = 0x0f       (extract low 4 bits per byte)
-@   BIT_REVERSAL_SHIFT: bits[1]/[2]/[3] folded by right-shifting 1/2/3 respectively
-@ 
-@ Side effects:
-@   [r1+0x0] halfword := nibble-packed value extracted from r0[0..3]
-pack_4bit_pairs_to_halfword:
+@ Read four source bytes from r0 and one destination halfword from r1. For each byte, OR its low four bits into a single flag. When the flag is set, replace the corresponding destination nibble with 1. Keep that destination nibble when the flag is clear. Source byte zero controls bits 0 through 3, with later bytes controlling successively higher nibbles. Store the merged halfword and return its unsigned readback.
+merge_low_nibble_flags_into_halfword:
     push {r4,r5,r6,lr}                       @ 080f2d68 70b5
     .hword 0x4656    @ 080f2d6a 5646
     .hword 0x464d    @ 080f2d6c 4d46
