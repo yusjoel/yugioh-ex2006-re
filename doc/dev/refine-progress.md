@@ -5,10 +5,10 @@
 ## 一、当前状态与下一任务
 
 - **主序进度**：00–20 共 21/25 个模块已完成主序；F05 另有 1 项历史正引用补漏，尚未闭合。
-- **当前模块**：`asm/21_font_title_scene.s`，`[0x080f413c,0x080fdd3c)`，待建立路线图。
-- **最近完成**：[F20-Seg-10](refine/F20-Seg-10.review.md) 已验收。清理最后 31 个数据自动名，F20 全部 10 段均已验收。
-- **下一任务**：**F21 分段路线图**。按现有函数边界建立地址序，再从 F21-Seg-1 开始。
-- **模块记录**：[F20 完成记录](refine/20_anim_jp_tileblit.md)。
+- **当前模块**：`asm/21_font_title_scene.s`，`[0x080f413c,0x080fdd3c)`，已完成 **1/10 段**。
+- **最近完成**：[F21-Seg-1](refine/F21-Seg-1.review.md) 已验收。清理 117 个数据自动名，恢复一处 Thumb 入口，结构化滚动规则和按键表。
+- **下一任务**：**F21-Seg-2**，`[0x080f51ac,0x080f6260)`，4,276 B。路线图记录 43 个既有函数、75 个 word、75 个数据自动名和三个共 142 B 的原始块。
+- **模块记录**：[F21 进度与路线图](refine/21_font_title_scene.md)。
 - **待办保留**：[历史补漏与语义待证](refine/backlog.md)。正引用补漏计数仍为 1；OAM、R5 命名及 F20 跟进独立登记。
 - **最近 ROM 验证**：逐字节一致；SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。
 
@@ -37,7 +37,7 @@
 | `18_pack_card_info.s` | 10/10 | [模块记录](refine/18_pack_card_info.md) |
 | `19_pack_eligibility_anim.s` | 10/10 | [模块记录](refine/19_pack_eligibility_anim.md) |
 | `20_anim_jp_tileblit.s` | 10/10 | [模块记录](refine/20_anim_jp_tileblit.md) |
-| `21_font_title_scene.s` | 未开始 | — |
+| `21_font_title_scene.s` | 1/10 | [模块记录](refine/21_font_title_scene.md) |
 | `22_cardlist_scene.s` | 未开始 | — |
 | `23_sound_cardlist_libc.s` | 未开始 | — |
 | `24_libc_runtime.s` | 未开始 | — |

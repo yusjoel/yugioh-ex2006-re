@@ -1,0 +1,1 @@
+Branch to this Thumb entry indefinitely. Hardware startup stores its odd address in interrupt table slot 12.

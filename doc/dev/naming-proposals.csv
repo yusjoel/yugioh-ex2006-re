@@ -4426,6 +4426,7 @@ address,name,proposed_name,score,tags
 0x080f48dc,clear_input_circular_buf,,,
 0x080f48f8,set_active_page_handler,,,frame_counter
 0x080f4a18,tick_scene_frame_driver,,,
+0x080f4ad8,irq_fallback_spin,,,
 0x080f4adc,commit_obj_shadow_list_to_oam,,,sprite;scene_duel_puzzle
 0x080f4b3c,apply_rule_table_to_flagged_slots,,,bg;scene_duel_puzzle
 0x080f4b78,tick_duel_puzzle_scene_frame,,,scene_duel_puzzle;prng

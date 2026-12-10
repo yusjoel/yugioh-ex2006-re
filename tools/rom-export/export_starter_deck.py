@@ -4,9 +4,9 @@
 初始卡组 (Starter Deck) 导出脚本
 
 从 roms/2343.gba 导出 ROM 0x1E5F884 ~ 0x1E5F8EA 区域：
-50 张牌 + 终止符 0x0000，共 102 字节 (0x66)。
+40 项卡牌、10 项按键历史比对值和一个尾随零半字，共 102 字节 (0x66)。
 
-格式: [so_code u16 LE] 连续排列，以 0x0000 终止。
+格式: 卡牌 SO 编码和按键掩码均为小端半字。
 
 输出:
   data/starter-deck.s
@@ -23,7 +23,8 @@ ROM_PATH = 'roms/2343.gba'
 ASM_OUT = 'data/starter-deck.s'
 
 REGION_START = 0x1E5F884
-MAX_ENTRIES = 50
+DECK_ENTRIES = 40
+KEY_SEQUENCE_LENGTH = 10
 NAME_COL_WIDTH = 46
 
 
@@ -59,23 +60,25 @@ def fmt_card(so_code, card_info):
 
 def generate_asm(rom, card_info):
     entries = []
-    for i in range(MAX_ENTRIES):
+    for i in range(DECK_ENTRIES):
         so_code = struct.unpack_from('<H', rom, REGION_START + i * 2)[0]
         entries.append(so_code)
-    term_off = REGION_START + MAX_ENTRIES * 2
-    terminator = struct.unpack_from('<H', rom, term_off)[0]
-    if terminator != 0:
-        raise RuntimeError(f'Expected 0x0000 terminator at 0x{term_off:X}, got 0x{terminator:04X}')
+    sequence_offset = REGION_START + DECK_ENTRIES * 2
+    keys = struct.unpack_from(f'<{KEY_SEQUENCE_LENGTH}H', rom, sequence_offset)
+    tail_offset = sequence_offset + KEY_SEQUENCE_LENGTH * 2
+    tail = struct.unpack_from('<H', rom, tail_offset)[0]
+    if tail != 0:
+        raise RuntimeError(f'Expected 0x0000 after the key sequence at 0x{tail_offset:X}, got 0x{tail:04X}')
 
-    total_bytes = (MAX_ENTRIES + 1) * 2
+    total_bytes = (DECK_ENTRIES + KEY_SEQUENCE_LENGTH + 1) * 2
 
     lines = []
     lines.append('@ =============================================================================')
-    lines.append('@ 初始卡组数据（Starter Deck）')
+    lines.append('@ 初始卡组和输入历史比对值')
     lines.append(f'@ ROM偏移: 0x{REGION_START:X} - 0x{REGION_START + total_bytes - 1:X}'
                  f'（共 {total_bytes} 字节）')
     lines.append('@')
-    lines.append('@ 格式: [so_code LE16] 连续排列，以 0x0000 终止')
+    lines.append('@ 前 40 个半字为 SO 编码，后 10 个半字为按键掩码，末尾保留零半字')
     lines.append('@ 重复相同 so_code 表示多张副本')
     lines.append('@')
     lines.append('@ 来源文档: doc/um06-deck-modification-tool/starter-opponent-paste-tool.md')
@@ -85,7 +88,11 @@ def generate_asm(rom, card_info):
     lines.append('starter_deck:')
     for so_code in entries:
         lines.append(fmt_card(so_code, card_info))
-    lines.append('    .hword 0    @ 卡组终止符')
+    lines.append('')
+    lines.append('input_history_secret_sequence:')
+    for start in range(0, KEY_SEQUENCE_LENGTH, 5):
+        lines.append('    .hword ' + ', '.join(f'0x{key:04x}' for key in keys[start:start + 5]))
+    lines.append('    .hword 0')
     return '\n'.join(lines) + '\n'
 
 

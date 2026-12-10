@@ -122,6 +122,7 @@ IntrMain_RetAddr:
     msr spsr_cf,r0                           @ 0800021c 00f069e1
     bx lr                                    @ 08000220 1eff2fe1
     mov r0,r0                                @ 08000224 0000a0e1
+intr_main_dma_copy_anchor:
     mov r0,r0                                @ 08000228 0000a0e1
 ptr_intr_vector:
     .word  INTR_VECTOR                    @ 0800022c fc7f0003

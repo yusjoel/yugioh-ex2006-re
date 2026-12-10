@@ -2158,7 +2158,27 @@ empty_game_text_string:
 font_1bpp_nibble_to_4bpp_lanes:
     .hword 0x0000, 0x1000, 0x0100, 0x1100, 0x0010, 0x1010, 0x0110, 0x1110
     .hword 0x0001, 0x1001, 0x0101, 0x1101, 0x0011, 0x1011, 0x0111, 0x1111
-    .incbin "roms/2343.gba", 0x1E4F442, 0x76
+    .incbin "roms/2343.gba", 0x1E4F442, 0x2
+scene_bg_scroll_update_rules:
+    .word BG0HOFS
+    .hword 0x0010, 0
+    .word BG1HOFS
+    .hword 0x0020, 0
+    .word BG2HOFS
+    .hword 0x0040, 0
+    .word BG3HOFS
+    .hword 0x0080, 0
+    .word BG0VOFS
+    .hword 0x0100, 0
+    .word BG1VOFS
+    .hword 0x0200, 0
+    .word BG2VOFS
+    .hword 0x0400, 0
+    .word BG3VOFS
+    .hword 0x0800, 0
+system_init_start_text:
+    .asciz "Start initialize\n"
+    .incbin "roms/2343.gba", 0x1E4F496, 0x22
 s_opdobj_c_filename:
 	.asciz "system/s_opdobj.c"
 	.incbin "roms/2343.gba", 0x1E4F4CA, 0x2
@@ -2490,7 +2510,7 @@ gl_scene_step_callbacks:
 @   level_signature_table 280 B + font_jp_dim/base/stride 80 B
 	.include "data/post-banlists-tables.s"
 
-@ 初始卡组数据（ROM偏移 0x1E5F884 - 0x1E5F8E9）
+@ 40 项初始卡牌、10 项按键和一个尾随零半字（ROM偏移 0x1E5F884 - 0x1E5F8E9）
 @ 50 张牌 + 终止符，共 0x66 字节
 	.include "data/starter-deck.s"
 

@@ -47,3 +47,15 @@
 .equ gSioLinkPlayerLoop, 0x030007bc
 .equ gSioLinkFrameChecksum, 0x030007d2
 .equ gSioLinkPollPackets, 0x030007d6
+
+@ F21-Seg-1 初始化、输入历史和显存写入
+.equ gSoundEngineStatePtr, 0x03000020
+.equ gIwramIntrMain, 0x03000044
+.equ gSceneFrameFlags, 0x03000184
+.equ gInputHistoryControl, 0x03000193
+.equ GPRNG_INPUT_RING_CONTROL_OFFSET, 0x00000153
+.equ FRAME_ACTIVE_COUNTER_VALUE_MASK, 0x7fffffff
+.equ SCENE_FRAME_REENTRY_CLEAR_MASK, 0x0000fffd
+.equ SCENE_FRAME_FLAGS_TO_GPRNG_BIAS, 0xfffffebc
+.equ SCENE_FRAME_READY_CLEAR_MASK, 0x0000fffe
+.equ IWRAM_IRQ_BASE_BIOS_PARITY_OFFSET, 0x00000236

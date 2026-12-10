@@ -1,39 +1,12 @@
 @ ==== 21_font_title_scene.s ====
 @ 日文字库颜色/状态 + AOB OAM + title_ex 场景状态机
 .thumb
-@ indeg=0 (no static callsite, no fn-ptr reference). Sub-type A.
-@ Located immediately before FUN_080f4174; directly interacts with the EWRAM
-@ glyph render context at 0x02006ed0.
-@ 
-@ Initializes the font_jp color fields and status flag in the render context.
-@ 
-@ r0 = palette data pointer (written to [0x02006ed0+0x18])
-@ r1 = color_attr halfword (palette/color index, written to [0x02006ed0+0x2a])
-@ r2 = color_index [0..15] (AND 0x0f -> nibble; expanded into [+0x28])
-@ Returns: void (pop{r4,r5}; pop{r0}; bx r0)
-@ 
-@ Extracts r2 AND 0x0f nibble, then builds a 3-byte pattern
-@ (nibble | nibble<<4 | nibble<<8) into [0x02006ed0+0x28] as color_lo halfword.
-@ Writes r1 to [+0x2a] as color_hi, r0 to [+0x18] as palette ptr.
-@ Clears [+0x2c..+0x32] (4 halfwords := 0x0000).
-@ Finally OR-sets bit2 of [+0x15] to mark color as initialized.
-@ 
-@ Constants:
-@   EWRAM_CTX = 0x02006ed0     (font_jp render context base)
-@   COLOR_NIBBLE_MASK = 0x0f   (r2 low 4 bits = color nibble)
-@   STATUS_FLAG_BIT2 = 0x04    (OR-set [+0x15] = color initialized flag)
-@ 
-@ Side effects:
-@   [0x02006ed0+0x28] halfword := nibble-replicated color pattern
-@   [0x02006ed0+0x2a] halfword := r1 (color_attr)
-@   [0x02006ed0+0x18] word    := r0 (palette ptr)
-@   [0x02006ed0+0x2c..+0x32] 4 halfwords := 0x0000
-@   [0x02006ed0+0x15] byte bit2 := 1 (OR-set)
+@ Set the font output pointer from r0 and the tile-row pitch from the low halfword of r1. Replicate the low nibble of r2 into all four nibbles of the fill halfword at gFontJpCtx+0x28. Clear four counters at offsets 0x2C through 0x32 and set bit 2 of the mode byte at offset 0x15.
 init_font_jp_color_and_state:
     push {r4,r5,lr}                          @ 080f413c 30b5
     lsls r2,r2,#0x10    @ 080f413e 1204
     lsrs r2,r2,#0x10    @ 080f4140 120c
-    ldr r4, DWORD_080f4170                   @ 080f4142 0b4c
+    ldr r4, lit_gfontjpctx_4170              @ 080f4142 0b4c
     movs r5,#0x0    @ 080f4144 0025
     movs r3,#0xf    @ 080f4146 0f23
     ands r2,r3    @ 080f4148 1a40
@@ -56,49 +29,17 @@ init_font_jp_color_and_state:
     pop {r0}                                 @ 080f416a 01bc
     bx r0                                    @ 080f416c 0047
     .zero  0x2
-DWORD_080f4170:
-    .word  0x02006ed0                     @ 080f4170 d06e0002
+lit_gfontjpctx_4170:
+    .word  gFontJpCtx                     @ 080f4170 d06e0002  Shared font buffer and rendering context.
 
-@ indeg=0 (no static callsite, no fn-ptr reference). Sub-type A.
-@ Located in the same region as init_font_jp_render_context; deeply interacts
-@ with EWRAM glyph context at 0x02006ed0.
-@ 
-@ Renders one line of font_jp glyph data to the destination tile buffer.
-@ 
-@ Entry checks [0x02006ed0+0x14] bit7 (busy/active flag): if set, returns 0 immediately.
-@ Otherwise loads the destination write pointer from [+0x18] and executes a
-@ per-tile per-character BIC+OR color nibble write loop:
-@   - reads 4-byte blocks from line_buffer [base+0x20]
-@   - extracts color nibble from each byte
-@   - applies masks 0xfff0/0xff0f/0xf0ff/0x0fff to BIC-clear then OR-write each nibble field
-@   - advances source pointer +4 / dest pointer +2 per character
-@   - outer loop steps dest row by [+0x2a]*0x20 (tile_width * 32)
-@ Returns: r0 = 0 (row render complete) / 1 (rows remaining) / 0 (busy early exit)
-@ 
-@ r0/r1: internal loads at entry (not independent APCS parameters)
-@ 
-@ Constants:
-@   EWRAM_CTX = 0x02006ed0
-@   BUSY_FLAG = 0x80           (bit7 of [+0x14])
-@   NIBBLE_MASKS = 0xfff0/0xff0f/0xf0ff/0x0fff (4 nibble field BIC masks)
-@   MAX_CHARS_PER_LINE = 0x0f  (inner loop upper bound: cmp r0,#0x0f)
-@   TILE_ROW_STRIDE = 0x20     (4bpp tile row = 32 bytes)
-@ 
-@ Side effects:
-@   [dest tile write ptr (0x02006ed0+0x1c)] halfwords: BIC+OR per-char color nibble writes
-@   [0x02006ed0+0x30] halfword += 1 (char column count)
-@   [0x02006ed0+0x32] halfword += 1 (tile column index)
-@   [0x02006ed0+0x2e] halfword += 1 (row index)
-@   [0x02006ed0+0x18] word += [+0x2a]*0x20 (dest ptr advances to next row)
-@   [0x02006ed0+0x2c] halfword += 1 (row complete count)
-@   [0x02006ed0+0x15] byte bits[2:0] &= ~0x05 (clear dirty/init flags)
+@ Draw one tile row of the 4bpp output from the byte-valued pixels at r0. Use the stored destination and fill value in gFontJpCtx, and insert nonzero pixels into successive destination nibbles. Return zero immediately when mode bit 7 at offset 0x14 is set. In the 4bpp path, advance the destination by 32 times the pitch at offset 0x2A. Return one while rows remain, or clear mode bit 2 and return zero after the last row.
 render_font_jp_line_to_dest:
     push {r4,r5,r6,r7,lr}                    @ 080f4174 f0b5
     .hword 0x464f    @ 080f4176 4f46
     .hword 0x4646    @ 080f4178 4646
     push {r6,r7}                             @ 080f417a c0b4
     .hword 0x4680    @ 080f417c 8046
-    ldr r1, DWORD_080f4194                   @ 080f417e 0549
+    ldr r1, lit_gfontjpctx_4194              @ 080f417e 0549
     movs r0,#0x80    @ 080f4180 8020
     ldrb r2,[r1,#0x14]                       @ 080f4182 0a7d
     ands r0,r2    @ 080f4184 1040
@@ -109,8 +50,8 @@ render_font_jp_line_to_dest:
     beq LAB_080f4198                         @ 080f418e 03d0
     movs r0,#0x0    @ 080f4190 0020
     b LAB_080f4292                           @ 080f4192 7ee0
-DWORD_080f4194:
-    .word  0x02006ed0                     @ 080f4194 d06e0002
+lit_gfontjpctx_4194:
+    .word  gFontJpCtx                     @ 080f4194 d06e0002  Shared font buffer and rendering context.
 LAB_080f4198:
     ldr r0,[r6,#0x18]                        @ 080f4198 b069
     str r0,[r6,#0x1c]                        @ 080f419a f061
@@ -121,9 +62,9 @@ LAB_080f4198:
     cmp r2,r0                                @ 080f41a4 8242
     bcs LAB_080f4254                         @ 080f41a6 55d2
     adds r4,r6,#0x0    @ 080f41a8 341c
-    ldr r0, DWORD_080f4280                   @ 080f41aa 3548
+    ldr r0, lit_font_4bpp_clear_pixel0_mask_4280 @ 080f41aa 3548
     .hword 0x4684    @ 080f41ac 8446
-    ldr r1, DWORD_080f4284                   @ 080f41ae 3549
+    ldr r1, lit_font_4bpp_clear_pixel1_mask_4284 @ 080f41ae 3549
     .hword 0x4689    @ 080f41b0 8946
 LAB_080f41b2:
     ldrh r2,[r4,#0x32]                       @ 080f41b2 628e
@@ -168,7 +109,7 @@ LAB_080f41f8:
     ldrb r0,[r3,#0x2]                        @ 080f41f8 9878
     cmp r0,#0x0                              @ 080f41fa 0028
     beq LAB_080f420e                         @ 080f41fc 07d0
-    ldr r0, DWORD_080f4288                   @ 080f41fe 2248
+    ldr r0, lit_font_4bpp_clear_pixel2_mask_4288 @ 080f41fe 2248
     ldrh r1,[r2,#0x0]                        @ 080f4200 1188
     ands r0,r1    @ 080f4202 0840
     strh r0,[r2,#0x0]                        @ 080f4204 1080
@@ -180,7 +121,7 @@ LAB_080f420e:
     ldrb r0,[r3,#0x3]                        @ 080f420e d878
     cmp r0,#0x0                              @ 080f4210 0028
     beq LAB_080f4224                         @ 080f4212 07d0
-    ldr r0, DWORD_080f428c                   @ 080f4214 1d48
+    ldr r0, lit_font_4bpp_clear_pixel3_mask_428c @ 080f4214 1d48
     ldrh r1,[r2,#0x0]                        @ 080f4216 1188
     ands r0,r1    @ 080f4218 0840
     strh r0,[r2,#0x0]                        @ 080f421a 1080
@@ -236,14 +177,14 @@ LAB_080f4254:
     strb r0,[r6,#0x15]                       @ 080f427a 7075
     movs r0,#0x0    @ 080f427c 0020
     b LAB_080f4292                           @ 080f427e 08e0
-DWORD_080f4280:
-    .word  0x0000fff0                     @ 080f4280 f0ff0000
-DWORD_080f4284:
-    .word  0x0000ff0f                     @ 080f4284 0fff0000
-DWORD_080f4288:
-    .word  0x0000f0ff                     @ 080f4288 fff00000
-DWORD_080f428c:
-    .word  0x00000fff                     @ 080f428c ff0f0000
+lit_font_4bpp_clear_pixel0_mask_4280:
+    .word  FONT_4BPP_CLEAR_PIXEL0_MASK    @ 080f4280 f0ff0000  Clear bits 0 through 3 before replacing the first packed 4bpp pixel.
+lit_font_4bpp_clear_pixel1_mask_4284:
+    .word  FONT_4BPP_CLEAR_PIXEL1_MASK    @ 080f4284 0fff0000  Clear bits 4 through 7 before replacing the second packed 4bpp pixel.
+lit_font_4bpp_clear_pixel2_mask_4288:
+    .word  FONT_4BPP_CLEAR_PIXEL2_MASK    @ 080f4288 fff00000  Clear bits 8 through 11 before replacing the third packed 4bpp pixel.
+lit_font_4bpp_clear_pixel3_mask_428c:
+    .word  FONT_4BPP_CLEAR_PIXEL3_MASK    @ 080f428c ff0f0000  Clear bits 12 through 15 before replacing the fourth packed 4bpp pixel.
 LAB_080f4290:
     movs r0,#0x1    @ 080f4290 0120
 LAB_080f4292:
@@ -255,9 +196,9 @@ LAB_080f4292:
     bx r1                                    @ 080f429c 0847
     .zero  0x2
 
-@ 将 r0 (指针值) 存入 EWRAM 固定槽 0x02006ed0, 随后读取该结构体偏移 0x15 的标志字节, 清除 bit0 和 bit4 后写回. indeg=24, 由 card_info_page_init_bg0 及多个 bg/vram/display/palette 组合的页面初始化函数调用, 作用是在页面切换时登记当前显示上下文指针并将模式/dirty 标志复位为初始状态, 为后续 BG 渲染做前置清理.
+@ Store the font buffer pointer in r0 at gFontJpCtx+0, then clear bits 0 and 4 of the mode byte at offset 0x15. Page initialization callers prepare the buffer for subsequent text rendering.
 store_ewram_ctx_ptr_and_clear_mode_flags:
-    ldr r1, DAT_080f42b0                     @ 080f42a0 0349
+    ldr r1, lit_gfontjpctx_42b0              @ 080f42a0 0349
     str r0,[r1,#0x0]                         @ 080f42a2 0860
     movs r0,#0x11    @ 080f42a4 1120
     rsbs r0,r0,#0    @ 080f42a6 4042
@@ -265,10 +206,10 @@ store_ewram_ctx_ptr_and_clear_mode_flags:
     ands r0,r2    @ 080f42aa 1040
     strb r0,[r1,#0x15]                       @ 080f42ac 4875
     bx lr                                    @ 080f42ae 7047
-DAT_080f42b0:
-    .word  0x02006ed0                     @ 080f42b0 d06e0002
+lit_gfontjpctx_42b0:
+    .word  gFontJpCtx                     @ 080f42b0 d06e0002  Shared font buffer and rendering context.
 
-@ 由多个 text-box setup 函数（FUN_08017798 / FUN_08019820 等）在页面初始化阶段调用，负责将全局 font_jp 渲染上下文 (EWRAM 0x02006ed0, 104 字节) 清零后写入三项核心参数：VRAM 目标基址、水平方向 tile 数（width_tiles）、垂直方向 tile 数（height_tiles）。同时查询 EWRAM[0x02006c2c] 低 3 位确定 bpp/语言模式标志，从 font_jp_base_table 选出对应的渲染函数指针写入 context[+0x04]，最后在 context[+0x15] 置位 bit4（0x10）标记初始化完成。调用方随即修改 context[+0x08] 低位和 context[+0x15] 其它位完成各自的显示模式配置。
+@ Clear 52 bytes of gFontJpCtx through BIOS CpuSet with a fixed zero halfword. Install buffer pointer r0, the low eight bits of r1 as tile width and the low eight bits of r2 as tile height. Derive the pixel bounds and choose the font bank from font_jp_base_table using the mode bits and gSettings language field. Set bit 4 of the mode byte at offset 0x15.
 init_font_jp_render_context:
     push {r4,r5,r6,lr}                       @ 080f42b4 70b5
     .hword 0x4646    @ 080f42b6 4646
@@ -280,8 +221,8 @@ init_font_jp_render_context:
     .hword 0x4669    @ 080f42c2 6946
     movs r0,#0x0    @ 080f42c4 0020
     strh r0,[r1,#0x0]                        @ 080f42c6 0880
-    ldr r5, DAT_080f43a0                     @ 080f42c8 354d
-    ldr r2, DAT_080f43a4                     @ 080f42ca 364a
+    ldr r5, lit_gfontjpctx_43a0              @ 080f42c8 354d
+    ldr r2, lit_cpu_set_fill_26_halfwords_43a4 @ 080f42ca 364a
     .hword 0x4668    @ 080f42cc 6846
     adds r1,r5,#0x0    @ 080f42ce 291c
     bl bios_cpu_set                          @ 080f42d0 1af092f8
@@ -290,7 +231,7 @@ init_font_jp_render_context:
     movs r0,#0xff    @ 080f42d8 ff20
     ands r6,r0    @ 080f42da 0640
     lsls r6,r6,#0x2    @ 080f42dc b600
-    ldr r0, DAT_080f43a8                     @ 080f42de 3248
+    ldr r0, lit_font_jp_buf_width_clear_mask_43a8 @ 080f42de 3248
     ldrh r1,[r5,#0x8]                        @ 080f42e0 2989
     ands r0,r1    @ 080f42e2 0840
     orrs r0,r6    @ 080f42e4 3043
@@ -301,7 +242,7 @@ init_font_jp_render_context:
     ands r4,r0    @ 080f42ee 0440
     lsls r4,r4,#0xa    @ 080f42f0 a402
     ldr r0,[r5,#0x8]                         @ 080f42f2 a868
-    ldr r1, DAT_080f43ac                     @ 080f42f4 2d49
+    ldr r1, lit_font_jp_buf_height_clear_mask_43ac @ 080f42f4 2d49
     ands r0,r1    @ 080f42f6 0840
     orrs r0,r4    @ 080f42f8 2043
     str r0,[r5,#0x8]                         @ 080f42fa a860
@@ -325,11 +266,11 @@ init_font_jp_render_context:
     lsls r1,r0,#0x16    @ 080f431e 8105
     lsrs r1,r1,#0x18    @ 080f4320 090e
     lsls r1,r1,#0x3    @ 080f4322 c900
-    ldr r2, DAT_080f43b0                     @ 080f4324 224a
+    ldr r2, lit_font_jp_x_limit_mask_43b0    @ 080f4324 224a
     adds r0,r2,#0x0    @ 080f4326 101c
     ands r1,r0    @ 080f4328 0140
     lsls r1,r1,#0x2    @ 080f432a 8900
-    ldr r0, DAT_080f43b4                     @ 080f432c 2148
+    ldr r0, lit_font_jp_x_limit_clear_mask_43b4 @ 080f432c 2148
     ldrh r6,[r5,#0xa]                        @ 080f432e 6e89
     ands r0,r6    @ 080f4330 3040
     orrs r0,r1    @ 080f4332 0843
@@ -354,8 +295,8 @@ init_font_jp_render_context:
     ands r0,r2    @ 080f4358 1040
     orrs r0,r1    @ 080f435a 0843
     strb r0,[r5,#0xc]                        @ 080f435c 2873
-    ldr r1, DAT_080f43b8                     @ 080f435e 1649
-    ldr r6, DAT_080f43bc                     @ 080f4360 164e
+    ldr r1, lit_ewram_base_43b8              @ 080f435e 1649
+    ldr r6, lit_gsettings_offset_43bc        @ 080f4360 164e
     adds r1,r1,r6    @ 080f4362 8919
     movs r0,#0x7    @ 080f4364 0720
     ldrb r1,[r1,#0x0]                        @ 080f4366 0978
@@ -366,7 +307,7 @@ init_font_jp_render_context:
     ands r3,r1    @ 080f4370 0b40
     orrs r3,r0    @ 080f4372 0343
     strb r3,[r5,#0x8]                        @ 080f4374 2b72
-    ldr r1, PTR_font_jp_base_table_080f43c0  @ 080f4376 1249
+    ldr r1, lit_font_jp_base_table_43c0      @ 080f4376 1249
     lsls r0,r3,#0x1e    @ 080f4378 9807
     lsrs r0,r0,#0x1f    @ 080f437a c00f
     lsls r0,r0,#0x2    @ 080f437c 8000
@@ -387,39 +328,26 @@ init_font_jp_render_context:
     pop {r0}                                 @ 080f439a 01bc
     bx r0                                    @ 080f439c 0047
     .zero  0x2
-DAT_080f43a0:
-    .word  0x02006ed0                     @ 080f43a0 d06e0002
-DAT_080f43a4:
-    .word  0x0100001a                     @ 080f43a4 1a000001
-DAT_080f43a8:
-    .word  0xfffffc03                     @ 080f43a8 03fcffff
-DAT_080f43ac:
-    .word  0xfffc03ff                     @ 080f43ac ff03fcff
-DAT_080f43b0:
-    .word  0x000003ff                     @ 080f43b0 ff030000
-DAT_080f43b4:
-    .word  0xfffff003                     @ 080f43b4 03f0ffff
-DAT_080f43b8:
-    .word  0x02000000                     @ 080f43b8 00000002
-DAT_080f43bc:
-    .word  0x00006c2c                     @ 080f43bc 2c6c0000
-PTR_font_jp_base_table_080f43c0:
-    .word  font_jp_base_table             @ 080f43c0 54f8e509
+lit_gfontjpctx_43a0:
+    .word  gFontJpCtx                     @ 080f43a0 d06e0002  Shared font buffer and rendering context.
+lit_cpu_set_fill_26_halfwords_43a4:
+    .word  CPU_SET_FILL_26_HALFWORDS      @ 080f43a4 1a000001  BIOS CpuSet fill of 26 halfwords from a fixed zero source.
+lit_font_jp_buf_width_clear_mask_43a8:
+    .word  FONT_JP_BUF_WIDTH_CLEAR_MASK   @ 080f43a8 03fcffff  Clear the packed tile width at context offset 8 bits 2 through 9.
+lit_font_jp_buf_height_clear_mask_43ac:
+    .word  FONT_JP_BUF_HEIGHT_CLEAR_MASK  @ 080f43ac ff03fcff  Clear the packed tile height at context offset 8 bits 10 through 17.
+lit_font_jp_x_limit_mask_43b0:
+    .word  FONT_JP_X_LIMIT_MASK           @ 080f43b0 ff030000  Keep the low ten bits of the pixel X limit before packing it into context offset 0xA.
+lit_font_jp_x_limit_clear_mask_43b4:
+    .word  FONT_JP_X_LIMIT_CLEAR_MASK     @ 080f43b4 03f0ffff  Clear the packed X limit at context offset 0xA bits 2 through 11.
+lit_ewram_base_43b8:
+    .word  EWRAM_BASE                     @ 080f43b8 00000002  Base of external work RAM.
+lit_gsettings_offset_43bc:
+    .word  GSETTINGS_OFFSET               @ 080f43bc 2c6c0000  Offset of the settings byte from EWRAM_BASE.
+lit_font_jp_base_table_43c0:
+    .word  font_jp_base_table             @ 080f43c0 54f8e509  Font bank pointer table indexed by the context mode bits.
 
-@ Returns BGR555 highlight color for a given card type index and brightness flag. type_code is decremented by 1 internally (switch accepts 0..7, 8 cases): case 1=Monster (warm orange R=0x1f G=0x17 B=0x0), case 2/3=Spell (cyan R=0x0 G=0x1f B=0x1f), case 4/5=Trap (red-purple R=0x1f G=0x1 B=0x0), case 6/8=Green (R=0x0 G=0x1f B=0x0), case 7=Magenta (R=0x1f G=0x0 B=0x1f). When use_highlight != 0, scales each R/G/B component by 3/4 (muls*3 then asrs #2). Out-of-range type_code defaults to white (0x7fff). indeg=0 (no static bl callers; dead-code or runtime-ptr).
-@ 
-@ Params: r0=u16 type_code [1..8], r1=u8 use_highlight [0=direct combine, 1=scale by 3/4]. Returns r0=u16 BGR555 color.
-@ 
-@ Side effects: none (pure computation).
-@ 
-@ Constants:
-@ TYPE_MONSTER = 1 (R=0x1f G=0x17 B=0x0, orange)
-@ TYPE_SPELL = 2/3 (R=0x0 G=0x1f B=0x1f, cyan)
-@ TYPE_TRAP = 4/5 (R=0x1f G=0x1 B=0x0, red-purple)
-@ TYPE_GREEN = 6/8 (R=0x0 G=0x1f B=0x0)
-@ TYPE_YELLOW = 7 (R=0x1f G=0x0 B=0x1f)
-@ BGR555_G_SHIFT = 5
-@ BGR555_B_SHIFT = 10
+@ Map the low halfword of r0 to a BGR555 color through the eight-entry card_type_color_dispatch, with white as the default base color. A nonzero r1 scales each color component by three quarters before packing.
 compute_card_type_highlight_color:
     push {r4,lr}                             @ 080f43c4 10b5
     adds r3,r1,#0x0    @ 080f43c6 0b1c
@@ -432,46 +360,46 @@ compute_card_type_highlight_color:
     cmp r0,#0x7                              @ 080f43d4 0728
     bhi switchD_080f43e0__default            @ 080f43d6 2bd8
     lsls r0,r0,#0x2    @ 080f43d8 8000
-    ldr r1, DAT_080f43e4                     @ 080f43da 0249
+    ldr r1, lit_card_type_color_dispatch_43e4 @ 080f43da 0249
     adds r0,r0,r1    @ 080f43dc 4018
     ldr r0,[r0,#0x0]                         @ 080f43de 0068
 switchD_080f43e0__switchD:
     .hword 0x4687    @ 080f43e0 8746
     .zero  0x2
-DAT_080f43e4:
-    .word  0x080f43e8                     @ 080f43e4 e8430f08
-switchD_080f43e0__switchdataD_080f43e8:
-    .word  0x080f4408                     @ 080f43e8 08440f08
-    .word  0x080f4410                     @ 080f43ec 10440f08
-    .word  0x080f4416                     @ 080f43f0 16440f08
-    .word  0x080f441c                     @ 080f43f4 1c440f08
-    .word  0x080f441c                     @ 080f43f8 1c440f08
-    .word  0x080f4424                     @ 080f43fc 24440f08
-    .word  0x080f442a                     @ 080f4400 2a440f08
-    .word  0x080f4424                     @ 080f4404 24440f08
-switchD_080f43e0__caseD_1:
+lit_card_type_color_dispatch_43e4:
+    .word  card_type_color_dispatch       @ 080f43e4 e8430f08  Base of the eight-entry even Thumb MOV PC color dispatch table.
+card_type_color_dispatch:
+    .word  card_type_color_amber_case_1   @ 080f43e8 08440f08
+    .word  card_type_color_cyan_case_2    @ 080f43ec 10440f08
+    .word  card_type_color_cyan_case_3    @ 080f43f0 16440f08
+    .word  card_type_color_red_cases_4_5  @ 080f43f4 1c440f08
+    .word  card_type_color_red_cases_4_5  @ 080f43f8 1c440f08
+    .word  card_type_color_cyan_entry     @ 080f43fc 24440f08
+    .word  card_type_color_magenta        @ 080f4400 2a440f08
+    .word  card_type_color_cyan_entry     @ 080f4404 24440f08
+card_type_color_amber_case_1:
     movs r4,#0x1f    @ 080f4408 1f24
     movs r1,#0x17    @ 080f440a 1721
     movs r2,#0x0    @ 080f440c 0022
     b switchD_080f43e0__default              @ 080f440e 0fe0
-switchD_080f43e0__caseD_2:
+card_type_color_cyan_case_2:
     movs r4,#0x0    @ 080f4410 0024
     movs r1,#0x1f    @ 080f4412 1f21
     b LAB_080f442e                           @ 080f4414 0be0
-switchD_080f43e0__caseD_3:
+card_type_color_cyan_case_3:
     movs r4,#0x0    @ 080f4416 0024
     movs r1,#0x1f    @ 080f4418 1f21
     b LAB_080f442e                           @ 080f441a 08e0
-switchD_080f43e0__caseD_4:
+card_type_color_red_cases_4_5:
     movs r4,#0x1f    @ 080f441c 1f24
     movs r1,#0x1    @ 080f441e 0121
     movs r2,#0x0    @ 080f4420 0022
     b switchD_080f43e0__default              @ 080f4422 05e0
-switchD_080f43e0__caseD_6:
+card_type_color_cyan_entry:
     movs r4,#0x0    @ 080f4424 0024
     movs r1,#0x1f    @ 080f4426 1f21
     b LAB_080f442e                           @ 080f4428 01e0
-switchD_080f43e0__caseD_7:
+card_type_color_magenta:
     movs r4,#0x1f    @ 080f442a 1f24
     movs r1,#0x0    @ 080f442c 0021
 LAB_080f442e:
@@ -508,34 +436,16 @@ LAB_080f4462:
     pop {r1}                                 @ 080f4464 02bc
     bx r1                                    @ 080f4466 0847
 
-@ Called by FUN_080f46dc (duel puzzle scene init sequence) to initialize all display state data needed for the starter deck selection UI.
-@ First applies byte mask 0x3f|0x30 (sets display flag bits) to all deck file entries (up to max_card_count) in EWRAM flag table [0x02000006+i*2].
-@ Calls write_banlist_limits_to_ewram(9) to write banlist rule set 9 into EWRAM.
-@ Zeroes two 0x118-byte regions of EWRAM [0x02001138], then copies game_str[0x5e6] (starter deck name string) into that buffer (up to 0x16 bytes, null-padded).
-@ Loops over starter_deck_file 40 cards (indices 0..0x27): converts icid->cid then calls apply_delta_to_hand_oam_entry(cid,1) and writes cid into [0x02001138+0x1c+slot*2].
-@ Finally sets card count byte and flag bits, sets [0x02000000+0x53f0] bit0 to mark init done.
-@ 
-@ Constants:
-@   EWRAM_FLAG_BASE = 0x02000006 (card flag table base addr)
-@   DISPLAY_FLAG_MASK = 0x0f (ands r1,r7 -> keep bits[3:0])
-@   DISPLAY_FLAG_SET = 0x30 (orrs r1,r4 -> set bits[5:4])
-@   BANLIST_MODE = 9 (write_banlist_limits_to_ewram argument)
-@   DECK_BUF_BASE = 0x02001138 (DAT_080f4544; starter deck display buffer base addr)
-@   DECK_BUF_SIZE = 0x118 (0x8c*2; bytes zeroed per region)
-@   STR_ID_DECK_NAME = 0x5e6 (game_str index 0x5e6 = starter deck name)
-@   STR_MAX_LEN = 0x16 (22; strncpy copy limit)
-@   STARTER_DECK_OFFSET = 0x59dc (DAT_080f4548; EWRAM deck metadata offset)
-@   CARD_COUNT = 40 (0..0x27; starter deck fixed 40 cards)
-@   DONE_FLAG_OFF = 0x53f0 (DAT_080f4560; done flag offset)
+@ Initialize the starter-deck display and inventory flags. Set the high nibble of each catalog inventory flag byte to 3, retaining its low nibble, and install banlist rule set 9. Clear both display rows, copy the localized starter-deck name into the second row, and convert the forty card entries to catalog IDs for that row and the inventory. Set bit 0 of the word at EWRAM offset 0x53F0.
 init_starter_deck_display_state:
     push {r4,r5,r6,r7,lr}                    @ 080f4468 f0b5
     sub sp,#0x4                              @ 080f446a 81b0
     movs r2,#0x1    @ 080f446c 0122
-    ldr r3, DAT_080f453c                     @ 080f446e 334b
+    ldr r3, lit_card_catalog_last_id_u16_453c @ 080f446e 334b
     ldrh r0,[r3,#0x0]                        @ 080f4470 1888
     cmp r2,r0                                @ 080f4472 8242
     bhi LAB_080f4496                         @ 080f4474 0fd8
-    ldr r5, DAT_080f4540                     @ 080f4476 324d
+    ldr r5, lit_player_card_inventory_base_4540 @ 080f4476 324d
     movs r6,#0xf    @ 080f4478 0f26
     movs r4,#0x30    @ 080f447a 3024
 LAB_080f447c:
@@ -555,7 +465,7 @@ LAB_080f447c:
 LAB_080f4496:
     movs r0,#0x9    @ 080f4496 0920
     bl write_banlist_limits_to_ewram         @ 080f4498 faf758fe
-    ldr r5, DAT_080f4544                     @ 080f449c 294d
+    ldr r5, lit_gcardlistdisplaybuf_4544     @ 080f449c 294d
     movs r4,#0x8c    @ 080f449e 8c24
     lsls r4,r4,#0x1    @ 080f44a0 6400
     adds r0,r5,#0x0    @ 080f44a2 281c
@@ -565,16 +475,16 @@ LAB_080f4496:
     adds r0,r5,#0x0    @ 080f44ac 281c
     adds r1,r4,#0x0    @ 080f44ae 211c
     bl zero_fill_by_halfword                 @ 080f44b0 00f0e0fc
-    ldr r1, DAT_080f4548                     @ 080f44b4 2449
+    ldr r1, lit_starter_deck_row_to_settings_offset_4548 @ 080f44b4 2449
     adds r4,r5,r1    @ 080f44b6 6c18
     ldrb r7,[r4,#0x0]                        @ 080f44b8 2778
     lsls r0,r7,#0x1d    @ 080f44ba 7807
     lsrs r0,r0,#0x1d    @ 080f44bc 400f
     movs r6,#0x0    @ 080f44be 0026
     strb r0,[r5,#0x17]                       @ 080f44c0 e875
-    ldr r0, DAT_080f454c                     @ 080f44c2 2248
+    ldr r0, lit_starter_deck_name_string_id_454c @ 080f44c2 2248
     bl game_str_id_to_row                    @ 080f44c4 00f0a8fc
-    ldr r2, PTR_game_str_pointer_table_080f4550 @ 080f44c8 214a
+    ldr r2, lit_game_str_pointer_table_4550     @ 080f44c8 214a
     lsls r0,r0,#0x10    @ 080f44ca 0004
     lsrs r0,r0,#0x10    @ 080f44cc 000c
     lsls r1,r0,#0x1    @ 080f44ce 4100
@@ -587,13 +497,13 @@ LAB_080f4496:
     lsls r1,r1,#0x2    @ 080f44dc 8900
     adds r1,r1,r2    @ 080f44de 8918
     ldr r1,[r1,#0x0]                         @ 080f44e0 0968
-    ldr r0, PTR_game_str_ja_080f4554         @ 080f44e2 1c48
+    ldr r0, lit_game_str_ja_4554             @ 080f44e2 1c48
     adds r1,r1,r0    @ 080f44e4 0918
     adds r0,r5,#0x0    @ 080f44e6 281c
     movs r2,#0x16    @ 080f44e8 1622
     bl strncpy                               @ 080f44ea 1af05dfe
     strb r6,[r5,#0x16]                       @ 080f44ee ae75
-    ldr r7, PTR_file_starter_deck_start_080f4558 @ 080f44f0 194f
+    ldr r7, lit_file_starter_deck_start_4558     @ 080f44f0 194f
 LAB_080f44f2:
     lsls r0,r6,#0x1    @ 080f44f2 7000
     str r0,[sp,#0x0]                         @ 080f44f4 0090
@@ -618,8 +528,8 @@ LAB_080f44f2:
     strb r6,[r5,#0x18]                       @ 080f451e 2e76
     strb r0,[r5,#0x19]                       @ 080f4520 6876
     strb r0,[r5,#0x1a]                       @ 080f4522 a876
-    ldr r1, DAT_080f455c                     @ 080f4524 0d49
-    ldr r7, DAT_080f4560                     @ 080f4526 0e4f
+    ldr r1, lit_ewram_base_455c              @ 080f4524 0d49
+    ldr r7, lit_starter_deck_init_flag_offset_4560 @ 080f4526 0e4f
     adds r1,r1,r7    @ 080f4528 c919
     ldr r0,[r1,#0x0]                         @ 080f452a 0868
     movs r2,#0x1    @ 080f452c 0122
@@ -630,51 +540,51 @@ LAB_080f44f2:
     pop {r0}                                 @ 080f4536 01bc
     bx r0                                    @ 080f4538 0047
     .zero  0x2
-DAT_080f453c:
-    .word  0x095b7cca                     @ 080f453c ca7c5b09
-DAT_080f4540:
-    .word  0x02000006                     @ 080f4540 06000002
-DAT_080f4544:
-    .word  0x02001138                     @ 080f4544 38110002
-DAT_080f4548:
-    .word  0x000059dc                     @ 080f4548 dc590000
-DAT_080f454c:
-    .word  0x000005e6                     @ 080f454c e6050000
-PTR_game_str_pointer_table_080f4550:
-    .word  game_str_pointer_table         @ 080f4550 400f0008
-PTR_game_str_ja_080f4554:
-    .word  game_str_ja                    @ 080f4554 109cdb09
-PTR_file_starter_deck_start_080f4558:
-    .word  file_starter_deck_start        @ 080f4558 84f8e509
-DAT_080f455c:
-    .word  0x02000000                     @ 080f455c 00000002
-DAT_080f4560:
-    .word  0x000053f0                     @ 080f4560 f0530000
+lit_card_catalog_last_id_u16_453c:
+    .word  card_catalog_last_id_u16       @ 080f453c ca7c5b09  Last card-catalog ID, used as the inventory initialization bound.
+lit_player_card_inventory_base_4540:
+    .word  player_card_inventory_base     @ 080f4540 06000002  Base of per-card inventory records indexed by ID times two.
+lit_gcardlistdisplaybuf_4544:
+    .word  gCardListDisplayBuf            @ 080f4544 38110002  Start of the two adjacent starter-deck display rows cleared here.
+lit_starter_deck_row_to_settings_offset_4548:
+    .word  STARTER_DECK_ROW_TO_SETTINGS_OFFSET @ 080f4548 dc590000  Offset from the second display row at 0x02001250 to gSettings.
+lit_starter_deck_name_string_id_454c:
+    .word  STARTER_DECK_NAME_STRING_ID    @ 080f454c e6050000  Logical string ID used to populate the starter-deck name.
+lit_game_str_pointer_table_4550:
+    .word  game_str_pointer_table         @ 080f4550 400f0008  Existing language-offset table indexed by the resolved string row.
+lit_game_str_ja_4554:
+    .word  game_str_ja                    @ 080f4554 109cdb09  Existing base for the resolved encoded game-string offset.
+lit_file_starter_deck_start_4558:
+    .word  file_starter_deck_start        @ 080f4558 84f8e509  Forty card IDs consumed by the starter-deck initialization loop.
+lit_ewram_base_455c:
+    .word  EWRAM_BASE                     @ 080f455c 00000002  Base of external work RAM.
+lit_starter_deck_init_flag_offset_4560:
+    .word  GSETTINGS_FONT_TABLE_OFF       @ 080f4560 f0530000  EWRAM bitmap offset. Set bit 0 of its first word after preparing the starter row.
 
-@ Clear504 bytes from gDuelPuzzleProgress and rebuild Expert, Limited and Theme groups using their count functions and rule checks. Passing records receive low2 status3 and the prescribed packed seed. Theme rules read row+0; row+8 is subtype: new subtype4 records become3, while the subtype7 branch constructs0x0034BB13. The current50 Theme records contain no subtype7. Preserve the existing Function name and ABI.
+@ Clear 504 bytes of gDuelPuzzleProgress. Scan the Expert, Standard and Theme Duel record tables with their own count and unlock checks. For each passing entry, set the low two status bits and initialize the packed progress field where required. Theme Duel type 4 keeps the status bits alone and type 7 uses the scaled progress seed.
 rebuild_all_challenge_unlock_flags:
     push {r4,r5,r6,r7,lr}                    @ 080f4564 f0b5
-    ldr r0, PTR_gDuelPuzzleProgress_080f4578 @ 080f4566 0448
+    ldr r0, lit_gduelpuzzleprogress_4578     @ 080f4566 0448
     movs r1,#0xfc    @ 080f4568 fc21
     lsls r1,r1,#0x1    @ 080f456a 4900
     bl zero_fill_by_halfword                 @ 080f456c 00f082fc
     movs r5,#0x0    @ 080f4570 0025
     movs r6,#0x3    @ 080f4572 0326
-    ldr r4, DAT_080f457c                     @ 080f4574 014c
+    ldr r4, lit_expert_challenge_record_array_457c @ 080f4574 014c
     b LAB_080f45b8                           @ 080f4576 1fe0
-PTR_gDuelPuzzleProgress_080f4578:
-    .word  gDuelPuzzleProgress            @ 080f4578 3c6c0002
-DAT_080f457c:
-    .word  0x09e5e80c                     @ 080f457c 0ce8e509
+lit_gduelpuzzleprogress_4578:
+    .word  gDuelPuzzleProgress            @ 080f4578 3c6c0002  Base of the challenge progress words cleared before rebuilding unlocks.
+lit_expert_challenge_record_array_457c:
+    .word  expert_challenge_record_array  @ 080f457c 0ce8e509  Expert challenge records with twelve-byte stride.
 LAB_080f4580:
     ldrh r0,[r4,#0x0]                        @ 080f4580 2088
     bl check_expert_challenge_unlock_condition @ 080f4582 edf71bf9
     cmp r0,#0x0                              @ 080f4586 0028
     beq LAB_080f45b4                         @ 080f4588 14d0
-    ldr r0, DAT_080f45d0                     @ 080f458a 1148
+    ldr r0, lit_ewram_base_45d0              @ 080f458a 1148
     lsls r3,r5,#0x2    @ 080f458c ab00
     adds r3,r3,r0    @ 080f458e 1b18
-    ldr r0, DAT_080f45d4                     @ 080f4590 1048
+    ldr r0, lit_gprng_challenge_entry_off_45d4 @ 080f4590 1048
     adds r3,r3,r0    @ 080f4592 1b18
     movs r0,#0x3    @ 080f4594 0320
     ldrb r1,[r3,#0x0]                        @ 080f4596 1978
@@ -682,7 +592,7 @@ LAB_080f4580:
     strb r0,[r3,#0x0]                        @ 080f459a 1870
     ldr r2,[r3,#0x0]                         @ 080f459c 1a68
     ands r2,r6    @ 080f459e 3240
-    ldr r0, DAT_080f45d8                     @ 080f45a0 0d48
+    ldr r0, lit_challenge_unlock_progress_seed_45d8 @ 080f45a0 0d48
     orrs r2,r0    @ 080f45a2 0243
     lsrs r0,r2,#0x2    @ 080f45a4 9008
     lsls r1,r0,#0x4    @ 080f45a6 0101
@@ -701,22 +611,22 @@ LAB_080f45b8:
     blt LAB_080f4580                         @ 080f45be dfdb
     movs r5,#0x0    @ 080f45c0 0025
     movs r7,#0x3    @ 080f45c2 0327
-    ldr r6, DAT_080f45dc                     @ 080f45c4 054e
-    ldr r0, DAT_080f45d0                     @ 080f45c6 0248
-    ldr r1, DAT_080f45e0                     @ 080f45c8 0549
+    ldr r6, lit_standard_challenge_record_array_45dc @ 080f45c4 054e
+    ldr r0, lit_ewram_base_45d0              @ 080f45c6 0248
+    ldr r1, lit_standard_challenge_progress_offset_45e0 @ 080f45c8 0549
     adds r4,r0,r1    @ 080f45ca 4418
     b LAB_080f4614                           @ 080f45cc 22e0
     .zero  0x2
-DAT_080f45d0:
-    .word  0x02000000                     @ 080f45d0 00000002
-DAT_080f45d4:
-    .word  0x00006c3c                     @ 080f45d4 3c6c0000
-DAT_080f45d8:
-    .word  0x0000e0fc                     @ 080f45d8 fce00000
-DAT_080f45dc:
-    .word  0x09e5e620                     @ 080f45dc 20e6e509
-DAT_080f45e0:
-    .word  0x00006cc8                     @ 080f45e0 c86c0000
+lit_ewram_base_45d0:
+    .word  EWRAM_BASE                     @ 080f45d0 00000002  Base of external work RAM.
+lit_gprng_challenge_entry_off_45d4:
+    .word  GPRNG_CHALLENGE_ENTRY_OFF      @ 080f45d4 3c6c0000  EWRAM offset of the shared challenge progress array.
+lit_challenge_unlock_progress_seed_45d8:
+    .word  CHALLENGE_UNLOCK_PROGRESS_SEED @ 080f45d8 fce00000  Seed whose packed progress field is scaled while preserving the two status bits.
+lit_standard_challenge_record_array_45dc:
+    .word  standard_challenge_record_array @ 080f45dc 20e6e509  Standard challenge records with twelve-byte stride.
+lit_standard_challenge_progress_offset_45e0:
+    .word  STANDARD_CHALLENGE_PROGRESS_OFFSET @ 080f45e0 c86c0000  EWRAM offset of standard challenge progress, following 35 Expert words.
 LAB_080f45e4:
     ldrh r0,[r6,#0x0]                        @ 080f45e4 3088
     bl check_standard_challenge_unlock_condition @ 080f45e6 ecf71bfd
@@ -728,7 +638,7 @@ LAB_080f45e4:
     strb r0,[r4,#0x0]                        @ 080f45f4 2070
     ldr r2,[r4,#0x0]                         @ 080f45f6 2268
     ands r2,r7    @ 080f45f8 3a40
-    ldr r0, DAT_080f4624                     @ 080f45fa 0a48
+    ldr r0, lit_challenge_unlock_progress_seed_4624 @ 080f45fa 0a48
     orrs r2,r0    @ 080f45fc 0243
     lsrs r0,r2,#0x2    @ 080f45fe 9008
     lsls r1,r0,#0x4    @ 080f4600 0101
@@ -748,23 +658,23 @@ LAB_080f4614:
     blt LAB_080f45e4                         @ 080f461a e3db
     movs r5,#0x0    @ 080f461c 0025
     movs r6,#0x3    @ 080f461e 0326
-    ldr r4, DAT_080f4628                     @ 080f4620 014c
+    ldr r4, lit_puzzle_challenge_record_array_4628 @ 080f4620 014c
     b LAB_080f468c                           @ 080f4622 33e0
-DAT_080f4624:
-    .word  0x0000e0fc                     @ 080f4624 fce00000
-DAT_080f4628:
-    .word  0x09e5e9cc                     @ 080f4628 cce9e509
+lit_challenge_unlock_progress_seed_4624:
+    .word  CHALLENGE_UNLOCK_PROGRESS_SEED @ 080f4624 fce00000  Seed whose packed progress field is scaled while preserving the two status bits.
+lit_puzzle_challenge_record_array_4628:
+    .word  puzzle_challenge_record_array  @ 080f4628 cce9e509  Theme Duel records with twelve-byte stride.
 LAB_080f462c:
     ldrh r0,[r4,#0x0]                        @ 080f462c 2088
     bl check_theme_duel_rule_unlock_condition @ 080f462e eef72dfe
     cmp r0,#0x0                              @ 080f4632 0028
     beq LAB_080f4688                         @ 080f4634 28d0
-    ldr r0, DAT_080f4658                     @ 080f4636 0848
+    ldr r0, lit_ewram_base_4658              @ 080f4636 0848
     adds r1,r5,#0x0    @ 080f4638 291c
     adds r1,#0x4c    @ 080f463a 4c31
     lsls r1,r1,#0x2    @ 080f463c 8900
     adds r1,r1,r0    @ 080f463e 0918
-    ldr r0, DAT_080f465c                     @ 080f4640 0648
+    ldr r0, lit_gprng_challenge_entry_off_465c @ 080f4640 0648
     adds r3,r1,r0    @ 080f4642 0b18
     movs r0,#0x3    @ 080f4644 0320
     ldrb r1,[r3,#0x0]                        @ 080f4646 1978
@@ -776,10 +686,10 @@ LAB_080f462c:
     cmp r0,#0x7                              @ 080f4652 0728
     beq LAB_080f4668                         @ 080f4654 08d0
     b LAB_080f4694                           @ 080f4656 1de0
-DAT_080f4658:
-    .word  0x02000000                     @ 080f4658 00000002
-DAT_080f465c:
-    .word  0x00006c3c                     @ 080f465c 3c6c0000
+lit_ewram_base_4658:
+    .word  EWRAM_BASE                     @ 080f4658 00000002  Base of external work RAM.
+lit_gprng_challenge_entry_off_465c:
+    .word  GPRNG_CHALLENGE_ENTRY_OFF      @ 080f465c 3c6c0000  EWRAM offset of the shared challenge progress array.
 LAB_080f4660:
     ldr r0,[r3,#0x0]                         @ 080f4660 1868
     ands r0,r6    @ 080f4662 3040
@@ -788,7 +698,7 @@ LAB_080f4660:
 LAB_080f4668:
     ldr r2,[r3,#0x0]                         @ 080f4668 1a68
     ands r2,r6    @ 080f466a 3240
-    ldr r0, DAT_080f4684                     @ 080f466c 0548
+    ldr r0, lit_challenge_unlock_progress_seed_4684 @ 080f466c 0548
     orrs r2,r0    @ 080f466e 0243
     lsrs r0,r2,#0x2    @ 080f4670 9008
     lsls r1,r0,#0x4    @ 080f4672 0101
@@ -800,8 +710,8 @@ LAB_080f4668:
     str r0,[r3,#0x0]                         @ 080f467e 1860
     b LAB_080f4694                           @ 080f4680 08e0
     .zero  0x2
-DAT_080f4684:
-    .word  0x0000e0fc                     @ 080f4684 fce00000
+lit_challenge_unlock_progress_seed_4684:
+    .word  CHALLENGE_UNLOCK_PROGRESS_SEED @ 080f4684 fce00000  Seed whose packed progress field is scaled while preserving the two status bits.
 LAB_080f4688:
     adds r4,#0xc    @ 080f4688 0c34
     adds r5,#0x1    @ 080f468a 0135
@@ -815,31 +725,10 @@ LAB_080f4694:
     bx r0                                    @ 080f4698 0047
     .zero  0x2
 
-@ Called by FUN_080f46dc (puzzle scene init sequence) during puzzle scene startup.
-@ Dedicated function to zero-clear and initialize the puzzle cursor state.
-@ 
-@ No input parameters.
-@ Returns: void (pop{r4}; pop{r0}; bx r0)
-@ 
-@ Loads EWRAM base 0x02006c30. Calls zero_fill_by_halfword([0x02006c30], 8 halfwords = 16 bytes)
-@ to clear the cursor state region. Then applies three rounds of rsbs mask operations on
-@ [0x02006c30+0x00] byte: AND ~2 AND ~3 (clear bit1/bit0), OR 4 (set bit2),
-@ AND ~9 AND ~0xf0 (clear bit3/bits4-7), leaving initial mode bits = 0x04.
-@ Finally writes 0x03 to [0x02006c30+0x03..+0x07] (5 bytes = initial cursor/option values).
-@ 
-@ Constants:
-@   CURSOR_STATE_BASE = 0x02006c30  (EWRAM cursor state region)
-@   ZERO_FILL_COUNT = 0x08          (8 halfwords = 16 bytes)
-@   INIT_FLAG = 0x04                (bit2, initialization complete flag)
-@   CURSOR_INIT_VALUE = 0x03        (initial value for 5 cursor/direction bytes)
-@ 
-@ Side effects:
-@   [0x02006c30..+0x0f] 8 halfwords := 0x0000 (zero_fill_by_halfword)
-@   [0x02006c30+0x00] byte := 0x04 (initial mode/flag byte)
-@   [0x02006c30+0x03..+0x07] 5 bytes := 0x03 (initial cursor values)
+@ Clear eight bytes at gPuzzleCursorState, set the initial mode byte to 4 and initialize offsets 4 through 7 to 3.
 init_puzzle_cursor_state:
     push {r4,lr}                             @ 080f469c 10b5
-    ldr r4, DWORD_080f46d8                   @ 080f469e 0e4c
+    ldr r4, lit_gpuzzlecursorstate_46d8      @ 080f469e 0e4c
     adds r0,r4,#0x0    @ 080f46a0 201c
     movs r1,#0x8    @ 080f46a2 0821
     bl zero_fill_by_halfword                 @ 080f46a4 00f0e6fb
@@ -868,16 +757,16 @@ LAB_080f46ca:
     pop {r4}                                 @ 080f46d2 10bc
     pop {r0}                                 @ 080f46d4 01bc
     bx r0                                    @ 080f46d6 0047
-DWORD_080f46d8:
-    .word  0x02006c30                     @ 080f46d8 306c0002
+lit_gpuzzlecursorstate_46d8:
+    .word  gPuzzleCursorState             @ 080f46d8 306c0002  Eight-byte cursor state reset before the initial mode and cursor bytes are written.
 
-@ Puzzle scene state initialization entry function. Called by FUN_080f473c (tags: [puzzle,scene_init]). Calls zero_fill_by_halfword(0x02000000, 0x6ed0) to zero EWRAM low 0x6ed0 bytes. Checks ROM 0x080000ae language byte high byte; if 0x4a ('J') calls write_puzzle_charset_flag(0), else flag(1). Sequentially calls init_starter_deck_display_state/rebuild_all_challenge_unlock_flags/init_puzzle_cursor_state to init three sub-systems. Side-effects: EWRAM 0x02006c38 := 0xbb8, 0x02006e5c := 7. Returns void (Pattern B: pop{r0};bx r0).
+@ Clear the low EWRAM puzzle-state region and select the initial puzzle language flag from the ROM region byte. Initialize the starter-deck display, challenge unlocks and puzzle cursor state, then set the Duel Points counter to 3000 and the unlocked-duelist field to 7.
 init_puzzle_scene_state:
     push {lr}                                @ 080f46dc 00b5
-    ldr r0, DWORD_080f46f8                   @ 080f46de 0648
-    ldr r1, DWORD_080f46fc                   @ 080f46e0 0649
+    ldr r0, lit_ewram_base_46f8              @ 080f46de 0648
+    ldr r1, lit_puzzle_low_ewram_state_size_46fc @ 080f46e0 0649
     bl zero_fill_by_halfword                 @ 080f46e2 00f0c7fb
-    ldr r0, DWORD_080f4700                   @ 080f46e6 0648
+    ldr r0, lit_rom_region_code_addr_4700    @ 080f46e6 0648
     ldrh r0,[r0,#0x0]                        @ 080f46e8 0088
     lsrs r0,r0,#0x8    @ 080f46ea 000a
     cmp r0,#0x4a                             @ 080f46ec 4a28
@@ -885,12 +774,12 @@ init_puzzle_scene_state:
     movs r0,#0x0    @ 080f46f0 0020
     bl write_puzzle_charset_flag             @ 080f46f2 05f077fa
     b LAB_080f470a                           @ 080f46f6 08e0
-DWORD_080f46f8:
-    .word  0x02000000                     @ 080f46f8 00000002
-DWORD_080f46fc:
-    .word  0x00006ed0                     @ 080f46fc d06e0000
-DWORD_080f4700:
-    .word  0x080000ae                     @ 080f4700 ae000008
+lit_ewram_base_46f8:
+    .word  EWRAM_BASE                     @ 080f46f8 00000002  Base of external work RAM.
+lit_puzzle_low_ewram_state_size_46fc:
+    .word  PUZZLE_LOW_EWRAM_STATE_SIZE    @ 080f46fc d06e0000  Byte size of the low EWRAM puzzle state cleared or loaded from SRAM.
+lit_rom_region_code_addr_4700:
+    .word  ROM_REGION_CODE_ADDR           @ 080f4700 ae000008  Cartridge header halfword whose high byte is the region code.
 LAB_080f4704:
     movs r0,#0x1    @ 080f4704 0120
     bl write_puzzle_charset_flag             @ 080f4706 05f06dfa
@@ -898,31 +787,31 @@ LAB_080f470a:
     bl init_starter_deck_display_state       @ 080f470a fff7adfe
     bl rebuild_all_challenge_unlock_flags    @ 080f470e fff729ff
     bl init_puzzle_cursor_state              @ 080f4712 fff7c3ff
-    ldr r1, DWORD_080f472c                   @ 080f4716 0549
-    ldr r0, DWORD_080f4730                   @ 080f4718 0548
+    ldr r1, lit_ewram_base_472c              @ 080f4716 0549
+    ldr r0, lit_money_dp_ewram_offset_4730   @ 080f4718 0548
     adds r2,r1,r0    @ 080f471a 0a18
-    ldr r0, DWORD_080f4734                   @ 080f471c 0548
+    ldr r0, lit_puzzle_starting_duel_points_4734 @ 080f471c 0548
     str r0,[r2,#0x0]                         @ 080f471e 1060
-    ldr r0, DWORD_080f4738                   @ 080f4720 0548
+    ldr r0, lit_gunlocked_duelists_offset_4738 @ 080f4720 0548
     adds r1,r1,r0    @ 080f4722 0918
     movs r0,#0x7    @ 080f4724 0720
     str r0,[r1,#0x0]                         @ 080f4726 0860
     pop {r0}                                 @ 080f4728 01bc
     bx r0                                    @ 080f472a 0047
-DWORD_080f472c:
-    .word  0x02000000                     @ 080f472c 00000002
-DWORD_080f4730:
-    .word  0x00006c38                     @ 080f4730 386c0000
-DWORD_080f4734:
-    .word  0x00000bb8                     @ 080f4734 b80b0000
-DWORD_080f4738:
-    .word  0x00006e5c                     @ 080f4738 5c6e0000
+lit_ewram_base_472c:
+    .word  EWRAM_BASE                     @ 080f472c 00000002  Base of external work RAM.
+lit_money_dp_ewram_offset_4730:
+    .word  MONEY_DP_EWRAM_OFFSET          @ 080f4730 386c0000  EWRAM offset of the Duel Points counter.
+lit_puzzle_starting_duel_points_4734:
+    .word  PUZZLE_STARTING_DUEL_POINTS    @ 080f4734 b80b0000  Initial Duel Points value written by the puzzle state initializer.
+lit_gunlocked_duelists_offset_4738:
+    .word  GUNLOCKED_DUELISTS_OFFSET      @ 080f4738 5c6e0000  EWRAM offset of the unlocked-duelist field initialized to 7.
 
-@ Full puzzle scene init entry with charset flag configuration. Reads EWRAM [0x02000000+0x6c2c] byte, extracts bits[2:0] (lsls#0x1d/lsrs#0x1d) into r4. Sequentially calls init_puzzle_scene_state (full puzzle scene state init including EWRAM zero-fill + three subsystem inits) and write_puzzle_charset_flag(r4) (writes language flag into charset control word). Called for puzzle scene re-entry where charset parameter is needed beyond the base init.
+@ Save the low three language bits from gSettings. Initialize the puzzle scene state and then restore the saved value through write_puzzle_charset_flag.
 init_puzzle_scene_with_charset:
     push {r4,lr}                             @ 080f473c 10b5
-    ldr r0, DWORD_080f475c                   @ 080f473e 0748
-    ldr r1, DWORD_080f4760                   @ 080f4740 0749
+    ldr r0, lit_ewram_base_475c              @ 080f473e 0748
+    ldr r1, lit_gsettings_offset_4760        @ 080f4740 0749
     adds r0,r0,r1    @ 080f4742 4018
     ldrb r0,[r0,#0x0]                        @ 080f4744 0078
     lsls r4,r0,#0x1d    @ 080f4746 4407
@@ -934,39 +823,24 @@ init_puzzle_scene_with_charset:
     pop {r0}                                 @ 080f4756 01bc
     bx r0                                    @ 080f4758 0047
     .zero  0x2
-DWORD_080f475c:
-    .word  0x02000000                     @ 080f475c 00000002
-DWORD_080f4760:
-    .word  0x00006c2c                     @ 080f4760 2c6c0000
+lit_ewram_base_475c:
+    .word  EWRAM_BASE                     @ 080f475c 00000002  Base of external work RAM.
+lit_gsettings_offset_4760:
+    .word  GSETTINGS_OFFSET               @ 080f4760 2c6c0000  Offset of the settings byte from EWRAM_BASE.
 
-@ Per-frame key input state update. Reads KEYINPUT (0x04000130), inverts (active-low to active-high) to get cur_keys. XORs with gPrng+0x146 (prev_keys) to get changed bits; AND cur_keys -> new_pressed stored at gPrng+0x148; AND prev_keys -> released stored at gPrng+0x14a. Updates prev_keys at gPrng+0x146 with cur_keys. Maintains 5-bit repeat counter at gPrng+0x152 (+1 with AND 0x1f wrap); when count exceeds threshold (gPrng+0x153), writes new_pressed to gPrng+0x14c to trigger key repeat. Called by scene_duel_puzzle frame driver (0x080f4b78) every frame.
-@ 
-@ Params: r0=void. Returns void (pop{r0};bx r0).
-@ 
-@ Side effects:
-@ [gPrng+0x146] := cur_keys (prev_keys updated to current)
-@ [gPrng+0x148] := new_pressed
-@ [gPrng+0x14a] := released
-@ [gPrng+0x14c]: repeat input counter field (5-bit +1 wrap)
-@ [gPrng+0x14e]: cleared to 0 when prev != cur
-@ [gPrng+0x150]: := new_pressed (when count exceeds threshold)
-@ 
-@ Constants:
-@ KEYINPUT = 0x04000130 (GBA key register, active-low)
-@ REPEAT_COUNTER_MASK = 0x1f (5-bit counter)
-@ REPEAT_THRESH_OFFSET = 0x153 (gPrng+0x153 byte)
+@ Read active-low KEYINPUT and update the held, newly pressed, released and repeated key fields in gPrng. When a newly pressed mask is nonzero, write it to the sixteen-halfword input history and advance the index in gInputHistoryControl modulo sixteen.
 update_key_input_state:
     push {r4,r5,r6,r7,lr}                    @ 080f4764 f0b5
     .hword 0x4657    @ 080f4766 5746
     .hword 0x464e    @ 080f4768 4e46
     .hword 0x4645    @ 080f476a 4546
     push {r5,r6,r7}                          @ 080f476c e0b4
-    ldr r0, PTR_KEYINPUT_080f47cc            @ 080f476e 1748
+    ldr r0, lit_keyinput_47cc                @ 080f476e 1748
     ldrh r0,[r0,#0x0]                        @ 080f4770 0088
     mvns r0,r0    @ 080f4772 c043
     lsls r0,r0,#0x10    @ 080f4774 0004
     lsrs r4,r0,#0x10    @ 080f4776 040c
-    ldr r2, PTR_gPrng_080f47d0               @ 080f4778 154a
+    ldr r2, lit_gprng_47d0                   @ 080f4778 154a
     movs r0,#0xa3    @ 080f477a a320
     lsls r0,r0,#0x1    @ 080f477c 4000
     adds r3,r2,r0    @ 080f477e 1318
@@ -1008,10 +882,10 @@ update_key_input_state:
     movs r0,#0x0    @ 080f47c6 0020
     strh r0,[r1,#0x0]                        @ 080f47c8 0880
     b LAB_080f4834                           @ 080f47ca 33e0
-PTR_KEYINPUT_080f47cc:
-    .word  KEYINPUT                       @ 080f47cc 30010004
-PTR_gPrng_080f47d0:
-    .word  gPrng                          @ 080f47d0 40000003
+lit_keyinput_47cc:
+    .word  KEYINPUT                       @ 080f47cc 30010004  Active-low GBA hardware keypad input register.
+lit_gprng_47d0:
+    .word  gPrng                          @ 080f47d0 40000003  Shared IWRAM engine state base.
 LAB_080f47d4:
     movs r1,#0xa9    @ 080f47d4 a921
     lsls r1,r1,#0x1    @ 080f47d6 4900
@@ -1068,7 +942,7 @@ LAB_080f4834:
     ldrh r2,[r0,#0x0]                        @ 080f483a 0288
     cmp r2,#0x0                              @ 080f483c 002a
     beq LAB_080f4872                         @ 080f483e 18d0
-    ldr r5, DAT_080f4880                     @ 080f4840 0f4d
+    ldr r5, lit_gprng_input_ring_control_offset_4880 @ 080f4840 0f4d
     adds r4,r3,r5    @ 080f4842 5c19
     ldrb r7,[r4,#0x0]                        @ 080f4844 2778
     lsrs r0,r7,#0x2    @ 080f4846 b808
@@ -1101,18 +975,10 @@ LAB_080f4872:
     pop {r4,r5,r6,r7}                        @ 080f487a f0bc
     pop {r0}                                 @ 080f487c 01bc
     bx r0                                    @ 080f487e 0047
-DAT_080f4880:
-    .word  0x00000153                     @ 080f4880 53010000
+lit_gprng_input_ring_control_offset_4880:
+    .word  GPRNG_INPUT_RING_CONTROL_OFFSET @ 080f4880 53010000  Input history control-byte offset, including the four-bit ring index.
 
-@ Compares halfword array at r0 (length r1) against circular buffer at IWRAM 0x03000193. Returns 0 immediately if r1 > 0xf (sequence too long); returns 1 if r1 == 0 (empty sequence matches). Reads buffer head byte high-6-bits as current write index, then walks backward by i steps (index = (head - i) & 0xf) comparing src[i] vs buf[idx] halfword. Returns 1 if all match, 0 on any mismatch. Called by FUN_080f48c8 with ROM table at 0x09e5f8d4 and fixed count 0xa to detect a 10-key sequence.
-@ 
-@ Params: r0=const u16* src match sequence base, r1=u8 count sequence length [0..0xf] (>0xf returns 0). Returns r0=u8 1=all match, 0=mismatch or too long.
-@ 
-@ Side effects: none (read-only access to 0x03000193 circular buffer).
-@ 
-@ Constants:
-@ CIRCULAR_BUF_ADDR = 0x03000193 (IWRAM input circular buffer)
-@ MAX_SEQ_LEN = 0xf (maximum supported sequence length [0..15])
+@ Compare the r1 halfwords at r0 with the corresponding most recent entries in the key history. Use the index in gInputHistoryControl and start at (head-count)&15, advancing toward (head-1)&15. Return one for equality or an empty sequence, and zero for a mismatch or a length above fifteen.
 match_key_seq_in_circular_buf:
     push {r4,r5,r6,lr}                       @ 080f4884 70b5
     adds r2,r0,#0x0    @ 080f4886 021c
@@ -1124,7 +990,7 @@ LAB_080f488c:
 LAB_080f4890:
     cmp r1,#0x0                              @ 080f4890 0029
     beq LAB_080f48ba                         @ 080f4892 12d0
-    ldr r0, DAT_080f48c4                     @ 080f4894 0b48
+    ldr r0, lit_ginputhistorycontrol_48c4    @ 080f4894 0b48
     ldrb r4,[r0,#0x0]                        @ 080f4896 0478
     lsls r3,r4,#0x18    @ 080f4898 2306
     adds r5,r0,#0x1    @ 080f489a 451c
@@ -1151,50 +1017,24 @@ LAB_080f48bc:
     pop {r1}                                 @ 080f48be 02bc
     bx r1                                    @ 080f48c0 0847
     .zero  0x2
-DAT_080f48c4:
-    .word  0x03000193                     @ 080f48c4 93010003
+lit_ginputhistorycontrol_48c4:
+    .word  gInputHistoryControl           @ 080f48c4 93010003  Input history control byte immediately before the sixteen halfwords.
 
-@ indeg=0 (Sub-type A: no static callsite, no fn-ptr reference).
-@ Minimal wrapper: push{lr}; ldr r0, DAT_080f48d8 (= 0x09e5f8d4, ROM key sequence table);
-@ movs r1, #0xa (sequence length 10); bl match_key_seq_in_circular_buf; pop{r1}; bx r1.
-@ 
-@ Passes hardcoded ROM address 0x09e5f8d4 and length 10 to match_key_seq_in_circular_buf,
-@ checking whether the current input history matches this specific 10-key sequence.
-@ Dedicated detection entry for a particular key sequence (specific sequence content
-@ requires reading ROM data at 0x09e5f8d4 to confirm).
-@ 
-@ No input parameters.
-@ Returns: r0 = match_key_seq_in_circular_buf return value (0=no match / 1=match;
-@   exit via pop{r1};bx r1)
-@ 
-@ Constants:
-@   KEY_SEQ_TABLE = 0x09e5f8d4  (ROM key sequence data, 10 entries)
-@   SEQ_LEN = 0x0a              (sequence length 10)
-@ 
-@ Side effects: none directly (forwarded from match_key_seq_in_circular_buf)
+@ Pass the ten masks at input_history_secret_sequence to match_key_seq_in_circular_buf and return its result. The stored order is Up, Up, Down, Down, Left, Right, Left, Right, B, A.
 check_key_seq_match:
     push {lr}                                @ 080f48c8 00b5
-    ldr r0, DAT_080f48d8                     @ 080f48ca 0348
+    ldr r0, lit_input_history_secret_sequence_48d8 @ 080f48ca 0348
     movs r1,#0xa    @ 080f48cc 0a21
     bl match_key_seq_in_circular_buf         @ 080f48ce fff7d9ff
     pop {r1}                                 @ 080f48d2 02bc
     bx r1                                    @ 080f48d4 0847
     .zero  0x2
-DAT_080f48d8:
-    .word  0x09e5f8d4                     @ 080f48d8 d4f8e509
+lit_input_history_secret_sequence_48d8:
+    .word  input_history_secret_sequence  @ 080f48d8 d4f8e509  Ten key masks compared against the input history ring.
 
-@ Clears 16 consecutive halfwords (32 bytes) at gPrng+0x172 downward to gPrng+0x160 (IWRAM addresses 0x030004b2 down to 0x03000494). This region is the key-history circular buffer maintained by update_key_input_state (0x080f4764). Loop: r1 = 0xf (15 down to 0 = 16 iterations), each iteration writes 0x0000 halfword at r0 then decrements r0 by 2. Called by sys/display initializer (0x080f4c14) during system init or scene reset to clear key input history. Leaf function (no push/pop), r0 clobbered by ldr at entry -> void return.
-@ 
-@ Params: r0=void. Returns void (bx lr).
-@ 
-@ Side effects:
-@ [gPrng+0x172..gPrng+0x160]: 16 halfwords set to 0x0000
-@ 
-@ Constants:
-@ CLEAR_COUNT = 0xf (loop 15..0 = 16 iterations)
-@ BUF_START_OFFSET = 0x172 (0xb9 * 2, top of circular buffer)
+@ Clear the sixteen key history halfwords from gPrng+0x172 down through gPrng+0x154. The system startup routine calls this after configuring the interrupt and wait-state registers.
 clear_input_circular_buf:
-    ldr r0, PTR_gPrng_080f48f4               @ 080f48dc 0548
+    ldr r0, lit_gprng_48f4                   @ 080f48dc 0548
     movs r2,#0x0    @ 080f48de 0022
     movs r1,#0xf    @ 080f48e0 0f21
     movs r3,#0xb9    @ 080f48e2 b923
@@ -1207,13 +1047,13 @@ LAB_080f48e8:
     cmp r1,#0x0                              @ 080f48ee 0029
     bge LAB_080f48e8                         @ 080f48f0 fada
     bx lr                                    @ 080f48f2 7047
-PTR_gPrng_080f48f4:
-    .word  gPrng                          @ 080f48f4 40000003
+lit_gprng_48f4:
+    .word  gPrng                          @ 080f48f4 40000003  Shared IWRAM engine state base.
 
-@ Install the Thumb page handler from r0 in gPrng+0x1F0 for main_dispatch_loop, clear the frame callback state and reset the display controls. The default handler is tick_main_menu_scene+1.
+@ Clear the callbacks at gPrng+0x1F4 and +0x1F8 and reset the packed page-state fields at offsets 0x200 through 0x208. Store the new Thumb page handler from r0 at gPrng+0x1F0 for main_dispatch_loop.
 set_active_page_handler:
     push {r4,r5,r6,r7,lr}                    @ 080f48f8 f0b5
-    ldr r1, PTR_gPrng_080f4990               @ 080f48fa 2549
+    ldr r1, lit_gprng_4990                   @ 080f48fa 2549
     .hword 0x468c    @ 080f48fc 8c46
     movs r1,#0xfa    @ 080f48fe fa21
     lsls r1,r1,#0x1    @ 080f4900 4900
@@ -1227,22 +1067,22 @@ set_active_page_handler:
     movs r2,#0x80    @ 080f4910 8022
     lsls r2,r2,#0x2    @ 080f4912 9200
     add r2,r12                               @ 080f4914 6244
-    ldr r3, DAT_080f4994                     @ 080f4916 1f4b
+    ldr r3, lit_gprng_step_ctr_mask_4994     @ 080f4916 1f4b
     adds r1,r3,#0x0    @ 080f4918 191c
     ldrh r4,[r2,#0x0]                        @ 080f491a 1488
     ands r1,r4    @ 080f491c 2140
     strh r1,[r2,#0x0]                        @ 080f491e 1180
     ldr r1,[r2,#0x0]                         @ 080f4920 1168
-    ldr r6, DAT_080f4998                     @ 080f4922 1d4e
+    ldr r6, lit_gprng_page_upper_step_clear_mask_4998 @ 080f4922 1d4e
     ands r1,r6    @ 080f4924 3140
     str r1,[r2,#0x0]                         @ 080f4926 1160
-    ldr r2, DAT_080f499c                     @ 080f4928 1c4a
+    ldr r2, lit_gprng_step_idx_off_499c      @ 080f4928 1c4a
     add r2,r12                               @ 080f492a 6244
     adds r1,r3,#0x0    @ 080f492c 191c
     ldrh r7,[r2,#0x0]                        @ 080f492e 1788
     ands r1,r7    @ 080f4930 3940
     strh r1,[r2,#0x0]                        @ 080f4932 1180
-    ldr r2, DAT_080f49a0                     @ 080f4934 1a4a
+    ldr r2, lit_gprng_frame_ctrl_off_203_49a0 @ 080f4934 1a4a
     add r2,r12                               @ 080f4936 6244
     movs r5,#0x3f    @ 080f4938 3f25
     adds r1,r5,#0x0    @ 080f493a 291c
@@ -1265,12 +1105,12 @@ set_active_page_handler:
     ldr r1,[r2,#0x0]                         @ 080f495c 1168
     ands r1,r6    @ 080f495e 3140
     str r1,[r2,#0x0]                         @ 080f4960 1160
-    ldr r1, DAT_080f49a4                     @ 080f4962 1049
+    ldr r1, lit_gprng_pack_page_high_u16_offset_49a4 @ 080f4962 1049
     add r1,r12                               @ 080f4964 6144
     ldrh r2,[r1,#0x0]                        @ 080f4966 0a88
     ands r3,r2    @ 080f4968 1340
     strh r3,[r1,#0x0]                        @ 080f496a 0b80
-    ldr r1, DAT_080f49a8                     @ 080f496c 0e49
+    ldr r1, lit_gprng_pack_page_high_u8_offset_49a8 @ 080f496c 0e49
     add r1,r12                               @ 080f496e 6144
     ldrb r7,[r1,#0x0]                        @ 080f4970 0f78
     ands r5,r7    @ 080f4972 3d40
@@ -1288,26 +1128,26 @@ set_active_page_handler:
     pop {r4,r5,r6,r7}                        @ 080f498a f0bc
     pop {r0}                                 @ 080f498c 01bc
     bx r0                                    @ 080f498e 0047
-PTR_gPrng_080f4990:
-    .word  gPrng                          @ 080f4990 40000003
-DAT_080f4994:
-    .word  0xffffc03f                     @ 080f4994 3fc0ffff
-DAT_080f4998:
-    .word  0xffc03fff                     @ 080f4998 ff3fc0ff
-DAT_080f499c:
-    .word  0x00000202                     @ 080f499c 02020000
-DAT_080f49a0:
-    .word  0x00000203                     @ 080f49a0 03020000
-DAT_080f49a4:
-    .word  0x00000206                     @ 080f49a4 06020000
-DAT_080f49a8:
-    .word  0x00000207                     @ 080f49a8 07020000
+lit_gprng_4990:
+    .word  gPrng                          @ 080f4990 40000003  Shared IWRAM engine state base.
+lit_gprng_step_ctr_mask_4994:
+    .word  GPRNG_STEP_CTR_MASK            @ 080f4994 3fc0ffff  Clear bits 6 through 13 in the packed page step fields.
+lit_gprng_page_upper_step_clear_mask_4998:
+    .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080f4998 ff3fc0ff  Clear bits 14 through 21 in the page state words at offsets 0x200 and 0x204.
+lit_gprng_step_idx_off_499c:
+    .word  GPRNG_STEP_IDX_OFF             @ 080f499c 02020000  IWRAM page step halfword at gPrng offset 0x202.
+lit_gprng_frame_ctrl_off_203_49a0:
+    .word  GPRNG_FRAME_CTRL_OFF_203       @ 080f49a0 03020000  High byte of the page step halfword at gPrng offset 0x202.
+lit_gprng_pack_page_high_u16_offset_49a4:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080f49a4 06020000  Page state halfword at gPrng offset 0x206.
+lit_gprng_pack_page_high_u8_offset_49a8:
+    .word  GPRNG_PACK_PAGE_HIGH_U8_OFFSET @ 080f49a8 07020000  High byte of the page state halfword at gPrng offset 0x206.
     ROM_INCBIN 0xf49ac, 0x6c
 
-@ General scene per-frame driver. Sets FLAGS bit0=1, increments frame counter(gPrng+0x20e). Checks DMA ch0/ch1 active flags(gPrng+0x213/0x217 bit7); if active increments corresponding ring slot counter +1 mod 0x7fffffff. If FLAGS bit1 not set: sets bit1; if fn_ptr(gPrng+0x1f4) non-zero calls invoke_r0; calls tick_sound_engine_dma_volume; finally clears bit1. Called each frame by puzzle scene main loop via system-init-written IWRAM fn-ptr slot.
+@ Handle VBlank as the callback installed in interrupt table slot 2. Set the frame-ready flag and advance the frame counter at gPrng+0x20E. Increment each enabled 31-bit counter while preserving its high enable bit. If the frame callback guard is clear, set it, call the optional handler at gPrng+0x1F4, tick the sound engine and clear the guard.
 tick_scene_frame_driver:
     push {r4,r5,r6,lr}                       @ 080f4a18 70b5
-    ldr r5, PTR_gPrng_080f4ac0               @ 080f4a1a 294d
+    ldr r5, lit_gprng_4ac0                   @ 080f4a1a 294d
     movs r0,#0xa2    @ 080f4a1c a220
     lsls r0,r0,#0x1    @ 080f4a1e 4000
     adds r4,r5,r0    @ 080f4a20 2c18
@@ -1317,12 +1157,12 @@ tick_scene_frame_driver:
     movs r6,#0x0    @ 080f4a28 0026
     orrs r0,r1    @ 080f4a2a 0843
     strh r0,[r4,#0x0]                        @ 080f4a2c 2080
-    ldr r0, DAT_080f4ac4                     @ 080f4a2e 2548
+    ldr r0, lit_gprng_frame_counter_offset_4ac4 @ 080f4a2e 2548
     adds r1,r5,r0    @ 080f4a30 2918
     ldrh r0,[r1,#0x0]                        @ 080f4a32 0888
     adds r0,#0x1    @ 080f4a34 0130
     strh r0,[r1,#0x0]                        @ 080f4a36 0880
-    ldr r1, DAT_080f4ac8                     @ 080f4a38 2349
+    ldr r1, lit_gprng_prng_state_off213_4ac8 @ 080f4a38 2349
     adds r0,r5,r1    @ 080f4a3a 6818
     ldrb r0,[r0,#0x0]                        @ 080f4a3c 0078
     lsrs r0,r0,#0x7    @ 080f4a3e c009
@@ -1335,14 +1175,14 @@ tick_scene_frame_driver:
     lsls r1,r2,#0x1    @ 080f4a4c 5100
     lsrs r1,r1,#0x1    @ 080f4a4e 4908
     adds r1,#0x1    @ 080f4a50 0131
-    ldr r0, DAT_080f4acc                     @ 080f4a52 1e48
+    ldr r0, lit_frame_active_counter_value_mask_4acc @ 080f4a52 1e48
     ands r1,r0    @ 080f4a54 0140
     adds r0,#0x1    @ 080f4a56 0130
     ands r0,r2    @ 080f4a58 1040
     orrs r0,r1    @ 080f4a5a 0843
     str r0,[r3,#0x0]                         @ 080f4a5c 1860
 LAB_080f4a5e:
-    ldr r1, DAT_080f4ad0                     @ 080f4a5e 1c49
+    ldr r1, lit_gprng_prng_state_off217_4ad0 @ 080f4a5e 1c49
     adds r0,r5,r1    @ 080f4a60 6818
     ldrb r0,[r0,#0x0]                        @ 080f4a62 0078
     lsrs r0,r0,#0x7    @ 080f4a64 c009
@@ -1355,7 +1195,7 @@ LAB_080f4a5e:
     lsls r1,r2,#0x1    @ 080f4a72 5100
     lsrs r1,r1,#0x1    @ 080f4a74 4908
     adds r1,#0x1    @ 080f4a76 0131
-    ldr r0, DAT_080f4acc                     @ 080f4a78 1448
+    ldr r0, lit_frame_active_counter_value_mask_4acc @ 080f4a78 1448
     ands r1,r0    @ 080f4a7a 0140
     adds r0,#0x1    @ 080f4a7c 0130
     ands r0,r2    @ 080f4a7e 1040
@@ -1383,7 +1223,7 @@ LAB_080f4a84:
 LAB_080f4aaa:
     bl tick_sound_engine_dma_volume          @ 080f4aaa 17f0c5ff
     ldrh r0,[r4,#0x0]                        @ 080f4aae 2088
-    ldr r1, DAT_080f4ad4                     @ 080f4ab0 0849
+    ldr r1, lit_scene_frame_reentry_clear_mask_4ad4 @ 080f4ab0 0849
     ands r1,r0    @ 080f4ab2 0140
     ldrh r0,[r4,#0x0]                        @ 080f4ab4 2088
     strh r1,[r4,#0x0]                        @ 080f4ab6 2180
@@ -1392,51 +1232,28 @@ LAB_080f4ab8:
     pop {r0}                                 @ 080f4aba 01bc
     bx r0                                    @ 080f4abc 0047
     .zero  0x2
-PTR_gPrng_080f4ac0:
-    .word  gPrng                          @ 080f4ac0 40000003
-DAT_080f4ac4:
-    .word  0x0000020e                     @ 080f4ac4 0e020000
-DAT_080f4ac8:
-    .word  0x00000213                     @ 080f4ac8 13020000
-DAT_080f4acc:
-    .word  0x7fffffff                     @ 080f4acc ffffff7f
-DAT_080f4ad0:
-    .word  0x00000217                     @ 080f4ad0 17020000
-DAT_080f4ad4:
-    .word  0x0000fffd                     @ 080f4ad4 fdff0000
-    .byte  0xfe, 0xe7, 0x00, 0x00
+lit_gprng_4ac0:
+    .word  gPrng                          @ 080f4ac0 40000003  Shared IWRAM engine state base.
+lit_gprng_frame_counter_offset_4ac4:
+    .word  GPRNG_FRAME_COUNTER_OFFSET     @ 080f4ac4 0e020000  Frame counter offset updated by the frame interrupt callback.
+lit_gprng_prng_state_off213_4ac8:
+    .word  GPRNG_PRNG_STATE_OFF213        @ 080f4ac8 13020000  Control byte whose high bit enables the first frame-ticked counter at offset 0x210.
+lit_frame_active_counter_value_mask_4acc:
+    .word  FRAME_ACTIVE_COUNTER_VALUE_MASK @ 080f4acc ffffff7f  Keep the low 31 bits after incrementing an active counter.
+lit_gprng_prng_state_off217_4ad0:
+    .word  GPRNG_PRNG_STATE_OFF217        @ 080f4ad0 17020000  Control byte whose high bit enables the second frame-ticked counter at offset 0x214.
+lit_scene_frame_reentry_clear_mask_4ad4:
+    .word  SCENE_FRAME_REENTRY_CLEAR_MASK @ 080f4ad4 fdff0000  Clear the frame callback guard bit while keeping the other frame flags.
 
-@ Called each frame by puzzle scene frame driver FUN_080f4b78.
-@ Commits the OBJ shadow list to OAM via DMA and resets list state.
-@ 
-@ No input parameters.
-@ Returns: void (pop{r4,r5}; pop{r0}; bx r0)
-@ 
-@ Checks gPrng+0x174 (IWRAM flag halfword) bit0: if 0, skips entirely.
-@ When bit0=1:
-@   - If bit15 set: call sort_obj_shadow_list_by_priority first
-@   - Load source address from [gPrng+0x1bc]
-@   - Call copy_memory_dma3_chunked (0x400 halfwords = 128 OBJ * 4 halfwords)
-@     to DMA-copy shadow list to OAM
-@   - Call clear_obj_list_entries_range(0, 128) to clear OBJ list slots 0..127
-@   - Write 0x00 to [gPrng+0x1bc]+0x401 and +0x400 (reset list head/tail pointers)
-@ 
-@ Constants:
-@   IWRAM_FLAG_OFFSET = 0x174       (gPrng+0x174 flag halfword; bit0=enable, bit15=sort_needed)
-@   SHADOW_LIST_OFFSET = 0x1bc      (gPrng+0x1bc OBJ shadow list base pointer)
-@   DMA_COPY_SIZE = 0x400           (halfwords = 128 OBJ * 8 bytes = 0x400 bytes)
-@   OAM_ENTRY_COUNT = 0x80          (128 OBJ entries)
-@   LIST_FLAG_OFFSET1 = 0x401       (shadow list head flag, DAT_080f4b38)
-@   LIST_FLAG_OFFSET2 = 0x400       (shadow list tail flag; 0x80<<3=0x400)
-@ 
-@ Side effects:
-@   OAM (0x07000000) <= copy_memory_dma3_chunked (conditional: bit0=1)
-@   [gPrng+0x1bc+0x401] := 0x00 (list head reset)
-@   [gPrng+0x1bc+0x400] := 0x00 (list tail reset)
-@   clear_obj_list_entries_range: OBJ list slots 0..127 cleared
+@ Branch to this Thumb entry indefinitely. Hardware startup stores its odd address in interrupt table slot 12.
+irq_fallback_spin:
+    b irq_fallback_spin                      @ 080f4ad8 fee7
+    .zero  0x2
+
+@ When bit 0 of gPrng+0x174 is set, optionally sort the shadow list if bit 15 is set. Copy 0x400 bytes from the source at gPrng+0x1BC to OAM through DMA3. Clear all 128 shadow entries and reset the two list control bytes at offsets 0x400 and 0x401.
 commit_obj_shadow_list_to_oam:
     push {r4,r5,lr}                          @ 080f4adc 30b5
-    ldr r4, PTR_gPrng_080f4b34               @ 080f4ade 154c
+    ldr r4, lit_gprng_4b34                   @ 080f4ade 154c
     movs r1,#0xba    @ 080f4ae0 ba21
     lsls r1,r1,#0x1    @ 080f4ae2 4900
     adds r0,r4,r1    @ 080f4ae4 6018
@@ -1466,7 +1283,7 @@ LAB_080f4afe:
     movs r1,#0x80    @ 080f4b16 8021
     bl clear_obj_list_entries_range          @ 080f4b18 01f0bef9
     ldr r0,[r4,#0x0]                         @ 080f4b1c 2068
-    ldr r1, DAT_080f4b38                     @ 080f4b1e 0649
+    ldr r1, lit_obj_shadow_reset_marker_offset_4b38 @ 080f4b1e 0649
     adds r0,r0,r1    @ 080f4b20 4018
     movs r1,#0x0    @ 080f4b22 0021
     strb r1,[r0,#0x0]                        @ 080f4b24 0170
@@ -1478,31 +1295,21 @@ LAB_080f4b2c:
     pop {r0}                                 @ 080f4b2e 01bc
     bx r0                                    @ 080f4b30 0047
     .zero  0x2
-PTR_gPrng_080f4b34:
-    .word  gPrng                          @ 080f4b34 40000003
-DAT_080f4b38:
-    .word  0x00000401                     @ 080f4b38 01040000
+lit_gprng_4b34:
+    .word  gPrng                          @ 080f4b34 40000003  Shared IWRAM engine state base.
+lit_obj_shadow_reset_marker_offset_4b38:
+    .word  OBJ_SHADOW_RESET_MARKER_OFFSET @ 080f4b38 01040000  Offset of the shadow-list control byte cleared after copying to OAM.
 
-@ Iterates over ROM rule table (0x09e4f444, 8 entries x 8 bytes each). For each entry: reads gPrng+0x174 flag halfword AND ROM[entry+4] mask halfword; if nonzero (flags and mask intersect), writes gPrng+0x1e0[i] data halfword to ROM[entry+0] target address. Implements bitmask-activated rule dispatch: only when IWRAM flags share a set bit with the entry mask does data get copied to the target slot. ROM table static decode: entry+0 = dest ptr (BG scroll IO regs 0x04000010..0x0400001e, BG0/BG1/BG2/BG3 X/Y scroll), entry+4 = single-bit flag masks 0x0010/0x0020/0x0040/0x0080/0x0100/0x0200/0x0400/0x0800. Called by scene_duel_puzzle frame driver (0x080f4b78).
-@ 
-@ Params: r0=void (all bases loaded from literal pool). Returns void (pop{r0};bx r0).
-@ 
-@ Side effects:
-@ [*ROM_TABLE[i]+0x0] := gPrng+0x1e0[i] halfword (conditional write, i in [0..7])
-@ 
-@ Constants:
-@ RULE_TABLE = 0x09e4f444 (8-entry ROM rule table, 8 bytes per entry)
-@ FLAG_BASE = gPrng+0x174 (IWRAM activation flag area)
-@ DATA_BASE = gPrng+0x1e0 (IWRAM data source area)
+@ Apply eight BG scroll updates from scene_bg_scroll_update_rules. For each record, test its halfword activation mask against the flags at gPrng+0x174. If enabled, write the corresponding halfword from gPrng+0x1E0 to the record's BG scroll register.
 apply_rule_table_to_flagged_slots:
     push {r4,r5,lr}                          @ 080f4b3c 30b5
-    ldr r0, PTR_gPrng_080f4b70               @ 080f4b3e 0c48
+    ldr r0, lit_gprng_4b70                   @ 080f4b3e 0c48
     movs r1,#0xba    @ 080f4b40 ba21
     lsls r1,r1,#0x1    @ 080f4b42 4900
     adds r5,r0,r1    @ 080f4b44 4518
     adds r1,#0x6c    @ 080f4b46 6c31
     adds r4,r0,r1    @ 080f4b48 4418
-    ldr r2, DAT_080f4b74                     @ 080f4b4a 0a4a
+    ldr r2, lit_scene_bg_scroll_update_rules_4b74 @ 080f4b4a 0a4a
     movs r3,#0x7    @ 080f4b4c 0723
 LAB_080f4b4e:
     ldrh r0,[r5,#0x0]                        @ 080f4b4e 2888
@@ -1523,16 +1330,12 @@ LAB_080f4b5e:
     pop {r0}                                 @ 080f4b6a 01bc
     bx r0                                    @ 080f4b6c 0047
     .zero  0x2
-PTR_gPrng_080f4b70:
-    .word  gPrng                          @ 080f4b70 40000003
-DAT_080f4b74:
-    .word  0x09e4f444                     @ 080f4b74 44f4e409
+lit_gprng_4b70:
+    .word  gPrng                          @ 080f4b70 40000003  Shared IWRAM engine state base.
+lit_scene_bg_scroll_update_rules_4b74:
+    .word  scene_bg_scroll_update_rules   @ 080f4b74 44f4e409  Eight BG scroll register and activation mask records.
 
-@ Called every frame by main_dispatch_loop (0x080f4b94) as the duel puzzle scene per-frame driver.
-@ Serially calls five system sub-functions in fixed order: update_key_input_state (key state update), commit_obj_shadow_list_to_oam (OAM sprite write), apply_rule_table_to_flagged_slots (rule slot apply), start_sound_channel_playback (audio playback), tick_prng_lcg_rand15 (PRNG advance).
-@ Function body unconditionally executes all five steps with no branches and no direct external writes.
-@ 
-@ No constants needed.
+@ Update keypad state, commit the OBJ shadow list, apply the enabled BG scroll updates, tick sound playback and advance the PRNG. The main dispatch loop calls these operations once per processed frame.
 tick_duel_puzzle_scene_frame:
     push {lr}                                @ 080f4b78 00b5
     bl update_key_input_state                @ 080f4b7a fff7f3fd
@@ -1544,15 +1347,15 @@ tick_duel_puzzle_scene_frame:
     bx r0                                    @ 080f4b90 0047
     .zero  0x2
 
-@ Run the main page dispatch loop. Default an empty handler slot to tick_main_menu_scene+1, call the active handler through invoke_r0, and reinstall the default through set_active_page_handler when the handler returns nonzero.
+@ Clear the frame-ready bit and wait for the VBlank callback to set it again. Increment the main-loop frame counter and tick the scene drivers. Call the optional callback at gPrng+0x1F8, then invoke the page handler at gPrng+0x1F0. Install tick_main_menu_scene when the handler slot is empty or when the current handler returns nonzero.
 main_dispatch_loop:
     push {r4,r5,r6,lr}                       @ 080f4b94 70b5
-    ldr r5, DAT_080f4c04                     @ 080f4b96 1b4d
-    ldr r0, DAT_080f4c08                     @ 080f4b98 1b48
+    ldr r5, lit_gsceneframeflags_4c04        @ 080f4b96 1b4d
+    ldr r0, lit_scene_frame_flags_to_gprng_bias_4c08 @ 080f4b98 1b48
     adds r6,r5,r0    @ 080f4b9a 2e18
 LAB_080f4b9c:
     ldrh r1,[r5,#0x0]                        @ 080f4b9c 2988
-    ldr r2, DAT_080f4c0c                     @ 080f4b9e 1b4a
+    ldr r2, lit_scene_frame_ready_clear_mask_4c0c @ 080f4b9e 1b4a
     adds r0,r2,#0x0    @ 080f4ba0 101c
     ands r1,r0    @ 080f4ba2 0140
     ldrh r0,[r5,#0x0]                        @ 080f4ba4 2888
@@ -1562,7 +1365,7 @@ LAB_080f4b9c:
     ands r0,r1    @ 080f4bac 0840
     cmp r0,#0x0                              @ 080f4bae 0028
     bne LAB_080f4bc0                         @ 080f4bb0 06d1
-    ldr r2, DAT_080f4c04                     @ 080f4bb2 144a
+    ldr r2, lit_gsceneframeflags_4c04        @ 080f4bb2 144a
     movs r3,#0x1    @ 080f4bb4 0123
 LAB_080f4bb6:
     ldrh r1,[r2,#0x0]                        @ 080f4bb6 1188
@@ -1593,38 +1396,38 @@ LAB_080f4be2:
     ldr r0,[r1,#0x0]                         @ 080f4be8 0868
     cmp r0,#0x0                              @ 080f4bea 0028
     bne LAB_080f4bf2                         @ 080f4bec 01d1
-    ldr r0, DAT_080f4c10                     @ 080f4bee 0848
+    ldr r0, lit_tick_main_menu_scene_4c10    @ 080f4bee 0848
     str r0,[r1,#0x0]                         @ 080f4bf0 0860
 LAB_080f4bf2:
     ldr r0,[r1,#0x0]                         @ 080f4bf2 0868
     bl invoke_r0                             @ 080f4bf4 19f0e8fc
     cmp r0,#0x0                              @ 080f4bf8 0028
     beq LAB_080f4b9c                         @ 080f4bfa cfd0
-    ldr r0, DAT_080f4c10                     @ 080f4bfc 0448
+    ldr r0, lit_tick_main_menu_scene_4c10    @ 080f4bfc 0448
     bl set_active_page_handler               @ 080f4bfe fff77bfe
     b LAB_080f4b9c                           @ 080f4c02 cbe7
-DAT_080f4c04:
-    .word  0x03000184                     @ 080f4c04 84010003
-DAT_080f4c08:
-    .word  0xfffffebc                     @ 080f4c08 bcfeffff
-DAT_080f4c0c:
-    .word  0x0000fffe                     @ 080f4c0c feff0000
-DAT_080f4c10:
-    .word  tick_main_menu_scene+1         @ 080f4c10 0d7e0e08
+lit_gsceneframeflags_4c04:
+    .word  gSceneFrameFlags               @ 080f4c04 84010003  IWRAM flags set by the frame callback and polled by the main dispatcher.
+lit_scene_frame_flags_to_gprng_bias_4c08:
+    .word  SCENE_FRAME_FLAGS_TO_GPRNG_BIAS @ 080f4c08 bcfeffff  Signed byte offset from gSceneFrameFlags back to gPrng.
+lit_scene_frame_ready_clear_mask_4c0c:
+    .word  SCENE_FRAME_READY_CLEAR_MASK   @ 080f4c0c feff0000  Clear the frame-ready bit before waiting for the next interrupt.
+lit_tick_main_menu_scene_4c10:
+    .word  tick_main_menu_scene+1         @ 080f4c10 0d7e0e08  Default Thumb handler installed in the page dispatch loop.
 
-@ One-time system hardware and driver initialization. Three DMA3 transfers: first two copy from r0/r1, third copies from ROM(0x080000fc) to gPrng+4. Zero-fills gPrng region; initializes SRAM stub; writes IWRAM fn-ptr slots(0x03000000+0..0x3c, including frame driver and audio entry points). Configures interrupts: IE=0x2601(VBlank+Timer2+Serial), DISPSTAT=0x18, WAITCNT=0x4014; writes IRQ handler ptr. Clears input ring buffer; checks BIOS checksum writes parity bit; initializes audio engine. Sets init_complete flag. Uniquely called by crt0(0x080000c0) at game startup.
+@ Clear EWRAM and startup IWRAM through fixed-source DMA3 fills. Initialize the SRAM routines and the interrupt table, installing the VBlank and fallback Thumb callbacks. Copy the ARM interrupt image from IntrMain to gIwramIntrMain, then configure the BIOS vector, IE, DISPSTAT, IME and WAITCNT. Initialize the active page handler, clear key history, save BIOS checksum parity and initialize the audio engine.
 init_system_hardware_and_drivers:
     push {r4,r5,r6,lr}                       @ 080f4c14 70b5
     sub sp,#0x4                              @ 080f4c16 81b0
     movs r4,#0x0    @ 080f4c18 0024
     str r4,[sp,#0x0]                         @ 080f4c1a 0094
-    ldr r5, PTR_DMA3SAD_080f4d34             @ 080f4c1c 454d
+    ldr r5, lit_dma3sad_4d34                 @ 080f4c1c 454d
     .hword 0x4668    @ 080f4c1e 6846
     str r0,[r5,#0x0]                         @ 080f4c20 2860
     movs r0,#0x80    @ 080f4c22 8020
     lsls r0,r0,#0x12    @ 080f4c24 8004
     str r0,[r5,#0x4]                         @ 080f4c26 6860
-    ldr r0, DAT_080f4d38                     @ 080f4c28 4348
+    ldr r0, lit_dma3_clear_ewram_words_control_4d38 @ 080f4c28 4348
     str r0,[r5,#0x8]                         @ 080f4c2a a860
     ldr r0,[r5,#0x8]                         @ 080f4c2c a868
     str r4,[sp,#0x0]                         @ 080f4c2e 0094
@@ -1633,23 +1436,23 @@ init_system_hardware_and_drivers:
     movs r0,#0xc0    @ 080f4c34 c020
     lsls r0,r0,#0x12    @ 080f4c36 8004
     str r0,[r5,#0x4]                         @ 080f4c38 6860
-    ldr r0, DAT_080f4d3c                     @ 080f4c3a 4048
+    ldr r0, lit_dma3_clear_iwram_words_control_4d3c @ 080f4c3a 4048
     str r0,[r5,#0x8]                         @ 080f4c3c a860
     ldr r0,[r5,#0x8]                         @ 080f4c3e a868
-    ldr r6, PTR_gPrng_080f4d40               @ 080f4c40 3f4e
+    ldr r6, lit_gprng_4d40                   @ 080f4c40 3f4e
     movs r1,#0xd8    @ 080f4c42 d821
     lsls r1,r1,#0x2    @ 080f4c44 8900
     adds r0,r6,#0x0    @ 080f4c46 301c
     bl zero_fill_by_halfword                 @ 080f4c48 00f014f9
     bl init_sram_stubs_in_iwram              @ 080f4c4c 19f04efc
     bl return_void_stub_a                    @ 080f4c50 05f036fc
-    ldr r0, DAT_080f4d44                     @ 080f4c54 3b48
+    ldr r0, lit_system_init_start_text_4d44  @ 080f4c54 3b48
     bl suppress_display_output               @ 080f4c56 05f039fc
     bl return_void_noop                      @ 080f4c5a 05f03dfc
-    ldr r0, DAT_080f4d48                     @ 080f4c5e 3a48
+    ldr r0, lit_gintrtable_4d48              @ 080f4c5e 3a48
     str r4,[r0,#0x0]                         @ 080f4c60 0460
     str r4,[r0,#0x4]                         @ 080f4c62 4460
-    ldr r1, DAT_080f4d4c                     @ 080f4c64 3949
+    ldr r1, lit_tick_scene_frame_driver_4d4c @ 080f4c64 3949
     str r1,[r0,#0x8]                         @ 080f4c66 8160
     str r4,[r0,#0xc]                         @ 080f4c68 c460
     str r4,[r0,#0x10]                        @ 080f4c6a 0461
@@ -1660,15 +1463,15 @@ init_system_hardware_and_drivers:
     str r4,[r0,#0x24]                        @ 080f4c74 4462
     str r4,[r0,#0x28]                        @ 080f4c76 8462
     str r4,[r0,#0x2c]                        @ 080f4c78 c462
-    ldr r1, DAT_080f4d50                     @ 080f4c7a 3549
+    ldr r1, lit_irq_fallback_spin_4d50       @ 080f4c7a 3549
     str r1,[r0,#0x30]                        @ 080f4c7c 0163
     str r4,[r0,#0x34]                        @ 080f4c7e 4463
     str r4,[r0,#0x38]                        @ 080f4c80 8463
-    ldr r1, DAT_080f4d54                     @ 080f4c82 3449
+    ldr r1, lit_intrmain_4d54                @ 080f4c82 3449
     str r1,[r5,#0x0]                         @ 080f4c84 2960
     adds r6,#0x4    @ 080f4c86 0436
     str r6,[r5,#0x4]                         @ 080f4c88 6e60
-    ldr r0, DAT_080f4d58                     @ 080f4c8a 3348
+    ldr r0, lit_intr_main_dma_copy_anchor_4d58 @ 080f4c8a 3348
     subs r0,r0,r1    @ 080f4c8c 401a
     adds r0,#0x10    @ 080f4c8e 1030
     lsrs r1,r0,#0x1f    @ 080f4c90 c10f
@@ -1684,29 +1487,29 @@ LAB_080f4ca0:
     ands r0,r1    @ 080f4ca2 0840
     cmp r0,#0x0                              @ 080f4ca4 0028
     bne LAB_080f4ca0                         @ 080f4ca6 fbd1
-    ldr r0, DAT_080f4d5c                     @ 080f4ca8 2c48
-    ldr r4, DAT_080f4d60                     @ 080f4caa 2d4c
+    ldr r0, lit_intr_vector_4d5c             @ 080f4ca8 2c48
+    ldr r4, lit_giwramintrmain_4d60          @ 080f4caa 2d4c
     str r4,[r0,#0x0]                         @ 080f4cac 0460
-    ldr r2, PTR_IME_080f4d64                 @ 080f4cae 2d4a
+    ldr r2, lit_ime_4d64                     @ 080f4cae 2d4a
     movs r0,#0x0    @ 080f4cb0 0020
     strh r0,[r2,#0x0]                        @ 080f4cb2 1080
-    ldr r1, PTR_IE_080f4d68                  @ 080f4cb4 2c49
-    ldr r3, DAT_080f4d6c                     @ 080f4cb6 2d4b
+    ldr r1, lit_ie_4d68                      @ 080f4cb4 2c49
+    ldr r3, lit_system_initial_irq_enable_mask_4d6c @ 080f4cb6 2d4b
     adds r0,r3,#0x0    @ 080f4cb8 181c
     strh r0,[r1,#0x0]                        @ 080f4cba 0880
-    ldr r1, PTR_DISPSTAT_080f4d70            @ 080f4cbc 2c49
+    ldr r1, lit_dispstat_4d70                @ 080f4cbc 2c49
     movs r0,#0x18    @ 080f4cbe 1820
     strh r0,[r1,#0x0]                        @ 080f4cc0 0880
     movs r0,#0x1    @ 080f4cc2 0120
     strh r0,[r2,#0x0]                        @ 080f4cc4 1080
-    ldr r1, PTR_WAITCNT_080f4d74             @ 080f4cc6 2b49
-    ldr r2, DAT_080f4d78                     @ 080f4cc8 2b4a
+    ldr r1, lit_waitcnt_4d74                 @ 080f4cc6 2b49
+    ldr r2, lit_system_initial_waitcnt_value_4d78 @ 080f4cc8 2b4a
     adds r0,r2,#0x0    @ 080f4cca 101c
     strh r0,[r1,#0x0]                        @ 080f4ccc 0880
     movs r3,#0xf6    @ 080f4cce f623
     lsls r3,r3,#0x1    @ 080f4cd0 5b00
     adds r1,r4,r3    @ 080f4cd2 e118
-    ldr r0, DAT_080f4d7c                     @ 080f4cd4 2948
+    ldr r0, lit_dispatch_game_text_scene_frame_handler_4d7c @ 080f4cd4 2948
     str r0,[r1,#0x0]                         @ 080f4cd6 0860
     bl clear_input_circular_buf              @ 080f4cd8 fff700fe
     movs r0,#0xa6    @ 080f4cdc a620
@@ -1717,7 +1520,7 @@ LAB_080f4ca0:
     movs r1,#0xa7    @ 080f4ce6 a721
     lsls r1,r1,#0x1    @ 080f4ce8 4900
     adds r2,r4,r1    @ 080f4cea 6218
-    ldr r0, DAT_080f4d80                     @ 080f4cec 2448
+    ldr r0, lit_gprng_field_anim_mask_4d80   @ 080f4cec 2448
     ldrh r3,[r2,#0x0]                        @ 080f4cee 1388
     ands r0,r3    @ 080f4cf0 1840
     movs r3,#0xa0    @ 080f4cf2 a023
@@ -1726,7 +1529,7 @@ LAB_080f4ca0:
     orrs r0,r1    @ 080f4cf8 0843
     strh r0,[r2,#0x0]                        @ 080f4cfa 1080
     bl check_bios_checksum_parity            @ 080f4cfc 19f084fb
-    ldr r1, DAT_080f4d84                     @ 080f4d00 2049
+    ldr r1, lit_iwram_irq_base_bios_parity_offset_4d84 @ 080f4d00 2049
     adds r2,r4,r1    @ 080f4d02 6218
     movs r1,#0x1    @ 080f4d04 0121
     ands r1,r0    @ 080f4d06 0140
@@ -1737,9 +1540,9 @@ LAB_080f4ca0:
     ands r0,r3    @ 080f4d10 1840
     orrs r0,r1    @ 080f4d12 0843
     strb r0,[r2,#0x0]                        @ 080f4d14 1070
-    ldr r0, DAT_080f4d88                     @ 080f4d16 1c48
+    ldr r0, lit_gsoundenginestateptr_4d88    @ 080f4d16 1c48
     adds r1,r0,#0x4    @ 080f4d18 011d
-    ldr r2, DAT_080f4d8c                     @ 080f4d1a 1c4a
+    ldr r2, lit_gsoundenginelargefreqbuffer_4d8c @ 080f4d1a 1c4a
     bl init_sound_engine_with_large_buf      @ 080f4d1c 16f060fb
     movs r0,#0xb8    @ 080f4d20 b820
     lsls r0,r0,#0x1    @ 080f4d22 4000
@@ -1751,66 +1554,66 @@ LAB_080f4ca0:
     pop {r0}                                 @ 080f4d2e 01bc
     bx r0                                    @ 080f4d30 0047
     .zero  0x2
-PTR_DMA3SAD_080f4d34:
-    .word  DMA3SAD                        @ 080f4d34 d4000004
-DAT_080f4d38:
-    .word  0x85010000                     @ 080f4d38 00000185
-DAT_080f4d3c:
-    .word  0x85001d80                     @ 080f4d3c 801d0085
-PTR_gPrng_080f4d40:
-    .word  gPrng                          @ 080f4d40 40000003
-DAT_080f4d44:
-    .word  0x09e4f484                     @ 080f4d44 84f4e409
-DAT_080f4d48:
-    .word  0x03000000                     @ 080f4d48 00000003
-DAT_080f4d4c:
-    .word  0x080f4a19                     @ 080f4d4c 194a0f08
-DAT_080f4d50:
-    .word  0x080f4ad9                     @ 080f4d50 d94a0f08
-DAT_080f4d54:
-    .word  0x080000fc                     @ 080f4d54 fc000008
-DAT_080f4d58:
-    .word  0x08000228                     @ 080f4d58 28020008
-DAT_080f4d5c:
-    .word  0x03007ffc                     @ 080f4d5c fc7f0003
-DAT_080f4d60:
-    .word  0x03000044                     @ 080f4d60 44000003
-PTR_IME_080f4d64:
-    .word  IME                            @ 080f4d64 08020004
-PTR_IE_080f4d68:
-    .word  IE                             @ 080f4d68 00020004
-DAT_080f4d6c:
-    .word  0x00002601                     @ 080f4d6c 01260000
-PTR_DISPSTAT_080f4d70:
-    .word  DISPSTAT                       @ 080f4d70 04000004
-PTR_WAITCNT_080f4d74:
-    .word  WAITCNT                        @ 080f4d74 04020004
-DAT_080f4d78:
-    .word  0x00004014                     @ 080f4d78 14400000
-DAT_080f4d7c:
-    .word  0x080fbad1                     @ 080f4d7c d1ba0f08
-DAT_080f4d80:
-    .word  0xfffffc1f                     @ 080f4d80 1ffcffff
-DAT_080f4d84:
-    .word  0x00000236                     @ 080f4d84 36020000
-DAT_080f4d88:
-    .word  0x03000020                     @ 080f4d88 20000003
-DAT_080f4d8c:
-    .word  0x02006f10                     @ 080f4d8c 106f0002
+lit_dma3sad_4d34:
+    .word  DMA3SAD                        @ 080f4d34 d4000004  DMA3 register block starting at the source-address register.
+lit_dma3_clear_ewram_words_control_4d38:
+    .word  DMA3_CLEAR_EWRAM_WORDS_CONTROL @ 080f4d38 00000185  Fixed-source DMA3 word fill with full transfer count for EWRAM.
+lit_dma3_clear_iwram_words_control_4d3c:
+    .word  DMA3_CLEAR_IWRAM_WORDS_CONTROL @ 080f4d3c 801d0085  Fixed-source DMA3 word fill of 0x1D80 words for startup IWRAM.
+lit_gprng_4d40:
+    .word  gPrng                          @ 080f4d40 40000003  Shared IWRAM engine state base.
+lit_system_init_start_text_4d44:
+    .word  system_init_start_text         @ 080f4d44 84f4e409  NUL-terminated startup log text passed to the output stub.
+lit_gintrtable_4d48:
+    .word  gIntrTable                     @ 080f4d48 00000003  Base of the interrupt handler pointer slots.
+lit_tick_scene_frame_driver_4d4c:
+    .word  tick_scene_frame_driver+1      @ 080f4d4c 194a0f08  Thumb frame callback stored in interrupt table slot 2.
+lit_irq_fallback_spin_4d50:
+    .word  irq_fallback_spin+1            @ 080f4d50 d94a0f08  Thumb self-branch installed in interrupt table slot 12.
+lit_intrmain_4d54:
+    .word  IntrMain                       @ 080f4d54 fc000008  Even ARM source entry for the interrupt handler copy.
+lit_intr_main_dma_copy_anchor_4d58:
+    .word  intr_main_dma_copy_anchor      @ 080f4d58 28020008  Even final padding address used to compute the IRQ image size.
+lit_intr_vector_4d5c:
+    .word  INTR_VECTOR                    @ 080f4d5c fc7f0003  BIOS interrupt-vector pointer slot at the top of IWRAM.
+lit_giwramintrmain_4d60:
+    .word  gIwramIntrMain                 @ 080f4d60 44000003  RAM copy of the ARM interrupt entry written into the BIOS vector.
+lit_ime_4d64:
+    .word  IME                            @ 080f4d64 08020004  Master interrupt enable register.
+lit_ie_4d68:
+    .word  IE                             @ 080f4d68 00020004  Interrupt enable mask register.
+lit_system_initial_irq_enable_mask_4d6c:
+    .word  SYSTEM_INITIAL_IRQ_ENABLE_MASK @ 080f4d6c 01260000  Initial IE mask enabling VBlank, DMA1, DMA2 and Game Pak interrupts.
+lit_dispstat_4d70:
+    .word  DISPSTAT                       @ 080f4d70 04000004  Display status and interrupt-enable register.
+lit_waitcnt_4d74:
+    .word  WAITCNT                        @ 080f4d74 04020004  Game Pak and SRAM wait-state control register.
+lit_system_initial_waitcnt_value_4d78:
+    .word  SYSTEM_INITIAL_WAITCNT_VALUE   @ 080f4d78 14400000  Startup wait-state configuration with the Game Pak prefetch buffer enabled.
+lit_dispatch_game_text_scene_frame_handler_4d7c:
+    .word  dispatch_game_text_scene_frame_handler+1 @ 080f4d7c d1ba0f08  Thumb page handler registered during initialization.
+lit_gprng_field_anim_mask_4d80:
+    .word  GPRNG_FIELD_ANIM_MASK          @ 080f4d80 1ffcffff  Clear bits 5 through 9 before installing the initial packed field value.
+lit_iwram_irq_base_bios_parity_offset_4d84:
+    .word  IWRAM_IRQ_BASE_BIOS_PARITY_OFFSET @ 080f4d84 36020000  Offset from the RAM IRQ image base to the BIOS parity flags byte.
+lit_gsoundenginestateptr_4d88:
+    .word  gSoundEngineStatePtr           @ 080f4d88 20000003  IWRAM slot that receives the sound engine state pointer during large-buffer initialization.
+lit_gsoundenginelargefreqbuffer_4d8c:
+    .word  gSoundEngineLargeFreqBuffer    @ 080f4d8c 106f0002  EWRAM frequency buffer passed to the large-buffer audio initializer.
 
-@ 游戏主入口 (AgbMain), 由 crt0 @ 0x080000c0 调用. init_system_hardware_and_drivers 初始化驱动; strh 0xffff 到 0x0200af10 (场景 ID := -1); invoke_r3([gState+0x6ed0]) 初始化 puzzle charset; verify_puzzle_checksum: 失败则清零 puzzle 数据区 8 字节, 读 ROM[0x080000ae] bits[15:8] 判断 'J'(0x4a) 决定 write_puzzle_charset_flag(0/1); set_active_page_handler(0x080fbad1) 安装主页面; bl main_dispatch_loop 进入主循环 (不返回).
+@ Initialize system hardware and invalidate the active sound-channel ID. Load the low EWRAM state through the initialized SRAM read routine and verify the puzzle checksum. If verification fails, clear the leading eight bytes and initialize the puzzle language flag from the ROM region byte. Install dispatch_game_text_scene_frame_handler and enter the frame dispatch loop.
 run_game_main:
     push {r4,lr}                             @ 080f4d90 10b5
     bl init_system_hardware_and_drivers      @ 080f4d92 fff73fff
-    ldr r1, DAT_080f4ddc                     @ 080f4d96 1149
-    ldr r2, DAT_080f4de0                     @ 080f4d98 114a
+    ldr r1, lit_gactivesoundchannelid_4ddc   @ 080f4d96 1149
+    ldr r2, lit_sound_channel_invalid_id_4de0 @ 080f4d98 114a
     adds r0,r2,#0x0    @ 080f4d9a 101c
     strh r0,[r1,#0x0]                        @ 080f4d9c 0880
-    ldr r1, DAT_080f4de4                     @ 080f4d9e 1149
+    ldr r1, lit_gsramreadroutineptr_4de4     @ 080f4d9e 1149
     movs r0,#0xe0    @ 080f4da0 e020
     lsls r0,r0,#0x14    @ 080f4da2 0005
-    ldr r4, DAT_080f4de8                     @ 080f4da4 104c
-    ldr r2, DAT_080f4dec                     @ 080f4da6 114a
+    ldr r4, lit_ewram_base_4de8              @ 080f4da4 104c
+    ldr r2, lit_puzzle_low_ewram_state_size_4dec @ 080f4da6 114a
     ldr r3,[r1,#0x0]                         @ 080f4da8 0b68
     adds r1,r4,#0x0    @ 080f4daa 211c
     bl invoke_r3                             @ 080f4dac 19f012fc
@@ -1826,7 +1629,7 @@ LAB_080f4dbe:
     subs r0,#0x1    @ 080f4dc2 0138
     cmp r0,#0x0                              @ 080f4dc4 0028
     bge LAB_080f4dbe                         @ 080f4dc6 fada
-    ldr r0, DAT_080f4df0                     @ 080f4dc8 0948
+    ldr r0, lit_rom_region_code_addr_4df0    @ 080f4dc8 0948
     ldrh r0,[r0,#0x0]                        @ 080f4dca 0088
     lsrs r0,r0,#0x8    @ 080f4dcc 000a
     cmp r0,#0x4a                             @ 080f4dce 4a28
@@ -1835,42 +1638,42 @@ LAB_080f4dbe:
     bl write_puzzle_charset_flag             @ 080f4dd4 04f006ff
     b LAB_080f4dfa                           @ 080f4dd8 0fe0
     .zero  0x2
-DAT_080f4ddc:
-    .word  0x0200af10                     @ 080f4ddc 10af0002
-DAT_080f4de0:
-    .word  0x0000ffff                     @ 080f4de0 ffff0000
-DAT_080f4de4:
-    .word  0x02029ea0                     @ 080f4de4 a09e0202
-DAT_080f4de8:
-    .word  0x02000000                     @ 080f4de8 00000002
-DAT_080f4dec:
-    .word  0x00006ed0                     @ 080f4dec d06e0000
-DAT_080f4df0:
-    .word  0x080000ae                     @ 080f4df0 ae000008
+lit_gactivesoundchannelid_4ddc:
+    .word  gActiveSoundChannelId          @ 080f4ddc 10af0002  Active sound-channel halfword set to the invalid ID at startup.
+lit_sound_channel_invalid_id_4de0:
+    .word  SOUND_CHANNEL_INVALID_ID       @ 080f4de0 ffff0000  Invalid active sound-channel ID written during startup.
+lit_gsramreadroutineptr_4de4:
+    .word  gSramReadRoutinePtr            @ 080f4de4 a09e0202  Pointer slot for the initialized SRAM read routine.
+lit_ewram_base_4de8:
+    .word  EWRAM_BASE                     @ 080f4de8 00000002  Base of external work RAM.
+lit_puzzle_low_ewram_state_size_4dec:
+    .word  PUZZLE_LOW_EWRAM_STATE_SIZE    @ 080f4dec d06e0000  Byte size of the low EWRAM puzzle state cleared or loaded from SRAM.
+lit_rom_region_code_addr_4df0:
+    .word  ROM_REGION_CODE_ADDR           @ 080f4df0 ae000008  Cartridge header halfword whose high byte is the region code.
 LAB_080f4df4:
     movs r0,#0x1    @ 080f4df4 0120
     bl write_puzzle_charset_flag             @ 080f4df6 04f0f5fe
 LAB_080f4dfa:
-    ldr r0, DAT_080f4e0c                     @ 080f4dfa 0448
+    ldr r0, lit_dispatch_game_text_scene_frame_handler_4e0c @ 080f4dfa 0448
     bl set_active_page_handler               @ 080f4dfc fff77cfd
     bl main_dispatch_loop                    @ 080f4e00 fff7c8fe
     pop {r4}                                 @ 080f4e04 10bc
     pop {r0}                                 @ 080f4e06 01bc
     bx r0                                    @ 080f4e08 0047
     .zero  0x2
-DAT_080f4e0c:
-    .word  0x080fbad1                     @ 080f4e0c d1ba0f08
+lit_dispatch_game_text_scene_frame_handler_4e0c:
+    .word  dispatch_game_text_scene_frame_handler+1 @ 080f4e0c d1ba0f08  Thumb page handler registered during initialization.
     .byte  0x70, 0x47, 0x00, 0x00, 0x70, 0x47, 0x00, 0x00
 
-@ game_str logical_id -> master_row 二分查找. arg=u16 logical_id (e.g. 0x1004); 查 game_str_id_remap_table @ 0x08000250 (1651 * u16 sorted, count @ 0x08000240); 返回 master_row [0..1650], 找不到返回 0. caller 用结果索引 game_str_pointer_table @ 0x08000F40 取 (lang offset, base) 拿到字符串地址.
+@ Search the sorted game_str_id_remap_table for the logical string ID in r0 using the length at game_str_id_remap_count. Return the matching table row or zero when no match is found.
 game_str_id_to_row:
     push {r4,r5,r6,lr}                       @ 080f4e18 70b5
     adds r5,r0,#0x0    @ 080f4e1a 051c
     movs r4,#0x0    @ 080f4e1c 0024
-    ldr r0, DAT_080f4e40                     @ 080f4e1e 0848
+    ldr r0, lit_game_str_id_remap_count_4e40 @ 080f4e1e 0848
     ldrh r3,[r0,#0x0]                        @ 080f4e20 0388
     subs r3,#0x1    @ 080f4e22 013b
-    ldr r6, DAT_080f4e44                     @ 080f4e24 074e
+    ldr r6, lit_game_str_id_remap_table_4e44 @ 080f4e24 074e
 LAB_080f4e26:
     adds r0,r4,r3    @ 080f4e26 e018
     lsrs r1,r0,#0x1f    @ 080f4e28 c10f
@@ -1885,10 +1688,10 @@ LAB_080f4e26:
     lsrs r0,r0,#0x10    @ 080f4e3a 000c
     b LAB_080f4e6c                           @ 080f4e3c 16e0
     .zero  0x2
-DAT_080f4e40:
-    .word  game_str_id_remap_count        @ 080f4e40 40020008
-DAT_080f4e44:
-    .word  game_str_id_remap_table        @ 080f4e44 50020008
+lit_game_str_id_remap_count_4e40:
+    .word  game_str_id_remap_count        @ 080f4e40 40020008  Number of logical IDs in the string remap table.
+lit_game_str_id_remap_table_4e44:
+    .word  game_str_id_remap_table        @ 080f4e44 50020008  Sorted halfword table mapping logical IDs to string rows.
 LAB_080f4e48:
     cmp r4,r3                                @ 080f4e48 9c42
     bne LAB_080f4e50                         @ 080f4e4a 01d1
@@ -1917,7 +1720,7 @@ LAB_080f4e6c:
     bx r1                                    @ 080f4e70 0847
     .zero  0x2
 
-@ 将 dst 起始的 byte_count 字节全部清零, 内循环以 strh 双字节步进写 0, 最后若字节数为奇数则补 strb 写末尾 1 字节. indeg=130, 是全 ROM 最高频使用的零填充 utility; 由 card_info_page_enter_with_card_id、card_info_page_init_bg0、draw_decimal_with_offset 等覆盖 card_info/font_jp/vram 全模块的函数在 VRAM、PALRAM、EWRAM 缓冲区清零场景下广泛调用.
+@ Clear the byte count in r1 at destination r0 with halfword writes and a final byte write when the count is odd.
 zero_fill_by_halfword:
     adds r2,r0,#0x0    @ 080f4e74 021c
     lsrs r0,r1,#0x1f    @ 080f4e76 c80f
@@ -1941,7 +1744,7 @@ LAB_080f4e8e:
 LAB_080f4e96:
     bx lr                                    @ 080f4e96 7047
 
-@ 对 zero_fill_by_halfword (FUN_080f4e74) 的单层包装: 以标准 push/bl/pop 调用约定封装, 参数直传 (r0=dst, r1=byte_count), 无额外逻辑. indeg=29, 是 scene_pack/card_image 等模块优先使用的清零入口; 其直接 callee FUN_080f4e74 indeg=130, 两者共同服务于全 ROM 的 VRAM/EWRAM 缓冲区清零需求.
+@ Forward destination r0 and byte count r1 directly to zero_fill_by_halfword.
 zero_fill_halfword_wrapper:
     push {lr}                                @ 080f4e98 00b5
     bl zero_fill_by_halfword                 @ 080f4e9a fff7ebff
@@ -1949,7 +1752,7 @@ zero_fill_halfword_wrapper:
     bx r0                                    @ 080f4ea0 0047
     .zero  0x2
 
-@ 通用内存复制工具函数, 以 16 位 (halfword) 步长为主循环单元, 处理末尾奇数字节. 由 card_info_page_init_bg0 (0x0801d45c), card_image_decode_wrapper (0x0801d998), card_info_page_finalize (0x0801e100) 等 150 个调用方在 VRAM/PALRAM/EWRAM 数据搬运场景下调用. 参数 r0=dst, r1=src, r2=byte_count; 先以 ldrh/strh 对拷 byte_count/2 次, 若 byte_count 为奇数则额外拷贝末 1 字节. 无返回值.
+@ Copy the byte count in r2 from r1 to r0. Transfer full halfwords first, then copy the final byte when the count is odd.
 copy_bytes_by_halfword:
     push {r4,lr}                             @ 080f4ea4 10b5
     adds r4,r2,#0x0    @ 080f4ea6 141c
@@ -1977,7 +1780,7 @@ LAB_080f4ec8:
     bx r0                                    @ 080f4ecc 0047
     .zero  0x2
 
-@ Copy aligned 32-bit words from the source at r1 to the destination at r0. Round the byte count in r2 up to a word count using (r2+3) >> 2. Return when the word count is zero. The loop uses LDMIA and STMIA with advancing source and destination pointers. VRAM callers include commit_font_tiles_to_vram and pack_detail_bg_tile_load.
+@ Copy aligned 32-bit words from source r1 to destination r0. Use (r2+3) >> 2 to round the byte count up to words. Callers include commit_font_tiles_to_vram and pack_detail_bg_tile_load.
 copy_words_aligned:
     adds r3,r0,#0x0    @ 080f4ed0 031c
     adds r0,r2,#0x3    @ 080f4ed2 d01c
@@ -1994,16 +1797,7 @@ LAB_080f4ee4:
     bx lr                                    @ 080f4ee4 7047
     .zero  0x2
 
-@ Copies byte_count bytes from src (r1) to dst (r0) using ldmia/stmia 8-byte blocks. Block count = ceil(r2/8) = (r2+7)>>3. Each iteration transfers 2 words (8 bytes) with ldmia/stmia. Sister to copy_bytes_by_halfword (0x080f4ea4) and copy_memory_dma3_with_cpu_fallback (0x080f4f08); dedicated to 8-byte-aligned bulk CPU copy. indeg=0 (no static bl callers; dead-code or runtime-ptr).
-@ 
-@ Params: r0=void* dst, r1=const void* src, r2=u32 byte_count (rounded up to 8). Returns void (pop{r0};bx r0).
-@ 
-@ Side effects:
-@ [r0..r0+ceil(r2/8)*8]: overwritten with src content (8-byte blocks)
-@ 
-@ Constants:
-@ BLOCK_SIZE = 8 (ldmia/stmia transfers 2 words = 8 bytes per iteration)
-@ ALIGN_BIAS = 7 ((r2+7)>>3 ceiling divide)
+@ Copy from source r1 to destination r0 in eight-byte blocks using LDMIA and STMIA. Round the byte count r2 up to the next eight-byte boundary.
 copy_memory_by_word_blocks:
     push {r4,lr}                             @ 080f4ee8 10b5
     adds r4,r1,#0x0    @ 080f4eea 0c1c
@@ -2024,12 +1818,12 @@ LAB_080f4f00:
     bx r0                                    @ 080f4f04 0047
     .zero  0x2
 
-@ 向目标地址复制 byte_count 字节，根据 gPrng+0x174 的模式控制位选择传输后端: bit12 置位时退化为 CPU halfword 循环 (copy_bytes_by_halfword), bit13 置位时调用 BIOS CpuSet 字对齐拷贝, 否则使用 DMA3 以 1024 字节 (0x200 halfword) 为块分多次触发, 等待 DMA_ENABLE 位清零后继续下一块, 尾余 (<= 0x3ff 字节) 由最后一次 DMA3 搬完. 由 decode_card_image_6bpp (addr 0x0801d290) 及多个 scene_pack/card_image 场景调用, 是游戏 VRAM/EWRAM 大块数据搬运的统一入口.
+@ Copy from r1 to r0 according to the mode bits at gPrng+0x174. Bit 12 selects copy_bytes_by_halfword and bit 13 selects BIOS CpuSet. Otherwise issue DMA3 halfword transfers in 1024-byte chunks and use halfword count for the remaining even byte length. Wait for DMA3 to finish before returning.
 copy_memory_dma3_with_cpu_fallback:
     push {r4,r5,r6,r7,lr}                    @ 080f4f08 f0b5
     adds r5,r0,#0x0    @ 080f4f0a 051c
     adds r4,r2,#0x0    @ 080f4f0c 141c
-    ldr r0, PTR_gPrng_080f4f2c               @ 080f4f0e 0748
+    ldr r0, lit_gprng_4f2c                   @ 080f4f0e 0748
     movs r2,#0xba    @ 080f4f10 ba22
     lsls r2,r2,#0x1    @ 080f4f12 5200
     adds r0,r0,r2    @ 080f4f14 8018
@@ -2043,8 +1837,8 @@ copy_memory_dma3_with_cpu_fallback:
     adds r2,r4,#0x0    @ 080f4f24 221c
     bl copy_bytes_by_halfword                @ 080f4f26 fff7bdff
     b LAB_080f4fba                           @ 080f4f2a 46e0
-PTR_gPrng_080f4f2c:
-    .word  gPrng                          @ 080f4f2c 40000003
+lit_gprng_4f2c:
+    .word  gPrng                          @ 080f4f2c 40000003  Shared IWRAM engine state base.
 LAB_080f4f30:
     movs r0,#0x80    @ 080f4f30 8020
     lsls r0,r0,#0x6    @ 080f4f32 8001
@@ -2060,13 +1854,13 @@ LAB_080f4f30:
     bl bios_cpu_set                          @ 080f4f46 19f057fa
     b LAB_080f4fba                           @ 080f4f4a 36e0
 LAB_080f4f4c:
-    ldr r0, DAT_080f4fc0                     @ 080f4f4c 1c48
+    ldr r0, lit_dma3_1k_chunk_threshold_4fc0 @ 080f4f4c 1c48
     cmp r4,r0                                @ 080f4f4e 8442
     ble LAB_080f4f8c                         @ 080f4f50 1cdd
-    ldr r3, PTR_DMA3SAD_080f4fc4             @ 080f4f52 1c4b
+    ldr r3, lit_dma3sad_4fc4                 @ 080f4f52 1c4b
     movs r6,#0x80    @ 080f4f54 8026
     lsls r6,r6,#0x3    @ 080f4f56 f600
-    ldr r0, DAT_080f4fc8                     @ 080f4f58 1b48
+    ldr r0, lit_dma3_copy_1k_halfword_control_4fc8 @ 080f4f58 1b48
     .hword 0x4684    @ 080f4f5a 8446
     movs r7,#0x80    @ 080f4f5c 8027
     lsls r7,r7,#0x18    @ 080f4f5e 3f06
@@ -2088,17 +1882,17 @@ LAB_080f4f76:
     cmp r0,#0x0                              @ 080f4f7a 0028
     bne LAB_080f4f76                         @ 080f4f7c fbd1
 LAB_080f4f7e:
-    ldr r0, DAT_080f4fcc                     @ 080f4f7e 1348
+    ldr r0, lit_dma3_1k_chunk_byte_delta_4fcc @ 080f4f7e 1348
     adds r4,r4,r0    @ 080f4f80 2418
     adds r5,r5,r6    @ 080f4f82 ad19
     adds r1,r1,r6    @ 080f4f84 8919
-    ldr r0, DAT_080f4fc0                     @ 080f4f86 0e48
+    ldr r0, lit_dma3_1k_chunk_threshold_4fc0 @ 080f4f86 0e48
     cmp r4,r0                                @ 080f4f88 8442
     bgt LAB_080f4f60                         @ 080f4f8a e9dc
 LAB_080f4f8c:
     cmp r4,#0x0                              @ 080f4f8c 002c
     ble LAB_080f4fa6                         @ 080f4f8e 0add
-    ldr r2, PTR_DMA3SAD_080f4fc4             @ 080f4f90 0c4a
+    ldr r2, lit_dma3sad_4fc4                 @ 080f4f90 0c4a
     str r1,[r2,#0x0]                         @ 080f4f92 1160
     str r5,[r2,#0x4]                         @ 080f4f94 5560
     lsrs r0,r4,#0x1f    @ 080f4f96 e00f
@@ -2110,7 +1904,7 @@ LAB_080f4f8c:
     str r0,[r2,#0x8]                         @ 080f4fa2 9060
     ldr r0,[r2,#0x8]                         @ 080f4fa4 9068
 LAB_080f4fa6:
-    ldr r2, PTR_DMA3SAD_080f4fc4             @ 080f4fa6 074a
+    ldr r2, lit_dma3sad_4fc4                 @ 080f4fa6 074a
     ldr r0,[r2,#0x8]                         @ 080f4fa8 9068
     movs r1,#0x80    @ 080f4faa 8021
     lsls r1,r1,#0x18    @ 080f4fac 0906
@@ -2125,29 +1919,16 @@ LAB_080f4fba:
     pop {r4,r5,r6,r7}                        @ 080f4fba f0bc
     pop {r0}                                 @ 080f4fbc 01bc
     bx r0                                    @ 080f4fbe 0047
-DAT_080f4fc0:
-    .word  0x000003ff                     @ 080f4fc0 ff030000
-PTR_DMA3SAD_080f4fc4:
-    .word  DMA3SAD                        @ 080f4fc4 d4000004
-DAT_080f4fc8:
-    .word  0x80000200                     @ 080f4fc8 00020080
-DAT_080f4fcc:
-    .word  0xfffffc00                     @ 080f4fcc 00fcffff
+lit_dma3_1k_chunk_threshold_4fc0:
+    .word  DMA3_1K_CHUNK_THRESHOLD        @ 080f4fc0 ff030000  Last byte count below the next 1024-byte DMA3 chunk.
+lit_dma3sad_4fc4:
+    .word  DMA3SAD                        @ 080f4fc4 d4000004  DMA3 register block starting at the source-address register.
+lit_dma3_copy_1k_halfword_control_4fc8:
+    .word  DMA3_COPY_1K_HALFWORD_CONTROL  @ 080f4fc8 00020080  Enable immediate DMA3 transfer of 512 halfwords.
+lit_dma3_1k_chunk_byte_delta_4fcc:
+    .word  DMA3_1K_CHUNK_BYTE_DELTA       @ 080f4fcc 00fcffff  Subtract one 1024-byte DMA3 chunk from the remaining length.
 
-@ Copies byte_count (r2) bytes from src (r1) to dst (r0) using DMA3 in chunks. If r2 > 0xff, loops: each iteration writes DMA3SAD/DMA3DAD, fires DMA3CNT=0x80000080 (enable, 128 halfwords = 256 bytes), waits for bit31 to clear, then advances src/dst by 0x100 and subtracts 256 from remaining count; repeats while remaining > 0xff. Tail: converts remaining bytes to halfword count (ceil(remain/2)) and fires one final DMA3 transfer. Sister to copy_memory_dma3_with_cpu_fallback (0x080f4f08): this function is pure DMA3 chunked, no CPU byte loop fallback. Called by sprite/scene_duel_puzzle module (0x080f4adc) for bulk sprite data transfer.
-@ 
-@ Params: r0=void* dst, r1=const void* src, r2=u32 byte_count [0..inf]. Returns void (pop{r0};bx r0).
-@ 
-@ Side effects:
-@ [0x040000D4..+0xc]: DMA3 registers (SAD/DAD/CNT) written and waited
-@ [dst..dst+byte_count]: overwritten with src content
-@ 
-@ Constants:
-@ DMA3SAD = 0x040000D4
-@ DMA3CNT = 0x040000DC
-@ DMA3_CTRL_128HW = 0x80000080 (enable + count=0x80 halfwords = 256 bytes)
-@ CHUNK_SIZE = 0x100 (256 bytes per DMA iteration)
-@ THRESHOLD = 0xff (chunks only when remaining > 255)
+@ Copy the even byte count in r2 from r1 to r0 through DMA3. Send 256-byte blocks, advancing both addresses and polling DMA enable after each block. Send the remaining halfwords with a final transfer. The OAM commit passes a byte count of 0x400.
 copy_memory_dma3_chunked:
     push {r4,r5,r6,r7,lr}                    @ 080f4fd0 f0b5
     adds r5,r0,#0x0    @ 080f4fd2 051c
@@ -2155,10 +1936,10 @@ copy_memory_dma3_chunked:
     adds r3,r2,#0x0    @ 080f4fd6 131c
     cmp r3,#0xff                             @ 080f4fd8 ff2b
     ble LAB_080f5014                         @ 080f4fda 1bdd
-    ldr r1, PTR_DMA3SAD_080f5048             @ 080f4fdc 1a49
+    ldr r1, lit_dma3sad_5048                 @ 080f4fdc 1a49
     movs r6,#0x80    @ 080f4fde 8026
     lsls r6,r6,#0x1    @ 080f4fe0 7600
-    ldr r0, DAT_080f504c                     @ 080f4fe2 1a48
+    ldr r0, lit_dma3_copy_256b_halfword_control_504c @ 080f4fe2 1a48
     .hword 0x4684    @ 080f4fe4 8446
     movs r7,#0x80    @ 080f4fe6 8027
     lsls r7,r7,#0x18    @ 080f4fe8 3f06
@@ -2180,7 +1961,7 @@ LAB_080f5000:
     cmp r0,#0x0                              @ 080f5004 0028
     bne LAB_080f5000                         @ 080f5006 fbd1
 LAB_080f5008:
-    ldr r0, DAT_080f5050                     @ 080f5008 1148
+    ldr r0, lit_dma3_256b_chunk_byte_delta_5050 @ 080f5008 1148
     adds r3,r3,r0    @ 080f500a 1b18
     adds r5,r5,r6    @ 080f500c ad19
     adds r4,r4,r6    @ 080f500e a419
@@ -2189,7 +1970,7 @@ LAB_080f5008:
 LAB_080f5014:
     cmp r3,#0x0                              @ 080f5014 002b
     ble LAB_080f502e                         @ 080f5016 0add
-    ldr r2, PTR_DMA3SAD_080f5048             @ 080f5018 0b4a
+    ldr r2, lit_dma3sad_5048                 @ 080f5018 0b4a
     str r4,[r2,#0x0]                         @ 080f501a 1460
     str r5,[r2,#0x4]                         @ 080f501c 5560
     lsrs r0,r3,#0x1f    @ 080f501e d80f
@@ -2201,7 +1982,7 @@ LAB_080f5014:
     str r0,[r2,#0x8]                         @ 080f502a 9060
     ldr r0,[r2,#0x8]                         @ 080f502c 9068
 LAB_080f502e:
-    ldr r2, PTR_DMA3SAD_080f5048             @ 080f502e 064a
+    ldr r2, lit_dma3sad_5048                 @ 080f502e 064a
     ldr r0,[r2,#0x8]                         @ 080f5030 9068
     movs r1,#0x80    @ 080f5032 8021
     lsls r1,r1,#0x18    @ 080f5034 0906
@@ -2216,14 +1997,14 @@ LAB_080f5042:
     pop {r4,r5,r6,r7}                        @ 080f5042 f0bc
     pop {r0}                                 @ 080f5044 01bc
     bx r0                                    @ 080f5046 0047
-PTR_DMA3SAD_080f5048:
-    .word  DMA3SAD                        @ 080f5048 d4000004
-DAT_080f504c:
-    .word  0x80000080                     @ 080f504c 80000080
-DAT_080f5050:
-    .word  0xffffff00                     @ 080f5050 00ffffff
+lit_dma3sad_5048:
+    .word  DMA3SAD                        @ 080f5048 d4000004  DMA3 register block starting at the source-address register.
+lit_dma3_copy_256b_halfword_control_504c:
+    .word  DMA3_COPY_256B_HALFWORD_CONTROL @ 080f504c 80000080  Enable immediate DMA3 transfer of 128 halfwords.
+lit_dma3_256b_chunk_byte_delta_5050:
+    .word  DMA3_256B_CHUNK_BYTE_DELTA     @ 080f5050 00ffffff  Subtract one 256-byte DMA3 chunk from the remaining length.
 
-@ Copy a null-terminated C string (ASCII/JP) from src to dst buffer. r0: dst_ptr; r1: src_ptr. Copies bytes until null terminator (inclusive). Returns dst_ptr (r0 unchanged). Leaf function. No side effects beyond dst_ptr region. Constants: none.
+@ Copy the NUL-terminated string at r1 to r0, including the terminator. The final byte loaded in r0 is zero.
 copy_cstr_to_buf:
     adds r2,r0,#0x0    @ 080f5054 021c
     b LAB_080f505e                           @ 080f5056 02e0
@@ -2240,7 +2021,7 @@ LAB_080f505e:
     bx lr                                    @ 080f5068 7047
     .zero  0x2
 
-@ String append utility (indeg=10), called by scene_pack/duel_field/result_screen. r0=dst_str (null-terminated), r1=src_str. Scans r0 to find trailing null, then copies r1 byte-by-byte to that position, appending a null terminator. Equivalent to strcat(r0,r1) with no bounds check.
+@ Find the NUL at the end of the destination string in r0. Copy the source string at r1 from that position and write a new terminator.
 append_text_to_buf_end:
     adds r2,r0,#0x0    @ 080f506c 021c
     b LAB_080f5072                           @ 080f506e 00e0
@@ -2263,13 +2044,13 @@ LAB_080f5080:
     strb r0,[r2,#0x0]                        @ 080f5088 1070
     bx lr                                    @ 080f508a 7047
 
-@ format_decimal_halfword_to_buf: r1 (decimal int) -> up to 10 halfword-encoded digits (magic base 0x4f82, each digit: (digit+0x4f)<<8 | 0x82) in stack frame, then append_text_to_buf_end to r0 dst_buf. Called by expand_format_decimal_to_buf (0x080f5228/0x080f528c) when gSettings bits[2:0]==0 (non-JP mode). Clears gSettings+0x16 halfword as side effect.
+@ Append the decimal value in r1 to the destination string in r0 as Shift-JIS fullwidth digits. Form each digit as a little-endian halfword beginning with byte 0x82. Use a local NUL-terminated buffer, fill it from the least significant digit backward, and append the populated suffix.
 format_decimal_halfword_to_buf:
     push {r4,r5,r6,r7,lr}                    @ 080f508c f0b5
     sub sp,#0x18                             @ 080f508e 86b0
     adds r4,r1,#0x0    @ 080f5090 0c1c
     adds r7,r0,#0x0    @ 080f5092 071c
-    ldr r1, DAT_080f50ac                     @ 080f5094 0549
+    ldr r1, lit_sjis_fullwidth_zero_le16_50ac @ 080f5094 0549
     add r0,sp,#0x14                          @ 080f5096 05a8
 LAB_080f5098:
     strh r1,[r0,#0x0]                        @ 080f5098 0180
@@ -2282,8 +2063,8 @@ LAB_080f5098:
     movs r6,#0xa    @ 080f50a6 0a26
     add r5,sp,#0x14                          @ 080f50a8 05ad
     b LAB_080f50b4                           @ 080f50aa 03e0
-DAT_080f50ac:
-    .word  0x00004f82                     @ 080f50ac 824f0000
+lit_sjis_fullwidth_zero_le16_50ac:
+    .word  SJIS_FULLWIDTH_ZERO_LE16       @ 080f50ac 824f0000  Little-endian halfword that emits Shift-JIS fullwidth zero bytes 0x82 and 0x4F.
 LAB_080f50b0:
     cmp r6,#0x0                              @ 080f50b0 002e
     ble LAB_080f50da                         @ 080f50b2 12dd
@@ -2317,7 +2098,7 @@ LAB_080f50da:
     pop {r0}                                 @ 080f50ec 01bc
     bx r0                                    @ 080f50ee 0047
 
-@ format_decimal_byte_to_buf: r1 (decimal int) -> up to 10 ASCII digit bytes ('0'+digit, 0x30 initial fill) in stack frame, then append_text_to_buf_end to r0 dst_buf. Sister of format_decimal_halfword_to_buf (0x080f508c): this outputs ASCII byte digits (JP/wide-char mode), that outputs halfword-encoded digits (non-JP mode). Called by expand_format_decimal_to_buf when gSettings bits[2:0]!=0.
+@ Append the decimal value in r1 to the destination string in r0 as ASCII digits. Use signed division and remainder to fill a local string from right to left, then append the populated suffix.
 format_decimal_byte_to_buf:
     push {r4,r5,r6,r7,lr}                    @ 080f50f0 f0b5
     sub sp,#0xc                              @ 080f50f2 83b0
@@ -2364,7 +2145,7 @@ LAB_080f5132:
     bx r0                                    @ 080f5144 0047
     .zero  0x2
 
-@ expand_format_text_to_buf: scans r1 fmt_str byte-by-byte into r0 dst_buf; on '%%s' (0x25 0x73): writes NUL, calls append_text_to_buf_end twice (current content, then r2 arg_str). Non-'%%s' bytes copied directly. Minimal single-%%s printf-like expander used by scene_pack/card_name/font_jp modules to embed card names into display templates.
+@ Copy the format string in r1 to the output at r0. On the first percent-s pair, append the substitution string in r2 followed by the unprocessed format suffix, then return. If there is no match, copy the format string and its NUL terminator.
 expand_format_text_to_buf:
     push {r4,r5,lr}                          @ 080f5148 30b5
     adds r5,r0,#0x0    @ 080f514a 051c

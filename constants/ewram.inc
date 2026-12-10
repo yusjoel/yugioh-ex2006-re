@@ -773,3 +773,9 @@ gDuelPhaseFlags_criteria_arr_base = 0x0201b850  @ gDuelPhaseFlags+0x5c0: base ad
 
 @ F20-Seg-6 禁限卡与链路工作区
 .equ gRamBanlistTable, 0x020053f8
+
+@ F21-Seg-1 初始化、输入历史和显存写入
+.equ gPuzzleCursorState, 0x02006c30
+.equ gSoundEngineLargeFreqBuffer, 0x02006f10
+.equ gActiveSoundChannelId, 0x0200af10
+.equ gSramReadRoutinePtr, 0x02029ea0
