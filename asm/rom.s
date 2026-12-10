@@ -2150,7 +2150,11 @@ card_attr_order_table:  @ 0x09e4f204 (32 u32 card attr flag IDs, indexed by disp
     .incbin "roms/2343.gba", 0x1E4F204, 0x144
 empty_game_text_string:
     .asciz ""
-    .incbin "roms/2343.gba", 0x1E4F349, 0x16F
+    .incbin "roms/2343.gba", 0x1E4F349, 0xD9
+font_1bpp_nibble_to_4bpp_lanes:
+    .hword 0x0000, 0x1000, 0x0100, 0x1100, 0x0010, 0x1010, 0x0110, 0x1110
+    .hword 0x0001, 0x1001, 0x0101, 0x1101, 0x0011, 0x1011, 0x0111, 0x1111
+    .incbin "roms/2343.gba", 0x1E4F442, 0x76
 s_opdobj_c_filename:
 	.asciz "system/s_opdobj.c"
 	.incbin "roms/2343.gba", 0x1E4F4CA, 0x2

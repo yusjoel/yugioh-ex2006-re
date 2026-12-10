@@ -22501,7 +22501,7 @@ render_duel_field_zone_info_gsettings_offset_080cbdfc:
 render_duel_field_zone_info_ptr_font_jp_base_table_080cbe00:
     .word  font_jp_base_table             @ 080cbe00 54f8e509  Pointer to font_jp_base_table; operand-0 DATA reference preserved.
 LAB_080cbe04:
-    bl char_width_narrow_5                   @ 080cbe04 24f0fcf9
+    bl get_narrow_glyph_pixel_width          @ 080cbe04 24f0fcf9
     .hword 0x4643    @ 080cbe08 4346
     muls r3,r0    @ 080cbe0a 4343
     adds r0,r3,#0x0    @ 080cbe0c 181c
@@ -22564,7 +22564,7 @@ render_duel_field_zone_info_ptr_e_w_r_a_m_b_a_s_e_080cbe80:
 render_duel_field_zone_info_gsettings_offset_080cbe84:
     .word  GSETTINGS_OFFSET               @ 080cbe84 2c6c0000  GSETTINGS_OFFSET: operand-0 data equate, value0x00006c2c.
 LAB_080cbe88:
-    bl char_width_narrow_5                   @ 080cbe88 24f0baf9
+    bl get_narrow_glyph_pixel_width          @ 080cbe88 24f0baf9
     .hword 0x4641    @ 080cbe8c 4146
     subs r1,#0x1    @ 080cbe8e 0139
     muls r0,r1    @ 080cbe90 4843

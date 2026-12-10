@@ -1476,7 +1476,7 @@ LAB_0801d654:
     movs r4,#0x1    @ 0801d670 0124
 LAB_0801d672:
     .hword 0x46a1    @ 0801d672 a146
-    bl char_width_narrow_5                   @ 0801d674 d2f0c4fd
+    bl get_narrow_glyph_pixel_width          @ 0801d674 d2f0c4fd
     .hword 0x4651    @ 0801d678 5146
     adds r4,r1,r0    @ 0801d67a 0c18
     cmp r4,#0x5c                             @ 0801d67c 5c2c
@@ -2351,7 +2351,7 @@ LAB_0801dd10:
     ldr r0,[r1,#0x0]                         @ 0801dd28 0868
 LAB_0801dd2a:
     str r0,[r4,#0x4]                         @ 0801dd2a 6060
-    bl char_width_narrow_5                   @ 0801dd2c d2f068fa
+    bl get_narrow_glyph_pixel_width          @ 0801dd2c d2f068fa
     .hword 0x4649    @ 0801dd30 4946
     adds r1,#0x1    @ 0801dd32 0131
     adds r1,r1,r0    @ 0801dd34 0918
@@ -2547,7 +2547,7 @@ LAB_0801de90:
     movs r0,#0x2    @ 0801deac 0220
     .hword 0x4682    @ 0801deae 8246
 LAB_0801deb0:
-    bl char_width_narrow_5                   @ 0801deb0 d2f0a6f9
+    bl get_narrow_glyph_pixel_width          @ 0801deb0 d2f0a6f9
     adds r4,r0,#0x0    @ 0801deb4 041c
     adds r4,#0x1    @ 0801deb6 0134
     adds r0,r5,#0x0    @ 0801deb8 281c

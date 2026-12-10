@@ -18907,7 +18907,7 @@ LAB_080dee98:
 LAB_080deeb6:
     adds r0,r5,#0x0    @ 080deeb6 281c
     str r2,[sp,#0x30]                        @ 080deeb8 0c92
-    bl char_width_narrow_5                   @ 080deeba 11f0a1f9
+    bl get_narrow_glyph_pixel_width          @ 080deeba 11f0a1f9
     ldr r2,[sp,#0x30]                        @ 080deebe 0c9a
     adds r4,r2,r0    @ 080deec0 1418
     ldrh r1,[r7,#0xa]                        @ 080deec2 7989

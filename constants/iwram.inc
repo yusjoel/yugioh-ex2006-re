@@ -36,3 +36,14 @@
 @ F20-Seg-6 禁限卡与链路工作区
 .equ gSioLinkRxRegs, 0x030007a4
 .equ gOamAffineSlotCounter, 0x03004c08
+
+@ F20-Seg-7 串行链路工作区
+.equ gSioLinkTxRecord, 0x030003a8
+.equ gSioLinkTxRecordPayload, 0x030003aa
+.equ gSioLinkRxAssembly, 0x0300044c
+.equ gSioLinkCompletedRxPtr, 0x030006f8
+.equ gSioLinkChunkCounts, 0x030007b0
+.equ gSioLinkChunkCursors, 0x030007b4
+.equ gSioLinkPlayerLoop, 0x030007bc
+.equ gSioLinkFrameChecksum, 0x030007d2
+.equ gSioLinkPollPackets, 0x030007d6

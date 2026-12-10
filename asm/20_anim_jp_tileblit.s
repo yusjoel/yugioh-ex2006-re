@@ -13720,21 +13720,8 @@ sio_checksum_sio_link_checksum_offset_f810:
 sio_checksum_cpu_set_copy_4_words_f814:
     .word  CPU_SET_COPY_4_WORDS           @ 080ef814 04000004  BIOS CpuSet 32-bit copy control for four words loaded into r2.
 
-@ Processes one frame of SIO link deck synchronization data. Called by 0x080ef958 (SIO state machine) after handshake completion. Reads IWRAM [+0x0341] connection active flag, swaps previous frame data pointer pair (d5/d6), updates round halfword [+0x0342], clears active flag; if active==0 jumps to tail OR-merge and exits. If active != 0: zeros IWRAM counter [+0x041c], loops 2 rounds (i=0..1), each round accumulates 10 card halfword values from card_stats_table offset into a checksum accumulator, branches on whether accumulation result == 0 (lsls r1,r0,#16), sets [OBJ_VRAM+0x4] flag bit; at tail OR-merges [0x030003a0+0x0342] |= [+0x0341].
-@ 
-@ Constants:
-@ - SIO_STATE_BASE=0x030003a0 // IWRAM SIO state structure base
-@ - ACTIVE_FLAG_OFF=0x0341 // current frame active flag offset
-@ - ROUND_HALF_OFF=0x0342 // round halfword field offset
-@ - COUNTER_OFF=0x041c // round counter offset
-@ - OBJ_VRAM_FLAG=0x05000004 // OBJ attribute VRAM flag write address
-@ 
-@ Side effects:
-@ - [0x030003a0+0x0341] := 0 (clear active flag)
-@ - [0x030003a0+0x0342] := updated round word
-@ - [0x030003a0+0x041c] := 0 (clear counter, conditional)
-@ - [0x05000004] := OBJ VRAM flag bit OR write
-process_sio_deck_sync_frame:
+@ Validate the two completed receive records. Swap the receive-buffer pointers with IME disabled and consume the ready byte at link work offset 0x341. Sum ten halfwords per player. A sum of 0xFFFF lets the function copy the 16-byte payload to the corresponding output record at r0. Record success in bits 0 and 1 and failures in bits 4 and 5. Clear the temporary receive record data with BIOS CpuSet and return the result halfword.
+validate_sio_link_receive_frame:
     push {r4,r5,r6,r7,lr}                    @ 080ef818 f0b5
     .hword 0x4657    @ 080ef81a 5746
     .hword 0x464e    @ 080ef81c 4e46
@@ -13742,10 +13729,10 @@ process_sio_deck_sync_frame:
     push {r5,r6,r7}                          @ 080ef820 e0b4
     sub sp,#0x4                              @ 080ef822 81b0
     .hword 0x4682    @ 080ef824 8246
-    ldr r4, PTR_IME_080ef8dc                 @ 080ef826 2d4c
+    ldr r4, sio_frame_ime_f8dc               @ 080ef826 2d4c
     movs r3,#0x0    @ 080ef828 0023
     strh r3,[r4,#0x0]                        @ 080ef82a 2380
-    ldr r5, DAT_080ef8e0                     @ 080ef82c 2c4d
+    ldr r5, sio_frame_work_base_f8e0         @ 080ef82c 2c4d
     movs r0,#0x85    @ 080ef82e 8520
     lsls r0,r0,#0x3    @ 080ef830 c000
     adds r0,r0,r5    @ 080ef832 4019
@@ -13761,7 +13748,7 @@ process_sio_deck_sync_frame:
     ldr r0,[r1,#0x0]                         @ 080ef846 0868
     str r0,[r6,#0x0]                         @ 080ef848 3060
     str r2,[r1,#0x0]                         @ 080ef84a 0a60
-    ldr r0, DAT_080ef8e4                     @ 080ef84c 2548
+    ldr r0, sio_frame_sio_link_rx_complete_flag_offset_f8e4 @ 080ef84c 2548
     adds r1,r5,r0    @ 080ef84e 2918
     ldrb r2,[r1,#0x0]                        @ 080ef850 0a78
     adds r7,#0xdc    @ 080ef852 dc37
@@ -13771,17 +13758,17 @@ process_sio_deck_sync_frame:
     strb r3,[r1,#0x0]                        @ 080ef85a 0b70
     movs r0,#0x1    @ 080ef85c 0120
     strh r0,[r4,#0x0]                        @ 080ef85e 2080
-    ldr r0, DAT_080ef8e8                     @ 080ef860 2148
+    ldr r0, sio_frame_sio_link_frame_result_offset_f8e8 @ 080ef860 2148
     adds r1,r5,r0    @ 080ef862 2918
     strh r7,[r1,#0x0]                        @ 080ef864 0f80
     cmp r2,#0x0                              @ 080ef866 002a
     beq LAB_080ef926                         @ 080ef868 5dd0
-    ldr r2, DAT_080ef8ec                     @ 080ef86a 204a
+    ldr r2, sio_frame_sio_link_player_loop_offset_f8ec @ 080ef86a 204a
     adds r0,r5,r2    @ 080ef86c a818
     str r7,[r0,#0x0]                         @ 080ef86e 0760
     .hword 0x46c1    @ 080ef870 c146
     adds r4,r0,#0x0    @ 080ef872 041c
-    ldr r3, DAT_080ef8f0                     @ 080ef874 1e4b
+    ldr r3, sio_frame_sio_link_frame_checksum_offset_f8f0 @ 080ef874 1e4b
     adds r7,r5,r3    @ 080ef876 ef18
     movs r0,#0x0    @ 080ef878 0020
     .hword 0x4680    @ 080ef87a 8046
@@ -13793,7 +13780,7 @@ LAB_080ef882:
     lsls r1,r0,#0x1    @ 080ef884 4100
     adds r1,r1,r0    @ 080ef886 0918
     lsls r1,r1,#0x3    @ 080ef888 c900
-    ldr r3, DAT_080ef8f4                     @ 080ef88a 1a4b
+    ldr r3, sio_frame_gsiolinkcompletedrxptr_f8f4 @ 080ef88a 1a4b
     ldr r0,[r3,#0x0]                         @ 080ef88c 1868
     adds r0,r0,r1    @ 080ef88e 4018
     .hword 0x4649    @ 080ef890 4946
@@ -13816,7 +13803,7 @@ LAB_080ef89e:
     cmp r1,#0x9                              @ 080ef8b0 0929
     bls LAB_080ef89e                         @ 080ef8b2 f4d9
     lsls r1,r0,#0x10    @ 080ef8b4 0104
-    ldr r0, DAT_080ef8f8                     @ 080ef8b6 1048
+    ldr r0, sio_frame_sio_link_valid_checksum_shifted_f8f8 @ 080ef8b6 1048
     cmp r1,r0                                @ 080ef8b8 8142
     bne LAB_080ef8fc                         @ 080ef8ba 1fd1
     .hword 0x4649    @ 080ef8bc 4946
@@ -13834,22 +13821,22 @@ LAB_080ef89e:
     orrs r0,r2    @ 080ef8d6 1043
     b LAB_080ef908                           @ 080ef8d8 16e0
     .zero  0x2
-PTR_IME_080ef8dc:
-    .word  IME                            @ 080ef8dc 08020004
-DAT_080ef8e0:
-    .word  0x030003a0                     @ 080ef8e0 a0030003
-DAT_080ef8e4:
-    .word  0x00000341                     @ 080ef8e4 41030000
-DAT_080ef8e8:
-    .word  0x00000342                     @ 080ef8e8 42030000
-DAT_080ef8ec:
-    .word  0x0000041c                     @ 080ef8ec 1c040000
-DAT_080ef8f0:
-    .word  0x00000432                     @ 080ef8f0 32040000
-DAT_080ef8f4:
-    .word  0x030006f8                     @ 080ef8f4 f8060003
-DAT_080ef8f8:
-    .word  0xffff0000                     @ 080ef8f8 0000ffff
+sio_frame_ime_f8dc:
+    .word  IME                            @ 080ef8dc 08020004  Master interrupt enable register.
+sio_frame_work_base_f8e0:
+    .word  gSioLinkWork                   @ 080ef8e0 a0030003  Low-level SIO link work area.
+sio_frame_sio_link_rx_complete_flag_offset_f8e4:
+    .word  SIO_LINK_RX_COMPLETE_FLAG_OFFSET @ 080ef8e4 41030000  Byte set when a receive record is ready for checksum validation.
+sio_frame_sio_link_frame_result_offset_f8e8:
+    .word  SIO_LINK_FRAME_RESULT_OFFSET   @ 080ef8e8 42030000  Halfword collecting per-player checksum success and error bits.
+sio_frame_sio_link_player_loop_offset_f8ec:
+    .word  SIO_LINK_PLAYER_LOOP_OFFSET    @ 080ef8ec 1c040000  Offset of the temporary player loop index used for receive processing.
+sio_frame_sio_link_frame_checksum_offset_f8f0:
+    .word  SIO_LINK_FRAME_CHECKSUM_OFFSET @ 080ef8f0 32040000  Offset of the temporary 16-bit checksum sum.
+sio_frame_gsiolinkcompletedrxptr_f8f4:
+    .word  gSioLinkCompletedRxPtr         @ 080ef8f4 f8060003  Address holding the saved pointer to the completed receive records.
+sio_frame_sio_link_valid_checksum_shifted_f8f8:
+    .word  SIO_LINK_VALID_CHECKSUM_SHIFTED @ 080ef8f8 0000ffff  Left-shifted 0xFFFF checksum sum used to test a complete receive record.
 LAB_080ef8fc:
     ldr r1,[r4,#0x0]                         @ 080ef8fc 2168
     adds r1,#0x4    @ 080ef8fe 0431
@@ -13865,7 +13852,7 @@ LAB_080ef908:
     ldr r1,[r2,#0x0]                         @ 080ef910 1168
     adds r1,#0x4    @ 080ef912 0431
     .hword 0x4668    @ 080ef914 6846
-    ldr r2, DAT_080ef94c                     @ 080ef916 0d4a
+    ldr r2, sio_frame_cpu_set_fill_4_words_f94c @ 080ef916 0d4a
     bl bios_cpu_set                          @ 080ef918 1ef06efd
     ldr r0,[r4,#0x0]                         @ 080ef91c 2068
     adds r0,#0x1    @ 080ef91e 0130
@@ -13873,11 +13860,11 @@ LAB_080ef908:
     cmp r0,#0x1                              @ 080ef922 0128
     ble LAB_080ef882                         @ 080ef924 addd
 LAB_080ef926:
-    ldr r0, DAT_080ef950                     @ 080ef926 0a48
+    ldr r0, sio_frame_work_base_f950         @ 080ef926 0a48
     movs r3,#0xd0    @ 080ef928 d023
     lsls r3,r3,#0x2    @ 080ef92a 9b00
     adds r2,r0,r3    @ 080ef92c c218
-    ldr r7, DAT_080ef954                     @ 080ef92e 094f
+    ldr r7, sio_frame_sio_link_frame_result_offset_f954 @ 080ef92e 094f
     adds r0,r0,r7    @ 080ef930 c019
     ldrb r1,[r2,#0x0]                        @ 080ef932 1178
     ldrb r3,[r0,#0x0]                        @ 080ef934 0378
@@ -13892,48 +13879,19 @@ LAB_080ef926:
     pop {r4,r5,r6,r7}                        @ 080ef946 f0bc
     pop {r1}                                 @ 080ef948 02bc
     bx r1                                    @ 080ef94a 0847
-DAT_080ef94c:
-    .word  0x05000004                     @ 080ef94c 04000005
-DAT_080ef950:
-    .word  0x030003a0                     @ 080ef950 a0030003
-DAT_080ef954:
-    .word  0x00000342                     @ 080ef954 42030000
+sio_frame_cpu_set_fill_4_words_f94c:
+    .word  CPU_SET_FILL_4_WORDS           @ 080ef94c 04000005  BIOS CpuSet fixed-source fill of four words from the zero stack word.
+sio_frame_work_base_f950:
+    .word  gSioLinkWork                   @ 080ef950 a0030003  Low-level SIO link work area.
+sio_frame_sio_link_frame_result_offset_f954:
+    .word  SIO_LINK_FRAME_RESULT_OFFSET   @ 080ef954 42030000  Halfword collecting per-player checksum success and error bits.
 
-@ Called each frame by the SIO deck-sync driver layer (0x080efb10 / 0x080efe48 / 0x080efeec).
-@ Advances the two-player deck-sync handshake state machine for the current frame.
-@ 
-@ r7 (from caller sp save) = current frame context pointer.
-@ Reads IWRAM [0x030003a0+0x33f] status byte to dispatch three paths:
-@   0 = active handshake: configure IME/IE/IF/SIOCNT and initiate transfer
-@   1 = poll path: call process_sio_deck_sync_frame, check return bits[1:0],
-@       conditionally bl start_sio_master_if_ready
-@   other = skip all paths
-@ 
-@ Returns: r0 = final status halfword read back from [0x030003a0+0x434]
-@   (exit via pop{r1};bx r1)
-@ 
-@ Constants:
-@   IWRAM_SIO_BASE = 0x030003a0
-@   SIO_STATUS_OFFSET = 0x33f  (status byte: 0=init, 1=poll, other=skip)
-@   SIO_LINK_OFFSET = 0x33e    (link flag byte)
-@   FRAME_STATUS_OFFSET = 0x434 (frame status halfword)
-@   IE_MASK = 0x0000ff7f       (mask to clear IF dedicated bits)
-@   IF_ACK = 0x00c0            (acknowledge SIO/VBlank/timer interrupts)
-@ 
-@ Side effects:
-@   [IME] := 0x0000 (disable global interrupts)
-@   [IE] &= 0x0000ff7f; [IE] |= 0x0040 (enable SIO interrupt)
-@   [IME] := 0x0001 (re-enable global interrupts)
-@   [SIOCNT+1] &= ~0x41 (clear SIO control bit0/bit6)
-@   [IF] := 0x00c0 (acknowledge SIO/timer interrupts)
-@   [0x030003a0+0x33e] := r4 (link flag byte)
-@   [0x030003a0+0x4c4] := 0x01 (status byte set to 1)
-@   [0x030003a0+0x434 halfword] := process_sio_deck_sync_frame return value (conditional OR bit7)
+@ Poll the low-level SIO link driver. When the status byte at work offset 0x33F is zero, capture SIOCNT and set up the serial transfer and Timer 3. With status 1, call validate_sio_link_receive_frame with the caller's packet buffer, save its result and initiate another transfer when the master conditions are met. Return the link status halfword at work offset 0x434.
 tick_sio_deck_sync_state:
     push {r4,r5,r6,r7,lr}                    @ 080ef958 f0b5
     adds r7,r0,#0x0    @ 080ef95a 071c
-    ldr r5, DAT_080ef970                     @ 080ef95c 044d
-    ldr r1, DAT_080ef974                     @ 080ef95e 0549
+    ldr r5, sio_poll_work_base_f970          @ 080ef95c 044d
+    ldr r1, sio_poll_sio_link_status_flag_offset_f974 @ 080ef95e 0549
     adds r0,r5,r1    @ 080ef960 6818
     ldrb r0,[r0,#0x0]                        @ 080ef962 0078
     cmp r0,#0x0                              @ 080ef964 0028
@@ -13942,14 +13900,14 @@ tick_sio_deck_sync_state:
     beq LAB_080ef9fe                         @ 080ef96a 48d0
     b LAB_080efa22                           @ 080ef96c 59e0
     .zero  0x2
-DAT_080ef970:
-    .word  0x030003a0                     @ 080ef970 a0030003
-DAT_080ef974:
-    .word  0x0000033f                     @ 080ef974 3f030000
+sio_poll_work_base_f970:
+    .word  gSioLinkWork                   @ 080ef970 a0030003  Low-level SIO link work area.
+sio_poll_sio_link_status_flag_offset_f974:
+    .word  SIO_LINK_STATUS_FLAG_OFFSET    @ 080ef974 3f030000  Offset of the low-level serial driver state byte.
 LAB_080ef978:
-    ldr r2, DAT_080efa44                     @ 080ef978 324a
+    ldr r2, sio_poll_sio_link_control_snapshot_offset_fa44 @ 080ef978 324a
     adds r1,r5,r2    @ 080ef97a a918
-    ldr r6, PTR_SIOCNT_080efa48              @ 080ef97c 324e
+    ldr r6, sio_poll_siocnt_fa48             @ 080ef97c 324e
     ldr r0,[r6,#0x0]                         @ 080ef97e 3068
     str r0,[r1,#0x0]                         @ 080ef980 0860
     movs r3,#0xd3    @ 080ef982 d323
@@ -13969,11 +13927,11 @@ LAB_080ef978:
     lsrs r0,r0,#0x18    @ 080ef99e 000e
     cmp r0,#0x0                              @ 080ef9a0 0028
     bne LAB_080ef9e2                         @ 080ef9a2 1ed1
-    ldr r3, PTR_IME_080efa4c                 @ 080ef9a4 294b
+    ldr r3, sio_poll_ime_fa4c                @ 080ef9a4 294b
     strh r0,[r3,#0x0]                        @ 080ef9a6 1880
-    ldr r2, PTR_IE_080efa50                  @ 080ef9a8 294a
+    ldr r2, sio_poll_ie_fa50                 @ 080ef9a8 294a
     ldrh r1,[r2,#0x0]                        @ 080ef9aa 1188
-    ldr r0, DAT_080efa54                     @ 080ef9ac 2948
+    ldr r0, sio_poll_ie_serial_clear_mask_fa54 @ 080ef9ac 2948
     ands r0,r1    @ 080ef9ae 0840
     strh r0,[r2,#0x0]                        @ 080ef9b0 1080
     ldrh r0,[r2,#0x0]                        @ 080ef9b2 1088
@@ -13987,13 +13945,13 @@ LAB_080ef978:
     rsbs r0,r0,#0    @ 080ef9c2 4042
     ands r0,r1    @ 080ef9c4 0840
     strb r0,[r6,#0x1]                        @ 080ef9c6 7070
-    ldr r1, PTR_IF_080efa58                  @ 080ef9c8 2349
+    ldr r1, sio_poll_if_fa58                 @ 080ef9c8 2349
     movs r0,#0xc0    @ 080ef9ca c020
     strh r0,[r1,#0x0]                        @ 080ef9cc 0880
     subs r1,#0xf6    @ 080ef9ce f639
-    ldr r0, DAT_080efa5c                     @ 080ef9d0 2248
+    ldr r0, sio_poll_sio_link_timer3_reload_fa5c @ 080ef9d0 2248
     str r0,[r1,#0x0]                         @ 080ef9d2 0860
-    ldr r1, DAT_080efa60                     @ 080ef9d4 2249
+    ldr r1, sio_poll_sio_link_master_flag_offset_fa60 @ 080ef9d4 2249
     adds r0,r5,r1    @ 080ef9d6 6818
     strb r4,[r0,#0x0]                        @ 080ef9d8 0470
     movs r3,#0xd1    @ 080ef9da d123
@@ -14001,7 +13959,7 @@ LAB_080ef978:
     adds r0,r5,r3    @ 080ef9de e818
     strb r2,[r0,#0x0]                        @ 080ef9e0 0270
 LAB_080ef9e2:
-    ldr r1, DAT_080efa64                     @ 080ef9e2 2049
+    ldr r1, sio_poll_work_base_fa64          @ 080ef9e2 2049
     movs r0,#0xd8    @ 080ef9e4 d820
     lsls r0,r0,#0x2    @ 080ef9e6 8000
     adds r2,r1,r0    @ 080ef9e8 0a18
@@ -14012,30 +13970,30 @@ LAB_080ef9e2:
     lsls r0,r0,#0x5    @ 080ef9f2 4001
     strh r0,[r2,#0x0]                        @ 080ef9f4 1080
 LAB_080ef9f6:
-    ldr r2, DAT_080efa68                     @ 080ef9f6 1c4a
+    ldr r2, sio_poll_sio_link_status_flag_offset_fa68 @ 080ef9f6 1c4a
     adds r1,r1,r2    @ 080ef9f8 8918
     movs r0,#0x1    @ 080ef9fa 0120
     strb r0,[r1,#0x0]                        @ 080ef9fc 0870
 LAB_080ef9fe:
     adds r0,r7,#0x0    @ 080ef9fe 381c
-    bl process_sio_deck_sync_frame           @ 080efa00 fff70aff
-    ldr r2, DAT_080efa64                     @ 080efa04 174a
-    ldr r3, DAT_080efa6c                     @ 080efa06 194b
+    bl validate_sio_link_receive_frame       @ 080efa00 fff70aff
+    ldr r2, sio_poll_work_base_fa64          @ 080efa04 174a
+    ldr r3, sio_poll_sio_link_poll_result_offset_fa6c @ 080efa06 194b
     adds r1,r2,r3    @ 080efa08 d118
     strh r0,[r1,#0x0]                        @ 080efa0a 0880
     movs r1,#0x3    @ 080efa0c 0321
     ands r1,r0    @ 080efa0e 0140
     cmp r1,#0x0                              @ 080efa10 0029
     bne LAB_080efa22                         @ 080efa12 06d1
-    ldr r1, DAT_080efa60                     @ 080efa14 1249
+    ldr r1, sio_poll_sio_link_master_flag_offset_fa60 @ 080efa14 1249
     adds r0,r2,r1    @ 080efa16 5018
     ldrb r0,[r0,#0x0]                        @ 080efa18 0078
     cmp r0,#0x8                              @ 080efa1a 0828
     bne LAB_080efa22                         @ 080efa1c 01d1
     bl start_sio_master_if_ready             @ 080efa1e fff769fd
 LAB_080efa22:
-    ldr r0, DAT_080efa64                     @ 080efa22 1048
-    ldr r3, DAT_080efa6c                     @ 080efa24 114b
+    ldr r0, sio_poll_work_base_fa64          @ 080efa22 1048
+    ldr r3, sio_poll_sio_link_poll_result_offset_fa6c @ 080efa24 114b
     adds r2,r0,r3    @ 080efa26 c218
     ldrh r1,[r2,#0x0]                        @ 080efa28 1188
     subs r3,#0xf6    @ 080efa2a f63b
@@ -14052,65 +14010,36 @@ LAB_080efa38:
     pop {r1}                                 @ 080efa3e 02bc
     bx r1                                    @ 080efa40 0847
     .zero  0x2
-DAT_080efa44:
-    .word  0x0000042c                     @ 080efa44 2c040000
-PTR_SIOCNT_080efa48:
-    .word  SIOCNT                         @ 080efa48 28010004
-PTR_IME_080efa4c:
-    .word  IME                            @ 080efa4c 08020004
-PTR_IE_080efa50:
-    .word  IE                             @ 080efa50 00020004
-DAT_080efa54:
-    .word  0x0000ff7f                     @ 080efa54 7fff0000
-PTR_IF_080efa58:
-    .word  IF                             @ 080efa58 02020004
-DAT_080efa5c:
-    .word  0x0000b1fc                     @ 080efa5c fcb10000
-DAT_080efa60:
-    .word  0x0000033e                     @ 080efa60 3e030000
-DAT_080efa64:
-    .word  0x030003a0                     @ 080efa64 a0030003
-DAT_080efa68:
-    .word  0x0000033f                     @ 080efa68 3f030000
-DAT_080efa6c:
-    .word  0x00000434                     @ 080efa6c 34040000
+sio_poll_sio_link_control_snapshot_offset_fa44:
+    .word  SIO_LINK_CONTROL_SNAPSHOT_OFFSET @ 080efa44 2c040000  Offset of the saved SIOCNT value used to select a local player slot.
+sio_poll_siocnt_fa48:
+    .word  SIOCNT                         @ 080efa48 28010004  Serial control register and adjacent send halfword.
+sio_poll_ime_fa4c:
+    .word  IME                            @ 080efa4c 08020004  Master interrupt enable register.
+sio_poll_ie_fa50:
+    .word  IE                             @ 080efa50 00020004  Interrupt enable register.
+sio_poll_ie_serial_clear_mask_fa54:
+    .word  IE_SERIAL_CLEAR_MASK           @ 080efa54 7fff0000  Mask used to disable the Serial interrupt before enabling Timer 3.
+sio_poll_if_fa58:
+    .word  IF                             @ 080efa58 02020004  Interrupt request flags register used to acknowledge Serial and Timer 3 events.
+sio_poll_sio_link_timer3_reload_fa5c:
+    .word  SIO_LINK_TIMER3_RELOAD         @ 080efa5c fcb10000  Timer 3 reload value used while initializing the serial link.
+sio_poll_sio_link_master_flag_offset_fa60:
+    .word  SIO_LINK_MASTER_FLAG_OFFSET    @ 080efa60 3e030000  Offset of the flag enabling the master serial path.
+sio_poll_work_base_fa64:
+    .word  gSioLinkWork                   @ 080efa64 a0030003  Low-level SIO link work area.
+sio_poll_sio_link_status_flag_offset_fa68:
+    .word  SIO_LINK_STATUS_FLAG_OFFSET    @ 080efa68 3f030000  Offset of the low-level serial driver state byte.
+sio_poll_sio_link_poll_result_offset_fa6c:
+    .word  SIO_LINK_POLL_RESULT_OFFSET    @ 080efa6c 34040000  Halfword containing status bits returned by the serial link state poll.
 
-@ Called by FUN_080ed484 (SIO multiplayer frame driver, indeg>=4) after receiving deck data from peer.
-@ Appends a deck-sync packet to the IWRAM SIO buffer with checksum.
-@ 
-@ r0 = destination base pointer (IWRAM deck buffer offset)
-@ r1 = entry count to append [0..255]
-@ 
-@ Reads IWRAM [0x030003a0+0x42c] bit[0] as internal player_side index (not an APCS parameter).
-@ Flow:
-@   1. Check [base+0x83*2+player*2] halfword -- if nonzero return 0 (buffer busy)
-@   2. Validate r1-1 <= 0xff -- if out of range return 1
-@   3. Copy r1*2 halfwords via bios_cpu_set to IWRAM destination
-@   4. Call compute_sio_link_checksum, write result to tail
-@ Returns: r0 = 1 (success) / 0 (buffer busy)
-@ 
-@ Note: r2 is NOT an APCS parameter -- at entry, after push, function immediately
-@ ldrb from IWRAM [0x030003a0+0x42c] and extracts bit[0] via lsls/lsrs, overwriting r2.
-@ 
-@ Constants:
-@   IWRAM_SIO_BASE = 0x030003a0
-@   BUSY_OFFSET = 0x42c        (halfword, nonzero = refuse write)
-@   MAX_ENTRIES = 0xff         (entry count upper bound)
-@   DATA_BUF_OFFSET = 0x414   (source data halfword array)
-@   CHECKSUM_BUF = 0x030003aa  (checksum destination, DAT_080efb0c)
-@ 
-@ Side effects:
-@   [0x030003a0+0x83*2+player*2] halfword := rounded entry position value
-@   [0x030003a0+0x83*2+player*2] halfword := entry_count+1 (updated count)
-@   [0x030003a0+0x414+player*2] halfword := 0x0000 (clear old data)
-@   [0x030003aa] := compute_sio_link_checksum result (checksum)
-@   IWRAM write via bios_cpu_set: dest 0x030003aa..+N halfwords
+@ Prepare one SIO link record from the bytes at r0 with length r1. Use bit 2 of the stored SIOCNT to choose the local slot. Return 0 if that slot has a queued record. For lengths 1 through 256, set the chunk count and write the original byte count into the header with type 0x3000 for a short payload or 0x2000 for a longer payload. Use CpuSet to copy byte_count >> 1 halfwords after the header, then compute the link checksum. For an odd byte count, this CpuSet call leaves the last byte uncopied. The existing out-of-range path returns 1 without staging a new record.
 append_sio_deck_sync_packet:
     push {r4,r5,r6,r7,lr}                    @ 080efa70 f0b5
     .hword 0x4684    @ 080efa72 8446
     adds r3,r1,#0x0    @ 080efa74 0b1c
-    ldr r4, DAT_080efa98                     @ 080efa76 084c
-    ldr r1, DAT_080efa9c                     @ 080efa78 0849
+    ldr r4, sio_tx_append_work_base_fa98     @ 080efa76 084c
+    ldr r1, sio_tx_append_sio_link_control_snapshot_offset_fa9c @ 080efa78 0849
     adds r0,r4,r1    @ 080efa7a 6018
     ldrb r0,[r0,#0x0]                        @ 080efa7c 0078
     lsls r0,r0,#0x1d    @ 080efa7e 4007
@@ -14126,10 +14055,10 @@ append_sio_deck_sync_packet:
     movs r0,#0x0    @ 080efa92 0020
     b LAB_080efb04                           @ 080efa94 36e0
     .zero  0x2
-DAT_080efa98:
-    .word  0x030003a0                     @ 080efa98 a0030003
-DAT_080efa9c:
-    .word  0x0000042c                     @ 080efa9c 2c040000
+sio_tx_append_work_base_fa98:
+    .word  gSioLinkWork                   @ 080efa98 a0030003  Low-level SIO link work area.
+sio_tx_append_sio_link_control_snapshot_offset_fa9c:
+    .word  SIO_LINK_CONTROL_SNAPSHOT_OFFSET @ 080efa9c 2c040000  Offset of the saved SIOCNT value used to select a local player slot.
 LAB_080efaa0:
     subs r0,r3,#0x1    @ 080efaa0 581e
     cmp r0,#0xff                             @ 080efaa2 ff28
@@ -14149,7 +14078,7 @@ LAB_080efab8:
     strh r0,[r2,#0x0]                        @ 080efabc 1080
     adds r0,r3,#0x1    @ 080efabe 581c
     strh r0,[r5,#0x0]                        @ 080efac0 2880
-    ldr r2, DAT_080efad8                     @ 080efac2 054a
+    ldr r2, sio_tx_append_sio_link_chunk_cursor_offset_fad8 @ 080efac2 054a
     adds r0,r4,r2    @ 080efac4 a018
     adds r0,r1,r0    @ 080efac6 0818
     strh r6,[r0,#0x0]                        @ 080efac8 0680
@@ -14160,8 +14089,8 @@ LAB_080efab8:
     adds r1,r0,#0x0    @ 080efad2 011c
     b LAB_080efae2                           @ 080efad4 05e0
     .zero  0x2
-DAT_080efad8:
-    .word  0x00000414                     @ 080efad8 14040000
+sio_tx_append_sio_link_chunk_cursor_offset_fad8:
+    .word  SIO_LINK_CHUNK_CURSOR_OFFSET   @ 080efad8 14040000  Offset of the two halfword cursors tracking link record chunks.
 LAB_080efadc:
     movs r2,#0x80    @ 080efadc 8022
     lsls r2,r2,#0x6    @ 080efade 9201
@@ -14170,7 +14099,7 @@ LAB_080efae2:
     adds r0,r3,#0x0    @ 080efae2 181c
     orrs r0,r1    @ 080efae4 0843
     strh r0,[r4,#0x8]                        @ 080efae6 2081
-    ldr r4, DAT_080efb0c                     @ 080efae8 084c
+    ldr r4, sio_tx_append_gsiolinktxrecordpayload_fb0c @ 080efae8 084c
     lsrs r2,r3,#0x1f    @ 080efaea da0f
     adds r2,r3,r2    @ 080efaec 9a18
     lsls r2,r2,#0xa    @ 080efaee 9202
@@ -14188,23 +14117,10 @@ LAB_080efb04:
     pop {r1}                                 @ 080efb06 02bc
     bx r1                                    @ 080efb08 0847
     .zero  0x2
-DAT_080efb0c:
-    .word  0x030003aa                     @ 080efb0c aa030003
+sio_tx_append_gsiolinktxrecordpayload_fb0c:
+    .word  gSioLinkTxRecordPayload        @ 080efb0c aa030003  Transmit record body immediately after the type and size halfword.
 
-@ SIO deck sync protocol send-side loop driver. No APCS parameters. Calls tick_sio_deck_sync_state to poll link status, checks state word bits[5:4] (SIOCNT 0x04000128 bits[5:4]) to determine communication phase. Branches on state codes (0x3000/0x2000/0x1000/0x4000) to read/increment/pack sync slots in IWRAM 0x030003a0/0x030003a8, then uses bios_cpu_set to copy card block (offset 0xac) to the corresponding SIO send buffer slot. Loop exit condition: loop counter [sp+0x3c] > 1. Returns r0=0 no data sent, nonzero=halfword count sent. indeg=0; no fn-ptr references.
-@ 
-@ Constants:
-@ - SYNC_STATE_BASE = 0x030003a0 (IWRAM SIO send state base)
-@ - SYNC_COUNTER_BASE = 0x030003a8 (IWRAM SIO packet counter area)
-@ - SYNC_SLOT_BASE = 0x030007b4 (IWRAM sync slot data)
-@ - SIOCNT_PHASE_MASK = 0x30 (bits[5:4] = comm phase)
-@ - STATE_COMPLETE = 0x3000 = 0xc0<<6
-@ - STATE_ACK = 0x2000 = 0x80<<6
-@ - STATE_SEND = 0x1000 = 0x80<<5
-@ - STATE_RECV = 0x4000 = 0x80<<7
-@ - CARD_BLOCK_OFF = 0xac
-@ 
-@ Params: void. Returns: r0=u16 transfer_count (0=no transfer, nonzero=halfwords sent) (Sub-case E). Confidence: med; SIO state code semantics need runtime verification.
+@ Drive the low-level SIO send queue. Poll the link and process the status and type nibbles for up to two channels. Update the per-channel chunk counts and cursors, copy the selected record fragment to the serial transmit record, and refresh its checksum. Return the current transfer result from the local status variable.
 tick_sio_deck_sync_send_loop:
     push {r4,r5,r6,r7,lr}                    @ 080efb10 f0b5
     .hword 0x4657    @ 080efb12 5746
@@ -14245,7 +14161,7 @@ LAB_080efb4e:
 LAB_080efb5a:
     movs r0,#0x0    @ 080efb5a 0020
     str r0,[sp,#0x3c]                        @ 080efb5c 0f90
-    ldr r1, DAT_080efbb0                     @ 080efb5e 1449
+    ldr r1, sio_tx_tick_gsiolinkchunkcursors_fbb0 @ 080efb5e 1449
     .hword 0x4689    @ 080efb60 8946
     add r2,sp,#0x20                          @ 080efb62 08aa
     .hword 0x4692    @ 080efb64 9246
@@ -14290,8 +14206,8 @@ LAB_080efba4:
     beq LAB_080efbcc                         @ 080efbaa 0fd0
     b LAB_080efdc0                           @ 080efbac 08e1
     .zero  0x2
-DAT_080efbb0:
-    .word  0x030007b4                     @ 080efbb0 b4070003
+sio_tx_tick_gsiolinkchunkcursors_fbb0:
+    .word  gSioLinkChunkCursors           @ 080efbb0 b4070003  Base of the two halfword chunk cursors for the active link records.
 LAB_080efbb4:
     movs r3,#0x80    @ 080efbb4 8023
     lsls r3,r3,#0x7    @ 080efbb6 db01
@@ -14307,17 +14223,17 @@ LAB_080efbb4:
 LAB_080efbca:
     b LAB_080efdc0                           @ 080efbca f9e0
 LAB_080efbcc:
-    ldr r1, DAT_080efc60                     @ 080efbcc 2449
+    ldr r1, sio_tx_tick_work_base_fc60       @ 080efbcc 2449
     movs r2,#0x83    @ 080efbce 8322
     lsls r2,r2,#0x3    @ 080efbd0 d200
     adds r0,r1,r2    @ 080efbd2 8818
     adds r3,r5,r0    @ 080efbd4 2b18
-    ldr r1, DAT_080efc64                     @ 080efbd6 2349
+    ldr r1, sio_tx_tick_sio_link_record_length_mask_fc64 @ 080efbd6 2349
     adds r0,r1,#0x0    @ 080efbd8 081c
     ands r0,r4    @ 080efbda 2040
     movs r1,#0x0    @ 080efbdc 0021
     strh r0,[r3,#0x0]                        @ 080efbde 1880
-    ldr r2, DAT_080efc68                     @ 080efbe0 214a
+    ldr r2, sio_tx_tick_gsiolinkchunkcounts_fc68 @ 080efbe0 214a
     adds r4,r5,r2    @ 080efbe2 ac18
     ldrh r2,[r3,#0x0]                        @ 080efbe4 1a88
     adds r0,r2,#0x0    @ 080efbe6 101c
@@ -14339,7 +14255,7 @@ LAB_080efbfa:
     lsls r1,r1,#0x4    @ 080efc04 0901
     adds r1,r1,r6    @ 080efc06 8919
     lsls r1,r1,#0x2    @ 080efc08 8900
-    ldr r7, DAT_080efc60                     @ 080efc0a 154f
+    ldr r7, sio_tx_tick_work_base_fc60       @ 080efc0a 154f
     .hword 0x464a    @ 080efc0c 4a46
     adds r4,r5,r2    @ 080efc0e ac18
     ldrh r2,[r4,#0x0]                        @ 080efc10 2288
@@ -14358,7 +14274,7 @@ LAB_080efbfa:
     adds r2,#0x1    @ 080efc2c 0132
     movs r3,#0x0    @ 080efc2e 0023
     strh r2,[r4,#0x0]                        @ 080efc30 2280
-    ldr r0, PTR_SIOCNT_080efc6c              @ 080efc32 0e48
+    ldr r0, sio_tx_tick_siocnt_fc6c          @ 080efc32 0e48
     ldrh r1,[r0,#0x0]                        @ 080efc34 0188
     movs r0,#0x30    @ 080efc36 3020
     ands r0,r1    @ 080efc38 0840
@@ -14381,17 +14297,17 @@ LAB_080efbfa:
     strh r0,[r3,#0x0]                        @ 080efc5a 1880
     b LAB_080efc94                           @ 080efc5c 1ae0
     .zero  0x2
-DAT_080efc60:
-    .word  0x030003a0                     @ 080efc60 a0030003
-DAT_080efc64:
-    .word  0x000001ff                     @ 080efc64 ff010000
-DAT_080efc68:
-    .word  0x030007b0                     @ 080efc68 b0070003
-PTR_SIOCNT_080efc6c:
-    .word  SIOCNT                         @ 080efc6c 28010004
+sio_tx_tick_work_base_fc60:
+    .word  gSioLinkWork                   @ 080efc60 a0030003  Low-level SIO link work area.
+sio_tx_tick_sio_link_record_length_mask_fc64:
+    .word  SIO_LINK_RECORD_LENGTH_MASK    @ 080efc64 ff010000  Extract the low nine bits of the link record length field.
+sio_tx_tick_gsiolinkchunkcounts_fc68:
+    .word  gSioLinkChunkCounts            @ 080efc68 b0070003  Base of the two halfword record chunk counts.
+sio_tx_tick_siocnt_fc6c:
+    .word  SIOCNT                         @ 080efc6c 28010004  Serial control register and adjacent send halfword.
 LAB_080efc70:
     ldrh r0,[r4,#0x0]                        @ 080efc70 2088
-    ldr r2, DAT_080efc88                     @ 080efc72 054a
+    ldr r2, sio_tx_tick_gsiolinkchunkcounts_fc88 @ 080efc72 054a
     adds r1,r5,r2    @ 080efc74 a918
     ldrh r1,[r1,#0x0]                        @ 080efc76 0988
     subs r1,#0x1    @ 080efc78 0139
@@ -14402,8 +14318,8 @@ LAB_080efc70:
     .hword 0x4653    @ 080efc82 5346
     strh r0,[r3,#0x0]                        @ 080efc84 1880
     b LAB_080efc94                           @ 080efc86 05e0
-DAT_080efc88:
-    .word  0x030007b0                     @ 080efc88 b0070003
+sio_tx_tick_gsiolinkchunkcounts_fc88:
+    .word  gSioLinkChunkCounts            @ 080efc88 b0070003  Base of the two halfword record chunk counts.
 LAB_080efc8c:
     movs r0,#0x80    @ 080efc8c 8020
     lsls r0,r0,#0x7    @ 080efc8e c001
@@ -14415,7 +14331,7 @@ LAB_080efc94:
     adds r0,r5,r2    @ 080efc98 a818
     ldrh r0,[r0,#0x0]                        @ 080efc9a 0088
     lsls r0,r0,#0x4    @ 080efc9c 0001
-    ldr r3, DAT_080efcc0                     @ 080efc9e 084b
+    ldr r3, sio_tx_tick_gsiolinktxrecord_fcc0 @ 080efc9e 084b
     adds r0,r0,r3    @ 080efca0 c018
     .hword 0x4669    @ 080efca2 6946
     adds r1,#0x22    @ 080efca4 2231
@@ -14431,12 +14347,12 @@ LAB_080efcb2:
     strh r0,[r1,#0x0]                        @ 080efcba 0880
     b LAB_080efdc0                           @ 080efcbc 80e0
     .zero  0x2
-DAT_080efcc0:
-    .word  0x030003a8                     @ 080efcc0 a8030003
+sio_tx_tick_gsiolinktxrecord_fcc0:
+    .word  gSioLinkTxRecord               @ 080efcc0 a8030003  SIO transmit record starting with its type and size header.
 LAB_080efcc4:
-    ldr r7, DAT_080efd30                     @ 080efcc4 1a4f
+    ldr r7, sio_tx_tick_work_base_fd30       @ 080efcc4 1a4f
     lsls r0,r6,#0x1    @ 080efcc6 7000
-    ldr r2, DAT_080efd34                     @ 080efcc8 1a4a
+    ldr r2, sio_tx_tick_gsiolinkchunkcounts_fd34 @ 080efcc8 1a4a
     adds r1,r0,r2    @ 080efcca 8118
     ldrh r1,[r1,#0x0]                        @ 080efccc 0988
     adds r5,r0,#0x0    @ 080efcce 051c
@@ -14446,12 +14362,12 @@ LAB_080efcc4:
     lsls r1,r1,#0x3    @ 080efcd6 c900
     adds r0,r7,r1    @ 080efcd8 7818
     adds r0,r5,r0    @ 080efcda 2818
-    ldr r2, DAT_080efd38                     @ 080efcdc 164a
+    ldr r2, sio_tx_tick_sio_link_record_length_mask_fd38 @ 080efcdc 164a
     adds r1,r2,#0x0    @ 080efcde 111c
     ands r1,r4    @ 080efce0 2140
     strh r1,[r0,#0x0]                        @ 080efce2 0180
 LAB_080efce4:
-    ldr r0, PTR_SIOCNT_080efd3c              @ 080efce4 1548
+    ldr r0, sio_tx_tick_siocnt_fd3c          @ 080efce4 1548
     ldrh r1,[r0,#0x0]                        @ 080efce6 0188
     movs r0,#0x30    @ 080efce8 3020
     ands r0,r1    @ 080efcea 0840
@@ -14489,16 +14405,16 @@ LAB_080efcfe:
     adds r0,#0x1    @ 080efd2a 0130
     strh r0,[r4,#0x0]                        @ 080efd2c 2080
     b LAB_080efdc0                           @ 080efd2e 47e0
-DAT_080efd30:
-    .word  0x030003a0                     @ 080efd30 a0030003
-DAT_080efd34:
-    .word  0x030007b0                     @ 080efd34 b0070003
-DAT_080efd38:
-    .word  0x000001ff                     @ 080efd38 ff010000
-PTR_SIOCNT_080efd3c:
-    .word  SIOCNT                         @ 080efd3c 28010004
+sio_tx_tick_work_base_fd30:
+    .word  gSioLinkWork                   @ 080efd30 a0030003  Low-level SIO link work area.
+sio_tx_tick_gsiolinkchunkcounts_fd34:
+    .word  gSioLinkChunkCounts            @ 080efd34 b0070003  Base of the two halfword record chunk counts.
+sio_tx_tick_sio_link_record_length_mask_fd38:
+    .word  SIO_LINK_RECORD_LENGTH_MASK    @ 080efd38 ff010000  Extract the low nine bits of the link record length field.
+sio_tx_tick_siocnt_fd3c:
+    .word  SIOCNT                         @ 080efd3c 28010004  Serial control register and adjacent send halfword.
 LAB_080efd40:
-    ldr r4, DAT_080efd7c                     @ 080efd40 0e4c
+    ldr r4, sio_tx_tick_work_base_fd7c       @ 080efd40 0e4c
     .hword 0x464b    @ 080efd42 4b46
     adds r2,r5,r3    @ 080efd44 ea18
     ldrh r3,[r2,#0x0]                        @ 080efd46 1388
@@ -14506,7 +14422,7 @@ LAB_080efd40:
     movs r0,#0x0    @ 080efd4a 0020
     .hword 0x4684    @ 080efd4c 8446
     strh r3,[r2,#0x0]                        @ 080efd4e 1380
-    ldr r0, PTR_SIOCNT_080efd80              @ 080efd50 0b48
+    ldr r0, sio_tx_tick_siocnt_fd80          @ 080efd50 0b48
     ldrh r1,[r0,#0x0]                        @ 080efd52 0188
     movs r0,#0x30    @ 080efd54 3020
     ands r0,r1    @ 080efd56 0840
@@ -14528,13 +14444,13 @@ LAB_080efd40:
     .hword 0x4651    @ 080efd76 5146
     strh r0,[r1,#0x0]                        @ 080efd78 0880
     b LAB_080efda2                           @ 080efd7a 12e0
-DAT_080efd7c:
-    .word  0x030003a0                     @ 080efd7c a0030003
-PTR_SIOCNT_080efd80:
-    .word  SIOCNT                         @ 080efd80 28010004
+sio_tx_tick_work_base_fd7c:
+    .word  gSioLinkWork                   @ 080efd7c a0030003  Low-level SIO link work area.
+sio_tx_tick_siocnt_fd80:
+    .word  SIOCNT                         @ 080efd80 28010004  Serial control register and adjacent send halfword.
 LAB_080efd84:
     ldrh r0,[r2,#0x0]                        @ 080efd84 1088
-    ldr r2, DAT_080efd98                     @ 080efd86 044a
+    ldr r2, sio_tx_tick_gsiolinkchunkcounts_fd98 @ 080efd86 044a
     adds r1,r5,r2    @ 080efd88 a918
     ldrh r1,[r1,#0x0]                        @ 080efd8a 0988
     subs r1,#0x1    @ 080efd8c 0139
@@ -14543,8 +14459,8 @@ LAB_080efd84:
     .hword 0x4653    @ 080efd92 5346
     strh r7,[r3,#0x0]                        @ 080efd94 1f80
     b LAB_080efda2                           @ 080efd96 04e0
-DAT_080efd98:
-    .word  0x030007b0                     @ 080efd98 b0070003
+sio_tx_tick_gsiolinkchunkcounts_fd98:
+    .word  gSioLinkChunkCounts            @ 080efd98 b0070003  Base of the two halfword record chunk counts.
 LAB_080efd9c:
     .hword 0x4641    @ 080efd9c 4146
     .hword 0x4650    @ 080efd9e 5046
@@ -14555,7 +14471,7 @@ LAB_080efda2:
     adds r0,r5,r2    @ 080efda6 a818
     ldrh r0,[r0,#0x0]                        @ 080efda8 0088
     lsls r0,r0,#0x4    @ 080efdaa 0001
-    ldr r3, DAT_080efe2c                     @ 080efdac 1f4b
+    ldr r3, sio_tx_tick_gsiolinktxrecord_fe2c @ 080efdac 1f4b
     adds r0,r0,r3    @ 080efdae c018
     .hword 0x4669    @ 080efdb0 6946
     adds r1,#0x22    @ 080efdb2 2231
@@ -14564,7 +14480,7 @@ LAB_080efda2:
     adds r0,r4,#0x0    @ 080efdba 201c
     bl compute_sio_link_checksum             @ 080efdbc fff706fd
 LAB_080efdc0:
-    ldr r2, DAT_080efe30                     @ 080efdc0 1b4a
+    ldr r2, sio_tx_tick_work_base_fe30       @ 080efdc0 1b4a
     .hword 0x4648    @ 080efdc2 4846
     adds r4,r5,r0    @ 080efdc4 2c18
     ldrh r3,[r4,#0x0]                        @ 080efdc6 2388
@@ -14620,10 +14536,10 @@ LAB_080efe20:
     movs r0,#0x0    @ 080efe26 0020
     b LAB_080efe36                           @ 080efe28 05e0
     .zero  0x2
-DAT_080efe2c:
-    .word  0x030003a8                     @ 080efe2c a8030003
-DAT_080efe30:
-    .word  0x030003a0                     @ 080efe30 a0030003
+sio_tx_tick_gsiolinktxrecord_fe2c:
+    .word  gSioLinkTxRecord               @ 080efe2c a8030003  SIO transmit record starting with its type and size header.
+sio_tx_tick_work_base_fe30:
+    .word  gSioLinkWork                   @ 080efe30 a0030003  Low-level SIO link work area.
 LAB_080efe34:
     ldr r0,[sp,#0x44]                        @ 080efe34 1198
 LAB_080efe36:
@@ -14637,16 +14553,8 @@ LAB_080efe36:
     bx r1                                    @ 080efe44 0847
     .zero  0x2
 
-@ Extracts a single bit field from the SIO deck sync protocol receive buffer. r0=bit_index (u8, selects which bit to extract), r1=dest_ptr (write destination). Steps: (1) .hword 0x4668 = mov r0,sp, call tick_sio_deck_sync_state with sp as base pointer; (2) zero-extend return value, shift right by bit_index via asrs r1,r5, AND with 1 to extract one bit; (3) if bit=0 return 0; (4) if bit=1 read 0x0300044c area entry at r5*4 offset, copy to dest_ptr via bios_cpu_set, extract bits[8:0] (mask 0x1ff) into r7; (5) clear IWRAM 0x030003a0 two slot halfwords; return r7. indeg=0; no fn-ptr references.
-@ 
-@ Constants:
-@ - STATE_BUF_BASE = 0x0300044c (IWRAM SIO receive slot array)
-@ - FIELD_MASK = 0x1ff (bits[8:0] extraction mask)
-@ - SYNC_SLOT_A = 0x030003a0 (clear target A)
-@ - SYNC_SLOT_B = 0x030003a0 + 0x414 (clear target B)
-@ 
-@ Params: r0=u8 bit_index [0..15], r1=ptr dest_ptr. Returns: r0=u16 extracted_field (0=bit clear; bits[8:0] of slot entry when set) (Sub-case E). Confidence: med; bit_index range and dest_ptr semantics need runtime verification.
-read_sio_sync_slot_bit_field:
+@ Poll the link into temporary packet storage. If the returned flags select the channel in r0, inspect the channel's packet type. For type 0x3000, move the short message to the channel scratch area and read the byte count from the low nine bits of the header. Use CpuSet to copy byte_count >> 1 halfwords to r1, rounding down for odd byte counts. Return the original byte count. Clear the channel counters once the selected packet is handled. Return zero when the channel has no message or the type does not carry a short message.
+take_sio_short_link_message:
     push {r4,r5,r6,r7,lr}                    @ 080efe48 f0b5
     sub sp,#0x20                             @ 080efe4a 88b0
     adds r5,r0,#0x0    @ 080efe4c 051c
@@ -14683,12 +14591,12 @@ read_sio_sync_slot_bit_field:
     movs r1,#0xa2    @ 080efe8c a221
     adds r4,r5,#0x0    @ 080efe8e 2c1c
     muls r4,r1    @ 080efe90 4c43
-    ldr r1, DWORD_080efed0                   @ 080efe92 0f49
+    ldr r1, sio_control_recv_gsiolinkrxassembly_fed0 @ 080efe92 0f49
     adds r4,r4,r1    @ 080efe94 6418
     adds r1,r4,#0x0    @ 080efe96 211c
     movs r2,#0x7    @ 080efe98 0722
     bl bios_cpu_set                          @ 080efe9a 1ef0adfa
-    ldr r2, DWORD_080efed4                   @ 080efe9e 0d4a
+    ldr r2, sio_control_recv_sio_link_record_length_mask_fed4 @ 080efe9e 0d4a
     ldrh r0,[r4,#0x0]                        @ 080efea0 2088
     ands r2,r0    @ 080efea2 0240
     lsls r2,r2,#0x10    @ 080efea4 1204
@@ -14698,7 +14606,7 @@ read_sio_sync_slot_bit_field:
     adds r1,r6,#0x0    @ 080efeac 311c
     bl bios_cpu_set                          @ 080efeae 1ef0a3fa
 LAB_080efeb2:
-    ldr r1, DWORD_080efed8                   @ 080efeb2 0949
+    ldr r1, sio_control_recv_work_base_fed8  @ 080efeb2 0949
     lsls r2,r5,#0x1    @ 080efeb4 6a00
     movs r3,#0x83    @ 080efeb6 8323
     lsls r3,r3,#0x3    @ 080efeb8 db00
@@ -14706,21 +14614,21 @@ LAB_080efeb2:
     adds r0,r2,r0    @ 080efebc 1018
     movs r3,#0x0    @ 080efebe 0023
     strh r3,[r0,#0x0]                        @ 080efec0 0380
-    ldr r0, DWORD_080efedc                   @ 080efec2 0648
+    ldr r0, sio_control_recv_sio_link_chunk_cursor_offset_fedc @ 080efec2 0648
     adds r1,r1,r0    @ 080efec4 0918
     adds r2,r2,r1    @ 080efec6 5218
     strh r3,[r2,#0x0]                        @ 080efec8 1380
     adds r0,r7,#0x0    @ 080efeca 381c
     b LAB_080efee2                           @ 080efecc 09e0
     .zero  0x2
-DWORD_080efed0:
-    .word  0x0300044c                     @ 080efed0 4c040003
-DWORD_080efed4:
-    .word  0x000001ff                     @ 080efed4 ff010000
-DWORD_080efed8:
-    .word  0x030003a0                     @ 080efed8 a0030003
-DWORD_080efedc:
-    .word  0x00000414                     @ 080efedc 14040000
+sio_control_recv_gsiolinkrxassembly_fed0:
+    .word  gSioLinkRxAssembly             @ 080efed0 4c040003  Base of the per-player 0xA2-byte receive assembly buffers.
+sio_control_recv_sio_link_record_length_mask_fed4:
+    .word  SIO_LINK_RECORD_LENGTH_MASK    @ 080efed4 ff010000  Extract the low nine bits of the link record length field.
+sio_control_recv_work_base_fed8:
+    .word  gSioLinkWork                   @ 080efed8 a0030003  Low-level SIO link work area.
+sio_control_recv_sio_link_chunk_cursor_offset_fedc:
+    .word  SIO_LINK_CHUNK_CURSOR_OFFSET   @ 080efedc 14040000  Offset of the two halfword cursors tracking link record chunks.
 LAB_080efee0:
     movs r0,#0x0    @ 080efee0 0020
 LAB_080efee2:
@@ -14730,17 +14638,7 @@ LAB_080efee2:
     bx r1                                    @ 080efee8 0847
     .zero  0x2
 
-@ SIO deck sync protocol receive-side driver. r0=unused (overridden by DAT_080f008c = 0x030007d6 as state ptr), r1=dest_ptr (stored to sp+0x4). Calls tick_sio_deck_sync_state, reads SIOCNT bits[5:4]: if >0x10 (link busy) return 0 immediately. Checks bits[5:4]==0 (player 0) => [sp+0]:=1. Reads IWRAM [base-2] bits[3:0] to confirm protocol phase==3 (receive ready); if not return 0. Main loop: iterates slots [0..N-1], reads each slot packet header state at 0x030003a0 offset, based on state (0x0002/0x0003) optionally uses bios_cpu_set to copy card block data to dest_ptr+offset. Increments write counter [base+0x9*4]. Returns last slot halfword value read. Called by 1 caller in deck-sync receive phase.
-@ 
-@ Constants:
-@ - SYNC_STATE_BASE = 0x030007d6 (IWRAM SIO receive state ptr)
-@ - RECV_PHASE_MASK = 0x30 (SIOCNT bits[5:4])
-@ - READY_PHASE = 3 (protocol receive-ready value bits[3:0]==3)
-@ - SLOT_ENTRY_STRIDE = 2
-@ - CARD_BLOCK_OFF_A = 0x436
-@ - FIELD_MASK = 0x1ff
-@ 
-@ Params: r1=ptr dest_ptr. Returns: r0=u16 0=busy/phase_mismatch or last slot halfword value (Sub-case E). Confidence: med; slot count upper bound N and dest_ptr write target need runtime verification.
+@ Poll the low-level link into gSioLinkPollPackets and process at most two receive channels. Check SIOCNT multiplayer bits and the link phase before reading the packet headers. Assemble records using type and byte-count fields, update the per-channel counters and copy completed payload data through the caller's buffer at r1. Return the result halfword kept at work offset 0x432, or zero when the initial link checks fail.
 recv_sio_deck_sync_packets:
     push {r4,r5,r6,r7,lr}                    @ 080efeec f0b5
     .hword 0x4657    @ 080efeee 5746
@@ -14749,10 +14647,10 @@ recv_sio_deck_sync_packets:
     push {r5,r6,r7}                          @ 080efef4 e0b4
     sub sp,#0x8                              @ 080efef6 82b0
     str r1,[sp,#0x4]                         @ 080efef8 0191
-    ldr r5, DAT_080f008c                     @ 080efefa 644d
+    ldr r5, sio_rx_poll_gsiolinkpollpackets_008c @ 080efefa 644d
     adds r0,r5,#0x0    @ 080efefc 281c
     bl tick_sio_deck_sync_state              @ 080efefe fff72bfd
-    ldr r2, PTR_SIOCNT_080f0090              @ 080eff02 634a
+    ldr r2, sio_rx_poll_siocnt_0090          @ 080eff02 634a
     ldrh r1,[r2,#0x0]                        @ 080eff04 1188
     movs r3,#0x30    @ 080eff06 3023
     adds r0,r3,#0x0    @ 080eff08 181c
@@ -14787,7 +14685,7 @@ LAB_080eff3c:
     adds r0,r5,#0x0    @ 080eff3c 281c
     subs r0,#0x1a    @ 080eff3e 1a38
     str r2,[r0,#0x0]                         @ 080eff40 0260
-    ldr r2, DAT_080f0094                     @ 080eff42 544a
+    ldr r2, sio_rx_poll_sio_link_poll_buffer_to_work_bias_0094 @ 080eff42 544a
     adds r2,r2,r5    @ 080eff44 5219
     .hword 0x4690    @ 080eff46 9046
     .hword 0x4646    @ 080eff48 4646
@@ -14795,7 +14693,7 @@ LAB_080eff3c:
 LAB_080eff4c:
     ldrh r1,[r4,#0x0]                        @ 080eff4c 2188
     lsls r0,r1,#0x4    @ 080eff4e 0801
-    ldr r3, DAT_080f0098                     @ 080eff50 514b
+    ldr r3, sio_rx_poll_sio_link_poll_buffer_offset_0098 @ 080eff50 514b
     adds r3,r3,r6    @ 080eff52 9b19
     .hword 0x469a    @ 080eff54 9a46
     add r0,r10                               @ 080eff56 5044
@@ -14819,7 +14717,7 @@ LAB_080eff4c:
     adds r7,r7,r6    @ 080eff7a bf19
     .hword 0x46b8    @ 080eff7c b846
     add r1,r8                                @ 080eff7e 4144
-    ldr r2, DAT_080f009c                     @ 080eff80 464a
+    ldr r2, sio_rx_poll_sio_link_record_length_mask_009c @ 080eff80 464a
     adds r0,r2,#0x0    @ 080eff82 101c
     ands r0,r3    @ 080eff84 1840
     strh r0,[r1,#0x0]                        @ 080eff86 0880
@@ -14829,7 +14727,7 @@ LAB_080eff4c:
     lsls r5,r5,#0x3    @ 080eff8e ed00
     adds r1,r6,r5    @ 080eff90 7119
     adds r0,r0,r1    @ 080eff92 4018
-    ldr r7, DAT_080f00a0                     @ 080eff94 424f
+    ldr r7, sio_rx_poll_sio_link_rx_message_count_offset_00a0 @ 080eff94 424f
     adds r7,r7,r6    @ 080eff96 bf19
     .hword 0x46b9    @ 080eff98 b946
     add r3,r9                                @ 080eff9a 4b44
@@ -14852,7 +14750,7 @@ LAB_080eff4c:
     adds r2,r2,r5    @ 080effbc 5219
     adds r1,r1,r2    @ 080effbe 8918
     lsls r3,r3,#0x1    @ 080effc0 5b00
-    ldr r7, DAT_080f00a4                     @ 080effc2 384f
+    ldr r7, sio_rx_poll_gsiolinkchunkcursors_00a4 @ 080effc2 384f
     adds r3,r3,r7    @ 080effc4 db19
     ldrh r7,[r3,#0x0]                        @ 080effc6 1f88
     lsls r2,r7,#0x1    @ 080effc8 7a00
@@ -14864,7 +14762,7 @@ LAB_080eff4c:
     bl bios_cpu_set                          @ 080effd4 1ef010fa
     ldrh r1,[r4,#0x0]                        @ 080effd8 2188
     lsls r0,r1,#0x1    @ 080effda 4800
-    ldr r2, DAT_080f00a4                     @ 080effdc 314a
+    ldr r2, sio_rx_poll_gsiolinkchunkcursors_00a4 @ 080effdc 314a
     adds r0,r0,r2    @ 080effde 8018
     ldrh r1,[r0,#0x0]                        @ 080effe0 0188
     adds r1,#0x1    @ 080effe2 0131
@@ -14876,7 +14774,7 @@ LAB_080eff4c:
     lsls r0,r0,#0x1    @ 080effee 4000
     add r0,r8                                @ 080efff0 4044
     ldrh r0,[r0,#0x0]                        @ 080efff2 0088
-    ldr r7, DAT_080f00a8                     @ 080efff4 2c4f
+    ldr r7, sio_rx_poll_gsiolinkframechecksum_00a8 @ 080efff4 2c4f
     strh r0,[r7,#0x0]                        @ 080efff6 3880
     movs r0,#0xce    @ 080efff8 ce20
     lsls r0,r0,#0x2    @ 080efffa 8000
@@ -14919,7 +14817,7 @@ LAB_080f002c:
     ldrb r5,[r0,#0x0]                        @ 080f0044 0578
     ands r1,r5    @ 080f0046 2940
     strb r1,[r0,#0x0]                        @ 080f0048 0170
-    ldr r7, DAT_080f0094                     @ 080f004a 124f
+    ldr r7, sio_rx_poll_sio_link_poll_buffer_to_work_bias_0094 @ 080f004a 124f
     add r7,r10                               @ 080f004c 5744
     .hword 0x46b8    @ 080f004e b846
 LAB_080f0050:
@@ -14933,13 +14831,13 @@ LAB_080f0050:
     strh r2,[r1,#0x0]                        @ 080f005e 0a80
     ldrh r3,[r4,#0x0]                        @ 080f0060 2388
     lsls r0,r3,#0x1    @ 080f0062 5800
-    ldr r5, DAT_080f00a4                     @ 080f0064 0f4d
+    ldr r5, sio_rx_poll_gsiolinkchunkcursors_00a4 @ 080f0064 0f4d
     adds r0,r0,r5    @ 080f0066 4019
     strh r2,[r0,#0x0]                        @ 080f0068 0280
     ldrh r0,[r4,#0x0]                        @ 080f006a 2088
     adds r0,#0x1    @ 080f006c 0130
     strh r0,[r4,#0x0]                        @ 080f006e 2080
-    ldr r7, DAT_080f00ac                     @ 080f0070 0e4f
+    ldr r7, sio_rx_poll_gsiolinkplayerloop_00ac @ 080f0070 0e4f
     ldr r0,[r7,#0x0]                         @ 080f0072 3868
     adds r0,#0x1    @ 080f0074 0130
     str r0,[r7,#0x0]                         @ 080f0076 3860
@@ -14947,35 +14845,35 @@ LAB_080f0050:
     bgt LAB_080f007e                         @ 080f007a 00dc
     b LAB_080eff4c                           @ 080f007c 66e7
 LAB_080f007e:
-    ldr r0, DAT_080f00b0                     @ 080f007e 0c48
+    ldr r0, sio_rx_poll_sio_link_init_halfword_offset_00b0 @ 080f007e 0c48
     add r0,r8                                @ 080f0080 4044
     strh r2,[r0,#0x0]                        @ 080f0082 0280
-    ldr r0, DAT_080f00b4                     @ 080f0084 0b48
+    ldr r0, sio_rx_poll_sio_link_frame_checksum_offset_00b4 @ 080f0084 0b48
     add r0,r8                                @ 080f0086 4044
     ldrh r0,[r0,#0x0]                        @ 080f0088 0088
     b LAB_080f00ba                           @ 080f008a 16e0
-DAT_080f008c:
-    .word  0x030007d6                     @ 080f008c d6070003
-PTR_SIOCNT_080f0090:
-    .word  SIOCNT                         @ 080f0090 28010004
-DAT_080f0094:
-    .word  0xfffffbca                     @ 080f0094 cafbffff
-DAT_080f0098:
-    .word  0x00000436                     @ 080f0098 36040000
-DAT_080f009c:
-    .word  0x000001ff                     @ 080f009c ff010000
-DAT_080f00a0:
-    .word  0x0000033a                     @ 080f00a0 3a030000
-DAT_080f00a4:
-    .word  0x030007b4                     @ 080f00a4 b4070003
-DAT_080f00a8:
-    .word  0x030007d2                     @ 080f00a8 d2070003
-DAT_080f00ac:
-    .word  0x030007bc                     @ 080f00ac bc070003
-DAT_080f00b0:
-    .word  0x00000346                     @ 080f00b0 46030000
-DAT_080f00b4:
-    .word  0x00000432                     @ 080f00b4 32040000
+sio_rx_poll_gsiolinkpollpackets_008c:
+    .word  gSioLinkPollPackets            @ 080f008c d6070003  Buffer where the low-level poll writes up to two validated 16-byte packets.
+sio_rx_poll_siocnt_0090:
+    .word  SIOCNT                         @ 080f0090 28010004  Serial control register and adjacent send halfword.
+sio_rx_poll_sio_link_poll_buffer_to_work_bias_0094:
+    .word  SIO_LINK_POLL_BUFFER_TO_WORK_BIAS @ 080f0094 cafbffff  Signed offset from the poll packet buffer back to gSioLinkWork.
+sio_rx_poll_sio_link_poll_buffer_offset_0098:
+    .word  SIO_LINK_POLL_BUFFER_OFFSET    @ 080f0098 36040000  Offset of the serial poll's two 16-byte packet outputs from gSioLinkWork.
+sio_rx_poll_sio_link_record_length_mask_009c:
+    .word  SIO_LINK_RECORD_LENGTH_MASK    @ 080f009c ff010000  Extract the low nine bits of the link record length field.
+sio_rx_poll_sio_link_rx_message_count_offset_00a0:
+    .word  SIO_LINK_RX_MESSAGE_COUNT_OFFSET @ 080f00a0 3a030000  Base of the per-player receive message counters.
+sio_rx_poll_gsiolinkchunkcursors_00a4:
+    .word  gSioLinkChunkCursors           @ 080f00a4 b4070003  Base of the two halfword chunk cursors for the active link records.
+sio_rx_poll_gsiolinkframechecksum_00a8:
+    .word  gSioLinkFrameChecksum          @ 080f00a8 d2070003  Scratch halfword copied from the per-channel halfword at the start of link work before copying a short received packet.
+sio_rx_poll_gsiolinkplayerloop_00ac:
+    .word  gSioLinkPlayerLoop             @ 080f00ac bc070003  Address of the player cursor used by the serial receive loop.
+sio_rx_poll_sio_link_init_halfword_offset_00b0:
+    .word  SIO_LINK_INIT_HALFWORD_OFFSET  @ 080f00b0 46030000  Link status halfword written after polling both receive channels.
+sio_rx_poll_sio_link_frame_checksum_offset_00b4:
+    .word  SIO_LINK_FRAME_CHECKSUM_OFFSET @ 080f00b4 32040000  Offset of the receive result halfword returned by this function.
 LAB_080f00b8:
     movs r0,#0x0    @ 080f00b8 0020
 LAB_080f00ba:
@@ -14989,10 +14887,7 @@ LAB_080f00ba:
     bx r1                                    @ 080f00c8 0847
     .zero  0x2
 
-@ Batch-writes palette-flagged tile indices into a rectangular region of a BG tilemap. Called by 8 font_jp/game_str scene functions; typical call: r0=0, r1=0, r2=0x16, r3=0xc (full-screen 22x12 grid). High-register parameters (r8/r9=start x/y, r10=row height, r12=col width) define the rectangle; outer loop iterates rows (0..r10-1), inner loop iterates columns (0..r12-1), each tile written as halfword `tile_idx[col] | r6 (palette/flags)`. Source tile index array from sp+0x28; destination VRAM base from sp+0x24. Return is void (pop {r0}; bx r0 = Sub-case E).
-@ 
-@ Side effects:
-@ - [sp+0x24 VRAM base + rect offset] := tile_idx | palette_flags (halfword batch write)
+@ Fill a tiled rectangle with sequential tile indexes and the requested palette attributes. Use the selected BG screen base, packed origin and dimensions to calculate the first cell. Write consecutive halfword entries within a row and move by the BG map row stride.
 fill_tilemap_rect_with_palette:
     push {r4,r5,r6,r7,lr}                    @ 080f00cc f0b5
     .hword 0x4657    @ 080f00ce 5746
@@ -15051,29 +14946,13 @@ LAB_080f0124:
     bx r0                                    @ 080f0130 0047
     .zero  0x2
 
-@ indeg=0 (Sub-type A: no callsite, no fn-ptr table reference).
-@ Utility function in the glyph rendering subsystem.
-@ Counts the number of column positions (characters) in a byte sequence.
-@ 
-@ r0 = byte sequence pointer (game string or glyph encoding sequence)
-@ Reads EWRAM [0x02006c2c] bits[2:0] to determine rendering mode:
-@   - If mode bits nonzero: fast path -- scan r0 bytes until 0x00, count each byte (+1 per byte)
-@   - If mode bits zero: double-byte path -- if byte bit7=1 advance pointer by 2 (double-byte char),
-@     else advance by 1; r3 increments by 1 per character in both sub-paths
-@ Returns: r0 = r3 = character/column position count
-@ 
-@ Constants:
-@   EWRAM_SETTINGS = 0x02006c2c (global settings, bits[2:0] = render mode)
-@   RENDER_MODE_MASK = 0x07     (low 3 bits)
-@   DOUBLE_BYTE_FLAG = 0x80     (bit7=1 -> double-byte glyph, advance 2)
-@ 
-@ Side effects: none (pure read-only traversal)
+@ Count characters in the NUL-terminated string at r0. When gSettings language is zero, treat a lead byte with bit 7 set and its following byte as one character. For other languages count bytes. Return the character count.
 count_glyph_col_positions:
     push {r4,lr}                             @ 080f0134 10b5
     adds r2,r0,#0x0    @ 080f0136 021c
     movs r3,#0x0    @ 080f0138 0023
-    ldr r1, DWORD_080f0160                   @ 080f013a 0949
-    ldr r0, DWORD_080f0164                   @ 080f013c 0948
+    ldr r1, glyph_cols_ewram_base_0160       @ 080f013a 0949
+    ldr r0, glyph_cols_settings_offset_0164  @ 080f013c 0948
     adds r1,r1,r0    @ 080f013e 0918
     movs r0,#0x7    @ 080f0140 0720
     ldrb r1,[r1,#0x0]                        @ 080f0142 0978
@@ -15092,10 +14971,10 @@ LAB_080f0152:
     adds r2,#0x2    @ 080f015a 0232
     b LAB_080f016a                           @ 080f015c 05e0
     .zero  0x2
-DWORD_080f0160:
-    .word  0x02000000                     @ 080f0160 00000002
-DWORD_080f0164:
-    .word  0x00006c2c                     @ 080f0164 2c6c0000
+glyph_cols_ewram_base_0160:
+    .word  EWRAM_BASE                     @ 080f0160 00000002  EWRAM base used to load the active language from gSettings.
+glyph_cols_settings_offset_0164:
+    .word  GSETTINGS_OFFSET               @ 080f0164 2c6c0000  Offset of the settings byte from EWRAM_BASE.
 LAB_080f0168:
     adds r2,#0x1    @ 080f0168 0132
 LAB_080f016a:
@@ -15118,16 +14997,16 @@ LAB_080f017e:
     bx r1                                    @ 080f0184 0847
     .zero  0x2
 
-@ code > 0xEFFF: 公式 (hi&0xF)<<7|(lo&0x7F); 否则二分查找 font_jp_sjis_lookup_table[1925]
+@ Convert the low 16 bits of r0 to a glyph index. For codes above 0xEFFF use bits 8 through 11 and bits 0 through 6 as the packed index. Otherwise binary-search font_jp_sjis_lookup_table using its stored entry count. Return zero when there is no match.
 char_code_to_glyph_index:
     push {r4,r5,r6,lr}                       @ 080f0188 70b5
     lsls r0,r0,#0x10    @ 080f018a 0004
     lsrs r4,r0,#0x10    @ 080f018c 040c
     movs r5,#0x0    @ 080f018e 0025
-    ldr r0, PTR_font_jp_sjis_lookup_count_080f01ac @ 080f0190 0648
+    ldr r0, sjis_glyph_font_jp_sjis_lookup_count_01ac @ 080f0190 0648
     ldrh r3,[r0,#0x0]                        @ 080f0192 0388
     subs r3,#0x1    @ 080f0194 013b
-    ldr r0, DAT_080f01b0                     @ 080f0196 0648
+    ldr r0, sjis_glyph_font_jp_packed_code_threshold_01b0 @ 080f0196 0648
     cmp r4,r0                                @ 080f0198 8442
     bls LAB_080f01b4                         @ 080f019a 0bd9
     movs r0,#0x7f    @ 080f019c 7f20
@@ -15138,12 +15017,12 @@ char_code_to_glyph_index:
     lsrs r1,r1,#0x1    @ 080f01a6 4908
     orrs r0,r1    @ 080f01a8 0843
     b LAB_080f01f8                           @ 080f01aa 25e0
-PTR_font_jp_sjis_lookup_count_080f01ac:
-    .word  font_jp_sjis_lookup_count      @ 080f01ac 3024ba09
-DAT_080f01b0:
-    .word  0x0000efff                     @ 080f01b0 ffef0000
+sjis_glyph_font_jp_sjis_lookup_count_01ac:
+    .word  font_jp_sjis_lookup_count      @ 080f01ac 3024ba09  Existing halfword count of the Shift-JIS lookup table.
+sjis_glyph_font_jp_packed_code_threshold_01b0:
+    .word  FONT_JP_PACKED_CODE_THRESHOLD  @ 080f01b0 ffef0000  Codes above 0xEFFF use the direct packed glyph-index path.
 LAB_080f01b4:
-    ldr r6, PTR_font_jp_sjis_lookup_table_080f01d0 @ 080f01b4 064e
+    ldr r6, sjis_glyph_font_jp_sjis_lookup_table_01d0 @ 080f01b4 064e
 LAB_080f01b6:
     adds r0,r5,r3    @ 080f01b6 e818
     lsrs r1,r0,#0x1f    @ 080f01b8 c10f
@@ -15158,8 +15037,8 @@ LAB_080f01b6:
     adds r0,r2,#0x0    @ 080f01ca 101c
     b LAB_080f01f8                           @ 080f01cc 14e0
     .zero  0x2
-PTR_font_jp_sjis_lookup_table_080f01d0:
-    .word  font_jp_sjis_lookup_table      @ 080f01d0 2415ba09
+sjis_glyph_font_jp_sjis_lookup_table_01d0:
+    .word  font_jp_sjis_lookup_table      @ 080f01d0 2415ba09  Existing sorted table of Shift-JIS glyph codes.
 LAB_080f01d4:
     cmp r5,r3                                @ 080f01d4 9d42
     bne LAB_080f01dc                         @ 080f01d6 01d1
@@ -15188,30 +15067,30 @@ LAB_080f01f8:
     bx r1                                    @ 080f01fc 0847
     .zero  0x2
 
-@ p2: 窄字宽度 5px
-char_width_narrow_5:
-    ldr r0, DAT_080f020c                     @ 080f0200 0248
+@ Return the narrow glyph width in pixels, 5 plus bit 1 from gFontJpCtx+8.
+get_narrow_glyph_pixel_width:
+    ldr r0, narrow_width_font_ctx_020c       @ 080f0200 0248
     ldrb r0,[r0,#0x8]                        @ 080f0202 007a
     lsls r0,r0,#0x1e    @ 080f0204 8007
     lsrs r0,r0,#0x1f    @ 080f0206 c00f
     adds r0,#0x5    @ 080f0208 0530
     bx lr                                    @ 080f020a 7047
-DAT_080f020c:
-    .word  0x02006ed0                     @ 080f020c d06e0002
+narrow_width_font_ctx_020c:
+    .word  gFontJpCtx                     @ 080f020c d06e0002  Font rendering context, with glyph width mode in the flags at offset 8.
 
-@ p2: 宽字宽度 10 或 12px
+@ Return the wide glyph width in pixels, 10 plus twice bit 1 from gFontJpCtx+8.
 char_width_wide_10_or_12:
-    ldr r1, DAT_080f021c                     @ 080f0210 0249
+    ldr r1, wide_width_font_ctx_021c         @ 080f0210 0249
     movs r0,#0x2    @ 080f0212 0220
     ldrb r1,[r1,#0x8]                        @ 080f0214 097a
     ands r0,r1    @ 080f0216 0840
     adds r0,#0xa    @ 080f0218 0a30
     bx lr                                    @ 080f021a 7047
-DAT_080f021c:
-    .word  0x02006ed0                     @ 080f021c d06e0002
+wide_width_font_ctx_021c:
+    .word  gFontJpCtx                     @ 080f021c d06e0002  Font rendering context, with glyph width mode in the flags at offset 8.
     ROM_INCBIN 0xf0220, 0x54
 
-@ 字符串总像素宽计算: 按 byte bit 7 二选一 char_width_narrow_5/wide_10_or_12 累加; 用于布局/居中决策
+@ Measure the pixel width of the NUL-terminated text at r0. A byte with bit 7 clear consumes one byte and adds the narrow glyph width. A byte with bit 7 set consumes two bytes and adds the wide glyph width. Return the total.
 measure_string_pixel_width:
     push {r4,r5,lr}                          @ 080f0274 30b5
     adds r4,r0,#0x0    @ 080f0276 041c
@@ -15222,7 +15101,7 @@ LAB_080f027c:
     ands r0,r1    @ 080f027e 0840
     cmp r0,#0x0                              @ 080f0280 0028
     bne LAB_080f028c                         @ 080f0282 03d1
-    bl char_width_narrow_5                   @ 080f0284 fff7bcff
+    bl get_narrow_glyph_pixel_width          @ 080f0284 fff7bcff
     adds r5,r5,r0    @ 080f0288 2d18
     b LAB_080f0294                           @ 080f028a 03e0
 LAB_080f028c:
@@ -15240,8 +15119,8 @@ LAB_080f0296:
     pop {r1}                                 @ 080f02a0 02bc
     bx r1                                    @ 080f02a2 0847
 
-@ p2: jump table @ 0x080f02d4, 返回字符宽度类别
-get_char_width_class:
+@ Count the columns in the leading text prefix used by the wrap check. Stop at NUL, a word boundary or a double-byte lead. The dispatch table indexes single-byte codes by subtracting 9. The percent and at-sign cases consume an extra byte, selected punctuation counts one column before stopping, and the dot case continues through a run of dots. Return the count, using one column when a boundary is reached before any columns are counted.
+count_wrap_prefix_columns:
     adds r2,r0,#0x0    @ 080f02a4 021c
     movs r3,#0x0    @ 080f02a6 0023
     ldrb r0,[r2,#0x0]                        @ 080f02a8 1078
@@ -15259,213 +15138,213 @@ LAB_080f02ba:
     subs r0,#0x9    @ 080f02bc 0938
     cmp r0,#0xb2                             @ 080f02be b228
     bls LAB_080f02c4                         @ 080f02c0 00d9
-    b switchD_080f02cc__caseD_b              @ 080f02c2 78e1
+    b font_wrap_prefix_count_and_continue    @ 080f02c2 78e1
 LAB_080f02c4:
     lsls r0,r0,#0x2    @ 080f02c4 8000
-    ldr r1, DAT_080f02d0                     @ 080f02c6 0249
+    ldr r1, wrap_prefix_dispatch_table_02d0  @ 080f02c6 0249
     adds r0,r0,r1    @ 080f02c8 4018
     ldr r0,[r0,#0x0]                         @ 080f02ca 0068
 switchD_080f02cc__switchD:
     .hword 0x4687    @ 080f02cc 8746
     .zero  0x2
-DAT_080f02d0:
-    .word  0x080f02d4                     @ 080f02d0 d4020f08
-switchD_080f02cc__switchdataD_080f02d4:
-    .word  0x080f05a6                     @ 080f02d4 a6050f08
-    .word  0x080f05a6                     @ 080f02d8 a6050f08
-    .word  0x080f05b6                     @ 080f02dc b6050f08
-    .word  0x080f05b6                     @ 080f02e0 b6050f08
-    .word  0x080f05a6                     @ 080f02e4 a6050f08
-    .word  0x080f05b6                     @ 080f02e8 b6050f08
-    .word  0x080f05b6                     @ 080f02ec b6050f08
-    .word  0x080f05b6                     @ 080f02f0 b6050f08
-    .word  0x080f05b6                     @ 080f02f4 b6050f08
-    .word  0x080f05b6                     @ 080f02f8 b6050f08
-    .word  0x080f05b6                     @ 080f02fc b6050f08
-    .word  0x080f05b6                     @ 080f0300 b6050f08
-    .word  0x080f05b6                     @ 080f0304 b6050f08
-    .word  0x080f05b6                     @ 080f0308 b6050f08
-    .word  0x080f05b6                     @ 080f030c b6050f08
-    .word  0x080f05b6                     @ 080f0310 b6050f08
-    .word  0x080f05b6                     @ 080f0314 b6050f08
-    .word  0x080f05b6                     @ 080f0318 b6050f08
-    .word  0x080f05b6                     @ 080f031c b6050f08
-    .word  0x080f05b6                     @ 080f0320 b6050f08
-    .word  0x080f05b6                     @ 080f0324 b6050f08
-    .word  0x080f05b6                     @ 080f0328 b6050f08
-    .word  0x080f05b6                     @ 080f032c b6050f08
-    .word  0x080f05a6                     @ 080f0330 a6050f08
-    .word  0x080f05a4                     @ 080f0334 a4050f08
-    .word  0x080f05b6                     @ 080f0338 b6050f08
-    .word  0x080f05b6                     @ 080f033c b6050f08
-    .word  0x080f05b6                     @ 080f0340 b6050f08
-    .word  0x080f05a0                     @ 080f0344 a0050f08
-    .word  0x080f05b6                     @ 080f0348 b6050f08
-    .word  0x080f05b6                     @ 080f034c b6050f08
-    .word  0x080f05b6                     @ 080f0350 b6050f08
-    .word  0x080f05b6                     @ 080f0354 b6050f08
-    .word  0x080f05b6                     @ 080f0358 b6050f08
-    .word  0x080f05b6                     @ 080f035c b6050f08
-    .word  0x080f05b6                     @ 080f0360 b6050f08
-    .word  0x080f05a6                     @ 080f0364 a6050f08
-    .word  0x080f05ac                     @ 080f0368 ac050f08
-    .word  0x080f05a4                     @ 080f036c a4050f08
-    .word  0x080f05b6                     @ 080f0370 b6050f08
-    .word  0x080f05b6                     @ 080f0374 b6050f08
-    .word  0x080f05b6                     @ 080f0378 b6050f08
-    .word  0x080f05b6                     @ 080f037c b6050f08
-    .word  0x080f05b6                     @ 080f0380 b6050f08
-    .word  0x080f05b6                     @ 080f0384 b6050f08
-    .word  0x080f05b6                     @ 080f0388 b6050f08
-    .word  0x080f05b6                     @ 080f038c b6050f08
-    .word  0x080f05b6                     @ 080f0390 b6050f08
-    .word  0x080f05b6                     @ 080f0394 b6050f08
-    .word  0x080f05a4                     @ 080f0398 a4050f08
-    .word  0x080f05a4                     @ 080f039c a4050f08
-    .word  0x080f05b6                     @ 080f03a0 b6050f08
-    .word  0x080f05b6                     @ 080f03a4 b6050f08
-    .word  0x080f05b6                     @ 080f03a8 b6050f08
-    .word  0x080f05a4                     @ 080f03ac a4050f08
-    .word  0x080f05a0                     @ 080f03b0 a0050f08
-    .word  0x080f05b6                     @ 080f03b4 b6050f08
-    .word  0x080f05b6                     @ 080f03b8 b6050f08
-    .word  0x080f05b6                     @ 080f03bc b6050f08
-    .word  0x080f05b6                     @ 080f03c0 b6050f08
-    .word  0x080f05b6                     @ 080f03c4 b6050f08
-    .word  0x080f05b6                     @ 080f03c8 b6050f08
-    .word  0x080f05b6                     @ 080f03cc b6050f08
-    .word  0x080f05b6                     @ 080f03d0 b6050f08
-    .word  0x080f05b6                     @ 080f03d4 b6050f08
-    .word  0x080f05b6                     @ 080f03d8 b6050f08
-    .word  0x080f05b6                     @ 080f03dc b6050f08
-    .word  0x080f05b6                     @ 080f03e0 b6050f08
-    .word  0x080f05b6                     @ 080f03e4 b6050f08
-    .word  0x080f05b6                     @ 080f03e8 b6050f08
-    .word  0x080f05b6                     @ 080f03ec b6050f08
-    .word  0x080f05b6                     @ 080f03f0 b6050f08
-    .word  0x080f05b6                     @ 080f03f4 b6050f08
-    .word  0x080f05b6                     @ 080f03f8 b6050f08
-    .word  0x080f05b6                     @ 080f03fc b6050f08
-    .word  0x080f05b6                     @ 080f0400 b6050f08
-    .word  0x080f05b6                     @ 080f0404 b6050f08
-    .word  0x080f05b6                     @ 080f0408 b6050f08
-    .word  0x080f05b6                     @ 080f040c b6050f08
-    .word  0x080f05b6                     @ 080f0410 b6050f08
-    .word  0x080f05b6                     @ 080f0414 b6050f08
-    .word  0x080f05b6                     @ 080f0418 b6050f08
-    .word  0x080f05b6                     @ 080f041c b6050f08
-    .word  0x080f05b6                     @ 080f0420 b6050f08
-    .word  0x080f05b6                     @ 080f0424 b6050f08
-    .word  0x080f05b6                     @ 080f0428 b6050f08
-    .word  0x080f05b6                     @ 080f042c b6050f08
-    .word  0x080f05b6                     @ 080f0430 b6050f08
-    .word  0x080f05b6                     @ 080f0434 b6050f08
-    .word  0x080f05b6                     @ 080f0438 b6050f08
-    .word  0x080f05b6                     @ 080f043c b6050f08
-    .word  0x080f05b6                     @ 080f0440 b6050f08
-    .word  0x080f05b6                     @ 080f0444 b6050f08
-    .word  0x080f05b6                     @ 080f0448 b6050f08
-    .word  0x080f05b6                     @ 080f044c b6050f08
-    .word  0x080f05b6                     @ 080f0450 b6050f08
-    .word  0x080f05b6                     @ 080f0454 b6050f08
-    .word  0x080f05b6                     @ 080f0458 b6050f08
-    .word  0x080f05b6                     @ 080f045c b6050f08
-    .word  0x080f05b6                     @ 080f0460 b6050f08
-    .word  0x080f05b6                     @ 080f0464 b6050f08
-    .word  0x080f05b6                     @ 080f0468 b6050f08
-    .word  0x080f05b6                     @ 080f046c b6050f08
-    .word  0x080f05b6                     @ 080f0470 b6050f08
-    .word  0x080f05b6                     @ 080f0474 b6050f08
-    .word  0x080f05b6                     @ 080f0478 b6050f08
-    .word  0x080f05b6                     @ 080f047c b6050f08
-    .word  0x080f05b6                     @ 080f0480 b6050f08
-    .word  0x080f05b6                     @ 080f0484 b6050f08
-    .word  0x080f05b6                     @ 080f0488 b6050f08
-    .word  0x080f05b6                     @ 080f048c b6050f08
-    .word  0x080f05b6                     @ 080f0490 b6050f08
-    .word  0x080f05b6                     @ 080f0494 b6050f08
-    .word  0x080f05b6                     @ 080f0498 b6050f08
-    .word  0x080f05b6                     @ 080f049c b6050f08
-    .word  0x080f05b6                     @ 080f04a0 b6050f08
-    .word  0x080f05b6                     @ 080f04a4 b6050f08
-    .word  0x080f05b6                     @ 080f04a8 b6050f08
-    .word  0x080f05b6                     @ 080f04ac b6050f08
-    .word  0x080f05b6                     @ 080f04b0 b6050f08
-    .word  0x080f05b6                     @ 080f04b4 b6050f08
-    .word  0x080f05b6                     @ 080f04b8 b6050f08
-    .word  0x080f05b6                     @ 080f04bc b6050f08
-    .word  0x080f05b6                     @ 080f04c0 b6050f08
-    .word  0x080f05b6                     @ 080f04c4 b6050f08
-    .word  0x080f05b6                     @ 080f04c8 b6050f08
-    .word  0x080f05b6                     @ 080f04cc b6050f08
-    .word  0x080f05b6                     @ 080f04d0 b6050f08
-    .word  0x080f05b6                     @ 080f04d4 b6050f08
-    .word  0x080f05b6                     @ 080f04d8 b6050f08
-    .word  0x080f05b6                     @ 080f04dc b6050f08
-    .word  0x080f05b6                     @ 080f04e0 b6050f08
-    .word  0x080f05b6                     @ 080f04e4 b6050f08
-    .word  0x080f05b6                     @ 080f04e8 b6050f08
-    .word  0x080f05b6                     @ 080f04ec b6050f08
-    .word  0x080f05b6                     @ 080f04f0 b6050f08
-    .word  0x080f05a4                     @ 080f04f4 a4050f08
-    .word  0x080f05a4                     @ 080f04f8 a4050f08
-    .word  0x080f05a4                     @ 080f04fc a4050f08
-    .word  0x080f05a4                     @ 080f0500 a4050f08
-    .word  0x080f05b6                     @ 080f0504 b6050f08
-    .word  0x080f05b6                     @ 080f0508 b6050f08
-    .word  0x080f05b6                     @ 080f050c b6050f08
-    .word  0x080f05b6                     @ 080f0510 b6050f08
-    .word  0x080f05b6                     @ 080f0514 b6050f08
-    .word  0x080f05b6                     @ 080f0518 b6050f08
-    .word  0x080f05b6                     @ 080f051c b6050f08
-    .word  0x080f05b6                     @ 080f0520 b6050f08
-    .word  0x080f05b6                     @ 080f0524 b6050f08
-    .word  0x080f05b6                     @ 080f0528 b6050f08
-    .word  0x080f05b6                     @ 080f052c b6050f08
-    .word  0x080f05b6                     @ 080f0530 b6050f08
-    .word  0x080f05a4                     @ 080f0534 a4050f08
-    .word  0x080f05b6                     @ 080f0538 b6050f08
-    .word  0x080f05b6                     @ 080f053c b6050f08
-    .word  0x080f05b6                     @ 080f0540 b6050f08
-    .word  0x080f05b6                     @ 080f0544 b6050f08
-    .word  0x080f05b6                     @ 080f0548 b6050f08
-    .word  0x080f05b6                     @ 080f054c b6050f08
-    .word  0x080f05b6                     @ 080f0550 b6050f08
-    .word  0x080f05b6                     @ 080f0554 b6050f08
-    .word  0x080f05b6                     @ 080f0558 b6050f08
-    .word  0x080f05a4                     @ 080f055c a4050f08
-    .word  0x080f05b6                     @ 080f0560 b6050f08
-    .word  0x080f05b6                     @ 080f0564 b6050f08
-    .word  0x080f05b6                     @ 080f0568 b6050f08
-    .word  0x080f05b6                     @ 080f056c b6050f08
-    .word  0x080f05a4                     @ 080f0570 a4050f08
-    .word  0x080f05b6                     @ 080f0574 b6050f08
-    .word  0x080f05b6                     @ 080f0578 b6050f08
-    .word  0x080f05b6                     @ 080f057c b6050f08
-    .word  0x080f05b6                     @ 080f0580 b6050f08
-    .word  0x080f05b6                     @ 080f0584 b6050f08
-    .word  0x080f05b6                     @ 080f0588 b6050f08
-    .word  0x080f05b6                     @ 080f058c b6050f08
-    .word  0x080f05b6                     @ 080f0590 b6050f08
-    .word  0x080f05b6                     @ 080f0594 b6050f08
-    .word  0x080f05b6                     @ 080f0598 b6050f08
-    .word  0x080f05a4                     @ 080f059c a4050f08
-switchD_080f02cc__caseD_25:
+wrap_prefix_dispatch_table_02d0:
+    .word  font_wrap_prefix_dispatch      @ 080f02d0 d4020f08  Base of the existing 179-entry even local jump table. The dispatcher uses MOV PC.
+font_wrap_prefix_dispatch:
+    .word  font_wrap_prefix_finish_boundary @ 080f02d4 a6050f08
+    .word  font_wrap_prefix_finish_boundary @ 080f02d8 a6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f02dc b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f02e0 b6050f08
+    .word  font_wrap_prefix_finish_boundary @ 080f02e4 a6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f02e8 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f02ec b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f02f0 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f02f4 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f02f8 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f02fc b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0300 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0304 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0308 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f030c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0310 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0314 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0318 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f031c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0320 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0324 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0328 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f032c b6050f08
+    .word  font_wrap_prefix_finish_boundary @ 080f0330 a6050f08
+    .word  font_wrap_prefix_count_then_stop @ 080f0334 a4050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0338 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f033c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0340 b6050f08
+    .word  font_wrap_prefix_skip_escaped_byte @ 080f0344 a0050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0348 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f034c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0350 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0354 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0358 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f035c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0360 b6050f08
+    .word  font_wrap_prefix_finish_boundary @ 080f0364 a6050f08
+    .word  font_wrap_prefix_count_dot     @ 080f0368 ac050f08
+    .word  font_wrap_prefix_count_then_stop @ 080f036c a4050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0370 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0374 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0378 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f037c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0380 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0384 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0388 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f038c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0390 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0394 b6050f08
+    .word  font_wrap_prefix_count_then_stop @ 080f0398 a4050f08
+    .word  font_wrap_prefix_count_then_stop @ 080f039c a4050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03a0 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03a4 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03a8 b6050f08
+    .word  font_wrap_prefix_count_then_stop @ 080f03ac a4050f08
+    .word  font_wrap_prefix_skip_escaped_byte @ 080f03b0 a0050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03b4 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03b8 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03bc b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03c0 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03c4 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03c8 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03cc b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03d0 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03d4 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03d8 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03dc b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03e0 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03e4 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03e8 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03ec b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03f0 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03f4 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03f8 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f03fc b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0400 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0404 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0408 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f040c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0410 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0414 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0418 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f041c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0420 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0424 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0428 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f042c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0430 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0434 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0438 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f043c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0440 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0444 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0448 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f044c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0450 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0454 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0458 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f045c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0460 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0464 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0468 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f046c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0470 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0474 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0478 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f047c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0480 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0484 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0488 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f048c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0490 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0494 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0498 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f049c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04a0 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04a4 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04a8 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04ac b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04b0 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04b4 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04b8 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04bc b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04c0 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04c4 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04c8 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04cc b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04d0 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04d4 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04d8 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04dc b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04e0 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04e4 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04e8 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04ec b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f04f0 b6050f08
+    .word  font_wrap_prefix_count_then_stop @ 080f04f4 a4050f08
+    .word  font_wrap_prefix_count_then_stop @ 080f04f8 a4050f08
+    .word  font_wrap_prefix_count_then_stop @ 080f04fc a4050f08
+    .word  font_wrap_prefix_count_then_stop @ 080f0500 a4050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0504 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0508 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f050c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0510 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0514 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0518 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f051c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0520 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0524 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0528 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f052c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0530 b6050f08
+    .word  font_wrap_prefix_count_then_stop @ 080f0534 a4050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0538 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f053c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0540 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0544 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0548 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f054c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0550 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0554 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0558 b6050f08
+    .word  font_wrap_prefix_count_then_stop @ 080f055c a4050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0560 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0564 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0568 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f056c b6050f08
+    .word  font_wrap_prefix_count_then_stop @ 080f0570 a4050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0574 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0578 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f057c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0580 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0584 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0588 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f058c b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0590 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0594 b6050f08
+    .word  font_wrap_prefix_count_and_continue @ 080f0598 b6050f08
+    .word  font_wrap_prefix_count_then_stop @ 080f059c a4050f08
+font_wrap_prefix_skip_escaped_byte:
     adds r2,#0x1    @ 080f05a0 0132
     b LAB_080f05b8                           @ 080f05a2 09e0
-switchD_080f02cc__caseD_21:
+font_wrap_prefix_count_then_stop:
     adds r3,#0x1    @ 080f05a4 0133
-switchD_080f02cc__caseD_9:
+font_wrap_prefix_finish_boundary:
     cmp r3,#0x0                              @ 080f05a6 002b
     beq LAB_080f05c8                         @ 080f05a8 0ed0
     b LAB_080f05cc                           @ 080f05aa 0fe0
-switchD_080f02cc__caseD_2e:
+font_wrap_prefix_count_dot:
     adds r3,#0x1    @ 080f05ac 0133
     ldrb r0,[r2,#0x1]                        @ 080f05ae 5078
     cmp r0,#0x2e                             @ 080f05b0 2e28
     beq LAB_080f05b8                         @ 080f05b2 01d0
     b LAB_080f05cc                           @ 080f05b4 0ae0
-switchD_080f02cc__caseD_b:
+font_wrap_prefix_count_and_continue:
     adds r3,#0x1    @ 080f05b6 0133
 LAB_080f05b8:
     adds r2,#0x1    @ 080f05b8 0132
@@ -15486,26 +15365,26 @@ LAB_080f05cc:
 LAB_080f05ce:
     bx lr                                    @ 080f05ce 7047
 
-@ 由 font_jp_080c76c0/font_jp_080f21e8 调用，判断字符是否属于行頭禁則集（不允许出现在行首）。流程: char_code → char_code_to_glyph_index → font_jp_sjis_lookup_table 取 SJIS 码 → 逐范围比对小假名(ぁぃぅぇぉ/ァィゥェォッャュョヶ)、标点(、。‐／)及闭括号类; 命中返回 1，否则返回 0。与 test_char_kinsoku_tail (FUN_080f0720) 共同构成 JIS X 4051 禁則处理对。
+@ Return 1 when the glyph for the incoming code belongs to the line-head prohibition set, or zero otherwise. Resolve the glyph index and look up its Shift-JIS code before comparing punctuation and small kana.
 test_char_kinsoku_head:
     push {r4,lr}                             @ 080f05d0 10b5
     lsls r0,r0,#0x10    @ 080f05d2 0004
     lsrs r2,r0,#0x10    @ 080f05d4 020c
-    ldr r4, PTR_font_jp_sjis_lookup_table_080f0620 @ 080f05d6 124c
+    ldr r4, kinsoku_head_font_jp_sjis_lookup_table_0620 @ 080f05d6 124c
     adds r0,r2,#0x0    @ 080f05d8 101c
     bl char_code_to_glyph_index              @ 080f05da fff7d5fd
     lsls r0,r0,#0x1    @ 080f05de 4000
     adds r0,r0,r4    @ 080f05e0 0019
     ldrh r1,[r0,#0x0]                        @ 080f05e2 0188
     adds r2,r1,#0x0    @ 080f05e4 0a1c
-    ldr r0, DAT_080f0624                     @ 080f05e6 0f48
+    ldr r0, kinsoku_head_sjis_hiragana_small_e_0624 @ 080f05e6 0f48
     cmp r1,r0                                @ 080f05e8 8142
     bne LAB_080f05ee                         @ 080f05ea 00d1
     b LAB_080f0710                           @ 080f05ec 90e0
 LAB_080f05ee:
     cmp r1,r0                                @ 080f05ee 8142
     bgt LAB_080f0680                         @ 080f05f0 46dc
-    ldr r0, DAT_080f0628                     @ 080f05f2 0d48
+    ldr r0, kinsoku_head_sjis_fullwidth_solidus_0628 @ 080f05f2 0d48
     cmp r1,r0                                @ 080f05f4 8142
     bgt LAB_080f0644                         @ 080f05f6 25dc
     subs r0,#0x1    @ 080f05f8 0138
@@ -15532,14 +15411,14 @@ LAB_080f0614:
 LAB_080f061c:
     b LAB_080f0710                           @ 080f061c 78e0
     .zero  0x2
-PTR_font_jp_sjis_lookup_table_080f0620:
-    .word  font_jp_sjis_lookup_table      @ 080f0620 2415ba09
-DAT_080f0624:
-    .word  0x000082a5                     @ 080f0624 a5820000
-DAT_080f0628:
-    .word  0x0000815e                     @ 080f0628 5e810000
+kinsoku_head_font_jp_sjis_lookup_table_0620:
+    .word  font_jp_sjis_lookup_table      @ 080f0620 2415ba09  Existing sorted table of Shift-JIS glyph codes.
+kinsoku_head_sjis_hiragana_small_e_0624:
+    .word  SJIS_HIRAGANA_SMALL_E          @ 080f0624 a5820000  Shift-JIS small hiragana e, tested as a line-head boundary.
+kinsoku_head_sjis_fullwidth_solidus_0628:
+    .word  SJIS_FULLWIDTH_SOLIDUS         @ 080f0628 5e810000  Shift-JIS fullwidth solidus, used as a line-head comparison boundary.
 LAB_080f062c:
-    ldr r0, DAT_080f0640                     @ 080f062c 0448
+    ldr r0, kinsoku_head_sjis_fullwidth_question_mark_0640 @ 080f062c 0448
     cmp r1,r0                                @ 080f062e 8142
     bge LAB_080f0634                         @ 080f0630 00da
     b LAB_080f0718                           @ 080f0632 71e0
@@ -15550,10 +15429,10 @@ LAB_080f0634:
     adds r0,#0x12    @ 080f063a 1230
     b LAB_080f06f8                           @ 080f063c 5ce0
     .zero  0x2
-DAT_080f0640:
-    .word  0x00008148                     @ 080f0640 48810000
+kinsoku_head_sjis_fullwidth_question_mark_0640:
+    .word  SJIS_FULLWIDTH_QUESTION_MARK   @ 080f0640 48810000  Shift-JIS fullwidth question mark, tested for the line-head restriction.
 LAB_080f0644:
-    ldr r0, DAT_080f065c                     @ 080f0644 0548
+    ldr r0, kinsoku_head_sjis_right_black_lenticular_bracket_065c @ 080f0644 0548
     cmp r1,r0                                @ 080f0646 8142
     beq LAB_080f0710                         @ 080f0648 62d0
     cmp r1,r0                                @ 080f064a 8142
@@ -15565,28 +15444,28 @@ LAB_080f0644:
     bgt LAB_080f0660                         @ 080f0656 03dc
     subs r0,#0xc    @ 080f0658 0c38
     b LAB_080f06f8                           @ 080f065a 4de0
-DAT_080f065c:
-    .word  0x0000817a                     @ 080f065c 7a810000
+kinsoku_head_sjis_right_black_lenticular_bracket_065c:
+    .word  SJIS_RIGHT_BLACK_LENTICULAR_BRACKET @ 080f065c 7a810000  Shift-JIS right black lenticular bracket, tested as a line-head boundary.
 LAB_080f0660:
-    ldr r0, DAT_080f0664                     @ 080f0660 0048
+    ldr r0, kinsoku_head_sjis_right_white_corner_bracket_0664 @ 080f0660 0048
     b LAB_080f06f8                           @ 080f0662 49e0
-DAT_080f0664:
-    .word  0x00008178                     @ 080f0664 78810000
+kinsoku_head_sjis_right_white_corner_bracket_0664:
+    .word  SJIS_RIGHT_WHITE_CORNER_BRACKET @ 080f0664 78810000  Shift-JIS right white corner bracket, tested as a line-head boundary.
 LAB_080f0668:
-    ldr r0, DAT_080f0678                     @ 080f0668 0348
+    ldr r0, kinsoku_head_sjis_hiragana_small_i_0678 @ 080f0668 0348
     cmp r1,r0                                @ 080f066a 8142
     beq LAB_080f0710                         @ 080f066c 50d0
     cmp r1,r0                                @ 080f066e 8142
     ble LAB_080f06f6                         @ 080f0670 41dd
-    ldr r0, DAT_080f067c                     @ 080f0672 0248
+    ldr r0, kinsoku_head_sjis_hiragana_small_u_067c @ 080f0672 0248
     b LAB_080f06f8                           @ 080f0674 40e0
     .zero  0x2
-DAT_080f0678:
-    .word  0x000082a1                     @ 080f0678 a1820000
-DAT_080f067c:
-    .word  0x000082a3                     @ 080f067c a3820000
+kinsoku_head_sjis_hiragana_small_i_0678:
+    .word  SJIS_HIRAGANA_SMALL_I          @ 080f0678 a1820000  Shift-JIS small hiragana i, tested for the line-head restriction.
+kinsoku_head_sjis_hiragana_small_u_067c:
+    .word  SJIS_HIRAGANA_SMALL_U          @ 080f067c a3820000  Shift-JIS small hiragana u, tested for the line-head restriction.
 LAB_080f0680:
-    ldr r0, DAT_080f06a4                     @ 080f0680 0848
+    ldr r0, kinsoku_head_sjis_katakana_small_u_06a4 @ 080f0680 0848
     cmp r1,r0                                @ 080f0682 8142
     beq LAB_080f0710                         @ 080f0684 44d0
     cmp r1,r0                                @ 080f0686 8142
@@ -15604,15 +15483,15 @@ LAB_080f0680:
     subs r0,#0x1a    @ 080f069e 1a38
     b LAB_080f06f8                           @ 080f06a0 2ae0
     .zero  0x2
-DAT_080f06a4:
-    .word  0x00008344                     @ 080f06a4 44830000
+kinsoku_head_sjis_katakana_small_u_06a4:
+    .word  SJIS_KATAKANA_SMALL_U          @ 080f06a4 44830000  Shift-JIS small katakana u, tested as a line-head boundary.
 LAB_080f06a8:
-    ldr r0, DAT_080f06ac                     @ 080f06a8 0048
+    ldr r0, kinsoku_head_sjis_hiragana_small_ya_06ac @ 080f06a8 0048
     b LAB_080f06f8                           @ 080f06aa 25e0
-DAT_080f06ac:
-    .word  0x000082e1                     @ 080f06ac e1820000
+kinsoku_head_sjis_hiragana_small_ya_06ac:
+    .word  SJIS_HIRAGANA_SMALL_YA         @ 080f06ac e1820000  Shift-JIS small hiragana ya, tested for the line-head restriction.
 LAB_080f06b0:
-    ldr r0, DAT_080f06c0                     @ 080f06b0 0348
+    ldr r0, kinsoku_head_sjis_katakana_small_a_06c0 @ 080f06b0 0348
     cmp r1,r0                                @ 080f06b2 8142
     beq LAB_080f0710                         @ 080f06b4 2cd0
     cmp r1,r0                                @ 080f06b6 8142
@@ -15620,15 +15499,15 @@ LAB_080f06b0:
     subs r0,#0x5b    @ 080f06ba 5b38
     b LAB_080f06f8                           @ 080f06bc 1ce0
     .zero  0x2
-DAT_080f06c0:
-    .word  0x00008340                     @ 080f06c0 40830000
+kinsoku_head_sjis_katakana_small_a_06c0:
+    .word  SJIS_KATAKANA_SMALL_A          @ 080f06c0 40830000  Shift-JIS small katakana a, tested for the line-head restriction.
 LAB_080f06c4:
-    ldr r0, DAT_080f06c8                     @ 080f06c4 0048
+    ldr r0, kinsoku_head_sjis_katakana_small_i_06c8 @ 080f06c4 0048
     b LAB_080f06f8                           @ 080f06c6 17e0
-DAT_080f06c8:
-    .word  0x00008342                     @ 080f06c8 42830000
+kinsoku_head_sjis_katakana_small_i_06c8:
+    .word  SJIS_KATAKANA_SMALL_I          @ 080f06c8 42830000  Shift-JIS small katakana i, tested for the line-head restriction.
 LAB_080f06cc:
-    ldr r0, DAT_080f06e4                     @ 080f06cc 0548
+    ldr r0, kinsoku_head_sjis_katakana_small_ya_06e4 @ 080f06cc 0548
     cmp r1,r0                                @ 080f06ce 8142
     beq LAB_080f0710                         @ 080f06d0 1ed0
     cmp r1,r0                                @ 080f06d2 8142
@@ -15638,14 +15517,14 @@ LAB_080f06cc:
     beq LAB_080f0710                         @ 080f06da 19d0
     cmp r1,r0                                @ 080f06dc 8142
     ble LAB_080f06f6                         @ 080f06de 0add
-    ldr r0, DAT_080f06e8                     @ 080f06e0 0148
+    ldr r0, kinsoku_head_sjis_katakana_small_tsu_06e8 @ 080f06e0 0148
     b LAB_080f06f8                           @ 080f06e2 09e0
-DAT_080f06e4:
-    .word  0x00008383                     @ 080f06e4 83830000
-DAT_080f06e8:
-    .word  0x00008362                     @ 080f06e8 62830000
+kinsoku_head_sjis_katakana_small_ya_06e4:
+    .word  SJIS_KATAKANA_SMALL_YA         @ 080f06e4 83830000  Shift-JIS small katakana ya, tested as a line-head boundary.
+kinsoku_head_sjis_katakana_small_tsu_06e8:
+    .word  SJIS_KATAKANA_SMALL_TSU        @ 080f06e8 62830000  Shift-JIS small katakana tsu, tested for the line-head restriction.
 LAB_080f06ec:
-    ldr r0, DAT_080f0700                     @ 080f06ec 0448
+    ldr r0, kinsoku_head_sjis_katakana_small_yo_0700 @ 080f06ec 0448
     cmp r1,r0                                @ 080f06ee 8142
     beq LAB_080f0710                         @ 080f06f0 0ed0
     cmp r1,r0                                @ 080f06f2 8142
@@ -15657,10 +15536,10 @@ LAB_080f06f8:
     beq LAB_080f0710                         @ 080f06fa 09d0
     b LAB_080f0718                           @ 080f06fc 0ce0
     .zero  0x2
-DAT_080f0700:
-    .word  0x00008387                     @ 080f0700 87830000
+kinsoku_head_sjis_katakana_small_yo_0700:
+    .word  SJIS_KATAKANA_SMALL_YO         @ 080f0700 87830000  Shift-JIS small katakana yo, tested for the line-head restriction.
 LAB_080f0704:
-    ldr r0, DAT_080f0714                     @ 080f0704 0348
+    ldr r0, kinsoku_head_sjis_katakana_small_ke_0714 @ 080f0704 0348
     cmp r2,r0                                @ 080f0706 8242
     bgt LAB_080f0718                         @ 080f0708 06dc
     subs r0,#0x1    @ 080f070a 0138
@@ -15669,8 +15548,8 @@ LAB_080f0704:
 LAB_080f0710:
     movs r0,#0x1    @ 080f0710 0120
     b LAB_080f071a                           @ 080f0712 02e0
-DAT_080f0714:
-    .word  0x00008396                     @ 080f0714 96830000
+kinsoku_head_sjis_katakana_small_ke_0714:
+    .word  SJIS_KATAKANA_SMALL_KE         @ 080f0714 96830000  Shift-JIS small katakana ke, tested for the line-head restriction.
 LAB_080f0718:
     movs r0,#0x0    @ 080f0718 0020
 LAB_080f071a:
@@ -15678,17 +15557,17 @@ LAB_080f071a:
     pop {r1}                                 @ 080f071c 02bc
     bx r1                                    @ 080f071e 0847
 
-@ Test whether a character code is a kinsoku tail character (cannot start a line in JP typography). r0: char_code (u16 JP character code). Returns 1 if char_code is in the kinsoku tail set (e.g. closing brackets, punctuation), 0 otherwise. Pure read-only leaf; no side effects. Constants: kinsoku_tail_table in ROM.
+@ Return 1 for a glyph whose Shift-JIS code belongs to the opening-bracket set disallowed at the end of a line. Resolve the glyph index before testing the code.
 test_char_kinsoku_tail:
     push {r4,lr}                             @ 080f0720 10b5
     lsls r0,r0,#0x10    @ 080f0722 0004
     lsrs r0,r0,#0x10    @ 080f0724 000c
-    ldr r4, PTR_font_jp_sjis_lookup_table_080f0744 @ 080f0726 074c
+    ldr r4, kinsoku_tail_font_jp_sjis_lookup_table_0744 @ 080f0726 074c
     bl char_code_to_glyph_index              @ 080f0728 fff72efd
     lsls r0,r0,#0x1    @ 080f072c 4000
     adds r0,r0,r4    @ 080f072e 0019
     ldrh r1,[r0,#0x0]                        @ 080f0730 0188
-    ldr r0, DAT_080f0748                     @ 080f0732 0548
+    ldr r0, kinsoku_tail_sjis_fullwidth_left_paren_0748 @ 080f0732 0548
     cmp r1,r0                                @ 080f0734 8142
     beq LAB_080f073e                         @ 080f0736 02d0
     adds r0,#0xc    @ 080f0738 0c30
@@ -15698,10 +15577,10 @@ LAB_080f073e:
     movs r0,#0x1    @ 080f073e 0120
     b LAB_080f074e                           @ 080f0740 05e0
     .zero  0x2
-PTR_font_jp_sjis_lookup_table_080f0744:
-    .word  font_jp_sjis_lookup_table      @ 080f0744 2415ba09
-DAT_080f0748:
-    .word  0x00008169                     @ 080f0748 69810000
+kinsoku_tail_font_jp_sjis_lookup_table_0744:
+    .word  font_jp_sjis_lookup_table      @ 080f0744 2415ba09  Existing sorted table of Shift-JIS glyph codes.
+kinsoku_tail_sjis_fullwidth_left_paren_0748:
+    .word  SJIS_FULLWIDTH_LEFT_PAREN      @ 080f0748 69810000  Shift-JIS fullwidth left parenthesis, the first code in the opening-bracket run.
 LAB_080f074c:
     movs r0,#0x0    @ 080f074c 0020
 LAB_080f074e:
@@ -15709,39 +15588,15 @@ LAB_080f074e:
     pop {r1}                                 @ 080f0750 02bc
     bx r1                                    @ 080f0752 0847
 
-@ Called by FUN_080f07ec and FUN_080f08ec (glyph row render loops) for each character row encoding pass.
-@ Encodes 4bpp nibble pairs from a ROM lookup table into a tile row word.
-@ 
-@ r0 = destination tile row pointer (VRAM word ptr; writes [r0+0x0], [r0+0x20], [r0+0x40])
-@ r1 = y_offset row offset (shift right 3 = tile row number; low 3 bits = pixel row within tile)
-@ r2 = x_offset column offset (shift right 1 = nibble column)
-@ r3 = color_value (multiplied by nibble coefficient and written into tile word)
-@ r7/sp[0x14] (caller-frame): pixel_word encoding word
-@   (bits[31:24]/[27:24]/[23:16] = nibble indices for three rows)
-@ 
-@ Returns: void (pop{r4,r5,r6,r7}; pop{r0}; bx r0)
-@ 
-@ Fetches upper/lower nibble indices from ROM table 0x09e4f422 (glyph nibble LUT),
-@ computes BIC+OR mask for color encoding, then writes color nibbles to tile row words.
-@ Third row write ([r0+0x40]) is conditional on pixel_word high byte being nonzero.
-@ 
-@ Constants:
-@   NIBBLE_LUT = 0x09e4f422    (ROM glyph nibble encoding table, 16 entries)
-@   TILE_ROW_STRIDE = 0x20     (4bpp tile row byte count = 32)
-@   MAX_NIBBLE_IDX = 0x0f      (nibble index mask)
-@ 
-@ Side effects:
-@   [r0 + 0x00] word := BIC/OR color nibble (row 0)
-@   [r0 + 0x20] word := BIC/OR color nibble (row 1)
-@   [r0 + 0x40] word := BIC/OR color nibble (row 2, conditional: pixel_word high byte nonzero)
-encode_4bpp_nibbles_to_tile_row:
+@ Blend one packed 1bpp glyph row into 4bpp BG character tiles. r0 is the destination row, r1 and r2 shift the source mask, r3 points to the packed glyph halfword and the fifth argument is the ink color index. Expand each nibble through font_1bpp_nibble_to_4bpp_lanes and replace only the selected pixels. Apply row words to the tile at r0 and the next horizontal tile at r0+0x20. Use r0+0x40 only when the residual mask is nonzero.
+blend_1bpp_glyph_row_into_4bpp_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080f0754 f0b5
     ldr r7,[sp,#0x14]                        @ 080f0756 059f
     ldrh r3,[r3,#0x0]                        @ 080f0758 1b88
     lsls r4,r3,#0x10    @ 080f075a 1c04
     lsrs r4,r1    @ 080f075c cc40
     lsls r4,r2    @ 080f075e 9440
-    ldr r5, DWORD_080f07e8                   @ 080f0760 214d
+    ldr r5, glyph_mask_blit_font_1bpp_nibble_to_4bpp_lanes_07e8 @ 080f0760 214d
     lsrs r2,r4,#0x1c    @ 080f0762 220f
     lsls r2,r2,#0x1    @ 080f0764 5200
     adds r2,r2,r5    @ 080f0766 5219
@@ -15810,21 +15665,11 @@ LAB_080f07e2:
     pop {r4,r5,r6,r7}                        @ 080f07e2 f0bc
     pop {r0}                                 @ 080f07e4 01bc
     bx r0                                    @ 080f07e6 0047
-DWORD_080f07e8:
-    .word  0x09e4f422                     @ 080f07e8 22f4e409
+glyph_mask_blit_font_1bpp_nibble_to_4bpp_lanes_07e8:
+    .word  font_1bpp_nibble_to_4bpp_lanes @ 080f07e8 22f4e409  Expand each four-bit glyph mask to four one-bit markers in 4bpp pixel lanes.
 
-@ Renders multiple rows of JP (Japanese) glyph pixel data to BG VRAM (0x06004000). Parameters: r0=char_code (u16), r1=packed_info (bits[31:24]=tile_row_base, bits[23:16]=col_offset, bits[15:8]=?, bits[7:3]=glyph_height), r2=src_ptr (byte sequence), r3=row_count. Reads DWORD_080f08b8 (0x09e5f844) and DWORD_080f08bc (0x02006ed0=gSettings) for font_jp table ptr and dimensions. Reads gSettings+0x8 byte bits[1] to select font variant (0=standard, 1=alt). For each row (0..row_count-1) calls encode_4bpp_nibbles_to_tile_row to write tile data to 0x06004000; advances to next tile slot after row 7 (8 rows per tile). Triggered by caller 080f09e0 string render loop for single-byte (narrow) glyph path. Returns void (Pattern B).
-@ 
-@ Constants:
-@ - FONT_JP_TABLE_VARIANT_A = 0x09e5f844 (DWORD_080f08b8)
-@ - GSETTINGS_PTR = 0x02006ed0 (DWORD_080f08bc)
-@ - FONT_JP_DIM_TABLE = font_jp_dim_table (DWORD_080f08c0)
-@ - FONT_JP_BASE_TABLE = font_jp_base_table (DWORD_080f08c4)
-@ - BG_VRAM_BASE = 0x06004000
-@ - TILE_ROW_COUNT = 8 (pixel rows per tile)
-@ 
-@ Params: r0=u16 char_code, r1=u32 packed_info, r2=ptr src_ptr, r3=u8 row_count [1..8]. Returns: void (Pattern B).
-render_jp_glyph_rows_to_bg_vram:
+@ Draw a wide Japanese glyph to BG character tiles. r0 gives the base tile index, the low bytes of r1 pack the x and y pixel coordinates, r2 is the ink color and r3 is the glyph index. Select wide glyph dimensions and the raster bank using gFontJpCtx flags. Read one 1bpp halfword per row, blend it into the 4bpp destination and advance to the next tile row after pixel row 7.
+draw_wide_jp_glyph_to_bg_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080f07ec f0b5
     .hword 0x4657    @ 080f07ee 5746
     .hword 0x464e    @ 080f07f0 4e46
@@ -15837,8 +15682,8 @@ render_jp_glyph_rows_to_bg_vram:
     lsrs r0,r0,#0x10    @ 080f07fe 000c
     .hword 0x4681    @ 080f0800 8146
     lsls r1,r1,#0x10    @ 080f0802 0904
-    ldr r2, DWORD_080f08b8                   @ 080f0804 2c4a
-    ldr r0, DWORD_080f08bc                   @ 080f0806 2d48
+    ldr r2, wide_glyph_blit_font_jp_glyph_height_table_08b8 @ 080f0804 2c4a
+    ldr r0, wide_glyph_blit_font_ctx_08bc    @ 080f0806 2d48
     .hword 0x4682    @ 080f0808 8246
     ldrb r3,[r0,#0x8]                        @ 080f080a 037a
     lsls r4,r3,#0x1e    @ 080f080c 9c07
@@ -15846,7 +15691,7 @@ render_jp_glyph_rows_to_bg_vram:
     lsls r0,r0,#0x2    @ 080f0810 8000
     adds r0,r0,r2    @ 080f0812 8018
     ldr r3,[r0,#0x0]                         @ 080f0814 0368
-    ldr r2, DWORD_080f08c0                   @ 080f0816 2a4a
+    ldr r2, wide_glyph_blit_font_jp_dim_table_08c0 @ 080f0816 2a4a
     lsrs r0,r4,#0x1f    @ 080f0818 e00f
     lsls r0,r0,#0x2    @ 080f081a 8000
     adds r0,r0,r2    @ 080f081c 8018
@@ -15865,7 +15710,7 @@ render_jp_glyph_rows_to_bg_vram:
     adds r0,r5,#0x7    @ 080f0836 e81d
 LAB_080f0838:
     asrs r6,r0,#0x3    @ 080f0838 c610
-    ldr r0, DWORD_080f08c4                   @ 080f083a 2248
+    ldr r0, wide_glyph_blit_font_jp_base_table_08c4 @ 080f083a 2248
     lsrs r1,r4,#0x1f    @ 080f083c e10f
     lsls r1,r1,#0x2    @ 080f083e 8900
     adds r1,r1,r0    @ 080f0840 0918
@@ -15884,7 +15729,7 @@ LAB_080f0838:
     muls r0,r6    @ 080f085a 7043
     adds r0,r2,r0    @ 080f085c 1018
     lsls r0,r0,#0x5    @ 080f085e 4001
-    ldr r7, DWORD_080f08c8                   @ 080f0860 194f
+    ldr r7, wide_glyph_blit_bg_char_base_08c8 @ 080f0860 194f
     adds r0,r0,r7    @ 080f0862 c019
     .hword 0x4664    @ 080f0864 6446
     lsls r1,r4,#0x3    @ 080f0866 e100
@@ -15910,11 +15755,11 @@ LAB_080f0882:
     ldr r7,[sp,#0x8]                         @ 080f088c 029f
     subs r2,r3,r7    @ 080f088e da1b
     ldr r3,[sp,#0xc]                         @ 080f0890 039b
-    bl encode_4bpp_nibbles_to_tile_row       @ 080f0892 fff75fff
+    bl blend_1bpp_glyph_row_into_4bpp_tiles  @ 080f0892 fff75fff
     adds r5,#0x1    @ 080f0896 0135
     cmp r5,#0x7                              @ 080f0898 072d
     ble LAB_080f08cc                         @ 080f089a 17dd
-    ldr r0, DWORD_080f08bc                   @ 080f089c 0748
+    ldr r0, wide_glyph_blit_font_ctx_08bc    @ 080f089c 0748
     ldrh r0,[r0,#0x8]                        @ 080f089e 0089
     lsls r0,r0,#0x16    @ 080f08a0 8005
     lsrs r0,r0,#0x18    @ 080f08a2 000e
@@ -15923,21 +15768,21 @@ LAB_080f0882:
     adds r0,r1,#0x0    @ 080f08a8 081c
     add r0,r10                               @ 080f08aa 5044
     lsls r0,r0,#0x5    @ 080f08ac 4001
-    ldr r3, DWORD_080f08c8                   @ 080f08ae 064b
+    ldr r3, wide_glyph_blit_bg_char_base_08c8 @ 080f08ae 064b
     adds r4,r0,r3    @ 080f08b0 c418
     movs r5,#0x0    @ 080f08b2 0025
     b LAB_080f08ce                           @ 080f08b4 0be0
     .zero  0x2
-DWORD_080f08b8:
-    .word  0x09e5f844                     @ 080f08b8 44f8e509
-DWORD_080f08bc:
-    .word  0x02006ed0                     @ 080f08bc d06e0002
-DWORD_080f08c0:
-    .word  font_jp_dim_table              @ 080f08c0 34f8e509
-DWORD_080f08c4:
-    .word  font_jp_base_table             @ 080f08c4 54f8e509
-DWORD_080f08c8:
-    .word  0x06004000                     @ 080f08c8 00400006
+wide_glyph_blit_font_jp_glyph_height_table_08b8:
+    .word  font_jp_glyph_height_table     @ 080f08b8 44f8e509  Glyph height lookup bank at font_jp_dim_table plus 0x10.
+wide_glyph_blit_font_ctx_08bc:
+    .word  gFontJpCtx                     @ 080f08bc d06e0002  Font rendering context controlling glyph bank and BG tile pitch.
+wide_glyph_blit_font_jp_dim_table_08c0:
+    .word  font_jp_dim_table              @ 080f08c0 34f8e509  Base of the wide glyph width lookup selected by the font flag.
+wide_glyph_blit_font_jp_base_table_08c4:
+    .word  font_jp_base_table             @ 080f08c4 54f8e509  Existing table of font glyph data bases.
+wide_glyph_blit_bg_char_base_08c8:
+    .word  BG_CHAR_VRAM_CB2               @ 080f08c8 00400006  BG character VRAM base at VRAM plus 0x4000.
 LAB_080f08cc:
     adds r4,#0x4    @ 080f08cc 0434
 LAB_080f08ce:
@@ -15958,17 +15803,8 @@ LAB_080f08da:
     bx r0                                    @ 080f08e8 0047
     .zero  0x2
 
-@ Renders multiple rows of JP glyph pixel data to BG VRAM (0x06004000) -- alternate wide glyph variant. Fully symmetric with render_jp_glyph_rows_to_bg_vram (0x080f07ec); sole difference: offsets into font_jp_dim_table/font_jp_base_table are +8 bytes (adds r2,#0x8 @ 080f0912 and adds r0,#0x8 @ 080f0940), selecting the double-byte (wide) glyph table entries instead of narrow glyph entries. Parameters/side effects/flow identical to sibling: r0=char_code (u16), r1=packed_info, r2=src_ptr, r3=row_count. Calls encode_4bpp_nibbles_to_tile_row per row writing to 0x06004000. Triggered by caller 080f09e0 for double-byte (wide) glyph path. Returns void (Pattern B).
-@ 
-@ Constants:
-@ - FONT_JP_DIM_TABLE_ALT_OFF = +8 (wide glyph table entry offset)
-@ - FONT_JP_BASE_TABLE_ALT_OFF = +8 (wide glyph base table offset)
-@ - GSETTINGS_PTR = 0x02006ed0 (DWORD_080f09b8)
-@ - BG_VRAM_BASE = 0x06004000 (DWORD_080f09c0)
-@ - TILE_ROW_COUNT = 8
-@ 
-@ Params: r0=u16 char_code, r1=u32 packed_info, r2=ptr src_ptr, r3=u8 row_count [1..8]. Returns: void (Pattern B).
-render_jp_glyph_rows_to_bg_vram_alt:
+@ Draw a narrow Japanese font glyph from the single-byte code in r3. Use code minus 0x20 as its glyph index. r0 gives the base tile index, the low bytes of r1 pack the x and y pixel coordinates and r2 is the ink color. Select the narrow raster and dimensions from the font flags, and blend each 1bpp row into BG character tiles.
+draw_narrow_jp_glyph_to_bg_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080f08ec f0b5
     .hword 0x4657    @ 080f08ee 5746
     .hword 0x464e    @ 080f08f0 4e46
@@ -15981,8 +15817,8 @@ render_jp_glyph_rows_to_bg_vram_alt:
     lsrs r0,r0,#0x10    @ 080f08fe 000c
     .hword 0x4682    @ 080f0900 8246
     lsls r1,r1,#0x10    @ 080f0902 0904
-    ldr r2, DWORD_080f09b4                   @ 080f0904 2b4a
-    ldr r0, DWORD_080f09b8                   @ 080f0906 2c48
+    ldr r2, narrow_glyph_blit_font_jp_glyph_height_table_09b4 @ 080f0904 2b4a
+    ldr r0, narrow_glyph_blit_font_ctx_09b8  @ 080f0906 2c48
     .hword 0x4684    @ 080f0908 8446
     ldrb r3,[r0,#0x8]                        @ 080f090a 037a
     lsls r4,r3,#0x1e    @ 080f090c 9c07
@@ -16009,7 +15845,7 @@ render_jp_glyph_rows_to_bg_vram_alt:
     adds r0,r5,#0x7    @ 080f0936 e81d
 LAB_080f0938:
     asrs r6,r0,#0x3    @ 080f0938 c610
-    ldr r0, DWORD_080f09bc                   @ 080f093a 2048
+    ldr r0, narrow_glyph_blit_font_jp_base_table_09bc @ 080f093a 2048
     lsrs r1,r4,#0x1f    @ 080f093c e10f
     lsls r1,r1,#0x2    @ 080f093e 8900
     adds r0,#0x8    @ 080f0940 0830
@@ -16029,7 +15865,7 @@ LAB_080f0938:
     muls r0,r6    @ 080f095c 7043
     adds r0,r2,r0    @ 080f095e 1018
     lsls r0,r0,#0x5    @ 080f0960 4001
-    ldr r1, DWORD_080f09c0                   @ 080f0962 1749
+    ldr r1, narrow_glyph_blit_bg_char_base_09c0 @ 080f0962 1749
     adds r0,r0,r1    @ 080f0964 4018
     .hword 0x464c    @ 080f0966 4c46
     lsls r1,r4,#0x3    @ 080f0968 e100
@@ -16053,11 +15889,11 @@ LAB_080f0984:
     .hword 0x4641    @ 080f098a 4146
     ldr r2,[sp,#0x8]                         @ 080f098c 029a
     adds r3,r7,#0x0    @ 080f098e 3b1c
-    bl encode_4bpp_nibbles_to_tile_row       @ 080f0990 fff7e0fe
+    bl blend_1bpp_glyph_row_into_4bpp_tiles  @ 080f0990 fff7e0fe
     adds r5,#0x1    @ 080f0994 0135
     cmp r5,#0x7                              @ 080f0996 072d
     ble LAB_080f09c4                         @ 080f0998 14dd
-    ldr r0, DWORD_080f09b8                   @ 080f099a 0748
+    ldr r0, narrow_glyph_blit_font_ctx_09b8  @ 080f099a 0748
     ldrh r0,[r0,#0x8]                        @ 080f099c 0089
     lsls r0,r0,#0x16    @ 080f099e 8005
     lsrs r0,r0,#0x18    @ 080f09a0 000e
@@ -16066,18 +15902,18 @@ LAB_080f0984:
     adds r0,r1,#0x0    @ 080f09a6 081c
     add r0,r10                               @ 080f09a8 5044
     lsls r0,r0,#0x5    @ 080f09aa 4001
-    ldr r3, DWORD_080f09c0                   @ 080f09ac 044b
+    ldr r3, narrow_glyph_blit_bg_char_base_09c0 @ 080f09ac 044b
     adds r4,r0,r3    @ 080f09ae c418
     movs r5,#0x0    @ 080f09b0 0025
     b LAB_080f09c6                           @ 080f09b2 08e0
-DWORD_080f09b4:
-    .word  0x09e5f844                     @ 080f09b4 44f8e509
-DWORD_080f09b8:
-    .word  0x02006ed0                     @ 080f09b8 d06e0002
-DWORD_080f09bc:
-    .word  font_jp_base_table             @ 080f09bc 54f8e509
-DWORD_080f09c0:
-    .word  0x06004000                     @ 080f09c0 00400006
+narrow_glyph_blit_font_jp_glyph_height_table_09b4:
+    .word  font_jp_glyph_height_table     @ 080f09b4 44f8e509  Glyph height lookup bank at font_jp_dim_table plus 0x10.
+narrow_glyph_blit_font_ctx_09b8:
+    .word  gFontJpCtx                     @ 080f09b8 d06e0002  Font rendering context controlling glyph bank and BG tile pitch.
+narrow_glyph_blit_font_jp_base_table_09bc:
+    .word  font_jp_base_table             @ 080f09bc 54f8e509  Existing table of font glyph data bases.
+narrow_glyph_blit_bg_char_base_09c0:
+    .word  BG_CHAR_VRAM_CB2               @ 080f09c0 00400006  BG character VRAM base at VRAM plus 0x4000.
 LAB_080f09c4:
     adds r4,#0x4    @ 080f09c4 0434
 LAB_080f09c6:
@@ -16096,16 +15932,7 @@ LAB_080f09ce:
     bx r0                                    @ 080f09dc 0047
     .zero  0x2
 
-@ Called by FUN_080ee580 (tags: [glyph,font_jp]; JP string line render prepare function).
-@ Receives x-column position r0, packed row/column coords r1 (bits[23:16]=column_x, bits[31:24]=row_y), color attribute r2, and 0x00-terminated JP string pointer r3.
-@ Iterates over string bytes: if byte >= 0x80 (bit7=1, two-byte JP sequence) reads double-byte to form char_code, calls char_code_to_glyph_index then render_jp_glyph_rows_to_bg_vram; if byte < 0x80 (ASCII/single-byte) directly calls render_jp_glyph_rows_to_bg_vram_alt.
-@ After each character fetches width from font_jp_dim_table and accumulates x coordinate until 0x00 terminator.
-@ 
-@ Constants:
-@   FONT_JP_DIM_TABLE = 0x09e5f834 (DWORD_080f0a34; JP font width dimension table)
-@   RENDER_STATE = 0x02006ed0 (DWORD_080f0a38; IWRAM render state struct base addr)
-@   WIDTH_TABLE_PTR = 0x09e5f83c (DWORD_080f0a3c; font width pointer table)
-@   HIGH_BYTE_FLAG = 0x80 (bit7=1: two-byte JP sequence flag)
+@ Draw the string at r3 to BG character tiles using base tile index r0, the packed x and y coordinates in r1 and ink color r2. Single-byte codes call draw_narrow_jp_glyph_to_bg_tiles. A high-bit lead consumes two bytes, resolves their glyph index with char_code_to_glyph_index and calls draw_wide_jp_glyph_to_bg_tiles. Advance by the selected glyph width after each character.
 render_jp_string_to_bg_vram:
     push {r4,r5,r6,r7,lr}                    @ 080f09e0 f0b5
     .hword 0x4657    @ 080f09e2 5746
@@ -16137,7 +15964,7 @@ LAB_080f0a08:
     ldrb r3,[r5,#0x0]                        @ 080f0a14 2b78
     .hword 0x4640    @ 080f0a16 4046
     .hword 0x464a    @ 080f0a18 4a46
-    bl render_jp_glyph_rows_to_bg_vram_alt   @ 080f0a1a fff767ff
+    bl draw_narrow_jp_glyph_to_bg_tiles      @ 080f0a1a fff767ff
     ldr r0, DWORD_080f0a38                   @ 080f0a1e 0648
     ldrb r0,[r0,#0x8]                        @ 080f0a20 007a
     lsls r0,r0,#0x1e    @ 080f0a22 8007
@@ -16168,7 +15995,7 @@ LAB_080f0a40:
     .hword 0x4640    @ 080f0a54 4046
     adds r1,r4,#0x0    @ 080f0a56 211c
     .hword 0x464a    @ 080f0a58 4a46
-    bl render_jp_glyph_rows_to_bg_vram       @ 080f0a5a fff7c7fe
+    bl draw_wide_jp_glyph_to_bg_tiles        @ 080f0a5a fff7c7fe
     ldr r0, DWORD_080f0a84                   @ 080f0a5e 0948
     ldrb r0,[r0,#0x8]                        @ 080f0a60 007a
     lsls r0,r0,#0x1e    @ 080f0a62 8007
@@ -18621,7 +18448,7 @@ LAB_080f1ecc:
 LAB_080f1ece:
     bx lr                                    @ 080f1ece 7047
 
-@ Scans a string until character count r3 reaches limit r1 or NUL is encountered. Uses the same 179-entry jump table dispatch as get_char_width_class (0x080f02a4, index = byte-0x9). Case 0x25 (space control char): advances byte pointer r2 only (no count); case 0x2e ('.') followed by 0x2e: increments line count r3+1 and loops back; default (normal byte): r2+=1, r3+=1. Entry: r2=str_ptr, r1=char_limit, r3=0. Exits when r3>=r1 or NUL; returns r0=current byte pointer (end_ptr). indeg=0 in callgraph.
+@ Scans a string until character count r3 reaches limit r1 or NUL is encountered. Its own 179-entry table at 0x080F1EF4 uses the byte-minus-nine indexing pattern also used by count_wrap_prefix_columns. Case 0x25 (space control char): advances byte pointer r2 only (no count); case 0x2e ('.') followed by 0x2e: increments line count r3+1 and loops back; default (normal byte): r2+=1, r3+=1. Entry: r2=str_ptr, r1=char_limit, r3=0. Exits when r3>=r1 or NUL; returns r0=current byte pointer (end_ptr). indeg=0 in callgraph.
 @ 
 @ Constants:
 @ - SWITCH_TABLE_BASE=0x080f1ef4 // 179-entry jump table
@@ -20073,7 +19900,7 @@ LAB_080f2b18:
     movs r5,#0x0    @ 080f2b22 0025
     adds r0,r4,#0x0    @ 080f2b24 201c
     str r2,[sp,#0x8]                         @ 080f2b26 0292
-    bl get_char_width_class                  @ 080f2b28 fdf7bcfb
+    bl count_wrap_prefix_columns             @ 080f2b28 fdf7bcfb
     adds r0,r6,r0    @ 080f2b2c 3018
     ldr r2,[sp,#0x8]                         @ 080f2b2e 029a
     ldrh r2,[r2,#0xa]                        @ 080f2b30 5289
@@ -20086,7 +19913,7 @@ LAB_080f2b18:
     movs r5,#0x1    @ 080f2b3e 0125
 LAB_080f2b40:
     ldrb r0,[r4,#0x0]                        @ 080f2b40 2078
-    bl char_width_narrow_5                   @ 080f2b42 fdf75dfb
+    bl get_narrow_glyph_pixel_width          @ 080f2b42 fdf75dfb
     adds r0,r6,r0    @ 080f2b46 3018
     ldr r2, DAT_080f2b8c                     @ 080f2b48 104a
     ldrh r3,[r2,#0xa]                        @ 080f2b4a 5389
