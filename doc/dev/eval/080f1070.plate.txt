@@ -1,0 +1,1 @@
+Blit the expanded form of a glyph row. OR the input mask in r0 with copies shifted by one and two bits, and begin drawing one pixel to the left of r1 to center the wider row. Use r2 as y and r3 as the ink selector. The font context controls the destination format and pitch.

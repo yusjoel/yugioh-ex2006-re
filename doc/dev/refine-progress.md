@@ -5,9 +5,9 @@
 ## 一、当前状态与下一任务
 
 - **主序进度**：00–19 共 20/25 个模块已完成主序；F05 另有 1 项历史正引用补漏，尚未闭合。
-- **当前模块**：`asm/20_anim_jp_tileblit.s`，`[0x080e90a0, 0x080f413c)`，已完成 **7/10 段**。
-- **最近完成**：[F20-Seg-7](refine/F20-Seg-7.review.md) 已验收。清理 95 个数据自动名，符号化日文字符的 179 个偶地址分派项，登记 84 B 零引用块。
-- **下一任务**：**F20-Seg-8**，`[0x080f09e0,0x080f1bbc)`，4,572 B。路线图记录 20 个既有函数、48 个 word、48 个数据自动名和两个合计 308 B 的原始块。
+- **当前模块**：`asm/20_anim_jp_tileblit.s`，`[0x080e90a0, 0x080f413c)`，已完成 **8/10 段**。
+- **最近完成**：[F20-Seg-8](refine/F20-Seg-8.review.md) 已验收。清理 48 个数据自动名，标识两组按单字节索引的字形数据，登记两处合计 308 B 的零引用块。
+- **下一任务**：**F20-Seg-9**，`[0x080f1bbc,0x080f2e4c)`，4,752 B。路线图记录 15 个既有函数、441 个 word 和 52 个数据自动名。
 - **模块记录**：[F20 进度与路线图](refine/20_anim_jp_tileblit.md)。
 - **待办保留**：[历史补漏与语义待证](refine/backlog.md)。正引用补漏计数仍为 1；OAM、R5 命名及 F20 跟进独立登记。
 - **最近 ROM 验证**：逐字节一致；SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。
@@ -36,7 +36,7 @@
 | `17_duelfield_pack_frame.s` | 10/10 | [模块记录](refine/17_duelfield_pack_frame.md) |
 | `18_pack_card_info.s` | 10/10 | [模块记录](refine/18_pack_card_info.md) |
 | `19_pack_eligibility_anim.s` | 10/10 | [模块记录](refine/19_pack_eligibility_anim.md) |
-| `20_anim_jp_tileblit.s` | 7/10 | [模块记录](refine/20_anim_jp_tileblit.md) |
+| `20_anim_jp_tileblit.s` | 8/10 | [模块记录](refine/20_anim_jp_tileblit.md) |
 | `21_font_title_scene.s` | 未开始 | — |
 | `22_cardlist_scene.s` | 未开始 | — |
 | `23_sound_cardlist_libc.s` | 未开始 | — |

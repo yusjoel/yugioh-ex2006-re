@@ -15932,7 +15932,7 @@ LAB_080f09ce:
     bx r0                                    @ 080f09dc 0047
     .zero  0x2
 
-@ Draw the string at r3 to BG character tiles using base tile index r0, the packed x and y coordinates in r1 and ink color r2. Single-byte codes call draw_narrow_jp_glyph_to_bg_tiles. A high-bit lead consumes two bytes, resolves their glyph index with char_code_to_glyph_index and calls draw_wide_jp_glyph_to_bg_tiles. Advance by the selected glyph width after each character.
+@ Draw the string in r3 into BG character tiles. r0 is the base tile index, the low halfword of r1 holds the pixel coordinates, and r2 is the ink color. Single-byte input uses draw_narrow_jp_glyph_to_bg_tiles and advances by 5 or 6 pixels. Double-byte input resolves a glyph index and uses draw_wide_jp_glyph_to_bg_tiles, then advances by 10 or 12 pixels.
 render_jp_string_to_bg_vram:
     push {r4,r5,r6,r7,lr}                    @ 080f09e0 f0b5
     .hword 0x4657    @ 080f09e2 5746
@@ -15952,7 +15952,7 @@ render_jp_string_to_bg_vram:
     cmp r0,#0x0                              @ 080f09fe 0028
     beq LAB_080f0a76                         @ 080f0a00 39d0
     lsls r7,r1,#0x8    @ 080f0a02 0f02
-    ldr r1, DWORD_080f0a34                   @ 080f0a04 0b49
+    ldr r1, jp_string_draw_font_jp_dim_table_0a34 @ 080f0a04 0b49
     .hword 0x468a    @ 080f0a06 8a46
 LAB_080f0a08:
     lsls r0,r0,#0x18    @ 080f0a08 0006
@@ -15965,23 +15965,23 @@ LAB_080f0a08:
     .hword 0x4640    @ 080f0a16 4046
     .hword 0x464a    @ 080f0a18 4a46
     bl draw_narrow_jp_glyph_to_bg_tiles      @ 080f0a1a fff767ff
-    ldr r0, DWORD_080f0a38                   @ 080f0a1e 0648
+    ldr r0, jp_string_draw_font_ctx_0a38     @ 080f0a1e 0648
     ldrb r0,[r0,#0x8]                        @ 080f0a20 007a
     lsls r0,r0,#0x1e    @ 080f0a22 8007
     lsrs r0,r0,#0x1f    @ 080f0a24 c00f
     lsls r0,r0,#0x2    @ 080f0a26 8000
-    ldr r1, DWORD_080f0a3c                   @ 080f0a28 0449
+    ldr r1, jp_string_draw_font_jp_narrow_width_table_0a3c @ 080f0a28 0449
     adds r0,r0,r1    @ 080f0a2a 4018
     ldr r0,[r0,#0x0]                         @ 080f0a2c 0068
     adds r6,r6,r0    @ 080f0a2e 3618
     adds r5,#0x1    @ 080f0a30 0135
     b LAB_080f0a70                           @ 080f0a32 1de0
-DWORD_080f0a34:
-    .word  font_jp_dim_table              @ 080f0a34 34f8e509
-DWORD_080f0a38:
-    .word  0x02006ed0                     @ 080f0a38 d06e0002
-DWORD_080f0a3c:
-    .word  0x09e5f83c                     @ 080f0a3c 3cf8e509
+jp_string_draw_font_jp_dim_table_0a34:
+    .word  font_jp_dim_table              @ 080f0a34 34f8e509  Existing font width table used for wide glyph advances.
+jp_string_draw_font_ctx_0a38:
+    .word  gFontJpCtx                     @ 080f0a38 d06e0002  Font rendering context holding the tile buffer and packed geometry.
+jp_string_draw_font_jp_narrow_width_table_0a3c:
+    .word  font_jp_narrow_width_table     @ 080f0a3c 3cf8e509  Width pair 5 and 6 at font_jp_dim_table plus 8.
 LAB_080f0a40:
     ldrb r1,[r5,#0x0]                        @ 080f0a40 2978
     lsls r0,r1,#0x8    @ 080f0a42 0802
@@ -15996,7 +15996,7 @@ LAB_080f0a40:
     adds r1,r4,#0x0    @ 080f0a56 211c
     .hword 0x464a    @ 080f0a58 4a46
     bl draw_wide_jp_glyph_to_bg_tiles        @ 080f0a5a fff7c7fe
-    ldr r0, DWORD_080f0a84                   @ 080f0a5e 0948
+    ldr r0, jp_string_draw_font_ctx_0a84     @ 080f0a5e 0948
     ldrb r0,[r0,#0x8]                        @ 080f0a60 007a
     lsls r0,r0,#0x1e    @ 080f0a62 8007
     lsrs r0,r0,#0x1f    @ 080f0a64 c00f
@@ -16017,21 +16017,21 @@ LAB_080f0a76:
     pop {r4,r5,r6,r7}                        @ 080f0a7e f0bc
     pop {r0}                                 @ 080f0a80 01bc
     bx r0                                    @ 080f0a82 0047
-DWORD_080f0a84:
-    .word  0x02006ed0                     @ 080f0a84 d06e0002
+jp_string_draw_font_ctx_0a84:
+    .word  gFontJpCtx                     @ 080f0a84 d06e0002  Font rendering context holding the tile buffer and packed geometry.
     ROM_INCBIN 0xf0a88, 0x12c
 
-@ Configure the EWRAM line-buffer/font context. Pack the low8 bits of r0/r1 as width/height fields. If its buffer is non-NULL and signed r1 is positive, zero r1 rows of(r0<<6) bytes. Reset text-mode flags, select the language bit from settings, and load the font pointer from font_jp_base_table. Width/height are buffer dimensions, not screen coordinates, OAM attributes or font IDs.
+@ Set the line-buffer width and height from r0 and r1 in gFontJpCtx. Reset the packed bounds and rendering flags. If the tile-buffer pointer is set and height is positive, clear height rows of width times 64 bytes. Read the language from gSettings and select the active glyph raster pointer using the context flags and font_jp_base_table.
 setup_line_buf_pos_and_font:
     push {r4,r5,r6,lr}                       @ 080f0bb4 70b5
     adds r5,r0,#0x0    @ 080f0bb6 051c
     adds r4,r1,#0x0    @ 080f0bb8 0c1c
-    ldr r3, DAT_080f0ca0                     @ 080f0bba 394b
+    ldr r3, line_setup_font_ctx_0ca0         @ 080f0bba 394b
     movs r0,#0xff    @ 080f0bbc ff20
     adds r1,r5,#0x0    @ 080f0bbe 291c
     ands r1,r0    @ 080f0bc0 0140
     lsls r1,r1,#0x2    @ 080f0bc2 8900
-    ldr r0, DAT_080f0ca4                     @ 080f0bc4 3748
+    ldr r0, line_setup_font_jp_buf_width_clear_mask_0ca4 @ 080f0bc4 3748
     ldrh r2,[r3,#0x8]                        @ 080f0bc6 1a89
     ands r0,r2    @ 080f0bc8 1040
     orrs r0,r1    @ 080f0bca 0843
@@ -16042,7 +16042,7 @@ setup_line_buf_pos_and_font:
     ands r0,r1    @ 080f0bd4 0840
     lsls r0,r0,#0xa    @ 080f0bd6 8002
     ldr r1,[r3,#0x8]                         @ 080f0bd8 9968
-    ldr r2, DAT_080f0ca8                     @ 080f0bda 334a
+    ldr r2, line_setup_font_jp_buf_height_clear_mask_0ca8 @ 080f0bda 334a
     ands r1,r2    @ 080f0bdc 1140
     orrs r1,r0    @ 080f0bde 0143
     str r1,[r3,#0x8]                         @ 080f0be0 9960
@@ -16067,11 +16067,11 @@ setup_line_buf_pos_and_font:
     lsls r1,r6,#0x16    @ 080f0c06 b105
     lsrs r1,r1,#0x18    @ 080f0c08 090e
     lsls r1,r1,#0x3    @ 080f0c0a c900
-    ldr r2, DAT_080f0cac                     @ 080f0c0c 274a
+    ldr r2, line_setup_font_jp_x_limit_mask_0cac @ 080f0c0c 274a
     adds r0,r2,#0x0    @ 080f0c0e 101c
     ands r1,r0    @ 080f0c10 0140
     lsls r1,r1,#0x2    @ 080f0c12 8900
-    ldr r0, DAT_080f0cb0                     @ 080f0c14 2648
+    ldr r0, line_setup_font_jp_x_limit_clear_mask_0cb0 @ 080f0c14 2648
     ldrh r6,[r3,#0xa]                        @ 080f0c16 5e89
     ands r0,r6    @ 080f0c18 3040
     orrs r0,r1    @ 080f0c1a 0843
@@ -16112,9 +16112,9 @@ LAB_080f0c54:
     cmp r4,#0x0                              @ 080f0c60 002c
     bne LAB_080f0c54                         @ 080f0c62 f7d1
 LAB_080f0c64:
-    ldr r2, DAT_080f0ca0                     @ 080f0c64 0e4a
-    ldr r1, DAT_080f0cb4                     @ 080f0c66 1349
-    ldr r3, DAT_080f0cb8                     @ 080f0c68 134b
+    ldr r2, line_setup_font_ctx_0ca0         @ 080f0c64 0e4a
+    ldr r1, line_setup_ewram_base_0cb4       @ 080f0c66 1349
+    ldr r3, line_setup_settings_offset_0cb8  @ 080f0c68 134b
     adds r1,r1,r3    @ 080f0c6a c918
     movs r0,#0x7    @ 080f0c6c 0720
     ldrb r1,[r1,#0x0]                        @ 080f0c6e 0978
@@ -16127,7 +16127,7 @@ LAB_080f0c64:
     ands r1,r6    @ 080f0c7c 3140
     orrs r1,r0    @ 080f0c7e 0143
     strb r1,[r2,#0x8]                        @ 080f0c80 1172
-    ldr r3, PTR_font_jp_base_table_080f0cbc  @ 080f0c82 0e4b
+    ldr r3, line_setup_font_jp_base_table_0cbc @ 080f0c82 0e4b
     lsls r0,r1,#0x1e    @ 080f0c84 8807
     lsrs r0,r0,#0x1f    @ 080f0c86 c00f
     lsls r0,r0,#0x2    @ 080f0c88 8000
@@ -16142,30 +16142,30 @@ LAB_080f0c64:
     pop {r0}                                 @ 080f0c9a 01bc
     bx r0                                    @ 080f0c9c 0047
     .zero  0x2
-DAT_080f0ca0:
-    .word  0x02006ed0                     @ 080f0ca0 d06e0002
-DAT_080f0ca4:
-    .word  0xfffffc03                     @ 080f0ca4 03fcffff
-DAT_080f0ca8:
-    .word  0xfffc03ff                     @ 080f0ca8 ff03fcff
-DAT_080f0cac:
-    .word  0x000003ff                     @ 080f0cac ff030000
-DAT_080f0cb0:
-    .word  0xfffff003                     @ 080f0cb0 03f0ffff
-DAT_080f0cb4:
-    .word  0x02000000                     @ 080f0cb4 00000002
-DAT_080f0cb8:
-    .word  0x00006c2c                     @ 080f0cb8 2c6c0000
-PTR_font_jp_base_table_080f0cbc:
-    .word  font_jp_base_table             @ 080f0cbc 54f8e509
+line_setup_font_ctx_0ca0:
+    .word  gFontJpCtx                     @ 080f0ca0 d06e0002  Font rendering context holding the tile buffer and packed geometry.
+line_setup_font_jp_buf_width_clear_mask_0ca4:
+    .word  FONT_JP_BUF_WIDTH_CLEAR_MASK   @ 080f0ca4 03fcffff  Clear line-buffer width bits 2 through 9 at gFontJpCtx plus 8.
+line_setup_font_jp_buf_height_clear_mask_0ca8:
+    .word  FONT_JP_BUF_HEIGHT_CLEAR_MASK  @ 080f0ca8 ff03fcff  Clear line-buffer height bits 10 through 17 at gFontJpCtx plus 8.
+line_setup_font_jp_x_limit_mask_0cac:
+    .word  FONT_JP_X_LIMIT_MASK           @ 080f0cac ff030000  Keep the ten-bit horizontal position or limit stored in the packed font bounds.
+line_setup_font_jp_x_limit_clear_mask_0cb0:
+    .word  FONT_JP_X_LIMIT_CLEAR_MASK     @ 080f0cb0 03f0ffff  Clear the ten horizontal limit bits in the font halfword at offset 0xA.
+line_setup_ewram_base_0cb4:
+    .word  EWRAM_BASE                     @ 080f0cb4 00000002  EWRAM base used to locate the language settings byte.
+line_setup_settings_offset_0cb8:
+    .word  GSETTINGS_OFFSET               @ 080f0cb8 2c6c0000  Offset of the settings byte from EWRAM_BASE.
+line_setup_font_jp_base_table_0cbc:
+    .word  font_jp_base_table             @ 080f0cbc 54f8e509  Eight glyph raster bases used by line-buffer setup.
 
-@ Line-buffer font/alignment setup. After base setup, ctx[0x15]=(old&0xfe)|(r2&1), so r2 writes bit0. ctx[0x14]=(old&0x83)|((r3&0x1f)<<2), so r3 writes bits6:2 while preserving bit7 and bits1:0. Counterexamples: old15=0,r2=1 gives1; old14=0x80,r3=0 stays0x80. Other initialized fields and ABI remain unchanged.
+@ Initialize the line buffer with width r0 and height r1. Copy r2 bit 0 into context byte 0x15 bit 0 and copy the low five bits of r3 into context byte 0x14 bits 2 through 6.
 setup_line_buf_with_font_and_align:
     push {r4,r5,lr}                          @ 080f0cc0 30b5
     adds r4,r2,#0x0    @ 080f0cc2 141c
     adds r5,r3,#0x0    @ 080f0cc4 1d1c
     bl setup_line_buf_pos_and_font           @ 080f0cc6 fff775ff
-    ldr r1, DAT_080f0cf4                     @ 080f0cca 0a49
+    ldr r1, line_setup_mode_font_ctx_0cf4    @ 080f0cca 0a49
     movs r0,#0x1    @ 080f0ccc 0120
     ands r4,r0    @ 080f0cce 0440
     movs r0,#0x2    @ 080f0cd0 0220
@@ -16186,10 +16186,10 @@ setup_line_buf_with_font_and_align:
     pop {r4,r5}                              @ 080f0cee 30bc
     pop {r0}                                 @ 080f0cf0 01bc
     bx r0                                    @ 080f0cf2 0047
-DAT_080f0cf4:
-    .word  0x02006ed0                     @ 080f0cf4 d06e0002
+line_setup_mode_font_ctx_0cf4:
+    .word  gFontJpCtx                     @ 080f0cf4 d06e0002  Font rendering context holding the tile buffer and packed geometry.
 
-@ Called by setup_line_buf_font_with_char_index (FUN_080f0d8c). Wraps setup_line_buf_with_font_and_align (r0=font_ptr, r1=line_buf_ptr, align=1, line_type=2), then writes tile coordinate fields to IWRAM line-buf state 0x02006ed0: [+0xA] bits[9:0] := r2 & 0x3ff (tile_x), [+0xB] bits[7:4] := (r3 & 0xf)<<4 (color nibble), [+0xC] bits[5:0] := (r3>>16) & 0x3f (tile_y).
+@ Initialize the font buffer with width r0 and height r1 using fixed mode arguments 1 and 2. Set the ten-bit horizontal limit from r2 in the packed halfword at context+0xA. Set the high nibble of context+0xB from r3 bits 0 through 3 and the low six bits of context+0xC from r3 bits 4 through 9.
 setup_line_buf_font_align_and_tile_fields:
     push {r4,r5,lr}                          @ 080f0cf8 30b5
     adds r5,r2,#0x0    @ 080f0cfa 151c
@@ -16197,12 +16197,12 @@ setup_line_buf_font_align_and_tile_fields:
     movs r2,#0x1    @ 080f0cfe 0122
     movs r3,#0x2    @ 080f0d00 0223
     bl setup_line_buf_with_font_and_align    @ 080f0d02 fff7ddff
-    ldr r2, DAT_080f0d44                     @ 080f0d06 0f4a
-    ldr r1, DAT_080f0d48                     @ 080f0d08 0f49
+    ldr r2, line_setup_tiles_font_ctx_0d44   @ 080f0d06 0f4a
+    ldr r1, line_setup_tiles_font_jp_x_limit_mask_0d48 @ 080f0d08 0f49
     adds r0,r1,#0x0    @ 080f0d0a 081c
     ands r5,r0    @ 080f0d0c 0540
     lsls r5,r5,#0x2    @ 080f0d0e ad00
-    ldr r0, DAT_080f0d4c                     @ 080f0d10 0e48
+    ldr r0, line_setup_tiles_font_jp_x_limit_clear_mask_0d4c @ 080f0d10 0e48
     ldrh r3,[r2,#0xa]                        @ 080f0d12 5389
     ands r0,r3    @ 080f0d14 1840
     orrs r0,r5    @ 080f0d16 2843
@@ -16228,29 +16228,20 @@ setup_line_buf_font_align_and_tile_fields:
     pop {r0}                                 @ 080f0d3e 01bc
     bx r0                                    @ 080f0d40 0047
     .zero  0x2
-DAT_080f0d44:
-    .word  0x02006ed0                     @ 080f0d44 d06e0002
-DAT_080f0d48:
-    .word  0x000003ff                     @ 080f0d48 ff030000
-DAT_080f0d4c:
-    .word  0xfffff003                     @ 080f0d4c 03f0ffff
+line_setup_tiles_font_ctx_0d44:
+    .word  gFontJpCtx                     @ 080f0d44 d06e0002  Font rendering context holding the tile buffer and packed geometry.
+line_setup_tiles_font_jp_x_limit_mask_0d48:
+    .word  FONT_JP_X_LIMIT_MASK           @ 080f0d48 ff030000  Keep the ten-bit horizontal position or limit stored in the packed font bounds.
+line_setup_tiles_font_jp_x_limit_clear_mask_0d4c:
+    .word  FONT_JP_X_LIMIT_CLEAR_MASK     @ 080f0d4c 03f0ffff  Clear the ten horizontal limit bits in the font halfword at offset 0xA.
 
-@ Extended wrapper of setup_line_buf_pos_and_font: first calls setup_line_buf_pos_and_font with r0/r1 to establish render position and font type, then writes align mode bit (r2 low bit, shifted left 1 into bits[1:0]) to [0x02006ed0+0x15] while setting bit0=1 (wrap_enable), and writes glyph slot index (r3 low 5 bits, shifted left 2 into bits[6:2]) to [0x02006ed0+0x14] bits[6:2]. Called before font_jp character rendering initialization (vram and font_jp tags), paired with render_jp_string_glyph_loop for Japanese glyph output.
-@ 
-@ Constants:
-@ - FONT_CTX=0x02006ed0 // EWRAM font_jp context base
-@ - SLOT_MASK=0x1f // glyph slot index 5-bit mask
-@ - ALIGN_MASK=0x1 // align mode bit mask
-@ 
-@ Side effects:
-@ - [0x02006ed0+0x15] bits[1:0] := align_mode<<1 | 1 (wrap_enable=1)
-@ - [0x02006ed0+0x14] bits[6:2] := char_slot<<2
+@ Initialize the font buffer with width r0 and height r1. Set context byte 0x15 bit 0 and replace its bit 1 with r2 bit 0. Put the low five bits of r3 into context byte 0x14 bits 2 through 6.
 setup_line_buf_font_with_align_and_slot:
     push {r4,r5,lr}                          @ 080f0d50 30b5
     adds r4,r2,#0x0    @ 080f0d52 141c
     adds r5,r3,#0x0    @ 080f0d54 1d1c
     bl setup_line_buf_pos_and_font           @ 080f0d56 fff72dff
-    ldr r2, DAT_080f0d88                     @ 080f0d5a 0b4a
+    ldr r2, line_setup_mode_slot_font_ctx_0d88 @ 080f0d5a 0b4a
     movs r1,#0x1    @ 080f0d5c 0121
     ldrb r0,[r2,#0x15]                       @ 080f0d5e 507d
     orrs r0,r1    @ 080f0d60 0843
@@ -16273,15 +16264,15 @@ setup_line_buf_font_with_align_and_slot:
     pop {r4,r5}                              @ 080f0d82 30bc
     pop {r0}                                 @ 080f0d84 01bc
     bx r0                                    @ 080f0d86 0047
-DAT_080f0d88:
-    .word  0x02006ed0                     @ 080f0d88 d06e0002
+line_setup_mode_slot_font_ctx_0d88:
+    .word  gFontJpCtx                     @ 080f0d88 d06e0002  Font rendering context holding the tile buffer and packed geometry.
 
-@ Called by FUN_08107198 (banlist/card_frame/font_jp). Wraps setup_line_buf_font_align_and_tile_fields (r0-r3 passthrough), then reads [sp+0xC] (5th arg) as char_index (5-bit), writes [0x02006ed0+0x14] bits[6:1] := (char_index & 0x1f)<<1 (char slot / tile index field). Completes full line-buf state initialization for font_jp rendering.
+@ Run setup_line_buf_font_align_and_tile_fields with r0 through r3. Replace context byte 0x14 bits 2 through 6 with the low five bits of the fifth argument.
 setup_line_buf_font_with_char_index:
     push {r4,lr}                             @ 080f0d8c 10b5
     ldr r4,[sp,#0xc]                         @ 080f0d8e 039c
     bl setup_line_buf_font_align_and_tile_fields @ 080f0d90 fff7b2ff
-    ldr r1, DAT_080f0db0                     @ 080f0d94 0649
+    ldr r1, line_setup_tile_slot_font_ctx_0db0 @ 080f0d94 0649
     movs r0,#0x1f    @ 080f0d96 1f20
     ands r4,r0    @ 080f0d98 0440
     lsls r4,r4,#0x2    @ 080f0d9a a400
@@ -16295,37 +16286,29 @@ setup_line_buf_font_with_char_index:
     pop {r0}                                 @ 080f0daa 01bc
     bx r0                                    @ 080f0dac 0047
     .zero  0x2
-DAT_080f0db0:
-    .word  0x02006ed0                     @ 080f0db0 d06e0002
+line_setup_tile_slot_font_ctx_0db0:
+    .word  gFontJpCtx                     @ 080f0db0 d06e0002  Font rendering context holding the tile buffer and packed geometry.
 
-@ Initialize line-buffer position/font through setup_line_buf_pos_and_font(r0,r1), then set bit7 at gFontJpCtx+0x14. Called by draw_card_name_to_obj_tile_vram and draw_card_stats_label_to_obj_tile_vram.
+@ Initialize the line buffer with width and height in r0 and r1, then set the rendering flag at gFontJpCtx+0x14 bit 7.
 init_line_buf_with_jp_font_flag:
     push {lr}                                @ 080f0db4 00b5
     bl setup_line_buf_pos_and_font           @ 080f0db6 fff7fdfe
-    ldr r1, DAT_080f0dc8                     @ 080f0dba 0349
+    ldr r1, line_setup_jp_flag_font_ctx_0dc8 @ 080f0dba 0349
     movs r0,#0x80    @ 080f0dbc 8020
     ldrb r2,[r1,#0x14]                       @ 080f0dbe 0a7d
     orrs r0,r2    @ 080f0dc0 1043
     strb r0,[r1,#0x14]                       @ 080f0dc2 0875
     pop {r0}                                 @ 080f0dc4 01bc
     bx r0                                    @ 080f0dc6 0047
-DAT_080f0dc8:
-    .word  0x02006ed0                     @ 080f0dc8 d06e0002
+line_setup_jp_flag_font_ctx_0dc8:
+    .word  gFontJpCtx                     @ 080f0dc8 d06e0002  Font rendering context holding the tile buffer and packed geometry.
 
-@ Writes a single color byte to the specified pixel position in the EWRAM font_jp glyph tile buffer. Inputs r0=x_pixel, r1=y_pixel, r2=color_byte. Reads VRAM base pointer from [0x02006ed0+0], reads width_in_tiles (bits[21:16]) from [0x02006ed0+0x8], computes tile-internal offset: tile_col=(x&7)*4, tile_row=(y&7)*32, x_tile=(x>>3), y_tile=(y>>3), byte_offset=(y_tile*width_tiles+x_tile)*64+tile_row+tile_col, writes r2 to glyph_buf_base+byte_offset. Used for per-pixel fill of glyph tile buffer. indeg=0 in callgraph (dead-code or runtime function pointer).
-@ 
-@ Constants:
-@ - FONT_CTX=0x02006ed0 // EWRAM font_jp context
-@ - TILE_SIZE_SHIFT=6 // tile size 64 bytes = 1<<6
-@ - PIXEL_BYTE_SHIFT=2 // 4bpp: (x&7)*4 = pixel byte offset
-@ 
-@ Side effects:
-@ - [glyph_buf_base + byte_offset] := r2 (byte write to glyph tile buffer)
+@ Write palette index r2 as one byte at pixel x=r0, y=r1 in the 8bpp tile buffer. Use an 8-by-8 pixel grid, 64 bytes per tile and the context's tile pitch. The intra-tile byte offset is (y&7)*8+(x&7).
 write_byte_to_glyph_tile_buf:
     push {r4,r5,r6,r7,lr}                    @ 080f0dcc f0b5
     .hword 0x4647    @ 080f0dce 4746
     push {r7}                                @ 080f0dd0 80b4
-    ldr r3, DAT_080f0e08                     @ 080f0dd2 0d4b
+    ldr r3, glyph_pixel_write_font_ctx_0e08  @ 080f0dd2 0d4b
     .hword 0x4698    @ 080f0dd4 9846
     ldr r6,[r3,#0x0]                         @ 080f0dd6 1e68
     movs r5,#0x7    @ 080f0dd8 0725
@@ -16352,17 +16335,10 @@ write_byte_to_glyph_tile_buf:
     pop {r4,r5,r6,r7}                        @ 080f0e02 f0bc
     pop {r0}                                 @ 080f0e04 01bc
     bx r0                                    @ 080f0e06 0047
-DAT_080f0e08:
-    .word  0x02006ed0                     @ 080f0e08 d06e0002
+glyph_pixel_write_font_ctx_0e08:
+    .word  gFontJpCtx                     @ 080f0e08 d06e0002  Font rendering context holding the tile buffer and packed geometry.
 
-@ Renders source 4bpp bitmap data into the EWRAM font_jp tile buffer at a specified position. Called twice by FUN_080f0eec (at +0 and +0x8 row offsets) to render the upper/lower tile rows of a single glyph. Copies bitmap source data via copy_memory_dma3_with_cpu_fallback to a work area, then loops (outer=0..7 rows, inner=0..3 nibbles) extracting 4 pixels per row (4 bits each nibble), computes target tile buffer byte offset (formula: (x_tile>>3)*64 + (x&7)*4 + y_row*stride), writes each pixel byte via strb to [glyph_buf+offset]. Supports wide characters (outer loop groups 0..1).
-@ 
-@ Constants:
-@ - FONT_CTX=0x02006ed0 // EWRAM font_jp context
-@ - NIBBLE_PER_ROW=4 // 4 nibbles per row (4 pixels x 4bpp)
-@ 
-@ Side effects:
-@ - [FONT_CTX vram_buf + 4bpp tile offset] := 4bpp nibble bytes (per-row write)
+@ Draw one 8x8 4bpp tile into the context's 8bpp tile buffer. r0 packs x and y as low and high halfwords, r1 supplies the palette bank, r2 points to the 32-byte bitmap and r3 to the palette data. Copy the 32-byte palette to its bank and expand each nonzero source nibble to a byte index, leaving transparent source pixels untouched.
 render_glyph_bitmap_to_tile_buf:
     push {r4,r5,r6,r7,lr}                    @ 080f0e0c f0b5
     .hword 0x4657    @ 080f0e0e 5746
@@ -16424,7 +16400,7 @@ LAB_080f0e72:
     ands r4,r0    @ 080f0e7a 0440
     cmp r4,#0x0                              @ 080f0e7c 002c
     beq LAB_080f0eb8                         @ 080f0e7e 1bd0
-    ldr r0, DAT_080f0ee8                     @ 080f0e80 1948
+    ldr r0, tile_bitmap_blit_font_ctx_0ee8   @ 080f0e80 1948
     ldr r0,[r0,#0x0]                         @ 080f0e82 0068
     str r0,[sp,#0x14]                        @ 080f0e84 0590
     ldr r2,[sp,#0x0]                         @ 080f0e86 009a
@@ -16437,7 +16413,7 @@ LAB_080f0e72:
     ldr r7,[sp,#0x8]                         @ 080f0e94 029f
     adds r2,r2,r7    @ 080f0e96 d219
     asrs r1,r1,#0x3    @ 080f0e98 c910
-    ldr r3, DAT_080f0ee8                     @ 080f0e9a 134b
+    ldr r3, tile_bitmap_blit_font_ctx_0ee8   @ 080f0e9a 134b
     ldrh r3,[r3,#0x8]                        @ 080f0e9c 1b89
     lsls r0,r3,#0x16    @ 080f0e9e 9805
     lsrs r0,r0,#0x18    @ 080f0ea0 000e
@@ -16478,34 +16454,11 @@ LAB_080f0ed8:
     pop {r4,r5,r6,r7}                        @ 080f0ee2 f0bc
     pop {r0}                                 @ 080f0ee4 01bc
     bx r0                                    @ 080f0ee6 0047
-DAT_080f0ee8:
-    .word  0x02006ed0                     @ 080f0ee8 d06e0002
+tile_bitmap_blit_font_ctx_0ee8:
+    .word  gFontJpCtx                     @ 080f0ee8 d06e0002  Font rendering context holding the tile buffer and packed geometry.
 
-@ indeg=0 (Sub-type A: no callsite, no fn-ptr table reference).
-@ Located near the font_jp glyph render cluster (0x080f0754/0x080f07ec/0x080f08ec);
-@ structure is highly symmetric with other glyph render functions in the same region.
-@ 
-@ Renders four consecutive glyph bitmaps into a tile buffer.
-@ At entry, saves r0/r1/r2/r3 to high registers (r8..r11 via .hword 0x46XX encoding).
-@ Then makes four calls to render_glyph_bitmap_to_tile_buf, advancing the destination
-@ tile pointer by add r8,#0x20 (32 bytes = one tile row stride) between each call.
-@ Parameters r0=x+char_position, r1=y_row, r2=color_attr are passed via high registers
-@ across the four calls.
-@ 
-@ r0 = x_start starting x pixel coordinate [0..239] (u16-truncated at entry, stored r4)
-@ r1 = y_row row index (u16-truncated at entry, stored r5)
-@ r2 = color_attr color attribute (saved to high register r9)
-@ r3 = tile_buf destination tile buffer pointer (saved to r7)
-@ Returns: void (pop{r3,r4,r5}; pop{r4,r5,r6,r7}; pop{r0}; bx r0)
-@ 
-@ Constants:
-@   TILE_ROW_STRIDE = 0x20  (= 32 bytes, 4bpp tile row stride)
-@   GLYPH_X_STEP = 0x08    (x advance 8 pixels per glyph)
-@ 
-@ Side effects:
-@   Four calls to render_glyph_bitmap_to_tile_buf, writing tile pixel data
-@   at [r8]...[r8+0x60] across four consecutive tile positions.
-render_four_glyphs_to_tile_buf:
+@ Draw a 16x16 4bpp bitmap by rendering four 32-byte source tiles at x/y offsets (0,0), (8,0), (0,8) and (8,8). Use packed coordinates r0 and palette information r1 and r3 for all four calls to render_glyph_bitmap_to_tile_buf. The destination is the configured 8bpp tile buffer.
+render_16x16_bitmap_to_tile_buf:
     push {r4,r5,r6,r7,lr}                    @ 080f0eec f0b5
     .hword 0x4657    @ 080f0eee 5746
     .hword 0x464e    @ 080f0ef0 4e46
@@ -16566,7 +16519,7 @@ render_four_glyphs_to_tile_buf:
     bx r0                                    @ 080f0f66 0047
     .byte  0x70, 0x47, 0x00, 0x00, 0x70, 0x47, 0x00, 0x00
 
-@ p2: 每行 8 bit blit 到 line buffer
+@ Draw one byte of glyph row bits from r0 at horizontal position r1 and row r2. Read the pixel format and destination pitch from gFontJpCtx. Use the ink index from r3 when writing the selected pixels.
 blit_glyph_row_to_buffer:
     push {r4,r5,r6,r7,lr}                    @ 080f0f70 f0b5
     .hword 0x4657    @ 080f0f72 5746
@@ -16588,7 +16541,7 @@ blit_glyph_row_to_buffer:
     asrs r6,r1,#0x3    @ 080f0f92 ce10
     asrs r2,r2,#0x3    @ 080f0f94 d210
     .hword 0x4691    @ 080f0f96 9146
-    ldr r2, DAT_080f101c                     @ 080f0f98 204a
+    ldr r2, glyph_row_blit_font_ctx_101c     @ 080f0f98 204a
     movs r0,#0x8    @ 080f0f9a 0820
     ldrb r7,[r2,#0x15]                       @ 080f0f9c 577d
     ands r0,r7    @ 080f0f9e 3840
@@ -16611,7 +16564,7 @@ LAB_080f0fb6:
     adds r7,r4,#0x1    @ 080f0fbe 671c
     cmp r0,#0x0                              @ 080f0fc0 0028
     beq LAB_080f1008                         @ 080f0fc2 21d0
-    ldr r1, DAT_080f101c                     @ 080f0fc4 1549
+    ldr r1, glyph_row_blit_font_ctx_101c     @ 080f0fc4 1549
     ldrh r1,[r1,#0x8]                        @ 080f0fc6 0989
     lsls r0,r1,#0x16    @ 080f0fc8 8805
     lsrs r0,r0,#0x18    @ 080f0fca 000e
@@ -16620,7 +16573,7 @@ LAB_080f0fb6:
     adds r0,r2,#0x0    @ 080f0fd0 101c
     adds r0,r6,r0    @ 080f0fd2 3018
     lsls r0,r0,#0x6    @ 080f0fd4 8001
-    ldr r1, DAT_080f101c                     @ 080f0fd6 1149
+    ldr r1, glyph_row_blit_font_ctx_101c     @ 080f0fd6 1149
     ldr r3,[r1,#0x0]                         @ 080f0fd8 0b68
     adds r3,r3,r0    @ 080f0fda 1b18
     lsrs r0,r4,#0x1f    @ 080f0fdc e00f
@@ -16657,8 +16610,8 @@ LAB_080f1012:
     ble LAB_080f0fb6                         @ 080f1016 cedd
     b LAB_080f1060                           @ 080f1018 22e0
     .zero  0x2
-DAT_080f101c:
-    .word  0x02006ed0                     @ 080f101c d06e0002
+glyph_row_blit_font_ctx_101c:
+    .word  gFontJpCtx                     @ 080f101c d06e0002  Font rendering context holding the tile buffer and packed geometry.
 LAB_080f1020:
     movs r5,#0x0    @ 080f1020 0025
     adds r3,r2,#0x0    @ 080f1022 131c
@@ -16705,8 +16658,8 @@ LAB_080f1060:
     pop {r0}                                 @ 080f106c 01bc
     bx r0                                    @ 080f106e 0047
 
-@ 由 render_glyph_jp_single_layer (0x080f19a4) 在逐字符渲染循环中每字符调用 6 次, 每次处理字形一列像素的写入. 以 10 次行迭代 (r5=0..9) 遍历字形高度, 对列像素掩码 (10-bit bitmask, 经高位寄存器传入) 中每个置位行计算 VRAM tile 字节偏移, 按 [0x02006ed0+0x15] bit3 区分 4bpp (nibble read-modify-write) 与 8bpp (byte write) 两路, 将颜色值写入 EWRAM 字形缓冲区. 是 blit_glyph_row_to_buffer (0x080f0f70) 的列方向对称体, 行处理 8 像素改为列处理 10 行.
-blit_glyph_col_to_buffer:
+@ Blit the expanded form of a glyph row. OR the input mask in r0 with copies shifted by one and two bits, and begin drawing one pixel to the left of r1 to center the wider row. Use r2 as y and r3 as the ink selector. The font context controls the destination format and pitch.
+blit_expanded_glyph_row_to_buffer:
     push {r4,r5,r6,r7,lr}                    @ 080f1070 f0b5
     .hword 0x4657    @ 080f1072 5746
     .hword 0x464e    @ 080f1074 4e46
@@ -16735,7 +16688,7 @@ blit_glyph_col_to_buffer:
     adds r1,r7,#0x0    @ 080f10a2 391c
     orrs r1,r0    @ 080f10a4 0143
     .hword 0x468c    @ 080f10a6 8c46
-    ldr r2, DAT_080f112c                     @ 080f10a8 204a
+    ldr r2, expanded_glyph_row_font_ctx_112c @ 080f10a8 204a
     movs r0,#0x8    @ 080f10aa 0820
     ldrb r3,[r2,#0x15]                       @ 080f10ac 537d
     ands r0,r3    @ 080f10ae 1840
@@ -16759,7 +16712,7 @@ LAB_080f10c6:
     adds r7,r4,#0x1    @ 080f10d0 671c
     cmp r0,#0x0                              @ 080f10d2 0028
     beq LAB_080f1118                         @ 080f10d4 20d0
-    ldr r1, DAT_080f112c                     @ 080f10d6 1549
+    ldr r1, expanded_glyph_row_font_ctx_112c @ 080f10d6 1549
     ldrh r1,[r1,#0x8]                        @ 080f10d8 0989
     lsls r0,r1,#0x16    @ 080f10da 8805
     lsrs r0,r0,#0x18    @ 080f10dc 000e
@@ -16767,7 +16720,7 @@ LAB_080f10c6:
     muls r0,r2    @ 080f10e0 5043
     adds r0,r6,r0    @ 080f10e2 3018
     lsls r0,r0,#0x6    @ 080f10e4 8001
-    ldr r1, DAT_080f112c                     @ 080f10e6 1149
+    ldr r1, expanded_glyph_row_font_ctx_112c @ 080f10e6 1149
     ldr r3,[r1,#0x0]                         @ 080f10e8 0b68
     adds r3,r3,r0    @ 080f10ea 1b18
     lsrs r0,r4,#0x1f    @ 080f10ec e00f
@@ -16804,8 +16757,8 @@ LAB_080f1122:
     ble LAB_080f10c6                         @ 080f1126 cedd
     b LAB_080f1170                           @ 080f1128 22e0
     .zero  0x2
-DAT_080f112c:
-    .word  0x02006ed0                     @ 080f112c d06e0002
+expanded_glyph_row_font_ctx_112c:
+    .word  gFontJpCtx                     @ 080f112c d06e0002  Font rendering context holding the tile buffer and packed geometry.
 LAB_080f1130:
     movs r5,#0x0    @ 080f1130 0025
     adds r3,r2,#0x0    @ 080f1132 131c
@@ -16852,7 +16805,7 @@ LAB_080f1170:
     pop {r0}                                 @ 080f117c 01bc
     bx r0                                    @ 080f117e 0047
 
-@ 由 render_glyph_jp_single_layer (0x080f19a4) 在逐字符渲染循环中按字符高度的一半 (每字符 2 次) 调用, 仅在渲染上下文要求显式色彩覆盖时激活 (调用方 sp+0x8 标志非零时分派到本函数, 为零则改调 blit_glyph_row_to_buffer). 与 blit_glyph_row_to_buffer (0x080f0f70) 处理同一 row 方向写入, 关键区别在于 r3 额外传入显式前/背景颜色 nibble (低 4 位前景, 高 4 位背景), 每次迭代同时写两个相邻像素位置, 按 [0x02006ed0+0x15] bit3 区分 4bpp (nibble read-modify-write) 与 8bpp (byte write) 两路, 将像素写入 EWRAM 字形 tile 缓冲区.
+@ Draw a colored 1bpp row mask from r0 at the position specified in r1 and r2. Split the low byte of r3 into two color nibbles. Use the font context's format flag and tile pitch to select the pixel write path.
 blit_glyph_row_colored:
     push {r4,r5,r6,r7,lr}                    @ 080f1180 f0b5
     .hword 0x4657    @ 080f1182 5746
@@ -16872,7 +16825,7 @@ blit_glyph_row_colored:
     str r0,[sp,#0xc]                         @ 080f119e 0390
     lsrs r3,r3,#0x4    @ 080f11a0 1b09
     str r3,[sp,#0x10]                        @ 080f11a2 0493
-    ldr r1, DAT_080f1290                     @ 080f11a4 3a49
+    ldr r1, glyph_row_color_blit_font_ctx_1290 @ 080f11a4 3a49
     movs r0,#0x8    @ 080f11a6 0820
     ldrb r2,[r1,#0x15]                       @ 080f11a8 4a7d
     ands r0,r2    @ 080f11aa 1040
@@ -16992,8 +16945,8 @@ LAB_080f1280:
     cmp r7,#0x0                              @ 080f128a 002f
     bge LAB_080f11ca                         @ 080f128c 9dda
     b LAB_080f131c                           @ 080f128e 45e0
-DAT_080f1290:
-    .word  0x02006ed0                     @ 080f1290 d06e0002
+glyph_row_color_blit_font_ctx_1290:
+    .word  gFontJpCtx                     @ 080f1290 d06e0002  Font rendering context holding the tile buffer and packed geometry.
 LAB_080f1294:
     movs r7,#0x7    @ 080f1294 0727
     adds r6,r1,#0x0    @ 080f1296 0e1c
@@ -17075,14 +17028,7 @@ LAB_080f131c:
     pop {r0}                                 @ 080f1328 01bc
     bx r0                                    @ 080f132a 0047
 
-@ Clears (AND mask) the bits corresponding to a specified pixel column range in the EWRAM font_jp glyph tile buffer. Called by banlist/font_jp settings screen (0x08019f24, 0x0801a9c4) after init_font_jp_ctx_bg2_char_vram to clear the target column area of the tile buffer for new glyph write. Computes tile row index and intra-tile row offset from r1=y_pixel_row, reads width_in_tiles from [0x02006ed0+0x8], then AND-masks each word spanning the column range (height r0+0xa columns). Two branches: total column range <=16 pixels (single word mask) and >16 pixels (dual word mask r3+r5).
-@ 
-@ Constants:
-@ - FONT_CTX=0x02006ed0 // EWRAM font_jp context
-@ - COL_RANGE_THRESHOLD=0x10 // 16-pixel branch threshold
-@ 
-@ Side effects:
-@ - [FONT_CTX glyph_buf + row_word_offset] &= clear_mask (AND zero target bit columns)
+@ Clear the 4bpp pixel lanes of a glyph-sized rectangle beginning at r0 and r1. Use the 10- or 12-pixel font mode from gFontJpCtx and select the mask geometry by whether the rectangle extends into a third horizontal tile. Keep neighboring pixels.
 clear_tile_buf_col_range:
     push {r4,r5,r6,r7,lr}                    @ 080f132c f0b5
     .hword 0x4657    @ 080f132e 5746
@@ -17091,7 +17037,7 @@ clear_tile_buf_col_range:
     push {r5,r6,r7}                          @ 080f1334 e0b4
     .hword 0x4684    @ 080f1336 8446
     adds r7,r1,#0x0    @ 080f1338 0f1c
-    ldr r0, DAT_080f13d8                     @ 080f133a 2748
+    ldr r0, glyph_col_clear_font_ctx_13d8    @ 080f133a 2748
     .hword 0x4680    @ 080f133c 8046
     movs r0,#0x2    @ 080f133e 0220
     .hword 0x4641    @ 080f1340 4146
@@ -17140,7 +17086,7 @@ clear_tile_buf_col_range:
     orrs r3,r5    @ 080f1396 2b43
     mvns r3,r3    @ 080f1398 db43
 LAB_080f139a:
-    ldr r1, DAT_080f13d8                     @ 080f139a 0f49
+    ldr r1, glyph_col_clear_font_ctx_13d8    @ 080f139a 0f49
     ldrh r1,[r1,#0x8]                        @ 080f139c 0989
     lsls r0,r1,#0x16    @ 080f139e 8805
     lsrs r0,r0,#0x18    @ 080f13a0 000e
@@ -17171,8 +17117,8 @@ LAB_080f139a:
     cmp r2,#0x0                              @ 080f13d2 002a
     bne LAB_080f139a                         @ 080f13d4 e1d1
     b LAB_080f142e                           @ 080f13d6 2ae0
-DAT_080f13d8:
-    .word  0x02006ed0                     @ 080f13d8 d06e0002
+glyph_col_clear_font_ctx_13d8:
+    .word  gFontJpCtx                     @ 080f13d8 d06e0002  Font rendering context holding the tile buffer and packed geometry.
 LAB_080f13dc:
     cmp r6,#0x0                              @ 080f13dc 002e
     beq LAB_080f142e                         @ 080f13de 26d0
@@ -17191,7 +17137,7 @@ LAB_080f13dc:
     orrs r3,r5    @ 080f13f8 2b43
     mvns r3,r3    @ 080f13fa db43
 LAB_080f13fc:
-    ldr r1, DAT_080f143c                     @ 080f13fc 0f49
+    ldr r1, glyph_col_clear_font_ctx_143c    @ 080f13fc 0f49
     ldrh r1,[r1,#0x8]                        @ 080f13fe 0989
     lsls r0,r1,#0x16    @ 080f1400 8805
     lsrs r0,r0,#0x18    @ 080f1402 000e
@@ -17224,10 +17170,10 @@ LAB_080f142e:
     pop {r4,r5,r6,r7}                        @ 080f1436 f0bc
     pop {r0}                                 @ 080f1438 01bc
     bx r0                                    @ 080f143a 0047
-DAT_080f143c:
-    .word  0x02006ed0                     @ 080f143c d06e0002
+glyph_col_clear_font_ctx_143c:
+    .word  gFontJpCtx                     @ 080f143c d06e0002  Font rendering context holding the tile buffer and packed geometry.
 
-@ 由 font_jp_080f21e8 在检测到 [0x02006ed0+0x15]&0x10==1 (4bpp 模式标志) 时调用, 作为 render_glyph_jp_dual_layer 的 4bpp 替代路径. 接受 u16 char_code, 经 char_code_to_glyph_index 映射后查 font_jp_charset_table/font_jp_stride_table 定位字形位图, 以 4bpp word 写 (str r0,[r4]+adds r4,#0x20 双写) 输出到 OBJ sprite tile 缓冲区 (*gfx_state). 按 glyph_width+(x&7)>16 分溢出路径 (跨 tile 列) 和单列路径两支.
+@ Render a Japanese glyph into the context's 4bpp tile buffer. Convert the character code to a glyph index and use font_jp_charset_table and font_jp_stride_table to select the unpacked bitmap. Pack the pixels as 4bpp nibbles, build per-pixel coverage and update the affected horizontal tile row words without clearing unrelated pixels.
 render_glyph_jp_4bpp_dual_layer:
     push {r4,r5,r6,r7,lr}                    @ 080f1440 f0b5
     .hword 0x4657    @ 080f1442 5746
@@ -17243,16 +17189,16 @@ render_glyph_jp_4bpp_dual_layer:
     lsls r4,r4,#0x10    @ 080f1456 2404
     lsrs r4,r4,#0x10    @ 080f1458 240c
     bl char_code_to_glyph_index              @ 080f145a fef795fe
-    ldr r1, DAT_080f15e0                     @ 080f145e 6049
+    ldr r1, jp_glyph_4bpp_font_ctx_15e0      @ 080f145e 6049
     .hword 0x468c    @ 080f1460 8c46
     ldrb r2,[r1,#0x8]                        @ 080f1462 0a7a
     lsls r3,r2,#0x1e    @ 080f1464 9307
     lsrs r2,r3,#0x1f    @ 080f1466 da0f
-    ldr r1, PTR_font_jp_charset_table_080f15e4 @ 080f1468 5e49
+    ldr r1, jp_glyph_4bpp_font_jp_charset_table_15e4 @ 080f1468 5e49
     lsls r2,r2,#0x2    @ 080f146a 9200
     adds r1,r2,r1    @ 080f146c 5118
     ldr r5,[r1,#0x0]                         @ 080f146e 0d68
-    ldr r1, PTR_font_jp_stride_table_080f15e8 @ 080f1470 5d49
+    ldr r1, jp_glyph_4bpp_font_jp_stride_table_15e8 @ 080f1470 5d49
     adds r2,r2,r1    @ 080f1472 5218
     ldr r1,[r2,#0x0]                         @ 080f1474 1168
     muls r0,r1    @ 080f1476 4843
@@ -17289,7 +17235,7 @@ LAB_080f14a6:
     str r0,[sp,#0x8]                         @ 080f14b0 0290
     asrs r6,r6,#0x3    @ 080f14b2 f610
     str r6,[sp,#0xc]                         @ 080f14b4 0396
-    ldr r3, DAT_080f15ec                     @ 080f14b6 4d4b
+    ldr r3, jp_glyph_4bpp_font_4bpp_pixel_carry_bias_15ec @ 080f14b6 4d4b
     .hword 0x4698    @ 080f14b8 9846
     .hword 0x464e    @ 080f14ba 4e46
     subs r6,r1,r6    @ 080f14bc 8e1b
@@ -17350,7 +17296,7 @@ LAB_080f14c4:
     ldr r1,[sp,#0x8]                         @ 080f1528 0299
     lsrs r0,r1    @ 080f152a c840
     ands r5,r0    @ 080f152c 0540
-    ldr r0, DAT_080f15e0                     @ 080f152e 2c48
+    ldr r0, jp_glyph_4bpp_font_ctx_15e0      @ 080f152e 2c48
     ldrh r0,[r0,#0x8]                        @ 080f1530 0089
     lsls r0,r0,#0x16    @ 080f1532 8005
     lsrs r0,r0,#0x18    @ 080f1534 000e
@@ -17372,13 +17318,13 @@ LAB_080f14c4:
     adds r0,r3,#0x0    @ 080f1554 181c
     .hword 0x4641    @ 080f1556 4146
     ands r0,r1    @ 080f1558 0840
-    ldr r1, DAT_080f15ec                     @ 080f155a 2449
+    ldr r1, jp_glyph_4bpp_font_4bpp_pixel_carry_bias_15ec @ 080f155a 2449
     adds r0,r0,r1    @ 080f155c 4018
     orrs r0,r3    @ 080f155e 1843
-    ldr r1, DAT_080f15f0                     @ 080f1560 2349
+    ldr r1, jp_glyph_4bpp_font_4bpp_pixel_high_bits_mask_15f0 @ 080f1560 2349
     ands r0,r1    @ 080f1562 0840
     lsrs r1,r0,#0x3    @ 080f1564 c108
-    ldr r0, DAT_080f15ec                     @ 080f1566 2148
+    ldr r0, jp_glyph_4bpp_font_4bpp_pixel_carry_bias_15ec @ 080f1566 2148
     adds r1,r1,r0    @ 080f1568 0918
     .hword 0x4640    @ 080f156a 4046
     eors r1,r0    @ 080f156c 4140
@@ -17397,10 +17343,10 @@ LAB_080f14c4:
     adds r0,r3,#0x0    @ 080f1586 181c
     .hword 0x4641    @ 080f1588 4146
     ands r0,r1    @ 080f158a 0840
-    ldr r6, DAT_080f15ec                     @ 080f158c 174e
+    ldr r6, jp_glyph_4bpp_font_4bpp_pixel_carry_bias_15ec @ 080f158c 174e
     adds r0,r0,r6    @ 080f158e 8019
     orrs r0,r3    @ 080f1590 1843
-    ldr r1, DAT_080f15f0                     @ 080f1592 1749
+    ldr r1, jp_glyph_4bpp_font_4bpp_pixel_high_bits_mask_15f0 @ 080f1592 1749
     ands r0,r1    @ 080f1594 0840
     lsrs r0,r0,#0x3    @ 080f1596 c008
     adds r1,r0,r6    @ 080f1598 8119
@@ -17416,10 +17362,10 @@ LAB_080f14c4:
     lsrs r3,r0    @ 080f15ac c340
     adds r0,r3,#0x0    @ 080f15ae 181c
     ands r0,r6    @ 080f15b0 3040
-    ldr r1, DAT_080f15ec                     @ 080f15b2 0e49
+    ldr r1, jp_glyph_4bpp_font_4bpp_pixel_carry_bias_15ec @ 080f15b2 0e49
     adds r0,r0,r1    @ 080f15b4 4018
     orrs r0,r3    @ 080f15b6 1843
-    ldr r5, DAT_080f15f0                     @ 080f15b8 0d4d
+    ldr r5, jp_glyph_4bpp_font_4bpp_pixel_high_bits_mask_15f0 @ 080f15b8 0d4d
     ands r0,r5    @ 080f15ba 2840
     lsrs r0,r0,#0x3    @ 080f15bc c008
     adds r1,r0,r1    @ 080f15be 4118
@@ -17440,16 +17386,16 @@ LAB_080f14c4:
 LAB_080f15dc:
     b LAB_080f1704                           @ 080f15dc 92e0
     .zero  0x2
-DAT_080f15e0:
-    .word  0x02006ed0                     @ 080f15e0 d06e0002
-PTR_font_jp_charset_table_080f15e4:
-    .word  font_jp_charset_table          @ 080f15e4 64f8e509
-PTR_font_jp_stride_table_080f15e8:
-    .word  font_jp_stride_table           @ 080f15e8 74f8e509
-DAT_080f15ec:
-    .word  0x77777777                     @ 080f15ec 77777777
-DAT_080f15f0:
-    .word  0x88888888                     @ 080f15f0 88888888
+jp_glyph_4bpp_font_ctx_15e0:
+    .word  gFontJpCtx                     @ 080f15e0 d06e0002  Font rendering context holding the tile buffer and packed geometry.
+jp_glyph_4bpp_font_jp_charset_table_15e4:
+    .word  font_jp_charset_table          @ 080f15e4 64f8e509  Existing base pointer for the four unpacked Japanese glyph bitmap banks.
+jp_glyph_4bpp_font_jp_stride_table_15e8:
+    .word  font_jp_stride_table           @ 080f15e8 74f8e509  Existing per-glyph byte strides of the four unpacked Japanese bitmap banks.
+jp_glyph_4bpp_font_4bpp_pixel_carry_bias_15ec:
+    .word  FONT_4BPP_PIXEL_CARRY_BIAS     @ 080f15ec 77777777  Per-pixel value 7 used to produce a nibble high-bit carry from a set pixel.
+jp_glyph_4bpp_font_4bpp_pixel_high_bits_mask_15f0:
+    .word  FONT_4BPP_PIXEL_HIGH_BITS_MASK @ 080f15f0 88888888  Select the high bit of each 4bpp pixel lane for the coverage calculation.
 LAB_080f15f4:
     cmp r2,#0x0                              @ 080f15f4 002a
     bne LAB_080f15fa                         @ 080f15f6 00d1
@@ -17462,7 +17408,7 @@ LAB_080f15fa:
     subs r0,r1,r0    @ 080f1602 081a
     asrs r6,r6,#0x3    @ 080f1604 f610
     str r6,[sp,#0x18]                        @ 080f1606 0696
-    ldr r3, DAT_080f1714                     @ 080f1608 424b
+    ldr r3, jp_glyph_4bpp_font_4bpp_pixel_carry_bias_1714 @ 080f1608 424b
     .hword 0x4698    @ 080f160a 9846
     .hword 0x464e    @ 080f160c 4e46
     subs r6,r1,r6    @ 080f160e 8e1b
@@ -17522,7 +17468,7 @@ LAB_080f161a:
     muls r2,r0    @ 080f1678 4243
     ldr r3,[sp,#0x14]                        @ 080f167a 059b
     ands r2,r3    @ 080f167c 1a40
-    ldr r1, DAT_080f1718                     @ 080f167e 2649
+    ldr r1, jp_glyph_4bpp_font_ctx_1718      @ 080f167e 2649
     ldrh r1,[r1,#0x8]                        @ 080f1680 0989
     lsls r0,r1,#0x16    @ 080f1682 8805
     lsrs r0,r0,#0x18    @ 080f1684 000e
@@ -17544,13 +17490,13 @@ LAB_080f161a:
     adds r0,r3,#0x0    @ 080f16a4 181c
     .hword 0x4641    @ 080f16a6 4146
     ands r0,r1    @ 080f16a8 0840
-    ldr r1, DAT_080f1714                     @ 080f16aa 1a49
+    ldr r1, jp_glyph_4bpp_font_4bpp_pixel_carry_bias_1714 @ 080f16aa 1a49
     adds r0,r0,r1    @ 080f16ac 4018
     orrs r0,r3    @ 080f16ae 1843
-    ldr r1, DAT_080f171c                     @ 080f16b0 1a49
+    ldr r1, jp_glyph_4bpp_font_4bpp_pixel_high_bits_mask_171c @ 080f16b0 1a49
     ands r0,r1    @ 080f16b2 0840
     lsrs r1,r0,#0x3    @ 080f16b4 c108
-    ldr r0, DAT_080f1714                     @ 080f16b6 1748
+    ldr r0, jp_glyph_4bpp_font_4bpp_pixel_carry_bias_1714 @ 080f16b6 1748
     adds r1,r1,r0    @ 080f16b8 0918
     .hword 0x4640    @ 080f16ba 4046
     eors r1,r0    @ 080f16bc 4140
@@ -17568,10 +17514,10 @@ LAB_080f161a:
     adds r0,r3,#0x0    @ 080f16d4 181c
     .hword 0x4641    @ 080f16d6 4146
     ands r0,r1    @ 080f16d8 0840
-    ldr r2, DAT_080f1714                     @ 080f16da 0e4a
+    ldr r2, jp_glyph_4bpp_font_4bpp_pixel_carry_bias_1714 @ 080f16da 0e4a
     adds r0,r0,r2    @ 080f16dc 8018
     orrs r0,r3    @ 080f16de 1843
-    ldr r6, DAT_080f171c                     @ 080f16e0 0e4e
+    ldr r6, jp_glyph_4bpp_font_4bpp_pixel_high_bits_mask_171c @ 080f16e0 0e4e
     ands r0,r6    @ 080f16e2 3040
     lsrs r0,r0,#0x3    @ 080f16e4 c008
     adds r1,r0,r2    @ 080f16e6 8118
@@ -17598,14 +17544,14 @@ LAB_080f1704:
     pop {r4,r5,r6,r7}                        @ 080f170e f0bc
     pop {r0}                                 @ 080f1710 01bc
     bx r0                                    @ 080f1712 0047
-DAT_080f1714:
-    .word  0x77777777                     @ 080f1714 77777777
-DAT_080f1718:
-    .word  0x02006ed0                     @ 080f1718 d06e0002
-DAT_080f171c:
-    .word  0x88888888                     @ 080f171c 88888888
+jp_glyph_4bpp_font_4bpp_pixel_carry_bias_1714:
+    .word  FONT_4BPP_PIXEL_CARRY_BIAS     @ 080f1714 77777777  Per-pixel value 7 used to produce a nibble high-bit carry from a set pixel.
+jp_glyph_4bpp_font_ctx_1718:
+    .word  gFontJpCtx                     @ 080f1718 d06e0002  Font rendering context holding the tile buffer and packed geometry.
+jp_glyph_4bpp_font_4bpp_pixel_high_bits_mask_171c:
+    .word  FONT_4BPP_PIXEL_HIGH_BITS_MASK @ 080f171c 88888888  Select the high bit of each 4bpp pixel lane for the coverage calculation.
 
-@ 由 FUN_080f21e8 在检测到字体标志 [0x02006ed0+0x15]&0x10 后调用. 直接以 u8 字形索引(0-255)查 ROM 字体位图表(窄字 10B/条目 @ 0x09ccb490, 宽字 12B/条目 @ 0x09ccbe90), 将字形以 4bpp 双写方式展开并写入 OBJ tile 缓冲区 (*[0x02006ed0]). 跳过 char_code_to_glyph_index 映射, 适用于小字符集快速渲染路径. 双写(两次 str 间距+0x20)对应同一字形行在 sprite tile 内的两个 4bpp 横向分区.
+@ Draw an indexed 1bpp glyph into packed 4bpp tile rows. Use the low byte of r0 as the glyph index. Select the ten-row or twelve-row indexed bank using context flag bit 1. Expand one source byte per raster row and update the horizontal tile row words using the ink selector and pixel coverage.
 render_glyph_indexed_dual_layer:
     push {r4,r5,r6,r7,lr}                    @ 080f1720 f0b5
     .hword 0x4657    @ 080f1722 5746
@@ -17619,7 +17565,7 @@ render_glyph_indexed_dual_layer:
     lsrs r2,r0,#0x18    @ 080f1732 020e
     lsls r3,r3,#0x10    @ 080f1734 1b04
     lsrs r3,r3,#0x10    @ 080f1736 1b0c
-    ldr r1, DAT_080f1750                     @ 080f1738 0549
+    ldr r1, indexed_glyph_dual_font_ctx_1750 @ 080f1738 0549
     movs r0,#0x2    @ 080f173a 0220
     ldrb r4,[r1,#0x8]                        @ 080f173c 0c7a
     ands r0,r4    @ 080f173e 2040
@@ -17631,28 +17577,28 @@ render_glyph_indexed_dual_layer:
     beq LAB_080f1764                         @ 080f174a 0bd0
     b LAB_080f1864                           @ 080f174c 8ae0
     .zero  0x2
-DAT_080f1750:
-    .word  0x02006ed0                     @ 080f1750 d06e0002
+indexed_glyph_dual_font_ctx_1750:
+    .word  gFontJpCtx                     @ 080f1750 d06e0002  Font rendering context holding the tile buffer and packed geometry.
 LAB_080f1754:
     lsls r0,r2,#0x2    @ 080f1754 9000
     adds r0,r0,r2    @ 080f1756 8018
     lsls r0,r0,#0x1    @ 080f1758 4000
-    ldr r1, DAT_080f1760                     @ 080f175a 0149
+    ldr r1, indexed_glyph_dual_font_jp_indexed_glyph_rows_10_1760 @ 080f175a 0149
     b LAB_080f176c                           @ 080f175c 06e0
     .zero  0x2
-DAT_080f1760:
-    .word  0x09ccb490                     @ 080f1760 90b4cc09
+indexed_glyph_dual_font_jp_indexed_glyph_rows_10_1760:
+    .word  font_jp_indexed_glyph_rows_10  @ 080f1760 90b4cc09  Start of the 256 indexed glyphs with ten 1bpp rows per glyph.
 LAB_080f1764:
     lsls r0,r2,#0x1    @ 080f1764 5000
     adds r0,r0,r2    @ 080f1766 8018
     lsls r0,r0,#0x2    @ 080f1768 8000
-    ldr r1, DAT_080f1874                     @ 080f176a 4249
+    ldr r1, indexed_glyph_dual_font_jp_indexed_glyph_rows_12_1874 @ 080f176a 4249
 LAB_080f176c:
     adds r5,r0,r1    @ 080f176c 4518
     lsls r0,r3,#0x18    @ 080f176e 1806
     lsrs r0,r0,#0x18    @ 080f1770 000e
     str r0,[sp,#0x0]                         @ 080f1772 0090
-    ldr r0, DAT_080f1878                     @ 080f1774 4048
+    ldr r0, indexed_glyph_dual_font_ctx_1878 @ 080f1774 4048
     ldr r0,[r0,#0x0]                         @ 080f1776 0068
     str r0,[sp,#0x4]                         @ 080f1778 0190
     movs r0,#0x7    @ 080f177a 0720
@@ -17663,11 +17609,11 @@ LAB_080f176c:
     beq LAB_080f1864                         @ 080f1784 6ed0
     movs r1,#0x20    @ 080f1786 2021
     .hword 0x468a    @ 080f1788 8a46
-    ldr r2, DAT_080f187c                     @ 080f178a 3c4a
+    ldr r2, indexed_glyph_dual_font_4bpp_pixel_high_bits_mask_187c @ 080f178a 3c4a
     .hword 0x4691    @ 080f178c 9146
     asrs r3,r7,#0x3    @ 080f178e fb10
     str r3,[sp,#0x8]                         @ 080f1790 0293
-    ldr r7, DAT_080f1880                     @ 080f1792 3b4f
+    ldr r7, indexed_glyph_dual_font_4bpp_pixel_carry_bias_1880 @ 080f1792 3b4f
     .hword 0x46bc    @ 080f1794 bc46
     subs r1,r1,r0    @ 080f1796 091a
     str r1,[sp,#0xc]                         @ 080f1798 0391
@@ -17702,7 +17648,7 @@ LAB_080f179c:
     ands r2,r0    @ 080f17d0 0240
     lsrs r2,r2,#0x4    @ 080f17d2 1209
     orrs r1,r2    @ 080f17d4 1143
-    ldr r7, DAT_080f1880                     @ 080f17d6 2a4f
+    ldr r7, indexed_glyph_dual_font_4bpp_pixel_carry_bias_1880 @ 080f17d6 2a4f
     adds r1,r1,r7    @ 080f17d8 c919
     .hword 0x4648    @ 080f17da 4846
     ands r1,r0    @ 080f17dc 0140
@@ -17710,7 +17656,7 @@ LAB_080f179c:
     ldr r2,[sp,#0x0]                         @ 080f17e0 009a
     adds r3,r1,#0x0    @ 080f17e2 0b1c
     muls r3,r2    @ 080f17e4 5343
-    ldr r4, DAT_080f1878                     @ 080f17e6 244c
+    ldr r4, indexed_glyph_dual_font_ctx_1878 @ 080f17e6 244c
     ldrh r4,[r4,#0x8]                        @ 080f17e8 2489
     lsls r0,r4,#0x16    @ 080f17ea a005
     lsrs r0,r0,#0x18    @ 080f17ec 000e
@@ -17733,7 +17679,7 @@ LAB_080f179c:
     adds r0,r4,#0x0    @ 080f180e 201c
     .hword 0x4667    @ 080f1810 6746
     ands r0,r7    @ 080f1812 3840
-    ldr r1, DAT_080f1880                     @ 080f1814 1a49
+    ldr r1, indexed_glyph_dual_font_4bpp_pixel_carry_bias_1880 @ 080f1814 1a49
     adds r0,r0,r1    @ 080f1816 4018
     orrs r0,r4    @ 080f1818 2043
     .hword 0x464f    @ 080f181a 4f46
@@ -17753,7 +17699,7 @@ LAB_080f179c:
     adds r0,r4,#0x0    @ 080f1836 201c
     .hword 0x4663    @ 080f1838 6346
     ands r0,r3    @ 080f183a 1840
-    ldr r7, DAT_080f1880                     @ 080f183c 104f
+    ldr r7, indexed_glyph_dual_font_4bpp_pixel_carry_bias_1880 @ 080f183c 104f
     adds r0,r0,r7    @ 080f183e c019
     orrs r0,r4    @ 080f1840 2043
     .hword 0x4649    @ 080f1842 4946
@@ -17782,16 +17728,16 @@ LAB_080f1864:
     pop {r4,r5,r6,r7}                        @ 080f186e f0bc
     pop {r0}                                 @ 080f1870 01bc
     bx r0                                    @ 080f1872 0047
-DAT_080f1874:
-    .word  0x09ccbe90                     @ 080f1874 90becc09
-DAT_080f1878:
-    .word  0x02006ed0                     @ 080f1878 d06e0002
-DAT_080f187c:
-    .word  0x88888888                     @ 080f187c 88888888
-DAT_080f1880:
-    .word  0x77777777                     @ 080f1880 77777777
+indexed_glyph_dual_font_jp_indexed_glyph_rows_12_1874:
+    .word  font_jp_indexed_glyph_rows_12  @ 080f1874 90becc09  Start of the 256 indexed glyphs with twelve 1bpp rows per glyph.
+indexed_glyph_dual_font_ctx_1878:
+    .word  gFontJpCtx                     @ 080f1878 d06e0002  Font rendering context holding the tile buffer and packed geometry.
+indexed_glyph_dual_font_4bpp_pixel_high_bits_mask_187c:
+    .word  FONT_4BPP_PIXEL_HIGH_BITS_MASK @ 080f187c 88888888  Select the high bit of each 4bpp pixel lane for the coverage calculation.
+indexed_glyph_dual_font_4bpp_pixel_carry_bias_1880:
+    .word  FONT_4BPP_PIXEL_CARRY_BIAS     @ 080f1880 77777777  Per-pixel value 7 used to produce a nibble high-bit carry from a set pixel.
 
-@ 渲染日文双字节字符: char_to_idx → font_jp_charset_table 选 (base, stride) → 8bpp 预解码 strb 到 OBJ tile; narrow+wide 双层叠加 (描边)
+@ Draw the Japanese glyph for the character code in r0 into the context's 8bpp tile buffer. Select the unpacked font bank with the context size flag and style bit 7 from r3, and use its per-glyph stride. Use r1 and r2 as the pixel origin, adjusting the origin for the larger style. Copy nonzero bitmap pixels to the tiled byte buffer.
 render_glyph_jp_dual_layer:
     push {r4,r5,r6,r7,lr}                    @ 080f1884 f0b5
     .hword 0x4657    @ 080f1886 5746
@@ -17812,7 +17758,7 @@ render_glyph_jp_dual_layer:
     ands r4,r1    @ 080f18a6 0c40
     lsls r4,r4,#0x18    @ 080f18a8 2406
     lsrs r4,r4,#0x1f    @ 080f18aa e40f
-    ldr r1, DAT_080f1998                     @ 080f18ac 3a49
+    ldr r1, jp_glyph_8bpp_font_ctx_1998      @ 080f18ac 3a49
     ldrb r3,[r1,#0x8]                        @ 080f18ae 0b7a
     lsls r2,r3,#0x1e    @ 080f18b0 9a07
     lsrs r1,r2,#0x1f    @ 080f18b2 d10f
@@ -17829,12 +17775,12 @@ render_glyph_jp_dual_layer:
     ldr r6,[sp,#0x4]                         @ 080f18c8 019e
     adds r6,r6,r3    @ 080f18ca f618
     .hword 0x46b4    @ 080f18cc b446
-    ldr r2, PTR_font_jp_charset_table_080f199c @ 080f18ce 334a
+    ldr r2, jp_glyph_8bpp_font_jp_charset_table_199c @ 080f18ce 334a
     lsls r1,r1,#0x2    @ 080f18d0 8900
     adds r2,r1,r2    @ 080f18d2 8a18
     ldr r2,[r2,#0x0]                         @ 080f18d4 1268
     str r2,[sp,#0xc]                         @ 080f18d6 0392
-    ldr r2, PTR_font_jp_stride_table_080f19a0 @ 080f18d8 314a
+    ldr r2, jp_glyph_8bpp_font_jp_stride_table_19a0 @ 080f18d8 314a
     adds r1,r1,r2    @ 080f18da 8918
     ldr r1,[r1,#0x0]                         @ 080f18dc 0968
     muls r0,r1    @ 080f18de 4843
@@ -17857,7 +17803,7 @@ LAB_080f18f4:
     ands r3,r0    @ 080f18fe 0340
     adds r5,r7,#0x0    @ 080f1900 3d1c
     ands r5,r0    @ 080f1902 0540
-    ldr r0, DAT_080f1998                     @ 080f1904 2448
+    ldr r0, jp_glyph_8bpp_font_ctx_1998      @ 080f1904 2448
     ldrh r1,[r0,#0x8]                        @ 080f1906 0189
     lsls r1,r1,#0x16    @ 080f1908 8905
     lsrs r0,r1,#0x18    @ 080f190a 080e
@@ -17866,7 +17812,7 @@ LAB_080f18f4:
     adds r0,r6,#0x0    @ 080f1910 301c
     adds r0,r2,r0    @ 080f1912 1018
     lsls r0,r0,#0x6    @ 080f1914 8001
-    ldr r1, DAT_080f1998                     @ 080f1916 2049
+    ldr r1, jp_glyph_8bpp_font_ctx_1998      @ 080f1916 2049
     ldr r1,[r1,#0x0]                         @ 080f1918 0968
     adds r1,r1,r0    @ 080f191a 0918
     lsls r0,r5,#0x3    @ 080f191c e800
@@ -17887,7 +17833,7 @@ LAB_080f1932:
     beq LAB_080f195a                         @ 080f1938 0fd0
     adds r2,#0x1    @ 080f193a 0132
     movs r3,#0x0    @ 080f193c 0023
-    ldr r7, DAT_080f1998                     @ 080f193e 164f
+    ldr r7, jp_glyph_8bpp_font_ctx_1998      @ 080f193e 164f
     ldrh r7,[r7,#0x8]                        @ 080f1940 3f89
     lsls r0,r7,#0x16    @ 080f1942 b805
     lsrs r0,r0,#0x18    @ 080f1944 000e
@@ -17896,7 +17842,7 @@ LAB_080f1932:
     adds r0,r1,#0x0    @ 080f194a 081c
     adds r0,r2,r0    @ 080f194c 1018
     lsls r0,r0,#0x6    @ 080f194e 8001
-    ldr r6, DAT_080f1998                     @ 080f1950 114e
+    ldr r6, jp_glyph_8bpp_font_ctx_1998      @ 080f1950 114e
     ldr r1,[r6,#0x0]                         @ 080f1952 3168
     adds r1,r1,r0    @ 080f1954 0918
     lsls r0,r5,#0x3    @ 080f1956 e800
@@ -17936,14 +17882,14 @@ LAB_080f1984:
     pop {r1}                                 @ 080f1992 02bc
     bx r1                                    @ 080f1994 0847
     .zero  0x2
-DAT_080f1998:
-    .word  0x02006ed0                     @ 080f1998 d06e0002
-PTR_font_jp_charset_table_080f199c:
-    .word  font_jp_charset_table          @ 080f199c 64f8e509
-PTR_font_jp_stride_table_080f19a0:
-    .word  font_jp_stride_table           @ 080f19a0 74f8e509
+jp_glyph_8bpp_font_ctx_1998:
+    .word  gFontJpCtx                     @ 080f1998 d06e0002  Font rendering context holding the tile buffer and packed geometry.
+jp_glyph_8bpp_font_jp_charset_table_199c:
+    .word  font_jp_charset_table          @ 080f199c 64f8e509  Existing base pointer for the four unpacked Japanese glyph bitmap banks.
+jp_glyph_8bpp_font_jp_stride_table_19a0:
+    .word  font_jp_stride_table           @ 080f19a0 74f8e509  Existing per-glyph byte strides of the four unpacked Japanese bitmap banks.
 
-@ 渲染日文单字节字符 (高字节=0): 仅 narrow 层 (font_jp_main_*); 与 dual_layer 共享 char_to_idx 路径
+@ Draw a glyph indexed by the low byte of r0 from the ten-row or twelve-row 1bpp bank. r1 and r2 give the destination position, and packed r3 controls the ink and drawing style. Read two raster rows per halfword and use the common row blitters, including their expanded form when required by the style flags.
 render_glyph_jp_single_layer:
     push {r4,r5,r6,r7,lr}                    @ 080f19a4 f0b5
     .hword 0x4657    @ 080f19a6 5746
@@ -17956,8 +17902,8 @@ render_glyph_jp_single_layer:
     lsls r0,r0,#0x18    @ 080f19b4 0006
     lsrs r2,r0,#0x18    @ 080f19b6 020e
     lsls r3,r3,#0x10    @ 080f19b8 1b04
-    ldr r1, DAT_080f1a0c                     @ 080f19ba 1449
-    ldr r5, DAT_080f1a10                     @ 080f19bc 144d
+    ldr r1, indexed_glyph_single_font_jp_glyph_height_table_1a0c @ 080f19ba 1449
+    ldr r5, indexed_glyph_single_font_ctx_1a10 @ 080f19bc 144d
     ldrb r4,[r5,#0x8]                        @ 080f19be 2c7a
     lsls r0,r4,#0x1e    @ 080f19c0 a007
     lsrs r0,r0,#0x1f    @ 080f19c2 c00f
@@ -17998,24 +17944,24 @@ LAB_080f1a02:
     cmp r4,#0xc                              @ 080f1a06 0c2c
     beq LAB_080f1a24                         @ 080f1a08 0cd0
     b LAB_080f1afc                           @ 080f1a0a 77e0
-DAT_080f1a0c:
-    .word  0x09e5f844                     @ 080f1a0c 44f8e509
-DAT_080f1a10:
-    .word  0x02006ed0                     @ 080f1a10 d06e0002
+indexed_glyph_single_font_jp_glyph_height_table_1a0c:
+    .word  font_jp_glyph_height_table     @ 080f1a0c 44f8e509  Existing glyph raster height lookup bank.
+indexed_glyph_single_font_ctx_1a10:
+    .word  gFontJpCtx                     @ 080f1a10 d06e0002  Font rendering context holding the tile buffer and packed geometry.
 LAB_080f1a14:
     lsls r0,r2,#0x2    @ 080f1a14 9000
     adds r0,r0,r2    @ 080f1a16 8018
     lsls r0,r0,#0x1    @ 080f1a18 4000
-    ldr r1, DAT_080f1a20                     @ 080f1a1a 0149
+    ldr r1, indexed_glyph_single_font_jp_indexed_glyph_rows_10_1a20 @ 080f1a1a 0149
     b LAB_080f1a2c                           @ 080f1a1c 06e0
     .zero  0x2
-DAT_080f1a20:
-    .word  0x09ccb490                     @ 080f1a20 90b4cc09
+indexed_glyph_single_font_jp_indexed_glyph_rows_10_1a20:
+    .word  font_jp_indexed_glyph_rows_10  @ 080f1a20 90b4cc09  Start of the 256 indexed glyphs with ten 1bpp rows per glyph.
 LAB_080f1a24:
     lsls r0,r2,#0x1    @ 080f1a24 5000
     adds r0,r0,r2    @ 080f1a26 8018
     lsls r0,r0,#0x2    @ 080f1a28 8000
-    ldr r1, DAT_080f1aa8                     @ 080f1a2a 1f49
+    ldr r1, indexed_glyph_single_font_jp_indexed_glyph_rows_12_1aa8 @ 080f1a2a 1f49
 LAB_080f1a2c:
     adds r0,r0,r1    @ 080f1a2c 4018
     .hword 0x4682    @ 080f1a2e 8246
@@ -18042,40 +17988,40 @@ LAB_080f1a3c:
     adds r0,r4,#0x0    @ 080f1a56 201c
     .hword 0x4649    @ 080f1a58 4946
     .hword 0x4643    @ 080f1a5a 4346
-    bl blit_glyph_col_to_buffer              @ 080f1a5c fff708fb
+    bl blit_expanded_glyph_row_to_buffer     @ 080f1a5c fff708fb
     adds r0,r4,#0x0    @ 080f1a60 201c
     .hword 0x4649    @ 080f1a62 4946
     adds r2,r6,#0x0    @ 080f1a64 321c
     .hword 0x4643    @ 080f1a66 4346
-    bl blit_glyph_col_to_buffer              @ 080f1a68 fff702fb
+    bl blit_expanded_glyph_row_to_buffer     @ 080f1a68 fff702fb
     adds r5,r6,#0x1    @ 080f1a6c 751c
     adds r0,r4,#0x0    @ 080f1a6e 201c
     .hword 0x4649    @ 080f1a70 4946
     adds r2,r5,#0x0    @ 080f1a72 2a1c
     .hword 0x4643    @ 080f1a74 4346
-    bl blit_glyph_col_to_buffer              @ 080f1a76 fff7fbfa
+    bl blit_expanded_glyph_row_to_buffer     @ 080f1a76 fff7fbfa
     adds r6,r5,#0x0    @ 080f1a7a 2e1c
     lsrs r5,r7,#0x18    @ 080f1a7c 3d0e
     subs r2,r6,#0x1    @ 080f1a7e 721e
     adds r0,r5,#0x0    @ 080f1a80 281c
     .hword 0x4649    @ 080f1a82 4946
     .hword 0x4643    @ 080f1a84 4346
-    bl blit_glyph_col_to_buffer              @ 080f1a86 fff7f3fa
+    bl blit_expanded_glyph_row_to_buffer     @ 080f1a86 fff7f3fa
     adds r0,r5,#0x0    @ 080f1a8a 281c
     .hword 0x4649    @ 080f1a8c 4946
     adds r2,r6,#0x0    @ 080f1a8e 321c
     .hword 0x4643    @ 080f1a90 4346
-    bl blit_glyph_col_to_buffer              @ 080f1a92 fff7edfa
+    bl blit_expanded_glyph_row_to_buffer     @ 080f1a92 fff7edfa
     adds r4,r6,#0x1    @ 080f1a96 741c
     adds r0,r5,#0x0    @ 080f1a98 281c
     .hword 0x4649    @ 080f1a9a 4946
     adds r2,r4,#0x0    @ 080f1a9c 221c
     .hword 0x4643    @ 080f1a9e 4346
-    bl blit_glyph_col_to_buffer              @ 080f1aa0 fff7e6fa
+    bl blit_expanded_glyph_row_to_buffer     @ 080f1aa0 fff7e6fa
     adds r6,r4,#0x0    @ 080f1aa4 261c
     b LAB_080f1af0                           @ 080f1aa6 23e0
-DAT_080f1aa8:
-    .word  0x09ccbe90                     @ 080f1aa8 90becc09
+indexed_glyph_single_font_jp_indexed_glyph_rows_12_1aa8:
+    .word  font_jp_indexed_glyph_rows_12  @ 080f1aa8 90becc09  Start of the 256 indexed glyphs with twelve 1bpp rows per glyph.
 LAB_080f1aac:
     ldr r3,[sp,#0x8]                         @ 080f1aac 029b
     cmp r3,#0x0                              @ 080f1aae 002b
@@ -18125,8 +18071,8 @@ LAB_080f1afc:
     pop {r0}                                 @ 080f1b08 01bc
     bx r0                                    @ 080f1b0a 0047
 
-@ 从 r0 指向的字符数据流 (JP 双字节编码序列) 按列循环读取字素 halfword, 对每个 halfword 分离低字节 (glyph_index&0xff) 后调用 blit_glyph_row_to_buffer 将字素列数据写入行缓冲区指定位置 (r2=dst_col_start, r3=palette_idx). 内部计数器初值 0x3 控制循环 (r9 递减至 -1 共 4 次, 处理双字节流中 4 个字素). 被 FUN_0801d70c 以固定 r1=0x1a/0x22/0x40/0x48 四次调用, 对应 ATK/DEF 数字各位.
-blit_glyph_columns_to_buf:
+@ Draw the eight 1bpp bitmap rows at r0 into the font buffer. Read four little-endian halfwords and send both bytes of each halfword to blit_glyph_row_to_buffer. Keep x at r1 and advance y from r2 once per row. The low byte of r3 supplies the ink selector.
+blit_8x8_glyph_rows_to_buf:
     push {r4,r5,r6,r7,lr}                    @ 080f1b0c f0b5
     .hword 0x464f    @ 080f1b0e 4f46
     .hword 0x4646    @ 080f1b10 4646
@@ -18169,8 +18115,8 @@ LAB_080f1b22:
     bx r0                                    @ 080f1b5c 0047
     .zero  0x2
 
-@ p2: 从 0x09CCCA90+ch*8 读 8 bytes, 循环 4 轮每轮 2 字节 blit
-load_glyph_row_pair:
+@ Draw one full 8x8 glyph from font_ascii_8x8, indexed by the low byte of r0. Read eight source row bytes as four halfwords. For each row call blit_glyph_row_to_buffer at x=r1 and successive y positions from r2, using the ink selector in the low byte of r3.
+draw_ascii_8x8_glyph_to_buf:
     push {r4,r5,r6,r7,lr}                    @ 080f1b60 f0b5
     .hword 0x464f    @ 080f1b62 4f46
     .hword 0x4646    @ 080f1b64 4646
@@ -18181,7 +18127,7 @@ load_glyph_row_pair:
     lsls r3,r3,#0x18    @ 080f1b6e 1b06
     lsrs r7,r3,#0x18    @ 080f1b70 1f0e
     lsrs r0,r0,#0x15    @ 080f1b72 400d
-    ldr r1, PTR_font_ascii_8x8_080f1bb8      @ 080f1b74 1049
+    ldr r1, glyph_ascii_8x8_font_ascii_8x8_1bb8 @ 080f1b74 1049
     adds r6,r0,r1    @ 080f1b76 4618
     movs r0,#0x4    @ 080f1b78 0420
     .hword 0x4681    @ 080f1b7a 8146
@@ -18214,8 +18160,8 @@ LAB_080f1b7c:
     pop {r4,r5,r6,r7}                        @ 080f1bb2 f0bc
     pop {r0}                                 @ 080f1bb4 01bc
     bx r0                                    @ 080f1bb6 0047
-PTR_font_ascii_8x8_080f1bb8:
-    .word  font_ascii_8x8                 @ 080f1bb8 90cacc09
+glyph_ascii_8x8_font_ascii_8x8_1bb8:
+    .word  font_ascii_8x8                 @ 080f1bb8 90cacc09  Existing 8-byte ASCII core font glyph table.
 
 @ 由 font_jp_080c76c0/font_jp_080f21e8 在行换行判断前调用, 测量下一个词元的字符数. 从当前字节指针逐字节扫描: 空白/连字符停止返回; 行末禁則字符(!//:;?)计入后立即返回; 转义前缀(%/@ 0x25/0x40)跳过继续扫; 句点'.'后跟'.'则连续扫否则计入停止. 返回值供调用方乘以字符宽度后与行宽阈值 0x17<<3=184px 比较决定是否换行. 纯叶子函数, 无外部副作用.
 count_word_charlen:
@@ -19976,7 +19922,7 @@ LAB_080f2bb0:
     adds r1,r6,#0x0    @ 080f2bb2 311c
     .hword 0x4642    @ 080f2bb4 4246
     ldr r3,[sp,#0x0]                         @ 080f2bb6 009b
-    bl load_glyph_row_pair                   @ 080f2bb8 fef7d2ff
+    bl draw_ascii_8x8_glyph_to_buf           @ 080f2bb8 fef7d2ff
     ldr r3, DAT_080f2c10                     @ 080f2bbc 144b
     ldrh r2,[r3,#0xc]                        @ 080f2bbe 9a89
     lsrs r0,r2,#0x6    @ 080f2bc0 9009
@@ -20207,16 +20153,7 @@ LAB_080f2d1e:
 DAT_080f2d28:
     .word  0x02006ed0                     @ 080f2d28 d06e0002
 
-@ Variant of render_decimal_digits_jp (0x080f2c8c): uses load_glyph_row_pair (0x080f1b60) instead of render_glyph_jp_single_layer, and advances left by a fixed 8 pixels per digit (subs r5,#0x8) rather than reading dynamic glyph width from [0x02006ed0+0x8]. Loop logic identical: r4 (decimal_value) % 10 -> char_code (+0x30), bl load_glyph_row_pair, r5 -= 8, r4 /= 10, until quotient is 0. Suited for dual-row glyph pair rendering (load_glyph_row_pair loads two rows) with fixed 8px character width. indeg=0 (dead-code or function pointer call).
-@ 
-@ Constants:
-@ - CHAR_DIGIT_BASE=0x30 // ASCII '0' digit base char code
-@ - DIGIT_STEP=0x8 // fixed 8-pixel step per digit (replaces dynamic glyph width query)
-@ 
-@ R7 form(c): grep ".word 0x080f2d2d" asm/all.s -> 0 hits. callgraph indeg=0 + no function pointer references -> dead-code or runtime dynamic load.
-@ 
-@ Side effects:
-@ - Calls load_glyph_row_pair to write font_jp tile buffer (right-to-left per digit, fixed 8px step)
+@ Render a decimal integer right to left using the fixed 8x8 ASCII font. Extract a digit by remainder modulo 10, add 0x30 and call draw_ascii_8x8_glyph_to_buf to draw all eight rows. Move left by eight pixels and divide the value by ten for the next digit. Continue until the quotient is zero.
 render_decimal_digits_jp_row_pair:
     push {r4,r5,r6,r7,lr}                    @ 080f2d2c f0b5
     adds r5,r0,#0x0    @ 080f2d2e 051c
@@ -20234,7 +20171,7 @@ LAB_080f2d38:
     adds r1,r5,#0x0    @ 080f2d46 291c
     adds r2,r7,#0x0    @ 080f2d48 3a1c
     adds r3,r6,#0x0    @ 080f2d4a 331c
-    bl load_glyph_row_pair                   @ 080f2d4c fef708ff
+    bl draw_ascii_8x8_glyph_to_buf           @ 080f2d4c fef708ff
     subs r5,#0x8    @ 080f2d50 083d
     adds r0,r4,#0x0    @ 080f2d52 201c
     movs r1,#0xa    @ 080f2d54 0a21

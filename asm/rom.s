@@ -804,7 +804,7 @@ pack_default_tilemap_src:                       @ 0x09B9BD68: init_pack_selectio
 
 @ 日文字库（4 个 charset 变体，每个 1925 glyph，8bpp 预解码每像素 1 字节）
 @ 索引 = (hi & 0xF) << 7 | (lo & 0x7F)；详见 doc/dev/xx-encoding-analysis.md + tools/rom-export/export_font_jp.py
-@ ROM 顺序：main_small + outline_small（紧邻配对）→ gap1 → main_large + outline_large → tail gap
+@ ROM 顺序：main_small + outline_small（紧邻配对）→ gap1 → main_large + outline_large → 两个 indexed 1bpp 字形 bank
 font_jp_main_small:                                @ 0x1BAC9A4..0x1BDB998 (192500 B = 1925 × 10×10)
 	.incbin "graphics/bin/font-jp/main_small.bin"
 font_jp_outline_small:                             @ 0x1BDB998..0x1C1F468 (277200 B = 1925 × 12×12)
@@ -818,11 +818,15 @@ font_jp_main_large:                                @ 0x1C2B7EC..0x1C6F2BC (27720
 font_jp_outline_large:                             @ 0x1C6F2BC..0x1CCB490 (377300 B = 1925 × 14×14)
 	.incbin "graphics/bin/font-jp/outline_large.bin"
 
-@ tail gap：未识别数据 5632 B（outline_large 与 font_ascii_8x8 之间）
-	.incbin "roms/2343.gba", 0x1CCB490, 0x1600     @ 0x1CCB490..0x1CCCA90
+@ 索引单字节字形（1bpp）：256 × 10 行，再接 256 × 12 行。每行 1 字节。
+@ 0x1CCB490..0x1CCCA90
+font_jp_indexed_glyph_rows_10:
+    .incbin "roms/2343.gba", 0x1CCB490, 0xA00
+font_jp_indexed_glyph_rows_12:
+    .incbin "roms/2343.gba", 0x1CCBE90, 0xC00
 
 @ 英文字库（1bpp 8×8，256 字符，ASCII 直接索引），ROM 0x1CCCA90–0x1CCD28F，2048 B
-@ 加载函数 FUN_080f1b60 @ 0x080f1b60；详见 doc/dev/p2-font-location-findings.md
+@ 加载函数 draw_ascii_8x8_glyph_to_buf @ 0x080f1b60；详见 doc/dev/p2-font-location-findings.md
 	.include "data/font.s"
 
 name_o_palette_data:                               @ 0x09ccd290 carve H: name_o OAM/BG palette (16 RGB15 colors, 32B)

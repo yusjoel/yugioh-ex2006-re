@@ -3953,6 +3953,7 @@
 .equ duel_field_ai_state_callback_table_state_07,            0x09e5ab78
 .equ duel_field_ai_state_callback_table_state_08,            0x09e5ab7c
 .equ file_banlists_start,                                    0x09e5ef30
+.equ font_jp_narrow_width_table,                             0x09e5f83c
 .equ font_jp_glyph_height_table,                             0x09e5f844
 .equ font_jp_charset_table,                                  0x09e5f864
 .equ file_starter_deck_start,                                0x09e5f884

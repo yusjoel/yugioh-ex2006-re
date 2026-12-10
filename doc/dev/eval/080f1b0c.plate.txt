@@ -1,0 +1,1 @@
+Draw the eight 1bpp bitmap rows at r0 into the font buffer. Read four little-endian halfwords and send both bytes of each halfword to blit_glyph_row_to_buffer. Keep x at r1 and advance y from r2 once per row. The low byte of r3 supplies the ink selector.

@@ -1,0 +1,1 @@
+Draw one full 8x8 glyph from font_ascii_8x8, indexed by the low byte of r0. Read eight source row bytes as four halfwords. For each row call blit_glyph_row_to_buffer at x=r1 and successive y positions from r2, using the ink selector in the low byte of r3.

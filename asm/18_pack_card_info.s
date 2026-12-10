@@ -19183,25 +19183,25 @@ LAB_080df094:
     movs r1,#0x1a    @ 080df0d6 1a21
     movs r2,#0x1    @ 080df0d8 0122
     movs r3,#0x8    @ 080df0da 0823
-    bl blit_glyph_columns_to_buf             @ 080df0dc 12f016fd
+    bl blit_8x8_glyph_rows_to_buf            @ 080df0dc 12f016fd
     adds r0,r4,#0x0    @ 080df0e0 201c
     adds r0,#0x8    @ 080df0e2 0830
     movs r1,#0x22    @ 080df0e4 2221
     movs r2,#0x1    @ 080df0e6 0122
     movs r3,#0x8    @ 080df0e8 0823
-    bl blit_glyph_columns_to_buf             @ 080df0ea 12f00ffd
+    bl blit_8x8_glyph_rows_to_buf            @ 080df0ea 12f00ffd
     adds r0,r4,#0x0    @ 080df0ee 201c
     adds r0,#0x10    @ 080df0f0 1030
     movs r1,#0x40    @ 080df0f2 4021
     movs r2,#0x1    @ 080df0f4 0122
     movs r3,#0x8    @ 080df0f6 0823
-    bl blit_glyph_columns_to_buf             @ 080df0f8 12f008fd
+    bl blit_8x8_glyph_rows_to_buf            @ 080df0f8 12f008fd
     adds r4,#0x18    @ 080df0fc 1834
     adds r0,r4,#0x0    @ 080df0fe 201c
     movs r1,#0x48    @ 080df100 4821
     movs r2,#0x1    @ 080df102 0122
     movs r3,#0x8    @ 080df104 0823
-    bl blit_glyph_columns_to_buf             @ 080df106 12f001fd
+    bl blit_8x8_glyph_rows_to_buf            @ 080df106 12f001fd
     movs r3,#0x1    @ 080df10a 0123
     rsbs r3,r3,#0    @ 080df10c 5b42
     .hword 0x4698    @ 080df10e 9846
@@ -19256,7 +19256,7 @@ LAB_080df15a:
     subs r1,r1,r2    @ 080df16c 891a
     movs r2,#0x1    @ 080df16e 0122
     movs r3,#0x8    @ 080df170 0823
-    bl blit_glyph_columns_to_buf             @ 080df172 12f0cbfc
+    bl blit_8x8_glyph_rows_to_buf            @ 080df172 12f0cbfc
 LAB_080df176:
     adds r0,r4,#0x0    @ 080df176 201c
     movs r1,#0xa    @ 080df178 0a21
@@ -19283,7 +19283,7 @@ LAB_080df190:
     subs r1,r1,r2    @ 080df1a2 891a
     movs r2,#0x1    @ 080df1a4 0122
     movs r3,#0x8    @ 080df1a6 0823
-    bl blit_glyph_columns_to_buf             @ 080df1a8 12f0b0fc
+    bl blit_8x8_glyph_rows_to_buf            @ 080df1a8 12f0b0fc
 LAB_080df1ac:
     adds r0,r5,#0x0    @ 080df1ac 281c
     movs r1,#0xa    @ 080df1ae 0a21
@@ -19348,7 +19348,7 @@ LAB_080df216:
     subs r1,r1,r2    @ 080df220 891a
     movs r2,#0x1    @ 080df222 0122
     movs r3,#0x8    @ 080df224 0823
-    bl blit_glyph_columns_to_buf             @ 080df226 12f071fc
+    bl blit_8x8_glyph_rows_to_buf            @ 080df226 12f071fc
     subs r4,#0x1    @ 080df22a 013c
     adds r6,#0x1    @ 080df22c 0136
     cmp r6,r7                                @ 080df22e be42
@@ -19396,7 +19396,7 @@ LAB_080df272:
     subs r1,r1,r2    @ 080df27c 891a
     movs r2,#0x1    @ 080df27e 0122
     movs r3,#0x8    @ 080df280 0823
-    bl blit_glyph_columns_to_buf             @ 080df282 12f043fc
+    bl blit_8x8_glyph_rows_to_buf            @ 080df282 12f043fc
     subs r4,#0x1    @ 080df286 013c
     adds r6,#0x1    @ 080df288 0136
     cmp r6,r7                                @ 080df28a be42

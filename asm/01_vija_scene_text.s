@@ -1556,7 +1556,7 @@ draw_card_name_label_to_vram_bg_tile_vram:
 draw_card_name_label_to_vram_sprite_vram:
     .word  CARD_INFO_NAME_SPRITE_VRAM     @ 0801d708 00820006  commit_line_buffer_to_sprite_vram target for card name (BG VRAM CB2+0x200)
 
-@ r0=atk_val, r1=def_val. Calls blit_glyph_columns_to_buf 4x for ATK label glyphs (col offsets 0x1a/0x22/0x40/0x48), then loops 4 digits each for ATK/DEF via __umodsi3/__udivsi3 at col offsets 0x36..0x2e (ATK) and 0x5c..0x54 (DEF). Glyph buf base=card_label_glyph_buf(0x0984f59c), digit glyph src=card_digit_glyph_data(0x0984f54c, 8B/glyph). indeg=1; caller draw_atk_def_label_to_vram.
+@ Render ATK and DEF labels and values into the font buffer. Take ATK in r0 and DEF in r1. Draw the fixed 8x8 label masks with blit_8x8_glyph_rows_to_buf and extract decimal digits using division and remainder by ten. Draw the selected digit glyph rows at the existing ATK and DEF columns.
 render_atk_def_digits_to_buf:
     push {r4,r5,r6,lr}                       @ 0801d70c 70b5
     lsls r0,r0,#0x10    @ 0801d70e 0004
@@ -1568,25 +1568,25 @@ render_atk_def_digits_to_buf:
     movs r1,#0x1a    @ 0801d71a 1a21
     movs r2,#0x1    @ 0801d71c 0122
     movs r3,#0x8    @ 0801d71e 0823
-    bl blit_glyph_columns_to_buf             @ 0801d720 d4f0f4f9
+    bl blit_8x8_glyph_rows_to_buf            @ 0801d720 d4f0f4f9
     adds r0,r4,#0x0    @ 0801d724 201c
     adds r0,#0x8    @ 0801d726 0830
     movs r1,#0x22    @ 0801d728 2221
     movs r2,#0x1    @ 0801d72a 0122
     movs r3,#0x8    @ 0801d72c 0823
-    bl blit_glyph_columns_to_buf             @ 0801d72e d4f0edf9
+    bl blit_8x8_glyph_rows_to_buf            @ 0801d72e d4f0edf9
     adds r0,r4,#0x0    @ 0801d732 201c
     adds r0,#0x10    @ 0801d734 1030
     movs r1,#0x40    @ 0801d736 4021
     movs r2,#0x1    @ 0801d738 0122
     movs r3,#0x8    @ 0801d73a 0823
-    bl blit_glyph_columns_to_buf             @ 0801d73c d4f0e6f9
+    bl blit_8x8_glyph_rows_to_buf            @ 0801d73c d4f0e6f9
     adds r4,#0x18    @ 0801d740 1834
     adds r0,r4,#0x0    @ 0801d742 201c
     movs r1,#0x48    @ 0801d744 4821
     movs r2,#0x1    @ 0801d746 0122
     movs r3,#0x8    @ 0801d748 0823
-    bl blit_glyph_columns_to_buf             @ 0801d74a d4f0dff9
+    bl blit_8x8_glyph_rows_to_buf            @ 0801d74a d4f0dff9
     movs r4,#0x0    @ 0801d74e 0024
 LAB_0801d750:
     cmp r4,#0x0                              @ 0801d750 002c
@@ -1606,7 +1606,7 @@ LAB_0801d758:
     subs r1,r1,r2    @ 0801d76c 891a
     movs r2,#0x1    @ 0801d76e 0122
     movs r3,#0x8    @ 0801d770 0823
-    bl blit_glyph_columns_to_buf             @ 0801d772 d4f0cbf9
+    bl blit_8x8_glyph_rows_to_buf            @ 0801d772 d4f0cbf9
 LAB_0801d776:
     adds r0,r5,#0x0    @ 0801d776 281c
     movs r1,#0xa    @ 0801d778 0a21
@@ -1635,7 +1635,7 @@ LAB_0801d792:
     subs r1,r1,r2    @ 0801d7a6 891a
     movs r2,#0x1    @ 0801d7a8 0122
     movs r3,#0x8    @ 0801d7aa 0823
-    bl blit_glyph_columns_to_buf             @ 0801d7ac d4f0aef9
+    bl blit_8x8_glyph_rows_to_buf            @ 0801d7ac d4f0aef9
 LAB_0801d7b0:
     adds r0,r6,#0x0    @ 0801d7b0 301c
     movs r1,#0xa    @ 0801d7b2 0a21
@@ -1703,7 +1703,7 @@ draw_atk_def_label_to_vram_bg_tile_vram:
 draw_atk_def_label_to_vram_sprite_vram:
     .word  CARD_INFO_STAT_SPRITE_VRAM     @ 0801d82c 80850006  commit_line_buffer_to_sprite_vram target for ATK/DEF/Level (BG VRAM CB2+0x580)
 
-@ r0=level_idx (from lookup_level_glyph_index). Blits 4-glyph LEVEL/RANK label (blit_glyph_columns_to_buf x4). Then reads level_signature_table[r0].field_a and .field_b (stride=20B) for label and rank strings. Decodes ASCII: 0x3f->glyph_14, 0x58->glyph_15, 0x30..0x39->digit. Renders each decoded glyph via blit_glyph_columns_to_buf at col offsets 0x36..0x2e and 0x5c..0x54. Returns void.
+@ Render the fixed ATK and DEF caption glyphs and the custom stat strings for row index r0. Read the two eight-byte text fields from level_signature_table. Map question mark, X and decimal digits to glyph bitmaps, then draw each bitmap with blit_8x8_glyph_rows_to_buf at the corresponding ATK or DEF position.
 render_card_level_text_to_buf:
     push {r4,r5,r6,r7,lr}                    @ 0801d830 f0b5
     adds r7,r0,#0x0    @ 0801d832 071c
@@ -1712,25 +1712,25 @@ render_card_level_text_to_buf:
     movs r1,#0x1a    @ 0801d838 1a21
     movs r2,#0x1    @ 0801d83a 0122
     movs r3,#0x8    @ 0801d83c 0823
-    bl blit_glyph_columns_to_buf             @ 0801d83e d4f065f9
+    bl blit_8x8_glyph_rows_to_buf            @ 0801d83e d4f065f9
     adds r0,r4,#0x0    @ 0801d842 201c
     adds r0,#0x8    @ 0801d844 0830
     movs r1,#0x22    @ 0801d846 2221
     movs r2,#0x1    @ 0801d848 0122
     movs r3,#0x8    @ 0801d84a 0823
-    bl blit_glyph_columns_to_buf             @ 0801d84c d4f05ef9
+    bl blit_8x8_glyph_rows_to_buf            @ 0801d84c d4f05ef9
     adds r0,r4,#0x0    @ 0801d850 201c
     adds r0,#0x10    @ 0801d852 1030
     movs r1,#0x40    @ 0801d854 4021
     movs r2,#0x1    @ 0801d856 0122
     movs r3,#0x8    @ 0801d858 0823
-    bl blit_glyph_columns_to_buf             @ 0801d85a d4f057f9
+    bl blit_8x8_glyph_rows_to_buf            @ 0801d85a d4f057f9
     adds r4,#0x18    @ 0801d85e 1834
     adds r0,r4,#0x0    @ 0801d860 201c
     movs r1,#0x48    @ 0801d862 4821
     movs r2,#0x1    @ 0801d864 0122
     movs r3,#0x8    @ 0801d866 0823
-    bl blit_glyph_columns_to_buf             @ 0801d868 d4f050f9
+    bl blit_8x8_glyph_rows_to_buf            @ 0801d868 d4f050f9
     lsls r4,r7,#0x2    @ 0801d86c bc00
     adds r4,r4,r7    @ 0801d86e e419
     lsls r4,r4,#0x2    @ 0801d870 a400
@@ -1772,7 +1772,7 @@ LAB_0801d8aa:
     subs r1,r1,r2    @ 0801d8b4 891a
     movs r2,#0x1    @ 0801d8b6 0122
     movs r3,#0x8    @ 0801d8b8 0823
-    bl blit_glyph_columns_to_buf             @ 0801d8ba d4f027f9
+    bl blit_8x8_glyph_rows_to_buf            @ 0801d8ba d4f027f9
     subs r4,#0x1    @ 0801d8be 013c
     adds r5,#0x1    @ 0801d8c0 0135
     cmp r5,r6                                @ 0801d8c2 b542
@@ -1820,7 +1820,7 @@ LAB_0801d906:
     subs r1,r1,r2    @ 0801d910 891a
     movs r2,#0x1    @ 0801d912 0122
     movs r3,#0x8    @ 0801d914 0823
-    bl blit_glyph_columns_to_buf             @ 0801d916 d4f0f9f8
+    bl blit_8x8_glyph_rows_to_buf            @ 0801d916 d4f0f9f8
     subs r4,#0x1    @ 0801d91a 013c
     adds r5,#0x1    @ 0801d91c 0135
     cmp r5,r6                                @ 0801d91e b542
