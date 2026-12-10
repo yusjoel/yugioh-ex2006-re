@@ -9129,7 +9129,7 @@ equip_zone_stub_0807e1c6:
     bl count_field_cards_pair_allowed_for_card @ 0807e1ca b4f705ff
     adds r4,r0,#0x0    @ 0807e1ce 041c
     ldrh r0,[r5,#0xa]                        @ 0807e1d0 6889
-    bl get_card_type_bits_by_internal_id     @ 0807e1d2 70f0e3fe
+    bl get_active_banlist_limit_by_internal_id @ 0807e1d2 70f0e3fe
     cmp r4,r0                                @ 0807e1d6 8442
     bge LAB_0807e204                         @ 0807e1d8 14da
     ldrh r0,[r5,#0xa]                        @ 0807e1da 6889
@@ -10744,7 +10744,7 @@ switchD_0807ed22__caseD_78:
     bl count_field_cards_pair_allowed_for_card @ 0807ee38 b4f7cef8
     adds r4,r0,#0x0    @ 0807ee3c 041c
     ldrh r0,[r6,#0xa]                        @ 0807ee3e 7089
-    bl get_card_type_bits_by_internal_id     @ 0807ee40 70f0acf8
+    bl get_active_banlist_limit_by_internal_id @ 0807ee40 70f0acf8
     cmp r4,r0                                @ 0807ee44 8442
     bge LAB_0807ee2c                         @ 0807ee46 f1da
     ldrb r6,[r6,#0x2]                        @ 0807ee48 b678
@@ -10915,7 +10915,7 @@ switchD_0807ee92__caseD_78:
     bl count_field_cards_pair_allowed_for_card @ 0807efb8 b4f70ef8
     adds r4,r0,#0x0    @ 0807efbc 041c
     ldrh r0,[r6,#0xa]                        @ 0807efbe 7089
-    bl get_card_type_bits_by_internal_id     @ 0807efc0 6ff0ecff
+    bl get_active_banlist_limit_by_internal_id @ 0807efc0 6ff0ecff
     cmp r4,r0                                @ 0807efc4 8442
     bge LAB_0807efac                         @ 0807efc6 f1da
     ldrb r6,[r6,#0x2]                        @ 0807efc8 b678

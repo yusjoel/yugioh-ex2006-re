@@ -1,0 +1,1 @@
+Return the localized card name for catalog index r0 and language r1. The normal path resolves one of six relative offsets against card_names_table. When the requested language is zero and the ROM region is other than J, internal IDs 0x1497 through 0x149A use the substitute strings selected by the language in gSettings.

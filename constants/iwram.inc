@@ -32,3 +32,7 @@
 
 @ F20-Seg-5 串行链路小块工作区
 .equ gSioLinkWork, 0x030003a0
+
+@ F20-Seg-6 禁限卡与链路工作区
+.equ gSioLinkRxRegs, 0x030007a4
+.equ gOamAffineSlotCounter, 0x03004c08

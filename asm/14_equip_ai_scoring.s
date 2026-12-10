@@ -14827,7 +14827,7 @@ LAB_080ae57c:
     ldr r0,[r5,#0x0]                         @ 080ae57c 2868
     lsls r0,r0,#0x13    @ 080ae57e c004
     lsrs r0,r0,#0x13    @ 080ae580 c00c
-    bl get_card_type_bits_by_internal_id     @ 080ae582 40f00bfd
+    bl get_active_banlist_limit_by_internal_id @ 080ae582 40f00bfd
     cmp r0,#0x2                              @ 080ae586 0228
     bgt LAB_080ae58c                         @ 080ae588 00dc
     b LAB_080aec4e                           @ 080ae58a 60e3
@@ -15448,7 +15448,7 @@ LAB_080aea26:
     lsls r0,r0,#0x13    @ 080aea38 c004
     lsrs r4,r0,#0x13    @ 080aea3a c40c
     adds r0,r4,#0x0    @ 080aea3c 201c
-    bl get_card_type_bits_by_internal_id     @ 080aea3e 40f0adfa
+    bl get_active_banlist_limit_by_internal_id @ 080aea3e 40f0adfa
     cmp r0,#0x2                              @ 080aea42 0228
     ble LAB_080aea54                         @ 080aea44 06dd
     adds r0,r4,#0x0    @ 080aea46 201c
@@ -15517,7 +15517,7 @@ LAB_080aea96:
     b LAB_080aec78                           @ 080aeac4 d8e0
 LAB_080aeac6:
     adds r0,r4,#0x0    @ 080aeac6 201c
-    bl get_card_type_bits_by_internal_id     @ 080aeac8 40f068fa
+    bl get_active_banlist_limit_by_internal_id @ 080aeac8 40f068fa
     cmp r0,#0x2                              @ 080aeacc 0228
     bgt LAB_080aead2                         @ 080aeace 00dc
     b LAB_080aec78                           @ 080aead0 d2e0
@@ -28293,7 +28293,7 @@ LAB_080b476c:
     ldr r0,[r1,#0x0]                         @ 080b47a2 0868
     lsls r0,r0,#0x13    @ 080b47a4 c004
     lsrs r0,r0,#0x13    @ 080b47a6 c00c
-    bl get_card_type_bits_by_internal_id     @ 080b47a8 3af0f8fb
+    bl get_active_banlist_limit_by_internal_id @ 080b47a8 3af0f8fb
     cmp r0,#0x2                              @ 080b47ac 0228
     ble LAB_080b47ec                         @ 080b47ae 1ddd
 LAB_080b47b0:

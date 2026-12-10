@@ -1,0 +1,1 @@
+Return the localized card description for catalog index r0 and language r1. Resolve one of six relative offsets from card_desc_pointer_table against card_descs_table. Outside ROM region J, a language-zero request for Destiny Board uses substitute game string row 1642 in the language currently set in gSettings.

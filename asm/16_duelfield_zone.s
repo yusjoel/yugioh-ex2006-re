@@ -17713,7 +17713,7 @@ LAB_080c9918:
 pack_font_buffer_tiles_to_4bpp_ptr_g_font_jp_ctx_080c9928:
     .word  gFontJpCtx                     @ 080c9928 d06e0002  Pointer to gFontJpCtx; operand-0 DATA reference added.
 
-@ Initialize scrolling card-description tiles for internal card index r0. Clear the four-byte scroll state and0x5000 bytes of gSceneWorkArea, and clear seven full OBJ tile rows at card_description_scroll_obj_tiles. Configure the font context with16 tile columns and84 rows, select its language/font flags, and render the localized description from card_data_query. Pack up to13 text rows starting at OBJ row1. Store ceil(rendered_height/8)+1 in scroll-state bits6:0, preserving bit7.
+@ Initialize scrolling card-description tiles for internal card index r0. Clear the four-byte scroll state and0x5000 bytes of gSceneWorkArea, and clear seven full OBJ tile rows at card_description_scroll_obj_tiles. Configure the font context with16 tile columns and84 rows, select its language/font flags, and render the localized description from get_localized_card_description. Pack up to13 text rows starting at OBJ row1. Store ceil(rendered_height/8)+1 in scroll-state bits6:0, preserving bit7.
 init_card_description_scroll_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080c992c f0b5
     adds r6,r0,#0x0    @ 080c992e 061c
@@ -17771,7 +17771,7 @@ init_card_description_scroll_tiles:
     lsls r1,r1,#0x1d    @ 080c999e 4907
     lsrs r1,r1,#0x1d    @ 080c99a0 490f
     adds r0,r6,#0x0    @ 080c99a2 301c
-    bl card_data_query                       @ 080c99a4 25f0d6f8  -- Fetch the localized card-description string for internal card index and language.
+    bl get_localized_card_description        @ 080c99a4 25f0d6f8  -- Fetch the localized card-description string for internal card index and language.
     adds r3,r0,#0x0    @ 080c99a8 031c
     movs r0,#0x1    @ 080c99aa 0120
     movs r1,#0x0    @ 080c99ac 0021
@@ -20629,7 +20629,7 @@ LAB_080caf5e:
 render_card_counter_bg_map_ptr_card_effect_counter_bg_map_080caf64:
     .word  card_effect_counter_bg_map                     @ 080caf64 40fa0006  Pointer to card_effect_counter_bg_map; operand-0 DATA reference added.
 
-@ Render the card name to card_detail_name_bg_tiles. r0=player,r1=card-stats index. select_charset_then_load_name chooses the name from the selected language. Configure gFontJpCtx and clear0x800 bytes at the fixed BG destination. Short names use two text_render_wrapper passes; long names use wide or narrow glyph loops with dot truncation. The foreground color compares player with gDuelCardCtxBase+4 xor1. Commit the line buffer to BG VRAM; r1 is not a destination pointer.
+@ Render the card name to card_detail_name_bg_tiles. r0=player,r1=card-stats index. get_localized_card_name chooses the name from the selected language. Configure gFontJpCtx and clear0x800 bytes at the fixed BG destination. Short names use two text_render_wrapper passes; long names use wide or narrow glyph loops with dot truncation. The foreground color compares player with gDuelCardCtxBase+4 xor1. Commit the line buffer to BG VRAM; r1 is not a destination pointer.
 render_card_name_bg_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080caf68 f0b5
     .hword 0x4657    @ 080caf6a 5746
@@ -20649,7 +20649,7 @@ render_card_name_bg_tiles:
     ldrb r5,[r4,#0x0]                        @ 080caf86 2578
     lsls r1,r5,#0x1d    @ 080caf88 6907
     lsrs r1,r1,#0x1d    @ 080caf8a 490f
-    bl select_charset_then_load_name         @ 080caf8c 23f00efc  -- Look up the card name using the card-stats index and selected language.
+    bl get_localized_card_name               @ 080caf8c 23f00efc  -- Look up the card name using the card-stats index and selected language.
     adds r5,r0,#0x0    @ 080caf90 051c
     movs r0,#0x20    @ 080caf92 2020
     movs r1,#0x2    @ 080caf94 0221

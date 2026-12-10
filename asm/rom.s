@@ -190,7 +190,33 @@ pack_banner_obj_palette:
 
 @ 后 16MB 第一段前半 seg-C：ROM偏移 0x1832602 - 0x1850B1B（属性表后，HUD 前）
 @ 内嵌 HUD 元素 + 外场 tile image 指针表已拆出
-	.incbin "roms/2343.gba", 0x1832602, 0x1CF4A     @ seg-C pre-segment (to card_digit_glyph_data @ 0x0984f54c)
+@ seg-C pre-segment (to card_digit_glyph_data @ 0x0984f54c)
+    .incbin "roms/2343.gba", 0x1832602, 0x17DF6
+extended_card_flag_record_count:
+    .hword 0x0a58
+    .incbin "roms/2343.gba", 0x184A3FA, 0x2B32
+card_type_palette_default:
+    .hword 0x03e0, 0x52d6, 0x2508, 0x358a, 0x41cd, 0x5251, 0x57bf, 0x57df
+    .hword 0x63df, 0x3611, 0x435d, 0x2a36, 0x375e, 0x373d, 0x331c, 0x3296
+card_type_palette_group1:
+    .hword 0x03e0, 0x52d6, 0x2508, 0x358a, 0x41cd, 0x5251, 0x46dc, 0x46da
+    .hword 0x46da, 0x0114, 0x05ba, 0x090e, 0x05ba, 0x0198, 0x0998, 0x0114
+card_type_palette_group3:
+    .hword 0x03e0, 0x52d6, 0x2508, 0x358a, 0x41cd, 0x5251, 0x729a, 0x76ba
+    .hword 0x7add, 0x414d, 0x7218, 0x5151, 0x69d6, 0x65b6, 0x61b5, 0x3618
+card_type_palette_group2:
+    .hword 0x03e0, 0x52d6, 0x2508, 0x358a, 0x41cd, 0x5251, 0x7291, 0x72b1
+    .hword 0x76d2, 0x4546, 0x69c6, 0x5142, 0x69c6, 0x69a4, 0x69a0, 0x25b1
+card_type_palette_spell:
+    .hword 0x03e0, 0x52d6, 0x2508, 0x358a, 0x41cd, 0x5251, 0x6395, 0x67b6
+    .hword 0x73d9, 0x3626, 0x530c, 0x3621, 0x46c8, 0x42c4, 0x3ac0, 0x29d5
+card_type_palette_trap:
+    .hword 0x03e0, 0x52d6, 0x2508, 0x358a, 0x41cd, 0x5251, 0x66df, 0x6adf
+    .hword 0x6b1f, 0x3935, 0x499c, 0x45b6, 0x51bd, 0x51bd, 0x51dd, 0x2a3a
+card_type_palette_out_of_range:
+    .hword 0x03e0, 0x52d6, 0x2508, 0x358a, 0x41cd, 0x5251, 0x5bdf, 0x67ff
+    .hword 0x73ff, 0x52d8, 0x5bdf, 0x471a, 0x5bdf, 0x53df, 0x47bf, 0x4b5c
+    .incbin "roms/2343.gba", 0x184D00C, 0x2540
 card_digit_glyph_data:                               @ 0x0984f54c (0x50 B, 6 ROM refs; 10 decimal digit bitmaps, 8B/glyph, 7px wide)
 	.incbin "roms/2343.gba", 0x184F54C, 0x50         @ 10 digits x 8B/glyph
 card_label_glyph_buf:                                @ 0x0984f59c (0x30 B, 3 ROM refs; label glyph buffer for LEVEL/ATK/DEF JP bitmaps)
@@ -2117,9 +2143,14 @@ font_test_ascii:
 font_test_sjis:
     .byte 0x83, 0x65, 0x83, 0x58, 0x83, 0x67, 0x00
     .zero 1
-    .incbin "roms/2343.gba", 0x1E4F1C4, 0x40
+card_subtype_category_table:
+    .word 0, 1, 3, 3, 2, 2, 1, 1
+    .word 1, 0, 4, 5, 6, 7, 8, 9
 card_attr_order_table:  @ 0x09e4f204 (32 u32 card attr flag IDs, indexed by display slot)
-	.incbin "roms/2343.gba", 0x1E4F204, 0x2B4
+    .incbin "roms/2343.gba", 0x1E4F204, 0x144
+empty_game_text_string:
+    .asciz ""
+    .incbin "roms/2343.gba", 0x1E4F349, 0x16F
 s_opdobj_c_filename:
 	.asciz "system/s_opdobj.c"
 	.incbin "roms/2343.gba", 0x1E4F4CA, 0x2
@@ -2436,7 +2467,12 @@ sio_type_d0_record:
     .hword 0xd002, 0, 0, 0, 0, 0, 0
 sio_type_e0_record:
     .hword 0xe002, 0, 0, 0, 0, 0, 0
-    .incbin "roms/2343.gba", 0x1E5EF1E, 0x12
+    .zero 2
+gl_scene_step_callbacks:
+    .word init_gl_scene_state + 1
+    .word return_one_gl_stub + 1
+    .word tick_gl_fade_transition + 1
+    .word 0
 
 @ 禁卡表数据 + Banlist Master Table（ROM偏移 0x1E5EF30 - 0x1E5F71B）
 @ 8 个 banlist (487 条 × 4B) + master table (10 × 8B = 80 B), 共 0x7EC 字节

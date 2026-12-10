@@ -1,0 +1,1 @@
+Return the 16-color card frame palette for catalog index r0. Use the spell and trap palettes for race 0x16 and 0x17. For other races choose a palette by the card subtype group in card_subtype_category_table. Use the out-of-range palette if the index exceeds the catalog limit.

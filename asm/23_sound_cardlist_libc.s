@@ -1270,7 +1270,7 @@ DAT_08108234:
 DAT_08108238:
     .word  0x06009800                     @ 08108238 00980006
 
-@ Called by tick_card_stats_render_panel (0x08107bdc) when bit4 set. Reads card_list_field index from IWRAM 0x0202a4d0[+4], calls read_card_list_field_by_index. r7<=0: write empty glyph. r7>0: charset flag [0x02006c2c] bit[2:0] -> resolve_card_gfx_pointer_by_type + char_code_to_glyph_index + lookup_sjis_font_index_by_char or select_charset_then_load_name. strb glyph hi/lo bytes to VRAM. switch(r7-2) per card type.
+@ Called by tick_card_stats_render_panel when bit 4 is set. Read the signed field index at EWRAM address 0x0202a4d0+4 and call read_card_list_field_by_index. Build an empty glyph buffer when the selected card index is nonpositive. Otherwise use the low three bits of gSettings to choose between get_encoded_card_name and get_localized_card_name. The encoded path combines the first two bytes and calls char_code_to_glyph_index. The localized path reads the first byte. Both then call lookup_sjis_font_index_by_char and store the two glyph bytes and a NUL in the local buffer. Dispatch rendering using the field value returned by read_card_list_field_by_index.
 render_card_name_glyph_to_vram:
     push {r4,r5,r6,r7,lr}                    @ 0810823c f0b5
     sub sp,#0x4                              @ 0810823e 81b0
@@ -1295,7 +1295,7 @@ render_card_name_glyph_to_vram:
     cmp r0,#0x0                              @ 08108266 0028
     bne LAB_0810829c                         @ 08108268 18d1
     adds r0,r4,#0x0    @ 0810826a 201c
-    bl resolve_card_gfx_pointer_by_type      @ 0810826c e6f78cfb
+    bl get_encoded_card_name                 @ 0810826c e6f78cfb
     adds r1,r0,#0x0    @ 08108270 011c
     ldrb r4,[r1,#0x0]                        @ 08108272 0c78
     lsls r0,r4,#0x8    @ 08108274 2002
@@ -1321,7 +1321,7 @@ LAB_0810829c:
     lsls r1,r1,#0x1d    @ 0810829c 4907
     lsrs r1,r1,#0x1d    @ 0810829e 490f
     adds r0,r4,#0x0    @ 081082a0 201c
-    bl select_charset_then_load_name         @ 081082a2 e6f783fa
+    bl get_localized_card_name               @ 081082a2 e6f783fa
     adds r1,r0,#0x0    @ 081082a6 011c
     ldrb r5,[r1,#0x0]                        @ 081082a8 0d78
 LAB_081082aa:
@@ -6563,7 +6563,7 @@ DAT_0810a93c:
 DAT_0810a940:
     .word  0x06017300                     @ 0810a940 00730106
 
-@ 由 FUN_0810a22c (card_stats/font_jp) 唯一调用, 触发条件为 [0x0202f3c0+0x1f] bit1 置位. 函数先对 VRAM 0x0600e800 区域调用 zero_fill_by_halfword 两次清空 sprite tile 缓冲; 调用 setup_line_buf_pos_and_font 初始化行缓冲位置与字体 (mode=0x20, font=2). 根据 [0x02006ed0+0x6c2c] 处 bit0-2 判断走 resolve_card_gfx_pointer_by_type (卡图指针路径) 还是 select_charset_then_load_name (字符集名称路径), 将卡牌名称字符串写入行缓冲; strlen 截断至 50 字符后调用 text_render_wrapper + commit_line_buffer_to_sprite_vram 将名称文本提交到 sprite VRAM. 最终循环 2x32 次通过 strh 将 tile 索引写入 0xffff9000 区域 (相对基址负偏移 -0x7000), 并将文本起始 x 写入 [0x0202f3c0+0x4a], 字形宽度写入 [+0x4c/+0x52/+0x54].
+@ Choose the encoded or localized name for the current catalog index. Read the render flags and language, call get_encoded_card_name or get_localized_card_name, and draw the returned string to the card display's VRAM.
 render_card_name_text_to_vram:
     push {r4,r5,r6,r7,lr}                    @ 0810a944 f0b5
     .hword 0x4657    @ 0810a946 5746
@@ -6630,7 +6630,7 @@ LAB_0810a978:
     cmp r0,#0x0                              @ 0810a9c4 0028
     bne LAB_0810a9e0                         @ 0810a9c6 0bd1
     adds r0,r2,#0x0    @ 0810a9c8 101c
-    bl resolve_card_gfx_pointer_by_type      @ 0810a9ca e3f7ddff
+    bl get_encoded_card_name                 @ 0810a9ca e3f7ddff
     b LAB_0810a9f2                           @ 0810a9ce 10e0
 DAT_0810a9d0:
     .word  0x06009800                     @ 0810a9d0 00980006
@@ -6648,7 +6648,7 @@ LAB_0810a9e0:
     lsls r1,r0,#0x1d    @ 0810a9e8 4107
     lsrs r1,r1,#0x1d    @ 0810a9ea 490f
     adds r0,r2,#0x0    @ 0810a9ec 101c
-    bl select_charset_then_load_name         @ 0810a9ee e3f7ddfe
+    bl get_localized_card_name               @ 0810a9ee e3f7ddfe
 LAB_0810a9f2:
     adds r6,r0,#0x0    @ 0810a9f2 061c
     adds r0,r6,#0x0    @ 0810a9f4 301c

@@ -1291,7 +1291,7 @@ card_info_page_init_bg0_obj_palram_base:
 PTR_card_mini_frame_pal_main_0801d50c:
     .word  card_mini_frame_pal_main       @ 0801d50c 1416e309
 
-@ r0=card_id. Reads card_stats_table type field to detect wide-card (0x16/0x17). Loads gFontJpCtx from gCardInfoPageState[+8], selects charset (gSettings bits[2:0]) via select_charset_then_load_name, then iterates SJIS bytes, using sjis_char_fold_table[byte] != byte to detect 2-byte sequences. Width guard: cumulative width cmp #0x5c stops render. Returns void.
+@ Render the card name for r0 into the glyph line buffer. Load gFontJpCtx directly from its literal and configure it using the low three bits of gSettings. gCardInfoPageState participates in choosing get_encoded_card_name or get_localized_card_name. Race values 0x16 and 0x17 in card_stats_table select 7 for the fourth glyph renderer argument (r3), which defaults to 8. Walk the selected string and stop drawing when the cumulative width would exceed 0x5c.
 render_card_name_to_line_buf:
     push {r4,r5,r6,r7,lr}                    @ 0801d510 f0b5
     .hword 0x4657    @ 0801d512 5746
@@ -1364,7 +1364,7 @@ LAB_0801d546:
     cmp r0,#0x0                              @ 0801d596 0028
     beq LAB_0801d5bc                         @ 0801d598 10d0
     adds r0,r4,#0x0    @ 0801d59a 201c
-    bl resolve_card_gfx_pointer_by_type      @ 0801d59c d1f0f4f9
+    bl get_encoded_card_name                 @ 0801d59c d1f0f4f9
     b LAB_0801d5c6                           @ 0801d5a0 11e0
     .zero  0x2
 PTR_card_stats_table_0801d5a4:
@@ -1383,7 +1383,7 @@ LAB_0801d5bc:
     lsls r1,r1,#0x1d    @ 0801d5bc 4907
     lsrs r1,r1,#0x1d    @ 0801d5be 490f
     adds r0,r4,#0x0    @ 0801d5c0 201c
-    bl select_charset_then_load_name         @ 0801d5c2 d1f0f3f8
+    bl get_localized_card_name               @ 0801d5c2 d1f0f3f8
 LAB_0801d5c6:
     adds r6,r0,#0x0    @ 0801d5c6 061c
     movs r7,#0x1    @ 0801d5c8 0127
@@ -1425,7 +1425,7 @@ LAB_0801d60c:
     lsls r1,r3,#0x1d    @ 0801d60c 5907
     lsrs r1,r1,#0x1d    @ 0801d60e 490f
     adds r0,r4,#0x0    @ 0801d610 201c
-    bl select_charset_then_load_name         @ 0801d612 d1f0cbf8
+    bl get_localized_card_name               @ 0801d612 d1f0cbf8
     adds r6,r0,#0x0    @ 0801d616 061c
     movs r0,#0x1    @ 0801d618 0120
     str r0,[sp,#0x4]                         @ 0801d61a 0190
@@ -1832,7 +1832,7 @@ LAB_0801d922:
 render_card_level_text_to_buf_digit_glyph_b:
     .word  card_digit_glyph_data          @ 0801d928 4cf58409
 
-@ r0=card_id. Calls lookup_level_glyph_index(card_id); returns 0 if -1 (no level: magic/trap). Otherwise: setup_line_buf_pos_and_font(x=0xe,y=2), render_card_level_text_to_buf(level_idx), commit_line_buffer_to_sprite_vram(0x06008580,0). Returns 1 on success, 0 if no level. indeg=1; caller card_image_decode_wrapper.
+@ r0 is the card ID. Call lookup_card_atk_def_text_index and return 0 if it returns -1, which indicates that the card has no matching custom text row. Otherwise call setup_line_buf_pos_and_font at (0xe, 2), render the indexed text through render_card_level_text_to_buf, and commit the line buffer to 0x06008580. Update the BG tilemap entries and return 1. Called by card_image_decode_wrapper.
 draw_card_level_label_to_vram:
     push {r4,r5,r6,r7,lr}                    @ 0801d92c f0b5
     lsls r0,r0,#0x10    @ 0801d92e 0004
@@ -1840,7 +1840,7 @@ draw_card_level_label_to_vram:
     ldr r6, draw_card_level_label_to_vram_bg_tile_vram @ 0801d932 064e
     movs r7,#0x8b    @ 0801d934 8b27
     lsls r7,r7,#0x2    @ 0801d936 bf00
-    bl lookup_level_glyph_index              @ 0801d938 d1f08cfd
+    bl lookup_card_atk_def_text_index        @ 0801d938 d1f08cfd
     adds r4,r0,#0x0    @ 0801d93c 041c
     movs r0,#0x1    @ 0801d93e 0120
     rsbs r0,r0,#0    @ 0801d940 4042
@@ -1973,7 +1973,7 @@ LAB_0801da22:
     bl load_bg_tiles_palette_and_tilemap_4bpp @ 0801da2a d0f0f1fa
     ldr r4, card_image_decode_wrapper_bg_pal @ 0801da2e 1c4c
     adds r0,r5,#0x0    @ 0801da30 281c
-    bl resolve_card_type_icon_ptr            @ 0801da32 d1f04bfc
+    bl get_card_type_palette                 @ 0801da32 d1f04bfc
     adds r1,r0,#0x0    @ 0801da36 011c
     adds r0,r4,#0x0    @ 0801da38 201c
     movs r2,#0x20    @ 0801da3a 2022
@@ -2000,7 +2000,7 @@ LAB_0801da22:
     movs r2,#0x20    @ 0801da6c 2022
     bl copy_bytes_by_halfword                @ 0801da6e d7f019fa
     adds r0,r5,#0x0    @ 0801da72 281c
-    bl check_card_atk_in_valid_range         @ 0801da74 d1f0a2fc
+    bl has_custom_card_atk_def_text          @ 0801da74 d1f0a2fc
     cmp r0,#0x0                              @ 0801da78 0028
     bne LAB_0801da7e                         @ 0801da7a 00d1
     b LAB_0801dbc2                           @ 0801da7c a1e0
@@ -2049,7 +2049,7 @@ LAB_0801dac4:
     bl load_bg_tiles_palette_and_tilemap_4bpp @ 0801dacc d0f0a0fa
     ldr r4, card_image_decode_wrapper_bg_pal_b @ 0801dad0 104c
     adds r0,r5,#0x0    @ 0801dad2 281c
-    bl resolve_card_type_icon_ptr            @ 0801dad4 d1f0fafb
+    bl get_card_type_palette                 @ 0801dad4 d1f0fafb
     adds r1,r0,#0x0    @ 0801dad8 011c
     adds r0,r4,#0x0    @ 0801dada 201c
     movs r2,#0x20    @ 0801dadc 2022
@@ -2099,7 +2099,7 @@ LAB_0801db34:
     bl load_bg_tiles_palette_and_tilemap_4bpp @ 0801db3c d0f068fa
     ldr r4, card_image_decode_wrapper_bg_pal_c @ 0801db40 144c
     adds r0,r5,#0x0    @ 0801db42 281c
-    bl resolve_card_type_icon_ptr            @ 0801db44 d1f0c2fb
+    bl get_card_type_palette                 @ 0801db44 d1f0c2fb
     adds r1,r0,#0x0    @ 0801db48 011c
     adds r0,r4,#0x0    @ 0801db4a 201c
     movs r2,#0x20    @ 0801db4c 2022
@@ -2171,19 +2171,13 @@ LAB_0801dbca:
     bx r0                                    @ 0801dbd8 0047
     .zero  0x2
 
-@ @ Renders card name text to the description page glyph line buffer.
-@ @ Reads gCardInfoPageState+0x0 bit0 to select charset:
-@ @   bit0==1 -> resolve_card_gfx_pointer_by_type (card_id bits[17:15] field[0xf]);
-@ @   bit0==0 -> select_charset_then_load_name (card_id, lang bits[2:0] of gSettings).
-@ @ Calculates total pixel width via char_width_wide_10_or_12 or char_width_narrow_5.
-@ @ Sets gFontJpCtx[+0x8] mode_flags and gFontJpCtx[+0x4] fn_ptr from font_jp_base_table.
-@ @ Renders each glyph via render_glyph_jp_dual_layer (wide) or render_glyph_jp_single_layer.
-@ @ Flushes line buffer: zero_fill_by_halfword(0x06007100, 0x80 hwords),
-@ @   commit_line_buffer_to_sprite_vram(0x06007100, 0).
-@ @ If sp[0]!=0 (scrolled page): writes tile-index sequences to BG VRAM 0x06000800
-@ @   and 0x06000c80 using gPrng+0x1e2 as stride, clears gCardInfoPageState[+0x18/+0x1c].
-@ @ indeg=2: card_info_page_entry (0x0801e456) + update_card_info_page_state (0x0801e42e).
-@ @ Returns void (Pattern B).
+@ @ Render the card name on the description page. Extract the index from bits 3 through 16 of
+@ @ gCardInfoPageState+0 with logical (word << 15) >> 18. Bit 0 selects get_encoded_card_name
+@ @ when set and get_localized_card_name with the low three bits of gSettings otherwise.
+@ @ Render the selected string, clear 0x1000 bytes at 0x06007100 through zero_fill_by_halfword,
+@ @ and commit the line buffer to that address.
+@ @ Rewrite the BG tilemap using one of two layouts selected by the current state. Clear the
+@ @ scroll state at gCardInfoPageState+0x18 and +0x1c, and the halfword at gPrng+0x1e2.
 render_card_name_to_desc_page_vram:
     push {r4,r5,r6,r7,lr}                    @ 0801dbdc f0b5
     .hword 0x4657    @ 0801dbde 5746
@@ -2220,7 +2214,7 @@ render_card_name_to_desc_page_vram:
     ldr r0,[r1,#0x0]                         @ 0801dc1c 0868
     lsls r0,r0,#0xf    @ 0801dc1e c003
     lsrs r0,r0,#0x12    @ 0801dc20 800c
-    bl resolve_card_gfx_pointer_by_type      @ 0801dc22 d0f0b1fe
+    bl get_encoded_card_name                 @ 0801dc22 d0f0b1fe
     b LAB_0801dc46                           @ 0801dc26 0ee0
 render_card_name_to_desc_page_vram_ptr_gfontjpctx_a:
     .word  gFontJpCtx                     @ 0801dc28 d06e0002
@@ -2236,7 +2230,7 @@ LAB_0801dc38:
     lsrs r0,r0,#0x12    @ 0801dc3c 800c
     lsls r1,r3,#0x1d    @ 0801dc3e 5907
     lsrs r1,r1,#0x1d    @ 0801dc40 490f
-    bl select_charset_then_load_name         @ 0801dc42 d0f0b3fd
+    bl get_localized_card_name               @ 0801dc42 d0f0b3fd
 LAB_0801dc46:
     adds r6,r0,#0x0    @ 0801dc46 061c
     ldr r0, render_card_name_to_desc_page_vram_ewram_base_b @ 0801dc48 1448
@@ -3351,10 +3345,10 @@ update_card_info_page_state_gsettings_off:
     .word  GSETTINGS_OFFSET               @ 0801e43c 2c6c0000
 
 @ @ Top-level card info page init: decodes card image, renders name+description+stats.
-@ @ card_id = (state.word0 << 15) >> 18.
+@ @ Both the image and description use the card index in bits 3 through 16 of
+@ @ gCardInfoPageState+0, extracted by logical (word << 15) >> 18.
 @ @ Calls: card_info_page_init_bg0, card_image_decode_wrapper, render_card_name_to_desc_page_vram,
-@ @   card_data_query, render_card_description_text, card_info_page_finalize.
-@ @ r4 = gCardInfoPageState ptr; card_id from [r4+0x0] bits[17:2].
+@ @   get_localized_card_description, render_card_description_text, card_info_page_finalize.
 @ @ r1=[r4+0xc] pal_offset, r2=[r4+0x10] atk_stat passed to card_image_decode_wrapper.
 @ @ Returns void (Pattern B: pop {r4}; pop {r0}; bx r0).
 card_info_page_entry:
@@ -3377,7 +3371,7 @@ card_info_page_entry:
     ldrb r1,[r1,#0x0]                        @ 0801e466 0978
     lsls r1,r1,#0x1d    @ 0801e468 4907
     lsrs r1,r1,#0x1d    @ 0801e46a 490f
-    bl card_data_query                       @ 0801e46c d0f072fb
+    bl get_localized_card_description        @ 0801e46c d0f072fb
     bl render_card_description_text          @ 0801e470 fff7c6fd
     ldr r0,[r4,#0x0]                         @ 0801e474 2068
     lsls r0,r0,#0xf    @ 0801e476 c003

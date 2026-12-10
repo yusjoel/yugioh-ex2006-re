@@ -11189,36 +11189,20 @@ bg_font_test_font_test_ascii_e648:
 bg_font_test_font_test_sjis_e64c:
     .word  font_test_sjis                 @ 080ee64c bcf1e409  NUL-terminated Shift-JIS test string.
 
-@ Single-instruction function: movs r0,#1; bx lr. Fixed return 1.
-@ Called indirectly by tick_gl_scene_state_machine (0x080ee714) dispatch table entry,
-@ sharing the same dispatch table as init_gl_scene_state (0x080ee52c).
-@ GL state machine fixed-return placeholder case handler: signals state complete/success
-@ (return 1) with no operation performed.
+@ Complete this GL scene step immediately by returning 1. gl_scene_step_callbacks uses the Thumb entry for state index 1.
 return_one_gl_stub:
     movs r0,#0x1    @ 080ee650 0120
     bx lr                                    @ 080ee652 7047
 
-@ Allocates one OAM affine sprite entry and writes default attribute values. No parameters, indeg=0. Steps: (1) alloc_palette_entry_slot(0x10) allocate slot; (2) write 0xc000a300 to attr0[0..1] (affine mode + OBJ enabled + affine=3, shape=0); (3) clear attr1 bits[8:0] (mask 0xfffffe00), OR 0xd0 (x=0xd0); (4) strb [+0] := 0x30 (attr0 byte0 = Y pos 0x30); (5) clear attr2 bits[9:0] (mask 0xfffffc00), OR 0x320 (tile=0xc8); (6) clear attr2 bits[5:0] priority (mask 0xc0); (7) read current affine matrix index from IWRAM counter 0x03004c08, increment and write back; (8) setup_oam_affine_matrix_from_scale(affine_idx, sp+4, 0) init identity matrix. Returns void (Pattern B).
-@ 
-@ Constants:
-@ - ATTR0_INIT = 0xc000a300 (affine sprite mode, attr0+attr1 word)
-@ - ATTR1_MASK = 0xfffffe00 (clear bits[8:0] = x position)
-@ - ATTR1_X = 0x68<<1 = 0xd0 (initial x position)
-@ - ATTR2_MASK = 0xfffffc00 (clear bits[9:0] = tile index)
-@ - ATTR2_TILE = 0xc8<<2 = 0x320 (initial tile index)
-@ - PRIORITY_MASK = 0xc0 (clear priority bits[5:0])
-@ - ATTR0_Y = 0x30 (initial Y position)
-@ - AFFINE_COUNTER = 0x03004c08 (IWRAM affine slot counter)
-@ 
-@ Params: void. Returns: void (Pattern B).
+@ Allocate an object entry with argument 16 and initialize its attributes. Set the initial Y position to 0x30, X position to 0x68 and character number to 0x320. Increment gOamAffineSlotCounter and pass its previous value with scales 0x1800 and 0x1200 to setup_oam_affine_matrix_from_scale.
 alloc_affine_oam_entry_with_defaults:
     push {r4,lr}                             @ 080ee654 10b5
     sub sp,#0x14                             @ 080ee656 85b0
     movs r0,#0x10    @ 080ee658 1020
     bl alloc_palette_entry_slot              @ 080ee65a 26f7bdfd
-    ldr r1, DAT_080ee6b0                     @ 080ee65e 1449
+    ldr r1, gl_affine_oam_attr01_initial_e6b0 @ 080ee65e 1449
     str r1,[r0,#0x0]                         @ 080ee660 0160
-    ldr r1, DAT_080ee6b4                     @ 080ee662 1449
+    ldr r1, gl_affine_oam_attr1_x_clear_e6b4 @ 080ee662 1449
     ldrh r2,[r0,#0x2]                        @ 080ee664 4288
     ands r1,r2    @ 080ee666 1140
     movs r2,#0x68    @ 080ee668 6822
@@ -11226,7 +11210,7 @@ alloc_affine_oam_entry_with_defaults:
     strh r1,[r0,#0x2]                        @ 080ee66c 4180
     movs r1,#0x30    @ 080ee66e 3021
     strb r1,[r0,#0x0]                        @ 080ee670 0170
-    ldr r1, DAT_080ee6b8                     @ 080ee672 1149
+    ldr r1, gl_affine_oam_attr2_charname_clear_e6b8 @ 080ee672 1149
     ldrh r3,[r0,#0x4]                        @ 080ee674 8388
     ands r1,r3    @ 080ee676 1940
     movs r3,#0xc8    @ 080ee678 c823
@@ -11243,7 +11227,7 @@ alloc_affine_oam_entry_with_defaults:
     lsls r1,r1,#0x5    @ 080ee68e 4901
     movs r2,#0x90    @ 080ee690 9022
     lsls r2,r2,#0x5    @ 080ee692 5201
-    ldr r4, DAT_080ee6bc                     @ 080ee694 094c
+    ldr r4, gl_affine_goamaffineslotcounter_e6bc @ 080ee694 094c
     ldr r0,[r4,#0x0]                         @ 080ee696 2068
     adds r3,r0,#0x0    @ 080ee698 031c
     adds r0,#0x1    @ 080ee69a 0130
@@ -11256,26 +11240,20 @@ alloc_affine_oam_entry_with_defaults:
     pop {r4}                                 @ 080ee6aa 10bc
     pop {r0}                                 @ 080ee6ac 01bc
     bx r0                                    @ 080ee6ae 0047
-DAT_080ee6b0:
-    .word  0xc000a300                     @ 080ee6b0 00a300c0
-DAT_080ee6b4:
-    .word  0xfffffe00                     @ 080ee6b4 00feffff
-DAT_080ee6b8:
-    .word  0xfffffc00                     @ 080ee6b8 00fcffff
-DAT_080ee6bc:
-    .word  0x03004c08                     @ 080ee6bc 084c0003
+gl_affine_oam_attr01_initial_e6b0:
+    .word  GL_AFFINE_OAM_ATTR01_INITIAL   @ 080ee6b0 00a300c0  Initial packed OAM Attr0 and Attr1 value written to the allocated object.
+gl_affine_oam_attr1_x_clear_e6b4:
+    .word  OAM_ATTR1_X_CLEAR              @ 080ee6b4 00feffff  Clear the nine horizontal coordinate bits before setting OAM Attr1 X.
+gl_affine_oam_attr2_charname_clear_e6b8:
+    .word  OAM_ATTR2_CHARNAME_CLEAR       @ 080ee6b8 00fcffff  Clear the ten character index bits before setting OAM Attr2.
+gl_affine_goamaffineslotcounter_e6bc:
+    .word  gOamAffineSlotCounter          @ 080ee6bc 084c0003  IWRAM counter incremented before initializing the next affine matrix.
 
-@ Single-frame tick driving GL scene fade-out transition. Loads EWRAM struct ptr = 0x0201af20. Reads gPrng[+0x148] (0xa4*2) halfword bit1: if set, calls gl_fade_out and sets [r4+0x88] |= 1 (status flag). Then calls check_blend_transition_done: if returns 0 and [r4+0x88] bit0 already set -> returns 1 (transition complete). Otherwise calls tick_blend_transition_step to advance one frame and returns 0 (still in transition).
-@ 
-@ Constants:
-@ - EWRAM_CTX_BASE = 0x0201af20 (DAT_080ee700)
-@ - gPrng+0x148 = 0xa4*2 (gl fade trigger flag halfword)
-@ - FADE_TRIGGER_BIT = bit1 (ands r0,#2)
-@ - FADE_STATUS_FLAG = [r4+0x88] bit0
+@ Tick the GL fade-out state. Start a fade-out when gPrng+0x148 bit 1 is set and mark gGlSceneWork+0x88 bit 0. Return 1 when the blend transition finishes after fade-out was marked. Otherwise step the blend transition and return 0.
 tick_gl_fade_transition:
     push {r4,lr}                             @ 080ee6c0 10b5
-    ldr r4, DAT_080ee700                     @ 080ee6c2 0f4c
-    ldr r1, PTR_gPrng_080ee704               @ 080ee6c4 0f49
+    ldr r4, gl_fade_work_base_e700           @ 080ee6c2 0f4c
+    ldr r1, gl_fade_prng_base_e704           @ 080ee6c4 0f49
     movs r0,#0xa4    @ 080ee6c6 a420
     lsls r0,r0,#0x1    @ 080ee6c8 4000
     adds r1,r1,r0    @ 080ee6ca 0918
@@ -11304,10 +11282,10 @@ LAB_080ee6e6:
     beq LAB_080ee708                         @ 080ee6fa 05d0
     movs r0,#0x1    @ 080ee6fc 0120
     b LAB_080ee70e                           @ 080ee6fe 06e0
-DAT_080ee700:
-    .word  0x0201af20                     @ 080ee700 20af0102
-PTR_gPrng_080ee704:
-    .word  gPrng                          @ 080ee704 40000003
+gl_fade_work_base_e700:
+    .word  gGlSceneWork                   @ 080ee700 20af0102  GL scene work base containing the fade-out started flag at offset 0x88.
+gl_fade_prng_base_e704:
+    .word  gPrng                          @ 080ee704 40000003  Global state base containing the GL scene control fields.
 LAB_080ee708:
     bl tick_blend_transition_step            @ 080ee708 26f704f9
     movs r0,#0x0    @ 080ee70c 0020
@@ -11316,27 +11294,11 @@ LAB_080ee70e:
     pop {r1}                                 @ 080ee710 02bc
     bx r1                                    @ 080ee712 0847
 
-@ GL scene state machine tick driver function.
-@ No independent APCS params (r0 overwritten by ldr gPrng at entry).
-@ Reads gPrng+0x81*4=gPrng+0x204 halfword, extracts bits[13:6] (lsls#0x12/lsrs#0x18)
-@ as state_index [0..N].
-@ Looks up dispatch table DAT_080ee758=0x09e5ef20 at state_index*4.
-@ If fn-ptr is NULL: return 1 (state machine done/exit).
-@ Otherwise calls fn-ptr via invoke_r0 to execute current state handler:
-@ if handler returns non-zero (state advances), increment state_index+1 & 0xff
-@ and write back to gPrng+0x204 bits[13:6]; then call return_void_handler, return 0 (continue).
-@ indeg=0 (grep ".word 0x080ee715" = 0 hits); called via state-machine registered fn-ptr.
-@ 
-@ Constants:
-@ - gPrng+0x204 = gPrng+0x81*4 (GL state index halfword field)
-@ - STATE_INDEX_SHIFT = bits[13:6] (lsls#0x12/lsrs#0x18)
-@ - dispatch_table = 0x09e5ef20 (DAT_080ee758)
-@ - STATE_INDEX_MASK = 0xffffc03f (DAT_080ee760, clears bits[13:6])
-@ - STATE_INDEX_WRAP = 0xff (ands #0xff)
+@ Dispatch the current GL state using bits 6 through 13 of gPrng+0x204 and gl_scene_step_callbacks. Return 1 for a null table entry. Pass each nonzero Thumb address to invoke_r0. A nonzero callback result advances the state modulo 256. Otherwise keep it. Return 0 after a live state.
 tick_gl_scene_state_machine:
     push {r4,lr}                             @ 080ee714 10b5
-    ldr r1, DAT_080ee758                     @ 080ee716 1049
-    ldr r0, PTR_gPrng_080ee75c               @ 080ee718 1048
+    ldr r1, gl_dispatch_gl_scene_step_callbacks_e758 @ 080ee716 1049
+    ldr r0, gl_dispatch_prng_base_e75c       @ 080ee718 1048
     movs r2,#0x81    @ 080ee71a 8122
     lsls r2,r2,#0x2    @ 080ee71c 9200
     adds r4,r0,r2    @ 080ee71e 8418
@@ -11358,7 +11320,7 @@ tick_gl_scene_state_machine:
     movs r0,#0xff    @ 080ee740 ff20
     ands r1,r0    @ 080ee742 0140
     lsls r1,r1,#0x6    @ 080ee744 8901
-    ldr r0, DAT_080ee760                     @ 080ee746 0648
+    ldr r0, gl_dispatch_gl_scene_step_index_clear_mask_e760 @ 080ee746 0648
     ands r0,r2    @ 080ee748 1040
     orrs r0,r1    @ 080ee74a 0843
     strh r0,[r4,#0x0]                        @ 080ee74c 2080
@@ -11367,12 +11329,12 @@ LAB_080ee74e:
     movs r0,#0x0    @ 080ee752 0020
     b LAB_080ee766                           @ 080ee754 07e0
     .zero  0x2
-DAT_080ee758:
-    .word  0x09e5ef20                     @ 080ee758 20efe509
-PTR_gPrng_080ee75c:
-    .word  gPrng                          @ 080ee75c 40000003
-DAT_080ee760:
-    .word  0xffffc03f                     @ 080ee760 3fc0ffff
+gl_dispatch_gl_scene_step_callbacks_e758:
+    .word  gl_scene_step_callbacks        @ 080ee758 20efe509  Three Thumb state callbacks followed by a null word.
+gl_dispatch_prng_base_e75c:
+    .word  gPrng                          @ 080ee75c 40000003  Global state base containing the GL scene control fields.
+gl_dispatch_gl_scene_step_index_clear_mask_e760:
+    .word  LANG_SELECT_STAGE_CLEAR_MASK   @ 080ee760 3fc0ffff  Clear GL scene state index bits 6 through 13 in the halfword at gPrng+0x204.
 LAB_080ee764:
     movs r0,#0x1    @ 080ee764 0120
 LAB_080ee766:
@@ -11380,48 +11342,48 @@ LAB_080ee766:
     pop {r1}                                 @ 080ee768 02bc
     bx r1                                    @ 080ee76a 0847
 
-@ datacrystal: cards_ids_array 查表，icid 4007..7078 → card_id；越界返 0
+@ Convert the low 16 bits of r0 from internal card ID 4007 through 7078 to a card catalog index through cards_ids_array. Return zero for an out-of-range ID or an unmapped 0xFFFF table entry.
 internal_card_id_to_card_id:
     lsls r0,r0,#0x10    @ 080ee76c 0004
     lsrs r2,r0,#0x10    @ 080ee76e 020c
     adds r1,r2,#0x0    @ 080ee770 111c
-    ldr r0, DAT_080ee794                     @ 080ee772 0848
+    ldr r0, card_id_map_id_lower_bound_e794  @ 080ee772 0848
     cmp r2,r0                                @ 080ee774 8242
     bls LAB_080ee7a8                         @ 080ee776 17d9
-    ldr r0, DAT_080ee798                     @ 080ee778 0748
+    ldr r0, card_id_map_internal_card_id_last_e798 @ 080ee778 0748
     cmp r2,r0                                @ 080ee77a 8242
     bhi LAB_080ee7a8                         @ 080ee77c 14d8
-    ldr r0, PTR_cards_ids_array_080ee79c     @ 080ee77e 0748
-    ldr r2, DAT_080ee7a0                     @ 080ee780 074a
+    ldr r0, card_id_map_cards_ids_array_e79c @ 080ee77e 0748
+    ldr r2, card_id_map_id_to_row_bias_e7a0  @ 080ee780 074a
     adds r1,r1,r2    @ 080ee782 8918
     lsls r1,r1,#0x1    @ 080ee784 4900
     adds r1,r1,r0    @ 080ee786 0918
     ldrh r1,[r1,#0x0]                        @ 080ee788 0988
-    ldr r0, DAT_080ee7a4                     @ 080ee78a 0648
+    ldr r0, card_id_map_slot_card_empty_e7a4 @ 080ee78a 0648
     cmp r1,r0                                @ 080ee78c 8142
     beq LAB_080ee7a8                         @ 080ee78e 0bd0
     adds r0,r1,#0x0    @ 080ee790 081c
     b LAB_080ee7aa                           @ 080ee792 0ae0
-DAT_080ee794:
-    .word  0x00000fa6                     @ 080ee794 a60f0000
-DAT_080ee798:
-    .word  0x00001ba6                     @ 080ee798 a61b0000
-PTR_cards_ids_array_080ee79c:
-    .word  cards_ids_array                @ 080ee79c cc7c5b09
-DAT_080ee7a0:
-    .word  0xfffff059                     @ 080ee7a0 59f0ffff
-DAT_080ee7a4:
-    .word  0x0000ffff                     @ 080ee7a4 ffff0000
+card_id_map_id_lower_bound_e794:
+    .word  INTERNAL_CARD_ID_BELOW_FIRST   @ 080ee794 a60f0000  Last out-of-range internal card ID below the first listed ID 4007.
+card_id_map_internal_card_id_last_e798:
+    .word  INTERNAL_CARD_ID_LAST          @ 080ee798 a61b0000  Last internal card ID accepted by cards_ids_array.
+card_id_map_cards_ids_array_e79c:
+    .word  cards_ids_array                @ 080ee79c cc7c5b09  Internal card ID to card catalog index table.
+card_id_map_id_to_row_bias_e7a0:
+    .word  INTERNAL_CARD_ID_TO_ROW_BIAS   @ 080ee7a0 59f0ffff  Signed offset of -4007 converts an internal card ID to its zero-based ROM row.
+card_id_map_slot_card_empty_e7a4:
+    .word  SLOT_CARD_EMPTY                @ 080ee7a4 ffff0000  Unmapped card ID sentinel in cards_ids_array.
 LAB_080ee7a8:
     movs r0,#0x0    @ 080ee7a8 0020
 LAB_080ee7aa:
     bx lr                                    @ 080ee7aa 7047
 
-@ datacrystal: 按 game-region/language 选字符集，分支到对应 name 加载（含 JP 特例 0x1497..0x149A）；0x080ee968 是其内部 LAB
-select_charset_then_load_name:
+@ Return the localized card name for catalog index r0 and language r1. The normal path resolves one of six relative offsets against card_names_table. When the requested language is zero and the ROM region is other than J, internal IDs 0x1497 through 0x149A use the substitute strings selected by the language in gSettings.
+get_localized_card_name:
     adds r2,r0,#0x0    @ 080ee7ac 021c
     adds r3,r1,#0x0    @ 080ee7ae 0b1c
-    ldr r0, DAT_080ee7e0                     @ 080ee7b0 0b48
+    ldr r0, localized_name_rom_region_code_addr_e7e0 @ 080ee7b0 0b48
     ldrh r0,[r0,#0x0]                        @ 080ee7b2 0088
     lsrs r0,r0,#0x8    @ 080ee7b4 000a
     cmp r0,#0x4a                             @ 080ee7b6 4a28
@@ -11432,12 +11394,12 @@ LAB_080ee7bc:
     beq LAB_080ee7c2                         @ 080ee7be 00d0
     b LAB_080ee968                           @ 080ee7c0 d2e0
 LAB_080ee7c2:
-    ldr r1, PTR_card_stats_table_080ee7e4    @ 080ee7c2 0849
+    ldr r1, localized_name_stats_base_e7e4   @ 080ee7c2 0849
     movs r0,#0x16    @ 080ee7c4 1620
     muls r0,r2    @ 080ee7c6 5043
     adds r0,r0,r1    @ 080ee7c8 4018
     ldrh r1,[r0,#0x0]                        @ 080ee7ca 0188
-    ldr r0, DAT_080ee7e8                     @ 080ee7cc 0648
+    ldr r0, localized_name_spirit_message_n_cid_e7e8 @ 080ee7cc 0648
     cmp r1,r0                                @ 080ee7ce 8142
     beq LAB_080ee85c                         @ 080ee7d0 44d0
     cmp r1,r0                                @ 080ee7d2 8142
@@ -11447,14 +11409,14 @@ LAB_080ee7c2:
     beq LAB_080ee800                         @ 080ee7da 11d0
     b LAB_080ee968                           @ 080ee7dc c4e0
     .zero  0x2
-DAT_080ee7e0:
-    .word  0x080000ae                     @ 080ee7e0 ae000008
-PTR_card_stats_table_080ee7e4:
-    .word  card_stats_table               @ 080ee7e4 b8698109
-DAT_080ee7e8:
-    .word  0x00001498                     @ 080ee7e8 98140000
+localized_name_rom_region_code_addr_e7e0:
+    .word  ROM_REGION_CODE_ADDR           @ 080ee7e0 ae000008  High byte of the ROM game code used for the J region check.
+localized_name_stats_base_e7e4:
+    .word  card_stats_table               @ 080ee7e4 b8698109  Base of card stat records at their slot-ID halfword, with a 22-byte stride.
+localized_name_spirit_message_n_cid_e7e8:
+    .word  SPIRIT_MESSAGE_N_CID           @ 080ee7e8 98140000  Internal card ID of Spirit Message N.
 LAB_080ee7ec:
-    ldr r0, DAT_080ee7fc                     @ 080ee7ec 0348
+    ldr r0, localized_name_spirit_message_a_cid_e7fc @ 080ee7ec 0348
     cmp r1,r0                                @ 080ee7ee 8142
     beq LAB_080ee8b8                         @ 080ee7f0 62d0
     adds r0,#0x1    @ 080ee7f2 0130
@@ -11463,11 +11425,11 @@ LAB_080ee7ec:
     b LAB_080ee910                           @ 080ee7f8 8ae0
 LAB_080ee7fa:
     b LAB_080ee968                           @ 080ee7fa b5e0
-DAT_080ee7fc:
-    .word  0x00001499                     @ 080ee7fc 99140000
+localized_name_spirit_message_a_cid_e7fc:
+    .word  SPIRIT_MESSAGE_A_CID           @ 080ee7fc 99140000  Internal card ID of Spirit Message A.
 LAB_080ee800:
-    ldr r0, DAT_080ee82c                     @ 080ee800 0a48
-    ldr r1, DAT_080ee830                     @ 080ee802 0b49
+    ldr r0, localized_name_ewram_base_e82c   @ 080ee800 0a48
+    ldr r1, localized_name_settings_offset_e830 @ 080ee802 0b49
     adds r0,r0,r1    @ 080ee804 4018
     movs r1,#0x7    @ 080ee806 0721
     ldrb r0,[r0,#0x0]                        @ 080ee808 0078
@@ -11480,46 +11442,46 @@ LAB_080ee800:
     beq LAB_080ee844                         @ 080ee816 15d0
     cmp r1,#0x4                              @ 080ee818 0429
     beq LAB_080ee83c                         @ 080ee81a 0fd0
-    ldr r0, DAT_080ee834                     @ 080ee81c 0548
+    ldr r0, localized_name_game_str_ja_1643_e834 @ 080ee81c 0548
     cmp r1,#0x5                              @ 080ee81e 0529
     beq LAB_080ee824                         @ 080ee820 00d0
     b LAB_080ee97c                           @ 080ee822 abe0
 LAB_080ee824:
-    ldr r1, DAT_080ee838                     @ 080ee824 0449
+    ldr r1, localized_name_game_str_es_1643_from_ja_delta_e838 @ 080ee824 0449
     adds r0,r0,r1    @ 080ee826 4018
     b LAB_080ee97c                           @ 080ee828 a8e0
     .zero  0x2
-DAT_080ee82c:
-    .word  0x02000000                     @ 080ee82c 00000002
-DAT_080ee830:
-    .word  0x00006c2c                     @ 080ee830 2c6c0000
-DAT_080ee834:
-    .word  0x09dc4578                     @ 080ee834 7845dc09
-DAT_080ee838:
-    .word  0x0003b45c                     @ 080ee838 5cb40300
+localized_name_ewram_base_e82c:
+    .word  EWRAM_BASE                     @ 080ee82c 00000002  Base used to address the EWRAM settings or deck record.
+localized_name_settings_offset_e830:
+    .word  GSETTINGS_OFFSET               @ 080ee830 2c6c0000  Offset of the settings word from EWRAM_BASE.
+localized_name_game_str_ja_1643_e834:
+    .word  game_str_ja_1643               @ 080ee834 7845dc09  Existing JA substitute game string at row 1643. Use as the base for the matching ES delta when language is 5.
+localized_name_game_str_es_1643_from_ja_delta_e838:
+    .word  GAME_STR_ES_1643_FROM_JA_DELTA @ 080ee838 5cb40300  Byte delta from game_str_ja_1643 to game_str_es_1643.
 LAB_080ee83c:
-    ldr r0, DAT_080ee840                     @ 080ee83c 0048
+    ldr r0, localized_name_game_str_it_1643_e840 @ 080ee83c 0048
     b LAB_080ee97c                           @ 080ee83e 9de0
-DAT_080ee840:
-    .word  0x09df3c6a                     @ 080ee840 6a3cdf09
+localized_name_game_str_it_1643_e840:
+    .word  game_str_it_1643               @ 080ee840 6a3cdf09  Existing IT substitute game string at row 1643.
 LAB_080ee844:
-    ldr r0, DAT_080ee848                     @ 080ee844 0048
+    ldr r0, localized_name_game_str_fr_1643_e848 @ 080ee844 0048
     b LAB_080ee97c                           @ 080ee846 99e0
-DAT_080ee848:
-    .word  0x09de7cba                     @ 080ee848 ba7cde09
+localized_name_game_str_fr_1643_e848:
+    .word  game_str_fr_1643               @ 080ee848 ba7cde09  Existing FR substitute game string at row 1643.
 LAB_080ee84c:
-    ldr r0, DAT_080ee850                     @ 080ee84c 0048
+    ldr r0, localized_name_game_str_de_1643_e850 @ 080ee84c 0048
     b LAB_080ee97c                           @ 080ee84e 95e0
-DAT_080ee850:
-    .word  0x09ddb7e2                     @ 080ee850 e2b7dd09
+localized_name_game_str_de_1643_e850:
+    .word  game_str_de_1643               @ 080ee850 e2b7dd09  Existing DE substitute game string at row 1643.
 LAB_080ee854:
-    ldr r0, DAT_080ee858                     @ 080ee854 0048
+    ldr r0, localized_name_game_str_en_1643_e858 @ 080ee854 0048
     b LAB_080ee97c                           @ 080ee856 91e0
-DAT_080ee858:
-    .word  0x09dcf474                     @ 080ee858 74f4dc09
+localized_name_game_str_en_1643_e858:
+    .word  game_str_en_1643               @ 080ee858 74f4dc09  Existing EN substitute game string at row 1643.
 LAB_080ee85c:
-    ldr r0, DAT_080ee888                     @ 080ee85c 0a48
-    ldr r1, DAT_080ee88c                     @ 080ee85e 0b49
+    ldr r0, localized_name_ewram_base_e888   @ 080ee85c 0a48
+    ldr r1, localized_name_settings_offset_e88c @ 080ee85e 0b49
     adds r0,r0,r1    @ 080ee860 4018
     movs r1,#0x7    @ 080ee862 0721
     ldrb r0,[r0,#0x0]                        @ 080ee864 0078
@@ -11532,46 +11494,46 @@ LAB_080ee85c:
     beq LAB_080ee8a0                         @ 080ee872 15d0
     cmp r1,#0x4                              @ 080ee874 0429
     beq LAB_080ee898                         @ 080ee876 0fd0
-    ldr r0, DAT_080ee890                     @ 080ee878 0548
+    ldr r0, localized_name_game_str_ja_1644_e890 @ 080ee878 0548
     cmp r1,#0x5                              @ 080ee87a 0529
     beq LAB_080ee880                         @ 080ee87c 00d0
     b LAB_080ee97c                           @ 080ee87e 7de0
 LAB_080ee880:
-    ldr r1, DAT_080ee894                     @ 080ee880 0449
+    ldr r1, localized_name_game_str_es_1644_from_ja_delta_e894 @ 080ee880 0449
     adds r0,r0,r1    @ 080ee882 4018
     b LAB_080ee97c                           @ 080ee884 7ae0
     .zero  0x2
-DAT_080ee888:
-    .word  0x02000000                     @ 080ee888 00000002
-DAT_080ee88c:
-    .word  0x00006c2c                     @ 080ee88c 2c6c0000
-DAT_080ee890:
-    .word  0x09dc458e                     @ 080ee890 8e45dc09
-DAT_080ee894:
-    .word  0x0003b448                     @ 080ee894 48b40300
+localized_name_ewram_base_e888:
+    .word  EWRAM_BASE                     @ 080ee888 00000002  Base used to address the EWRAM settings or deck record.
+localized_name_settings_offset_e88c:
+    .word  GSETTINGS_OFFSET               @ 080ee88c 2c6c0000  Offset of the settings word from EWRAM_BASE.
+localized_name_game_str_ja_1644_e890:
+    .word  game_str_ja_1644               @ 080ee890 8e45dc09  Existing JA substitute game string at row 1644. Use as the base for the matching ES delta when language is 5.
+localized_name_game_str_es_1644_from_ja_delta_e894:
+    .word  GAME_STR_ES_1644_FROM_JA_DELTA @ 080ee894 48b40300  Byte delta from game_str_ja_1644 to game_str_es_1644.
 LAB_080ee898:
-    ldr r0, DAT_080ee89c                     @ 080ee898 0048
+    ldr r0, localized_name_game_str_it_1644_e89c @ 080ee898 0048
     b LAB_080ee97c                           @ 080ee89a 6fe0
-DAT_080ee89c:
-    .word  0x09df3c6c                     @ 080ee89c 6c3cdf09
+localized_name_game_str_it_1644_e89c:
+    .word  game_str_it_1644               @ 080ee89c 6c3cdf09  Existing IT substitute game string at row 1644.
 LAB_080ee8a0:
-    ldr r0, DAT_080ee8a4                     @ 080ee8a0 0048
+    ldr r0, localized_name_game_str_fr_1644_e8a4 @ 080ee8a0 0048
     b LAB_080ee97c                           @ 080ee8a2 6be0
-DAT_080ee8a4:
-    .word  0x09de7cbc                     @ 080ee8a4 bc7cde09
+localized_name_game_str_fr_1644_e8a4:
+    .word  game_str_fr_1644               @ 080ee8a4 bc7cde09  Existing FR substitute game string at row 1644.
 LAB_080ee8a8:
-    ldr r0, DAT_080ee8ac                     @ 080ee8a8 0048
+    ldr r0, localized_name_game_str_de_1644_e8ac @ 080ee8a8 0048
     b LAB_080ee97c                           @ 080ee8aa 67e0
-DAT_080ee8ac:
-    .word  0x09ddb7e4                     @ 080ee8ac e4b7dd09
+localized_name_game_str_de_1644_e8ac:
+    .word  game_str_de_1644               @ 080ee8ac e4b7dd09  Existing DE substitute game string at row 1644.
 LAB_080ee8b0:
-    ldr r0, DAT_080ee8b4                     @ 080ee8b0 0048
+    ldr r0, localized_name_game_str_en_1644_e8b4 @ 080ee8b0 0048
     b LAB_080ee97c                           @ 080ee8b2 63e0
-DAT_080ee8b4:
-    .word  0x09dcf476                     @ 080ee8b4 76f4dc09
+localized_name_game_str_en_1644_e8b4:
+    .word  game_str_en_1644               @ 080ee8b4 76f4dc09  Existing EN substitute game string at row 1644.
 LAB_080ee8b8:
-    ldr r0, DAT_080ee8e0                     @ 080ee8b8 0948
-    ldr r1, DAT_080ee8e4                     @ 080ee8ba 0a49
+    ldr r0, localized_name_ewram_base_e8e0   @ 080ee8b8 0948
+    ldr r1, localized_name_settings_offset_e8e4 @ 080ee8ba 0a49
     adds r0,r0,r1    @ 080ee8bc 4018
     movs r1,#0x7    @ 080ee8be 0721
     ldrb r0,[r0,#0x0]                        @ 080ee8c0 0078
@@ -11584,43 +11546,43 @@ LAB_080ee8b8:
     beq LAB_080ee8f8                         @ 080ee8ce 13d0
     cmp r1,#0x4                              @ 080ee8d0 0429
     beq LAB_080ee8f0                         @ 080ee8d2 0dd0
-    ldr r0, DAT_080ee8e8                     @ 080ee8d4 0448
+    ldr r0, localized_name_game_str_ja_1645_e8e8 @ 080ee8d4 0448
     cmp r1,#0x5                              @ 080ee8d6 0529
     bne LAB_080ee97c                         @ 080ee8d8 50d1
-    ldr r1, DAT_080ee8ec                     @ 080ee8da 0449
+    ldr r1, localized_name_game_str_es_1645_from_ja_delta_e8ec @ 080ee8da 0449
     adds r0,r0,r1    @ 080ee8dc 4018
     b LAB_080ee97c                           @ 080ee8de 4de0
-DAT_080ee8e0:
-    .word  0x02000000                     @ 080ee8e0 00000002
-DAT_080ee8e4:
-    .word  0x00006c2c                     @ 080ee8e4 2c6c0000
-DAT_080ee8e8:
-    .word  0x09dc45a4                     @ 080ee8e8 a445dc09
-DAT_080ee8ec:
-    .word  0x0003b434                     @ 080ee8ec 34b40300
+localized_name_ewram_base_e8e0:
+    .word  EWRAM_BASE                     @ 080ee8e0 00000002  Base used to address the EWRAM settings or deck record.
+localized_name_settings_offset_e8e4:
+    .word  GSETTINGS_OFFSET               @ 080ee8e4 2c6c0000  Offset of the settings word from EWRAM_BASE.
+localized_name_game_str_ja_1645_e8e8:
+    .word  game_str_ja_1645               @ 080ee8e8 a445dc09  Existing JA substitute game string at row 1645. Use as the base for the matching ES delta when language is 5.
+localized_name_game_str_es_1645_from_ja_delta_e8ec:
+    .word  GAME_STR_ES_1645_FROM_JA_DELTA @ 080ee8ec 34b40300  Byte delta from game_str_ja_1645 to game_str_es_1645.
 LAB_080ee8f0:
-    ldr r0, DAT_080ee8f4                     @ 080ee8f0 0048
+    ldr r0, localized_name_game_str_it_1645_e8f4 @ 080ee8f0 0048
     b LAB_080ee97c                           @ 080ee8f2 43e0
-DAT_080ee8f4:
-    .word  0x09df3c6e                     @ 080ee8f4 6e3cdf09
+localized_name_game_str_it_1645_e8f4:
+    .word  game_str_it_1645               @ 080ee8f4 6e3cdf09  Existing IT substitute game string at row 1645.
 LAB_080ee8f8:
-    ldr r0, DAT_080ee8fc                     @ 080ee8f8 0048
+    ldr r0, localized_name_game_str_fr_1645_e8fc @ 080ee8f8 0048
     b LAB_080ee97c                           @ 080ee8fa 3fe0
-DAT_080ee8fc:
-    .word  0x09de7cbe                     @ 080ee8fc be7cde09
+localized_name_game_str_fr_1645_e8fc:
+    .word  game_str_fr_1645               @ 080ee8fc be7cde09  Existing FR substitute game string at row 1645.
 LAB_080ee900:
-    ldr r0, DAT_080ee904                     @ 080ee900 0048
+    ldr r0, localized_name_game_str_de_1645_e904 @ 080ee900 0048
     b LAB_080ee97c                           @ 080ee902 3be0
-DAT_080ee904:
-    .word  0x09ddb7e6                     @ 080ee904 e6b7dd09
+localized_name_game_str_de_1645_e904:
+    .word  game_str_de_1645               @ 080ee904 e6b7dd09  Existing DE substitute game string at row 1645.
 LAB_080ee908:
-    ldr r0, DAT_080ee90c                     @ 080ee908 0048
+    ldr r0, localized_name_game_str_en_1645_e90c @ 080ee908 0048
     b LAB_080ee97c                           @ 080ee90a 37e0
-DAT_080ee90c:
-    .word  0x09dcf478                     @ 080ee90c 78f4dc09
+localized_name_game_str_en_1645_e90c:
+    .word  game_str_en_1645               @ 080ee90c 78f4dc09  Existing EN substitute game string at row 1645.
 LAB_080ee910:
-    ldr r0, DAT_080ee938                     @ 080ee910 0948
-    ldr r1, DAT_080ee93c                     @ 080ee912 0a49
+    ldr r0, localized_name_ewram_base_e938   @ 080ee910 0948
+    ldr r1, localized_name_settings_offset_e93c @ 080ee912 0a49
     adds r0,r0,r1    @ 080ee914 4018
     movs r1,#0x7    @ 080ee916 0721
     ldrb r0,[r0,#0x0]                        @ 080ee918 0078
@@ -11633,42 +11595,42 @@ LAB_080ee910:
     beq LAB_080ee950                         @ 080ee926 13d0
     cmp r1,#0x4                              @ 080ee928 0429
     beq LAB_080ee948                         @ 080ee92a 0dd0
-    ldr r0, DAT_080ee940                     @ 080ee92c 0448
+    ldr r0, localized_name_game_str_ja_1646_e940 @ 080ee92c 0448
     cmp r1,#0x5                              @ 080ee92e 0529
     bne LAB_080ee97c                         @ 080ee930 24d1
-    ldr r1, DAT_080ee944                     @ 080ee932 0449
+    ldr r1, localized_name_game_str_es_1646_from_ja_delta_e944 @ 080ee932 0449
     adds r0,r0,r1    @ 080ee934 4018
     b LAB_080ee97c                           @ 080ee936 21e0
-DAT_080ee938:
-    .word  0x02000000                     @ 080ee938 00000002
-DAT_080ee93c:
-    .word  0x00006c2c                     @ 080ee93c 2c6c0000
-DAT_080ee940:
-    .word  0x09dc45ba                     @ 080ee940 ba45dc09
-DAT_080ee944:
-    .word  0x0003b420                     @ 080ee944 20b40300
+localized_name_ewram_base_e938:
+    .word  EWRAM_BASE                     @ 080ee938 00000002  Base used to address the EWRAM settings or deck record.
+localized_name_settings_offset_e93c:
+    .word  GSETTINGS_OFFSET               @ 080ee93c 2c6c0000  Offset of the settings word from EWRAM_BASE.
+localized_name_game_str_ja_1646_e940:
+    .word  game_str_ja_1646               @ 080ee940 ba45dc09  Existing JA substitute game string at row 1646. Use as the base for the matching ES delta when language is 5.
+localized_name_game_str_es_1646_from_ja_delta_e944:
+    .word  GAME_STR_ES_1646_FROM_JA_DELTA @ 080ee944 20b40300  Byte delta from game_str_ja_1646 to game_str_es_1646.
 LAB_080ee948:
-    ldr r0, DAT_080ee94c                     @ 080ee948 0048
+    ldr r0, localized_name_game_str_it_1646_e94c @ 080ee948 0048
     b LAB_080ee97c                           @ 080ee94a 17e0
-DAT_080ee94c:
-    .word  0x09df3c70                     @ 080ee94c 703cdf09
+localized_name_game_str_it_1646_e94c:
+    .word  game_str_it_1646               @ 080ee94c 703cdf09  Existing IT substitute game string at row 1646.
 LAB_080ee950:
-    ldr r0, DAT_080ee954                     @ 080ee950 0048
+    ldr r0, localized_name_game_str_fr_1646_e954 @ 080ee950 0048
     b LAB_080ee97c                           @ 080ee952 13e0
-DAT_080ee954:
-    .word  0x09de7cc0                     @ 080ee954 c07cde09
+localized_name_game_str_fr_1646_e954:
+    .word  game_str_fr_1646               @ 080ee954 c07cde09  Existing FR substitute game string at row 1646.
 LAB_080ee958:
-    ldr r0, DAT_080ee95c                     @ 080ee958 0048
+    ldr r0, localized_name_game_str_de_1646_e95c @ 080ee958 0048
     b LAB_080ee97c                           @ 080ee95a 0fe0
-DAT_080ee95c:
-    .word  0x09ddb7e8                     @ 080ee95c e8b7dd09
+localized_name_game_str_de_1646_e95c:
+    .word  game_str_de_1646               @ 080ee95c e8b7dd09  Existing DE substitute game string at row 1646.
 LAB_080ee960:
-    ldr r0, DAT_080ee964                     @ 080ee960 0048
+    ldr r0, localized_name_game_str_en_1646_e964 @ 080ee960 0048
     b LAB_080ee97c                           @ 080ee962 0be0
-DAT_080ee964:
-    .word  0x09dcf47a                     @ 080ee964 7af4dc09
+localized_name_game_str_en_1646_e964:
+    .word  game_str_en_1646               @ 080ee964 7af4dc09  Existing EN substitute game string at row 1646.
 LAB_080ee968:
-    ldr r1, PTR_card_name_pointer_table_080ee980 @ 080ee968 0549
+    ldr r1, localized_name_card_name_pointer_table_e980 @ 080ee968 0549
     lsls r0,r2,#0x1    @ 080ee96a 5000
     adds r0,r0,r2    @ 080ee96c 8018
     lsls r0,r0,#0x1    @ 080ee96e 4000
@@ -11676,32 +11638,32 @@ LAB_080ee968:
     lsls r0,r0,#0x2    @ 080ee972 8000
     adds r0,r0,r1    @ 080ee974 4018
     ldr r0,[r0,#0x0]                         @ 080ee976 0068
-    ldr r1, PTR_card_names_table_080ee984    @ 080ee978 0249
+    ldr r1, localized_name_card_names_table_e984 @ 080ee978 0249
     adds r0,r0,r1    @ 080ee97a 4018
 LAB_080ee97c:
     bx lr                                    @ 080ee97c 7047
     .zero  0x2
-PTR_card_name_pointer_table_080ee980:
-    .word  card_name_pointer_table        @ 080ee980 5c3a5f09
-PTR_card_names_table_080ee984:
-    .word  card_names_table               @ 080ee984 94b55b09
+localized_name_card_name_pointer_table_e980:
+    .word  card_name_pointer_table        @ 080ee980 5c3a5f09  Six localized card-name offsets per catalog index.
+localized_name_card_names_table_e984:
+    .word  card_names_table               @ 080ee984 94b55b09  Localized card-name string pool.
 
-@ 按卡片 ID 查卡片属性表 (card_stats_table), 先读 [0x080000ae] 判断区域码是否为 0x4a (日版特判), 再用属性字段 (offsets 0x16*id+0x0) 与多个边界值 (0x1497/0x1498/0x1499) 做多路分支, 结合 IWRAM [0x02000000+0x6c2c] 中的 byte&0x7 作为阵营/属性子类索引, 最终返回图形数据指针 (ROM 段内地址, 供调用方写入 sprite 参数). 该函数是卡面辅助图形 (怪兽属性图标/魔陷/效果等) 的路由核心, 每次绘制卡片信息页时被调用.
-resolve_card_gfx_pointer_by_type:
+@ Return the encoded card name for catalog index r0. Resolve card_encoded_name_offsets[r0] relative to card_encoded_name_pool. Outside ROM region J, internal IDs 0x1497 through 0x149A use substitute rows 1647 through 1650 selected by gSettings.
+get_encoded_card_name:
     adds r2,r0,#0x0    @ 080ee988 021c
-    ldr r0, DAT_080ee9b4                     @ 080ee98a 0a48
+    ldr r0, encoded_name_rom_region_code_addr_e9b4 @ 080ee98a 0a48
     ldrh r0,[r0,#0x0]                        @ 080ee98c 0088
     lsrs r0,r0,#0x8    @ 080ee98e 000a
     cmp r0,#0x4a                             @ 080ee990 4a28
     bne LAB_080ee996                         @ 080ee992 00d1
     b LAB_080eeb3c                           @ 080ee994 d2e0
 LAB_080ee996:
-    ldr r1, PTR_card_stats_table_080ee9b8    @ 080ee996 0849
+    ldr r1, encoded_name_stats_base_e9b8     @ 080ee996 0849
     movs r0,#0x16    @ 080ee998 1620
     muls r0,r2    @ 080ee99a 5043
     adds r0,r0,r1    @ 080ee99c 4018
     ldrh r1,[r0,#0x0]                        @ 080ee99e 0188
-    ldr r0, DAT_080ee9bc                     @ 080ee9a0 0648
+    ldr r0, encoded_name_spirit_message_n_cid_e9bc @ 080ee9a0 0648
     cmp r1,r0                                @ 080ee9a2 8142
     beq LAB_080eea30                         @ 080ee9a4 44d0
     cmp r1,r0                                @ 080ee9a6 8142
@@ -11711,14 +11673,14 @@ LAB_080ee996:
     beq LAB_080ee9d4                         @ 080ee9ae 11d0
     b LAB_080eeb3c                           @ 080ee9b0 c4e0
     .zero  0x2
-DAT_080ee9b4:
-    .word  0x080000ae                     @ 080ee9b4 ae000008
-PTR_card_stats_table_080ee9b8:
-    .word  card_stats_table               @ 080ee9b8 b8698109
-DAT_080ee9bc:
-    .word  0x00001498                     @ 080ee9bc 98140000
+encoded_name_rom_region_code_addr_e9b4:
+    .word  ROM_REGION_CODE_ADDR           @ 080ee9b4 ae000008  High byte of the ROM game code used for the J region check.
+encoded_name_stats_base_e9b8:
+    .word  card_stats_table               @ 080ee9b8 b8698109  Base of card stat records at their slot-ID halfword, with a 22-byte stride.
+encoded_name_spirit_message_n_cid_e9bc:
+    .word  SPIRIT_MESSAGE_N_CID           @ 080ee9bc 98140000  Internal card ID of Spirit Message N.
 LAB_080ee9c0:
-    ldr r0, DAT_080ee9d0                     @ 080ee9c0 0348
+    ldr r0, encoded_name_spirit_message_a_cid_e9d0 @ 080ee9c0 0348
     cmp r1,r0                                @ 080ee9c2 8142
     beq LAB_080eea8c                         @ 080ee9c4 62d0
     adds r0,#0x1    @ 080ee9c6 0130
@@ -11727,11 +11689,11 @@ LAB_080ee9c0:
     b LAB_080eeae4                           @ 080ee9cc 8ae0
 LAB_080ee9ce:
     b LAB_080eeb3c                           @ 080ee9ce b5e0
-DAT_080ee9d0:
-    .word  0x00001499                     @ 080ee9d0 99140000
+encoded_name_spirit_message_a_cid_e9d0:
+    .word  SPIRIT_MESSAGE_A_CID           @ 080ee9d0 99140000  Internal card ID of Spirit Message A.
 LAB_080ee9d4:
-    ldr r0, DAT_080eea00                     @ 080ee9d4 0a48
-    ldr r1, DAT_080eea04                     @ 080ee9d6 0b49
+    ldr r0, encoded_name_ewram_base_ea00     @ 080ee9d4 0a48
+    ldr r1, encoded_name_settings_offset_ea04 @ 080ee9d6 0b49
     adds r0,r0,r1    @ 080ee9d8 4018
     movs r1,#0x7    @ 080ee9da 0721
     ldrb r0,[r0,#0x0]                        @ 080ee9dc 0078
@@ -11744,46 +11706,46 @@ LAB_080ee9d4:
     beq LAB_080eea18                         @ 080ee9ea 15d0
     cmp r1,#0x4                              @ 080ee9ec 0429
     beq LAB_080eea10                         @ 080ee9ee 0fd0
-    ldr r0, DAT_080eea08                     @ 080ee9f0 0548
+    ldr r0, encoded_name_game_str_ja_1647_ea08 @ 080ee9f0 0548
     cmp r1,#0x5                              @ 080ee9f2 0529
     beq LAB_080ee9f8                         @ 080ee9f4 00d0
     b LAB_080eeb48                           @ 080ee9f6 a7e0
 LAB_080ee9f8:
-    ldr r1, DAT_080eea0c                     @ 080ee9f8 0449
+    ldr r1, encoded_name_game_str_es_1647_from_ja_delta_ea0c @ 080ee9f8 0449
     adds r0,r0,r1    @ 080ee9fa 4018
     b LAB_080eeb48                           @ 080ee9fc a4e0
     .zero  0x2
-DAT_080eea00:
-    .word  0x02000000                     @ 080eea00 00000002
-DAT_080eea04:
-    .word  0x00006c2c                     @ 080eea04 2c6c0000
-DAT_080eea08:
-    .word  0x09dc45d0                     @ 080eea08 d045dc09
-DAT_080eea0c:
-    .word  0x0003b40c                     @ 080eea0c 0cb40300
+encoded_name_ewram_base_ea00:
+    .word  EWRAM_BASE                     @ 080eea00 00000002  Base used to address the EWRAM settings or deck record.
+encoded_name_settings_offset_ea04:
+    .word  GSETTINGS_OFFSET               @ 080eea04 2c6c0000  Offset of the settings word from EWRAM_BASE.
+encoded_name_game_str_ja_1647_ea08:
+    .word  game_str_ja_1647               @ 080eea08 d045dc09  Existing JA substitute game string at row 1647. Use as the base for the matching ES delta when language is 5.
+encoded_name_game_str_es_1647_from_ja_delta_ea0c:
+    .word  GAME_STR_ES_1647_FROM_JA_DELTA @ 080eea0c 0cb40300  Byte delta from game_str_ja_1647 to game_str_es_1647.
 LAB_080eea10:
-    ldr r0, DAT_080eea14                     @ 080eea10 0048
+    ldr r0, encoded_name_game_str_it_1647_ea14 @ 080eea10 0048
     b LAB_080eeb48                           @ 080eea12 99e0
-DAT_080eea14:
-    .word  0x09df3c72                     @ 080eea14 723cdf09
+encoded_name_game_str_it_1647_ea14:
+    .word  game_str_it_1647               @ 080eea14 723cdf09  Existing IT substitute game string at row 1647.
 LAB_080eea18:
-    ldr r0, DAT_080eea1c                     @ 080eea18 0048
+    ldr r0, encoded_name_game_str_fr_1647_ea1c @ 080eea18 0048
     b LAB_080eeb48                           @ 080eea1a 95e0
-DAT_080eea1c:
-    .word  0x09de7cc2                     @ 080eea1c c27cde09
+encoded_name_game_str_fr_1647_ea1c:
+    .word  game_str_fr_1647               @ 080eea1c c27cde09  Existing FR substitute game string at row 1647.
 LAB_080eea20:
-    ldr r0, DAT_080eea24                     @ 080eea20 0048
+    ldr r0, encoded_name_game_str_de_1647_ea24 @ 080eea20 0048
     b LAB_080eeb48                           @ 080eea22 91e0
-DAT_080eea24:
-    .word  0x09ddb7ea                     @ 080eea24 eab7dd09
+encoded_name_game_str_de_1647_ea24:
+    .word  game_str_de_1647               @ 080eea24 eab7dd09  Existing DE substitute game string at row 1647.
 LAB_080eea28:
-    ldr r0, DAT_080eea2c                     @ 080eea28 0048
+    ldr r0, encoded_name_game_str_en_1647_ea2c @ 080eea28 0048
     b LAB_080eeb48                           @ 080eea2a 8de0
-DAT_080eea2c:
-    .word  0x09dcf47c                     @ 080eea2c 7cf4dc09
+encoded_name_game_str_en_1647_ea2c:
+    .word  game_str_en_1647               @ 080eea2c 7cf4dc09  Existing EN substitute game string at row 1647.
 LAB_080eea30:
-    ldr r0, DAT_080eea5c                     @ 080eea30 0a48
-    ldr r1, DAT_080eea60                     @ 080eea32 0b49
+    ldr r0, encoded_name_ewram_base_ea5c     @ 080eea30 0a48
+    ldr r1, encoded_name_settings_offset_ea60 @ 080eea32 0b49
     adds r0,r0,r1    @ 080eea34 4018
     movs r1,#0x7    @ 080eea36 0721
     ldrb r0,[r0,#0x0]                        @ 080eea38 0078
@@ -11796,46 +11758,46 @@ LAB_080eea30:
     beq LAB_080eea74                         @ 080eea46 15d0
     cmp r1,#0x4                              @ 080eea48 0429
     beq LAB_080eea6c                         @ 080eea4a 0fd0
-    ldr r0, DAT_080eea64                     @ 080eea4c 0548
+    ldr r0, encoded_name_game_str_ja_1648_ea64 @ 080eea4c 0548
     cmp r1,#0x5                              @ 080eea4e 0529
     beq LAB_080eea54                         @ 080eea50 00d0
     b LAB_080eeb48                           @ 080eea52 79e0
 LAB_080eea54:
-    ldr r1, DAT_080eea68                     @ 080eea54 0449
+    ldr r1, encoded_name_game_str_es_1648_from_ja_delta_ea68 @ 080eea54 0449
     adds r0,r0,r1    @ 080eea56 4018
     b LAB_080eeb48                           @ 080eea58 76e0
     .zero  0x2
-DAT_080eea5c:
-    .word  0x02000000                     @ 080eea5c 00000002
-DAT_080eea60:
-    .word  0x00006c2c                     @ 080eea60 2c6c0000
-DAT_080eea64:
-    .word  0x09dc45e4                     @ 080eea64 e445dc09
-DAT_080eea68:
-    .word  0x0003b3fa                     @ 080eea68 fab30300
+encoded_name_ewram_base_ea5c:
+    .word  EWRAM_BASE                     @ 080eea5c 00000002  Base used to address the EWRAM settings or deck record.
+encoded_name_settings_offset_ea60:
+    .word  GSETTINGS_OFFSET               @ 080eea60 2c6c0000  Offset of the settings word from EWRAM_BASE.
+encoded_name_game_str_ja_1648_ea64:
+    .word  game_str_ja_1648               @ 080eea64 e445dc09  Existing JA substitute game string at row 1648. Use as the base for the matching ES delta when language is 5.
+encoded_name_game_str_es_1648_from_ja_delta_ea68:
+    .word  GAME_STR_ES_1648_FROM_JA_DELTA @ 080eea68 fab30300  Byte delta from game_str_ja_1648 to game_str_es_1648.
 LAB_080eea6c:
-    ldr r0, DAT_080eea70                     @ 080eea6c 0048
+    ldr r0, encoded_name_game_str_it_1648_ea70 @ 080eea6c 0048
     b LAB_080eeb48                           @ 080eea6e 6be0
-DAT_080eea70:
-    .word  0x09df3c74                     @ 080eea70 743cdf09
+encoded_name_game_str_it_1648_ea70:
+    .word  game_str_it_1648               @ 080eea70 743cdf09  Existing IT substitute game string at row 1648.
 LAB_080eea74:
-    ldr r0, DAT_080eea78                     @ 080eea74 0048
+    ldr r0, encoded_name_game_str_fr_1648_ea78 @ 080eea74 0048
     b LAB_080eeb48                           @ 080eea76 67e0
-DAT_080eea78:
-    .word  0x09de7cc4                     @ 080eea78 c47cde09
+encoded_name_game_str_fr_1648_ea78:
+    .word  game_str_fr_1648               @ 080eea78 c47cde09  Existing FR substitute game string at row 1648.
 LAB_080eea7c:
-    ldr r0, DAT_080eea80                     @ 080eea7c 0048
+    ldr r0, encoded_name_game_str_de_1648_ea80 @ 080eea7c 0048
     b LAB_080eeb48                           @ 080eea7e 63e0
-DAT_080eea80:
-    .word  0x09ddb7ec                     @ 080eea80 ecb7dd09
+encoded_name_game_str_de_1648_ea80:
+    .word  game_str_de_1648               @ 080eea80 ecb7dd09  Existing DE substitute game string at row 1648.
 LAB_080eea84:
-    ldr r0, DAT_080eea88                     @ 080eea84 0048
+    ldr r0, encoded_name_game_str_en_1648_ea88 @ 080eea84 0048
     b LAB_080eeb48                           @ 080eea86 5fe0
-DAT_080eea88:
-    .word  0x09dcf47e                     @ 080eea88 7ef4dc09
+encoded_name_game_str_en_1648_ea88:
+    .word  game_str_en_1648               @ 080eea88 7ef4dc09  Existing EN substitute game string at row 1648.
 LAB_080eea8c:
-    ldr r0, DAT_080eeab4                     @ 080eea8c 0948
-    ldr r1, DAT_080eeab8                     @ 080eea8e 0a49
+    ldr r0, encoded_name_ewram_base_eab4     @ 080eea8c 0948
+    ldr r1, encoded_name_settings_offset_eab8 @ 080eea8e 0a49
     adds r0,r0,r1    @ 080eea90 4018
     movs r1,#0x7    @ 080eea92 0721
     ldrb r0,[r0,#0x0]                        @ 080eea94 0078
@@ -11848,43 +11810,43 @@ LAB_080eea8c:
     beq LAB_080eeacc                         @ 080eeaa2 13d0
     cmp r1,#0x4                              @ 080eeaa4 0429
     beq LAB_080eeac4                         @ 080eeaa6 0dd0
-    ldr r0, DAT_080eeabc                     @ 080eeaa8 0448
+    ldr r0, encoded_name_game_str_ja_1649_eabc @ 080eeaa8 0448
     cmp r1,#0x5                              @ 080eeaaa 0529
     bne LAB_080eeb48                         @ 080eeaac 4cd1
-    ldr r1, DAT_080eeac0                     @ 080eeaae 0449
+    ldr r1, encoded_name_game_str_es_1649_from_ja_delta_eac0 @ 080eeaae 0449
     adds r0,r0,r1    @ 080eeab0 4018
     b LAB_080eeb48                           @ 080eeab2 49e0
-DAT_080eeab4:
-    .word  0x02000000                     @ 080eeab4 00000002
-DAT_080eeab8:
-    .word  0x00006c2c                     @ 080eeab8 2c6c0000
-DAT_080eeabc:
-    .word  0x09dc45f8                     @ 080eeabc f845dc09
-DAT_080eeac0:
-    .word  0x0003b3e8                     @ 080eeac0 e8b30300
+encoded_name_ewram_base_eab4:
+    .word  EWRAM_BASE                     @ 080eeab4 00000002  Base used to address the EWRAM settings or deck record.
+encoded_name_settings_offset_eab8:
+    .word  GSETTINGS_OFFSET               @ 080eeab8 2c6c0000  Offset of the settings word from EWRAM_BASE.
+encoded_name_game_str_ja_1649_eabc:
+    .word  game_str_ja_1649               @ 080eeabc f845dc09  Existing JA substitute game string at row 1649. Use as the base for the matching ES delta when language is 5.
+encoded_name_game_str_es_1649_from_ja_delta_eac0:
+    .word  GAME_STR_ES_1649_FROM_JA_DELTA @ 080eeac0 e8b30300  Byte delta from game_str_ja_1649 to game_str_es_1649.
 LAB_080eeac4:
-    ldr r0, DAT_080eeac8                     @ 080eeac4 0048
+    ldr r0, encoded_name_game_str_it_1649_eac8 @ 080eeac4 0048
     b LAB_080eeb48                           @ 080eeac6 3fe0
-DAT_080eeac8:
-    .word  0x09df3c76                     @ 080eeac8 763cdf09
+encoded_name_game_str_it_1649_eac8:
+    .word  game_str_it_1649               @ 080eeac8 763cdf09  Existing IT substitute game string at row 1649.
 LAB_080eeacc:
-    ldr r0, DAT_080eead0                     @ 080eeacc 0048
+    ldr r0, encoded_name_game_str_fr_1649_ead0 @ 080eeacc 0048
     b LAB_080eeb48                           @ 080eeace 3be0
-DAT_080eead0:
-    .word  0x09de7cc6                     @ 080eead0 c67cde09
+encoded_name_game_str_fr_1649_ead0:
+    .word  game_str_fr_1649               @ 080eead0 c67cde09  Existing FR substitute game string at row 1649.
 LAB_080eead4:
-    ldr r0, DAT_080eead8                     @ 080eead4 0048
+    ldr r0, encoded_name_game_str_de_1649_ead8 @ 080eead4 0048
     b LAB_080eeb48                           @ 080eead6 37e0
-DAT_080eead8:
-    .word  0x09ddb7ee                     @ 080eead8 eeb7dd09
+encoded_name_game_str_de_1649_ead8:
+    .word  game_str_de_1649               @ 080eead8 eeb7dd09  Existing DE substitute game string at row 1649.
 LAB_080eeadc:
-    ldr r0, DAT_080eeae0                     @ 080eeadc 0048
+    ldr r0, encoded_name_game_str_en_1649_eae0 @ 080eeadc 0048
     b LAB_080eeb48                           @ 080eeade 33e0
-DAT_080eeae0:
-    .word  0x09dcf480                     @ 080eeae0 80f4dc09
+encoded_name_game_str_en_1649_eae0:
+    .word  game_str_en_1649               @ 080eeae0 80f4dc09  Existing EN substitute game string at row 1649.
 LAB_080eeae4:
-    ldr r0, DAT_080eeb0c                     @ 080eeae4 0948
-    ldr r1, DAT_080eeb10                     @ 080eeae6 0a49
+    ldr r0, encoded_name_ewram_base_eb0c     @ 080eeae4 0948
+    ldr r1, encoded_name_settings_offset_eb10 @ 080eeae6 0a49
     adds r0,r0,r1    @ 080eeae8 4018
     movs r1,#0x7    @ 080eeaea 0721
     ldrb r0,[r0,#0x0]                        @ 080eeaec 0078
@@ -11897,76 +11859,76 @@ LAB_080eeae4:
     beq LAB_080eeb24                         @ 080eeafa 13d0
     cmp r1,#0x4                              @ 080eeafc 0429
     beq LAB_080eeb1c                         @ 080eeafe 0dd0
-    ldr r0, DAT_080eeb14                     @ 080eeb00 0448
+    ldr r0, encoded_name_game_str_ja_1650_eb14 @ 080eeb00 0448
     cmp r1,#0x5                              @ 080eeb02 0529
     bne LAB_080eeb48                         @ 080eeb04 20d1
-    ldr r1, DAT_080eeb18                     @ 080eeb06 0449
+    ldr r1, encoded_name_game_str_es_1650_from_ja_delta_eb18 @ 080eeb06 0449
     adds r0,r0,r1    @ 080eeb08 4018
     b LAB_080eeb48                           @ 080eeb0a 1de0
-DAT_080eeb0c:
-    .word  0x02000000                     @ 080eeb0c 00000002
-DAT_080eeb10:
-    .word  0x00006c2c                     @ 080eeb10 2c6c0000
-DAT_080eeb14:
-    .word  0x09dc460c                     @ 080eeb14 0c46dc09
-DAT_080eeb18:
-    .word  0x0003b3d6                     @ 080eeb18 d6b30300
+encoded_name_ewram_base_eb0c:
+    .word  EWRAM_BASE                     @ 080eeb0c 00000002  Base used to address the EWRAM settings or deck record.
+encoded_name_settings_offset_eb10:
+    .word  GSETTINGS_OFFSET               @ 080eeb10 2c6c0000  Offset of the settings word from EWRAM_BASE.
+encoded_name_game_str_ja_1650_eb14:
+    .word  game_str_ja_1650               @ 080eeb14 0c46dc09  Existing JA substitute game string at row 1650. Use as the base for the matching ES delta when language is 5.
+encoded_name_game_str_es_1650_from_ja_delta_eb18:
+    .word  GAME_STR_ES_1650_FROM_JA_DELTA @ 080eeb18 d6b30300  Byte delta from game_str_ja_1650 to game_str_es_1650.
 LAB_080eeb1c:
-    ldr r0, DAT_080eeb20                     @ 080eeb1c 0048
+    ldr r0, encoded_name_game_str_it_1650_eb20 @ 080eeb1c 0048
     b LAB_080eeb48                           @ 080eeb1e 13e0
-DAT_080eeb20:
-    .word  0x09df3c78                     @ 080eeb20 783cdf09
+encoded_name_game_str_it_1650_eb20:
+    .word  game_str_it_1650               @ 080eeb20 783cdf09  Existing IT substitute game string at row 1650.
 LAB_080eeb24:
-    ldr r0, DAT_080eeb28                     @ 080eeb24 0048
+    ldr r0, encoded_name_game_str_fr_1650_eb28 @ 080eeb24 0048
     b LAB_080eeb48                           @ 080eeb26 0fe0
-DAT_080eeb28:
-    .word  0x09de7cc8                     @ 080eeb28 c87cde09
+encoded_name_game_str_fr_1650_eb28:
+    .word  game_str_fr_1650               @ 080eeb28 c87cde09  Existing FR substitute game string at row 1650.
 LAB_080eeb2c:
-    ldr r0, DAT_080eeb30                     @ 080eeb2c 0048
+    ldr r0, encoded_name_game_str_de_1650_eb30 @ 080eeb2c 0048
     b LAB_080eeb48                           @ 080eeb2e 0be0
-DAT_080eeb30:
-    .word  0x09ddb7f0                     @ 080eeb30 f0b7dd09
+encoded_name_game_str_de_1650_eb30:
+    .word  game_str_de_1650               @ 080eeb30 f0b7dd09  Existing DE substitute game string at row 1650.
 LAB_080eeb34:
-    ldr r0, DAT_080eeb38                     @ 080eeb34 0048
+    ldr r0, encoded_name_game_str_en_1650_eb38 @ 080eeb34 0048
     b LAB_080eeb48                           @ 080eeb36 07e0
-DAT_080eeb38:
-    .word  0x09dcf482                     @ 080eeb38 82f4dc09
+encoded_name_game_str_en_1650_eb38:
+    .word  game_str_en_1650               @ 080eeb38 82f4dc09  Existing EN substitute game string at row 1650.
 LAB_080eeb3c:
-    ldr r1, DAT_080eeb4c                     @ 080eeb3c 0349
+    ldr r1, encoded_name_card_encoded_name_offsets_eb4c @ 080eeb3c 0349
     lsls r0,r2,#0x2    @ 080eeb3e 9000
     adds r0,r0,r1    @ 080eeb40 4018
     ldr r0,[r0,#0x0]                         @ 080eeb42 0068
-    ldr r1, DAT_080eeb50                     @ 080eeb44 0249
+    ldr r1, encoded_name_card_encoded_name_pool_eb50 @ 080eeb44 0249
     adds r0,r0,r1    @ 080eeb46 4018
 LAB_080eeb48:
     bx lr                                    @ 080eeb48 7047
     .zero  0x2
-DAT_080eeb4c:
-    .word  0x0983885c                     @ 080eeb4c 5c888309
-DAT_080eeb50:
-    .word  0x0983a924                     @ 080eeb50 24a98309
+encoded_name_card_encoded_name_offsets_eb4c:
+    .word  card_encoded_name_offsets      @ 080eeb4c 5c888309  One relative 32-bit offset per catalog index into the encoded card-name pool.
+encoded_name_card_encoded_name_pool_eb50:
+    .word  card_encoded_name_pool         @ 080eeb50 24a98309  Base of the zero-terminated 16-bit encoded card-name strings.
 
-@ Return a localized card-description string for r0=internal card index and r1=language. Normally read card_desc_pointer_table[index*6+language] and add card_descs_table. For language0 outside regionJ, CID0x1468 uses a fixed localized substitute selected by gSettings. The result is a string pointer consumed by text_render_wrapper, not a numeric ATK/DEF/type query.
-card_data_query:
+@ Return the localized card description for catalog index r0 and language r1. Resolve one of six relative offsets from card_desc_pointer_table against card_descs_table. Outside ROM region J, a language-zero request for Destiny Board uses substitute game string row 1642 in the language currently set in gSettings.
+get_localized_card_description:
     adds r2,r0,#0x0    @ 080eeb54 021c
     adds r3,r1,#0x0    @ 080eeb56 0b1c
-    ldr r0, DAT_080eeba0                     @ 080eeb58 1148
+    ldr r0, localized_desc_rom_region_code_addr_eba0 @ 080eeb58 1148
     ldrh r0,[r0,#0x0]                        @ 080eeb5a 0088
     lsrs r0,r0,#0x8    @ 080eeb5c 000a
     cmp r0,#0x4a                             @ 080eeb5e 4a28
     beq LAB_080eebdc                         @ 080eeb60 3cd0
     cmp r3,#0x0                              @ 080eeb62 002b
     bne LAB_080eebdc                         @ 080eeb64 3ad1
-    ldr r1, PTR_card_stats_table_080eeba4    @ 080eeb66 0f49
+    ldr r1, localized_desc_stats_base_eba4   @ 080eeb66 0f49
     movs r0,#0x16    @ 080eeb68 1620
     muls r0,r2    @ 080eeb6a 5043
     adds r0,r0,r1    @ 080eeb6c 4018
-    ldr r1, DAT_080eeba8                     @ 080eeb6e 0e49
+    ldr r1, localized_desc_destiny_board_cid_eba8 @ 080eeb6e 0e49
     ldrh r0,[r0,#0x0]                        @ 080eeb70 0088
     cmp r0,r1                                @ 080eeb72 8842
     bne LAB_080eebdc                         @ 080eeb74 32d1
-    ldr r0, DAT_080eebac                     @ 080eeb76 0d48
-    ldr r1, DAT_080eebb0                     @ 080eeb78 0d49
+    ldr r0, localized_desc_ewram_base_ebac   @ 080eeb76 0d48
+    ldr r1, localized_desc_settings_offset_ebb0 @ 080eeb78 0d49
     adds r0,r0,r1    @ 080eeb7a 4018
     movs r1,#0x7    @ 080eeb7c 0721
     ldrb r0,[r0,#0x0]                        @ 080eeb7e 0078
@@ -11979,49 +11941,49 @@ card_data_query:
     beq LAB_080eebc4                         @ 080eeb8c 1ad0
     cmp r1,#0x4                              @ 080eeb8e 0429
     beq LAB_080eebbc                         @ 080eeb90 14d0
-    ldr r0, DAT_080eebb4                     @ 080eeb92 0848
+    ldr r0, localized_desc_game_str_ja_1642_ebb4 @ 080eeb92 0848
     cmp r1,#0x5                              @ 080eeb94 0529
     bne LAB_080eebf0                         @ 080eeb96 2bd1
-    ldr r1, DAT_080eebb8                     @ 080eeb98 0749
+    ldr r1, localized_desc_game_str_es_1642_from_ja_delta_ebb8 @ 080eeb98 0749
     adds r0,r0,r1    @ 080eeb9a 4018
     b LAB_080eebf0                           @ 080eeb9c 28e0
     .zero  0x2
-DAT_080eeba0:
-    .word  0x080000ae                     @ 080eeba0 ae000008
-PTR_card_stats_table_080eeba4:
-    .word  card_stats_table               @ 080eeba4 b8698109
-DAT_080eeba8:
-    .word  0x00001468                     @ 080eeba8 68140000
-DAT_080eebac:
-    .word  0x02000000                     @ 080eebac 00000002
-DAT_080eebb0:
-    .word  0x00006c2c                     @ 080eebb0 2c6c0000
-DAT_080eebb4:
-    .word  0x09dc4474                     @ 080eebb4 7444dc09
-DAT_080eebb8:
-    .word  0x0003b55e                     @ 080eebb8 5eb50300
+localized_desc_rom_region_code_addr_eba0:
+    .word  ROM_REGION_CODE_ADDR           @ 080eeba0 ae000008  High byte of the ROM game code used for the J region check.
+localized_desc_stats_base_eba4:
+    .word  card_stats_table               @ 080eeba4 b8698109  Base of card stat records at their slot-ID halfword, with a 22-byte stride.
+localized_desc_destiny_board_cid_eba8:
+    .word  DESTINY_BOARD_CID              @ 080eeba8 68140000  Internal card ID of Destiny Board.
+localized_desc_ewram_base_ebac:
+    .word  EWRAM_BASE                     @ 080eebac 00000002  Base used to address the EWRAM settings or deck record.
+localized_desc_settings_offset_ebb0:
+    .word  GSETTINGS_OFFSET               @ 080eebb0 2c6c0000  Offset of the settings word from EWRAM_BASE.
+localized_desc_game_str_ja_1642_ebb4:
+    .word  game_str_ja_1642               @ 080eebb4 7444dc09  Existing JA substitute game string at row 1642. Use as the base for the matching ES delta when language is 5.
+localized_desc_game_str_es_1642_from_ja_delta_ebb8:
+    .word  GAME_STR_ES_1642_FROM_JA_DELTA @ 080eebb8 5eb50300  Byte delta from game_str_ja_1642 to game_str_es_1642.
 LAB_080eebbc:
-    ldr r0, DAT_080eebc0                     @ 080eebbc 0048
+    ldr r0, localized_desc_game_str_it_1642_ebc0 @ 080eebbc 0048
     b LAB_080eebf0                           @ 080eebbe 17e0
-DAT_080eebc0:
-    .word  0x09df3c68                     @ 080eebc0 683cdf09
+localized_desc_game_str_it_1642_ebc0:
+    .word  game_str_it_1642               @ 080eebc0 683cdf09  Existing IT substitute game string at row 1642.
 LAB_080eebc4:
-    ldr r0, DAT_080eebc8                     @ 080eebc4 0048
+    ldr r0, localized_desc_game_str_fr_1642_ebc8 @ 080eebc4 0048
     b LAB_080eebf0                           @ 080eebc6 13e0
-DAT_080eebc8:
-    .word  0x09de7cb8                     @ 080eebc8 b87cde09
+localized_desc_game_str_fr_1642_ebc8:
+    .word  game_str_fr_1642               @ 080eebc8 b87cde09  Existing FR substitute game string at row 1642.
 LAB_080eebcc:
-    ldr r0, DAT_080eebd0                     @ 080eebcc 0048
+    ldr r0, localized_desc_game_str_de_1642_ebd0 @ 080eebcc 0048
     b LAB_080eebf0                           @ 080eebce 0fe0
-DAT_080eebd0:
-    .word  0x09ddb7e0                     @ 080eebd0 e0b7dd09
+localized_desc_game_str_de_1642_ebd0:
+    .word  game_str_de_1642               @ 080eebd0 e0b7dd09  Existing DE substitute game string at row 1642.
 LAB_080eebd4:
-    ldr r0, DAT_080eebd8                     @ 080eebd4 0048
+    ldr r0, localized_desc_game_str_en_1642_ebd8 @ 080eebd4 0048
     b LAB_080eebf0                           @ 080eebd6 0be0
-DAT_080eebd8:
-    .word  0x09dcf472                     @ 080eebd8 72f4dc09
+localized_desc_game_str_en_1642_ebd8:
+    .word  game_str_en_1642               @ 080eebd8 72f4dc09  Existing EN substitute game string at row 1642.
 LAB_080eebdc:
-    ldr r1, PTR_card_desc_pointer_table_080eebf4 @ 080eebdc 0549
+    ldr r1, localized_desc_card_desc_pointer_table_ebf4 @ 080eebdc 0549
     lsls r0,r2,#0x1    @ 080eebde 5000
     adds r0,r0,r2    @ 080eebe0 8018
     lsls r0,r0,#0x1    @ 080eebe2 4000
@@ -12029,17 +11991,17 @@ LAB_080eebdc:
     lsls r0,r0,#0x2    @ 080eebe6 8000
     adds r0,r0,r1    @ 080eebe8 4018
     ldr r0,[r0,#0x0]                         @ 080eebea 0068
-    ldr r1, PTR_card_descs_table_080eebf8    @ 080eebec 0249
+    ldr r1, localized_desc_card_descs_table_ebf8 @ 080eebec 0249
     adds r0,r0,r1    @ 080eebee 4018
 LAB_080eebf0:
     bx lr                                    @ 080eebf0 7047
     .zero  0x2
-PTR_card_desc_pointer_table_080eebf4:
-    .word  card_desc_pointer_table        @ 080eebf4 08a58009
-PTR_card_descs_table_080eebf8:
-    .word  card_descs_table               @ 080eebf8 0cff5f09
+localized_desc_card_desc_pointer_table_ebf4:
+    .word  card_desc_pointer_table        @ 080eebf4 08a58009  Six localized card-description offsets per catalog index.
+localized_desc_card_descs_table_ebf8:
+    .word  card_descs_table               @ 080eebf8 0cff5f09  Localized card-description string pool.
 
-@ datacrystal: 包装：icid → cid → 读 gSettings 取 lang_id → 调 select_charset_then_load_name
+@ Convert the internal card ID in r0 to its catalog index, read language bits 0 through 2 from gSettings, then return get_localized_card_name for the catalog index and language.
 card_name_lookup_by_internal_id:
     push {lr}                                @ 080eebfc 00b5
     lsls r0,r0,#0x10    @ 080eebfe 0004
@@ -12047,72 +12009,62 @@ card_name_lookup_by_internal_id:
     bl internal_card_id_to_card_id           @ 080eec02 fff7b3fd
     lsls r0,r0,#0x10    @ 080eec06 0004
     lsrs r0,r0,#0x10    @ 080eec08 000c
-    ldr r1, DAT_080eec20                     @ 080eec0a 0549
-    ldr r2, DAT_080eec24                     @ 080eec0c 054a
+    ldr r1, user_lang_card_name_ewram_base_ec20 @ 080eec0a 0549
+    ldr r2, user_lang_card_name_settings_offset_ec24 @ 080eec0c 054a
     adds r1,r1,r2    @ 080eec0e 8918
     ldrb r1,[r1,#0x0]                        @ 080eec10 0978
     lsls r1,r1,#0x1d    @ 080eec12 4907
     lsrs r1,r1,#0x1d    @ 080eec14 490f
-    bl select_charset_then_load_name         @ 080eec16 fff7c9fd
+    bl get_localized_card_name               @ 080eec16 fff7c9fd
     pop {r1}                                 @ 080eec1a 02bc
     bx r1                                    @ 080eec1c 0847
     .zero  0x2
-DAT_080eec20:
-    .word  0x02000000                     @ 080eec20 00000002
-DAT_080eec24:
-    .word  0x00006c2c                     @ 080eec24 2c6c0000
+user_lang_card_name_ewram_base_ec20:
+    .word  EWRAM_BASE                     @ 080eec20 00000002  Base used to address the EWRAM settings or deck record.
+user_lang_card_name_settings_offset_ec24:
+    .word  GSETTINGS_OFFSET               @ 080eec24 2c6c0000  Offset of the settings word from EWRAM_BASE.
 
-@ Card data query wrapper using internal card ID (icid).
-@ r0=internal_card_id (u16).
-@ Calls internal_card_id_to_card_id(r0) to convert icid to standard card_id.
-@ Reads EWRAM [0x02000000+0x6c2c] bits[2:0] as lang_code (lsls#0x1d/lsrs#0x1d).
-@ Calls card_data_query(card_id, lang_code), returns its result.
-@ Called by card data read path; encapsulates two-step icid -> standard_id -> card_data chain.
-@ indeg=0 (grep ".word 0x080eec29" = 0 hits).
-@ 
-@ Constants:
-@ - gSettings_LANG = [0x02000000+0x6c2c] bits[2:0] (DWORD_080eec50)
-@ - LANG_MASK = 3 bits (lsls 0x1d / lsrs 0x1d)
-query_card_data_by_internal_id:
+@ Convert the internal card ID in r0 to its catalog index. Read language bits 0 through 2 from gSettings and return get_localized_card_description for the result and selected language.
+get_card_description_by_internal_id:
     push {lr}                                @ 080eec28 00b5
     lsls r0,r0,#0x10    @ 080eec2a 0004
     lsrs r0,r0,#0x10    @ 080eec2c 000c
     bl internal_card_id_to_card_id           @ 080eec2e fff79dfd
     lsls r0,r0,#0x10    @ 080eec32 0004
     lsrs r0,r0,#0x10    @ 080eec34 000c
-    ldr r1, DWORD_080eec4c                   @ 080eec36 0549
-    ldr r2, DWORD_080eec50                   @ 080eec38 054a
+    ldr r1, user_lang_card_desc_ewram_base_ec4c @ 080eec36 0549
+    ldr r2, user_lang_card_desc_settings_offset_ec50 @ 080eec38 054a
     adds r1,r1,r2    @ 080eec3a 8918
     ldrb r1,[r1,#0x0]                        @ 080eec3c 0978
     lsls r1,r1,#0x1d    @ 080eec3e 4907
     lsrs r1,r1,#0x1d    @ 080eec40 490f
-    bl card_data_query                       @ 080eec42 fff787ff
+    bl get_localized_card_description        @ 080eec42 fff787ff
     pop {r1}                                 @ 080eec46 02bc
     bx r1                                    @ 080eec48 0847
     .zero  0x2
-DWORD_080eec4c:
-    .word  0x02000000                     @ 080eec4c 00000002
-DWORD_080eec50:
-    .word  0x00006c2c                     @ 080eec50 2c6c0000
+user_lang_card_desc_ewram_base_ec4c:
+    .word  EWRAM_BASE                     @ 080eec4c 00000002  Base used to address the EWRAM settings or deck record.
+user_lang_card_desc_settings_offset_ec50:
+    .word  GSETTINGS_OFFSET               @ 080eec50 2c6c0000  Offset of the settings word from EWRAM_BASE.
 
-@ Resolve a game string pointer from the ROM string table by string_id. r0: string_id [0..N]. Returns ptr to null-terminated JP string in ROM. Reads entry from ROM string pointer table (base address from globals), returns the stored pointer. Pure read-only; no side effects. indeg=8. Constants: game_str_table_base in ROM.
+@ Resolve a numeric game string ID through game_str_id_to_row and the six-column game_str_pointer_table, using gSettings language bits 0 through 2. Add the relative offset to game_str_ja. An argument with any bits 17 through 31 set is already a pointer and is returned unchanged.
 resolve_game_str_ptr:
     push {lr}                                @ 080eec54 00b5
     adds r1,r0,#0x0    @ 080eec56 011c
-    ldr r0, DAT_080eec8c                     @ 080eec58 0c48
+    ldr r0, game_str_resolve_game_str_raw_id_mask_ec8c @ 080eec58 0c48
     ands r0,r1    @ 080eec5a 0840
     cmp r0,#0x0                              @ 080eec5c 0028
     bne LAB_080eeca0                         @ 080eec5e 1fd1
     adds r0,r1,#0x0    @ 080eec60 081c
     bl game_str_id_to_row                    @ 080eec62 06f0d9f8
-    ldr r2, PTR_game_str_pointer_table_080eec90 @ 080eec66 0a4a
+    ldr r2, game_str_resolve_game_str_pointer_table_ec90 @ 080eec66 0a4a
     lsls r0,r0,#0x10    @ 080eec68 0004
     lsrs r0,r0,#0x10    @ 080eec6a 000c
     lsls r1,r0,#0x1    @ 080eec6c 4100
     adds r1,r1,r0    @ 080eec6e 0918
     lsls r1,r1,#0x1    @ 080eec70 4900
-    ldr r0, DAT_080eec94                     @ 080eec72 0848
-    ldr r3, DAT_080eec98                     @ 080eec74 084b
+    ldr r0, game_str_resolve_ewram_base_ec94 @ 080eec72 0848
+    ldr r3, game_str_resolve_settings_offset_ec98 @ 080eec74 084b
     adds r0,r0,r3    @ 080eec76 c018
     ldrb r0,[r0,#0x0]                        @ 080eec78 0078
     lsls r0,r0,#0x1d    @ 080eec7a 4007
@@ -12121,19 +12073,19 @@ resolve_game_str_ptr:
     lsls r1,r1,#0x2    @ 080eec80 8900
     adds r1,r1,r2    @ 080eec82 8918
     ldr r0,[r1,#0x0]                         @ 080eec84 0868
-    ldr r1, PTR_game_str_ja_080eec9c         @ 080eec86 0549
+    ldr r1, game_str_resolve_game_str_ja_ec9c @ 080eec86 0549
     adds r0,r0,r1    @ 080eec88 4018
     b LAB_080eeca2                           @ 080eec8a 0ae0
-DAT_080eec8c:
-    .word  0xfffe0000                     @ 080eec8c 0000feff
-PTR_game_str_pointer_table_080eec90:
-    .word  game_str_pointer_table         @ 080eec90 400f0008
-DAT_080eec94:
-    .word  0x02000000                     @ 080eec94 00000002
-DAT_080eec98:
-    .word  0x00006c2c                     @ 080eec98 2c6c0000
-PTR_game_str_ja_080eec9c:
-    .word  game_str_ja                    @ 080eec9c 109cdb09
+game_str_resolve_game_str_raw_id_mask_ec8c:
+    .word  GAME_STR_RAW_ID_MASK           @ 080eec8c 0000feff  A nonzero masked result is passed through as a pointer instead of being resolved as a numeric string ID.
+game_str_resolve_game_str_pointer_table_ec90:
+    .word  game_str_pointer_table         @ 080eec90 400f0008  Game string relative offsets indexed by row and language.
+game_str_resolve_ewram_base_ec94:
+    .word  EWRAM_BASE                     @ 080eec94 00000002  Base used to address the EWRAM settings or deck record.
+game_str_resolve_settings_offset_ec98:
+    .word  GSETTINGS_OFFSET               @ 080eec98 2c6c0000  Offset of the settings word from EWRAM_BASE.
+game_str_resolve_game_str_ja_ec9c:
+    .word  game_str_ja                    @ 080eec9c 109cdb09  Base address shared by the relative game-string offsets.
 LAB_080eeca0:
     adds r0,r1,#0x0    @ 080eeca0 081c
 LAB_080eeca2:
@@ -12141,13 +12093,7 @@ LAB_080eeca2:
     bx r1                                    @ 080eeca4 0847
     .zero  0x2
 
-@ Return game string pointer for given string ID at current language offset. If r0=0 returns fixed empty string (DAT_080eecf8 = 0x09e4f348). Otherwise: adds 0x1f4 (0xfa*2) offset to r0, calls game_str_id_to_row to convert to row index; reads game_str_pointer_table[row] for relative offset; reads [0x02000000+0x6c2c] byte low 3 bits as language index (0=JA/JP, 1..5=other); computes lang_offset = lang*4 and returns game_str_ja + offset for that language.
-@ 
-@ Constants:
-@ - ID_OFFSET = 0x1f4 (0xfa*2, language option string region start offset)
-@ - gSettings_LANG = [0x02000000+0x6c2c] low 3 bits [0..5] language index
-@ - game_str_pointer_table, game_str_ja: known string resource labels
-@ - NULL_STR = 0x09e4f348 (DAT_080eecf8, returned when r0=0)
+@ Resolve the nonzero family A text selector in r0 as game string ID 0x1F4 plus the selector, using the current gSettings language. Return empty_game_text_string when the selector is zero.
 get_game_text_ptr_by_lang_offset:
     push {lr}                                @ 080eeca8 00b5
     cmp r0,#0x0                              @ 080eecaa 0028
@@ -12156,14 +12102,14 @@ get_game_text_ptr_by_lang_offset:
     lsls r1,r1,#0x1    @ 080eecb0 4900
     adds r0,r0,r1    @ 080eecb2 4018
     bl game_str_id_to_row                    @ 080eecb4 06f0b0f8
-    ldr r2, PTR_game_str_pointer_table_080eece0 @ 080eecb8 094a
+    ldr r2, text_a_game_str_pointer_table_ece0  @ 080eecb8 094a
     lsls r0,r0,#0x10    @ 080eecba 0004
     lsrs r0,r0,#0x10    @ 080eecbc 000c
     lsls r1,r0,#0x1    @ 080eecbe 4100
     adds r1,r1,r0    @ 080eecc0 0918
     lsls r1,r1,#0x1    @ 080eecc2 4900
-    ldr r0, DAT_080eece4                     @ 080eecc4 0748
-    ldr r3, DAT_080eece8                     @ 080eecc6 084b
+    ldr r0, text_a_ewram_base_ece4           @ 080eecc4 0748
+    ldr r3, text_a_settings_offset_ece8      @ 080eecc6 084b
     adds r0,r0,r3    @ 080eecc8 c018
     ldrb r0,[r0,#0x0]                        @ 080eecca 0078
     lsls r0,r0,#0x1d    @ 080eeccc 4007
@@ -12172,57 +12118,43 @@ get_game_text_ptr_by_lang_offset:
     lsls r1,r1,#0x2    @ 080eecd2 8900
     adds r1,r1,r2    @ 080eecd4 8918
     ldr r0,[r1,#0x0]                         @ 080eecd6 0868
-    ldr r1, PTR_game_str_ja_080eecec         @ 080eecd8 0449
+    ldr r1, text_a_game_str_ja_ecec          @ 080eecd8 0449
     adds r0,r0,r1    @ 080eecda 4018
     b LAB_080eecf2                           @ 080eecdc 09e0
     .zero  0x2
-PTR_game_str_pointer_table_080eece0:
-    .word  game_str_pointer_table         @ 080eece0 400f0008
-DAT_080eece4:
-    .word  0x02000000                     @ 080eece4 00000002
-DAT_080eece8:
-    .word  0x00006c2c                     @ 080eece8 2c6c0000
-PTR_game_str_ja_080eecec:
-    .word  game_str_ja                    @ 080eecec 109cdb09
+text_a_game_str_pointer_table_ece0:
+    .word  game_str_pointer_table         @ 080eece0 400f0008  Game string relative offsets indexed by row and language.
+text_a_ewram_base_ece4:
+    .word  EWRAM_BASE                     @ 080eece4 00000002  Base used to address the EWRAM settings or deck record.
+text_a_settings_offset_ece8:
+    .word  GSETTINGS_OFFSET               @ 080eece8 2c6c0000  Offset of the settings word from EWRAM_BASE.
+text_a_game_str_ja_ecec:
+    .word  game_str_ja                    @ 080eecec 109cdb09  Base address shared by the relative game-string offsets.
 LAB_080eecf0:
-    ldr r0, DAT_080eecf8                     @ 080eecf0 0148
+    ldr r0, text_a_empty_game_text_string_ecf8 @ 080eecf0 0148
 LAB_080eecf2:
     pop {r1}                                 @ 080eecf2 02bc
     bx r1                                    @ 080eecf4 0847
     .zero  0x2
-DAT_080eecf8:
-    .word  0x09e4f348                     @ 080eecf8 48f3e409
+text_a_empty_game_text_string_ecf8:
+    .word  empty_game_text_string         @ 080eecf8 48f3e409  NUL-terminated empty string returned for a zero family text ID.
 
-@ Game string pointer query function, string family C variant.
-@ r0=string_id (u16) [0..1650] (game_str_id_remap_count=0x0673=1651 entries).
-@ If r0==0: return NULL_STR address 0x09e4f348.
-@ Otherwise: r0 += 0x226 (DWORD_080eed30, ID_OFFSET_C), call game_str_id_to_row
-@ to convert to master row index; compute offset into game_str_pointer_table
-@ using row and [0x02006c2c] bits[2:0] (lang_code); return game_str_ja + offset.
-@ Family C sibling of get_game_text_ptr_by_str_type_b (0x080eed50, offset 0x212)
-@ and get_game_text_ptr_by_lang_offset (0x080eeca8, offset 0x1f4); differs in ID_OFFSET only.
-@ indeg=0 (grep ".word 0x080eecfd" = 0 hits).
-@ 
-@ Constants:
-@ - ID_OFFSET_C = 0x226 (DWORD_080eed30)
-@ - game_str_pointer_table, game_str_ja: named ROM labels
-@ - gSettings_LANG = [0x02006c2c] bits[2:0]
-@ - NULL_STR = 0x09e4f348 (DWORD_080eed4c)
+@ Resolve the nonzero family C text selector in r0 as game string ID 0x226 plus the selector, using the current gSettings language. Return empty_game_text_string when the selector is zero.
 get_game_text_ptr_by_str_type_c:
     push {lr}                                @ 080eecfc 00b5
     cmp r0,#0x0                              @ 080eecfe 0028
     beq LAB_080eed44                         @ 080eed00 20d0
-    ldr r1, DWORD_080eed30                   @ 080eed02 0b49
+    ldr r1, text_c_game_text_family_c_id_base_ed30 @ 080eed02 0b49
     adds r0,r0,r1    @ 080eed04 4018
     bl game_str_id_to_row                    @ 080eed06 06f087f8
-    ldr r2, DWORD_080eed34                   @ 080eed0a 0a4a
+    ldr r2, text_c_game_str_pointer_table_ed34 @ 080eed0a 0a4a
     lsls r0,r0,#0x10    @ 080eed0c 0004
     lsrs r0,r0,#0x10    @ 080eed0e 000c
     lsls r1,r0,#0x1    @ 080eed10 4100
     adds r1,r1,r0    @ 080eed12 0918
     lsls r1,r1,#0x1    @ 080eed14 4900
-    ldr r0, DWORD_080eed38                   @ 080eed16 0848
-    ldr r3, DWORD_080eed3c                   @ 080eed18 084b
+    ldr r0, text_c_ewram_base_ed38           @ 080eed16 0848
+    ldr r3, text_c_settings_offset_ed3c      @ 080eed18 084b
     adds r0,r0,r3    @ 080eed1a c018
     ldrb r0,[r0,#0x0]                        @ 080eed1c 0078
     lsls r0,r0,#0x1d    @ 080eed1e 4007
@@ -12231,49 +12163,44 @@ get_game_text_ptr_by_str_type_c:
     lsls r1,r1,#0x2    @ 080eed24 8900
     adds r1,r1,r2    @ 080eed26 8918
     ldr r0,[r1,#0x0]                         @ 080eed28 0868
-    ldr r1, DWORD_080eed40                   @ 080eed2a 0549
+    ldr r1, text_c_game_str_ja_ed40          @ 080eed2a 0549
     adds r0,r0,r1    @ 080eed2c 4018
     b LAB_080eed46                           @ 080eed2e 0ae0
-DWORD_080eed30:
-    .word  0x00000226                     @ 080eed30 26020000
-DWORD_080eed34:
-    .word  game_str_pointer_table         @ 080eed34 400f0008
-DWORD_080eed38:
-    .word  0x02000000                     @ 080eed38 00000002
-DWORD_080eed3c:
-    .word  0x00006c2c                     @ 080eed3c 2c6c0000
-DWORD_080eed40:
-    .word  game_str_ja                    @ 080eed40 109cdb09
+text_c_game_text_family_c_id_base_ed30:
+    .word  GAME_TEXT_FAMILY_C_ID_BASE     @ 080eed30 26020000  String ID offset for the family C lookup.
+text_c_game_str_pointer_table_ed34:
+    .word  game_str_pointer_table         @ 080eed34 400f0008  Game string relative offsets indexed by row and language.
+text_c_ewram_base_ed38:
+    .word  EWRAM_BASE                     @ 080eed38 00000002  Base used to address the EWRAM settings or deck record.
+text_c_settings_offset_ed3c:
+    .word  GSETTINGS_OFFSET               @ 080eed3c 2c6c0000  Offset of the settings word from EWRAM_BASE.
+text_c_game_str_ja_ed40:
+    .word  game_str_ja                    @ 080eed40 109cdb09  Base address shared by the relative game-string offsets.
 LAB_080eed44:
-    ldr r0, DWORD_080eed4c                   @ 080eed44 0148
+    ldr r0, text_c_empty_game_text_string_ed4c @ 080eed44 0148
 LAB_080eed46:
     pop {r1}                                 @ 080eed46 02bc
     bx r1                                    @ 080eed48 0847
     .zero  0x2
-DWORD_080eed4c:
-    .word  0x09e4f348                     @ 080eed4c 48f3e409
+text_c_empty_game_text_string_ed4c:
+    .word  empty_game_text_string         @ 080eed4c 48f3e409  NUL-terminated empty string returned for a zero family text ID.
 
-@ Called by card_frame/duel_field callers (0x080659e8, 0x0806cbe8, both with game_str+duel_field tags) to fetch card effect/description text. r0=0 returns fallback addr 0x09e4f348 directly; otherwise adds offset 0x212 to input ID to map into game_str_id_to_row, reads EWRAM [0x02006c2c] bits[2:0] as lang_code selector, computes pointer offset in game_str_pointer_table for the selected language column, returns game_str_ja base + offset as char*. Forms string-family B/C sibling with FUN_080eeda4 (offset 0x23a). No external write side effects.
-@ 
-@ Constants:
-@ - ID_OFFSET_B=0x212 // base id offset for string family B
-@ - LANG_CODE_ADDR=0x02006c2c // EWRAM language/settings byte
-@ - FALLBACK_PTR=0x09e4f348 // empty string address returned when id=0
+@ Resolve the nonzero family B text selector in r0 as game string ID 0x212 plus the selector, using the current gSettings language. Return empty_game_text_string when the selector is zero.
 get_game_text_ptr_by_str_type_b:
     push {lr}                                @ 080eed50 00b5
     cmp r0,#0x0                              @ 080eed52 0028
     beq LAB_080eed98                         @ 080eed54 20d0
-    ldr r1, DAT_080eed84                     @ 080eed56 0b49
+    ldr r1, text_b_game_text_family_b_id_base_ed84 @ 080eed56 0b49
     adds r0,r0,r1    @ 080eed58 4018
     bl game_str_id_to_row                    @ 080eed5a 06f05df8
-    ldr r2, PTR_game_str_pointer_table_080eed88 @ 080eed5e 0a4a
+    ldr r2, text_b_game_str_pointer_table_ed88  @ 080eed5e 0a4a
     lsls r0,r0,#0x10    @ 080eed60 0004
     lsrs r0,r0,#0x10    @ 080eed62 000c
     lsls r1,r0,#0x1    @ 080eed64 4100
     adds r1,r1,r0    @ 080eed66 0918
     lsls r1,r1,#0x1    @ 080eed68 4900
-    ldr r0, DAT_080eed8c                     @ 080eed6a 0848
-    ldr r3, DAT_080eed90                     @ 080eed6c 084b
+    ldr r0, text_b_ewram_base_ed8c           @ 080eed6a 0848
+    ldr r3, text_b_settings_offset_ed90      @ 080eed6c 084b
     adds r0,r0,r3    @ 080eed6e c018
     ldrb r0,[r0,#0x0]                        @ 080eed70 0078
     lsls r0,r0,#0x1d    @ 080eed72 4007
@@ -12282,57 +12209,44 @@ get_game_text_ptr_by_str_type_b:
     lsls r1,r1,#0x2    @ 080eed78 8900
     adds r1,r1,r2    @ 080eed7a 8918
     ldr r0,[r1,#0x0]                         @ 080eed7c 0868
-    ldr r1, PTR_game_str_ja_080eed94         @ 080eed7e 0549
+    ldr r1, text_b_game_str_ja_ed94          @ 080eed7e 0549
     adds r0,r0,r1    @ 080eed80 4018
     b LAB_080eed9a                           @ 080eed82 0ae0
-DAT_080eed84:
-    .word  0x00000212                     @ 080eed84 12020000
-PTR_game_str_pointer_table_080eed88:
-    .word  game_str_pointer_table         @ 080eed88 400f0008
-DAT_080eed8c:
-    .word  0x02000000                     @ 080eed8c 00000002
-DAT_080eed90:
-    .word  0x00006c2c                     @ 080eed90 2c6c0000
-PTR_game_str_ja_080eed94:
-    .word  game_str_ja                    @ 080eed94 109cdb09
+text_b_game_text_family_b_id_base_ed84:
+    .word  GAME_TEXT_FAMILY_B_ID_BASE     @ 080eed84 12020000  String ID offset for the family B lookup.
+text_b_game_str_pointer_table_ed88:
+    .word  game_str_pointer_table         @ 080eed88 400f0008  Game string relative offsets indexed by row and language.
+text_b_ewram_base_ed8c:
+    .word  EWRAM_BASE                     @ 080eed8c 00000002  Base used to address the EWRAM settings or deck record.
+text_b_settings_offset_ed90:
+    .word  GSETTINGS_OFFSET               @ 080eed90 2c6c0000  Offset of the settings word from EWRAM_BASE.
+text_b_game_str_ja_ed94:
+    .word  game_str_ja                    @ 080eed94 109cdb09  Base address shared by the relative game-string offsets.
 LAB_080eed98:
-    ldr r0, DAT_080eeda0                     @ 080eed98 0148
+    ldr r0, text_b_empty_game_text_string_eda0 @ 080eed98 0148
 LAB_080eed9a:
     pop {r1}                                 @ 080eed9a 02bc
     bx r1                                    @ 080eed9c 0847
     .zero  0x2
-DAT_080eeda0:
-    .word  0x09e4f348                     @ 080eeda0 48f3e409
+text_b_empty_game_text_string_eda0:
+    .word  empty_game_text_string         @ 080eeda0 48f3e409  NUL-terminated empty string returned for a zero family text ID.
 
-@ Game string pointer query function, string family D variant.
-@ r0=string_id (u16) [0..1650] (game_str_id_remap_count=0x0673=1651 entries).
-@ If r0==0: return NULL_STR address 0x09e4f348 (DWORD_080eedf4).
-@ Otherwise: r0 += 0x23a (DWORD_080eedd8, ID_OFFSET_D), call game_str_id_to_row,
-@ compute game_str_pointer_table[row][lang] offset, return game_str_ja + offset.
-@ asm line 405938 plate comment: "Forms string-family B/C sibling with FUN_080eeda4 (offset 0x23a)".
-@ Four-function string offset query family: type_b (0x212), type_c (0x226), lang_offset (0x1f4), type_d (0x23a).
-@ indeg=0 (grep ".word 0x080eeda5" = 0 hits).
-@ 
-@ Constants:
-@ - ID_OFFSET_D = 0x23a (DWORD_080eedd8)
-@ - game_str_pointer_table, game_str_ja: named ROM labels
-@ - gSettings_LANG = [0x02006c2c] bits[2:0]
-@ - NULL_STR = 0x09e4f348 (DWORD_080eedf4)
+@ Resolve the nonzero family D text selector in r0 as game string ID 0x23A plus the selector, using the current gSettings language. Return empty_game_text_string when the selector is zero.
 get_game_text_ptr_by_str_type_d:
     push {lr}                                @ 080eeda4 00b5
     cmp r0,#0x0                              @ 080eeda6 0028
     beq LAB_080eedec                         @ 080eeda8 20d0
-    ldr r1, DWORD_080eedd8                   @ 080eedaa 0b49
+    ldr r1, text_d_game_text_family_d_id_base_edd8 @ 080eedaa 0b49
     adds r0,r0,r1    @ 080eedac 4018
     bl game_str_id_to_row                    @ 080eedae 06f033f8
-    ldr r2, DWORD_080eeddc                   @ 080eedb2 0a4a
+    ldr r2, text_d_game_str_pointer_table_eddc @ 080eedb2 0a4a
     lsls r0,r0,#0x10    @ 080eedb4 0004
     lsrs r0,r0,#0x10    @ 080eedb6 000c
     lsls r1,r0,#0x1    @ 080eedb8 4100
     adds r1,r1,r0    @ 080eedba 0918
     lsls r1,r1,#0x1    @ 080eedbc 4900
-    ldr r0, DWORD_080eede0                   @ 080eedbe 0848
-    ldr r3, DWORD_080eede4                   @ 080eedc0 084b
+    ldr r0, text_d_ewram_base_ede0           @ 080eedbe 0848
+    ldr r3, text_d_settings_offset_ede4      @ 080eedc0 084b
     adds r0,r0,r3    @ 080eedc2 c018
     ldrb r0,[r0,#0x0]                        @ 080eedc4 0078
     lsls r0,r0,#0x1d    @ 080eedc6 4007
@@ -12341,36 +12255,36 @@ get_game_text_ptr_by_str_type_d:
     lsls r1,r1,#0x2    @ 080eedcc 8900
     adds r1,r1,r2    @ 080eedce 8918
     ldr r0,[r1,#0x0]                         @ 080eedd0 0868
-    ldr r1, DWORD_080eede8                   @ 080eedd2 0549
+    ldr r1, text_d_game_str_ja_ede8          @ 080eedd2 0549
     adds r0,r0,r1    @ 080eedd4 4018
     b LAB_080eedee                           @ 080eedd6 0ae0
-DWORD_080eedd8:
-    .word  0x0000023a                     @ 080eedd8 3a020000
-DWORD_080eeddc:
-    .word  game_str_pointer_table         @ 080eeddc 400f0008
-DWORD_080eede0:
-    .word  0x02000000                     @ 080eede0 00000002
-DWORD_080eede4:
-    .word  0x00006c2c                     @ 080eede4 2c6c0000
-DWORD_080eede8:
-    .word  game_str_ja                    @ 080eede8 109cdb09
+text_d_game_text_family_d_id_base_edd8:
+    .word  GAME_TEXT_FAMILY_D_ID_BASE     @ 080eedd8 3a020000  String ID offset for the family D lookup.
+text_d_game_str_pointer_table_eddc:
+    .word  game_str_pointer_table         @ 080eeddc 400f0008  Game string relative offsets indexed by row and language.
+text_d_ewram_base_ede0:
+    .word  EWRAM_BASE                     @ 080eede0 00000002  Base used to address the EWRAM settings or deck record.
+text_d_settings_offset_ede4:
+    .word  GSETTINGS_OFFSET               @ 080eede4 2c6c0000  Offset of the settings word from EWRAM_BASE.
+text_d_game_str_ja_ede8:
+    .word  game_str_ja                    @ 080eede8 109cdb09  Base address shared by the relative game-string offsets.
 LAB_080eedec:
-    ldr r0, DWORD_080eedf4                   @ 080eedec 0148
+    ldr r0, text_d_empty_game_text_string_edf4 @ 080eedec 0148
 LAB_080eedee:
     pop {r1}                                 @ 080eedee 02bc
     bx r1                                    @ 080eedf0 0847
     .zero  0x2
-DWORD_080eedf4:
-    .word  0x09e4f348                     @ 080eedf4 48f3e409
+text_d_empty_game_text_string_edf4:
+    .word  empty_game_text_string         @ 080eedf4 48f3e409  NUL-terminated empty string returned for a zero family text ID.
 
-@ Reads field6 (u16) from ROM extended card stat table for given card_id. card_id <= 0x0fa6 (normal card upper bound 4006) -> returns 0 immediately. Otherwise: row = card_id - 0xfa7; byte_offset = (row*11 + 6)*2; reads u16 at 0x09821e04 + byte_offset. Member of the field5/field6/field7/field8/field9 getter cluster in same translation unit; functions differ only in the 'adds r0,#N' constant; this function has N=6. Callers compare return value against 0x16(22)/0x17(23), suggesting field6 encodes an extended card attribute type code (e.g. spell/trap subclass). r0=u16 card_id. Returns u16 extended_stat_field6 (0 if card_id <= 0x0fa6). Constants: 0x0fa6=normal card id upper bound, 0x09821e04=extended stat table base, stride=11 fields/row, field_index=6.
+@ Read race, halfword column 6 in extended_card_stats_table, using r0 minus 4007 as the 22-byte row index. Return zero for input at or below 4006.
 get_card_extended_stat_field6:
     adds r1,r0,#0x0    @ 080eedf8 011c
-    ldr r0, DAT_080eee14                     @ 080eedfa 0648
+    ldr r0, stat_race_id_lower_bound_ee14    @ 080eedfa 0648
     cmp r1,r0                                @ 080eedfc 8142
     ble LAB_080eee20                         @ 080eedfe 0fdd
-    ldr r2, DAT_080eee18                     @ 080eee00 054a
-    ldr r0, DAT_080eee1c                     @ 080eee02 0648
+    ldr r2, stat_race_extended_stats_base_ee18 @ 080eee00 054a
+    ldr r0, stat_race_id_to_row_bias_ee1c    @ 080eee02 0648
     adds r1,r1,r0    @ 080eee04 0918
     movs r0,#0xb    @ 080eee06 0b20
     muls r0,r1    @ 080eee08 4843
@@ -12379,25 +12293,25 @@ get_card_extended_stat_field6:
     adds r0,r0,r2    @ 080eee0e 8018
     ldrh r0,[r0,#0x0]                        @ 080eee10 0088
     b LAB_080eee22                           @ 080eee12 06e0
-DAT_080eee14:
-    .word  0x00000fa6                     @ 080eee14 a60f0000
-DAT_080eee18:
-    .word  0x09821e04                     @ 080eee18 041e8209
-DAT_080eee1c:
-    .word  0xfffff059                     @ 080eee1c 59f0ffff
+stat_race_id_lower_bound_ee14:
+    .word  INTERNAL_CARD_ID_BELOW_FIRST   @ 080eee14 a60f0000  Last out-of-range internal card ID below the first listed ID 4007.
+stat_race_extended_stats_base_ee18:
+    .word  extended_card_stats_table      @ 080eee18 041e8209  Slot-ID halfword at card_2098 plus two, the start of the internal-ID-indexed card stat view.
+stat_race_id_to_row_bias_ee1c:
+    .word  INTERNAL_CARD_ID_TO_ROW_BIAS   @ 080eee1c 59f0ffff  Signed offset of -4007 converts an internal card ID to its zero-based ROM row.
 LAB_080eee20:
     movs r0,#0x0    @ 080eee20 0020
 LAB_080eee22:
     bx lr                                    @ 080eee22 7047
 
-@ Reads field7 (u16) from ROM extended card stat table for given card_id. card_id <= 0x0fa6 -> returns 0. Otherwise: row = card_id - 0xfa7; byte_offset = (row*11 + 7)*2; reads u16 at 0x09821e04 + byte_offset. Member of the field5..field9 getter cluster; this function has N=7 in 'adds r0,#N'. Caller 0x08030b70 compares return value against r4 (equality check), suggesting field7 is used for card subtype matching queries. r0=u16 card_id. Returns u16 extended_stat_field7 (0 if card_id <= 0x0fa6). Constants: 0x0fa6=normal card id upper bound, 0x09821e04=extended stat table base, stride=11, field_index=7.
+@ Read attribute, halfword column 7 in extended_card_stats_table, using r0 minus 4007 as the 22-byte row index. Return zero for input at or below 4006.
 get_card_extended_stat_field7:
     adds r1,r0,#0x0    @ 080eee24 011c
-    ldr r0, DAT_080eee40                     @ 080eee26 0648
+    ldr r0, stat_attr_id_lower_bound_ee40    @ 080eee26 0648
     cmp r1,r0                                @ 080eee28 8142
     ble LAB_080eee4c                         @ 080eee2a 0fdd
-    ldr r2, DAT_080eee44                     @ 080eee2c 054a
-    ldr r0, DAT_080eee48                     @ 080eee2e 0648
+    ldr r2, stat_attr_extended_stats_base_ee44 @ 080eee2c 054a
+    ldr r0, stat_attr_id_to_row_bias_ee48    @ 080eee2e 0648
     adds r1,r1,r0    @ 080eee30 0918
     movs r0,#0xb    @ 080eee32 0b20
     muls r0,r1    @ 080eee34 4843
@@ -12406,25 +12320,25 @@ get_card_extended_stat_field7:
     adds r0,r0,r2    @ 080eee3a 8018
     ldrh r0,[r0,#0x0]                        @ 080eee3c 0088
     b LAB_080eee4e                           @ 080eee3e 06e0
-DAT_080eee40:
-    .word  0x00000fa6                     @ 080eee40 a60f0000
-DAT_080eee44:
-    .word  0x09821e04                     @ 080eee44 041e8209
-DAT_080eee48:
-    .word  0xfffff059                     @ 080eee48 59f0ffff
+stat_attr_id_lower_bound_ee40:
+    .word  INTERNAL_CARD_ID_BELOW_FIRST   @ 080eee40 a60f0000  Last out-of-range internal card ID below the first listed ID 4007.
+stat_attr_extended_stats_base_ee44:
+    .word  extended_card_stats_table      @ 080eee44 041e8209  Slot-ID halfword at card_2098 plus two, the start of the internal-ID-indexed card stat view.
+stat_attr_id_to_row_bias_ee48:
+    .word  INTERNAL_CARD_ID_TO_ROW_BIAS   @ 080eee48 59f0ffff  Signed offset of -4007 converts an internal card ID to its zero-based ROM row.
 LAB_080eee4c:
     movs r0,#0x0    @ 080eee4c 0020
 LAB_080eee4e:
     bx lr                                    @ 080eee4e 7047
 
-@ Reads field5 (u16) from ROM extended card stat table for given card_id. card_id <= 0x0fa6 -> returns 0. Otherwise: row = card_id - 0xfa7; byte_offset = (row*11 + 5)*2; reads u16 at 0x09821e04 + byte_offset. Member of the field5..field9 getter cluster; this function has N=5 in 'adds r0,#N'. Directly called by bool wrapper check_card_field5_is_nonzero (0x0804ad48); caller 0x08037b34 compares return value against r8 (<), implying field5 is a numeric count/score attribute. r0=u16 card_id. Returns u16 extended_stat_field5 (0 if card_id <= 0x0fa6). Constants: 0x0fa6=normal card id upper bound, 0x09821e04=extended stat table base, stride=11, field_index=5.
+@ Read level, halfword column 5 in extended_card_stats_table, using r0 minus 4007 as the 22-byte row index. Return zero for input at or below 4006.
 get_card_extended_stat_field5:
     adds r1,r0,#0x0    @ 080eee50 011c
-    ldr r0, DAT_080eee6c                     @ 080eee52 0648
+    ldr r0, stat_level_id_lower_bound_ee6c   @ 080eee52 0648
     cmp r1,r0                                @ 080eee54 8142
     ble LAB_080eee78                         @ 080eee56 0fdd
-    ldr r2, DAT_080eee70                     @ 080eee58 054a
-    ldr r0, DAT_080eee74                     @ 080eee5a 0648
+    ldr r2, stat_level_extended_stats_base_ee70 @ 080eee58 054a
+    ldr r0, stat_level_id_to_row_bias_ee74   @ 080eee5a 0648
     adds r1,r1,r0    @ 080eee5c 0918
     movs r0,#0xb    @ 080eee5e 0b20
     muls r0,r1    @ 080eee60 4843
@@ -12433,25 +12347,25 @@ get_card_extended_stat_field5:
     adds r0,r0,r2    @ 080eee66 8018
     ldrh r0,[r0,#0x0]                        @ 080eee68 0088
     b LAB_080eee7a                           @ 080eee6a 06e0
-DAT_080eee6c:
-    .word  0x00000fa6                     @ 080eee6c a60f0000
-DAT_080eee70:
-    .word  0x09821e04                     @ 080eee70 041e8209
-DAT_080eee74:
-    .word  0xfffff059                     @ 080eee74 59f0ffff
+stat_level_id_lower_bound_ee6c:
+    .word  INTERNAL_CARD_ID_BELOW_FIRST   @ 080eee6c a60f0000  Last out-of-range internal card ID below the first listed ID 4007.
+stat_level_extended_stats_base_ee70:
+    .word  extended_card_stats_table      @ 080eee70 041e8209  Slot-ID halfword at card_2098 plus two, the start of the internal-ID-indexed card stat view.
+stat_level_id_to_row_bias_ee74:
+    .word  INTERNAL_CARD_ID_TO_ROW_BIAS   @ 080eee74 59f0ffff  Signed offset of -4007 converts an internal card ID to its zero-based ROM row.
 LAB_080eee78:
     movs r0,#0x0    @ 080eee78 0020
 LAB_080eee7a:
     bx lr                                    @ 080eee7a 7047
 
-@ Reads field9 (u16) from ROM extended card stat table for given card_id. card_id <= 0x0fa6 -> returns 0. Otherwise: row = card_id - 0xfa7; byte_offset = (row*11 + 9)*2; reads u16 at 0x09821e04 + byte_offset. Member of the field5..field9 getter cluster; this function has N=9 in 'adds r0,#N'. Caller 0x0803026c compares result against 0x1; callers 0x08032654/0x0803279c compare against 0x2, suggesting field9 is a small-integer enum code (e.g. card rank or class flag). r0=u16 card_id. Returns u16 extended_stat_field9 (0 if card_id <= 0x0fa6). Constants: 0x0fa6=normal card id upper bound, 0x09821e04=extended stat table base, stride=11, field_index=9.
+@ Read the spell or trap subclass, halfword column 9 in extended_card_stats_table, using r0 minus 4007 as the 22-byte row index. Return zero for input at or below 4006.
 get_card_extended_stat_field9:
     adds r1,r0,#0x0    @ 080eee7c 011c
-    ldr r0, DAT_080eee98                     @ 080eee7e 0648
+    ldr r0, stat_spell_trap_id_lower_bound_ee98 @ 080eee7e 0648
     cmp r1,r0                                @ 080eee80 8142
     ble LAB_080eeea4                         @ 080eee82 0fdd
-    ldr r2, DAT_080eee9c                     @ 080eee84 054a
-    ldr r0, DAT_080eeea0                     @ 080eee86 0648
+    ldr r2, stat_spell_trap_extended_stats_base_ee9c @ 080eee84 054a
+    ldr r0, stat_spell_trap_id_to_row_bias_eea0 @ 080eee86 0648
     adds r1,r1,r0    @ 080eee88 0918
     movs r0,#0xb    @ 080eee8a 0b20
     muls r0,r1    @ 080eee8c 4843
@@ -12460,25 +12374,25 @@ get_card_extended_stat_field9:
     adds r0,r0,r2    @ 080eee92 8018
     ldrh r0,[r0,#0x0]                        @ 080eee94 0088
     b LAB_080eeea6                           @ 080eee96 06e0
-DAT_080eee98:
-    .word  0x00000fa6                     @ 080eee98 a60f0000
-DAT_080eee9c:
-    .word  0x09821e04                     @ 080eee9c 041e8209
-DAT_080eeea0:
-    .word  0xfffff059                     @ 080eeea0 59f0ffff
+stat_spell_trap_id_lower_bound_ee98:
+    .word  INTERNAL_CARD_ID_BELOW_FIRST   @ 080eee98 a60f0000  Last out-of-range internal card ID below the first listed ID 4007.
+stat_spell_trap_extended_stats_base_ee9c:
+    .word  extended_card_stats_table      @ 080eee9c 041e8209  Slot-ID halfword at card_2098 plus two, the start of the internal-ID-indexed card stat view.
+stat_spell_trap_id_to_row_bias_eea0:
+    .word  INTERNAL_CARD_ID_TO_ROW_BIAS   @ 080eeea0 59f0ffff  Signed offset of -4007 converts an internal card ID to its zero-based ROM row.
 LAB_080eeea4:
     movs r0,#0x0    @ 080eeea4 0020
 LAB_080eeea6:
     bx lr                                    @ 080eeea6 7047
 
-@ Reads field[8] (u16) from the ROM extended card attribute table for a given card_id. Sibling of 0x080eedf8..0x080eeed4 cluster; each function differs only in the field index N in 'adds r0,#N'; this one uses N=8. card_id <= 0x0fa6 (normal card upper bound 4006) -> returns 0. Otherwise: row = card_id - 0xfa7; offset = row*11 + 8; reads u16 from ROM table 0x09821e04. r0=u16 card_id. Returns u16 extended_stat_field8. Callers: FUN_0804a9dc (card type classifier), check_card_field8_is_normal (FUN_0804ad70). Constants: 0x0fa6=normal card upper bound, 0x09821e04=extended stat table base, field_stride=11.
+@ Read card subtype, halfword column 8 in extended_card_stats_table, using r0 minus 4007 as the 22-byte row index. Return zero for input at or below 4006.
 get_card_extended_stat_field8:
     adds r1,r0,#0x0    @ 080eeea8 011c
-    ldr r0, DAT_080eeec4                     @ 080eeeaa 0648
+    ldr r0, stat_subtype_id_lower_bound_eec4 @ 080eeeaa 0648
     cmp r1,r0                                @ 080eeeac 8142
     ble LAB_080eeed0                         @ 080eeeae 0fdd
-    ldr r2, DAT_080eeec8                     @ 080eeeb0 054a
-    ldr r0, DAT_080eeecc                     @ 080eeeb2 0648
+    ldr r2, stat_subtype_extended_stats_base_eec8 @ 080eeeb0 054a
+    ldr r0, stat_subtype_id_to_row_bias_eecc @ 080eeeb2 0648
     adds r1,r1,r0    @ 080eeeb4 0918
     movs r0,#0xb    @ 080eeeb6 0b20
     muls r0,r1    @ 080eeeb8 4843
@@ -12487,97 +12401,91 @@ get_card_extended_stat_field8:
     adds r0,r0,r2    @ 080eeebe 8018
     ldrh r0,[r0,#0x0]                        @ 080eeec0 0088
     b LAB_080eeed2                           @ 080eeec2 06e0
-DAT_080eeec4:
-    .word  0x00000fa6                     @ 080eeec4 a60f0000
-DAT_080eeec8:
-    .word  0x09821e04                     @ 080eeec8 041e8209
-DAT_080eeecc:
-    .word  0xfffff059                     @ 080eeecc 59f0ffff
+stat_subtype_id_lower_bound_eec4:
+    .word  INTERNAL_CARD_ID_BELOW_FIRST   @ 080eeec4 a60f0000  Last out-of-range internal card ID below the first listed ID 4007.
+stat_subtype_extended_stats_base_eec8:
+    .word  extended_card_stats_table      @ 080eeec8 041e8209  Slot-ID halfword at card_2098 plus two, the start of the internal-ID-indexed card stat view.
+stat_subtype_id_to_row_bias_eecc:
+    .word  INTERNAL_CARD_ID_TO_ROW_BIAS   @ 080eeecc 59f0ffff  Signed offset of -4007 converts an internal card ID to its zero-based ROM row.
 LAB_080eeed0:
     movs r0,#0x0    @ 080eeed0 0020
 LAB_080eeed2:
     bx lr                                    @ 080eeed2 7047
 
-@ Read ROM extended card attribute table (0x09821e04, 11 halfwords/row) column index 3 for card_id (r0). If card_id<=0x0fa6 (normal card bound) return 0. row=card_id-0xfa7; offset=(row*11+3)*2; read u16 from table_base+offset; 0xffff sentinel treated as 0. Sibling cluster: get_card_extended_stat_field5/6/7/8/9; only N differs (N=3 here). r0: card_id [0..0x19b7]. Returns r0=u16 extended_stat_field3. Constants: table_base=0x09821e04, normal_bound=0x0fa6, row_stride=11 halfwords, field_col=3.
+@ Read ATK, halfword column 3 in extended_card_stats_table, using r0 minus 4007 as the 22-byte row index. Return zero for input at or below 4006 or a stored value of 0xFFFF.
 get_card_extended_stat_field3:
     adds r1,r0,#0x0    @ 080eeed4 011c
-    ldr r0, DAT_080eeef8                     @ 080eeed6 0848
+    ldr r0, stat_atk_id_lower_bound_eef8     @ 080eeed6 0848
     cmp r1,r0                                @ 080eeed8 8142
     ble LAB_080eef08                         @ 080eeeda 15dd
-    ldr r2, DAT_080eeefc                     @ 080eeedc 074a
-    ldr r0, DAT_080eef00                     @ 080eeede 0848
+    ldr r2, stat_atk_extended_stats_base_eefc @ 080eeedc 074a
+    ldr r0, stat_atk_id_to_row_bias_ef00     @ 080eeede 0848
     adds r1,r1,r0    @ 080eeee0 0918
     movs r0,#0xb    @ 080eeee2 0b20
     muls r0,r1    @ 080eeee4 4843
     adds r0,#0x3    @ 080eeee6 0330
     lsls r0,r0,#0x1    @ 080eeee8 4000
     adds r1,r0,r2    @ 080eeeea 8118
-    ldr r0, DAT_080eef04                     @ 080eeeec 0548
+    ldr r0, stat_atk_card_stat_value_missing_ef04 @ 080eeeec 0548
     ldrh r2,[r1,#0x0]                        @ 080eeeee 0a88
     cmp r2,r0                                @ 080eeef0 8242
     beq LAB_080eef08                         @ 080eeef2 09d0
     ldrh r0,[r1,#0x0]                        @ 080eeef4 0888
     b LAB_080eef0a                           @ 080eeef6 08e0
-DAT_080eeef8:
-    .word  0x00000fa6                     @ 080eeef8 a60f0000
-DAT_080eeefc:
-    .word  0x09821e04                     @ 080eeefc 041e8209
-DAT_080eef00:
-    .word  0xfffff059                     @ 080eef00 59f0ffff
-DAT_080eef04:
-    .word  0x0000ffff                     @ 080eef04 ffff0000
+stat_atk_id_lower_bound_eef8:
+    .word  INTERNAL_CARD_ID_BELOW_FIRST   @ 080eeef8 a60f0000  Last out-of-range internal card ID below the first listed ID 4007.
+stat_atk_extended_stats_base_eefc:
+    .word  extended_card_stats_table      @ 080eeefc 041e8209  Slot-ID halfword at card_2098 plus two, the start of the internal-ID-indexed card stat view.
+stat_atk_id_to_row_bias_ef00:
+    .word  INTERNAL_CARD_ID_TO_ROW_BIAS   @ 080eef00 59f0ffff  Signed offset of -4007 converts an internal card ID to its zero-based ROM row.
+stat_atk_card_stat_value_missing_ef04:
+    .word  CARD_STAT_VALUE_MISSING        @ 080eef04 ffff0000  Missing card-stat value mapped to zero.
 LAB_080eef08:
     movs r0,#0x0    @ 080eef08 0020
 LAB_080eef0a:
     bx lr                                    @ 080eef0a 7047
 
-@ Look up card attribute table in ROM (0x09821e04, stride=0x16=11*2 bytes/row) by card index and return specific field u16 value. Flow: r1=r0 (card_index); if r1<=0xfa6 (=4006, boundary check) return 0; else: r1+=0xfffff059 (=r1-0xfa7=row index); col_offset=(0xb*row+4)*2 (=row*22+8); base=0x09821e04+col_offset; ldrh [result]; if result==0xffff (sentinel) return 0, else return result. Sibling FUN_080eef44 uses col_offset=(0xb*row+3)*2=row*22+6. Constants: table_base=0x09821e04, index_min=0xfa7 (cmp > 0xfa6), row_stride=0xb*2=22 bytes, col_offset_A=8 (halfword 4 in row), sentinel=0xffff.
+@ Read DEF, halfword column 4 in extended_card_stats_table, using r0 minus 4007 as the 22-byte row index. Return zero for input at or below 4006 or a stored value of 0xFFFF.
 lookup_rom_card_attribute_table_a:
     adds r1,r0,#0x0    @ 080eef0c 011c
-    ldr r0, DAT_080eef30                     @ 080eef0e 0848
+    ldr r0, stat_def_id_lower_bound_ef30     @ 080eef0e 0848
     cmp r1,r0                                @ 080eef10 8142
     ble LAB_080eef40                         @ 080eef12 15dd
-    ldr r2, DAT_080eef34                     @ 080eef14 074a
-    ldr r0, DAT_080eef38                     @ 080eef16 0848
+    ldr r2, stat_def_extended_stats_base_ef34 @ 080eef14 074a
+    ldr r0, stat_def_id_to_row_bias_ef38     @ 080eef16 0848
     adds r1,r1,r0    @ 080eef18 0918
     movs r0,#0xb    @ 080eef1a 0b20
     muls r0,r1    @ 080eef1c 4843
     adds r0,#0x4    @ 080eef1e 0430
     lsls r0,r0,#0x1    @ 080eef20 4000
     adds r1,r0,r2    @ 080eef22 8118
-    ldr r0, DAT_080eef3c                     @ 080eef24 0548
+    ldr r0, stat_def_card_stat_value_missing_ef3c @ 080eef24 0548
     ldrh r2,[r1,#0x0]                        @ 080eef26 0a88
     cmp r2,r0                                @ 080eef28 8242
     beq LAB_080eef40                         @ 080eef2a 09d0
     ldrh r0,[r1,#0x0]                        @ 080eef2c 0888
     b LAB_080eef42                           @ 080eef2e 08e0
-DAT_080eef30:
-    .word  0x00000fa6                     @ 080eef30 a60f0000
-DAT_080eef34:
-    .word  0x09821e04                     @ 080eef34 041e8209
-DAT_080eef38:
-    .word  0xfffff059                     @ 080eef38 59f0ffff
-DAT_080eef3c:
-    .word  0x0000ffff                     @ 080eef3c ffff0000
+stat_def_id_lower_bound_ef30:
+    .word  INTERNAL_CARD_ID_BELOW_FIRST   @ 080eef30 a60f0000  Last out-of-range internal card ID below the first listed ID 4007.
+stat_def_extended_stats_base_ef34:
+    .word  extended_card_stats_table      @ 080eef34 041e8209  Slot-ID halfword at card_2098 plus two, the start of the internal-ID-indexed card stat view.
+stat_def_id_to_row_bias_ef38:
+    .word  INTERNAL_CARD_ID_TO_ROW_BIAS   @ 080eef38 59f0ffff  Signed offset of -4007 converts an internal card ID to its zero-based ROM row.
+stat_def_card_stat_value_missing_ef3c:
+    .word  CARD_STAT_VALUE_MISSING        @ 080eef3c ffff0000  Missing card-stat value mapped to zero.
 LAB_080eef40:
     movs r0,#0x0    @ 080eef40 0020
 LAB_080eef42:
     bx lr                                    @ 080eef42 7047
 
-@ Reads field 3 (column index 3) u16 value from the ROM extended card attribute table (base 0x09821e04, 11 halfwords/row, stride=22 bytes). Returns 0 if card_id <= 0x0fa6 (4006, normal card upper bound). Otherwise: row=card_id-0xfa7; offset=(row*11+3)*2; reads u16. Sibling of get_card_extended_stat_field5/6/7/8/9 and lookup_rom_card_attribute_table_a (column 4 with sentinel check); this function uses column index 3 with no 0xffff sentinel filter.
-@ 
-@ Constants:
-@ - TABLE_BASE=0x09821e04 // ROM extended card attribute table base
-@ - NORMAL_CARD_BOUND=0x0fa6 // normal card id upper bound (4006)
-@ - ROW_NEGATE=0xfffff059 // -0xfa7 (two's complement)
-@ - ROW_STRIDE=11 // halfwords per row
+@ Read raw ATK, halfword column 3 in extended_card_stats_table, preserving a stored value of 0xFFFF. Use r0 minus 4007 as the 22-byte row index. Return zero for input at or below 4006.
 get_card_extended_stat_field3_raw:
     adds r1,r0,#0x0    @ 080eef44 011c
-    ldr r0, DAT_080eef60                     @ 080eef46 0648
+    ldr r0, stat_atk_raw_id_lower_bound_ef60 @ 080eef46 0648
     cmp r1,r0                                @ 080eef48 8142
     ble LAB_080eef6c                         @ 080eef4a 0fdd
-    ldr r2, DAT_080eef64                     @ 080eef4c 054a
-    ldr r0, DAT_080eef68                     @ 080eef4e 0648
+    ldr r2, stat_atk_raw_extended_stats_base_ef64 @ 080eef4c 054a
+    ldr r0, stat_atk_raw_id_to_row_bias_ef68 @ 080eef4e 0648
     adds r1,r1,r0    @ 080eef50 0918
     movs r0,#0xb    @ 080eef52 0b20
     muls r0,r1    @ 080eef54 4843
@@ -12586,30 +12494,25 @@ get_card_extended_stat_field3_raw:
     adds r0,r0,r2    @ 080eef5a 8018
     ldrh r0,[r0,#0x0]                        @ 080eef5c 0088
     b LAB_080eef6e                           @ 080eef5e 06e0
-DAT_080eef60:
-    .word  0x00000fa6                     @ 080eef60 a60f0000
-DAT_080eef64:
-    .word  0x09821e04                     @ 080eef64 041e8209
-DAT_080eef68:
-    .word  0xfffff059                     @ 080eef68 59f0ffff
+stat_atk_raw_id_lower_bound_ef60:
+    .word  INTERNAL_CARD_ID_BELOW_FIRST   @ 080eef60 a60f0000  Last out-of-range internal card ID below the first listed ID 4007.
+stat_atk_raw_extended_stats_base_ef64:
+    .word  extended_card_stats_table      @ 080eef64 041e8209  Slot-ID halfword at card_2098 plus two, the start of the internal-ID-indexed card stat view.
+stat_atk_raw_id_to_row_bias_ef68:
+    .word  INTERNAL_CARD_ID_TO_ROW_BIAS   @ 080eef68 59f0ffff  Signed offset of -4007 converts an internal card ID to its zero-based ROM row.
 LAB_080eef6c:
     movs r0,#0x0    @ 080eef6c 0020
 LAB_080eef6e:
     bx lr                                    @ 080eef6e 7047
 
-@ Reads field 4 (column index 4) u16 value from the ROM extended card attribute table (base 0x09821e04, 11 halfwords/row). Returns 0 if card_id <= 0x0fa6. Otherwise: row=card_id-0xfa7; offset=(row*11+4)*2; reads u16. Symmetric sibling of lookup_rom_card_attribute_table_a (0x080eef0c, same column 4 but with 0xffff sentinel filter); this function returns the raw value without sentinel check. Called by 0x080878c8 (card attribute test scene) after check_card_field5_is_nonzero to compare against an upper bound.
-@ 
-@ Constants:
-@ - TABLE_BASE=0x09821e04 // ROM extended card attribute table base
-@ - NORMAL_CARD_BOUND=0x0fa6 // normal card id upper bound
-@ - ROW_STRIDE=11 // halfwords per row
+@ Read raw DEF, halfword column 4 in extended_card_stats_table, preserving a stored value of 0xFFFF. Use r0 minus 4007 as the 22-byte row index. Return zero for input at or below 4006.
 get_card_extended_stat_field4_raw:
     adds r1,r0,#0x0    @ 080eef70 011c
-    ldr r0, DAT_080eef8c                     @ 080eef72 0648
+    ldr r0, stat_def_raw_id_lower_bound_ef8c @ 080eef72 0648
     cmp r1,r0                                @ 080eef74 8142
     ble LAB_080eef98                         @ 080eef76 0fdd
-    ldr r2, DAT_080eef90                     @ 080eef78 054a
-    ldr r0, DAT_080eef94                     @ 080eef7a 0648
+    ldr r2, stat_def_raw_extended_stats_base_ef90 @ 080eef78 054a
+    ldr r0, stat_def_raw_id_to_row_bias_ef94 @ 080eef7a 0648
     adds r1,r1,r0    @ 080eef7c 0918
     movs r0,#0xb    @ 080eef7e 0b20
     muls r0,r1    @ 080eef80 4843
@@ -12618,26 +12521,26 @@ get_card_extended_stat_field4_raw:
     adds r0,r0,r2    @ 080eef86 8018
     ldrh r0,[r0,#0x0]                        @ 080eef88 0088
     b LAB_080eef9a                           @ 080eef8a 06e0
-DAT_080eef8c:
-    .word  0x00000fa6                     @ 080eef8c a60f0000
-DAT_080eef90:
-    .word  0x09821e04                     @ 080eef90 041e8209
-DAT_080eef94:
-    .word  0xfffff059                     @ 080eef94 59f0ffff
+stat_def_raw_id_lower_bound_ef8c:
+    .word  INTERNAL_CARD_ID_BELOW_FIRST   @ 080eef8c a60f0000  Last out-of-range internal card ID below the first listed ID 4007.
+stat_def_raw_extended_stats_base_ef90:
+    .word  extended_card_stats_table      @ 080eef90 041e8209  Slot-ID halfword at card_2098 plus two, the start of the internal-ID-indexed card stat view.
+stat_def_raw_id_to_row_bias_ef94:
+    .word  INTERNAL_CARD_ID_TO_ROW_BIAS   @ 080eef94 59f0ffff  Signed offset of -4007 converts an internal card ID to its zero-based ROM row.
 LAB_080eef98:
     movs r0,#0x0    @ 080eef98 0020
 LAB_080eef9a:
     bx lr                                    @ 080eef9a 7047
 
-@ Converts internal card_id to standard card_id via internal_card_id_to_card_id, then reads byte at card_attr_table (0x02000006) + card_id*2+1, masks low 2 bits (ands #0x3), and returns card type enum (0=monster, 1=spell, 2=trap, 3=other). r0=u16 internal_card_id [0..0xffff]. Returns u32 card_type_bits [0..3]. Callers: FUN_0807ed04, FUN_0807ee74, FUN_080ae050, FUN_080b58e8, FUN_080b70ac.
-get_card_type_bits_by_internal_id:
+@ Convert the internal card ID in r0 to its catalog index and return the current banlist limit from bits 0 and 1 of its inventory high byte. The values 0 through 3 encode forbidden, limited, semi-limited and unlimited.
+get_active_banlist_limit_by_internal_id:
     push {lr}                                @ 080eef9c 00b5
     lsls r0,r0,#0x10    @ 080eef9e 0004
     lsrs r0,r0,#0x10    @ 080eefa0 000c
     bl internal_card_id_to_card_id           @ 080eefa2 fff7e3fb
     lsls r0,r0,#0x10    @ 080eefa6 0004
     lsrs r0,r0,#0xf    @ 080eefa8 c00b
-    ldr r1, DAT_080eefbc                     @ 080eefaa 0449
+    ldr r1, card_inventory_limit_player_card_inventory_base_efbc @ 080eefaa 0449
     adds r0,r0,r1    @ 080eefac 4018
     movs r1,#0x3    @ 080eefae 0321
     ldrb r0,[r0,#0x1]                        @ 080eefb0 4078
@@ -12646,26 +12549,10 @@ get_card_type_bits_by_internal_id:
     pop {r1}                                 @ 080eefb6 02bc
     bx r1                                    @ 080eefb8 0847
     .zero  0x2
-DAT_080eefbc:
-    .word  0x02000006                     @ 080eefbc 06000002
+card_inventory_limit_player_card_inventory_base_efbc:
+    .word  player_card_inventory_base     @ 080eefbc 06000002  Base of the per-card inventory halfwords with banlist limit bits.
 
-@ Query given card_id's hold limit in the current banlist (0=forbidden, 1=limited,
-@ 2=semi-limited, 3=unlimited).
-@ r0=deck_slot_index (u8) [5..9] (callers 0x080e55d4/d6/de/e4/ec pass 5/6/7/8/9);
-@ r1=card_id (u16).
-@ Entry: .hword 0x464f=mov r7,r9, .hword 0x4646=mov r6,r8 from parent-frame callee-save.
-@ Calls map_card_id_to_banlist_canonical(r6) to get canonical card_id;
-@ compares with original to detect alias (eors/rsbs/orrs/lsrs -> r9=has_alias).
-@ Locates banlist_master_table + deck_slot_index*8 entry block;
-@ reads [block+4] as entry count r7; iterates r7 entries:
-@ if entry card_id==0, check direct card_id match; else call check_card_ids_banlist_compatible.
-@ On match: return ldrh [entry+2] (limit field).
-@ On no match: return 3 (LIMIT_UNLIMITED).
-@ 
-@ Constants:
-@ - banlist_master_table = 0x09e5f6cc (PTR_banlist_master_table_080ef00c)
-@ - TABLE_ENTRY_SIZE = 4 bytes (lsls #3 => slot*8 bytes total per block)
-@ - LIMIT_UNLIMITED = 3 (movs r0,#3 default return)
+@ Read the ROM banlist indexed by r0 and return the allowed count for the low 16 bits of r1. Scan the selected banlist_master_table start pointer and count, matching a canonical alias when needed. Return 3 for a card with no matching entry.
 get_banlist_limit_for_card:
     push {r4,r5,r6,r7,lr}                    @ 080eefc0 f0b5
     .hword 0x464f    @ 080eefc2 4f46
@@ -12682,7 +12569,7 @@ get_banlist_limit_for_card:
     lsrs r1,r1,#0x1f    @ 080eefda c90f
     .hword 0x4689    @ 080eefdc 8946
     lsls r4,r4,#0x3    @ 080eefde e400
-    ldr r0, PTR_banlist_master_table_080ef00c @ 080eefe0 0a48
+    ldr r0, banlist_query_banlist_master_table_f00c @ 080eefe0 0a48
     adds r4,r4,r0    @ 080eefe2 2418
     .hword 0x46a0    @ 080eefe4 a046
     ldr r7,[r4,#0x4]                         @ 080eefe6 6768
@@ -12705,8 +12592,8 @@ LAB_080eefee:
 LAB_080ef008:
     ldrh r0,[r4,#0x2]                        @ 080ef008 6088
     b LAB_080ef01e                           @ 080ef00a 08e0
-PTR_banlist_master_table_080ef00c:
-    .word  banlist_master_table           @ 080ef00c ccf6e509
+banlist_query_banlist_master_table_f00c:
+    .word  banlist_master_table           @ 080ef00c ccf6e509  Banlist master records providing start pointer and entry count.
 LAB_080ef010:
     ldrh r2,[r4,#0x0]                        @ 080ef010 2288
     cmp r2,r6                                @ 080ef012 b242
@@ -12726,20 +12613,7 @@ LAB_080ef01e:
     bx r1                                    @ 080ef028 0847
     .zero  0x2
 
-@ Checks full deck (main + side + extra) for banlist compliance. r0=banlist_id (u8, passed to get_banlist_limit_for_card). Three loops iterate over main/side/extra deck slot arrays (counts from [EWRAM+0x1150]/[+0x1151]/[+0x1152], slots from [EWRAM+0x1154]/[+0x11f4]/[+0x1212]). For each card: load card_id from card_stats_table, call count_card_in_full_deck to count occurrences in full deck, call get_banlist_limit_for_card(banlist_id, card_id) to get limit; if count > limit return 0 (violation) immediately. All pass: return 1.
-@ 
-@ Constants:
-@ - EWRAM_BASE = 0x02000000
-@ - MAIN_COUNT_OFF = 0x1150 (main deck slot count byte)
-@ - SIDE_COUNT_OFF = 0x1151 (side deck slot count byte)
-@ - EXTRA_COUNT_OFF = 0x1152 (extra deck slot count byte)
-@ - MAIN_SLOTS_OFF = 0x1154
-@ - SIDE_SLOTS_OFF = 0x11f4
-@ - EXTRA_SLOTS_OFF = 0x1212
-@ - CARD_ENTRY_STRIDE = 0x16 (card_stats_table entry size bytes)
-@ - CARD_STATS_BASE = card_stats_table (PTR at 0x09816998)
-@ 
-@ Params: r0=u8 banlist_id [5..9]. Returns: r0=1 compliant / 0 violation (Sub-case E).
+@ Test the main deck, side deck and third deck list against the ROM banlist indexed by r0. Convert each deck catalog index to an internal card ID at the start of a 22-byte stat record. Compare its total deck count against get_banlist_limit_for_card. Return 0 on the first violation or 1 when all three lists pass.
 check_deck_banlist_compliance:
     push {r4,r5,r6,r7,lr}                    @ 080ef02c f0b5
     .hword 0x4657    @ 080ef02e 5746
@@ -12748,18 +12622,18 @@ check_deck_banlist_compliance:
     push {r5,r6,r7}                          @ 080ef034 e0b4
     .hword 0x4680    @ 080ef036 8046
     movs r6,#0x0    @ 080ef038 0026
-    ldr r0, DAT_080ef108                     @ 080ef03a 3348
-    ldr r2, DAT_080ef10c                     @ 080ef03c 334a
+    ldr r0, deck_compliance_ewram_base_f108  @ 080ef03a 3348
+    ldr r2, deck_compliance_deck_rule_list_a_count_offset_f10c @ 080ef03c 334a
     adds r1,r0,r2    @ 080ef03e 8118
     .hword 0x4681    @ 080ef040 8146
     ldrb r1,[r1,#0x0]                        @ 080ef042 0978
     cmp r6,r1                                @ 080ef044 8e42
     bge LAB_080ef084                         @ 080ef046 1dda
-    ldr r0, PTR_card_stats_table_080ef110    @ 080ef048 3148
+    ldr r0, deck_compliance_stats_base_f110  @ 080ef048 3148
     .hword 0x4682    @ 080ef04a 8246
 LAB_080ef04c:
     lsls r1,r6,#0x1    @ 080ef04c 7100
-    ldr r7, DAT_080ef114                     @ 080ef04e 314f
+    ldr r7, deck_compliance_deck_rule_list_a_icids_offset_f114 @ 080ef04e 314f
     add r7,r9                                @ 080ef050 4f44
     adds r1,r1,r7    @ 080ef052 c919
     movs r0,#0x16    @ 080ef054 1620
@@ -12776,9 +12650,9 @@ LAB_080ef04c:
     cmp r5,r0                                @ 080ef06e 8542
     bgt LAB_080ef104                         @ 080ef070 48dc
     adds r6,#0x1    @ 080ef072 0136
-    ldr r0, DAT_080ef10c                     @ 080ef074 2548
+    ldr r0, deck_compliance_deck_rule_list_a_count_offset_f10c @ 080ef074 2548
     add r0,r9                                @ 080ef076 4844
-    ldr r1, DAT_080ef118                     @ 080ef078 2749
+    ldr r1, deck_compliance_deck_rule_list_a_base_neg_adjust_f118 @ 080ef078 2749
     adds r1,r1,r7    @ 080ef07a c919
     .hword 0x4689    @ 080ef07c 8946
     ldrb r0,[r0,#0x0]                        @ 080ef07e 0078
@@ -12786,16 +12660,16 @@ LAB_080ef04c:
     blt LAB_080ef04c                         @ 080ef082 e3db
 LAB_080ef084:
     movs r6,#0x0    @ 080ef084 0026
-    ldr r0, DAT_080ef11c                     @ 080ef086 2548
+    ldr r0, deck_compliance_deck_side_count_offset_f11c @ 080ef086 2548
     add r0,r9                                @ 080ef088 4844
     ldrb r0,[r0,#0x0]                        @ 080ef08a 0078
     cmp r6,r0                                @ 080ef08c 8642
     bge LAB_080ef0cc                         @ 080ef08e 1dda
-    ldr r2, PTR_card_stats_table_080ef110    @ 080ef090 1f4a
+    ldr r2, deck_compliance_stats_base_f110  @ 080ef090 1f4a
     .hword 0x4692    @ 080ef092 9246
 LAB_080ef094:
     lsls r1,r6,#0x1    @ 080ef094 7100
-    ldr r7, DAT_080ef120                     @ 080ef096 224f
+    ldr r7, deck_compliance_deck_side_icids_offset_f120 @ 080ef096 224f
     add r7,r9                                @ 080ef098 4f44
     adds r1,r1,r7    @ 080ef09a c919
     movs r0,#0x16    @ 080ef09c 1620
@@ -12812,9 +12686,9 @@ LAB_080ef094:
     cmp r5,r0                                @ 080ef0b6 8542
     bgt LAB_080ef104                         @ 080ef0b8 24dc
     adds r6,#0x1    @ 080ef0ba 0136
-    ldr r0, DAT_080ef11c                     @ 080ef0bc 1748
+    ldr r0, deck_compliance_deck_side_count_offset_f11c @ 080ef0bc 1748
     add r0,r9                                @ 080ef0be 4844
-    ldr r1, DAT_080ef124                     @ 080ef0c0 1849
+    ldr r1, deck_compliance_deck_side_base_neg_adjust_f124 @ 080ef0c0 1849
     adds r1,r1,r7    @ 080ef0c2 c919
     .hword 0x4689    @ 080ef0c4 8946
     ldrb r0,[r0,#0x0]                        @ 080ef0c6 0078
@@ -12822,17 +12696,17 @@ LAB_080ef094:
     blt LAB_080ef094                         @ 080ef0ca e3db
 LAB_080ef0cc:
     movs r6,#0x0    @ 080ef0cc 0026
-    ldr r0, DAT_080ef128                     @ 080ef0ce 1648
+    ldr r0, deck_compliance_deck_rule_list_b_count_offset_f128 @ 080ef0ce 1648
     add r0,r9                                @ 080ef0d0 4844
     ldrb r2,[r0,#0x0]                        @ 080ef0d2 0278
     cmp r6,r2                                @ 080ef0d4 9642
     bge LAB_080ef13a                         @ 080ef0d6 30da
     .hword 0x46ca    @ 080ef0d8 ca46
     .hword 0x4681    @ 080ef0da 8146
-    ldr r7, PTR_card_stats_table_080ef110    @ 080ef0dc 0c4f
+    ldr r7, deck_compliance_stats_base_f110  @ 080ef0dc 0c4f
 LAB_080ef0de:
     lsls r1,r6,#0x1    @ 080ef0de 7100
-    ldr r0, DAT_080ef12c                     @ 080ef0e0 1248
+    ldr r0, deck_compliance_deck_rule_list_b_icids_offset_f12c @ 080ef0e0 1248
     add r0,r10                               @ 080ef0e2 5044
     adds r1,r1,r0    @ 080ef0e4 0918
     movs r0,#0x16    @ 080ef0e6 1620
@@ -12851,26 +12725,26 @@ LAB_080ef0de:
 LAB_080ef104:
     movs r0,#0x0    @ 080ef104 0020
     b LAB_080ef13c                           @ 080ef106 19e0
-DAT_080ef108:
-    .word  0x02000000                     @ 080ef108 00000002
-DAT_080ef10c:
-    .word  0x00001150                     @ 080ef10c 50110000
-PTR_card_stats_table_080ef110:
-    .word  card_stats_table               @ 080ef110 b8698109
-DAT_080ef114:
-    .word  0x00001154                     @ 080ef114 54110000
-DAT_080ef118:
-    .word  0xffffeeac                     @ 080ef118 aceeffff
-DAT_080ef11c:
-    .word  0x00001151                     @ 080ef11c 51110000
-DAT_080ef120:
-    .word  0x000011f4                     @ 080ef120 f4110000
-DAT_080ef124:
-    .word  0xffffee0c                     @ 080ef124 0ceeffff
-DAT_080ef128:
-    .word  0x00001152                     @ 080ef128 52110000
-DAT_080ef12c:
-    .word  0x00001212                     @ 080ef12c 12120000
+deck_compliance_ewram_base_f108:
+    .word  EWRAM_BASE                     @ 080ef108 00000002  Base used to address the EWRAM settings or deck record.
+deck_compliance_deck_rule_list_a_count_offset_f10c:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080ef10c 50110000  Offset of the main deck entry count from EWRAM_BASE.
+deck_compliance_stats_base_f110:
+    .word  card_stats_table               @ 080ef110 b8698109  Base of card stat records at their slot-ID halfword, with a 22-byte stride.
+deck_compliance_deck_rule_list_a_icids_offset_f114:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080ef114 54110000  Offset of the main deck halfword entries from EWRAM_BASE.
+deck_compliance_deck_rule_list_a_base_neg_adjust_f118:
+    .word  DECK_RULE_LIST_A_BASE_NEG_ADJUST @ 080ef118 aceeffff  Subtract the main deck array offset to recover EWRAM_BASE.
+deck_compliance_deck_side_count_offset_f11c:
+    .word  DECK_SIDE_COUNT_OFFSET         @ 080ef11c 51110000  Offset of the side deck entry count from EWRAM_BASE.
+deck_compliance_deck_side_icids_offset_f120:
+    .word  DECK_SIDE_ICIDS_OFFSET         @ 080ef120 f4110000  Offset of the side deck halfword entries from EWRAM_BASE.
+deck_compliance_deck_side_base_neg_adjust_f124:
+    .word  DECK_SIDE_BASE_NEG_ADJUST      @ 080ef124 0ceeffff  Subtract the side deck array offset from its base pointer to recover EWRAM_BASE.
+deck_compliance_deck_rule_list_b_count_offset_f128:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080ef128 52110000  Offset of the third deck entry count from EWRAM_BASE.
+deck_compliance_deck_rule_list_b_icids_offset_f12c:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080ef12c 12120000  Offset of the third deck halfword entries from EWRAM_BASE.
 LAB_080ef130:
     adds r6,#0x1    @ 080ef130 0136
     .hword 0x4648    @ 080ef132 4846
@@ -12889,26 +12763,16 @@ LAB_080ef13c:
     bx r1                                    @ 080ef148 0847
     .zero  0x2
 
-@ Writes all card banlist limits for the specified banlist (banlist_id=r0) to the EWRAM banlist limit array. Triggered by FUN_080f4468 (starter deck init) with banlist_id=9. Steps: read total card count from [0x095b7cca] halfword, iterate card_index=1..max over card_stats_table (stride 0x16 bytes/card), call get_banlist_limit_for_card(banlist_id, card_id) to get limit [0..3], write bits[1:0] to [0x02000006+card_index*2+1] byte bits[1:0] (mask ~0x4). Also writes r5 (banlist_id) bits[5:0] shifted left 4 to gPrng+0x6c2c halfword bits[9:4]. Returns 1 always.
-@ 
-@ Constants:
-@ - CARD_MAX_PTR = 0x095b7cca (total card count halfword ptr)
-@ - BANLIST_ARRAY_BASE = 0x02000006 (EWRAM banlist limit array)
-@ - CARD_ENTRY_STRIDE = 0x16
-@ - LIMIT_MASK_CLEAR = 0xfffffffb (clear bit[2], keep bits[1:0])
-@ - GPRNG_LANG_OFF = 0x6c2c (gPrng+0x6c2c gSettings area)
-@ - EWRAM_BASE = 0x02000000
-@ 
-@ Params: r0=u8 banlist_id [5..9]. Returns: r0=1 fixed (Sub-case E).
+@ Copy the limits for ROM banlist r0 into bits 0 and 1 of each card inventory high byte, preserving the other bits. Write the selected six-bit banlist index to bits 4 through 9 in gSettings and return 1.
 write_banlist_limits_to_ewram:
     push {r4,r5,r6,lr}                       @ 080ef14c 70b5
     adds r5,r0,#0x0    @ 080ef14e 051c
     movs r4,#0x1    @ 080ef150 0124
-    ldr r0, DAT_080ef1b4                     @ 080ef152 1848
+    ldr r0, banlist_apply_card_catalog_last_id_u16_f1b4 @ 080ef152 1848
     ldrh r0,[r0,#0x0]                        @ 080ef154 0088
     cmp r4,r0                                @ 080ef156 8442
     bhi LAB_080ef194                         @ 080ef158 1cd8
-    ldr r6, PTR_card_stats_table_080ef1b8    @ 080ef15a 174e
+    ldr r6, banlist_apply_stats_base_f1b8    @ 080ef15a 174e
 LAB_080ef15c:
     movs r0,#0x16    @ 080ef15c 1620
     muls r0,r4    @ 080ef15e 6043
@@ -12919,7 +12783,7 @@ LAB_080ef15c:
     lsls r0,r0,#0x10    @ 080ef16a 0004
     lsrs r0,r0,#0x10    @ 080ef16c 000c
     lsls r2,r4,#0x1    @ 080ef16e 6200
-    ldr r1, DAT_080ef1bc                     @ 080ef170 1249
+    ldr r1, banlist_apply_player_card_inventory_base_f1bc @ 080ef170 1249
     adds r2,r2,r1    @ 080ef172 5218
     movs r1,#0x3    @ 080ef174 0321
     ands r0,r1    @ 080ef176 0840
@@ -12933,18 +12797,18 @@ LAB_080ef15c:
     adds r0,r4,#0x1    @ 080ef186 601c
     lsls r0,r0,#0x10    @ 080ef188 0004
     lsrs r4,r0,#0x10    @ 080ef18a 040c
-    ldr r0, DAT_080ef1b4                     @ 080ef18c 0948
+    ldr r0, banlist_apply_card_catalog_last_id_u16_f1b4 @ 080ef18c 0948
     ldrh r0,[r0,#0x0]                        @ 080ef18e 0088
     cmp r4,r0                                @ 080ef190 8442
     bls LAB_080ef15c                         @ 080ef192 e3d9
 LAB_080ef194:
-    ldr r1, DAT_080ef1c0                     @ 080ef194 0a49
-    ldr r0, DAT_080ef1c4                     @ 080ef196 0b48
+    ldr r1, banlist_apply_ewram_base_f1c0    @ 080ef194 0a49
+    ldr r0, banlist_apply_settings_offset_f1c4 @ 080ef196 0b48
     adds r1,r1,r0    @ 080ef198 0918
     movs r0,#0x3f    @ 080ef19a 3f20
     ands r5,r0    @ 080ef19c 0540
     lsls r2,r5,#0x4    @ 080ef19e 2a01
-    ldr r0, DAT_080ef1c8                     @ 080ef1a0 0948
+    ldr r0, banlist_apply_gsettings_banlist_index_clear_mask_f1c8 @ 080ef1a0 0948
     ldrh r3,[r1,#0x0]                        @ 080ef1a2 0b88
     ands r0,r3    @ 080ef1a4 1840
     orrs r0,r2    @ 080ef1a6 1043
@@ -12954,36 +12818,20 @@ LAB_080ef194:
     pop {r1}                                 @ 080ef1ae 02bc
     bx r1                                    @ 080ef1b0 0847
     .zero  0x2
-DAT_080ef1b4:
-    .word  0x095b7cca                     @ 080ef1b4 ca7c5b09
-PTR_card_stats_table_080ef1b8:
-    .word  card_stats_table               @ 080ef1b8 b8698109
-DAT_080ef1bc:
-    .word  0x02000006                     @ 080ef1bc 06000002
-DAT_080ef1c0:
-    .word  0x02000000                     @ 080ef1c0 00000002
-DAT_080ef1c4:
-    .word  0x00006c2c                     @ 080ef1c4 2c6c0000
-DAT_080ef1c8:
-    .word  0xfffffc0f                     @ 080ef1c8 0ffcffff
+banlist_apply_card_catalog_last_id_u16_f1b4:
+    .word  card_catalog_last_id_u16       @ 080ef1b4 ca7c5b09  Halfword holding the largest standard card catalog index.
+banlist_apply_stats_base_f1b8:
+    .word  card_stats_table               @ 080ef1b8 b8698109  Base of card stat records at their slot-ID halfword, with a 22-byte stride.
+banlist_apply_player_card_inventory_base_f1bc:
+    .word  player_card_inventory_base     @ 080ef1bc 06000002  Base of the per-card inventory halfwords with banlist limit bits.
+banlist_apply_ewram_base_f1c0:
+    .word  EWRAM_BASE                     @ 080ef1c0 00000002  Base used to address the EWRAM settings or deck record.
+banlist_apply_settings_offset_f1c4:
+    .word  GSETTINGS_OFFSET               @ 080ef1c4 2c6c0000  Offset of the settings word from EWRAM_BASE.
+banlist_apply_gsettings_banlist_index_clear_mask_f1c8:
+    .word  GSETTINGS_BANLIST_INDEX_CLEAR_MASK @ 080ef1c8 0ffcffff  Clear bits 4 through 9 of the settings halfword before writing the selected banlist index.
 
-@ Query given card_id's hold limit in the FW (fixed-width EWRAM) banlist.
-@ r0=fw_slot_index (u8) [0..10] (FW_BANLIST_BASE=0x020053f8 = banlist pass-input CURSOR_POS_BASE;
-@   MAX_PASS_INPUT_CTX=0xb=11 slots inferred); r1=card_id (u16).
-@ Symmetric sibling of get_banlist_limit_for_card (0x080eefc0) using different table.
-@ Calls map_card_id_to_banlist_canonical -> alias detection -> locate FW banlist block
-@ at FW_BANLIST_BASE + fw_slot_index*0x204 (lsls#7+adds+lsls#2 = *0x204).
-@ Reads [block+0x200] as entry count r7 (byte).
-@ Iterates r7 entries (2-byte entries): reads [entry+2] bits[15:2] (lsls#0x10/lsrs#0x12) as card_id,
-@ calls check_card_ids_banlist_compatible; on match returns [entry] bits[1:0] (limit field).
-@ On no match returns 3 (LIMIT_UNLIMITED).
-@ 
-@ Constants:
-@ - FW_BANLIST_BASE = 0x020053f8 (DAT_080ef220)
-@ - FW_ENTRY_STRIDE = slot*0x204 (lsls#7 + adds + lsls#2 = *0x204 per slot)
-@ - COUNT_OFFSET = 0x200 (block base + 0x200; ldrb r7)
-@ - LIMIT_MASK = bits[1:0] (lsls#0x1e/lsrs#0x1e)
-@ - LIMIT_UNLIMITED = 3
+@ Return the allowed count for the low 16 bits of r1 from RAM banlist r0. Each 0x204-byte block at gRamBanlistTable has packed two-byte entries and a count byte at offset 0x200. Match card IDs from entry bits 2 through 15, including canonical aliases when needed. Return entry bits 0 and 1, or 3 if no record matches.
 get_banlist_limit_for_card_by_fw:
     push {r4,r5,r6,r7,lr}                    @ 080ef1cc f0b5
     .hword 0x4647    @ 080ef1ce 4746
@@ -13001,7 +12849,7 @@ get_banlist_limit_for_card_by_fw:
     lsls r0,r4,#0x7    @ 080ef1e8 e001
     adds r0,r0,r4    @ 080ef1ea 0019
     lsls r0,r0,#0x2    @ 080ef1ec 8000
-    ldr r1, DAT_080ef220                     @ 080ef1ee 0c49
+    ldr r1, ram_banlist_query_grambanlisttable_f220 @ 080ef1ee 0c49
     adds r1,r0,r1    @ 080ef1f0 4118
     movs r2,#0x80    @ 080ef1f2 8022
     lsls r2,r2,#0x2    @ 080ef1f4 9200
@@ -13026,8 +12874,8 @@ LAB_080ef202:
     lsls r0,r0,#0x1e    @ 080ef21a 8007
     lsrs r0,r0,#0x1e    @ 080ef21c 800f
     b LAB_080ef23e                           @ 080ef21e 0ee0
-DAT_080ef220:
-    .word  0x020053f8                     @ 080ef220 f8530002
+ram_banlist_query_grambanlisttable_f220:
+    .word  gRamBanlistTable               @ 080ef220 f8530002  EWRAM banlist blocks with 2-byte entries and a count byte at offset 0x200 per block.
 LAB_080ef224:
     ldr r1,[r4,#0x0]                         @ 080ef224 2168
     lsls r0,r1,#0x10    @ 080ef226 0804
@@ -13051,25 +12899,16 @@ LAB_080ef23e:
     pop {r1}                                 @ 080ef244 02bc
     bx r1                                    @ 080ef246 0847
 
-@ Writes all card banlist limits for the specified FW (fixed-width) banlist slot (r0=fw_slot_index) to the EWRAM banlist limit array. Symmetric with write_banlist_limits_to_ewram (0x080ef14c); sole difference: calls get_banlist_limit_for_card_by_fw instead of get_banlist_limit_for_card. Steps: read total card count from [0x095b7cca], iterate card_index=1..max over card_stats_table (stride 0x16), call get_banlist_limit_for_card_by_fw(fw_slot_index, card_id) to get limit [0..3], write to [0x02000006+card_index*2+1] bits[1:0]. Also writes r5 bits[5:0] shifted left 4 to gPrng+0x6c2c halfword bits[9:4]. Returns 1 always. indeg=0; no fn-ptr references.
-@ 
-@ Constants:
-@ - CARD_MAX_PTR = 0x095b7cca
-@ - BANLIST_ARRAY_BASE = 0x02000006
-@ - CARD_ENTRY_STRIDE = 0x16
-@ - GPRNG_LANG_OFF = 0x6c2c
-@ - EWRAM_BASE = 0x02000000
-@ 
-@ Params: r0=u8 fw_slot_index [0..10]. Returns: r0=1 fixed (Sub-case E).
+@ Copy the limits for RAM banlist r0 into bits 0 and 1 of each card inventory high byte. Preserve other inventory bits. Save the six-bit banlist index in gSettings bits 4 through 9 and return 1.
 write_fw_banlist_limits_to_ewram:
     push {r4,r5,r6,lr}                       @ 080ef248 70b5
     adds r5,r0,#0x0    @ 080ef24a 051c
     movs r4,#0x1    @ 080ef24c 0124
-    ldr r0, DAT_080ef2b4                     @ 080ef24e 1948
+    ldr r0, ram_banlist_apply_card_catalog_last_id_u16_f2b4 @ 080ef24e 1948
     ldrh r0,[r0,#0x0]                        @ 080ef250 0088
     cmp r4,r0                                @ 080ef252 8442
     bhi LAB_080ef290                         @ 080ef254 1cd8
-    ldr r6, PTR_card_stats_table_080ef2b8    @ 080ef256 184e
+    ldr r6, ram_banlist_apply_stats_base_f2b8 @ 080ef256 184e
 LAB_080ef258:
     movs r0,#0x16    @ 080ef258 1620
     muls r0,r4    @ 080ef25a 6043
@@ -13080,7 +12919,7 @@ LAB_080ef258:
     lsls r0,r0,#0x10    @ 080ef266 0004
     lsrs r0,r0,#0x10    @ 080ef268 000c
     lsls r2,r4,#0x1    @ 080ef26a 6200
-    ldr r1, DAT_080ef2bc                     @ 080ef26c 1349
+    ldr r1, ram_banlist_apply_player_card_inventory_base_f2bc @ 080ef26c 1349
     adds r2,r2,r1    @ 080ef26e 5218
     movs r1,#0x3    @ 080ef270 0321
     ands r0,r1    @ 080ef272 0840
@@ -13094,20 +12933,20 @@ LAB_080ef258:
     adds r0,r4,#0x1    @ 080ef282 601c
     lsls r0,r0,#0x10    @ 080ef284 0004
     lsrs r4,r0,#0x10    @ 080ef286 040c
-    ldr r0, DAT_080ef2b4                     @ 080ef288 0a48
+    ldr r0, ram_banlist_apply_card_catalog_last_id_u16_f2b4 @ 080ef288 0a48
     ldrh r0,[r0,#0x0]                        @ 080ef28a 0088
     cmp r4,r0                                @ 080ef28c 8442
     bls LAB_080ef258                         @ 080ef28e e3d9
 LAB_080ef290:
-    ldr r2, DAT_080ef2c0                     @ 080ef290 0b4a
+    ldr r2, ram_banlist_apply_ewram_base_f2c0 @ 080ef290 0b4a
     adds r1,r5,#0x0    @ 080ef292 291c
     adds r1,#0xa    @ 080ef294 0a31
-    ldr r0, DAT_080ef2c4                     @ 080ef296 0b48
+    ldr r0, ram_banlist_apply_settings_offset_f2c4 @ 080ef296 0b48
     adds r2,r2,r0    @ 080ef298 1218
     movs r0,#0x3f    @ 080ef29a 3f20
     ands r1,r0    @ 080ef29c 0140
     lsls r1,r1,#0x4    @ 080ef29e 0901
-    ldr r0, DAT_080ef2c8                     @ 080ef2a0 0948
+    ldr r0, ram_banlist_apply_gsettings_banlist_index_clear_mask_f2c8 @ 080ef2a0 0948
     ldrh r3,[r2,#0x0]                        @ 080ef2a2 1388
     ands r0,r3    @ 080ef2a4 1840
     orrs r0,r1    @ 080ef2a6 0843
@@ -13117,35 +12956,35 @@ LAB_080ef290:
     pop {r1}                                 @ 080ef2ae 02bc
     bx r1                                    @ 080ef2b0 0847
     .zero  0x2
-DAT_080ef2b4:
-    .word  0x095b7cca                     @ 080ef2b4 ca7c5b09
-PTR_card_stats_table_080ef2b8:
-    .word  card_stats_table               @ 080ef2b8 b8698109
-DAT_080ef2bc:
-    .word  0x02000006                     @ 080ef2bc 06000002
-DAT_080ef2c0:
-    .word  0x02000000                     @ 080ef2c0 00000002
-DAT_080ef2c4:
-    .word  0x00006c2c                     @ 080ef2c4 2c6c0000
-DAT_080ef2c8:
-    .word  0xfffffc0f                     @ 080ef2c8 0ffcffff
+ram_banlist_apply_card_catalog_last_id_u16_f2b4:
+    .word  card_catalog_last_id_u16       @ 080ef2b4 ca7c5b09  Halfword holding the largest standard card catalog index.
+ram_banlist_apply_stats_base_f2b8:
+    .word  card_stats_table               @ 080ef2b8 b8698109  Base of card stat records at their slot-ID halfword, with a 22-byte stride.
+ram_banlist_apply_player_card_inventory_base_f2bc:
+    .word  player_card_inventory_base     @ 080ef2bc 06000002  Base of the per-card inventory halfwords with banlist limit bits.
+ram_banlist_apply_ewram_base_f2c0:
+    .word  EWRAM_BASE                     @ 080ef2c0 00000002  Base used to address the EWRAM settings or deck record.
+ram_banlist_apply_settings_offset_f2c4:
+    .word  GSETTINGS_OFFSET               @ 080ef2c4 2c6c0000  Offset of the settings word from EWRAM_BASE.
+ram_banlist_apply_gsettings_banlist_index_clear_mask_f2c8:
+    .word  GSETTINGS_BANLIST_INDEX_CLEAR_MASK @ 080ef2c8 0ffcffff  Clear bits 4 through 9 of the settings halfword before writing the selected banlist index.
 
-@ 按卡片索引 (r0, u16) 从 card_stats_table 读取卡种字段 (偏移 0xb*idx+0x6, halfword), 先检查 card_index 是否超出总卡数上限 [0x095b7cca]; 超出则返回默认图标指针 (0x0984cfec). 在范围内时: 字段值 0x16 -> 返回 0x0984cfac (魔法?), 0x17 -> 返回 0x0984cfcc (陷阱?), 其余: 查辅助索引表 (0x09e4f1c4, 步长 (card_type_subidx+8)*2) 取子类型值 1/2/3/other, 分别对应返回 0x0984cf4c / 0x0984cf6c / 0x0984cf8c / 0x0984cf2c (各类型图标 ROM 指针). 被 card_image_decode_wrapper 和 FUN_080c05b4 调用, 为卡片信息页类型图标提供 sprite 源地址.
-resolve_card_type_icon_ptr:
+@ Return the 16-color card frame palette for catalog index r0. Use the spell and trap palettes for race 0x16 and 0x17. For other races choose a palette by the card subtype group in card_subtype_category_table. Use the out-of-range palette if the index exceeds the catalog limit.
+get_card_type_palette:
     lsls r0,r0,#0x10    @ 080ef2cc 0004
     lsrs r1,r0,#0x10    @ 080ef2ce 010c
-    ldr r0, DAT_080ef2dc                     @ 080ef2d0 0248
+    ldr r0, card_palette_card_catalog_last_id_u16_f2dc @ 080ef2d0 0248
     ldrh r0,[r0,#0x0]                        @ 080ef2d2 0088
     cmp r1,r0                                @ 080ef2d4 8142
     bls LAB_080ef2e4                         @ 080ef2d6 05d9
-    ldr r0, DAT_080ef2e0                     @ 080ef2d8 0148
+    ldr r0, card_palette_card_type_palette_out_of_range_f2e0 @ 080ef2d8 0148
     b LAB_080ef356                           @ 080ef2da 3ce0
-DAT_080ef2dc:
-    .word  0x095b7cca                     @ 080ef2dc ca7c5b09
-DAT_080ef2e0:
-    .word  0x0984cfec                     @ 080ef2e0 eccf8409
+card_palette_card_catalog_last_id_u16_f2dc:
+    .word  card_catalog_last_id_u16       @ 080ef2dc ca7c5b09  Halfword holding the largest standard card catalog index.
+card_palette_card_type_palette_out_of_range_f2e0:
+    .word  card_type_palette_out_of_range @ 080ef2e0 eccf8409  Fallback card frame palette returned for an out-of-range catalog index.
 LAB_080ef2e4:
-    ldr r2, PTR_card_stats_table_080ef300    @ 080ef2e4 064a
+    ldr r2, card_palette_stats_base_f300     @ 080ef2e4 064a
     movs r0,#0xb    @ 080ef2e6 0b20
     muls r1,r0    @ 080ef2e8 4143
     adds r0,r1,#0x6    @ 080ef2ea 881d
@@ -13156,20 +12995,20 @@ LAB_080ef2e4:
     beq LAB_080ef308                         @ 080ef2f4 08d0
     cmp r0,#0x17                             @ 080ef2f6 1728
     bne LAB_080ef310                         @ 080ef2f8 0ad1
-    ldr r0, DAT_080ef304                     @ 080ef2fa 0248
+    ldr r0, card_palette_card_type_palette_trap_f304 @ 080ef2fa 0248
     b LAB_080ef356                           @ 080ef2fc 2be0
     .zero  0x2
-PTR_card_stats_table_080ef300:
-    .word  card_stats_table               @ 080ef300 b8698109
-DAT_080ef304:
-    .word  0x0984cfcc                     @ 080ef304 cccf8409
+card_palette_stats_base_f300:
+    .word  card_stats_table               @ 080ef300 b8698109  Base of card stat records at their slot-ID halfword, with a 22-byte stride.
+card_palette_card_type_palette_trap_f304:
+    .word  card_type_palette_trap         @ 080ef304 cccf8409  Card frame palette selected for race 0x17.
 LAB_080ef308:
-    ldr r0, DAT_080ef30c                     @ 080ef308 0048
+    ldr r0, card_palette_card_type_palette_spell_f30c @ 080ef308 0048
     b LAB_080ef356                           @ 080ef30a 24e0
-DAT_080ef30c:
-    .word  0x0984cfac                     @ 080ef30c accf8409
+card_palette_card_type_palette_spell_f30c:
+    .word  card_type_palette_spell        @ 080ef30c accf8409  Card frame palette selected for race 0x16.
 LAB_080ef310:
-    ldr r0, DAT_080ef330                     @ 080ef310 0748
+    ldr r0, card_palette_card_subtype_category_table_f330 @ 080ef310 0748
     adds r1,#0x8    @ 080ef312 0831
     lsls r1,r1,#0x1    @ 080ef314 4900
     adds r1,r1,r2    @ 080ef316 8918
@@ -13185,42 +13024,36 @@ LAB_080ef310:
     beq LAB_080ef33a                         @ 080ef32a 06d0
     b LAB_080ef354                           @ 080ef32c 12e0
     .zero  0x2
-DAT_080ef330:
-    .word  0x09e4f1c4                     @ 080ef330 c4f1e409
+card_palette_card_subtype_category_table_f330:
+    .word  card_subtype_category_table    @ 080ef330 c4f1e409  Existing 16-entry u32 card subtype grouping table.
 LAB_080ef334:
     cmp r0,#0x3                              @ 080ef334 0328
     beq LAB_080ef344                         @ 080ef336 05d0
     b LAB_080ef354                           @ 080ef338 0ce0
 LAB_080ef33a:
-    ldr r0, DAT_080ef340                     @ 080ef33a 0148
+    ldr r0, card_palette_card_type_palette_group1_f340 @ 080ef33a 0148
     b LAB_080ef356                           @ 080ef33c 0be0
     .zero  0x2
-DAT_080ef340:
-    .word  0x0984cf4c                     @ 080ef340 4ccf8409
+card_palette_card_type_palette_group1_f340:
+    .word  card_type_palette_group1       @ 080ef340 4ccf8409  Card frame palette selected for subtype group 1.
 LAB_080ef344:
-    ldr r0, DAT_080ef348                     @ 080ef344 0048
+    ldr r0, card_palette_card_type_palette_group3_f348 @ 080ef344 0048
     b LAB_080ef356                           @ 080ef346 06e0
-DAT_080ef348:
-    .word  0x0984cf6c                     @ 080ef348 6ccf8409
+card_palette_card_type_palette_group3_f348:
+    .word  card_type_palette_group3       @ 080ef348 6ccf8409  Card frame palette selected for subtype group 3.
 LAB_080ef34c:
-    ldr r0, DAT_080ef350                     @ 080ef34c 0048
+    ldr r0, card_palette_card_type_palette_group2_f350 @ 080ef34c 0048
     b LAB_080ef356                           @ 080ef34e 02e0
-DAT_080ef350:
-    .word  0x0984cf8c                     @ 080ef350 8ccf8409
+card_palette_card_type_palette_group2_f350:
+    .word  card_type_palette_group2       @ 080ef350 8ccf8409  Card frame palette selected for subtype group 2.
 LAB_080ef354:
-    ldr r0, DAT_080ef358                     @ 080ef354 0048
+    ldr r0, card_palette_card_type_palette_default_f358 @ 080ef354 0048
 LAB_080ef356:
     bx lr                                    @ 080ef356 7047
-DAT_080ef358:
-    .word  0x0984cf2c                     @ 080ef358 2ccf8409
+card_palette_card_type_palette_default_f358:
+    .word  card_type_palette_default      @ 080ef358 2ccf8409  BG or OBJ frame palette for the default card subtype group.
 
-@ XOR input value with LCG random step result.
-@ r0=input_val (u32), r1=lcg_seed (u32).
-@ Calls advance_lcg_rand_state(r1) to step LCG state, gets new random r0.
-@ Returns r4 = input_val XOR new_random.
-@ XOR-mixing wrapper over advance_lcg_rand_state.
-@ Called by FUN_080ef370 (card passcode XOR hash generator) to mix passcode values
-@ from ROM card_passcode_table with LCG random sequence to generate hash.
+@ XOR r0 with the value returned by advance_lcg_rand_state for seed r1. The return value is the XOR result.
 xor_with_lcg_rand:
     push {r4,lr}                             @ 080ef35c 10b5
     adds r4,r0,#0x0    @ 080ef35e 041c
@@ -13232,37 +13065,24 @@ xor_with_lcg_rand:
     pop {r1}                                 @ 080ef36c 02bc
     bx r1                                    @ 080ef36e 0847
 
-@ Looks up the 4-byte passcode for a given icid from card_passcode_table, then hashes it via xor_with_lcg_rand. Returns the hash for password input verification. Callers: (1) 080e02c8 (password input validator, compares user input against this hash); (2) 080ef38c (reverse icid lookup, iterates all icids to find hash match). Pure lookup; no external writes.
-@ 
-@ Constants:
-@ - CARD_PASSCODE_TABLE = card_passcode_table (0x095b94cc)
-@ - TABLE_ENTRY_SIZE = 4 (icid*4 = byte offset)
-@ 
-@ Params: r0=u16 icid [1..max_card_id]. Returns: r0=u32 passcode_hash (Sub-case E).
-get_card_passcode_hash:
+@ Decode the BCD card passcode for catalog index r0. Read the indexed encrypted word from card_passcode_table and XOR it with the LCG-derived value seeded by the catalog index.
+decode_card_passcode_bcd:
     push {lr}                                @ 080ef370 00b5
     adds r1,r0,#0x0    @ 080ef372 011c
     lsls r1,r1,#0x10    @ 080ef374 0904
     lsrs r1,r1,#0x10    @ 080ef376 090c
-    ldr r2, PTR_card_passcode_table_080ef388 @ 080ef378 034a
+    ldr r2, passcode_decode_card_passcode_table_f388 @ 080ef378 034a
     lsls r0,r1,#0x2    @ 080ef37a 8800
     adds r0,r0,r2    @ 080ef37c 8018
     ldr r0,[r0,#0x0]                         @ 080ef37e 0068
     bl xor_with_lcg_rand                     @ 080ef380 fff7ecff
     pop {r1}                                 @ 080ef384 02bc
     bx r1                                    @ 080ef386 0847
-PTR_card_passcode_table_080ef388:
-    .word  card_passcode_table            @ 080ef388 cc945b09
+passcode_decode_card_passcode_table_f388:
+    .word  card_passcode_table            @ 080ef388 cc945b09  Encrypted card passcodes indexed by catalog index.
 
-@ indeg=0; no .word 0x080ef38d fn-ptr table reference; Sub-type A unreferenced function.
-@ Receives target passcode_hash (r0); starting from card index 1 iterates calls to get_card_passcode_hash(index) and compares with target;
-@ returns card index (1-based) on match; returns 0 after full table scan without match.
-@ Upper bound read from [0x095b7cca] (card count halfword); loop terminates when index > max_card_count.
-@ 
-@ Constants:
-@   MAX_CARD_COUNT_PTR = 0x095b7cca (ROM card count halfword field pointer)
-@   SEARCH_START = 1 (starts from index 1; index 0 is typically empty slot)
-find_card_index_by_passcode_hash:
+@ Find the catalog index whose decoded BCD passcode equals r0. Scan from index 1 through the last catalog index and return zero if none matches.
+find_card_index_by_passcode_bcd:
     push {r4,r5,r6,lr}                       @ 080ef38c 70b5
     adds r6,r0,#0x0    @ 080ef38e 061c
     movs r5,#0x1    @ 080ef390 0125
@@ -13271,7 +13091,7 @@ LAB_080ef394:
     lsls r0,r5,#0x10    @ 080ef394 2804
     lsrs r4,r0,#0x10    @ 080ef396 040c
     adds r0,r4,#0x0    @ 080ef398 201c
-    bl get_card_passcode_hash                @ 080ef39a fff7e9ff
+    bl decode_card_passcode_bcd              @ 080ef39a fff7e9ff
     cmp r0,r6                                @ 080ef39e b042
     bne LAB_080ef3a6                         @ 080ef3a0 01d1
     adds r0,r4,#0x0    @ 080ef3a2 201c
@@ -13279,7 +13099,7 @@ LAB_080ef394:
 LAB_080ef3a6:
     adds r5,#0x1    @ 080ef3a6 0135
 LAB_080ef3a8:
-    ldr r0, DAT_080ef3b8                     @ 080ef3a8 0348
+    ldr r0, passcode_find_card_catalog_last_id_u16_f3b8 @ 080ef3a8 0348
     ldrh r0,[r0,#0x0]                        @ 080ef3aa 0088
     cmp r5,r0                                @ 080ef3ac 8542
     ble LAB_080ef394                         @ 080ef3ae f1dd
@@ -13288,43 +13108,43 @@ LAB_080ef3b2:
     pop {r4,r5,r6}                           @ 080ef3b2 70bc
     pop {r1}                                 @ 080ef3b4 02bc
     bx r1                                    @ 080ef3b6 0847
-DAT_080ef3b8:
-    .word  0x095b7cca                     @ 080ef3b8 ca7c5b09
+passcode_find_card_catalog_last_id_u16_f3b8:
+    .word  card_catalog_last_id_u16       @ 080ef3b8 ca7c5b09  Halfword holding the largest standard card catalog index.
 
-@ 被 card_image_decode_wrapper (0x0801d998) 和 FUN_080c0180 (card_stats/font_jp) 调用. 接收卡片索引 (r0, u16 截断), 以步长 0x16 在 card_stats_table 中定位该卡行, 读取第一个 halfword 字段 (ATK 值), 与 7 个阈值逐一比较, 判断 ATK 是否落在某个有效/特殊区间内. 返回 1 (有效) 或 0 (无效/超限). 用于过滤需要特殊处理的高 ATK 卡片.
-check_card_atk_in_valid_range:
+@ Test whether the card at catalog index r0 uses a custom ATK and DEF text row. Read its internal card ID from card_stats_table and compare with the IDs represented in level_signature_table. Return 1 on a recognized ID or 0 otherwise.
+has_custom_card_atk_def_text:
     lsls r0,r0,#0x10    @ 080ef3bc 0004
     lsrs r0,r0,#0x10    @ 080ef3be 000c
-    ldr r2, PTR_card_stats_table_080ef3e8    @ 080ef3c0 094a
+    ldr r2, variable_atk_stats_base_f3e8     @ 080ef3c0 094a
     movs r1,#0x16    @ 080ef3c2 1621
     muls r0,r1    @ 080ef3c4 4843
     adds r0,r0,r2    @ 080ef3c6 8018
     ldrh r1,[r0,#0x0]                        @ 080ef3c8 0188
-    ldr r0, DAT_080ef3ec                     @ 080ef3ca 0848
+    ldr r0, variable_atk_megarock_dragon_cid_f3ec @ 080ef3ca 0848
     cmp r1,r0                                @ 080ef3cc 8142
     beq LAB_080ef446                         @ 080ef3ce 3ad0
     cmp r1,r0                                @ 080ef3d0 8142
     bgt LAB_080ef414                         @ 080ef3d2 1fdc
-    ldr r0, DAT_080ef3f0                     @ 080ef3d4 0648
+    ldr r0, variable_atk_gradius_option_cid_f3f0 @ 080ef3d4 0648
     cmp r1,r0                                @ 080ef3d6 8142
     beq LAB_080ef446                         @ 080ef3d8 35d0
     cmp r1,r0                                @ 080ef3da 8142
     bgt LAB_080ef3f8                         @ 080ef3dc 0cdc
-    ldr r0, DAT_080ef3f4                     @ 080ef3de 0548
+    ldr r0, variable_atk_variable_atk_early_cid_range_end_f3f4 @ 080ef3de 0548
     cmp r1,r0                                @ 080ef3e0 8142
     bgt LAB_080ef450                         @ 080ef3e2 35dc
     subs r0,#0x1    @ 080ef3e4 0138
     b LAB_080ef442                           @ 080ef3e6 2ce0
-PTR_card_stats_table_080ef3e8:
-    .word  card_stats_table               @ 080ef3e8 b8698109
-DAT_080ef3ec:
-    .word  0x000018b4                     @ 080ef3ec b4180000
-DAT_080ef3f0:
-    .word  0x000014fc                     @ 080ef3f0 fc140000
-DAT_080ef3f4:
-    .word  0x00001388                     @ 080ef3f4 88130000
+variable_atk_stats_base_f3e8:
+    .word  card_stats_table               @ 080ef3e8 b8698109  Base of card stat records at their slot-ID halfword, with a 22-byte stride.
+variable_atk_megarock_dragon_cid_f3ec:
+    .word  MEGAROCK_DRAGON_CID            @ 080ef3ec b4180000  Internal card ID of Megarock Dragon.
+variable_atk_gradius_option_cid_f3f0:
+    .word  GRADIUS_OPTION_CID             @ 080ef3f0 fc140000  Internal card ID of Gradius Option.
+variable_atk_variable_atk_early_cid_range_end_f3f4:
+    .word  VARIABLE_ATK_EARLY_CID_RANGE_END @ 080ef3f4 88130000  Upper bound of the earliest internal card-ID comparison range in this predicate.
 LAB_080ef3f8:
-    ldr r0, DAT_080ef408                     @ 080ef3f8 0348
+    ldr r0, variable_atk_gren_maju_da_eiza_cid_f408 @ 080ef3f8 0348
     cmp r1,r0                                @ 080ef3fa 8142
     beq LAB_080ef446                         @ 080ef3fc 23d0
     cmp r1,r0                                @ 080ef3fe 8142
@@ -13332,15 +13152,15 @@ LAB_080ef3f8:
     subs r0,#0x76    @ 080ef402 7638
     b LAB_080ef426                           @ 080ef404 0fe0
     .zero  0x2
-DAT_080ef408:
-    .word  0x000016ca                     @ 080ef408 ca160000
+variable_atk_gren_maju_da_eiza_cid_f408:
+    .word  GREN_MAJU_DA_EIZA_CID          @ 080ef408 ca160000  Internal card ID of Gren Maju Da Eiza.
 LAB_080ef40c:
-    ldr r0, DAT_080ef410                     @ 080ef40c 0048
+    ldr r0, variable_atk_lost_guardian_cid_f410 @ 080ef40c 0048
     b LAB_080ef426                           @ 080ef40e 0ae0
-DAT_080ef410:
-    .word  0x000018b0                     @ 080ef410 b0180000
+variable_atk_lost_guardian_cid_f410:
+    .word  LOST_GUARDIAN_CID              @ 080ef410 b0180000  Internal card ID of Lost Guardian.
 LAB_080ef414:
-    ldr r0, DAT_080ef42c                     @ 080ef414 0548
+    ldr r0, variable_atk_tyranno_infinity_cid_f42c @ 080ef414 0548
     cmp r1,r0                                @ 080ef416 8142
     beq LAB_080ef446                         @ 080ef418 15d0
     cmp r1,r0                                @ 080ef41a 8142
@@ -13353,10 +13173,10 @@ LAB_080ef426:
     cmp r1,r0                                @ 080ef426 8142
     beq LAB_080ef446                         @ 080ef428 0dd0
     b LAB_080ef450                           @ 080ef42a 11e0
-DAT_080ef42c:
-    .word  0x0000191b                     @ 080ef42c 1b190000
+variable_atk_tyranno_infinity_cid_f42c:
+    .word  TYRANNO_INFINITY_CID           @ 080ef42c 1b190000  Internal card ID of Tyranno Infinity.
 LAB_080ef430:
-    ldr r0, DAT_080ef44c                     @ 080ef430 0648
+    ldr r0, variable_atk_parasitic_ticky_cid_f44c @ 080ef430 0648
     cmp r1,r0                                @ 080ef432 8142
     beq LAB_080ef446                         @ 080ef434 07d0
     cmp r1,r0                                @ 080ef436 8142
@@ -13372,34 +13192,34 @@ LAB_080ef446:
     movs r0,#0x1    @ 080ef446 0120
     b LAB_080ef452                           @ 080ef448 03e0
     .zero  0x2
-DAT_080ef44c:
-    .word  0x000019c4                     @ 080ef44c c4190000
+variable_atk_parasitic_ticky_cid_f44c:
+    .word  PARASITIC_TICKY_CID            @ 080ef44c c4190000  Internal card ID of Parasitic Ticky.
 LAB_080ef450:
     movs r0,#0x0    @ 080ef450 0020
 LAB_080ef452:
     bx lr                                    @ 080ef452 7047
 
-@ 接收卡片索引 (r0, u16 截断), 以步长 0x16 (22 bytes/entry) 在 card_stats_table 中定位该卡行, 读取 level 字段 (halfword at offset 0), 然后与 level_signature_table 中的特征值逐项比对 (最多 0xd=13 项, 步长 0x14=20), 返回匹配项的索引 (0-12), 未找到返回 -1. 返回值被调用方 FUN_0801d92c 用于选择对应等级字素图案 (Level/Rank 星图).
-lookup_level_glyph_index:
+@ Find the custom ATK and DEF text row for catalog index r0. Read its internal card ID from card_stats_table and compare it with the key at offset 0 of each 20-byte level_signature_table record. Return the matching index in 0 through 13, or -1.
+lookup_card_atk_def_text_index:
     lsls r0,r0,#0x10    @ 080ef454 0004
     lsrs r0,r0,#0x10    @ 080ef456 000c
     movs r3,#0x0    @ 080ef458 0023
-    ldr r2, PTR_card_stats_table_080ef470    @ 080ef45a 054a
+    ldr r2, card_level_caption_stats_base_f470 @ 080ef45a 054a
     movs r1,#0x16    @ 080ef45c 1621
     muls r0,r1    @ 080ef45e 4843
     adds r0,r0,r2    @ 080ef460 8018
     ldrh r1,[r0,#0x0]                        @ 080ef462 0188
-    ldr r0, PTR_level_signature_table_080ef474 @ 080ef464 0348
+    ldr r0, card_level_caption_level_signature_table_f474 @ 080ef464 0348
 LAB_080ef466:
     ldrh r2,[r0,#0x0]                        @ 080ef466 0288
     cmp r2,r1                                @ 080ef468 8a42
     bne LAB_080ef478                         @ 080ef46a 05d1
     adds r0,r3,#0x0    @ 080ef46c 181c
     b LAB_080ef484                           @ 080ef46e 09e0
-PTR_card_stats_table_080ef470:
-    .word  card_stats_table               @ 080ef470 b8698109
-PTR_level_signature_table_080ef474:
-    .word  level_signature_table          @ 080ef474 1cf7e509
+card_level_caption_stats_base_f470:
+    .word  card_stats_table               @ 080ef470 b8698109  Base of card stat records at their slot-ID halfword, with a 22-byte stride.
+card_level_caption_level_signature_table_f474:
+    .word  level_signature_table          @ 080ef474 1cf7e509  Fourteen custom ATK and DEF text records keyed by internal card ID, with a 20-byte stride.
 LAB_080ef478:
     adds r0,#0x14    @ 080ef478 1430
     adds r3,#0x1    @ 080ef47a 0133
@@ -13411,14 +13231,14 @@ LAB_080ef484:
     bx lr                                    @ 080ef484 7047
     .zero  0x2
 
-@ 仅被 FUN_080ef4bc (scene_card_info) 调用. 接收卡片索引 (r0, u16 截断), 与常量 FIELD_card_flag_table_idx=0x0fa6=4006 比较: 若 <= FIELD_card_flag_table_idx 则返回 0; 若在 PTR_card_flag_table 所指扩展表范围内, 则计算 base-relative 偏移 (card_index - 0x0fa7 得扩展区行号) 并返回指向 ROM 卡片标志表的指针; 否则返回 0.
+@ Return the eight-byte flag record for the internal card ID in r0. Reject IDs at or below 4006 and above 4006 plus extended_card_flag_record_count. Otherwise use ID minus 4007 as the index into extended_card_flag_records.
 resolve_card_flag_table_ptr:
     lsls r0,r0,#0x10    @ 080ef488 0004
     lsrs r1,r0,#0x10    @ 080ef48a 010c
-    ldr r2, DAT_080ef4a0                     @ 080ef48c 044a
+    ldr r2, card_flag_record_id_lower_bound_f4a0 @ 080ef48c 044a
     cmp r1,r2                                @ 080ef48e 9142
     bls LAB_080ef49c                         @ 080ef490 04d9
-    ldr r0, DAT_080ef4a4                     @ 080ef492 0448
+    ldr r0, card_flag_record_extended_card_flag_record_count_f4a4 @ 080ef492 0448
     ldrh r0,[r0,#0x0]                        @ 080ef494 0088
     adds r0,r0,r2    @ 080ef496 8018
     cmp r1,r0                                @ 080ef498 8142
@@ -13426,24 +13246,24 @@ resolve_card_flag_table_ptr:
 LAB_080ef49c:
     movs r0,#0x0    @ 080ef49c 0020
     b LAB_080ef4b2                           @ 080ef49e 08e0
-DAT_080ef4a0:
-    .word  0x00000fa6                     @ 080ef4a0 a60f0000
-DAT_080ef4a4:
-    .word  0x0984a3f8                     @ 080ef4a4 f8a38409
+card_flag_record_id_lower_bound_f4a0:
+    .word  INTERNAL_CARD_ID_BELOW_FIRST   @ 080ef4a0 a60f0000  Last out-of-range internal card ID below the first listed ID 4007.
+card_flag_record_extended_card_flag_record_count_f4a4:
+    .word  extended_card_flag_record_count @ 080ef4a4 f8a38409  Count halfword immediately following the eight-byte flag records.
 LAB_080ef4a8:
-    ldr r2, DAT_080ef4b4                     @ 080ef4a8 024a
+    ldr r2, card_flag_record_id_to_row_bias_f4b4 @ 080ef4a8 024a
     adds r0,r1,r2    @ 080ef4aa 8818
     lsls r0,r0,#0x3    @ 080ef4ac c000
-    ldr r1, DAT_080ef4b8                     @ 080ef4ae 0249
+    ldr r1, card_flag_record_extended_card_flag_records_f4b8 @ 080ef4ae 0249
     adds r0,r0,r1    @ 080ef4b0 4018
 LAB_080ef4b2:
     bx lr                                    @ 080ef4b2 7047
-DAT_080ef4b4:
-    .word  0xfffff059                     @ 080ef4b4 59f0ffff
-DAT_080ef4b8:
-    .word  0x09845138                     @ 080ef4b8 38518409
+card_flag_record_id_to_row_bias_f4b4:
+    .word  INTERNAL_CARD_ID_TO_ROW_BIAS   @ 080ef4b4 59f0ffff  Signed offset of -4007 converts an internal card ID to its zero-based ROM row.
+card_flag_record_extended_card_flag_records_f4b8:
+    .word  extended_card_flag_records     @ 080ef4b8 38518409  Base of the eight-byte internal-ID flag records.
 
-@ scene_card_info 场景中用于检测特定卡片是否设有某标志位的工具函数. 接收卡片索引 (r0) 和标志位编号 (r1, 0..0x1f), 先调用 resolve_card_flag_table_ptr 获取指向该卡片 ROM 标志表行的指针; 若指针为 0 或 r1 超过 0x1f 则返回 0. 否则以 r1>>4 作行内 u16 偏移 (每 16 bit 一组), r1 & 0xf 作位索引, 读取 flag halfword 并测试目标 bit. 返回 1 表示标志位置位, 0 表示未置位. 被 card_info_page_finalize 和 FUN_08104130/FUN_0810a52c (card_stats) 调用.
+@ Look up the flag record for the internal card ID in r0. Test bit r1 in its first two halfwords. Return 0 for a missing record or a bit index greater than 31, and otherwise return the tested bit.
 test_card_flag_bit:
     push {r4,lr}                             @ 080ef4bc 10b5
     adds r4,r1,#0x0    @ 080ef4be 0c1c
@@ -13475,22 +13295,10 @@ LAB_080ef4ee:
     pop {r1}                                 @ 080ef4f0 02bc
     bx r1                                    @ 080ef4f2 0847
 
-@ Checks IWRAM link state ([0x030003a0+0x033f] != 0 AND [0x030003a0+0x0344] != 0) then starts SIO master transfer. When both conditions are met: writes SIOCNT+2 with SIO rate control word 0xfefe, reads SIOCNT and sets bit7 (START=1) then writes back to SIOCNT+0, finally writes TM3CNT_H=0xc0 to start Timer 3 driving SIO timing. Called only by SIO state machine (0x080ef958) during online battle handshake after confirming connection ready.
-@ 
-@ Constants:
-@ - SIO_STATE_BASE=0x030003a0 // IWRAM SIO connection state structure base
-@ - READY_FLAG1_OFF=0x033f // connection ready flag 1 offset
-@ - READY_FLAG2_OFF=0x0344 // connection ready flag 2 offset
-@ - SIOCNT_RATE=0xfefe // SIO rate/format control word
-@ - TM3CNT_H_ENABLE=0xc0 // Timer3 enable (prescale=4, enable=1)
-@ 
-@ Side effects:
-@ - [SIOCNT+0x2] := 0xfefe
-@ - [SIOCNT+0x0] := [SIOCNT] | 0x80 (set START bit)
-@ - [TM3CNT_H] := 0xc0
+@ Start the first serial transfer when both SIO work flags at offsets 0x33F and 0x344 are set. Write 0xFEFE to the send halfword next to SIOCNT, set its START bit and write 0xC0 to Timer 3 control.
 start_sio_master_if_ready:
-    ldr r1, DAT_080ef520                     @ 080ef4f4 0a49
-    ldr r2, DAT_080ef524                     @ 080ef4f6 0b4a
+    ldr r1, sio_master_work_base_f520        @ 080ef4f4 0a49
+    ldr r2, sio_master_sio_link_status_flag_offset_f524 @ 080ef4f6 0b4a
     adds r0,r1,r2    @ 080ef4f8 8818
     ldrb r0,[r0,#0x0]                        @ 080ef4fa 0078
     cmp r0,#0x0                              @ 080ef4fc 0028
@@ -13500,53 +13308,39 @@ start_sio_master_if_ready:
     ldrb r0,[r0,#0x0]                        @ 080ef504 0078
     cmp r0,#0x0                              @ 080ef506 0028
     beq LAB_080ef51e                         @ 080ef508 09d0
-    ldr r2, PTR_SIOCNT_080ef528              @ 080ef50a 074a
-    ldr r0, DAT_080ef52c                     @ 080ef50c 0748
+    ldr r2, sio_master_siocnt_f528           @ 080ef50a 074a
+    ldr r0, sio_master_sio_link_round_header_f52c @ 080ef50c 0748
     strh r0,[r2,#0x2]                        @ 080ef50e 5080
     ldrh r0,[r2,#0x0]                        @ 080ef510 1088
     movs r1,#0x80    @ 080ef512 8021
     orrs r0,r1    @ 080ef514 0843
     strh r0,[r2,#0x0]                        @ 080ef516 1080
-    ldr r1, PTR_TM3CNT_H_080ef530            @ 080ef518 0549
+    ldr r1, sio_master_tm3cnt_h_f530         @ 080ef518 0549
     movs r0,#0xc0    @ 080ef51a c020
     strh r0,[r1,#0x0]                        @ 080ef51c 0880
 LAB_080ef51e:
     bx lr                                    @ 080ef51e 7047
-DAT_080ef520:
-    .word  0x030003a0                     @ 080ef520 a0030003
-DAT_080ef524:
-    .word  0x0000033f                     @ 080ef524 3f030000
-PTR_SIOCNT_080ef528:
-    .word  SIOCNT                         @ 080ef528 28010004
-DAT_080ef52c:
-    .word  0x0000fefe                     @ 080ef52c fefe0000
-PTR_TM3CNT_H_080ef530:
-    .word  TM3CNT_H                       @ 080ef530 0e010004
+sio_master_work_base_f520:
+    .word  gSioLinkWork                   @ 080ef520 a0030003  Low-level SIO link work area.
+sio_master_sio_link_status_flag_offset_f524:
+    .word  SIO_LINK_STATUS_FLAG_OFFSET    @ 080ef524 3f030000  Link status byte checked before issuing the initial serial transfer.
+sio_master_siocnt_f528:
+    .word  SIOCNT                         @ 080ef528 28010004  Serial control register and adjacent send halfword.
+sio_master_sio_link_round_header_f52c:
+    .word  SIO_LINK_ROUND_HEADER          @ 080ef52c fefe0000  Handshake halfword sent and recognized through the serial data registers.
+sio_master_tm3cnt_h_f530:
+    .word  TM3CNT_H                       @ 080ef530 0e010004  Timer 3 control register.
 
-@ Registered as SIO interrupt callback (address 0x080ef535 stored at [0x030003a0+0x042c], written by init_sio_connection). Called on each SIO transfer-complete interrupt: reads SIODATA32 (0x04000120/0x04000124) dword pair into IWRAM buffer [0x030003a0+0x07a4], validates frame header == 0xfefe, sets IWRAM state to -3 if frame sequence [base-0xb8] > 9; otherwise writes two players' card slot (10 rounds) halfwords into corresponding IWRAM offsets, and on round 9 additionally copies card ID and status; at end updates frame sequence number and conditionally stops TM3 timer / re-triggers SIO.
-@ 
-@ Constants:
-@ - SIO_STATE_BASE=0x030003a0 // IWRAM SIO connection state structure base
-@ - RECV_BUF_OFF=0x07a4 // receive data buffer offset
-@ - SIODATA32=0x04000120 // serial data register base
-@ - FRAME_MAGIC=0xfefe // valid frame header identifier
-@ - MAX_ROUNDS=0x9 // up to 10 rounds (0..9) of data exchange
-@ 
-@ Side effects:
-@ - [0x030003a0+0x07a4..+0x07a7] := SIODATA32[0..1]
-@ - [0x030003a0+0x040c..+0x0414] := card slot data
-@ - [TM3CNT_H] := 0 (stop timer, conditional path)
-@ - [SIOCNT+0x0] |= 0x80 (trigger next START)
-@ - [TM3CNT_H] := 0xc0 (restart timer, conditional path)
+@ Handle a serial transfer interrupt. Capture eight serial register bytes in gSioLinkRxRegs and reject a stale 0xFEFE header after round 9. For a live round copy the two received halfwords to the active receive record. Switch saved buffers after round 9. Update the round counter, send the next halfword and gate next-transfer START and Timer 3 by the master flag.
 handle_sio_recv_packet:
     push {r4,r5,r6,r7,lr}                    @ 080ef534 f0b5
-    ldr r2, DAT_080ef560                     @ 080ef536 0a4a
-    ldr r0, PTR_SIODATA32_080ef564           @ 080ef538 0a48
+    ldr r2, sio_recv_gsiolinkrxregs_f560     @ 080ef536 0a4a
+    ldr r0, sio_recv_siodata32_f564          @ 080ef538 0a48
     ldr r1,[r0,#0x4]                         @ 080ef53a 4168
     ldr r0,[r0,#0x0]                         @ 080ef53c 0068
     str r0,[r2,#0x0]                         @ 080ef53e 1060
     str r1,[r2,#0x4]                         @ 080ef540 5160
-    ldr r0, DAT_080ef568                     @ 080ef542 0948
+    ldr r0, sio_recv_sio_link_round_header_f568 @ 080ef542 0948
     ldrh r1,[r2,#0x0]                        @ 080ef544 1188
     cmp r1,r0                                @ 080ef546 8142
     bne LAB_080ef570                         @ 080ef548 12d1
@@ -13558,19 +13352,19 @@ handle_sio_recv_packet:
     movs r0,#0x3    @ 080ef554 0320
     rsbs r0,r0,#0    @ 080ef556 4042
     str r0,[r1,#0x0]                         @ 080ef558 0860
-    ldr r4, DAT_080ef56c                     @ 080ef55a 044c
+    ldr r4, sio_recv_sio_rx_reg_buffer_to_link_work_bias_f56c @ 080ef55a 044c
     adds r5,r2,r4    @ 080ef55c 1519
     b LAB_080ef5e6                           @ 080ef55e 42e0
-DAT_080ef560:
-    .word  0x030007a4                     @ 080ef560 a4070003
-PTR_SIODATA32_080ef564:
-    .word  SIODATA32                      @ 080ef564 20010004
-DAT_080ef568:
-    .word  0x0000fefe                     @ 080ef568 fefe0000
-DAT_080ef56c:
-    .word  0xfffffbfc                     @ 080ef56c fcfbffff
+sio_recv_gsiolinkrxregs_f560:
+    .word  gSioLinkRxRegs                 @ 080ef560 a4070003  IWRAM destination for the eight bytes captured from the serial data registers.
+sio_recv_siodata32_f564:
+    .word  SIODATA32                      @ 080ef564 20010004  Base of the eight serial data register bytes captured by the receive handler.
+sio_recv_sio_link_round_header_f568:
+    .word  SIO_LINK_ROUND_HEADER          @ 080ef568 fefe0000  Handshake halfword sent and recognized through the serial data registers.
+sio_recv_sio_rx_reg_buffer_to_link_work_bias_f56c:
+    .word  SIO_RX_REG_BUFFER_TO_LINK_WORK_BIAS @ 080ef56c fcfbffff  Signed offset from the SIO register-capture buffer back to the link work base.
 LAB_080ef570:
-    ldr r0, DAT_080ef640                     @ 080ef570 3348
+    ldr r0, sio_recv_work_base_f640          @ 080ef570 3348
     movs r1,#0xd3    @ 080ef572 d321
     lsls r1,r1,#0x2    @ 080ef574 8900
     adds r2,r0,r1    @ 080ef576 4218
@@ -13578,7 +13372,7 @@ LAB_080ef570:
     adds r5,r0,#0x0    @ 080ef57a 051c
     cmp r1,#0x0                              @ 080ef57c 0029
     blt LAB_080ef5e6                         @ 080ef57e 32db
-    ldr r4, DAT_080ef644                     @ 080ef580 304c
+    ldr r4, sio_recv_sio_link_player_loop_offset_f644 @ 080ef580 304c
     adds r1,r5,r4    @ 080ef582 2919
     movs r0,#0x0    @ 080ef584 0020
     str r0,[r1,#0x0]                         @ 080ef586 0860
@@ -13587,7 +13381,7 @@ LAB_080ef570:
     movs r0,#0xd4    @ 080ef58c d420
     lsls r0,r0,#0x2    @ 080ef58e 8000
     adds r7,r5,r0    @ 080ef590 2f18
-    ldr r1, DAT_080ef648                     @ 080ef592 2d49
+    ldr r1, sio_recv_sio_link_rx_reg_buffer_offset_f648 @ 080ef592 2d49
     adds r6,r5,r1    @ 080ef594 6e18
 LAB_080ef596:
     ldr r0,[r4,#0x0]                         @ 080ef596 2068
@@ -13614,7 +13408,7 @@ LAB_080ef596:
     ldr r0,[r0,#0x0]                         @ 080ef5c0 0068
     cmp r0,#0x9                              @ 080ef5c2 0928
     bne LAB_080ef5e6                         @ 080ef5c4 0fd1
-    ldr r1, DAT_080ef64c                     @ 080ef5c6 2149
+    ldr r1, sio_recv_sio_link_saved_buffer_ptr_offset_f64c @ 080ef5c6 2149
     adds r0,r5,r1    @ 080ef5c8 6818
     adds r4,#0x8    @ 080ef5ca 0834
     adds r2,r5,r4    @ 080ef5cc 2a19
@@ -13641,12 +13435,12 @@ LAB_080ef5e6:
     adds r0,#0x1    @ 080ef5f4 0130
     str r0,[r2,#0x0]                         @ 080ef5f6 1060
 LAB_080ef5f8:
-    ldr r4, DAT_080ef650                     @ 080ef5f8 154c
+    ldr r4, sio_recv_sio_link_master_flag_offset_f650 @ 080ef5f8 154c
     adds r3,r1,r4    @ 080ef5fa 0b19
     ldrb r0,[r3,#0x0]                        @ 080ef5fc 1878
     cmp r0,#0x0                              @ 080ef5fe 0028
     beq LAB_080ef608                         @ 080ef600 02d0
-    ldr r1, PTR_TM3CNT_H_080ef654            @ 080ef602 1449
+    ldr r1, sio_recv_tm3cnt_h_f654           @ 080ef602 1449
     movs r0,#0x0    @ 080ef604 0020
     strh r0,[r1,#0x0]                        @ 080ef606 0880
 LAB_080ef608:
@@ -13655,7 +13449,7 @@ LAB_080ef608:
     bgt LAB_080ef638                         @ 080ef60c 14dc
     cmp r0,#0x0                              @ 080ef60e 0028
     blt LAB_080ef622                         @ 080ef610 07db
-    ldr r2, PTR_SIOCNT_080ef658              @ 080ef612 114a
+    ldr r2, sio_recv_siocnt_f658             @ 080ef612 114a
     lsls r0,r0,#0x1    @ 080ef614 4000
     movs r4,#0xd7    @ 080ef616 d724
     lsls r4,r4,#0x2    @ 080ef618 a400
@@ -13667,12 +13461,12 @@ LAB_080ef622:
     ldrb r0,[r3,#0x0]                        @ 080ef622 1878
     cmp r0,#0x0                              @ 080ef624 0028
     beq LAB_080ef638                         @ 080ef626 07d0
-    ldr r2, PTR_SIOCNT_080ef658              @ 080ef628 0b4a
+    ldr r2, sio_recv_siocnt_f658             @ 080ef628 0b4a
     ldrh r0,[r2,#0x0]                        @ 080ef62a 1088
     movs r1,#0x80    @ 080ef62c 8021
     orrs r0,r1    @ 080ef62e 0843
     strh r0,[r2,#0x0]                        @ 080ef630 1080
-    ldr r1, PTR_TM3CNT_H_080ef654            @ 080ef632 0849
+    ldr r1, sio_recv_tm3cnt_h_f654           @ 080ef632 0849
     movs r0,#0xc0    @ 080ef634 c020
     strh r0,[r1,#0x0]                        @ 080ef636 0880
 LAB_080ef638:
@@ -13680,39 +13474,22 @@ LAB_080ef638:
     pop {r0}                                 @ 080ef63a 01bc
     bx r0                                    @ 080ef63c 0047
     .zero  0x2
-DAT_080ef640:
-    .word  0x030003a0                     @ 080ef640 a0030003
-DAT_080ef644:
-    .word  0x0000041c                     @ 080ef644 1c040000
-DAT_080ef648:
-    .word  0x00000404                     @ 080ef648 04040000
-DAT_080ef64c:
-    .word  0x0000040c                     @ 080ef64c 0c040000
-DAT_080ef650:
-    .word  0x0000033e                     @ 080ef650 3e030000
-PTR_TM3CNT_H_080ef654:
-    .word  TM3CNT_H                       @ 080ef654 0e010004
-PTR_SIOCNT_080ef658:
-    .word  SIOCNT                         @ 080ef658 28010004
+sio_recv_work_base_f640:
+    .word  gSioLinkWork                   @ 080ef640 a0030003  Low-level SIO link work area.
+sio_recv_sio_link_player_loop_offset_f644:
+    .word  SIO_LINK_PLAYER_LOOP_OFFSET    @ 080ef644 1c040000  Link work offset of the temporary player index used during the receive copy.
+sio_recv_sio_link_rx_reg_buffer_offset_f648:
+    .word  SIO_LINK_RX_REG_BUFFER_OFFSET  @ 080ef648 04040000  Link work offset of the receive register-capture buffer.
+sio_recv_sio_link_saved_buffer_ptr_offset_f64c:
+    .word  SIO_LINK_SAVED_BUFFER_PTR_OFFSET @ 080ef64c 0c040000  Link work offset that holds the previous receive-record pointer after the final round.
+sio_recv_sio_link_master_flag_offset_f650:
+    .word  SIO_LINK_MASTER_FLAG_OFFSET    @ 080ef650 3e030000  Link work flag that gates Timer 3 and the next serial START request.
+sio_recv_tm3cnt_h_f654:
+    .word  TM3CNT_H                       @ 080ef654 0e010004  Timer 3 control register.
+sio_recv_siocnt_f658:
+    .word  SIOCNT                         @ 080ef658 28010004  Serial control register and adjacent send halfword.
 
-@ SIO connection initialization entry point. Called by FUN_080edd90 (tags: sys,timer) during link establishment. Steps: (1) disable IME and mask IE serial bit (ands 0xff3f); (2) use bios_cpu_set fill mode to zero IWRAM [0x030003a0] for 0x116 words; (3) initialize three data pointer fields (d4/d5/d6 offsets); (4) set unknown_flags=0xff for one card slot; (5) clear halfword field [+0x0346]; (6) RCNT=0 (disable GPIO); (7) set SIOCNT=0x4003 (SIO normal 32bit mode); (8) write SIO state word [+0x34c]=0xc; (9) write SIOSTAT [+0x360]=0x1000; (10) register SIO callback (write 0x080ef535 to [+0x42c]); (11) read SIOCNT to [+0x434]; (12) re-enable IE serial bit, restore IME=1.
-@ 
-@ Constants:
-@ - SIO_STATE_BASE=0x030003a0 // IWRAM SIO state structure base
-@ - ZERO_FILL_CTRL=0x05000116 // bios_cpu_set: fill mode, 0x116 words
-@ - SIO_MODE_NORMAL32=0x4003 // SIOCNT mode word (32bit normal)
-@ - SIO_BAUD_BITS=0x4000 // SIOCNT baud rate bits
-@ - SIO_CALLBACK=0x080ef535 // SIO receive callback (handle_sio_recv_packet+1)
-@ 
-@ Side effects:
-@ - [IME] := 0 -> 1
-@ - [IE]: mask serial bit, restore+enable
-@ - [0x030003a0..+0x045f] := 0 (bios_cpu_set zero-fill 1112 bytes)
-@ - [RCNT] := 0
-@ - [SIOCNT] := 0x4003
-@ - [0x030003a0+0x034c] := 0xc
-@ - [0x030003a0+0x0360] := 0x1000
-@ - [0x030003a0+0x042c] := 0x080ef535 (callback pointer)
+@ Initialize low-level SIO link state. Gate interrupts while updating IE, clear 0x116 words at gSioLinkWork, initialize the receive record pointers and configure RCNT and SIOCNT. Install the handle_sio_recv_packet Thumb pointer at the two vector addresses supplied in r0 and r1. Snapshot SIOCNT at work offset 0x42C, and enable Serial and Timer 3 interrupts.
 init_sio_connection:
     push {r4,r5,r6,r7,lr}                    @ 080ef65c f0b5
     .hword 0x464f    @ 080ef65e 4f46
@@ -13721,20 +13498,20 @@ init_sio_connection:
     sub sp,#0x4                              @ 080ef664 81b0
     .hword 0x4680    @ 080ef666 8046
     .hword 0x4689    @ 080ef668 8946
-    ldr r3, PTR_IME_080ef750                 @ 080ef66a 394b
+    ldr r3, sio_init_ime_f750                @ 080ef66a 394b
     movs r0,#0x0    @ 080ef66c 0020
     strh r0,[r3,#0x0]                        @ 080ef66e 1880
-    ldr r2, PTR_IE_080ef754                  @ 080ef670 384a
+    ldr r2, sio_init_ie_f754                 @ 080ef670 384a
     ldrh r1,[r2,#0x0]                        @ 080ef672 1188
-    ldr r0, DAT_080ef758                     @ 080ef674 3848
+    ldr r0, sio_init_ie_sio_timer3_clear_mask_f758 @ 080ef674 3848
     ands r0,r1    @ 080ef676 0840
     strh r0,[r2,#0x0]                        @ 080ef678 1080
     movs r0,#0x1    @ 080ef67a 0120
     strh r0,[r3,#0x0]                        @ 080ef67c 1880
     movs r0,#0x0    @ 080ef67e 0020
     str r0,[sp,#0x0]                         @ 080ef680 0090
-    ldr r4, DAT_080ef75c                     @ 080ef682 364c
-    ldr r2, DAT_080ef760                     @ 080ef684 364a
+    ldr r4, sio_init_work_base_f75c          @ 080ef682 364c
+    ldr r2, sio_init_sio_link_work_cpuset_clear_f760 @ 080ef684 364a
     .hword 0x4668    @ 080ef686 6846
     adds r1,r4,#0x0    @ 080ef688 211c
     bl bios_cpu_set                          @ 080ef68a 1ef0b5fe
@@ -13774,19 +13551,19 @@ LAB_080ef6c2:
     subs r2,#0x1    @ 080ef6ce 013a
     cmp r2,#0x0                              @ 080ef6d0 002a
     bge LAB_080ef6c2                         @ 080ef6d2 f6da
-    ldr r1, DAT_080ef764                     @ 080ef6d4 2349
+    ldr r1, sio_init_sio_link_init_halfword_offset_f764 @ 080ef6d4 2349
     adds r0,r7,r1    @ 080ef6d6 7818
     movs r6,#0x0    @ 080ef6d8 0026
     strh r6,[r0,#0x0]                        @ 080ef6da 0680
-    ldr r0, PTR_RCNT_080ef768                @ 080ef6dc 2248
+    ldr r0, sio_init_rcnt_f768               @ 080ef6dc 2248
     strh r6,[r0,#0x0]                        @ 080ef6de 0680
-    ldr r4, PTR_SIOCNT_080ef76c              @ 080ef6e0 224c
+    ldr r4, sio_init_siocnt_f76c             @ 080ef6e0 224c
     movs r2,#0x80    @ 080ef6e2 8022
     lsls r2,r2,#0x6    @ 080ef6e4 9201
     adds r0,r2,#0x0    @ 080ef6e6 101c
     strh r0,[r4,#0x0]                        @ 080ef6e8 2080
     ldrh r0,[r4,#0x0]                        @ 080ef6ea 2088
-    ldr r2, DAT_080ef770                     @ 080ef6ec 204a
+    ldr r2, sio_init_siocnt_link_normal8_irq_init_f770 @ 080ef6ec 204a
     adds r1,r2,#0x0    @ 080ef6ee 111c
     orrs r0,r1    @ 080ef6f0 0843
     strh r0,[r4,#0x0]                        @ 080ef6f2 2080
@@ -13805,21 +13582,21 @@ LAB_080ef6c2:
     str r0,[r7,#0x0]                         @ 080ef70c 3860
     .hword 0x4649    @ 080ef70e 4946
     str r1,[r7,#0x4]                         @ 080ef710 7960
-    ldr r3, PTR_IME_080ef750                 @ 080ef712 0f4b
+    ldr r3, sio_init_ime_f750                @ 080ef712 0f4b
     strh r6,[r3,#0x0]                        @ 080ef714 1e80
-    ldr r2, PTR_IE_080ef754                  @ 080ef716 0f4a
+    ldr r2, sio_init_ie_f754                 @ 080ef716 0f4a
     ldrh r0,[r2,#0x0]                        @ 080ef718 1088
     movs r1,#0x80    @ 080ef71a 8021
     orrs r0,r1    @ 080ef71c 0843
     strh r0,[r2,#0x0]                        @ 080ef71e 1080
-    ldr r0, DAT_080ef774                     @ 080ef720 1448
+    ldr r0, sio_init_irq_thumb_callback_f774 @ 080ef720 1448
     .hword 0x4641    @ 080ef722 4146
     str r0,[r1,#0x0]                         @ 080ef724 0860
     .hword 0x4649    @ 080ef726 4946
     str r0,[r1,#0x0]                         @ 080ef728 0860
     movs r5,#0x1    @ 080ef72a 0125
     strh r5,[r3,#0x0]                        @ 080ef72c 1d80
-    ldr r0, DAT_080ef778                     @ 080ef72e 1248
+    ldr r0, sio_init_sio_link_control_snapshot_offset_f778 @ 080ef72e 1248
     adds r1,r7,r0    @ 080ef730 3918
     ldr r0,[r4,#0x0]                         @ 080ef732 2068
     str r0,[r1,#0x0]                         @ 080ef734 0860
@@ -13836,53 +13613,40 @@ LAB_080ef6c2:
     pop {r4,r5,r6,r7}                        @ 080ef74a f0bc
     pop {r0}                                 @ 080ef74c 01bc
     bx r0                                    @ 080ef74e 0047
-PTR_IME_080ef750:
-    .word  IME                            @ 080ef750 08020004
-PTR_IE_080ef754:
-    .word  IE                             @ 080ef754 00020004
-DAT_080ef758:
-    .word  0x0000ff3f                     @ 080ef758 3fff0000
-DAT_080ef75c:
-    .word  0x030003a0                     @ 080ef75c a0030003
-DAT_080ef760:
-    .word  0x05000116                     @ 080ef760 16010005
-DAT_080ef764:
-    .word  0x00000346                     @ 080ef764 46030000
-PTR_RCNT_080ef768:
-    .word  RCNT                           @ 080ef768 34010004
-PTR_SIOCNT_080ef76c:
-    .word  SIOCNT                         @ 080ef76c 28010004
-DAT_080ef770:
-    .word  0x00004003                     @ 080ef770 03400000
-DAT_080ef774:
-    .word  0x080ef535                     @ 080ef774 35f50e08
-DAT_080ef778:
-    .word  0x0000042c                     @ 080ef778 2c040000
+sio_init_ime_f750:
+    .word  IME                            @ 080ef750 08020004  Master interrupt enable register.
+sio_init_ie_f754:
+    .word  IE                             @ 080ef754 00020004  Interrupt enable register.
+sio_init_ie_sio_timer3_clear_mask_f758:
+    .word  IE_SIO_TIMER3_CLEAR_MASK       @ 080ef758 3fff0000  Clear both the Timer 3 and Serial interrupt-enable bits in IE.
+sio_init_work_base_f75c:
+    .word  gSioLinkWork                   @ 080ef75c a0030003  Low-level SIO link work area.
+sio_init_sio_link_work_cpuset_clear_f760:
+    .word  SIO_LINK_WORK_CPUSET_CLEAR     @ 080ef760 16010005  BIOS CpuSet fixed-source 32-bit fill of 0x116 words for the low-level link work area.
+sio_init_sio_link_init_halfword_offset_f764:
+    .word  SIO_LINK_INIT_HALFWORD_OFFSET  @ 080ef764 46030000  Offset of the link work halfword zeroed during connection initialization.
+sio_init_rcnt_f768:
+    .word  RCNT                           @ 080ef768 34010004  SIO mode control register.
+sio_init_siocnt_f76c:
+    .word  SIOCNT                         @ 080ef76c 28010004  Serial control register and adjacent send halfword.
+sio_init_siocnt_link_normal8_irq_init_f770:
+    .word  SIOCNT_LINK_NORMAL8_IRQ_INIT   @ 080ef770 03400000  SIOCNT initial normal 8-bit configuration with the serial IRQ enabled and clock selection bits set.
+sio_init_irq_thumb_callback_f774:
+    .word  handle_sio_recv_packet + 1     @ 080ef774 35f50e08  Thumb address of the installed low-level serial receive handler.
+sio_init_sio_link_control_snapshot_offset_f778:
+    .word  SIO_LINK_CONTROL_SNAPSHOT_OFFSET @ 080ef778 2c040000  Offset at which init_sio_connection snapshots SIOCNT as a word.
 
-@ Lightweight SIO reset: disables IME, masks IE serial bit, reads two data pointer fields stored at [0x030003a0+offset] and zeros their target memory (str 0 to [ptr]), restores IME=1, writes TM3CNT_L=0xb1fc (timer 3 reload value) and sets TM3CNT_H=0x4000 (start Timer 3, no cascade). No bios_cpu_set call -- lighter than init_sio_connection. Called by FUN_080edd90 (sys,timer) and FUN_080ede28 (sys) during SIO reset/disconnect.
-@ 
-@ Constants:
-@ - SIO_STATE_BASE=0x030003a0 // IWRAM SIO state structure base
-@ - TM3_RELOAD=0xb1fc // Timer 3 reload value
-@ - TM3_START=0x4000 // TM3CNT_H: enable, prescale=1
-@ 
-@ Side effects:
-@ - [IME] := 0 -> 1
-@ - [IE] &= 0xff3f (mask serial)
-@ - [ptr0] := 0
-@ - [ptr1] := 0
-@ - [TM3CNT_L] := 0xb1fc
-@ - [TM3CNT_H] := 0x4000
+@ Reset the low-level SIO link. Disable the Serial and Timer 3 IE bits, clear the two registered interrupt vectors and restore IME. Write Timer 3 reload 0xB1FC, set SIOCNT to 0x2000 and acknowledge the Serial and Timer 3 interrupt flags.
 reinit_sio_link_with_timer3:
-    ldr r3, PTR_IME_080ef7b4                 @ 080ef77c 0d4b
+    ldr r3, sio_reset_ime_f7b4               @ 080ef77c 0d4b
     movs r0,#0x0    @ 080ef77e 0020
     strh r0,[r3,#0x0]                        @ 080ef780 1880
-    ldr r2, PTR_IE_080ef7b8                  @ 080ef782 0d4a
+    ldr r2, sio_reset_ie_f7b8                @ 080ef782 0d4a
     ldrh r1,[r2,#0x0]                        @ 080ef784 1188
-    ldr r0, DAT_080ef7bc                     @ 080ef786 0d48
+    ldr r0, sio_reset_ie_sio_timer3_clear_mask_f7bc @ 080ef786 0d48
     ands r0,r1    @ 080ef788 0840
     strh r0,[r2,#0x0]                        @ 080ef78a 1080
-    ldr r2, DAT_080ef7c0                     @ 080ef78c 0c4a
+    ldr r2, sio_reset_work_base_f7c0         @ 080ef78c 0c4a
     ldr r0,[r2,#0x4]                         @ 080ef78e 5068
     movs r1,#0x0    @ 080ef790 0021
     str r1,[r0,#0x0]                         @ 080ef792 0160
@@ -13890,8 +13654,8 @@ reinit_sio_link_with_timer3:
     str r1,[r0,#0x0]                         @ 080ef796 0160
     movs r0,#0x1    @ 080ef798 0120
     strh r0,[r3,#0x0]                        @ 080ef79a 1880
-    ldr r1, PTR_TM3CNT_L_080ef7c4            @ 080ef79c 0949
-    ldr r0, DAT_080ef7c8                     @ 080ef79e 0a48
+    ldr r1, sio_reset_tm3cnt_l_f7c4          @ 080ef79c 0949
+    ldr r0, sio_reset_sio_link_timer3_reload_f7c8 @ 080ef79e 0a48
     str r0,[r1,#0x0]                         @ 080ef7a0 0860
     adds r1,#0x1c    @ 080ef7a2 1c31
     movs r2,#0x80    @ 080ef7a4 8022
@@ -13902,39 +13666,30 @@ reinit_sio_link_with_timer3:
     movs r0,#0xc0    @ 080ef7ae c020
     strh r0,[r1,#0x0]                        @ 080ef7b0 0880
     bx lr                                    @ 080ef7b2 7047
-PTR_IME_080ef7b4:
-    .word  IME                            @ 080ef7b4 08020004
-PTR_IE_080ef7b8:
-    .word  IE                             @ 080ef7b8 00020004
-DAT_080ef7bc:
-    .word  0x0000ff3f                     @ 080ef7bc 3fff0000
-DAT_080ef7c0:
-    .word  0x030003a0                     @ 080ef7c0 a0030003
-PTR_TM3CNT_L_080ef7c4:
-    .word  TM3CNT_L                       @ 080ef7c4 0c010004
-DAT_080ef7c8:
-    .word  0x0000b1fc                     @ 080ef7c8 fcb10000
+sio_reset_ime_f7b4:
+    .word  IME                            @ 080ef7b4 08020004  Master interrupt enable register.
+sio_reset_ie_f7b8:
+    .word  IE                             @ 080ef7b8 00020004  Interrupt enable register.
+sio_reset_ie_sio_timer3_clear_mask_f7bc:
+    .word  IE_SIO_TIMER3_CLEAR_MASK       @ 080ef7bc 3fff0000  Clear both the Timer 3 and Serial interrupt-enable bits in IE.
+sio_reset_work_base_f7c0:
+    .word  gSioLinkWork                   @ 080ef7c0 a0030003  Low-level SIO link work area.
+sio_reset_tm3cnt_l_f7c4:
+    .word  TM3CNT_L                       @ 080ef7c4 0c010004  Timer 3 reload register.
+sio_reset_sio_link_timer3_reload_f7c8:
+    .word  SIO_LINK_TIMER3_RELOAD         @ 080ef7c8 fcb10000  Timer 3 reload value written by the SIO link reset.
 
-@ Computes IWRAM SIO link buffer checksum. First uses bios_cpu_set to zero the checksum field at [0x030003a0+0x035e] (2 bytes), then loops 10 times (i=0..9) accumulating halfwords from [0x030003a0+0x0360], finally bitwise-inverts the sum (mvns r1,r5) and writes it back to [0x030003a0+0x035e]. Return value is void (pop {r0}; bx r0 = Sub-case E, r0=lr). Called by multiple SIO state machine phases to update the link checksum field.
-@ 
-@ Constants:
-@ - SIO_STATE_BASE=0x030003a0 // IWRAM SIO state structure base
-@ - CHECKSUM_OFF=0x035e // checksum field offset
-@ - DATA_START_OFF=0x0360 // data start offset
-@ - ROUND_COUNT=10 // accumulation loop count
-@ 
-@ Side effects:
-@ - [0x030003a0+0x035e] := ~sum(halfword[0x030003a0+0x0360..+0x036e]) (10-round accumulation then invert)
+@ Prepare the outgoing SIO record and checksum. Zero the checksum halfword at work offset 0x35E, copy four words through BIOS CpuSet to the outgoing buffer at offset 0x360, and sum ten halfwords from offset 0x35C. Store the 16-bit complement of that sum at offset 0x35E.
 compute_sio_link_checksum:
     push {r4,r5,lr}                          @ 080ef7cc 30b5
     movs r5,#0x0    @ 080ef7ce 0025
-    ldr r4, DAT_080ef80c                     @ 080ef7d0 0e4c
-    ldr r2, DAT_080ef810                     @ 080ef7d2 0f4a
+    ldr r4, sio_checksum_work_base_f80c      @ 080ef7d0 0e4c
+    ldr r2, sio_checksum_sio_link_checksum_offset_f810 @ 080ef7d2 0f4a
     adds r1,r4,r2    @ 080ef7d4 a118
     strh r5,[r1,#0x0]                        @ 080ef7d6 0d80
     adds r2,#0x2    @ 080ef7d8 0232
     adds r1,r4,r2    @ 080ef7da a118
-    ldr r2, PTR_DISPSTAT_080ef814            @ 080ef7dc 0d4a
+    ldr r2, sio_checksum_cpu_set_copy_4_words_f814 @ 080ef7dc 0d4a
     bl bios_cpu_set                          @ 080ef7de 1ef00bfe
     movs r1,#0x0    @ 080ef7e2 0021
     movs r0,#0xd7    @ 080ef7e4 d720
@@ -13949,21 +13704,21 @@ LAB_080ef7ea:
     adds r1,#0x1    @ 080ef7f4 0131
     cmp r1,#0x9                              @ 080ef7f6 0929
     bls LAB_080ef7ea                         @ 080ef7f8 f7d9
-    ldr r0, DAT_080ef80c                     @ 080ef7fa 0448
+    ldr r0, sio_checksum_work_base_f80c      @ 080ef7fa 0448
     mvns r1,r5    @ 080ef7fc e943
-    ldr r2, DAT_080ef810                     @ 080ef7fe 044a
+    ldr r2, sio_checksum_sio_link_checksum_offset_f810 @ 080ef7fe 044a
     adds r0,r0,r2    @ 080ef800 8018
     strh r1,[r0,#0x0]                        @ 080ef802 0180
     pop {r4,r5}                              @ 080ef804 30bc
     pop {r0}                                 @ 080ef806 01bc
     bx r0                                    @ 080ef808 0047
     .zero  0x2
-DAT_080ef80c:
-    .word  0x030003a0                     @ 080ef80c a0030003
-DAT_080ef810:
-    .word  0x0000035e                     @ 080ef810 5e030000
-PTR_DISPSTAT_080ef814:
-    .word  DISPSTAT                       @ 080ef814 04000004
+sio_checksum_work_base_f80c:
+    .word  gSioLinkWork                   @ 080ef80c a0030003  Low-level SIO link work area.
+sio_checksum_sio_link_checksum_offset_f810:
+    .word  SIO_LINK_CHECKSUM_OFFSET       @ 080ef810 5e030000  Offset of the complemented 16-bit packet checksum.
+sio_checksum_cpu_set_copy_4_words_f814:
+    .word  CPU_SET_COPY_4_WORDS           @ 080ef814 04000004  BIOS CpuSet 32-bit copy control for four words loaded into r2.
 
 @ Processes one frame of SIO link deck synchronization data. Called by 0x080ef958 (SIO state machine) after handshake completion. Reads IWRAM [+0x0341] connection active flag, swaps previous frame data pointer pair (d5/d6), updates round halfword [+0x0342], clears active flag; if active==0 jumps to tail OR-merge and exits. If active != 0: zeros IWRAM counter [+0x041c], loops 2 rounds (i=0..1), each round accumulates 10 card halfword values from card_stats_table offset into a checksum accumulator, branches on whether accumulation result == 0 (lsls r1,r0,#16), sets [OBJ_VRAM+0x4] flag bit; at tail OR-merges [0x030003a0+0x0342] |= [+0x0341].
 @ 

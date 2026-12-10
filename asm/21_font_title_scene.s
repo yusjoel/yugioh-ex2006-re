@@ -2403,7 +2403,7 @@ LAB_080f5184:
     bx r0                                    @ 080f5188 0047
     ROM_INCBIN 0xf518a, 0x22
 
-@ Scan format string for percent-c escape sequence (0x25 0x63), read 3 decimal digit characters, call internal_card_id_to_card_id + select_charset_then_load_name + append_text_to_buf_end to append the card name. r0=ptr fmt_str, r1=ptr out_buf. Returns void. Caller: expand_format_text_to_buf (format engine). Constants: ESCAPE_PERCENT=0x25, ESCAPE_C=0x63, digit_count=3.
+@ Scan format string for percent-c escape sequence (0x25 0x63), read 3 decimal digit characters, call internal_card_id_to_card_id + get_localized_card_name + append_text_to_buf_end to append the card name. r0=ptr fmt_str, r1=ptr out_buf. Returns void. Caller: expand_format_text_to_buf (format engine). Constants: ESCAPE_PERCENT=0x25, ESCAPE_C=0x63, digit_count=3.
 expand_card_name_escape_to_buf:
     push {r4,r5,r6,lr}                       @ 080f51ac 70b5
     adds r5,r0,#0x0    @ 080f51ae 051c
@@ -2443,7 +2443,7 @@ LAB_080f51ca:
     ldrb r6,[r6,#0x0]                        @ 080f51f0 3678
     lsls r1,r6,#0x1d    @ 080f51f2 7107
     lsrs r1,r1,#0x1d    @ 080f51f4 490f
-    bl select_charset_then_load_name         @ 080f51f6 f9f7d9fa
+    bl get_localized_card_name               @ 080f51f6 f9f7d9fa
     adds r1,r0,#0x0    @ 080f51fa 011c
     adds r0,r5,#0x0    @ 080f51fc 281c
     bl append_text_to_buf_end                @ 080f51fe fff735ff
@@ -13604,7 +13604,7 @@ render_card_detail_panel_to_vram:
     str r0,[r5,#0x4]                         @ 080f9ce0 6860
     adds r0,r6,#0x0    @ 080f9ce2 301c
     movs r1,#0x0    @ 080f9ce4 0021
-    bl select_charset_then_load_name         @ 080f9ce6 f4f761fd
+    bl get_localized_card_name               @ 080f9ce6 f4f761fd
     adds r3,r0,#0x0    @ 080f9cea 031c
     movs r0,#0x1    @ 080f9cec 0120
     movs r1,#0x1    @ 080f9cee 0121
@@ -13636,7 +13636,7 @@ render_card_detail_panel_to_vram:
     lsls r1,r2,#0x1d    @ 080f9d24 5107
     lsrs r1,r1,#0x1d    @ 080f9d26 490f
     adds r0,r6,#0x0    @ 080f9d28 301c
-    bl select_charset_then_load_name         @ 080f9d2a f4f73ffd
+    bl get_localized_card_name               @ 080f9d2a f4f73ffd
     adds r3,r0,#0x0    @ 080f9d2e 031c
     movs r0,#0x2    @ 080f9d30 0220
     movs r1,#0x12    @ 080f9d32 1221

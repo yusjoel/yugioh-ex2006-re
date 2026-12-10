@@ -897,7 +897,7 @@ LAB_080b59e2:
     cmp r0,#0x0                              @ 080b59ec 0028
     bne LAB_080b5a0e                         @ 080b59ee 0ed1
     adds r0,r5,#0x0    @ 080b59f0 281c
-    bl get_card_type_bits_by_internal_id     @ 080b59f2 39f0d3fa
+    bl get_active_banlist_limit_by_internal_id @ 080b59f2 39f0d3fa
     cmp r0,#0x3                              @ 080b59f6 0328
     bne LAB_080b5a0e                         @ 080b59f8 09d1
     ldr r2,[sp,#0x14]                        @ 080b59fa 059a
@@ -4439,7 +4439,7 @@ LAB_080b72f8:
     cmp r0,#0x0                              @ 080b7314 0028
     bne LAB_080b732e                         @ 080b7316 0ad1
     adds r0,r5,#0x0    @ 080b7318 281c
-    bl get_card_type_bits_by_internal_id     @ 080b731a 37f03ffe
+    bl get_active_banlist_limit_by_internal_id @ 080b731a 37f03ffe
     cmp r0,#0x2                              @ 080b731e 0228
     ble LAB_080b732e                         @ 080b7320 05dd
     adds r0,r5,#0x0    @ 080b7322 281c
@@ -9821,7 +9821,7 @@ LAB_080b9a0c:
     cmp r0,#0x0                              @ 080b9a62 0028
     bne LAB_080b9a82                         @ 080b9a64 0dd1
     adds r0,r4,#0x0    @ 080b9a66 201c
-    bl get_card_type_bits_by_internal_id     @ 080b9a68 35f098fa
+    bl get_active_banlist_limit_by_internal_id @ 080b9a68 35f098fa
     cmp r0,#0x2                              @ 080b9a6c 0228
     ble LAB_080b9a82                         @ 080b9a6e 08dd
     adds r0,r4,#0x0    @ 080b9a70 201c
@@ -23560,7 +23560,7 @@ draw_card_name_to_obj_tile_vram_card_text_ink_pair_8_0178:
 draw_card_name_to_obj_tile_vram_card_name_obj_tile_vram_017c:
     .word  CARD_NAME_OBJ_TILE_VRAM                     @ 080c017c 403c0106  CARD_NAME_OBJ_TILE_VRAM = 0x06013c40; PC literal.
 
-@ Render a card's stats or level text to OBJ tile VRAM at0x06017840. Map ATK/DEF0xffff to0 and initialize the line buffer. If check_card_atk_in_valid_range returns0, render ATK/DEF. Otherwise render level text only when lookup_level_glyph_index returns!=-1; a -1 result has no ATK/DEF fallback. Finally write the line buffer with ink pair0x0808. Input r0 is a u16 card index.
+@ Render a card's stats or level text to OBJ tile VRAM at0x06017840. Map ATK/DEF0xffff to0 and initialize the line buffer. If has_custom_card_atk_def_text returns0, render ATK/DEF. Otherwise render level text only when lookup_card_atk_def_text_index returns!=-1; a -1 result has no ATK/DEF fallback. Finally write the line buffer with ink pair0x0808. Input r0 is a u16 card index.
 draw_card_stats_label_to_obj_tile_vram:
     push {r4,r5,r6,lr}                       @ 080c0180 70b5
     lsls r0,r0,#0x10    @ 080c0182 0004
@@ -23592,17 +23592,17 @@ LAB_080c01b0:
     movs r1,#0x2    @ 080c01b2 0221
     bl init_line_buf_with_jp_font_flag       @ 080c01b4 30f0fefd
     adds r0,r4,#0x0    @ 080c01b8 201c
-    bl check_card_atk_in_valid_range         @ 080c01ba 2ff0fff8
+    bl has_custom_card_atk_def_text          @ 080c01ba 2ff0fff8
     cmp r0,#0x0                              @ 080c01be 0028
     beq LAB_080c01e4                         @ 080c01c0 10d0
     adds r0,r4,#0x0    @ 080c01c2 201c
-    bl lookup_level_glyph_index              @ 080c01c4 2ff046f9
+    bl lookup_card_atk_def_text_index        @ 080c01c4 2ff046f9
     movs r1,#0x1    @ 080c01c8 0121
     rsbs r1,r1,#0    @ 080c01ca 4942
     cmp r0,r1                                @ 080c01cc 8842
     beq LAB_080c01ec                         @ 080c01ce 0dd0
     adds r0,r4,#0x0    @ 080c01d0 201c
-    bl lookup_level_glyph_index              @ 080c01d2 2ff03ff9
+    bl lookup_card_atk_def_text_index        @ 080c01d2 2ff03ff9
     bl render_card_level_text_to_buf         @ 080c01d6 5df72bfb
     b LAB_080c01ec                           @ 080c01da 07e0
 draw_card_stats_label_to_obj_tile_vram_card_stats_table_01dc:
@@ -24198,7 +24198,7 @@ LAB_080c0624:
     lsls r0,r6,#0x10    @ 080c0626 3004
     lsrs r6,r0,#0x10    @ 080c0628 060c
     adds r0,r6,#0x0    @ 080c062a 301c
-    bl resolve_card_type_icon_ptr            @ 080c062c 2ef04efe
+    bl get_card_type_palette                 @ 080c062c 2ef04efe
     adds r1,r0,#0x0    @ 080c0630 011c
     adds r0,r4,#0x0    @ 080c0632 201c
     movs r2,#0x20    @ 080c0634 2022

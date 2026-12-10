@@ -1328,6 +1328,7 @@
 .equ card_082D,                                              0x09821d94
 .equ card_082E,                                              0x09821daa
 .equ card_082F,                                              0x09821dc0
+.equ extended_card_stats_table,                              0x09821e04
 .equ card_083A,                                              0x09821eb2
 .equ card_083B,                                              0x09821ec8
 .equ card_083C,                                              0x09821ede
@@ -3801,6 +3802,9 @@
 .equ card_142E,                                              0x098325aa
 .equ card_142F,                                              0x098325c0
 .equ card_name_sort_keys,                                    0x09832604
+.equ card_encoded_name_offsets,                              0x0983885c
+.equ card_encoded_name_pool,                                 0x0983a924
+.equ extended_card_flag_records,                             0x09845138
 .equ card_attribute_icon_tiles,                              0x0984de8c
 .equ card_attribute_icon_palettes,                           0x0984e30c
 .equ card_mini_frame_fallback_tile_data,                     0x0984fbcc
@@ -3940,7 +3944,6 @@
 .equ rom_card_zoom_anim_curve,                               0x09e493b4
 .equ zone_card_list_header_palette_banks_a,                  0x09e493c0
 .equ zone_card_list_header_palette_banks_b,                  0x09e493d0
-.equ card_subtype_category_table,                            0x09e4f1c4
 .equ duel_field_ai_state_callback_table_state_01,            0x09e5ab60
 .equ duel_field_ai_state_callback_table_state_02,            0x09e5ab64
 .equ duel_field_ai_state_callback_table_state_03,            0x09e5ab68

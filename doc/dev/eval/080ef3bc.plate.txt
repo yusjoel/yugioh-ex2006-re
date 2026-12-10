@@ -1,0 +1,1 @@
+Test whether the card at catalog index r0 uses a custom ATK and DEF text row. Read its internal card ID from card_stats_table and compare with the IDs represented in level_signature_table. Return 1 on a recognized ID or 0 otherwise.

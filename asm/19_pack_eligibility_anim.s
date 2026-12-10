@@ -1993,7 +1993,7 @@ LAB_080e028a:
 password_ui_state_base_080e02c4:
     .word  pack_ui_state                  @ 080e02c4 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
 
-@ Search up to300 candidate card IDs per call, comparing get_card_passcode_hash(ID) with packed UI+20 and storing a match at UI+24. After the scan passes the catalog end, resolve u32 UI+28 from the DP-cost table (zero for either sentinel ID), set UI+26 bit1 when the cost exceeds gMoneyDp, and choose substep11 for a sentinel or15 for a card. Return1 on resolution, otherwise advance the candidate at UI+2C and return0. Caller inputs are ignored.
+@ Search up to300 candidate card IDs per call, comparing decode_card_passcode_bcd(ID) with packed UI+20 and storing a match at UI+24. After the scan passes the catalog end, resolve u32 UI+28 from the DP-cost table (zero for either sentinel ID), set UI+26 bit1 when the cost exceeds gMoneyDp, and choose substep11 for a sentinel or15 for a card. Return1 on resolution, otherwise advance the candidate at UI+2C and return0. Caller inputs are ignored.
 resolve_password_card_and_dp_cost:
     push {r4,r5,r6,r7,lr}                    @ 080e02c8 f0b5
     .hword 0x4657    @ 080e02ca 5746
@@ -2011,7 +2011,7 @@ LAB_080e02de:
     .hword 0x4688    @ 080e02e0 8846
     movs r5,#0x0    @ 080e02e2 0025
     ldrh r0,[r6,#0x20]                       @ 080e02e4 308c
-    bl get_card_passcode_hash                @ 080e02e6 0ff043f8
+    bl decode_card_passcode_bcd              @ 080e02e6 0ff043f8
     adds r3,r0,#0x0    @ 080e02ea 031c
     ldr r0, password_card_id_limit_ptr_080e031c                     @ 080e02ec 0b48
     ldrh r2,[r6,#0x20]                       @ 080e02ee 328c
@@ -3517,7 +3517,7 @@ LAB_080e0dd4:
     .hword 0x464a    @ 080e0e6c 4a46
     ldrh r0,[r2,#0x18]                       @ 080e0e6e 108b
     lsrs r1,r1,#0x1d    @ 080e0e70 490f
-    bl select_charset_then_load_name         @ 080e0e72 0df09bfc
+    bl get_localized_card_name               @ 080e0e72 0df09bfc
     adds r2,r0,#0x0    @ 080e0e76 021c
     adds r0,r5,#0x0    @ 080e0e78 281c
     adds r1,r4,#0x0    @ 080e0e7a 211c

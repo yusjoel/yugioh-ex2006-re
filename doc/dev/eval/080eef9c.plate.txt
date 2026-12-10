@@ -1,0 +1,1 @@
+Convert the internal card ID in r0 to its catalog index and return the current banlist limit from bits 0 and 1 of its inventory high byte. The values 0 through 3 encode forbidden, limited, semi-limited and unlimited.

@@ -5749,7 +5749,7 @@ dispatch_render_card_name_with_flags:
 DAT_0810097c:
     .word  0x0202a4d0                     @ 0810097c d0a40202
 
-@ card_list / card_stats 场景中渲染单张卡片名称的核心函数. r0 为卡片 ID, r1 为渲染模式标志 (bit1 为 0 = 走 resolve_card_gfx_pointer_by_type 路径, bit1 为 1 = 走 select_charset_then_load_name 路径; caller FUN_08100968 通过 lsls/lsrs 提取 [0x0202a4d0+0x16] 的 bit1 后传入). 名称加载后若长度 <= 26 则直接 strcpy 到栈缓冲区, 否则截断为 26 字节并补 NUL. 随后调用 text_render_wrapper 渲染名称 (含阴影/双行), 并更新 [0x02006ed0+8] 的字体标志位 (bit1 控制当前字体 charset). 副作用: 向 OBJ VRAM 写入字符 tile (通过 text_render_wrapper).
+@ Select the current card-name source from the display flags. Use get_encoded_card_name for the encoded path or get_localized_card_name with the active language. Draw the selected name and update the render position for the card-list label.
 render_card_name_label:
     push {r4,r5,r6,r7,lr}                    @ 08100980 f0b5
     .hword 0x464f    @ 08100982 4f46
@@ -5768,7 +5768,7 @@ render_card_name_label:
     cmp r0,#0x0                              @ 0810099c 0028
     bne LAB_081009b0                         @ 0810099e 07d1
     adds r0,r3,#0x0    @ 081009a0 181c
-    bl resolve_card_gfx_pointer_by_type      @ 081009a2 edf7f1ff
+    bl get_encoded_card_name                 @ 081009a2 edf7f1ff
     b LAB_081009c0                           @ 081009a6 0be0
 DAT_081009a8:
     .word  0x02000000                     @ 081009a8 00000002
@@ -5781,7 +5781,7 @@ LAB_081009b0:
     lsls r1,r0,#0x1d    @ 081009b6 4107
     lsrs r1,r1,#0x1d    @ 081009b8 490f
     adds r0,r3,#0x0    @ 081009ba 181c
-    bl select_charset_then_load_name         @ 081009bc edf7f6fe
+    bl get_localized_card_name               @ 081009bc edf7f6fe
 LAB_081009c0:
     adds r4,r0,#0x0    @ 081009c0 041c
     adds r0,r4,#0x0    @ 081009c2 201c
@@ -5898,11 +5898,11 @@ PTR_font_jp_base_table_08100aa8:
 DAT_08100aac:
     .word  0x09e50ff4                     @ 08100aac f40fe509
 
-@ card_list/card_stats UI card name and gfx-type text render function. r0=card_id; reads 0x02000000[+0x6c2c] language byte (low 3 bits), calls select_charset_then_load_name to load card name into stack buffer. If name length exceeds 0x1e truncates to 0x1e bytes and appends NUL. Calls text_render_wrapper to render name to rows 3/2/1 (col=6). Then calls resolve_card_gfx_pointer_by_type to load gfx-type string and renders to rows 1/0. Total 4 text_render_wrapper calls. Returns 1.
+@ Draw the localized and encoded names for card ID r0. Call get_localized_card_name with the low three bits of gSettings, copy the returned name into the local buffer with a 30-byte limit, and draw it at rows 3 and 2, column 6. Call get_encoded_card_name, copy its returned name into the local buffer with the same 30-byte limit, and draw it at rows 1 and 0, column 1. Terminate truncated copies with NUL. Call text_render_wrapper four times and return 1.
 @ 
 @ Constants:
 @ - 0x02000000[+0x6c2c] = language setting byte, low 3 bits = charset_id [0..7]
-@ - 0x1e = card name max display bytes (30 bytes)
+@ - 0x1e = maximum copied bytes for each name (30 bytes)
 @ - text_render_wrapper (row, col, r2, sp_buf) x4
 render_card_name_gfx_type_text:
     push {r4,r5,r6,lr}                       @ 08100ab0 70b5
@@ -5915,7 +5915,7 @@ render_card_name_gfx_type_text:
     lsls r1,r0,#0x1d    @ 08100abe 4107
     lsrs r1,r1,#0x1d    @ 08100ac0 490f
     adds r0,r6,#0x0    @ 08100ac2 301c
-    bl select_charset_then_load_name         @ 08100ac4 edf772fe
+    bl get_localized_card_name               @ 08100ac4 edf772fe
     adds r4,r0,#0x0    @ 08100ac8 041c
     bl strlen                                @ 08100aca 0ef007fb
     movs r5,#0x1e    @ 08100ace 1e25
@@ -5957,7 +5957,7 @@ LAB_08100afa:
     .hword 0x466b    @ 08100b18 6b46
     bl text_render_wrapper                   @ 08100b1a f1f7afff
     adds r0,r6,#0x0    @ 08100b1e 301c
-    bl resolve_card_gfx_pointer_by_type      @ 08100b20 edf732ff
+    bl get_encoded_card_name                 @ 08100b20 edf732ff
     adds r4,r0,#0x0    @ 08100b24 041c
     bl strlen                                @ 08100b26 0ef0d9fa
     cmp r0,r5                                @ 08100b2a a842
@@ -18899,7 +18899,7 @@ clear_card_list_mode_bits:
 DAT_08106c0c:
     .word  0x0202f3c0                     @ 08106c0c c0f30202
 
-@ 在卡牌信息页面的 BG 图层上渲染当前选中卡的卡名文字. 函数首先清空 0x0600e800 区域 (0x800 halfword), 再通过 card_data_query 查询卡名字符串; 配置 font_jp 渲染管线 (setup_line_buf_with_font_and_align, align=中央), 置 bit6 标志后调用 text_render_wrapper 输出至 BG tile 缓冲区. 若卡名需要两行渲染 (ldrh+0x0e 判断超过阈值), 则清除 bit5 标志后再次配置并渲染第二行. 最终更新 [0x0202f3c0+0x6a] 为按字体宽度折算的行宽. 由 FUN_081067e0 在卡名区域需要刷新时调用.
+@ Prepare the card-description text for rendering to BG. Select the current language, call get_localized_card_description with the card catalog index and render the returned text using the configured text buffer.
 render_card_name_text_to_bg:
     push {r4,r5,r6,r7,lr}                    @ 08106c10 f0b5
     .hword 0x4647    @ 08106c12 4746
@@ -18919,7 +18919,7 @@ render_card_name_text_to_bg:
     ldrb r1,[r1,#0x0]                        @ 08106c30 0978
     lsls r1,r1,#0x1d    @ 08106c32 4907
     lsrs r1,r1,#0x1d    @ 08106c34 490f
-    bl card_data_query                       @ 08106c36 e7f78dff
+    bl get_localized_card_description        @ 08106c36 e7f78dff
     adds r6,r0,#0x0    @ 08106c3a 061c
     ldr r0, DAT_08106d18                     @ 08106c3c 3648
     movs r1,#0xa8    @ 08106c3e a821
@@ -19646,7 +19646,7 @@ LAB_08107184:
     bx r1                                    @ 08107190 0847
     .byte  0x00, 0x00, 0x01, 0x20, 0x70, 0x47
 
-@ 该函数是 banlist/card_frame/settings 场景的核心渲染入口, 由三个上层函数 (dispatch_card_type_and_render_frame, FUN_081045c4, FUN_081047e8) 调用. 函数首先根据 lang_flag (IWRAM 0x0202f3c0+0x6c2c bits[2:0]) 选择 EN/JP 卡片数据表 并复制 0x120 字节 tile 数据到 VRAM 0x06009400; 然后对卡片外框网格每个单元格写入 OBJ tile 索引 (VRAM 0x06009800); 再写入 banlist/deck 状态标志对应的 OBJ 属性; 切换调色板 (card_mini_frame_pal_144 至 0x05000160/0x05000166); 调用 select_charset_then_load_name 加载卡片名称; 最后链式调用 load_card_mini_frame_tile_and_pal / render_jp_text_pair_with_flag / calc_card_stat_bonus_by_type / write_slot_display_coords 完成全帧渲染.
+@ Draw the card frame scene for the current card. Resolve the localized name through get_localized_card_name and use its text during the frame rendering path.
 render_card_frame_scene:
     push {r4,r5,r6,r7,lr}                    @ 08107198 f0b5
     .hword 0x4657    @ 0810719a 5746
@@ -19953,7 +19953,7 @@ LAB_081073cc:
     lsls r1,r0,#0x1d    @ 081073d4 4107
     lsrs r1,r1,#0x1d    @ 081073d6 490f
     adds r0,r2,#0x0    @ 081073d8 101c
-    bl select_charset_then_load_name         @ 081073da e7f7e7f9
+    bl get_localized_card_name               @ 081073da e7f7e7f9
     .hword 0x4681    @ 081073de 8146
     b LAB_08107424                           @ 081073e0 20e0
     .zero  0x2
@@ -20028,7 +20028,7 @@ LAB_0810742c:
     lsls r1,r0,#0x1d    @ 0810746a 4107
     lsrs r1,r1,#0x1d    @ 0810746c 490f
     ldr r0,[sp,#0x114]                       @ 0810746e 4598
-    bl select_charset_then_load_name         @ 08107470 e7f79cf9
+    bl get_localized_card_name               @ 08107470 e7f79cf9
     b LAB_08107494                           @ 08107474 0ee0
     .zero  0x2
 PTR_game_str_pointer_table_08107478:
@@ -20081,7 +20081,7 @@ LAB_081074b0:
     lsls r1,r2,#0x1d    @ 081074d8 5107
     lsrs r1,r1,#0x1d    @ 081074da 490f
     ldr r0,[sp,#0x114]                       @ 081074dc 4598
-    bl select_charset_then_load_name         @ 081074de e7f765f9
+    bl get_localized_card_name               @ 081074de e7f765f9
     adds r7,r0,#0x0    @ 081074e2 071c
     movs r0,#0x7    @ 081074e4 0720
     ldrb r4,[r4,#0x0]                        @ 081074e6 2478

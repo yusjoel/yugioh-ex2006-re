@@ -16113,7 +16113,7 @@ LAB_080d38f0:
     lsls r1,r0,#0x1d    @ 080d38f8 4107
     lsrs r1,r1,#0x1d    @ 080d38fa 490f
     adds r0,r6,#0x0    @ 080d38fc 301c
-    bl select_charset_then_load_name         @ 080d38fe 1af055ff
+    bl get_localized_card_name               @ 080d38fe 1af055ff
     adds r5,r0,#0x0    @ 080d3902 051c
     movs r0,#0x4    @ 080d3904 0420
     movs r1,#0x2    @ 080d3906 0221

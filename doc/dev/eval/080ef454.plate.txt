@@ -1,0 +1,1 @@
+Find the custom ATK and DEF text row for catalog index r0. Read its internal card ID from card_stats_table and compare it with the key at offset 0 of each 20-byte level_signature_table record. Return the matching index in 0 through 13, or -1.

@@ -1,0 +1,1 @@
+Return the encoded card name for catalog index r0. Resolve card_encoded_name_offsets[r0] relative to card_encoded_name_pool. Outside ROM region J, internal IDs 0x1497 through 0x149A use substitute rows 1647 through 1650 selected by gSettings.

@@ -12320,7 +12320,7 @@ render_pack_card_name_tiles:
     ldrb r1,[r1,#0x0]                        @ 080dbd12 0978
     lsls r1,r1,#0x1d    @ 080dbd14 4907
     lsrs r1,r1,#0x1d    @ 080dbd16 490f
-    bl select_charset_then_load_name         @ 080dbd18 12f048fd
+    bl get_localized_card_name               @ 080dbd18 12f048fd
     adds r5,r0,#0x0    @ 080dbd1c 051c
     movs r0,#0x30    @ 080dbd1e 3020
     movs r1,#0x2    @ 080dbd20 0221
@@ -18558,7 +18558,7 @@ LAB_080dec0e:
     ldr r4, card_preview_card_frame_bg_pal_base_ec24 @ 080dec0e 054c
     ldr r7,[sp,#0x20]                        @ 080dec10 089f
     lsrs r0,r7,#0x10    @ 080dec12 380c
-    bl resolve_card_type_icon_ptr            @ 080dec14 10f05afb
+    bl get_card_type_palette                 @ 080dec14 10f05afb
     adds r1,r0,#0x0    @ 080dec18 011c
     adds r0,r4,#0x0    @ 080dec1a 201c
     movs r2,#0x20    @ 080dec1c 2022
@@ -18777,7 +18777,7 @@ card_preview_draw_name:
     lsls r1,r0,#0x1d    @ 080dedba 4107
     lsrs r1,r1,#0x1d    @ 080dedbc 490f
     adds r0,r7,#0x0    @ 080dedbe 381c
-    bl select_charset_then_load_name         @ 080dedc0 0ff0f4fc
+    bl get_localized_card_name               @ 080dedc0 0ff0f4fc
     .hword 0x4680    @ 080dedc4 8046
     ldrh r2,[r4,#0xa]                        @ 080dedc6 6289
     lsls r1,r2,#0x14    @ 080dedc8 1105
@@ -19208,11 +19208,11 @@ LAB_080df094:
     lsls r0,r7,#0x10    @ 080df110 3804
     lsrs r4,r0,#0x10    @ 080df112 040c
     adds r0,r4,#0x0    @ 080df114 201c
-    bl check_card_atk_in_valid_range         @ 080df116 10f051f9
+    bl has_custom_card_atk_def_text          @ 080df116 10f051f9
     cmp r0,#0x0                              @ 080df11a 0028
     beq LAB_080df126                         @ 080df11c 03d0
     adds r0,r4,#0x0    @ 080df11e 201c
-    bl lookup_level_glyph_index              @ 080df120 10f098f9
+    bl lookup_card_atk_def_text_index        @ 080df120 10f098f9
     .hword 0x4680    @ 080df124 8046
 LAB_080df126:
     movs r0,#0x1    @ 080df126 0120
