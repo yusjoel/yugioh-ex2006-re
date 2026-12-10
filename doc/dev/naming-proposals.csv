@@ -4453,7 +4453,7 @@ address,name,proposed_name,score,tags
 0x080f53ec,format_text_with_decimal_field,,,
 0x080f54e0,count_bytes_until_null,,,
 0x080f54f4,count_rendered_glyph_units,,,
-0x080f5558,round_up_to_decade,,,
+0x080f5558,round_to_nearest_decade,,,
 0x080f5570,compute_half_ceil,,,
 0x080f5588,compute_half_floor,,,
 0x080f55d4,disable_blend_and_clear_step,,,blend;frame_counter
@@ -4463,7 +4463,7 @@ address,name,proposed_name,score,tags
 0x080f5758,tick_blend_step_with_bldalpha,frame_counter_080f5758,3,blend;frame_counter
 0x080f57d0,apply_blend_fadeout_flat,,,blend;frame_counter
 0x080f5808,init_blend_fadein_state,,,
-0x080f5840,start_blend_fadein_with_target,,,blend;frame_counter
+0x080f5840,advance_blend_darken_step,,,blend;frame_counter
 0x080f58b8,tick_blend_step_by_delta,,,blend;frame_counter
 0x080f5928,start_blend_fade_with_evy,,,blend;frame_counter
 0x080f59a0,advance_blend_evy_step,,,blend;frame_counter
@@ -4478,10 +4478,11 @@ address,name,proposed_name,score,tags
 0x080f5dc0,copy_halfwords_rounded_up,,,
 0x080f5de0,copy_halfwords_rounded_up_b,,,
 0x080f5e00,advance_lcg_rand_state,,,
-0x080f5e1c,clear_obj_shadow_by_palette_range,,,sprite
+0x080f5e1c,clear_obj_entries_by_tile_index_range,,,sprite
 0x080f5e98,clear_obj_list_entries_range,,,scene_card_list
 0x080f5ef4,init_scene_obj_list,,,scene_card_list
 0x080f5f28,sort_obj_shadow_list_by_priority,,,
+0x080f5f90,compare_obj_attr2_priority,,,
 0x080f5fa0,write_obj_affine_from_sin_table,,,
 0x080f6074,write_obj_affine_scale_diagonal,,,scene_pack
 0x080f609c,write_obj_affine_rot_scale,,,scene_pack

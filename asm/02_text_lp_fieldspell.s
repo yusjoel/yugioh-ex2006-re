@@ -1745,11 +1745,11 @@ tick_scene_blend_fadeout_step:
     pop {r1}                                 @ 0802cfb0 02bc
     bx r1                                    @ 0802cfb2 0847
 
-@ Execute one blend fadein step and detect completion. Calls start_blend_fadein_with_target(target=4); if returns 0 (in progress) returns 0. On completion: writes 0 to BLDCNT (0x04000050) to disable blend, returns 1. r0=void. Returns u32 done_flag (0=in progress, 1=complete). Caller: tick_scene_blend_fade_sequence (tick_scene_blend_fade_sequence) phase 1 branch. Side-effects: [BLDCNT 0x04000050]:=0 on completion. Constants: BLDCNT=0x04000050, target=4.
+@ Call advance_blend_darken_step with a delta of 4 from tick_scene_blend_fade_sequence. Return 0 while the step is in progress. When it completes, write zero to DISPCNT at 0x04000000 and return 1.
 tick_scene_blend_fadein_step:
     push {lr}                                @ 0802cfb4 00b5
     movs r0,#0x4    @ 0802cfb6 0420
-    bl start_blend_fadein_with_target        @ 0802cfb8 c8f042fc
+    bl advance_blend_darken_step             @ 0802cfb8 c8f042fc
     cmp r0,#0x0                              @ 0802cfbc 0028
     bne LAB_0802cfc4                         @ 0802cfbe 01d1
     movs r0,#0x0    @ 0802cfc0 0020
@@ -5186,16 +5186,12 @@ tick_aob_display_with_sprite_enable_blend:
     pop {r1}                                 @ 0802e934 02bc
     bx r1                                    @ 0802e936 0847
 
-@ Combined opponent AOB animation tick + fadein completion check. Called by FUN_0802727c (campaign step-24) and run_campaign_step26_init_duel_puzzle_scene (0x0802752c). Calls tick_opponent_aob_display to advance one AOB animation frame, then calls start_blend_fadein_with_target(4) to advance fadein. If fadein returns 0 (not done) returns 0; if done clears DISPCNT shadow (word at 0x04000400 := 0) and returns 1. Caller uses return value to decide whether to keep waiting (0 -> call SUB_08026714) or advance scene (1).
-@ 
-@ Constants:
-@ - DISPCNT_SHADOW=0x04000400 (DISPCNT shadow register; 0x80*32*0x13=0x04000000)
-@ - fadein_target=4 (blend target value)
+@ Advance opponent AOB animation with tick_opponent_aob_display, then call advance_blend_darken_step with a delta of 4. Return 0 while the step is in progress. When it completes, clear DISPCNT and return 1 for the caller to advance the scene. Called from 0x0802727c and run_campaign_step26_init_duel_puzzle_scene.
 tick_aob_display_with_fadein:
     push {lr}                                @ 0802e938 00b5
     bl tick_opponent_aob_display             @ 0802e93a fff73dfb
     movs r0,#0x4    @ 0802e93e 0420
-    bl start_blend_fadein_with_target        @ 0802e940 c6f07eff
+    bl advance_blend_darken_step             @ 0802e940 c6f07eff
     cmp r0,#0x0                              @ 0802e944 0028
     bne LAB_0802e94c                         @ 0802e946 01d1
     movs r0,#0x0    @ 0802e948 0020

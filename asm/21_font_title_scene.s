@@ -2184,7 +2184,7 @@ LAB_080f5184:
     bx r0                                    @ 080f5188 0047
     ROM_INCBIN 0xf518a, 0x22
 
-@ Scan format string for percent-c escape sequence (0x25 0x63), read 3 decimal digit characters, call internal_card_id_to_card_id + get_localized_card_name + append_text_to_buf_end to append the card name. r0=ptr fmt_str, r1=ptr out_buf. Returns void. Caller: expand_format_text_to_buf (format engine). Constants: ESCAPE_PERCENT=0x25, ESCAPE_C=0x63, digit_count=3.
+@ Copy format text at r1 to the destination in r0. On a percent-c pair, parse exactly four following bytes as decimal digits and resolve the resulting internal card ID. Use the language bits from gSettings to append the localized name, then append the remaining format text and return.
 expand_card_name_escape_to_buf:
     push {r4,r5,r6,lr}                       @ 080f51ac 70b5
     adds r5,r0,#0x0    @ 080f51ae 051c
@@ -2193,7 +2193,7 @@ expand_card_name_escape_to_buf:
     ldrb r0,[r4,#0x0]                        @ 080f51b4 2078
     cmp r0,#0x0                              @ 080f51b6 0028
     beq LAB_080f521e                         @ 080f51b8 31d0
-    ldr r6, PTR_gSettings_080f520c           @ 080f51ba 144e
+    ldr r6, lit_gsettings_520c               @ 080f51ba 144e
 LAB_080f51bc:
     cmp r0,#0x25                             @ 080f51bc 2528
     bne LAB_080f5210                         @ 080f51be 27d1
@@ -2232,8 +2232,8 @@ LAB_080f51ca:
     adds r1,r4,#0x0    @ 080f5204 211c
     bl append_text_to_buf_end                @ 080f5206 fff731ff
     b LAB_080f5222                           @ 080f520a 0ae0
-PTR_gSettings_080f520c:
-    .word  gSettings                      @ 080f520c 2c6c0002
+lit_gsettings_520c:
+    .word  gSettings                      @ 080f520c 2c6c0002  Game settings byte whose low three bits select the language path.
 LAB_080f5210:
     ldrb r0,[r4,#0x0]                        @ 080f5210 2078
     strb r0,[r5,#0x0]                        @ 080f5212 2870
@@ -2250,7 +2250,7 @@ LAB_080f5222:
     pop {r0}                                 @ 080f5224 01bc
     bx r0                                    @ 080f5226 0047
 
-@ expand_format_decimal_to_buf: scans r1 fmt_str; on '%%d' (0x25 0x64): reads gSettings byte bits[2:0] to select encoding path -- 0: format_decimal_halfword_to_buf (0x080f508c); non-0: format_decimal_byte_to_buf (0x080f50f0). Appends remaining fmt via append_text_to_buf_end. Non-'%%d' bytes copied directly. Implements locale-aware '%%d' expansion; called by result_screen/duel_field/vram modules.
+@ Copy the format at r1 to the buffer in r0. Replace the first percent-d pair with the value in r2 and append the remaining text. The language field in gSettings selects Shift-JIS fullwidth digits when zero and ASCII digits otherwise.
 expand_format_decimal_to_buf:
     push {r4,r5,lr}                          @ 080f5228 30b5
     adds r5,r0,#0x0    @ 080f522a 051c
@@ -2258,7 +2258,7 @@ expand_format_decimal_to_buf:
     ldrb r0,[r4,#0x0]                        @ 080f522e 2078
     cmp r0,#0x0                              @ 080f5230 0028
     beq LAB_080f5280                         @ 080f5232 25d0
-    ldr r1, PTR_gSettings_080f525c           @ 080f5234 0949
+    ldr r1, lit_gsettings_525c               @ 080f5234 0949
 LAB_080f5236:
     cmp r0,#0x25                             @ 080f5236 2528
     bne LAB_080f5272                         @ 080f5238 1bd1
@@ -2278,8 +2278,8 @@ LAB_080f5236:
     bl format_decimal_halfword_to_buf        @ 080f5254 fff71aff
     b LAB_080f5268                           @ 080f5258 06e0
     .zero  0x2
-PTR_gSettings_080f525c:
-    .word  gSettings                      @ 080f525c 2c6c0002
+lit_gsettings_525c:
+    .word  gSettings                      @ 080f525c 2c6c0002  Game settings byte whose low three bits select the language path.
 LAB_080f5260:
     adds r0,r5,#0x0    @ 080f5260 281c
     adds r1,r2,#0x0    @ 080f5262 111c
@@ -2306,19 +2306,7 @@ LAB_080f5284:
     bx r0                                    @ 080f5288 0047
     .zero  0x2
 
-@ Format string expander with width-modifier support. Extended version of expand_format_decimal_to_buf (0x080f5228). Scans format string r1 (src) byte-by-byte and writes to output buffer r0 (dst). Recognizes three format specifiers: (1) %d -> decimal expand using format_decimal_halfword_to_buf or format_decimal_byte_to_buf selected by gPrng+0x6c2c bits[2:0] locale flag; (2) %Nd (N = digit '0'..'9') -> width-N decimal expand, space-padded on left; (3) other bytes copied verbatim. Stack arg at sp[0x1c] (5th param) influences expansion path selection. Called by font_jp/game_str/pack/settings render paths for HUD numeric formatting.
-@ 
-@ Params: r0=char* dst output buffer, r1=const char* fmt format string (supports %d / %Nd), r2=u16 value decimal value to expand, r3=u8 use_decimal nonzero uses decimal expansion, [sp+0x1c]=u8 stack_flag 5th argument. Returns void (pop{r0};bx r0).
-@ 
-@ Side effects:
-@ [r0..r0+N]: expanded text written (NUL terminated, N depends on format and value)
-@ 
-@ Constants:
-@ FMT_PERCENT = 0x25 ('%')
-@ FMT_D = 0x64 ('d')
-@ PAD_CHAR = 0x20 (' ' space pad)
-@ LOCALE_FLAG_ADDR = 0x02006c2c (gPrng+0x6c2c)
-@ LOCALE_MASK = 0x7 (bits[2:0] controls halfword/byte output)
+@ Copy the format at r1 to r0 and expand a decimal placeholder for the value in r2. Handle an optional single-digit field width by inserting spaces. Use r3 to control two-byte at-sign escapes and the fifth argument to allow ASCII for values above nine. The unrestricted decimal placeholder otherwise chooses its digit encoding through gSettings.
 expand_format_decimal_width_to_buf:
     push {r4,r5,r6,r7,lr}                    @ 080f528c f0b5
     .hword 0x4647    @ 080f528e 4746
@@ -2356,8 +2344,8 @@ LAB_080f52ac:
     bl format_decimal_byte_to_buf            @ 080f52ca fff711ff
     b LAB_080f52fc                           @ 080f52ce 15e0
 LAB_080f52d0:
-    ldr r1, DAT_080f52ec                     @ 080f52d0 0649
-    ldr r0, DAT_080f52f0                     @ 080f52d2 0748
+    ldr r1, lit_ewram_base_52ec              @ 080f52d0 0649
+    ldr r0, lit_gsettings_offset_52f0        @ 080f52d2 0748
     adds r1,r1,r0    @ 080f52d4 0918
     movs r0,#0x7    @ 080f52d6 0720
     ldrb r1,[r1,#0x0]                        @ 080f52d8 0978
@@ -2369,10 +2357,10 @@ LAB_080f52d0:
     bl format_decimal_halfword_to_buf        @ 080f52e4 fff7d2fe
     b LAB_080f52fc                           @ 080f52e8 08e0
     .zero  0x2
-DAT_080f52ec:
-    .word  0x02000000                     @ 080f52ec 00000002
-DAT_080f52f0:
-    .word  0x00006c2c                     @ 080f52f0 2c6c0000
+lit_ewram_base_52ec:
+    .word  EWRAM_BASE                     @ 080f52ec 00000002  EWRAM base used to load gSettings by offset.
+lit_gsettings_offset_52f0:
+    .word  GSETTINGS_OFFSET               @ 080f52f0 2c6c0000  Byte offset of gSettings from EWRAM_BASE.
 LAB_080f52f4:
     adds r0,r6,#0x0    @ 080f52f4 301c
     adds r1,r2,#0x0    @ 080f52f6 111c
@@ -2460,28 +2448,7 @@ LAB_080f5382:
     bx r0                                    @ 080f538c 0047
     .zero  0x2
 
-@ indeg=0 (Sub-type A: no static callsite, no fn-ptr reference).
-@ Game custom vsprintf %s expansion path.
-@ 
-@ Scans format string r1 in a single pass and outputs to destination buffer r0.
-@ When control sequence "@%s" (bytes 0x40 0x25 0x73, advance 6) or "%s" (0x25 0x73,
-@ advance 2) is encountered, calls append_text_to_buf_end to append the substring
-@ to the buffer end then appends the remaining format string.
-@ All other bytes are copied one-by-one via strb.
-@ Terminates at null byte at end of r0.
-@ 
-@ r0 = ptr destination output buffer (output bytes written via r5++)
-@ r1 = ptr format string (scan source via r4++)
-@ r2 = ptr substring pointer (passed to append_text_to_buf_end)
-@ Returns: void (pop{r4,r5}; pop{r0}; bx r0)
-@ 
-@ Constants:
-@   CTRL_PREFIX = 0x40   (game string control escape prefix)
-@   FORMAT_SPEC = 0x25   (= '%')
-@   TYPE_STR = 0x73      (= 's')
-@ 
-@ Side effects:
-@   [r0..r0+N] bytes := expanded string (written byte by byte)
+@ Copy the format at r1 to r0 and insert the substring at r2 at the first recognized percent-s field. Accept both the plain two-byte field and the six-byte control form beginning with an at sign. Append the remaining input after the inserted string.
 expand_format_text_with_substr:
     push {r4,r5,lr}                          @ 080f5390 30b5
     adds r5,r0,#0x0    @ 080f5392 051c
@@ -2534,32 +2501,7 @@ LAB_080f53e4:
     bx r0                                    @ 080f53e8 0047
     .zero  0x2
 
-@ indeg=0 (Sub-type A: no static callsite, no fn-ptr reference).
-@ Game custom formatter variant with decimal field support.
-@ 
-@ Scans format string r1, recognizing "@%Nd" and "%Nd" numeric format placeholders
-@ (N = '0'..'9' precision digit), and "@%d" / "%d" zero-width placeholders.
-@ When a numeric placeholder is found: computes leading spaces needed for width N,
-@ outputs space padding to r0, then calls format_decimal_byte_to_buf to write digit.
-@ When "%d" (N=0): writes null byte r3 placeholder directly.
-@ All other bytes are copied byte by byte.
-@ 
-@ r0 = ptr destination output buffer
-@ r1 = ptr format string (contains %Nd placeholders)
-@ r2 = s32 integer value (used for digit width calculation and write)
-@ r3 = u8 null/separator byte (written in "%d" zero-width path)
-@ Returns: void (pop{r4,r5,r6,r7}; pop{r0}; bx r0)
-@ 
-@ Constants:
-@   CTRL_PREFIX = 0x40      (control escape prefix)
-@   FORMAT_SPEC = 0x25      (= '%')
-@   TYPE_DECIMAL = 0x64     (= 'd')
-@   DIGIT_BASE = 0x30       (= '0', ASCII base for width digit)
-@   MAX_WIDTH_DIGIT = 0x09  (width digit upper bound)
-@   PAD_CHAR = 0x20         (= ' ', leading space padding)
-@ 
-@ Side effects:
-@   [r0..r0+N] bytes := formatted string
+@ Scan the format at r1 and write to r0. Expand a plain decimal field or the form surrounded by at-sign controls using the value in r2. A single width digit adds leading spaces before the ASCII decimal text. Append the remaining input after the replaced field.
 format_text_with_decimal_field:
     push {r4,r5,r6,r7,lr}                    @ 080f53ec f0b5
     sub sp,#0x8                              @ 080f53ee 82b0
@@ -2695,7 +2637,7 @@ LAB_080f54d8:
     pop {r0}                                 @ 080f54dc 01bc
     bx r0                                    @ 080f54de 0047
 
-@ 从 r0 指向的字节序列起始处向后扫描, 统计非零字节个数 (即 C strlen 语义), 结果以 r0 返回. 常量 r2 从 0 自增, r1 指针逐字节步进, 遇到 0x00 停止. indeg=22 (高 indeg util), 被 draw_decimal_with_offset 等字符串处理函数调用, 用于在渲染前获取字符串/字素序列的字节长度.
+@ Return the number of nonzero bytes before the terminator in the string at r0.
 count_bytes_until_null:
     adds r1,r0,#0x0    @ 080f54e0 011c
     movs r2,#0x0    @ 080f54e2 0022
@@ -2710,16 +2652,7 @@ LAB_080f54ea:
     adds r0,r2,#0x0    @ 080f54f0 101c
     bx lr                                    @ 080f54f2 7047
 
-@ Traverses a game string (r0) counting renderable glyph units (r2 counter). For each byte:
-@ if control prefix 0x40, checks next byte: if in 0x30..0x39 (ASCII digits), pointer advances
-@ 2 bytes but r2 increments by 1; if 0x40, skips 1 byte; otherwise skips 1 byte. Non-0x40
-@ bytes: skip 1 byte, r2++. Terminates on 0x00. Returns r0=r2 (glyph unit count).
-@ Called by draw_card_name_label_to_sprite_vram to compute centering position
-@ (0x78 - count*3 = x_offset).
-@ 
-@ Constants:
-@ - 0x40 = game string control prefix byte (escape prefix)
-@ - 0x30..0x39 = ASCII '0'..'9' digit range (2-byte skip when digit follows control byte)
+@ Count display units in the string at r0. A normal byte advances one position. At-sign followed by an ASCII digit advances three positions and a doubled at-sign advances two positions. Each of those cases increments the count once. Stop at a NUL at the current cursor.
 count_rendered_glyph_units:
     adds r1,r0,#0x0    @ 080f54f4 011c
     movs r2,#0x0    @ 080f54f6 0022
@@ -2752,26 +2685,8 @@ LAB_080f551a:
     bx lr                                    @ 080f5522 7047
     ROM_INCBIN 0xf5524, 0x34
 
-@ indeg=0 (Sub-type A: no static callsite, no fn-ptr reference).
-@ Located after count_rendered_glyph_units (0x080f5522).
-@ Forms a numeric quantization utility sibling cluster with compute_half_ceil (0x080f5570)
-@ and compute_half_floor (0x080f5588).
-@ 
-@ Rounds r0 up to the nearest multiple of 10.
-@ Formula: (r0 + 5) / 10 * 10
-@ The +5 bias maps:  x in [0..4] -> 0,  x in [5..14] -> 10, etc.
-@ Typical use: quantizing pixel coordinates or character widths to 10-pixel tile units.
-@ 
-@ r0 = s32 input_value (pixel coordinate or character width)
-@ Returns: r0 = round_nearest_10(input_value) (exit via pop{r1};bx r1)
-@ 
-@ Constants:
-@   DECADE_BIAS = 0x05       (bias for round-to-nearest-10)
-@   DIVISOR = 0x0a           (divide by 10)
-@   MULTIPLIER_SHIFT: q*5 = q<<2+q, then lsls #1 -> q*10
-@ 
-@ Side effects: none
-round_up_to_decade:
+@ Return ten times the signed quotient of (r0+5) divided by ten. For nonnegative values this rounds to the nearest multiple of ten with ties upward.
+round_to_nearest_decade:
     push {lr}                                @ 080f5558 00b5
     adds r0,#0x5    @ 080f555a 0530
     movs r1,#0xa    @ 080f555c 0a21
@@ -2784,23 +2699,7 @@ round_up_to_decade:
     bx r1                                    @ 080f556c 0847
     .zero  0x2
 
-@ indeg=0 (Sub-type A: no static callsite, no fn-ptr reference).
-@ Forms a numeric quantization utility sibling cluster with round_up_to_decade (0x080f5558)
-@ and compute_half_floor (0x080f5588).
-@ 
-@ Computes ceil(r0 / 2): ceiling division by 2.
-@ Formula: (r0*5 + 5) / 10 = ceil(r0/2)
-@ Examples: ceil(1/2)=1, ceil(2/2)=1, ceil(3/2)=2, ceil(4/2)=2
-@ Typical use: computing the upper half tile count in dual-layer rendering.
-@ 
-@ r0 = s32 input_value (character width or pixel value)
-@ Returns: r0 = ceil(input_value / 2) (exit via pop{r1};bx r1)
-@ 
-@ Constants:
-@   DIVISOR = 0x0a     (divide by 10, equivalent to /2 via *5/10)
-@   HALF_BIAS = 0x05   (bias for ceiling rounding)
-@ 
-@ Side effects: none
+@ Return the signed quotient (5*r0+5)/10. For nonnegative input this is the ceiling of half the value. This helper and round_to_nearest_decade use signed division by ten.
 compute_half_ceil:
     push {lr}                                @ 080f5570 00b5
     adds r1,r0,#0x0    @ 080f5572 011c
@@ -2814,25 +2713,7 @@ compute_half_ceil:
     bx r1                                    @ 080f5584 0847
     .zero  0x2
 
-@ indeg=0 (Sub-type A: no static callsite, no fn-ptr reference).
-@ Forms a numeric quantization utility sibling cluster with round_up_to_decade (0x080f5558)
-@ and compute_half_ceil (0x080f5570).
-@ 
-@ Computes floor(r0 / 2): floor division by 2.
-@ Formula: (r0*5 + 4) / 10 = floor(r0/2)
-@ Examples: floor(1/2)=0, floor(2/2)=1, floor(3/2)=1, floor(4/2)=2
-@ Differs from compute_half_ceil only in bias (4 vs 5).
-@ Typical use: computing the lower half tile count in dual-layer rendering,
-@ paired with compute_half_ceil for high/low tile split.
-@ 
-@ r0 = s32 input_value (character width or pixel value)
-@ Returns: r0 = floor(input_value / 2) (exit via pop{r1};bx r1)
-@ 
-@ Constants:
-@   DIVISOR = 0x0a      (divide by 10, equivalent to /2 via *5/10)
-@   FLOOR_BIAS = 0x04   (bias for floor rounding; vs ceil bias = 5)
-@ 
-@ Side effects: none
+@ Return the signed quotient (5*r0+4)/10. For nonnegative input this is the floor of half the value. This helper and round_to_nearest_decade use signed division by ten.
 compute_half_floor:
     push {lr}                                @ 080f5588 00b5
     adds r1,r0,#0x0    @ 080f558a 011c
@@ -2846,9 +2727,9 @@ compute_half_floor:
     bx r1                                    @ 080f559c 0847
     ROM_INCBIN 0xf559e, 0x36
 
-@ Disables the active blend step. AND0xc0 clears gFrameCounter byte bits0..5 while preserving bits6/7, writes zero to BLDCNT and BLDY, and returns void. Called by play_vija_scene_with_sprite_intro, play_three_sprite_banner_blend, and other blend state machines during teardown.
+@ Clear the low six step bits at gPrng+0x200 and preserve the high two bits. Write zero to BLDCNT and BLDY.
 disable_blend_and_clear_step:
-    ldr r1, PTR_gPrng_080f55f4               @ 080f55d4 0749
+    ldr r1, lit_gprng_55f4                   @ 080f55d4 0749
     movs r0,#0x80    @ 080f55d6 8020
     lsls r0,r0,#0x2    @ 080f55d8 8000
     adds r1,r1,r0    @ 080f55da 0918
@@ -2857,25 +2738,25 @@ disable_blend_and_clear_step:
     ldrb r2,[r1,#0x0]                        @ 080f55e0 0a78
     ands r0,r2    @ 080f55e2 1040
     strb r0,[r1,#0x0]                        @ 080f55e4 0870
-    ldr r0, PTR_BLDCNT_080f55f8              @ 080f55e6 0448
+    ldr r0, lit_bldcnt_55f8                  @ 080f55e6 0448
     movs r1,#0x0    @ 080f55e8 0021
     strh r1,[r0,#0x0]                        @ 080f55ea 0180
     adds r0,#0x4    @ 080f55ec 0430
     strh r1,[r0,#0x0]                        @ 080f55ee 0180
     bx lr                                    @ 080f55f0 7047
     .zero  0x2
-PTR_gPrng_080f55f4:
-    .word  gPrng                          @ 080f55f4 40000003
-PTR_BLDCNT_080f55f8:
-    .word  BLDCNT                         @ 080f55f8 50000004
+lit_gprng_55f4:
+    .word  gPrng                          @ 080f55f4 40000003  Shared IWRAM state base.
+lit_bldcnt_55f8:
+    .word  BLDCNT                         @ 080f55f8 50000004  GBA blend control register.
 
-@ Decrease the low-six-bit blend step at gPrng+0x200 by r0, flooring at0 and preserving bits6/7. If the result is0, call disable_blend_and_clear_step and return1. Otherwise write the step to BLDY, write u16(r1) to BLDCNT, and return0. The negative0x40 immediate is a mask; it is not installed as a new step.
+@ Subtract r0 from the stored six-bit brightness step. When the subtraction path has a positive step, write it to BLDY, write the control halfword from r1 to BLDCNT and return zero. At the zero endpoint call disable_blend_and_clear_step and return one.
 clamp_blend_counter_to_target:
     push {r4,r5,r6,r7,lr}                    @ 080f55fc f0b5
     adds r5,r0,#0x0    @ 080f55fe 051c
     lsls r1,r1,#0x10    @ 080f5600 0904
     lsrs r7,r1,#0x10    @ 080f5602 0f0c
-    ldr r1, PTR_gPrng_080f562c               @ 080f5604 0949
+    ldr r1, lit_gprng_562c                   @ 080f5604 0949
     movs r0,#0x80    @ 080f5606 8020
     lsls r0,r0,#0x2    @ 080f5608 8000
     adds r4,r1,r0    @ 080f560a 0c18
@@ -2895,8 +2776,8 @@ clamp_blend_counter_to_target:
     strb r1,[r4,#0x0]                        @ 080f5626 2170
     b LAB_080f5638                           @ 080f5628 06e0
     .zero  0x2
-PTR_gPrng_080f562c:
-    .word  gPrng                          @ 080f562c 40000003
+lit_gprng_562c:
+    .word  gPrng                          @ 080f562c 40000003  Shared IWRAM state base.
 LAB_080f5630:
     movs r0,#0x40    @ 080f5630 4020
     rsbs r0,r0,#0    @ 080f5632 4042
@@ -2915,7 +2796,7 @@ LAB_080f5638:
     movs r0,#0x1    @ 080f564c 0120
     b LAB_080f565e                           @ 080f564e 06e0
 LAB_080f5650:
-    ldr r0, PTR_BLDY_080f5664                @ 080f5650 0448
+    ldr r0, lit_bldy_5664                    @ 080f5650 0448
     lsls r1,r1,#0x1a    @ 080f5652 8906
     lsrs r1,r1,#0x1a    @ 080f5654 890e
     strh r1,[r0,#0x0]                        @ 080f5656 0180
@@ -2926,18 +2807,18 @@ LAB_080f565e:
     pop {r4,r5,r6,r7}                        @ 080f565e f0bc
     pop {r1}                                 @ 080f5660 02bc
     bx r1                                    @ 080f5662 0847
-PTR_BLDY_080f5664:
-    .word  BLDY                           @ 080f5664 54000004
+lit_bldy_5664:
+    .word  BLDY                           @ 080f5664 54000004  GBA brightness coefficient register.
 
-@ Write u16(r1) to BLDCNT. If the low-six-bit step at gPrng+0x200 is<=0x1e, replace it with(step+r0)&0x3f, then clamp that result to0x1f while preserving bits6/7. Write the resulting low-six-bit value to BLDY. Return1 when it exceeds0x1e, else0. Used by the two card-display reveal effects.
+@ Write the control halfword from r1 to BLDCNT. Add r0 to the six-bit brightness step while it is below 31, and cap the masked result at 31. Write the step to BLDY and return one at the upper endpoint.
 tick_blend_step_with_bldcnt:
     push {r4,r5,r6,lr}                       @ 080f5668 70b5
     adds r5,r0,#0x0    @ 080f566a 051c
     lsls r1,r1,#0x10    @ 080f566c 0904
     lsrs r1,r1,#0x10    @ 080f566e 090c
-    ldr r0, PTR_BLDCNT_080f56c8              @ 080f5670 1548
+    ldr r0, lit_bldcnt_56c8                  @ 080f5670 1548
     strh r1,[r0,#0x0]                        @ 080f5672 0180
-    ldr r1, PTR_gPrng_080f56cc               @ 080f5674 1549
+    ldr r1, lit_gprng_56cc                   @ 080f5674 1549
     movs r0,#0x80    @ 080f5676 8020
     lsls r0,r0,#0x2    @ 080f5678 8000
     adds r4,r1,r0    @ 080f567a 0c18
@@ -2966,7 +2847,7 @@ tick_blend_step_with_bldcnt:
     orrs r2,r0    @ 080f56a8 0243
     strb r2,[r4,#0x0]                        @ 080f56aa 2270
 LAB_080f56ac:
-    ldr r2, PTR_BLDY_080f56d0                @ 080f56ac 084a
+    ldr r2, lit_bldy_56d0                    @ 080f56ac 084a
     movs r1,#0x80    @ 080f56ae 8021
     lsls r1,r1,#0x2    @ 080f56b0 8900
     adds r0,r6,r1    @ 080f56b2 7018
@@ -2980,12 +2861,12 @@ LAB_080f56ac:
     movs r0,#0x1    @ 080f56c2 0120
     b LAB_080f56d6                           @ 080f56c4 07e0
     .zero  0x2
-PTR_BLDCNT_080f56c8:
-    .word  BLDCNT                         @ 080f56c8 50000004
-PTR_gPrng_080f56cc:
-    .word  gPrng                          @ 080f56cc 40000003
-PTR_BLDY_080f56d0:
-    .word  BLDY                           @ 080f56d0 54000004
+lit_bldcnt_56c8:
+    .word  BLDCNT                         @ 080f56c8 50000004  GBA blend control register.
+lit_gprng_56cc:
+    .word  gPrng                          @ 080f56cc 40000003  Shared IWRAM state base.
+lit_bldy_56d0:
+    .word  BLDY                           @ 080f56d0 54000004  GBA brightness coefficient register.
 LAB_080f56d4:
     movs r0,#0x0    @ 080f56d4 0020
 LAB_080f56d6:
@@ -2993,27 +2874,13 @@ LAB_080f56d6:
     pop {r1}                                 @ 080f56d8 02bc
     bx r1                                    @ 080f56da 0847
 
-@ Sister to clamp_blend_counter_to_target (0x080f55fc); writes BLDALPHA instead of BLDY. Compares current 6-bit blend step (gPrng+0x200 bits[5:0]) with target (r0): if step > target, subtracts target from step, masks with 0x3f, writes back, then writes BLDALPHA (EVA = 0x1f - step, EVB = step combined as halfword) and BLDCNT (r1); returns 0. If step <= target, clears bit6 (blend_active flag), calls disable_blend_and_clear_step (0x080f55d4), returns 1. indeg=0 (no static bl callers; dead-code or runtime-ptr).
-@ 
-@ Params: r0=u8 target target step value [0..0x3f], r1=u16 bldcnt BLDCNT control word to write. Returns r0=u8 1=blend reached/disabled, 0=still advancing (pop{r1};bx r1 Sub-case E).
-@ 
-@ Side effects:
-@ [gPrng+0x200] byte: bits[5:0] (step) and bit6 (active flag) updated
-@ [BLDALPHA] (0x04000052): (EVA<<8|EVB) halfword written (conditional)
-@ [BLDCNT] (0x04000050): r1 control word written (conditional)
-@ 
-@ Constants:
-@ BLEND_STEP_FIELD = gPrng+0x200 (bits[5:0]=step, bit6=active)
-@ STEP_MASK = 0x3f (6-bit step mask)
-@ ACTIVE_FLAG = 0x40 (bit6 = blend_active)
-@ BLDALPHA = 0x04000052
-@ BLDCNT = 0x04000050
+@ Decrease the stored six-bit step by r0. On the continuing path write BLDALPHA as step + ((31-step)<<8), so EVA is step and EVB is 31 minus step. Write the supplied BLDCNT halfword and return zero. Disable blending at the lower endpoint and return one.
 clamp_blend_counter_with_bldalpha:
     push {r4,r5,r6,r7,lr}                    @ 080f56dc f0b5
     adds r5,r0,#0x0    @ 080f56de 051c
     lsls r1,r1,#0x10    @ 080f56e0 0904
     lsrs r7,r1,#0x10    @ 080f56e2 0f0c
-    ldr r1, PTR_gPrng_080f570c               @ 080f56e4 0949
+    ldr r1, lit_gprng_570c                   @ 080f56e4 0949
     movs r0,#0x80    @ 080f56e6 8020
     lsls r0,r0,#0x2    @ 080f56e8 8000
     adds r4,r1,r0    @ 080f56ea 0c18
@@ -3033,8 +2900,8 @@ clamp_blend_counter_with_bldalpha:
     strb r1,[r4,#0x0]                        @ 080f5706 2170
     b LAB_080f5718                           @ 080f5708 06e0
     .zero  0x2
-PTR_gPrng_080f570c:
-    .word  gPrng                          @ 080f570c 40000003
+lit_gprng_570c:
+    .word  gPrng                          @ 080f570c 40000003  Shared IWRAM state base.
 LAB_080f5710:
     movs r0,#0x40    @ 080f5710 4020
     rsbs r0,r0,#0    @ 080f5712 4042
@@ -3053,7 +2920,7 @@ LAB_080f5718:
     movs r0,#0x1    @ 080f572c 0120
     b LAB_080f5748                           @ 080f572e 0be0
 LAB_080f5730:
-    ldr r3, PTR_BLDALPHA_080f5750            @ 080f5730 074b
+    ldr r3, lit_bldalpha_5750                @ 080f5730 074b
     lsls r1,r1,#0x1a    @ 080f5732 8906
     lsrs r2,r1,#0x1a    @ 080f5734 8a0e
     adds r1,r2,#0x0    @ 080f5736 111c
@@ -3062,7 +2929,7 @@ LAB_080f5730:
     lsls r0,r0,#0x8    @ 080f573c 0002
     adds r2,r2,r0    @ 080f573e 1218
     strh r2,[r3,#0x0]                        @ 080f5740 1a80
-    ldr r0, PTR_BLDCNT_080f5754              @ 080f5742 0448
+    ldr r0, lit_bldcnt_5754                  @ 080f5742 0448
     strh r7,[r0,#0x0]                        @ 080f5744 0780
     movs r0,#0x0    @ 080f5746 0020
 LAB_080f5748:
@@ -3070,35 +2937,20 @@ LAB_080f5748:
     pop {r1}                                 @ 080f574a 02bc
     bx r1                                    @ 080f574c 0847
     .zero  0x2
-PTR_BLDALPHA_080f5750:
-    .word  BLDALPHA                       @ 080f5750 52000004
-PTR_BLDCNT_080f5754:
-    .word  BLDCNT                         @ 080f5754 50000004
+lit_bldalpha_5750:
+    .word  BLDALPHA                       @ 080f5750 52000004  GBA alpha coefficients register.
+lit_bldcnt_5754:
+    .word  BLDCNT                         @ 080f5754 50000004  GBA blend control register.
 
-@ Sister to tick_blend_step_with_bldcnt (0x080f5668); writes BLDALPHA instead of BLDY. First writes BLDCNT (r1) immediately. Then adds delta (r0) to gPrng+0x200 bits[5:0] step, masks with 0x3f; if step > 0x1f clamps to 0x1f; writes back. Writes BLDALPHA: EVA = (0x1f - step), EVB = step (packed as halfword: EVA bits[5:0] OR EVB bits[12:8]). Returns 1 if step reached 0x1f (complete), 0 otherwise. indeg=0 (no static bl callers; dead-code or runtime-ptr).
-@ 
-@ Params: r0=u8 delta per-frame step increment [1..0x1e], r1=u16 bldcnt BLDCNT control word to write. Returns r0=u8 1=step reached 0x1f (done), 0=still advancing (pop{r1};bx r1 Sub-case E).
-@ 
-@ Side effects:
-@ [BLDCNT] (0x04000050): r1 control word written
-@ [gPrng+0x200] byte: step incremented and clamped
-@ [BLDALPHA] (0x04000052): EVA/EVB halfword written
-@ 
-@ Constants:
-@ BLEND_STEP_FIELD = gPrng+0x200 (bits[5:0]=step, bit6=active)
-@ STEP_MASK = 0x3f (6-bit step mask)
-@ MAX_STEP = 0x1e (threshold for returning complete)
-@ CAP_STEP = 0x1f (clamp upper bound)
-@ BLDALPHA = 0x04000052
-@ BLDCNT = 0x04000050
+@ Write the supplied control halfword to BLDCNT. Advance the stored six-bit blend step by r0 toward 31. Write BLDALPHA as step + ((31-step)<<8), so EVA is step and EVB is 31 minus step. Return one at the upper endpoint.
 tick_blend_step_with_bldalpha:
     push {r4,r5,r6,lr}                       @ 080f5758 70b5
     adds r5,r0,#0x0    @ 080f575a 051c
     lsls r1,r1,#0x10    @ 080f575c 0904
     lsrs r1,r1,#0x10    @ 080f575e 090c
-    ldr r0, PTR_BLDCNT_080f57bc              @ 080f5760 1648
+    ldr r0, lit_bldcnt_57bc                  @ 080f5760 1648
     strh r1,[r0,#0x0]                        @ 080f5762 0180
-    ldr r1, PTR_gPrng_080f57c0               @ 080f5764 1649
+    ldr r1, lit_gprng_57c0                   @ 080f5764 1649
     movs r0,#0x80    @ 080f5766 8020
     lsls r0,r0,#0x2    @ 080f5768 8000
     adds r4,r1,r0    @ 080f576a 0c18
@@ -3127,7 +2979,7 @@ tick_blend_step_with_bldalpha:
     orrs r2,r0    @ 080f5798 0243
     strb r2,[r4,#0x0]                        @ 080f579a 2270
 LAB_080f579c:
-    ldr r3, PTR_BLDALPHA_080f57c4            @ 080f579c 094b
+    ldr r3, lit_bldalpha_57c4                @ 080f579c 094b
     movs r1,#0x80    @ 080f579e 8021
     lsls r1,r1,#0x2    @ 080f57a0 8900
     adds r0,r6,r1    @ 080f57a2 7018
@@ -3143,12 +2995,12 @@ LAB_080f579c:
     bls LAB_080f57c8                         @ 080f57b6 07d9
     movs r0,#0x1    @ 080f57b8 0120
     b LAB_080f57ca                           @ 080f57ba 06e0
-PTR_BLDCNT_080f57bc:
-    .word  BLDCNT                         @ 080f57bc 50000004
-PTR_gPrng_080f57c0:
-    .word  gPrng                          @ 080f57c0 40000003
-PTR_BLDALPHA_080f57c4:
-    .word  BLDALPHA                       @ 080f57c4 52000004
+lit_bldcnt_57bc:
+    .word  BLDCNT                         @ 080f57bc 50000004  GBA blend control register.
+lit_gprng_57c0:
+    .word  gPrng                          @ 080f57c0 40000003  Shared IWRAM state base.
+lit_bldalpha_57c4:
+    .word  BLDALPHA                       @ 080f57c4 52000004  GBA alpha coefficients register.
 LAB_080f57c8:
     movs r0,#0x0    @ 080f57c8 0020
 LAB_080f57ca:
@@ -3156,9 +3008,9 @@ LAB_080f57ca:
     pop {r1}                                 @ 080f57cc 02bc
     bx r1                                    @ 080f57ce 0847
 
-@ apply_blend_fadeout_flat: no args. Reads gPrng+0x200 (0x03000240, gFrameCounter byte), clears bit6 (blend_active), sets bits[4:0]=0x1f (BLDY_MAX), writes back. Then sets BLDCNT (0x04000050)=0x3fff (all BG layers as blend source), BLDY (0x04000054)=0x1f (max fade-out). Immediately forces screen to maximum dark blend with no transition. Called by 10+ duel_field/pack/display/palette scene init or clear-screen callers.
+@ Set the six-bit step at gPrng+0x200 to 31 and write it to BLDY. Set BLDCNT to the all-target brightness-decrease mode.
 apply_blend_fadeout_flat:
-    ldr r2, PTR_gPrng_080f57f8               @ 080f57d0 094a
+    ldr r2, lit_gprng_57f8                   @ 080f57d0 094a
     movs r0,#0x80    @ 080f57d2 8020
     lsls r0,r0,#0x2    @ 080f57d4 8000
     adds r2,r2,r0    @ 080f57d6 1218
@@ -3169,53 +3021,27 @@ apply_blend_fadeout_flat:
     movs r1,#0x1f    @ 080f57e0 1f21
     orrs r0,r1    @ 080f57e2 0843
     strb r0,[r2,#0x0]                        @ 080f57e4 1070
-    ldr r2, PTR_BLDCNT_080f57fc              @ 080f57e6 054a
-    ldr r3, DAT_080f5800                     @ 080f57e8 054b
+    ldr r2, lit_bldcnt_57fc                  @ 080f57e6 054a
+    ldr r3, lit_bldcnt_all_targets_darken_5800 @ 080f57e8 054b
     adds r1,r3,#0x0    @ 080f57ea 191c
     strh r1,[r2,#0x0]                        @ 080f57ec 1180
-    ldr r1, PTR_BLDY_080f5804                @ 080f57ee 0549
+    ldr r1, lit_bldy_5804                    @ 080f57ee 0549
     lsls r0,r0,#0x1a    @ 080f57f0 8006
     lsrs r0,r0,#0x1a    @ 080f57f2 800e
     strh r0,[r1,#0x0]                        @ 080f57f4 0880
     bx lr                                    @ 080f57f6 7047
-PTR_gPrng_080f57f8:
-    .word  gPrng                          @ 080f57f8 40000003
-PTR_BLDCNT_080f57fc:
-    .word  BLDCNT                         @ 080f57fc 50000004
-DAT_080f5800:
-    .word  0x00003fff                     @ 080f5800 ff3f0000
-PTR_BLDY_080f5804:
-    .word  BLDY                           @ 080f5804 54000004
+lit_gprng_57f8:
+    .word  gPrng                          @ 080f57f8 40000003  Shared IWRAM state base.
+lit_bldcnt_57fc:
+    .word  BLDCNT                         @ 080f57fc 50000004  GBA blend control register.
+lit_bldcnt_all_targets_darken_5800:
+    .word  BLDCNT_ALL_TARGETS_DARKEN      @ 080f5800 ff3f0000  Select all blend targets with the brightness-decrease effect.
+lit_bldy_5804:
+    .word  BLDY                           @ 080f5804 54000004  GBA brightness coefficient register.
 
-@ Called by FUN_080fb6c0 (pack/duel scene init sequence) after
-@ store_ewram_ctx_ptr_and_clear_mode_flags, to initialize blend rendering state
-@ at the fade-in start point.
-@ 
-@ No input parameters.
-@ Returns: void (bx lr)
-@ 
-@ Clears gPrng+0x200 (gFrameCounter byte) bit6 (blend_active flag) and sets
-@ bits[4:0] to 0x1f (BLDY_MAX, maximum opacity masking).
-@ Writes BLDCNT=0x3fbf (all BG layers and Backdrop participate in blend,
-@ bit6=OBJ excluded) and BLDY=bits[4:0] (read back gFrameCounter bits[5:0]).
-@ Sibling of apply_blend_fadeout_flat (0x080f57d0): that function uses
-@ BLDCNT=0x3fff+BLDY=0x1f for forced full masking; this function sets
-@ BLDCNT=0x3fbf+BLDY=max to initialize the fade-in start point.
-@ 
-@ Constants:
-@   EWRAM_BLEND_CTX = gPrng + 0x200 = 0x03000240  (gFrameCounter byte)
-@   BLEND_ACTIVE_BIT = 0x40    (bit6, AND ~0x40 to clear)
-@   BLDY_INIT = 0x1f           (bits[4:0] OR-set, initial max masking)
-@   BLDCNT_VAL = 0x3fbf        (all BG/BD in blend, OBJ bit6 excluded)
-@   BLDY_REG = 0x04000054      (GBA BLDY register)
-@   BLDCNT = 0x04000050        (GBA BLDCNT register)
-@ 
-@ Side effects:
-@   [gPrng+0x200] byte := (&~0x40) | 0x1f (clear bit6, set bits[4:0]=0x1f)
-@   [BLDCNT (0x04000050)] halfword := 0x3fbf
-@   [BLDY (0x04000054)] halfword := gPrng+0x200 bits[5:0] (= 0x1f)
+@ Set the six-bit step at gPrng+0x200 to 31 and write it to BLDY. Set BLDCNT to the all-target brightness-increase mode.
 init_blend_fadein_state:
-    ldr r2, DWORD_080f5830                   @ 080f5808 094a
+    ldr r2, lit_gprng_5830                   @ 080f5808 094a
     movs r0,#0x80    @ 080f580a 8020
     lsls r0,r0,#0x2    @ 080f580c 8000
     adds r2,r2,r0    @ 080f580e 1218
@@ -3226,33 +3052,33 @@ init_blend_fadein_state:
     movs r1,#0x1f    @ 080f5818 1f21
     orrs r0,r1    @ 080f581a 0843
     strb r0,[r2,#0x0]                        @ 080f581c 1070
-    ldr r2, DWORD_080f5834                   @ 080f581e 054a
-    ldr r3, DWORD_080f5838                   @ 080f5820 054b
+    ldr r2, lit_bldcnt_5834                  @ 080f581e 054a
+    ldr r3, lit_pack_overlay_brighten_blend_control_5838 @ 080f5820 054b
     adds r1,r3,#0x0    @ 080f5822 191c
     strh r1,[r2,#0x0]                        @ 080f5824 1180
-    ldr r1, DWORD_080f583c                   @ 080f5826 0549
+    ldr r1, lit_bldy_583c                    @ 080f5826 0549
     lsls r0,r0,#0x1a    @ 080f5828 8006
     lsrs r0,r0,#0x1a    @ 080f582a 800e
     strh r0,[r1,#0x0]                        @ 080f582c 0880
     bx lr                                    @ 080f582e 7047
-DWORD_080f5830:
-    .word  gPrng                          @ 080f5830 40000003
-DWORD_080f5834:
-    .word  BLDCNT                         @ 080f5834 50000004
-DWORD_080f5838:
-    .word  0x00003fbf                     @ 080f5838 bf3f0000
-DWORD_080f583c:
-    .word  BLDY                           @ 080f583c 54000004
+lit_gprng_5830:
+    .word  gPrng                          @ 080f5830 40000003  Shared IWRAM state base.
+lit_bldcnt_5834:
+    .word  BLDCNT                         @ 080f5834 50000004  GBA blend control register.
+lit_pack_overlay_brighten_blend_control_5838:
+    .word  PACK_OVERLAY_BRIGHTEN_BLEND_CONTROL @ 080f5838 bf3f0000  Select all blend targets with the brightness-increase effect.
+lit_bldy_583c:
+    .word  BLDY                           @ 080f583c 54000004  GBA brightness coefficient register.
 
-@ blend+frame_counter 工具族的启动/递增变体 (indeg=21). 先写 BLDCNT (0x04000050) = 0x3fff (bits[13:0] 全置 1: 所有 BG 层作为 blend source 1+2), 然后从 gFrameCounter bits[5:0] 读取当前 blend_step, 将 r0 (target_step) 加上 blend_step, & 0x3f 夹紧, 若结果 <= BLDY_NEAR_MAX=0x1e 则写回; 若 > BLDY_NEAR_MAX 则夹紧到 BLDY_MAX=0x1f. 若新 blend_step 超过 BLDY_NEAR_MAX 返回 1 (达到目标), 否则返回 0 (仍在过渡). 与 tick_blend_step_by_delta 互为反向.
-start_blend_fadein_with_target:
+@ Write 0x3fff to BLDCNT to select brightness decrease. When the current low-six-bit step at gPrng+0x200 is below 31, add the increment in r0 and keep the low six bits. Cap the step at 31 and write it to BLDY. Return one when the step is greater than 30 and zero otherwise.
+advance_blend_darken_step:
     push {r4,r5,r6,lr}                       @ 080f5840 70b5
     adds r5,r0,#0x0    @ 080f5842 051c
-    ldr r1, PTR_BLDCNT_080f58a0              @ 080f5844 1649
-    ldr r2, DAT_080f58a4                     @ 080f5846 174a
+    ldr r1, lit_bldcnt_58a0                  @ 080f5844 1649
+    ldr r2, lit_bldcnt_all_targets_darken_58a4 @ 080f5846 174a
     adds r0,r2,#0x0    @ 080f5848 101c
     strh r0,[r1,#0x0]                        @ 080f584a 0880
-    ldr r1, PTR_gPrng_080f58a8               @ 080f584c 1649
+    ldr r1, lit_gprng_58a8                   @ 080f584c 1649
     movs r0,#0x80    @ 080f584e 8020
     lsls r0,r0,#0x2    @ 080f5850 8000
     adds r4,r1,r0    @ 080f5852 0c18
@@ -3281,7 +3107,7 @@ start_blend_fadein_with_target:
     orrs r2,r0    @ 080f5880 0243
     strb r2,[r4,#0x0]                        @ 080f5882 2270
 LAB_080f5884:
-    ldr r2, PTR_BLDY_080f58ac                @ 080f5884 094a
+    ldr r2, lit_bldy_58ac                    @ 080f5884 094a
     movs r1,#0x80    @ 080f5886 8021
     lsls r1,r1,#0x2    @ 080f5888 8900
     adds r0,r6,r1    @ 080f588a 7018
@@ -3295,14 +3121,14 @@ LAB_080f5884:
     movs r0,#0x1    @ 080f589a 0120
     b LAB_080f58b2                           @ 080f589c 09e0
     .zero  0x2
-PTR_BLDCNT_080f58a0:
-    .word  BLDCNT                         @ 080f58a0 50000004
-DAT_080f58a4:
-    .word  0x00003fff                     @ 080f58a4 ff3f0000
-PTR_gPrng_080f58a8:
-    .word  gPrng                          @ 080f58a8 40000003
-PTR_BLDY_080f58ac:
-    .word  BLDY                           @ 080f58ac 54000004
+lit_bldcnt_58a0:
+    .word  BLDCNT                         @ 080f58a0 50000004  GBA blend control register.
+lit_bldcnt_all_targets_darken_58a4:
+    .word  BLDCNT_ALL_TARGETS_DARKEN      @ 080f58a4 ff3f0000  Select all blend targets with the brightness-decrease effect.
+lit_gprng_58a8:
+    .word  gPrng                          @ 080f58a8 40000003  Shared IWRAM state base.
+lit_bldy_58ac:
+    .word  BLDY                           @ 080f58ac 54000004  GBA brightness coefficient register.
 LAB_080f58b0:
     movs r0,#0x0    @ 080f58b0 0020
 LAB_080f58b2:
@@ -3310,11 +3136,11 @@ LAB_080f58b2:
     pop {r1}                                 @ 080f58b4 02bc
     bx r1                                    @ 080f58b6 0847
 
-@ blend+frame_counter 工具族的递减变体 (indeg=17). 从 gFrameCounter byte (gPrng+0x200 = 0x03000240) 提取 bits[5:0] (当前 blend_step, 0..63), 减去入参 r0 (delta). 若结果 > 0 则将新 blend_step 写回 gFrameCounter 并将 BLDY (0x04000054) 设为新值; 若 blend_step 递减至 <= 0 则调用 disable_blend_and_clear_step 彻底关闭混合, 返回 1. 返回 0 表示混合仍在进行.
+@ Decrease the six-bit brightness step by r0 and preserve the high two state bits. While the step is nonzero, write it to BLDY, restore the all-target brightness-decrease mode in BLDCNT and return zero. At zero disable blending and return one.
 tick_blend_step_by_delta:
     push {r4,r5,r6,lr}                       @ 080f58b8 70b5
     adds r4,r0,#0x0    @ 080f58ba 041c
-    ldr r1, PTR_gPrng_080f58e4               @ 080f58bc 0949
+    ldr r1, lit_gprng_58e4                   @ 080f58bc 0949
     movs r0,#0x80    @ 080f58be 8020
     lsls r0,r0,#0x2    @ 080f58c0 8000
     adds r5,r1,r0    @ 080f58c2 0d18
@@ -3334,8 +3160,8 @@ tick_blend_step_by_delta:
     strb r1,[r5,#0x0]                        @ 080f58de 2970
     b LAB_080f58f0                           @ 080f58e0 06e0
     .zero  0x2
-PTR_gPrng_080f58e4:
-    .word  gPrng                          @ 080f58e4 40000003
+lit_gprng_58e4:
+    .word  gPrng                          @ 080f58e4 40000003  Shared IWRAM state base.
 LAB_080f58e8:
     movs r0,#0x40    @ 080f58e8 4020
     rsbs r0,r0,#0    @ 080f58ea 4042
@@ -3354,12 +3180,12 @@ LAB_080f58f0:
     movs r0,#0x1    @ 080f5904 0120
     b LAB_080f591a                           @ 080f5906 08e0
 LAB_080f5908:
-    ldr r1, PTR_BLDY_080f5920                @ 080f5908 0549
+    ldr r1, lit_bldy_5920                    @ 080f5908 0549
     lsls r0,r2,#0x1a    @ 080f590a 9006
     lsrs r0,r0,#0x1a    @ 080f590c 800e
     strh r0,[r1,#0x0]                        @ 080f590e 0880
     subs r1,#0x4    @ 080f5910 0439
-    ldr r2, DAT_080f5924                     @ 080f5912 044a
+    ldr r2, lit_bldcnt_all_targets_darken_5924 @ 080f5912 044a
     adds r0,r2,#0x0    @ 080f5914 101c
     strh r0,[r1,#0x0]                        @ 080f5916 0880
     movs r0,#0x0    @ 080f5918 0020
@@ -3367,20 +3193,20 @@ LAB_080f591a:
     pop {r4,r5,r6}                           @ 080f591a 70bc
     pop {r1}                                 @ 080f591c 02bc
     bx r1                                    @ 080f591e 0847
-PTR_BLDY_080f5920:
-    .word  BLDY                           @ 080f5920 54000004
-DAT_080f5924:
-    .word  0x00003fff                     @ 080f5924 ff3f0000
+lit_bldy_5920:
+    .word  BLDY                           @ 080f5920 54000004  GBA brightness coefficient register.
+lit_bldcnt_all_targets_darken_5924:
+    .word  BLDCNT_ALL_TARGETS_DARKEN      @ 080f5924 ff3f0000  Select all blend targets with the brightness-decrease effect.
 
-@ 启动 alpha 混合淡入/淡出序列并推进一步. r0 = delta (带符号偏移量, 每帧步进值). 函数入口: 写入 BLDCNT = 0x3fbf (所有层参与 B 混合模式), 设置混合效果启动条件. 读取 gPrng+0x200 处的 blend_step 字节 (6-bit 字段 [5:0]), 将 (step + r0) & 0x3f 写回该字节. 若新 step 超过 0x1e (30), 则截断到 0x1f (31, 最大值). 同时将 gPrng+0x200 处的 6-bit step 值写入 BLDY (0x04000054) 作为 EVY 系数. 返回 1 = 序列已完成 (step >= 0x1f), 0 = 序列进行中. 与 advance_blend_evy_step (0x080f59a0) 为同 caller 兄弟对: 前者负责设置 BLDCNT 并启动, 后者负责单独推进 step 不写 BLDCNT. Constants: BLDCNT (0x04000050): blend control register; DAT_080f598c = 0x3fbf: BLDCNT 初始化值 (所有 BG + OBJ 均参与 B-blend); BLDY (0x04000054): blend Y coefficient (EVY); gPrng+0x200: blend_step 字节 (6-bit [5:0] = EVY 值); 0x1e (30): 完成阈值; 0x1f (31): 截断上界; 0x3f: 6-bit 掩码.
+@ Write the all-target brightness-increase mode to BLDCNT. Advance the six-bit step by r0, cap the masked step at 31 and write the result to BLDY. Return one at the upper endpoint.
 start_blend_fade_with_evy:
     push {r4,r5,r6,lr}                       @ 080f5928 70b5
     adds r5,r0,#0x0    @ 080f592a 051c
-    ldr r1, PTR_BLDCNT_080f5988              @ 080f592c 1649
-    ldr r2, DAT_080f598c                     @ 080f592e 174a
+    ldr r1, lit_bldcnt_5988                  @ 080f592c 1649
+    ldr r2, lit_pack_overlay_brighten_blend_control_598c @ 080f592e 174a
     adds r0,r2,#0x0    @ 080f5930 101c
     strh r0,[r1,#0x0]                        @ 080f5932 0880
-    ldr r1, PTR_gPrng_080f5990               @ 080f5934 1649
+    ldr r1, lit_gprng_5990                   @ 080f5934 1649
     movs r0,#0x80    @ 080f5936 8020
     lsls r0,r0,#0x2    @ 080f5938 8000
     adds r4,r1,r0    @ 080f593a 0c18
@@ -3409,7 +3235,7 @@ start_blend_fade_with_evy:
     orrs r2,r0    @ 080f5968 0243
     strb r2,[r4,#0x0]                        @ 080f596a 2270
 LAB_080f596c:
-    ldr r2, PTR_BLDY_080f5994                @ 080f596c 094a
+    ldr r2, lit_bldy_5994                    @ 080f596c 094a
     movs r1,#0x80    @ 080f596e 8021
     lsls r1,r1,#0x2    @ 080f5970 8900
     adds r0,r6,r1    @ 080f5972 7018
@@ -3423,14 +3249,14 @@ LAB_080f596c:
     movs r0,#0x1    @ 080f5982 0120
     b LAB_080f599a                           @ 080f5984 09e0
     .zero  0x2
-PTR_BLDCNT_080f5988:
-    .word  BLDCNT                         @ 080f5988 50000004
-DAT_080f598c:
-    .word  0x00003fbf                     @ 080f598c bf3f0000
-PTR_gPrng_080f5990:
-    .word  gPrng                          @ 080f5990 40000003
-PTR_BLDY_080f5994:
-    .word  BLDY                           @ 080f5994 54000004
+lit_bldcnt_5988:
+    .word  BLDCNT                         @ 080f5988 50000004  GBA blend control register.
+lit_pack_overlay_brighten_blend_control_598c:
+    .word  PACK_OVERLAY_BRIGHTEN_BLEND_CONTROL @ 080f598c bf3f0000  Select all blend targets with the brightness-increase effect.
+lit_gprng_5990:
+    .word  gPrng                          @ 080f5990 40000003  Shared IWRAM state base.
+lit_bldy_5994:
+    .word  BLDY                           @ 080f5994 54000004  GBA brightness coefficient register.
 LAB_080f5998:
     movs r0,#0x0    @ 080f5998 0020
 LAB_080f599a:
@@ -3438,11 +3264,11 @@ LAB_080f599a:
     pop {r1}                                 @ 080f599c 02bc
     bx r1                                    @ 080f599e 0847
 
-@ 推进 alpha 混合淡变步骤, 不重设 BLDCNT. r0 = delta (目标 EVY 值方向的偏移量). 读取 gPrng+0x200 处的 blend_step 字节 (6-bit 字段 [5:0]), 若当前 step > delta:   将 step 减少到 (step - delta) & 0x3f, 写回字节; 写入 BLDY = step. 否则 (step <= delta): 将 step 清零 ([5:0]=0), 调用 disable_blend_and_clear_step 关闭混合并重置,   返回 1 = 序列结束. 与 start_blend_fade_with_evy (0x080f5928) 为兄弟对: 前者设 BLDCNT 并首次推进, 本函数仅推进 step 不写 BLDCNT (适用于已启动后的逐帧 tick). 两个函数共享相同 caller 对 (0x0802d4bc, FUN_080bd0a8). Constants: gPrng+0x200: blend_step 字节 (6-bit [5:0]); BLDY (0x04000054): EVY 混合系数寄存器; 0x3f: 6-bit 掩码; 0x40: 掩码基数 (~0x40 清第 6 位); disable_blend_and_clear_step: 混合关闭函数.
+@ Decrease the stored six-bit brightness step by r0. While the step is nonzero, write it to BLDY, restore the all-target brightness-increase mode and return zero. Disable blending and return one when the step reaches zero.
 advance_blend_evy_step:
     push {r4,r5,r6,lr}                       @ 080f59a0 70b5
     adds r4,r0,#0x0    @ 080f59a2 041c
-    ldr r1, PTR_gPrng_080f59cc               @ 080f59a4 0949
+    ldr r1, lit_gprng_59cc                   @ 080f59a4 0949
     movs r0,#0x80    @ 080f59a6 8020
     lsls r0,r0,#0x2    @ 080f59a8 8000
     adds r5,r1,r0    @ 080f59aa 0d18
@@ -3462,8 +3288,8 @@ advance_blend_evy_step:
     strb r1,[r5,#0x0]                        @ 080f59c6 2970
     b LAB_080f59d8                           @ 080f59c8 06e0
     .zero  0x2
-PTR_gPrng_080f59cc:
-    .word  gPrng                          @ 080f59cc 40000003
+lit_gprng_59cc:
+    .word  gPrng                          @ 080f59cc 40000003  Shared IWRAM state base.
 LAB_080f59d0:
     movs r0,#0x40    @ 080f59d0 4020
     rsbs r0,r0,#0    @ 080f59d2 4042
@@ -3482,12 +3308,12 @@ LAB_080f59d8:
     movs r0,#0x1    @ 080f59ec 0120
     b LAB_080f5a02                           @ 080f59ee 08e0
 LAB_080f59f0:
-    ldr r1, PTR_BLDY_080f5a08                @ 080f59f0 0549
+    ldr r1, lit_bldy_5a08                    @ 080f59f0 0549
     lsls r0,r2,#0x1a    @ 080f59f2 9006
     lsrs r0,r0,#0x1a    @ 080f59f4 800e
     strh r0,[r1,#0x0]                        @ 080f59f6 0880
     subs r1,#0x4    @ 080f59f8 0439
-    ldr r2, DAT_080f5a0c                     @ 080f59fa 044a
+    ldr r2, lit_pack_overlay_brighten_blend_control_5a0c @ 080f59fa 044a
     adds r0,r2,#0x0    @ 080f59fc 101c
     strh r0,[r1,#0x0]                        @ 080f59fe 0880
     movs r0,#0x0    @ 080f5a00 0020
@@ -3495,14 +3321,14 @@ LAB_080f5a02:
     pop {r4,r5,r6}                           @ 080f5a02 70bc
     pop {r1}                                 @ 080f5a04 02bc
     bx r1                                    @ 080f5a06 0847
-PTR_BLDY_080f5a08:
-    .word  BLDY                           @ 080f5a08 54000004
-DAT_080f5a0c:
-    .word  0x00003fbf                     @ 080f5a0c bf3f0000
+lit_bldy_5a08:
+    .word  BLDY                           @ 080f5a08 54000004  GBA brightness coefficient register.
+lit_pack_overlay_brighten_blend_control_5a0c:
+    .word  PACK_OVERLAY_BRIGHTEN_BLEND_CONTROL @ 080f5a0c bf3f0000  Select all blend targets with the brightness-increase effect.
 
-@ 将全部 4 个 BG 层的水平滚动硬件寄存器 (BG0HOFS~BG3HOFS, 步长 +4) 清零, 同时将 IWRAM 影子寄存器 gPrng+0x1e0、+0x1e2、+0x1e4、+0x1e6 (对应 BG0..BG3 HOFS 软件副本) 一并清零. 仅被 reset_all_bg_scroll_regs_and_shadows (FUN_080f5a88) 调用 (作为 HOFS 分支), 由后者在页面初始化时与 VOFS 分支 (FUN_080f5a4c) 配对调用, 完成全 BG 滚动归零.
+@ Zero the four hardware BG horizontal scroll registers and the four corresponding IWRAM halfwords at gPrng+0x1E0 through +0x1E6.
 reset_bg_hscroll_regs_and_shadows:
-    ldr r0, PTR_BG0HOFS_080f5a44             @ 080f5a10 0c48
+    ldr r0, lit_bg0hofs_5a44                 @ 080f5a10 0c48
     movs r1,#0x0    @ 080f5a12 0021
     strh r1,[r0,#0x0]                        @ 080f5a14 0180
     adds r0,#0x4    @ 080f5a16 0430
@@ -3511,7 +3337,7 @@ reset_bg_hscroll_regs_and_shadows:
     strh r1,[r0,#0x0]                        @ 080f5a1c 0180
     adds r0,#0x4    @ 080f5a1e 0430
     strh r1,[r0,#0x0]                        @ 080f5a20 0180
-    ldr r2, PTR_gPrng_080f5a48               @ 080f5a22 094a
+    ldr r2, lit_gprng_5a48                   @ 080f5a22 094a
     movs r1,#0xf0    @ 080f5a24 f021
     lsls r1,r1,#0x1    @ 080f5a26 4900
     adds r0,r2,r1    @ 080f5a28 5018
@@ -3528,14 +3354,14 @@ reset_bg_hscroll_regs_and_shadows:
     adds r0,r2,r3    @ 080f5a3e d018
     strh r1,[r0,#0x0]                        @ 080f5a40 0180
     bx lr                                    @ 080f5a42 7047
-PTR_BG0HOFS_080f5a44:
-    .word  BG0HOFS                        @ 080f5a44 10000004
-PTR_gPrng_080f5a48:
-    .word  gPrng                          @ 080f5a48 40000003
+lit_bg0hofs_5a44:
+    .word  BG0HOFS                        @ 080f5a44 10000004  Base of the four BG horizontal scroll registers, with a four-byte stride.
+lit_gprng_5a48:
+    .word  gPrng                          @ 080f5a48 40000003  Shared IWRAM state base.
 
-@ 将全部 4 个 BG 层的垂直滚动硬件寄存器 (BG0VOFS~BG3VOFS, 步长 +4) 清零, 同时将 IWRAM 影子寄存器 gPrng+0x1e8、+0x1ea、+0x1ec、+0x1ee (对应 BG0..BG3 VOFS 软件副本) 一并清零. 与 sibling reset_bg_hscroll_regs_and_shadows (FUN_080f5a10) 结构完全对称, 仅被 reset_all_bg_scroll_regs_and_shadows (FUN_080f5a88) 调用作为 VOFS 分支, 在页面初始化时完成垂直滚动归零.
+@ Zero the four hardware BG vertical scroll registers and the four corresponding IWRAM halfwords at gPrng+0x1E8 through +0x1EE.
 reset_bg_vscroll_regs_and_shadows:
-    ldr r0, PTR_BG0VOFS_080f5a80             @ 080f5a4c 0c48
+    ldr r0, lit_bg0vofs_5a80                 @ 080f5a4c 0c48
     movs r1,#0x0    @ 080f5a4e 0021
     strh r1,[r0,#0x0]                        @ 080f5a50 0180
     adds r0,#0x4    @ 080f5a52 0430
@@ -3544,7 +3370,7 @@ reset_bg_vscroll_regs_and_shadows:
     strh r1,[r0,#0x0]                        @ 080f5a58 0180
     adds r0,#0x4    @ 080f5a5a 0430
     strh r1,[r0,#0x0]                        @ 080f5a5c 0180
-    ldr r2, PTR_gPrng_080f5a84               @ 080f5a5e 094a
+    ldr r2, lit_gprng_5a84                   @ 080f5a5e 094a
     movs r1,#0xf4    @ 080f5a60 f421
     lsls r1,r1,#0x1    @ 080f5a62 4900
     adds r0,r2,r1    @ 080f5a64 5018
@@ -3561,12 +3387,12 @@ reset_bg_vscroll_regs_and_shadows:
     adds r0,r2,r3    @ 080f5a7a d018
     strh r1,[r0,#0x0]                        @ 080f5a7c 0180
     bx lr                                    @ 080f5a7e 7047
-PTR_BG0VOFS_080f5a80:
-    .word  BG0VOFS                        @ 080f5a80 12000004
-PTR_gPrng_080f5a84:
-    .word  gPrng                          @ 080f5a84 40000003
+lit_bg0vofs_5a80:
+    .word  BG0VOFS                        @ 080f5a80 12000004  Base of the four BG vertical scroll registers, with a four-byte stride.
+lit_gprng_5a84:
+    .word  gPrng                          @ 080f5a84 40000003  Shared IWRAM state base.
 
-@ 依次调用 reset_bg_hscroll_regs_and_shadows (FUN_080f5a10) 和 reset_bg_vscroll_regs_and_shadows (FUN_080f5a4c), 将全部 8 个 BG 滚动硬件寄存器 (BG0HOFS~BG3VOFS) 及 8 个 IWRAM 影子值 (gPrng+0x1e0~+0x1ee) 全部归零. indeg=24, 是页面初始化链的标准清理步骤, 由 card_info_page_init_bg0 及多个 bg/display/palette 组合的场景初始化函数在进入新页面时调用, 确保上一页面的滚动偏移不影响新 BG 布局.
+@ Reset the horizontal and vertical scroll registers and their IWRAM shadows for all four backgrounds.
 reset_all_bg_scroll_regs_and_shadows:
     push {lr}                                @ 080f5a88 00b5
     bl reset_bg_hscroll_regs_and_shadows     @ 080f5a8a fff7c1ff
@@ -3575,32 +3401,32 @@ reset_all_bg_scroll_regs_and_shadows:
     bx r0                                    @ 080f5a94 0047
     .zero  0x2
 
-@ Load fixed font-style palette/tiles, ignoring caller inputs. Copy32 bytes from09CCD290 to BG and OBJ PALRAM bases05000000/05000200. Copy128 bytes from09CCD2B0 to BG06004000 and OBJ06010000. Clear color0 of both palettes. This helper does not consume a caller ROM source pointer.
+@ Copy the 32-byte name_o_palette_data to the first BG and OBJ palettes and clear color zero in both. Copy the four 4bpp tiles at name_o_shared_tiles to BG character VRAM at 0x06004000 and to OBJ character VRAM at 0x06010000. All sources and destinations are fixed.
 upload_pack_vram_and_palette:
     push {r4,r5,r6,lr}                       @ 080f5a98 70b5
     .hword 0x4646    @ 080f5a9a 4646
     push {r6}                                @ 080f5a9c 40b4
     movs r4,#0xa0    @ 080f5a9e a024
     lsls r4,r4,#0x13    @ 080f5aa0 e404
-    ldr r0, DAT_080f5ae4                     @ 080f5aa2 1048
+    ldr r0, lit_name_o_palette_data_5ae4     @ 080f5aa2 1048
     .hword 0x4680    @ 080f5aa4 8046
     adds r0,r4,#0x0    @ 080f5aa6 201c
     .hword 0x4641    @ 080f5aa8 4146
     movs r2,#0x20    @ 080f5aaa 2022
     bl copy_bytes_by_halfword                @ 080f5aac fff7faf9
-    ldr r0, DAT_080f5ae8                     @ 080f5ab0 0d48
-    ldr r6, DAT_080f5aec                     @ 080f5ab2 0e4e
+    ldr r0, lit_bg_char_vram_cb2_5ae8        @ 080f5ab0 0d48
+    ldr r6, lit_name_o_shared_tiles_5aec     @ 080f5ab2 0e4e
     adds r1,r6,#0x0    @ 080f5ab4 311c
     movs r2,#0x80    @ 080f5ab6 8022
     bl copy_bytes_by_halfword                @ 080f5ab8 fff7f4f9
     movs r5,#0x0    @ 080f5abc 0025
     strh r5,[r4,#0x0]                        @ 080f5abe 2580
-    ldr r4, DAT_080f5af0                     @ 080f5ac0 0b4c
+    ldr r4, lit_obj_palram_base_5af0         @ 080f5ac0 0b4c
     adds r0,r4,#0x0    @ 080f5ac2 201c
     .hword 0x4641    @ 080f5ac4 4146
     movs r2,#0x20    @ 080f5ac6 2022
     bl copy_bytes_by_halfword                @ 080f5ac8 fff7ecf9
-    ldr r0, DAT_080f5af4                     @ 080f5acc 0948
+    ldr r0, lit_obj_tile_vram_base_5af4      @ 080f5acc 0948
     adds r1,r6,#0x0    @ 080f5ace 311c
     movs r2,#0x80    @ 080f5ad0 8022
     bl copy_bytes_by_halfword                @ 080f5ad2 fff7e7f9
@@ -3611,29 +3437,18 @@ upload_pack_vram_and_palette:
     pop {r0}                                 @ 080f5ade 01bc
     bx r0                                    @ 080f5ae0 0047
     .zero  0x2
-DAT_080f5ae4:
-    .word  0x09ccd290                     @ 080f5ae4 90d2cc09
-DAT_080f5ae8:
-    .word  0x06004000                     @ 080f5ae8 00400006
-DAT_080f5aec:
-    .word  0x09ccd2b0                     @ 080f5aec b0d2cc09
-DAT_080f5af0:
-    .word  0x05000200                     @ 080f5af0 00020005
-DAT_080f5af4:
-    .word  0x06010000                     @ 080f5af4 00000106
+lit_name_o_palette_data_5ae4:
+    .word  name_o_palette_data            @ 080f5ae4 90d2cc09  Sixteen RGB555 colors copied to the first BG and OBJ palette slots.
+lit_bg_char_vram_cb2_5ae8:
+    .word  BG_CHAR_VRAM_CB2               @ 080f5ae8 00400006  BG character upload destination at VRAM plus 0x4000.
+lit_name_o_shared_tiles_5aec:
+    .word  name_o_shared_tiles            @ 080f5aec b0d2cc09  Four consecutive 4bpp tiles copied to both BG and OBJ character VRAM.
+lit_obj_palram_base_5af0:
+    .word  OBJ_PALRAM_BASE                @ 080f5af0 00020005  OBJ palette RAM base.
+lit_obj_tile_vram_base_5af4:
+    .word  OBJ_TILE_VRAM_BASE             @ 080f5af4 00000106  OBJ character tile RAM base.
 
-@ Alpha-blends palette entry array. Reads 6-bit blend factor from gPrng+0x20e (AND 0x3f). For each of count (r2) BGR555 entries in src (r1): extracts R/G/B channels (5-bit each), multiplies each by factor then right-shifts 5 (Q5 fixed-point multiply), if result is negative adds 0xff correction, clamps to [0..0x1f]; packs result as BGR555 into dst (r0). r3 provides Q16 fixed-point blend base: bits[31:16] extracted via lsrs r0,r3,#0x10 then subs r3,r3,r0 for path B (factor > 0x1f); bits[15:0] retained via lsls r3,r3,#0x10 for path A. indeg=0 (no static bl callers; dead-code or runtime-ptr); r3 construction semantics must be verified at callsite if found.
-@ 
-@ Params: r0=u16* dst output palette array, r1=const u16* src source palette array, r2=u8 count entry count [1..255], r3=u32 blend_base_q16 Q16 fixed-point base (bits[31:16]=positive addend base for path B factor>0x1f). Returns void (pop{r0};bx r0).
-@ 
-@ Side effects:
-@ [r0..r0+count*2]: blended BGR555 halfwords written
-@ 
-@ Constants:
-@ BLEND_FACTOR_ADDR = gPrng+0x20e (blend factor halfword, AND 0x3f used)
-@ CHANNEL_MASK = 0x1f (5-bit channel mask)
-@ FIXED_SHIFT = 5 (Q5 fixed-point scale: value*factor >> 5)
-@ FIX_NEG = 0xff (negative correction: adds #0xff before asrs)
+@ Scale the RGB555 channels of the palette at r1 and store the adjusted entries at r0. Use the low byte of r2 as the entry count. Derive the per-channel factor from the low six bits of the frame counter and the packed parameters in r3. Clamp the channel results to their five-bit range.
 blend_palette_entries_with_factor:
     push {r4,r5,r6,r7,lr}                    @ 080f5af8 f0b5
     .hword 0x4647    @ 080f5afa 4746
@@ -3642,8 +3457,8 @@ blend_palette_entries_with_factor:
     adds r7,r1,#0x0    @ 080f5b00 0f1c
     lsls r2,r2,#0x18    @ 080f5b02 1206
     lsrs r2,r2,#0x18    @ 080f5b04 120e
-    ldr r0, PTR_gPrng_080f5b38               @ 080f5b06 0c48
-    ldr r1, DAT_080f5b3c                     @ 080f5b08 0c49
+    ldr r0, lit_gprng_5b38                   @ 080f5b06 0c48
+    ldr r1, lit_gprng_frame_counter_offset_5b3c @ 080f5b08 0c49
     adds r0,r0,r1    @ 080f5b0a 4018
     movs r4,#0x3f    @ 080f5b0c 3f24
     ldrh r0,[r0,#0x0]                        @ 080f5b0e 0088
@@ -3668,10 +3483,10 @@ LAB_080f5b26:
     asrs r0,r0,#0x5    @ 080f5b32 4011
     adds r4,r3,r0    @ 080f5b34 1c18
     b LAB_080f5b56                           @ 080f5b36 0ee0
-PTR_gPrng_080f5b38:
-    .word  gPrng                          @ 080f5b38 40000003
-DAT_080f5b3c:
-    .word  0x0000020e                     @ 080f5b3c 0e020000
+lit_gprng_5b38:
+    .word  gPrng                          @ 080f5b38 40000003  Shared IWRAM state base.
+lit_gprng_frame_counter_offset_5b3c:
+    .word  GPRNG_FRAME_COUNTER_OFFSET     @ 080f5b3c 0e020000  Offset of the frame counter, whose low six bits control palette scaling.
 LAB_080f5b40:
     lsls r0,r0,#0x10    @ 080f5b40 0004
     asrs r0,r0,#0x10    @ 080f5b42 0014
@@ -3758,28 +3573,7 @@ LAB_080f5bca:
     pop {r0}                                 @ 080f5bd0 01bc
     bx r0                                    @ 080f5bd2 0047
 
-@ indeg=0 (Sub-type A: no static callsite, no fn-ptr reference).
-@ Forms a symmetric sibling pair with sort_array_by_callback_b (0x080f5c78).
-@ Both share nearly identical bodies (each containing invoke_r3 + copy_bytes_by_halfword x3).
-@ 
-@ In-place array sort using a callback comparator (bubble sort variant).
-@ Outer loop traverses unsorted portion; inner loop calls invoke_r3(elem_a, elem_b):
-@ if return value < 0, swaps the two elements using three copy_bytes_by_halfword calls
-@ and sets swap_flag. Repeats until no swap occurs.
-@ 
-@ r0 = ptr array base address
-@ r1 = u16 last_index (element count - 1) [0..N-1]
-@      (u16-truncated at entry; stored in high register r10)
-@ r2 = u16 element_stride element byte width [1..N]
-@      (u16-truncated at entry; stored r6)
-@ r3 = ptr compare_callback fn-ptr (stored at [r7,#4]; called indirectly via invoke_r3)
-@ Returns: void (pop{r3,r4,r5}; pop{r4,r5,r6,r7}; pop{r0}; bx r0)
-@ 
-@ Constants:
-@   WORD_ALIGN_ROUND = 0x3  (r2+3 >> 2 = ceil(stride/4), copy in words)
-@ 
-@ Side effects:
-@   array [r0..r0+r1*r2] elements reordered in place (based on compare_callback)
+@ Sort fixed-stride array entries in place using the supplied comparison callback. The routine swaps entries through a temporary byte buffer and delegates the copies to copy_bytes_by_halfword.
 sort_array_by_callback_a:
     push {r4,r5,r6,r7,lr}                    @ 080f5bd4 f0b5
     .hword 0x4657    @ 080f5bd6 5746
@@ -3864,25 +3658,7 @@ LAB_080f5c60:
     pop {r0}                                 @ 080f5c74 01bc
     bx r0                                    @ 080f5c76 0047
 
-@ indeg=0 (Sub-type A: no static callsite, no fn-ptr reference).
-@ Forms a symmetric sibling pair with sort_array_by_callback_a (0x080f5bd4).
-@ Logic is identical to sort_array_by_callback_a: outer swap_flag loop + inner invoke_r3
-@ comparison + three copy_bytes_by_halfword element swaps.
-@ The only observable difference from sort_array_by_callback_a is in the internal
-@ high-register save/restore ordering (.hword 0x466a vs 0x466f), possibly corresponding
-@ to ascending vs descending comparison direction or a different internal temp buffer layout.
-@ 
-@ r0 = ptr array base address [0..N-1]*stride
-@ r1 = u16 last_index [0..N-1]
-@ r2 = u16 element_stride element byte width
-@ r3 = ptr compare_callback fn-ptr
-@ Returns: void (pop{r3,r4,r5}; pop{r4,r5,r6,r7}; pop{r0}; bx r0)
-@ 
-@ Constants:
-@   WORD_ALIGN_ROUND = 0x3  (same as sort_array_by_callback_a)
-@ 
-@ Side effects:
-@   array [r0..r0+r1*r2] elements reordered in place
+@ Sort fixed-stride array entries in place with the supplied comparison callback. Preserve this separate entry alongside the matching callback-based implementation at 0x080F5BD4.
 sort_array_by_callback_b:
     push {r4,r5,r6,r7,lr}                    @ 080f5c78 f0b5
     .hword 0x4657    @ 080f5c7a 5746
@@ -3967,7 +3743,7 @@ LAB_080f5d04:
     pop {r0}                                 @ 080f5d18 01bc
     bx r0                                    @ 080f5d1a 0047
 
-@ bsearch_index_by_callback: binary search on sorted array of r2 elements, stride r3. r0=base_ptr (->r8), r1=key (->r9), [sp+0x28]=compare callback (->r10, called via bx r10). Callback returns 0=hit, neg=go-low, pos=go-high. On hit: writes found_index+1 to IWRAM 0x030001b6 halfword, returns index+1. On miss: writes r4 to gPrng+0x17a, returns original count. Used by card_stats callers to locate entries in sorted tables.
+@ Search the sorted array at entry r1 for the key at entry r0. Use the low halfwords of r2 and r3 for count and stride and the fifth argument as the comparator. After a match, compare the preceding record only while the current record address is above the saved entry r1 address in r8. Follow equal comparisons backward, then store the reached index in gCallbackSearchLastIndex and return it. On a miss, store the last midpoint there and return the low-halfword count.
 bsearch_index_by_callback:
     push {r4,r5,r6,r7,lr}                    @ 080f5d1c f0b5
     .hword 0x4657    @ 080f5d1e 5746
@@ -4023,12 +3799,12 @@ LAB_080f5d72:
     beq LAB_080f5d6c                         @ 080f5d80 f4d0
 LAB_080f5d82:
     adds r0,r5,#0x1    @ 080f5d82 681c
-    ldr r1, DAT_080f5d8c                     @ 080f5d84 0149
+    ldr r1, lit_gcallbacksearchlastindex_5d8c @ 080f5d84 0149
     strh r0,[r1,#0x0]                        @ 080f5d86 0880
     b LAB_080f5daa                           @ 080f5d88 0fe0
     .zero  0x2
-DAT_080f5d8c:
-    .word  0x030001b6                     @ 080f5d8c b6010003
+lit_gcallbacksearchlastindex_5d8c:
+    .word  gCallbackSearchLastIndex       @ 080f5d8c b6010003  Halfword storing the result index or last compared midpoint.
 LAB_080f5d90:
     cmp r0,#0x0                              @ 080f5d90 0028
     bge LAB_080f5d98                         @ 080f5d92 01da
@@ -4039,7 +3815,7 @@ LAB_080f5d98:
 LAB_080f5d9a:
     cmp r5,r2                                @ 080f5d9a 9542
     bge LAB_080f5d40                         @ 080f5d9c d0da
-    ldr r0, PTR_gPrng_080f5dbc               @ 080f5d9e 0748
+    ldr r0, lit_gprng_5dbc                   @ 080f5d9e 0748
     movs r1,#0xbb    @ 080f5da0 bb21
     lsls r1,r1,#0x1    @ 080f5da2 4900
     adds r0,r0,r1    @ 080f5da4 4018
@@ -4055,18 +3831,10 @@ LAB_080f5daa:
     pop {r1}                                 @ 080f5db6 02bc
     bx r1                                    @ 080f5db8 0847
     .zero  0x2
-PTR_gPrng_080f5dbc:
-    .word  gPrng                          @ 080f5dbc 40000003
+lit_gprng_5dbc:
+    .word  gPrng                          @ 080f5dbc 40000003  Shared IWRAM state base.
 
-@ Copies byte_count bytes from src (r1) to dst (r0) rounding up to even byte count. Internally computes halfword_count = ceil((r2+1)/2) via asrs arithmetic, then calls copy_bytes_by_halfword (0x080f4ea4) with byte_count = halfword_count*2. Returns halfword_count in r0. Identical byte-for-byte to FUN_080f5de0 (GCC duplicate instance). indeg=0 (no static bl callers; dead-code or runtime-ptr path).
-@ 
-@ Params: r0=void* dst, r1=const void* src, r2=u32 byte_count (rounded up to even). Returns r0=u32 actual halfword count copied (pop{r1};bx r1 Sub-case E).
-@ 
-@ Side effects:
-@ [r0..r0+ceil((r2+1)/2)*2]: overwritten with src data (via copy_bytes_by_halfword)
-@ 
-@ Constants:
-@ ALIGN_BIAS = 1 ((r2+1)>>1 ceiling-divide to halfword count)
+@ Round the byte count in r2 up to an even count and copy that many bytes from the original r0 to the original r1 through copy_bytes_by_halfword. Return the number of halfwords copied.
 copy_halfwords_rounded_up:
     push {r4,lr}                             @ 080f5dc0 10b5
     adds r3,r0,#0x0    @ 080f5dc2 031c
@@ -4084,17 +3852,7 @@ copy_halfwords_rounded_up:
     bx r1                                    @ 080f5ddc 0847
     .zero  0x2
 
-@ GCC-generated byte-identical copy of copy_halfwords_rounded_up (0x080f5dc0). Rounds byte_count r2 up to even bytes, then calls copy_bytes_by_halfword (0x080f4ea4) to perform halfword copy. Formula: halfword_count = ceil((r2+1)/2) via asrs arithmetic shift; actual bytes copied = halfword_count*2. indeg=0, no static callers; dead-code or runtime fn-ptr path.
-@ 
-@ Constants:
-@ - ALIGN_BIAS = 1 ((r2+1)>>1 rounds up to halfword count)
-@ - callee: copy_bytes_by_halfword (0x080f4ea4)
-@ 
-@ Inputs: r0=dst ptr, r1=src ptr, r2=byte_count [0..0xffffffff]
-@ Returns: r0=halfword_count (pop{r1};bx r1 Sub-case E, passes through internal r4)
-@ 
-@ Side effects:
-@ - [r0..r0+ceil((r2+1)/2)*2]: data written from src (via copy_bytes_by_halfword)
+@ Round the byte count in r2 up to an even count and copy that many bytes from the original r0 to the original r1 through copy_bytes_by_halfword. Return the number of halfwords copied.
 copy_halfwords_rounded_up_b:
     push {r4,lr}                             @ 080f5de0 10b5
     adds r3,r0,#0x0    @ 080f5de2 031c
@@ -4112,48 +3870,25 @@ copy_halfwords_rounded_up_b:
     bx r1                                    @ 080f5dfc 0847
     .zero  0x2
 
-@ Performs one MSVC/ANSI C rand() linear-congruential generator (LCG) step: next = prev * 214013 + 2531011. Returns (next >> 16) | (addend_lo16 << 16): high 16 bits of new state ORed with low 16 bits of addend shifted up. Leaf function (9 instructions). Called by FUN_080ef35c (0x080ef35c, prng wrapper).
-@ 
-@ Params: r0=u32 prev_state previous LCG state. Returns r0=u32 next LCG state (high 16 OR addend_lo16 packed).
-@ 
-@ Side effects: none (pure arithmetic).
-@ 
-@ Constants:
-@ LCG_MULTIPLIER = 0x343fd (214013, MSVC rand() multiplier)
-@ LCG_ADDEND = 0x269ec3 (2531011, MSVC rand() addend)
+@ Return the 32-bit linear congruential update of r0 using multiplier 0x343FD and addend 0x269EC3.
 advance_lcg_rand_state:
     adds r1,r0,#0x0    @ 080f5e00 011c
-    ldr r0, DAT_080f5e14                     @ 080f5e02 0448
+    ldr r0, lit_lcg_mul_343fd_5e14           @ 080f5e02 0448
     muls r0,r1    @ 080f5e04 4843
-    ldr r1, DAT_080f5e18                     @ 080f5e06 0449
+    ldr r1, lit_lcg_inc_269ec3_5e18          @ 080f5e06 0449
     adds r0,r0,r1    @ 080f5e08 4018
     lsls r1,r1,#0x10    @ 080f5e0a 0904
     lsrs r0,r0,#0x10    @ 080f5e0c 000c
     orrs r0,r1    @ 080f5e0e 0843
     bx lr                                    @ 080f5e10 7047
     .zero  0x2
-DAT_080f5e14:
-    .word  0x000343fd                     @ 080f5e14 fd430300
-DAT_080f5e18:
-    .word  0x00269ec3                     @ 080f5e18 c39e2600
+lit_lcg_mul_343fd_5e14:
+    .word  LCG_MUL_343FD                  @ 080f5e14 fd430300  Multiplier used to advance the linear congruential seed.
+lit_lcg_inc_269ec3_5e18:
+    .word  LCG_INC_269EC3                 @ 080f5e18 c39e2600  Addend used to advance the linear congruential seed.
 
-@ Iterates over 128-entry OBJ shadow list (8-byte stride, base from [0x030001fc]) in parallel with OAM (base 0x07000000). For each entry pair: reads shadow[+4] halfword AND 0x3ff to get palette index pal_idx; if pal_idx is in [r0..r1], clears shadow[+0] and shadow[+2] to 0x0000 and writes 0x0c00 to shadow[+4] (OBJ disabled). Applies same clear to the corresponding OAM entry. Loop is unrolled to two checks per iteration (shadow list and OAM). indeg=0 (no static bl callers; dead-code or runtime-ptr).
-@ 
-@ Params: r0=u16 pal_idx_lo palette index lower bound [0..0x3ff], r1=u16 pal_idx_hi palette index upper bound [0..0x3ff]. Returns void (pop{r0};bx r0).
-@ 
-@ Side effects:
-@ [OBJ_shadow_list + matched*8 + 0]: written 0x0000
-@ [OBJ_shadow_list + matched*8 + 2]: written 0x0000
-@ [OBJ_shadow_list + matched*8 + 4]: written 0x0c00 (OBJ disabled)
-@ [OAM + matched*8 + 0/2/4]: same pattern written
-@ 
-@ Constants:
-@ OBJ_LIST_PTR = 0x030001fc (IWRAM OBJ shadow list base pointer slot)
-@ OAM_BASE = 0x07000000
-@ PAL_IDX_MASK = 0x3ff (10-bit palette index mask)
-@ OBJ_DISABLED = 0x0c00 (OAM attr0 bits[11:10] = 11, disabled)
-@ LIST_ENTRY_SIZE = 8 (bytes per entry)
-clear_obj_shadow_by_palette_range:
+@ Visit all 128 entries of both the OBJ shadow list and hardware OAM. For an entry whose attr2 tile index lies between the low halfwords of r0 and r1 inclusive, clear attr0 and attr1 and write 0x0C00 to attr2.
+clear_obj_entries_by_tile_index_range:
     push {r4,r5,r6,r7,lr}                    @ 080f5e1c f0b5
     .hword 0x464f    @ 080f5e1e 4f46
     .hword 0x4646    @ 080f5e20 4646
@@ -4162,10 +3897,10 @@ clear_obj_shadow_by_palette_range:
     lsrs r5,r0,#0x10    @ 080f5e26 050c
     lsls r1,r1,#0x10    @ 080f5e28 0904
     lsrs r4,r1,#0x10    @ 080f5e2a 0c0c
-    ldr r0, DAT_080f5e90                     @ 080f5e2c 1848
+    ldr r0, lit_goamwritebufferptr_5e90      @ 080f5e2c 1848
     ldr r0,[r0,#0x0]                         @ 080f5e2e 0068
     .hword 0x4680    @ 080f5e30 8046
-    ldr r0, DAT_080f5e94                     @ 080f5e32 1848
+    ldr r0, lit_oam_attr2_charname_mask_5e94 @ 080f5e32 1848
     .hword 0x4684    @ 080f5e34 8446
     movs r0,#0x0    @ 080f5e36 0020
     movs r1,#0x0    @ 080f5e38 0021
@@ -4215,12 +3950,12 @@ LAB_080f5e7c:
     pop {r4,r5,r6,r7}                        @ 080f5e8a f0bc
     pop {r0}                                 @ 080f5e8c 01bc
     bx r0                                    @ 080f5e8e 0047
-DAT_080f5e90:
-    .word  0x030001fc                     @ 080f5e90 fc010003
-DAT_080f5e94:
-    .word  0x000003ff                     @ 080f5e94 ff030000
+lit_goamwritebufferptr_5e90:
+    .word  gOamWriteBufferPtr             @ 080f5e90 fc010003  IWRAM slot holding the OAM shadow base pointer.
+lit_oam_attr2_charname_mask_5e94:
+    .word  OAM_ATTR2_CHARNAME_MASK        @ 080f5e94 ff030000  Keep the ten-bit character tile index in OBJ attr2.
 
-@ 遍历 OBJ 列表 [start_idx, end_idx), 将每个 8 字节条目的前 8 字节清零 (stmia + str), 再对条目内偏移 +5 和 +1 的字节做位域清除操作. 列表基址从 IWRAM 固定地址 0x030001fc (= gPrng+0x1bc) 加载, 每条目步长 = idx*8. 由 init_scene_obj_list (FUN_080f5ef4, 初始化全部 128 条目) 及 FUN_080f4adc (scene_duel_puzzle;sprite 场景复位) 调用, 用途是在场景切换或 OBJ 列表重建前批量重置条目状态. [SB-080f5e98-1] 条目 +5/+1 bit mask 操作语义待 runtime 验证.
+@ Reset the eight-byte OBJ shadow records from index r0 up to r1 exclusive. After zeroing each record, set the two attr2 priority bits and the non-affine disable bit in attr0.
 clear_obj_list_entries_range:
     push {r4,r5,r6,r7,lr}                    @ 080f5e98 f0b5
     .hword 0x464f    @ 080f5e9a 4f46
@@ -4230,7 +3965,7 @@ clear_obj_list_entries_range:
     adds r3,r0,#0x0    @ 080f5ea2 031c
     cmp r3,r4                                @ 080f5ea4 a342
     bge LAB_080f5ee4                         @ 080f5ea6 1dda
-    ldr r6, DAT_080f5ef0                     @ 080f5ea8 114e
+    ldr r6, lit_goamwritebufferptr_5ef0      @ 080f5ea8 114e
     movs r5,#0x0    @ 080f5eaa 0025
     movs r0,#0x4    @ 080f5eac 0420
     rsbs r0,r0,#0    @ 080f5eae 4042
@@ -4268,16 +4003,16 @@ LAB_080f5ee4:
     pop {r4,r5,r6,r7}                        @ 080f5eea f0bc
     pop {r0}                                 @ 080f5eec 01bc
     bx r0                                    @ 080f5eee 0047
-DAT_080f5ef0:
-    .word  0x030001fc                     @ 080f5ef0 fc010003
+lit_goamwritebufferptr_5ef0:
+    .word  gOamWriteBufferPtr             @ 080f5ef0 fc010003  IWRAM slot holding the OAM shadow base pointer.
 
-@ 初始化场景 OBJ 列表: 调用 clear_obj_list_entries_range(0, 0x80) 清零全部 128 条目, 然后在列表末尾写入容量标记 [base+0x400]=0x80 (capacity=128) 和计数标记 [base+0x401]=0 (count=0), 完成 OBJ 列表的空初始化. 由 reset_display_and_obj_vram (FUN_080f7674) 以及两个 scene_card_list palette/display 初始化函数调用, 是进入卡牌列表或调色板初始化场景前的必备前置步骤.
+@ Reset all 128 entries in the current OBJ shadow list. Write 128 to the control byte at offset 0x400 and zero to the byte at offset 0x401.
 init_scene_obj_list:
     push {lr}                                @ 080f5ef4 00b5
     movs r0,#0x0    @ 080f5ef6 0020
     movs r1,#0x80    @ 080f5ef8 8021
     bl clear_obj_list_entries_range          @ 080f5efa fff7cdff
-    ldr r2, PTR_gPrng_080f5f20               @ 080f5efe 084a
+    ldr r2, lit_gprng_5f20                   @ 080f5efe 084a
     movs r0,#0xde    @ 080f5f00 de20
     lsls r0,r0,#0x1    @ 080f5f02 4000
     adds r2,r2,r0    @ 080f5f04 1218
@@ -4289,35 +4024,22 @@ init_scene_obj_list:
     movs r1,#0x80    @ 080f5f10 8021
     strb r1,[r0,#0x0]                        @ 080f5f12 0170
     ldr r0,[r2,#0x0]                         @ 080f5f14 1068
-    ldr r1, DAT_080f5f24                     @ 080f5f16 0349
+    ldr r1, lit_obj_shadow_reset_marker_offset_5f24 @ 080f5f16 0349
     adds r0,r0,r1    @ 080f5f18 4018
     strb r3,[r0,#0x0]                        @ 080f5f1a 0370
     pop {r0}                                 @ 080f5f1c 01bc
     bx r0                                    @ 080f5f1e 0047
-PTR_gPrng_080f5f20:
-    .word  gPrng                          @ 080f5f20 40000003
-DAT_080f5f24:
-    .word  0x00000401                     @ 080f5f24 01040000
+lit_gprng_5f20:
+    .word  gPrng                          @ 080f5f20 40000003  Shared IWRAM state base.
+lit_obj_shadow_reset_marker_offset_5f24:
+    .word  OBJ_SHADOW_RESET_MARKER_OFFSET @ 080f5f24 01040000  Offset of the OBJ shadow control byte cleared during initialization.
 
-@ Sorts OBJ shadow list entries by priority. Reads OBJ shadow list base from [gPrng+0x1bc]; reads active entry count from [base+0x400] byte. Allocates 0x404 bytes on stack as temp buffer. Calls copy_bytes_by_halfword to copy count entries (8 bytes each) to stack buffer. Calls qsort with compare function pointer 0x080f5f91 (THUMB) to sort the buffer in-place. Writes sorted entries back to shadow list one by one. Frees stack allocation (+0x404). Called by sprite/scene_duel_puzzle frame driver (0x080f4adc) before OBJ list submission to ensure high-priority OBJ entries precede lower-priority ones.
-@ 
-@ Params: r0=void (all bases from literal pool). Returns void (pop{r0};bx r0).
-@ 
-@ Side effects:
-@ [gPrng+0x1bc -> shadow_list]: entries reordered by priority
-@ stack: temporary 0x404-byte allocation for sort buffer
-@ 
-@ Constants:
-@ OBJ_SHADOW_LIST_PTR = gPrng+0x1bc (IWRAM pointer slot)
-@ ENTRY_COUNT_OFFSET = 0x400 (count stored at shadow_list+0x400)
-@ ENTRY_SIZE = 8 (bytes per entry)
-@ STACK_BUF_SIZE = 0x404 (bytes allocated on stack)
-@ COMPARE_FN = 0x080f5f91 (THUMB compare function pointer)
+@ Copy the OBJ shadow list into a 0x404-byte stack buffer and sort the count at offset 0x400 with qsort and compare_obj_attr2_priority. Copy only attr0, attr1 and attr2 from each sorted eight-byte record back to the shadow list, preserving the affine padding halfwords at their original positions.
 sort_obj_shadow_list_by_priority:
     push {r4,r5,r6,r7,lr}                    @ 080f5f28 f0b5
-    ldr r4, DAT_080f5f80                     @ 080f5f2a 154c
+    ldr r4, lit_obj_shadow_sort_stack_alloc_delta_5f80 @ 080f5f2a 154c
     add sp,r4                                @ 080f5f2c a544
-    ldr r0, PTR_gPrng_080f5f84               @ 080f5f2e 1548
+    ldr r0, lit_gprng_5f84                   @ 080f5f2e 1548
     movs r1,#0xde    @ 080f5f30 de21
     lsls r1,r1,#0x1    @ 080f5f32 4900
     adds r4,r0,r1    @ 080f5f34 4418
@@ -4329,7 +4051,7 @@ sort_obj_shadow_list_by_priority:
     adds r2,#0x4    @ 080f5f40 0432
     .hword 0x4668    @ 080f5f42 6846
     bl copy_bytes_by_halfword                @ 080f5f44 fef7aeff
-    ldr r3, DAT_080f5f88                     @ 080f5f48 0f4b
+    ldr r3, lit_compare_obj_attr2_priority_5f88 @ 080f5f48 0f4b
     .hword 0x4668    @ 080f5f4a 6846
     adds r1,r6,#0x0    @ 080f5f4c 311c
     movs r2,#0x8    @ 080f5f4e 0822
@@ -4351,20 +4073,23 @@ LAB_080f5f5e:
     cmp r5,r6                                @ 080f5f70 b542
     blt LAB_080f5f5e                         @ 080f5f72 f4db
 LAB_080f5f74:
-    ldr r3, DAT_080f5f8c                     @ 080f5f74 054b
+    ldr r3, lit_obj_shadow_sort_stack_size_5f8c @ 080f5f74 054b
     add sp,r3                                @ 080f5f76 9d44
     pop {r4,r5,r6,r7}                        @ 080f5f78 f0bc
     pop {r0}                                 @ 080f5f7a 01bc
     bx r0                                    @ 080f5f7c 0047
     .zero  0x2
-DAT_080f5f80:
-    .word  0xfffffbfc                     @ 080f5f80 fcfbffff
-PTR_gPrng_080f5f84:
-    .word  gPrng                          @ 080f5f84 40000003
-DAT_080f5f88:
-    .word  0x080f5f91                     @ 080f5f88 915f0f08
-DAT_080f5f8c:
-    .word  0x00000404                     @ 080f5f8c 04040000
+lit_obj_shadow_sort_stack_alloc_delta_5f80:
+    .word  OBJ_SHADOW_SORT_STACK_ALLOC_DELTA @ 080f5f80 fcfbffff  Reserve 0x404 bytes of stack for the temporary sort image.
+lit_gprng_5f84:
+    .word  gPrng                          @ 080f5f84 40000003  Shared IWRAM state base.
+lit_compare_obj_attr2_priority_5f88:
+    .word  compare_obj_attr2_priority+1   @ 080f5f88 915f0f08  Thumb qsort callback comparing the OBJ attr2 priority bits.
+lit_obj_shadow_sort_stack_size_5f8c:
+    .word  OBJ_SHADOW_SORT_STACK_SIZE     @ 080f5f8c 04040000  Release the 0x404-byte temporary sort image.
+
+@ Return the difference between the OBJ priority fields of the records at r0 and r1. Read bits 2 and 3 of byte 5 in each record, which are bits 10 and 11 of attr2. The OBJ shadow sort passes this Thumb entry as its qsort comparator.
+compare_obj_attr2_priority:
     ldrb r0,[r0,#0x5]                        @ 080f5f90 4079
     lsls r0,r0,#0x1c    @ 080f5f92 0007
     lsrs r0,r0,#0x1e    @ 080f5f94 800f
@@ -4374,23 +4099,7 @@ DAT_080f5f8c:
     subs r0,r0,r1    @ 080f5f9c 401a
     bx lr                                    @ 080f5f9e 7047
 
-@ Computes OAM affine matrix PA/PB/PC/PD from sin/cos lookup and scale, then writes into OBJ shadow list at affine slot r0. Loads sin values from rom_sin_table_q8 (0x09e5f8f0, 128 Q8 fixed-point entries) with 7-bit angle wrap: PB = sin[angle], PA = sin[(angle+0x20) & 0x7f] (cos = sin+90 deg), PC = sin[(angle+0x40) & 0x7f]. Affine matrix byte offset = affine_idx * 32 (4 OBJ * 8 bytes). Scale from r1 bits[15:12]: if scale_idx <= 7 divides by (scale+1) using __divsi3; if > 7 multiplies by (scale-8). Writes PA/PB/PC/PD halfwords to shadow list +6/+14/+22/+30 respectively (stride 8 per OBJ). indeg=0 (no static bl callers; dead-code or runtime-ptr).
-@ 
-@ Params: r0=u16 affine_matrix_idx OAM affine matrix index [0..31], r1=u16 angle_scale packed: bits[15:12]=scale_idx [0..15], bits[6:0]=angle [0..127]. Returns void (pop{r0};bx r0).
-@ 
-@ Side effects:
-@ [OBJ_shadow_list + r0*32 + 6]:  PA halfword (cos(angle)/scale)
-@ [OBJ_shadow_list + r0*32 + 14]: PB halfword (sin(angle)/scale)
-@ [OBJ_shadow_list + r0*32 + 22]: PC halfword (sin(angle+180deg)/scale)
-@ [OBJ_shadow_list + r0*32 + 30]: PD halfword (= PA)
-@ 
-@ Constants:
-@ SIN_TABLE = 0x09e5f8f0 (rom_sin_table_q8, 128 Q8 fixed-point entries)
-@ SIN_LUT_MASK = 0x7f (7-bit angle wrap)
-@ AFFINE_STRIDE = 32 (4 OBJ * 8 bytes per affine matrix slot)
-@ COS_PHASE = 0x20 (+32 entries = +90 degrees in 128-entry table)
-@ PC_PHASE = 0x40 (+64 entries = +180 degrees)
-@ PA_OFFSET = 6; PB_OFFSET = 14; PC_OFFSET = 22; PD_OFFSET = 30
+@ Write one affine matrix to slot r0 in the OBJ shadow buffer. Use the angle in r1 modulo 128 to read sine at phases 0, 32 and 64 from rom_sin_table_q8. Divide by one plus the high-nibble scale selector when it is below eight, or multiply by the selector minus eight otherwise. Store the phase-32 value in both diagonal positions.
 write_obj_affine_from_sin_table:
     push {r4,r5,r6,r7,lr}                    @ 080f5fa0 f0b5
     .hword 0x4647    @ 080f5fa2 4746
@@ -4398,13 +4107,13 @@ write_obj_affine_from_sin_table:
     lsls r0,r0,#0x10    @ 080f5fa6 0004
     lsls r1,r1,#0x10    @ 080f5fa8 0904
     lsrs r1,r1,#0x10    @ 080f5faa 090c
-    ldr r2, PTR_gPrng_080f6014               @ 080f5fac 194a
+    ldr r2, lit_gprng_6014                   @ 080f5fac 194a
     movs r3,#0xde    @ 080f5fae de23
     lsls r3,r3,#0x1    @ 080f5fb0 5b00
     adds r2,r2,r3    @ 080f5fb2 d218
     ldr r2,[r2,#0x0]                         @ 080f5fb4 1268
     .hword 0x4690    @ 080f5fb6 9046
-    ldr r4, DAT_080f6018                     @ 080f5fb8 174c
+    ldr r4, lit_rom_sin_table_q8_6018        @ 080f5fb8 174c
     movs r3,#0x7f    @ 080f5fba 7f23
     adds r2,r1,#0x0    @ 080f5fbc 0a1c
     ands r2,r3    @ 080f5fbe 1a40
@@ -4447,10 +4156,10 @@ write_obj_affine_from_sin_table:
     bl __divsi3                              @ 080f600c 18f0fafa
     b LAB_080f6038                           @ 080f6010 12e0
     .zero  0x2
-PTR_gPrng_080f6014:
-    .word  gPrng                          @ 080f6014 40000003
-DAT_080f6018:
-    .word  rom_sin_table_q8               @ 080f6018 f0f8e509
+lit_gprng_6014:
+    .word  gPrng                          @ 080f6014 40000003  Shared IWRAM state base.
+lit_rom_sin_table_q8_6018:
+    .word  rom_sin_table_q8               @ 080f6018 f0f8e509  Signed 128-entry Q8 sine table indexed in halfwords.
 LAB_080f601c:
     lsls r0,r7,#0x10    @ 080f601c 3804
     asrs r0,r0,#0x10    @ 080f601e 0014
@@ -4481,11 +4190,11 @@ LAB_080f6038:
     bx r0                                    @ 080f604e 0047
     ROM_INCBIN 0xf6050, 0x24
 
-@ 将 OBJ affine 矩阵写入 OAM 影子缓冲区 (仅对角缩放, 无旋转). r0 低 21 位经 lsls/lsrs 提取后 >>11 = OBJ slot 索引; r1 = PA (X 轴缩放 Q8); r2 = PD (Y 轴缩放 Q8). 通过 gPrng+0x1bc 取得 OBJ 影子缓冲区基址, 加 slot_idx*8 字节得到目标 affine entry. 写入: [entry+0x6]=r1 (PA), [entry+0xe]=0 (PB=0), [entry+0x16]=0 (PC=0), [entry+0x1e]=r2 (PD). PB=PC=0 意味着无旋转, 仅 X/Y 独立缩放. 对应 GBA OAM affine 格式: 每 8 字节一个 halfword 参数, 跨 4 个 OAM 连续 entry. 2 个 caller: FUN_080f6adc (indeg=1, scene_duel_puzzle 解谜界面 OBJ scale 设置), FUN_080f6ec8 (scene_pack, pack 卡牌 OBJ scale 设置). Constants: gPrng+0x1bc: OBJ 影子缓冲区链表头指针 (0xde<<1=0x1bc); PA (offset+0x6), PB (offset+0xe), PC (offset+0x16), PD (offset+0x1e): GBA OAM affine 参数.
+@ Write a diagonal affine matrix to the OBJ shadow slot selected by the low halfword of r0. Use the low halfwords of r1 and r2 for PA and PD and zero for PB and PC. Each affine slot spans 32 bytes.
 write_obj_affine_scale_diagonal:
     push {r4,lr}                             @ 080f6074 10b5
     lsls r0,r0,#0x10    @ 080f6076 0004
-    ldr r3, PTR_gPrng_080f6098               @ 080f6078 074b
+    ldr r3, lit_gprng_6098                   @ 080f6078 074b
     movs r4,#0xde    @ 080f607a de24
     lsls r4,r4,#0x1    @ 080f607c 6400
     adds r3,r3,r4    @ 080f607e 1b19
@@ -4501,10 +4210,10 @@ write_obj_affine_scale_diagonal:
     pop {r0}                                 @ 080f6092 01bc
     bx r0                                    @ 080f6094 0047
     .zero  0x2
-PTR_gPrng_080f6098:
-    .word  gPrng                          @ 080f6098 40000003
+lit_gprng_6098:
+    .word  gPrng                          @ 080f6098 40000003  Shared IWRAM state base.
 
-@ 计算旋转+缩放 OBJ affine 矩阵并写入 OAM 影子缓冲区. r0: u8 slot_index [0..N-1], ldrb 传入; 入口 lsls #0x10 + lsrs #0xb = slot*32 (entry 步长 0x20). r1 = scale 系数 Q8; r2 = 旋转角度索引 [0..127] (128 步正弦表). 函数从 rom_sin_table_q8 (128-entry Q8 正弦表) 查 3 个相位: sin(r2 & 0x7f) -> PA 基值; sin((r2+0x20) & 0x7f) -> PB 基值; sin((r2+0x40) & 0x7f) -> PD 基值. 各乘以 r1 (scale) 后算术右移 8 位得到 Q8 affine 系数. strh 写入 entry 偏移 0x6/0xe/0x16/0x1e. PC 取与 PB 对称位置. 与 write_obj_affine_scale_diagonal (0x080f6074) 为兄弟对: 本函数带旋转, 后者无旋转. 5 个 caller 均属 scene_pack 包裹/卡牌 zoom 动画流. Constants: gPrng+0x1bc (0xde<<1): OBJ 影子缓冲区基址指针; rom_sin_table_q8 (0x09e5f8f0): 128-entry Q8 正弦表 (已命名); 0x7f: 角度 mod 128 掩码; 0x20: 四分之一周期偏移 (128/4=32=0x20); PA/PB/PC/PD 偏移: 0x6/0xe/0x16/0x1e (GBA OAM affine 格式).
+@ Write a rotation and scale matrix to OBJ affine slot r0. Read signed Q8 samples at angles r2, r2+32 and r2+64 with all three indices masked to seven bits. Multiply by the low halfword of r1 and shift each result right by eight. Use the phase-32 coefficient for both diagonal positions.
 write_obj_affine_rot_scale:
     push {r4,r5,r6,r7,lr}                    @ 080f609c f0b5
     .hword 0x4647    @ 080f609e 4746
@@ -4514,13 +4223,13 @@ write_obj_affine_rot_scale:
     lsrs r1,r1,#0x10    @ 080f60a6 090c
     lsls r2,r2,#0x10    @ 080f60a8 1204
     lsrs r2,r2,#0x10    @ 080f60aa 120c
-    ldr r3, PTR_gPrng_080f6108               @ 080f60ac 164b
+    ldr r3, lit_gprng_6108                   @ 080f60ac 164b
     movs r4,#0xde    @ 080f60ae de24
     lsls r4,r4,#0x1    @ 080f60b0 6400
     adds r3,r3,r4    @ 080f60b2 1b19
     ldr r3,[r3,#0x0]                         @ 080f60b4 1b68
     .hword 0x4698    @ 080f60b6 9846
-    ldr r6, DAT_080f610c                     @ 080f60b8 144e
+    ldr r6, lit_rom_sin_table_q8_610c        @ 080f60b8 144e
     movs r4,#0x7f    @ 080f60ba 7f24
     adds r3,r2,#0x0    @ 080f60bc 131c
     ands r3,r4    @ 080f60be 2340
@@ -4560,28 +4269,12 @@ write_obj_affine_rot_scale:
     pop {r0}                                 @ 080f6102 01bc
     bx r0                                    @ 080f6104 0047
     .zero  0x2
-PTR_gPrng_080f6108:
-    .word  gPrng                          @ 080f6108 40000003
-DAT_080f610c:
-    .word  rom_sin_table_q8               @ 080f610c f0f8e509
+lit_gprng_6108:
+    .word  gPrng                          @ 080f6108 40000003  Shared IWRAM state base.
+lit_rom_sin_table_q8_610c:
+    .word  rom_sin_table_q8               @ 080f610c f0f8e509  Signed 128-entry Q8 sine table indexed in halfwords.
 
-@ Writes sprite attribute pairs to gPrng OAM shadow buffer, with second pair scale field set to the signed negation of r2. Structurally symmetric with write_oam_entry_attr_pairs (0x080f6144); difference is r2 is sign-extended via lsls/asrs then negated with rsbs r2,r2,#0 before writing to [entry+0x16]. Used for affine transform scaling in horizontal/vertical flip scenarios. indeg=0, no static callers.
-@ 
-@ Constants:
-@ - gPrng = 0x03000040 (OAM shadow buffer base register)
-@ - SPRITE_TABLE_OFFSET = 0xde*2 = 0x1bc (sprite table byte offset in gPrng struct)
-@ - ENTRY_SHIFT = 0xb (r0>>0xb = entry_index)
-@ - OAM_ATTR1_X_OFF = 6, OAM_ATTR1_Y_OFF = 0xe
-@ - OAM_ATTR2_HI_OFF = 0x16 (negated scale written here), OAM_ATTR2_LO_OFF = 0x1e
-@ 
-@ Inputs: r0=packed_key (upper 16 bits discarded; >>0xb gives sprite_entry_index [0..0x36]), r1=packed_attr1 lo16->[entry+0x6](attr1_x) hi16->[entry+0xe](attr1_y), r2=scale_value [0..0x7fff] (negated before store to [entry+0x16])
-@ Returns: void (pop{r0};bx r0 Sub-case E)
-@ 
-@ Side effects:
-@ - [gPrng_sprite_table_ptr + entry_index + 0x6]: := r1[15:0] (attr1_x)
-@ - [gPrng_sprite_table_ptr + entry_index + 0xe]: := r2[15:0] (attr1_y/attr2_lo original)
-@ - [gPrng_sprite_table_ptr + entry_index + 0x16]: := -r2 (negated scale field)
-@ - [gPrng_sprite_table_ptr + entry_index + 0x1e]: := r1[15:0] (attr1_x written again)
+@ Write the affine coefficients PA=r1, PB=r2, PC=-r2 and PD=r1 to slot r0 of the OBJ shadow buffer. Store each coefficient as a halfword.
 write_oam_entry_attr_pairs_neg_scale:
     push {r4,lr}                             @ 080f6110 10b5
     lsls r0,r0,#0x10    @ 080f6112 0004
@@ -4589,7 +4282,7 @@ write_oam_entry_attr_pairs_neg_scale:
     lsrs r1,r1,#0x10    @ 080f6116 090c
     lsls r2,r2,#0x10    @ 080f6118 1204
     lsrs r2,r2,#0x10    @ 080f611a 120c
-    ldr r3, DWORD_080f6140                   @ 080f611c 084b
+    ldr r3, lit_gprng_6140                   @ 080f611c 084b
     movs r4,#0xde    @ 080f611e de24
     lsls r4,r4,#0x1    @ 080f6120 6400
     adds r3,r3,r4    @ 080f6122 1b19
@@ -4607,14 +4300,14 @@ write_oam_entry_attr_pairs_neg_scale:
     pop {r0}                                 @ 080f613a 01bc
     bx r0                                    @ 080f613c 0047
     .zero  0x2
-DWORD_080f6140:
-    .word  gPrng                          @ 080f6140 40000003
+lit_gprng_6140:
+    .word  gPrng                          @ 080f6140 40000003  Shared IWRAM state base.
 
-@ Write two attr halfword pairs into a gPrng sprite table entry. r0=packed_xy_low (>>0xb -> entry_index), r1=packed_attr_hi (hi16=attr1_x, lo16=attr1_y), r2=packed_attr2 (hi16=attr2_hi, lo16=attr2_lo). Writes: [entry+6]=r1>>16, [entry+0xe]=r1&0xFFFF, [entry+0x16]=r2>>16, [entry+0x1e]=r2&0xFFFF. Pure leaf, no bl calls. Constants: gPrng=0x03000040, sprite_table_offset=0xde*2=0x1bc, entry_shift=0xb, attr1_x_off=6, attr1_y_off=0xe, attr2_hi_off=0x16, attr2_lo_off=0x1e.
+@ Write four affine coefficients to slot r0 of the OBJ shadow buffer. Store the high and low halfwords of r1 as PA and PB, then the high and low halfwords of r2 as PC and PD.
 write_oam_entry_attr_pairs:
     push {r4,lr}                             @ 080f6144 10b5
     lsls r0,r0,#0x10    @ 080f6146 0004
-    ldr r3, PTR_gPrng_080f6168               @ 080f6148 074b
+    ldr r3, lit_gprng_6168                   @ 080f6148 074b
     movs r4,#0xde    @ 080f614a de24
     lsls r4,r4,#0x1    @ 080f614c 6400
     adds r3,r3,r4    @ 080f614e 1b19
@@ -4630,10 +4323,10 @@ write_oam_entry_attr_pairs:
     pop {r4}                                 @ 080f6162 10bc
     pop {r0}                                 @ 080f6164 01bc
     bx r0                                    @ 080f6166 0047
-PTR_gPrng_080f6168:
-    .word  gPrng                          @ 080f6168 40000003
+lit_gprng_6168:
+    .word  gPrng                          @ 080f6168 40000003  Shared IWRAM state base.
 
-@ Append one OAM entry to the buffer addressed by gPrng+0x1bc. r0 packs x in low16 and y in high16; r1 packs attr0 upper bits in its high byte and attr1 upper bits in its low byte; r2 supplies attr2. Merge y low8 and x low9, store the three halfwords at stride8, then increment the byte count at buffer+0x400. r1 encodes OBJ shape/size and other upper attribute bits, rather than a tile index.
+@ Read the byte count at OBJ shadow offset 0x400 and use it to locate the next eight-byte entry. Take X from the low halfword of r0, Y from the high halfword and the remaining attribute bits from r1. Store the low halfword of r2 as attr2. Increment the byte count unconditionally after the write.
 write_oam_entry_from_packed_args:
     push {r4,r5,r6,lr}                       @ 080f616c 70b5
     .hword 0x4656    @ 080f616e 5646
@@ -4648,12 +4341,12 @@ write_oam_entry_from_packed_args:
     lsls r6,r6,#0x8    @ 080f6180 3602
     ands r6,r1    @ 080f6182 0e40
     lsls r1,r1,#0x8    @ 080f6184 0902
-    ldr r4, DAT_080f61dc                     @ 080f6186 154c
+    ldr r4, lit_oam_attr1_x_clear_61dc       @ 080f6186 154c
     adds r3,r4,#0x0    @ 080f6188 231c
     ands r1,r3    @ 080f618a 1940
     lsls r1,r1,#0x10    @ 080f618c 0904
     lsrs r1,r1,#0x10    @ 080f618e 090c
-    ldr r5, PTR_gPrng_080f61e0               @ 080f6190 134d
+    ldr r5, lit_gprng_61e0                   @ 080f6190 134d
     .hword 0x46a8    @ 080f6192 a846
     movs r3,#0xde    @ 080f6194 de23
     lsls r3,r3,#0x1    @ 080f6196 5b00
@@ -4691,12 +4384,12 @@ write_oam_entry_from_packed_args:
     pop {r0}                                 @ 080f61d6 01bc
     bx r0                                    @ 080f61d8 0047
     .zero  0x2
-DAT_080f61dc:
-    .word  0xfffffe00                     @ 080f61dc 00feffff
-PTR_gPrng_080f61e0:
-    .word  gPrng                          @ 080f61e0 40000003
+lit_oam_attr1_x_clear_61dc:
+    .word  OAM_ATTR1_X_CLEAR              @ 080f61dc 00feffff  Clear OBJ attr1 bits 0 through 8 before inserting X.
+lit_gprng_61e0:
+    .word  gPrng                          @ 080f61e0 40000003  Shared IWRAM state base.
 
-@ write_obj_attr_packed: writes one sprite entry (attr0/attr1/attr2) to OBJ attribute shadow buffer at gPrng+0x1bc (0x030001fc). r0 low16=attr0 (Y/shape/mode), r0 high16=attr_extra (X/size), r1=attr1_x, r2=attr2_tile. Applies 0xfffffe00 mask to attr0, writes 3 halfwords to 8-byte aligned slot, increments use-count byte at [entry+0x400]. Skips if count==0x80 (slot full). Called by batch/grid/conditional OBJ write paths; sibling of write_obj_attr_with_priority.
+@ Return without writing when the OBJ shadow byte count at offset 0x400 is 128. Otherwise append an entry and set bit 10 of attr0. Take the packed X and Y coordinates from r0, combine the noncoordinate attribute bits from r1 and store the low halfword of r2 as attr2.
 write_obj_attr_packed:
     push {r4,r5,r6,r7,lr}                    @ 080f61e4 f0b5
     .hword 0x4647    @ 080f61e6 4746
@@ -4714,12 +4407,12 @@ write_obj_attr_packed:
     lsls r3,r3,#0x8    @ 080f61fe 1b02
     ands r3,r1    @ 080f6200 0b40
     lsls r1,r1,#0x8    @ 080f6202 0902
-    ldr r4, DAT_080f6254                     @ 080f6204 134c
+    ldr r4, lit_oam_attr1_x_clear_6254       @ 080f6204 134c
     adds r0,r4,#0x0    @ 080f6206 201c
     ands r1,r0    @ 080f6208 0140
     lsls r1,r1,#0x10    @ 080f620a 0904
     lsrs r6,r1,#0x10    @ 080f620c 0e0c
-    ldr r0, PTR_gPrng_080f6258               @ 080f620e 1248
+    ldr r0, lit_gprng_6258                   @ 080f620e 1248
     movs r1,#0xde    @ 080f6210 de21
     lsls r1,r1,#0x1    @ 080f6212 4900
     adds r7,r0,r1    @ 080f6214 4718
@@ -4737,7 +4430,7 @@ write_obj_attr_packed:
     orrs r3,r2    @ 080f622c 1343
     orrs r3,r5    @ 080f622e 2b43
     strh r3,[r1,#0x0]                        @ 080f6230 0b80
-    ldr r0, DAT_080f625c                     @ 080f6232 0a48
+    ldr r0, lit_oam_attr1_x_mask_625c        @ 080f6232 0a48
     .hword 0x4662    @ 080f6234 6246
     ands r0,r2    @ 080f6236 1040
     orrs r0,r6    @ 080f6238 3043
@@ -4755,12 +4448,12 @@ LAB_080f624a:
     pop {r4,r5,r6,r7}                        @ 080f624e f0bc
     pop {r0}                                 @ 080f6250 01bc
     bx r0                                    @ 080f6252 0047
-DAT_080f6254:
-    .word  0xfffffe00                     @ 080f6254 00feffff
-PTR_gPrng_080f6258:
-    .word  gPrng                          @ 080f6258 40000003
-DAT_080f625c:
-    .word  0x000001ff                     @ 080f625c ff010000
+lit_oam_attr1_x_clear_6254:
+    .word  OAM_ATTR1_X_CLEAR              @ 080f6254 00feffff  Clear OBJ attr1 bits 0 through 8 before inserting X.
+lit_gprng_6258:
+    .word  gPrng                          @ 080f6258 40000003  Shared IWRAM state base.
+lit_oam_attr1_x_mask_625c:
+    .word  OAM_ATTR1_X_MASK               @ 080f625c ff010000  Keep the nine-bit OBJ attr1 X coordinate.
 
 @ Pack scene card sprite OAM writer (square+affine_double+mosaic). Dispatches x/y offsets for 15 direction codes, writes attr0/1/2 to gPrng sprite slot, increments two count bytes, calls write_obj_affine_rot_scale for affine matrix. attr0 = 0x0700 (shape=square, mode=affine_double, mosaic=on). One of four siblings: write_pack_obj_attr_by_dir_sq_mosaic / write_pack_obj_attr_by_dir_tall_mosaic / write_pack_obj_attr_by_dir_tall_diag / write_pack_obj_attr_by_dir_sq_pairs.
 @ 
@@ -14000,7 +13693,7 @@ LAB_080fa15c:
     b LAB_080fa1e0                           @ 080fa160 3ee0
 LAB_080fa162:
     movs r0,#0x4    @ 080fa162 0420
-    bl start_blend_fadein_with_target        @ 080fa164 fbf76cfb
+    bl advance_blend_darken_step             @ 080fa164 fbf76cfb
     cmp r0,#0x0                              @ 080fa168 0028
     bne LAB_080fa16e                         @ 080fa16a 00d1
     b LAB_080fa398                           @ 080fa16c 14e1
@@ -14360,16 +14053,11 @@ DWORD_080fa410:
 DWORD_080fa414:
     .word  0xffffc03f                     @ 080fa414 3fc0ffff
 
-@ Pack state machine A (table 0x09e5f9f0) case 3 handler. Calls start_blend_fadein_with_target(4) to advance the fade-in; returns 0 while in progress. When fade-in completes (r0!=0), clears DISPCNT (0x4000000) and returns 1 to signal the state machine to advance.
-@ Dispatched by dispatch_pack_state_handler_a (0x080fa438) when state=3.
-@ 
-@ Constants:
-@ - FADEIN_TARGET = 4 (fade-in target value passed to start_blend_fadein_with_target)
-@ - DISPCNT = 0x4000000 (0x80<<0x13)
+@ Tick case 3 of pack state machine A, dispatched by dispatch_pack_state_handler_a using the table at 0x09e5f9f0. Call advance_blend_darken_step with a delta of 4. Return 0 while the step is in progress. When it completes, clear DISPCNT and return 1 to advance the state machine.
 tick_pack_state_fadein_done:
     push {lr}                                @ 080fa418 00b5
     movs r0,#0x4    @ 080fa41a 0420
-    bl start_blend_fadein_with_target        @ 080fa41c fbf710fa
+    bl advance_blend_darken_step             @ 080fa41c fbf710fa
     cmp r0,#0x0                              @ 080fa420 0028
     bne LAB_080fa428                         @ 080fa422 01d1
     movs r0,#0x0    @ 080fa424 0020
@@ -15465,16 +15153,11 @@ LAB_080fac20:
     pop {r1}                                 @ 080fac28 02bc
     bx r1                                    @ 080fac2a 0847
 
-@ Pack state machine B (table 0x09e5fa24) case 3 handler. Fully symmetric with tick_pack_state_fadein_done (0x080fa418): calls start_blend_fadein_with_target(4); returns 0 while in progress; when complete clears DISPCNT and returns 1.
-@ Dispatched by dispatch_pack_state_handler_b (0x080fac4c) when state=3. Both state machines (A/B) share the same case-3 fade-in completion pattern.
-@ 
-@ Constants:
-@ - FADEIN_TARGET = 4 (fade-in target value)
-@ - DISPCNT = 0x4000000 (0x80<<0x13)
+@ Tick case 3 of pack state machine B, dispatched by dispatch_pack_state_handler_b using the table at 0x09e5fa24. Call advance_blend_darken_step with a delta of 4. Return 0 while the step is in progress. When it completes, clear DISPCNT and return 1 to advance the state machine.
 tick_pack_state_fadein_done_b:
     push {lr}                                @ 080fac2c 00b5
     movs r0,#0x4    @ 080fac2e 0420
-    bl start_blend_fadein_with_target        @ 080fac30 faf706fe
+    bl advance_blend_darken_step             @ 080fac30 faf706fe
     cmp r0,#0x0                              @ 080fac34 0028
     bne LAB_080fac3c                         @ 080fac36 01d1
     movs r0,#0x0    @ 080fac38 0020
@@ -16823,16 +16506,12 @@ DWORD_080fb60c:
 DWORD_080fb610:
     .word  0x00000206                     @ 080fb610 06020000
 
-@ Pack scene fade-in animation driver, simultaneously renders card OAM stats panel. Each frame calls render_card_oam_stats_panel to update card attribute display, then calls start_blend_fadein_with_target(8) to advance fade-in progress. Returns 0 while fade-in is in progress; when fade-in completes writes DISPCNT=0 (disable display for subsequent page switch) and returns 1. indeg=0, called via fn-ptr table slot by frame driver.
-@ 
-@ Constants:
-@ FADEIN_TARGET=0x8 (start_blend_fadein_with_target target brightness parameter)
-@ DISPCNT=0x04000000 (GBA display control register, :=0 on completion)
+@ Update the card attribute display with render_card_oam_stats_panel and call advance_blend_darken_step with a delta of 8. Return 0 while the step is in progress. When it completes, clear DISPCNT for the subsequent page switch and return 1. Entered through a frame driver table slot.
 tick_pack_fadein_with_stats:
     push {lr}                                @ 080fb614 00b5
     bl render_card_oam_stats_panel           @ 080fb616 fff77bfb
     movs r0,#0x8    @ 080fb61a 0820
-    bl start_blend_fadein_with_target        @ 080fb61c faf710f9
+    bl advance_blend_darken_step             @ 080fb61c faf710f9
     cmp r0,#0x0                              @ 080fb620 0028
     bne LAB_080fb628                         @ 080fb622 01d1
     movs r0,#0x0    @ 080fb624 0020
@@ -16957,15 +16636,7 @@ DWORD_080fb6e8:
 DWORD_080fb6ec:
     .word  0x02029eb0                     @ 080fb6ec b09e0202
 
-@ game_str/starter_deck scene step sequence dispatcher JP variant.
-@ Reads step index from gPrng+0x204 bits[21:14]; cmp r0,#0x5 bls validates range [0..5].
-@ If out of range: calls start_blend_fadein_with_target(2) and returns.
-@ If in range: multiplies by 4 to index inline table 0x080fb71c (6 function pointers), fetches pointer then .hword 0x4687 (mov pc,r0) tail-calls.
-@ Called by FUN_080fba94 when [0x080000ae]>>8 == 0x4a (JP ROM region identifier).
-@ Exit: pop {r4,r5,r6}; pop {r1}; bx r1 (Sub-case E, r0 determined by tail-called function).
-@ Constants:
-@   PRNG_DISPATCH_OFFSET = 0x81<<2 = 0x204 (gPrng step field offset)
-@   STEP_INDEX_MAX = 0x5 (JP step range upper bound [0..5])
+@ Read the game text scene step from gPrng+0x204 bits 14 through 21. For steps 0 through 5, load the entry from the inline table at 0x080fb71c and dispatch with MOV PC. For an out-of-range step, call advance_blend_darken_step with a delta of 2 and return. The frame region dispatcher selects this variant for the JP region marker 0x4a.
 dispatch_game_text_step_handler_jp:
     push {r4,r5,r6,lr}                       @ 080fb6f0 70b5
     ldr r1, DWORD_080fb714                   @ 080fb6f2 0849
@@ -17000,21 +16671,12 @@ DAT_080fb734:
     ROM_INCBIN 0xfb734, 0x150
 LAB_080fb884:
     movs r0,#0x2    @ 080fb884 0220
-    bl start_blend_fadein_with_target        @ 080fb886 f9f7dbff
+    bl advance_blend_darken_step             @ 080fb886 f9f7dbff
     pop {r4,r5,r6}                           @ 080fb88a 70bc
     pop {r1}                                 @ 080fb88c 02bc
     bx r1                                    @ 080fb88e 0847
 
-@ game_str/starter_deck scene step sequence dispatcher US/non-JP variant.
-@ Structure is fully symmetric with dispatch_game_text_step_handler_jp (0x080fb6f0):
-@ reads step index from gPrng+0x204 bits[21:14]; range [0..5] bls gate;
-@ if out of range: start_blend_fadein_with_target(2) and return.
-@ If in range: indexes inline table 0x080fb8bc (7 function pointers, 2 duplicate same-address entries), fetches pointer then .hword 0x4687 tail-calls.
-@ Called by FUN_080fba94 when [0x080000ae]>>8 != 0x4a (US/EU ROM region).
-@ Exit: pop {r4,r5}; pop {r1}; bx r1 (Sub-case E, r0 determined by tail-called function).
-@ Constants:
-@   PRNG_DISPATCH_OFFSET = 0x81<<2 = 0x204 (gPrng step field offset)
-@   STEP_INDEX_MAX = 0x5 (US step range upper bound [0..5])
+@ Read the game text scene step from gPrng+0x204 bits 14 through 21. For steps 0 through 5, load the entry from the inline table at 0x080fb8bc and dispatch with MOV PC. For an out-of-range step, call advance_blend_darken_step with a delta of 2 and return. The frame region dispatcher selects this variant for the non-JP region markers.
 dispatch_game_text_step_handler_us:
     push {r4,r5,lr}                          @ 080fb890 30b5
     ldr r1, DWORD_080fb8b4                   @ 080fb892 0849
@@ -17049,7 +16711,7 @@ DAT_080fb8d4:
     ROM_INCBIN 0xfb8d4, 0x1b4
 LAB_080fba88:
     movs r0,#0x2    @ 080fba88 0220
-    bl start_blend_fadein_with_target        @ 080fba8a f9f7d9fe
+    bl advance_blend_darken_step             @ 080fba8a f9f7d9fe
     pop {r4,r5}                              @ 080fba8e 30bc
     pop {r1}                                 @ 080fba90 02bc
     bx r1                                    @ 080fba92 0847

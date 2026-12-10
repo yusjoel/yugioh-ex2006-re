@@ -1,0 +1,1 @@
+Return the difference between the OBJ priority fields of the records at r0 and r1. Read bits 2 and 3 of byte 5 in each record, which are bits 10 and 11 of attr2. The OBJ shadow sort passes this Thumb entry as its qsort comparator.

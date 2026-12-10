@@ -6353,7 +6353,7 @@ lang_select_page_stage_clear_mask_c1b4:
 LAB_080ec1b8:
     bl write_lang_select_oam_entries         @ 080ec1b8 fff76efe
     movs r0,#0x4    @ 080ec1bc 0420
-    bl start_blend_fadein_with_target        @ 080ec1be 09f03ffb
+    bl advance_blend_darken_step             @ 080ec1be 09f03ffb
     cmp r0,#0x0                              @ 080ec1c2 0028
     beq LAB_080ec1ac                         @ 080ec1c4 f2d0
 LAB_080ec1c6:
@@ -8275,7 +8275,7 @@ your_status_stage_clear_mask_d084:
 your_status_stage_3:
     bl write_your_status_oam_entries         @ 080ed088 fff72efe
     movs r0,#0x4    @ 080ed08c 0420
-    bl start_blend_fadein_with_target        @ 080ed08e 08f0d7fb
+    bl advance_blend_darken_step             @ 080ed08e 08f0d7fb
     cmp r0,#0x0                              @ 080ed092 0028
     beq LAB_080ed098                         @ 080ed094 00d0
     b your_status_stage_exit                 @ 080ed096 ede1
@@ -8626,7 +8626,7 @@ your_status_stage_clear_mask_d344:
 your_status_stage_20:
     bl write_your_status_oam_entries         @ 080ed348 fff7cefc
     movs r0,#0x4    @ 080ed34c 0420
-    bl start_blend_fadein_with_target        @ 080ed34e 08f077fa
+    bl advance_blend_darken_step             @ 080ed34e 08f077fa
     cmp r0,#0x0                              @ 080ed352 0028
     bne LAB_080ed358                         @ 080ed354 00d1
     b LAB_080ecf0e                           @ 080ed356 dae5

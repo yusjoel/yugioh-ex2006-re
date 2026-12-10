@@ -16,3 +16,6 @@
 @ gl_clear_vram_palram_scroll 的 bios_cpu_fast_set 控制字 (bit24=1 fill, 字数低 24 位)
 .equ GL_CLEAR_VRAM_FILL_CTRL,   0x01006000  @ fill 0x6000 字 (=0x18000 字节, 全 VRAM)
 .equ GL_CLEAR_PALRAM_FILL_CTRL, 0x01000100  @ fill 0x100 字 (=0x400 字节, 全 PALRAM)
+
+@ F21-Seg-2 字面量
+.equ BLDCNT_ALL_TARGETS_DARKEN, 0x00003fff

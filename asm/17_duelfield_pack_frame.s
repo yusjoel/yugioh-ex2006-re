@@ -1513,7 +1513,7 @@ tick_duel_field_fadeout_step_ptr_g_duel_field_state_080cca54:
 tick_duel_field_fadeout_step_duel_field_ui_effect_flags_off_080cca58:
     .word  DUEL_FIELD_UI_EFFECT_FLAGS_OFF @ 080cca58 15020000  DUEL_FIELD_UI_EFFECT_FLAGS_OFF=0x00000215. gDuelFieldState UI flags byte offset.
 
-@ Clear gDuelFieldState UI-flags bit1 and return start_blend_fadein_with_target(2). No inputs.
+@ Clear bit 1 of the gDuelFieldState UI flags and return the result of advance_blend_darken_step with a delta of 2. Takes no inputs.
 tick_duel_field_fadein_step:
     push {lr}                                @ 080cca5c 00b5
     ldr r0, tick_duel_field_fadein_step_ptr_g_duel_field_state_080cca78 @ 080cca5e 0648
@@ -1525,7 +1525,7 @@ tick_duel_field_fadein_step:
     ands r1,r2    @ 080cca6a 1140
     strb r1,[r0,#0x0]                        @ 080cca6c 0170
     movs r0,#0x2    @ 080cca6e 0220
-    bl start_blend_fadein_with_target        @ 080cca70 28f0e6fe
+    bl advance_blend_darken_step             @ 080cca70 28f0e6fe
     pop {r1}                                 @ 080cca74 02bc
     bx r1                                    @ 080cca76 0847
 tick_duel_field_fadein_step_ptr_g_duel_field_state_080cca78:

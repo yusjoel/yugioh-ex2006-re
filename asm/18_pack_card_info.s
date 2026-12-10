@@ -11201,7 +11201,7 @@ tick_pack_fadein_step:
     lsls r0,r0,#0x4    @ 080db4c4 0001
     strh r0,[r4,#0x0]                        @ 080db4c6 2080
     movs r0,#0x4    @ 080db4c8 0420
-    bl start_blend_fadein_with_target        @ 080db4ca 1af0b9f9
+    bl advance_blend_darken_step             @ 080db4ca 1af0b9f9
     cmp r0,#0x1                              @ 080db4ce 0128
     beq LAB_080db4d6                         @ 080db4d0 01d0
     movs r0,#0x0    @ 080db4d2 0020
@@ -16885,7 +16885,7 @@ LAB_080ddf7a:
 tick_pack_exchange_fadeout_step:
     push {lr}                                @ 080ddf80 00b5
     movs r0,#0x4    @ 080ddf82 0420
-    bl start_blend_fadein_with_target        @ 080ddf84 17f05cfc
+    bl advance_blend_darken_step             @ 080ddf84 17f05cfc
     cmp r0,#0x1                              @ 080ddf88 0128
     beq LAB_080ddf90                         @ 080ddf8a 01d0
     movs r0,#0x0    @ 080ddf8c 0020

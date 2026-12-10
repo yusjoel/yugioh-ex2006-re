@@ -1848,7 +1848,7 @@ tick_password_display_shutdown:
     push {r4,lr}                             @ 080e01a8 10b5
     movs r4,#0x0    @ 080e01aa 0024
     movs r0,#0x4    @ 080e01ac 0420
-    bl start_blend_fadein_with_target        @ 080e01ae 15f047fb
+    bl advance_blend_darken_step             @ 080e01ae 15f047fb
     cmp r0,#0x1                              @ 080e01b2 0128
     bne LAB_080e01c4                         @ 080e01b4 06d1
     movs r0,#0x80    @ 080e01b6 8020
@@ -3141,7 +3141,7 @@ switchD_080e0b58__switchdataD_080e0b64:
     .word  switchD_080e0b58__caseD_5                     @ 080e0b78 140c0e08  Existing even Thumb MOV-PC switch case target; preserve Native symbol/reference/type state.
 switchD_080e0b58__caseD_0:
     movs r0,#0x4    @ 080e0b7c 0420
-    bl start_blend_fadein_with_target        @ 080e0b7e 14f05ffe
+    bl advance_blend_darken_step             @ 080e0b7e 14f05ffe
     cmp r0,#0x0                              @ 080e0b82 0028
     beq switchD_080e0b58__default            @ 080e0b84 56d0
     b LAB_080e0bfa                           @ 080e0b86 38e0
@@ -7597,7 +7597,7 @@ survival_page_challenge_page_step_clear_mask_e2e20:
 survival_page_case_fade_out_exit:
     bl render_survival_duel_oam_sprites      @ 080e2e24 fff746fb
     movs r0,#0x8    @ 080e2e28 0820
-    bl start_blend_fadein_with_target        @ 080e2e2a 12f009fd
+    bl advance_blend_darken_step             @ 080e2e2a 12f009fd
     cmp r0,#0x0                              @ 080e2e2e 0028
     beq LAB_080e2dae                         @ 080e2e30 bdd0
     movs r1,#0x80    @ 080e2e32 8021
@@ -7608,7 +7608,7 @@ survival_page_case_fade_out_exit:
 survival_page_case_fade_to_reward:
     bl render_survival_duel_oam_sprites      @ 080e2e3c fff73afb
     movs r0,#0x8    @ 080e2e40 0820
-    bl start_blend_fadein_with_target        @ 080e2e42 12f0fdfc
+    bl advance_blend_darken_step             @ 080e2e42 12f0fdfc
     cmp r0,#0x0                              @ 080e2e46 0028
     beq LAB_080e2dae                         @ 080e2e48 b1d0
     ldr r2, survival_page_g_prng_e2e64       @ 080e2e4a 064a
@@ -7706,7 +7706,7 @@ survival_page_g_prng_e2efc:
 survival_page_case_fade_before_duel:
     bl render_survival_duel_oam_sprites      @ 080e2f00 fff7d8fa
     movs r0,#0x8    @ 080e2f04 0820
-    bl start_blend_fadein_with_target        @ 080e2f06 12f09bfc
+    bl advance_blend_darken_step             @ 080e2f06 12f09bfc
     cmp r0,#0x0                              @ 080e2f0a 0028
     bne LAB_080e2f10                         @ 080e2f0c 00d1
     b LAB_080e2dae                           @ 080e2f0e 4ee7
@@ -17457,11 +17457,11 @@ LAB_080e7912:
 gprng_source_7920:
     .word  gPrng                          @ 080e7920 40000003  Read B request at gPrng+148 to signal a return to the previous page.
 
-@ Call start_blend_fadein_with_target with argument 4. While the blend step is active return 0. On completion write zero to DISPCNT, clear the frame callback at gPrng+1F4, and return 1.
+@ Call advance_blend_darken_step with a delta of 4. Return 0 while the step is in progress. When it completes, write zero to DISPCNT, clear the frame callback at gPrng+0x1f4 and return 1.
 tick_pack_fadein:
     push {lr}                                @ 080e7924 00b5
     movs r0,#0x4    @ 080e7926 0420
-    bl start_blend_fadein_with_target        @ 080e7928 0df08aff
+    bl advance_blend_darken_step             @ 080e7928 0df08aff
     cmp r0,#0x0                              @ 080e792c 0028
     bne LAB_080e7934                         @ 080e792e 01d1
     movs r0,#0x0    @ 080e7930 0020
@@ -18446,7 +18446,7 @@ gprng_source_8098:
 switchD_080e7e30__caseD_5:
     bl write_menu_list_frame_oam         @ 080e809c fef76afc
     movs r0,#0x4    @ 080e80a0 0420
-    bl start_blend_fadein_with_target        @ 080e80a2 0df0cdfb
+    bl advance_blend_darken_step             @ 080e80a2 0df0cdfb
     cmp r0,#0x0                              @ 080e80a6 0028
     bne LAB_080e80ac                         @ 080e80a8 00d1
     b switchD_080e7e30__caseD_7              @ 080e80aa 05e2

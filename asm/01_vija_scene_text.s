@@ -3183,15 +3183,11 @@ tick_blend_fadeout_and_set_dispcnt:
     pop {r1}                                 @ 0801e340 02bc
     bx r1                                    @ 0801e342 0847
 
-@ @ Calls start_blend_fadein_with_target(target=4) each frame to step the blend fade-in.
-@ @ If fade-in complete (returns 1): ANDs DISPCNT with DISPCNT_BG_OBJ_CLEAR_MASK (0xe0ff)
-@ @   to clear bits[12:8] (BG0-BG3+OBJ enable), then returns 1.
-@ @ If not complete: returns 0.
-@ @ indeg=2; callers: tick_card_info_page_by_state (0x0801e714), advance_pack_fadein_to_card_info (0x080fa3a8).
+@ Call advance_blend_darken_step with a delta of 4 each frame. When it returns 1, clear DISPCNT bits 8 through 12 with DISPCNT_BG_OBJ_CLEAR_MASK (0xe0ff) and return 1. Return 0 while the step is in progress. Called by tick_card_info_page_by_state and advance_pack_fadein_to_card_info.
 tick_blend_fadein_and_poll_done:
     push {lr}                                @ 0801e344 00b5
     movs r0,#0x4    @ 0801e346 0420
-    bl start_blend_fadein_with_target        @ 0801e348 d7f07afa
+    bl advance_blend_darken_step             @ 0801e348 d7f07afa
     cmp r0,#0x0                              @ 0801e34c 0028
     bne LAB_0801e354                         @ 0801e34e 01d1
     movs r0,#0x0    @ 0801e350 0020
@@ -20043,28 +20039,18 @@ step2_gprng_step_idx_off_1:
 step2_gprng_step_ctr_mask_1:
     .word  GPRNG_STEP_CTR_MASK            @ 080266b8 3fc0ffff
 
-@ Per-frame tick handler for campaign_scene_handler dispatch table index 3. Trigger: gPrng+0x202 bits[13:6] == 0x03. Calls render_opp_wins_display_oam to refresh opponent wins sprites, then calls start_blend_fadein_with_target(4) to advance fadein. If fadein returns 0 (not done) tail-calls b SUB_08026714 to wait; if done (nonzero) calls SUB_08027768 (trigger scene-enter complete event) then tail-calls SUB_08026714 to advance.
-@ 
-@ Constants:
-@ - step_index=3
-@ - fadein_target=4
+@ Tick campaign scene dispatch step 3. Refresh the opponent wins sprites with render_opp_wins_display_oam. Call advance_blend_darken_step with a delta of 4. If it returns nonzero, call the routine at 0x08027768. Both paths continue through the shared routine at 0x08026714.
 run_campaign_step3_opp_wins_fadein_tick:
     bl render_opp_wins_display_oam           @ 080266bc fdf72afd
     movs r0,#0x4    @ 080266c0 0420
-    bl start_blend_fadein_with_target        @ 080266c2 cff0bdf8
+    bl advance_blend_darken_step             @ 080266c2 cff0bdf8
     cmp r0,#0x0                              @ 080266c6 0028
     beq LAB_080266ce                         @ 080266c8 01d0
     bl SUB_08027768                          @ 080266ca 01f04df8
 LAB_080266ce:
     b SUB_08026714                           @ 080266ce 21e0
 
-@ campaign_scene_handler dispatch table index 4. Trigger: gPrng+0x202 bits[13:6] == 0x04. Sequence: (1) bl render_opp_wins_display_oam; (2) reads gPrng+0x203 bits[7:6] and gPrng+0x204 bits[5:0] to form frame_counter r0; (3) if r0 <= 0x1d (29): increments frame_counter, writes back split across +0x203/+0x204, then bl start_blend_fadein_with_target(4); if blend returns nonzero (complete) advances scene step via LAB_08026c56; (4) if r0 > 0x1d: directly bl start_blend_fadein_with_target(4) and waits.
-@ 
-@ Constants:
-@ - frame_counter_max = 0x1d (29)
-@ - blend_target = 4
-@ - gPrng_frame_ctr = gPrng+0x203 bits[7:6] | gPrng+0x204 bits[5:0]
-@ - gPrng_frame_mask = 0xffffc03f
+@ Tick campaign scene dispatch step 4 and refresh the opponent wins sprites. Read the split frame counter from gPrng+0x203 bits 7:6 and gPrng+0x204 bits 5:0. Increment it while at or below 29 and continue through the shared routine at 0x08026714. Above 29, call advance_blend_darken_step with a delta of 4. Continue through the shared routine when it returns zero, or take the scene-step transition at 0x08026c56 when it returns nonzero.
 run_campaign_step4_wins_and_blend_tick:
     bl render_opp_wins_display_oam           @ 080266d0 fdf720fd
     ldr r4, sub_6714_ptr_gprng               @ 080266d4 114c
@@ -20109,7 +20095,7 @@ sub_6714_gprng_frame_ctrl_off_203:
     .word  GPRNG_FRAME_CTRL_OFF_203       @ 08026720 03020000
 LAB_08026724:
     movs r0,#0x4    @ 08026724 0420
-    bl start_blend_fadein_with_target        @ 08026726 cff08bf8
+    bl advance_blend_darken_step             @ 08026726 cff08bf8
     cmp r0,#0x0                              @ 0802672a 0028
     beq SUB_08026714                         @ 0802672c f2d0
     ldr r5, sub_6714_gprng_step_idx_off      @ 0802672e 044d
@@ -26336,7 +26322,7 @@ WORD_080295c8:
     .hword 0xffff    @ 080295ca ffff
 campaign_scene_handler_080295cc:
     movs r0,#0x8    @ 080295cc 0820
-    bl start_blend_fadein_with_target        @ 080295ce ccf037f9
+    bl advance_blend_darken_step             @ 080295ce ccf037f9
     cmp r0,#0x0                              @ 080295d2 0028
     bne LAB_080295f0                         @ 080295d4 0cd1
     bl tick_campaign_card_selector_oam       @ 080295d6 fff74df9
@@ -27492,7 +27478,7 @@ WORD_08029e60:
     .hword 0xffff    @ 08029e62 ffff
 LAB_08029e64:
     movs r0,#0x8    @ 08029e64 0820
-    bl start_blend_fadein_with_target        @ 08029e66 cbf0ebfc
+    bl advance_blend_darken_step             @ 08029e66 cbf0ebfc
     cmp r0,#0x0                              @ 08029e6a 0028
     bne LAB_08029e88                         @ 08029e6c 0cd1
     ldr r1, DWORD_08029e84                   @ 08029e6e 0549
@@ -29160,7 +29146,7 @@ DWORD_0802aac0:
     .word  0xffffc03f                     @ 0802aac0 3fc0ffff
 campaign_scene_handler_0802aac4:
     movs r0,#0x8    @ 0802aac4 0820
-    bl start_blend_fadein_with_target        @ 0802aac6 caf0bbfe
+    bl advance_blend_darken_step             @ 0802aac6 caf0bbfe
     cmp r0,#0x0                              @ 0802aaca 0028
     bne LAB_0802aae8                         @ 0802aacc 0cd1
     bl tick_campaign_card_selector_oam       @ 0802aace fdf7d1fe
@@ -30464,7 +30450,7 @@ WORD_0802b430:
     .hword 0xffff    @ 0802b432 ffff
 campaign_scene_handler_0802b434:
     movs r0,#0x8    @ 0802b434 0820
-    bl start_blend_fadein_with_target        @ 0802b436 caf003fa
+    bl advance_blend_darken_step             @ 0802b436 caf003fa
     cmp r0,#0x0                              @ 0802b43a 0028
     bne LAB_0802b45c                         @ 0802b43c 0ed1
     ldr r1, LAB_0802b458                     @ 0802b43e 0649
@@ -31783,16 +31769,12 @@ tick_lp_display_and_blend_step:
     pop {r1}                                 @ 0802bde0 02bc
     bx r1                                    @ 0802bde2 0847
 
-@ Per-frame tick: advances LP digit sprite display and checks fadein completion. Called by run_campaign_step33_duel_reward_and_fadein_tick (0x080278c0) and run_duel_puzzle_scene_state_machine (duel_puzzle main loop). Calls render_puzzle_lp_digit_sprites to refresh OAM; calls start_blend_fadein_with_target(4) to advance fadein. If fadein returns 0 (not done) returns 0; if done clears DISPCNT shadow (strh 0 at 0x04000400) and returns 1. Differs from tick_lp_display_and_blend_step: uses start_blend_fadein_with_target (with target detection) instead of tick_blend_step_by_delta (no target check), so it actively clears DISPCNT shadow on completion.
-@ 
-@ Constants:
-@ - fadein_target=4
-@ - DISPCNT_shadow_clear=0x80*32*0x13=0x04000000 (strh 0)
+@ Refresh the LP digit sprites with render_puzzle_lp_digit_sprites, then call advance_blend_darken_step with a delta of 4. Return 0 while the step is in progress. When it returns nonzero, clear DISPCNT and return 1. Called by run_campaign_step33_duel_reward_and_fadein_tick and run_duel_puzzle_scene_state_machine.
 tick_lp_display_and_fadein_check:
     push {lr}                                @ 0802bde4 00b5
     bl render_puzzle_lp_digit_sprites        @ 0802bde6 fff735fd
     movs r0,#0x4    @ 0802bdea 0420
-    bl start_blend_fadein_with_target        @ 0802bdec c9f028fd
+    bl advance_blend_darken_step             @ 0802bdec c9f028fd
     cmp r0,#0x0                              @ 0802bdf0 0028
     bne LAB_0802bdf8                         @ 0802bdf2 01d1
     movs r0,#0x0    @ 0802bdf4 0020

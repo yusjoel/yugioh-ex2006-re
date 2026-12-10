@@ -16631,7 +16631,7 @@ g_duel_field_state_ptr_cc64:
 duel_field_ui_effect_flags_off_cc68:
     .word  DUEL_FIELD_UI_EFFECT_FLAGS_OFF @ 080bcc68 15020000  DUEL_FIELD_UI_EFFECT_FLAGS_OFF = 0x00000215; literal read at 080bcc50.
 
-@ Shared inner banner renderer using gBannerState+0x11. Case0 selects resource pair1/2 from +8; cases1/3 run 9 alpha steps; case2 advances directly; cases4/6 wait 33 halfword ticks; case5 runs 17 window steps; case7 runs 9 action steps; case8 advances only when start_blend_fadein_with_target(1) is nonzero. Cases0..8 return1, including case8 after setting inner=9. Inner>8 returns0 without cleanup or outer-state write.
+@ Shared inner banner renderer using gBannerState+0x11. Case 0 selects resource pair 1 or 2 from +8. Cases 1 and 3 run 9 alpha steps. Case 2 advances directly. Cases 4 and 6 wait 33 halfword ticks. Case 5 runs 17 window steps. Case 7 runs 9 action steps. Case 8 calls advance_blend_darken_step with a delta of 1 and advances the inner state only when it returns nonzero. Cases 0 through 8 return 1, including case 8 after setting the inner state to 9. An inner state above 8 returns 0 without cleanup or an outer state write.
 dispatch_banner_anim_tick_by_state:
     push {r4,r5,r6,r7,lr}                    @ 080bcc6c f0b5
     .hword 0x4647    @ 080bcc6e 4746
@@ -17168,7 +17168,7 @@ bldy_ptr_d07c:
     .word  BLDY                           @ 080bd07c 54000004  BLDY address (0x04000054); literal read at 080bd068.
 switchD_080bcc8e__caseD_8:
     movs r0,#0x1    @ 080bd080 0120
-    bl start_blend_fadein_with_target        @ 080bd082 38f0ddfb
+    bl advance_blend_darken_step             @ 080bd082 38f0ddfb
     cmp r0,#0x0                              @ 080bd086 0028
     bne LAB_080bd08c                         @ 080bd088 00d1
     b LAB_080bcd6a                           @ 080bd08a 6ee6
@@ -17866,7 +17866,7 @@ LAB_080bd5ce:
     cmp r4,#0x2                              @ 080bd5f0 022c
     ble LAB_080bd5ce                         @ 080bd5f2 ecdd
     movs r0,#0x2    @ 080bd5f4 0220
-    bl start_blend_fadein_with_target        @ 080bd5f6 38f023f9
+    bl advance_blend_darken_step             @ 080bd5f6 38f023f9
     cmp r0,#0x0                              @ 080bd5fa 0028
     beq LAB_080bd5a8                         @ 080bd5fc d4d0
     bl request_sound_engine_code10           @ 080bd5fe 3cf09ffa
@@ -18133,7 +18133,7 @@ g_banner_state_ptr_d804:
     .word  gBannerState                   @ 080bd804 c0fe0102  gBannerState address (0x0201fec0); literal read at 080bd7f8.
 switchD_080bd694__caseD_3:
     movs r0,#0x2    @ 080bd808 0220
-    bl start_blend_fadein_with_target        @ 080bd80a 38f019f8
+    bl advance_blend_darken_step             @ 080bd80a 38f019f8
     cmp r0,#0x0                              @ 080bd80e 0028
     beq LAB_080bd7e8                         @ 080bd810 ead0
     bl request_sound_engine_code10           @ 080bd812 3cf095f9

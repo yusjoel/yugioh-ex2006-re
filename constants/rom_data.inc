@@ -3957,7 +3957,6 @@
 .equ font_jp_glyph_height_table,                             0x09e5f844
 .equ font_jp_charset_table,                                  0x09e5f864
 .equ file_starter_deck_start,                                0x09e5f884
-.equ rom_sin_table_q8,                                       0x09e5f8f0
 .equ file_struct_decks_start,                                0x09e5fa58
 .equ fs_master_struct,                                       0x09e61178
 .equ deck_kuriboh,                                           0x09e6468e
