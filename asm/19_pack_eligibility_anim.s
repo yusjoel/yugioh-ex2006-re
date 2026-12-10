@@ -14489,7 +14489,7 @@ font_jp_base_table_source_625c:
 obj_tile_vram_281_source_6260:
     .word  obj_tile_vram_281                     @ 080e6260 20500106  OBJ tile0281 at06015020; two-row text line-buffer commit destination.
 
-@ Load an8bpp BG bundle supplied in r1. With p=r0&1, call the legacy-named upload_sprite_tiles_to_obj_vram_with_pal using map-cell base0540+12*p, palette-color/index offset32+64*p, and32-byte tile-slot base0046+00DC*p. The callee writes BG character/map VRAM and BG palette RAM; this wrapper does not use slot/2 or write OAM.
+@ Load the 8bpp BG bundle in r1 through load_bg_tiles_palette_and_tilemap_8bpp. For p equal to r0 bit 0, use map-cell base 0x0540+12*p, palette color/index base 32+64*p and 32-byte tile slot 0x0046+0x00DC*p.
 load_menu_preview_bg_bundle_by_parity:
     push {r4,lr}                             @ 080e6264 10b5
     adds r4,r0,#0x0    @ 080e6266 041c
@@ -14509,7 +14509,7 @@ load_menu_preview_bg_bundle_by_parity:
     movs r2,#0xdc    @ 080e6282 dc22
     muls r2,r4    @ 080e6284 6243
     adds r2,#0x46    @ 080e6286 4632
-    bl upload_sprite_tiles_to_obj_vram_with_pal @ 080e6288 07f068ff
+    bl load_bg_tiles_palette_and_tilemap_8bpp   @ 080e6288 07f068ff
     pop {r4}                                 @ 080e628c 10bc
     pop {r0}                                 @ 080e628e 01bc
     bx r0                                    @ 080e6290 0047
@@ -14657,7 +14657,7 @@ obj_tile_vram_base_source_63ac:
 gmenustate_source_63b0:
     .word  gMenuState                     @ 080e63b0 90950202  Existing menu state; consumers use the exact byte/halfword offsets in the function evidence.
 
-@ Load the4bpp BG bundle09CF006C with map-cell base0C00, palette-color offset16 and32-byte tile-slot base2. Copy32bytes09CF203C to BG palette05000040,32bytes09CF8074 to OBJ palette050003E0, and2048bytes09CF8094 to OBJ06010000. The legacy load_pack_tile_and_map_to_vram call takes the resource in r3.
+@ Load the 4bpp BG bundle at 0x09CF006C with map-cell base 0x0C00, palette color base 16 and 32-byte tile slot 2. Use load_bg_tiles_palette_and_tilemap_4bpp. Copy 32 bytes from 0x09CF203C to BG palette 0x05000040 and from 0x09CF8074 to OBJ palette 0x050003E0. Copy 2048 bytes from 0x09CF8094 to OBJ character VRAM at 0x06010000.
 load_menu_bg_and_obj_base_resources:
     push {lr}                                @ 080e63b4 00b5
     movs r0,#0xc0    @ 080e63b6 c020
@@ -14665,7 +14665,7 @@ load_menu_bg_and_obj_base_resources:
     ldr r3, menu_base_bg_bundle_4bpp_source_63e8                     @ 080e63ba 0b4b
     movs r1,#0x10    @ 080e63bc 1021
     movs r2,#0x2    @ 080e63be 0222
-    bl load_pack_tile_and_map_to_vram        @ 080e63c0 07f026fe
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 080e63c0 07f026fe
     ldr r0, bg_palette_color_32_base_source_63ec                     @ 080e63c4 0948
     ldr r1, menu_bg_palette_bank2_resource_source_63f0                     @ 080e63c6 0a49
     movs r2,#0x20    @ 080e63c8 2022
@@ -14708,13 +14708,13 @@ init_menu_entry_list_graphics:
     movs r0,#0x0    @ 080e6414 0020
     movs r1,#0x10    @ 080e6416 1021
     movs r2,#0x2    @ 080e6418 0222
-    bl load_pack_tile_and_map_to_vram        @ 080e641a 07f0f9fd
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 080e641a 07f0f9fd
     movs r0,#0xc0    @ 080e641e c020
     lsls r0,r0,#0x4    @ 080e6420 0001
     ldr r3, menu_list_aux_bg_bundle_4bpp_source_6534                     @ 080e6422 444b
     movs r1,#0x10    @ 080e6424 1021
     movs r2,#0x44    @ 080e6426 4422
-    bl load_pack_tile_and_map_to_vram        @ 080e6428 07f0f2fd
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 080e6428 07f0f2fd
     ldr r0, obj_palette_bank_15_source_6538                     @ 080e642c 4248
     ldr r1, menu_fixed_obj_palette_source_653c                     @ 080e642e 4349
     movs r2,#0x20    @ 080e6430 2022

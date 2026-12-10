@@ -5629,19 +5629,19 @@ LAB_080ebc0c:
     movs r0,#0x0    @ 080ebc0c 0020
     movs r1,#0x10    @ 080ebc0e 1021
     movs r2,#0x2    @ 080ebc10 0222
-    bl load_pack_tile_and_map_to_vram        @ 080ebc12 02f0fdf9
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 080ebc12 02f0fdf9
     movs r0,#0x80    @ 080ebc16 8020
     lsls r0,r0,#0x3    @ 080ebc18 c000
     ldr r3, lang_select_second_bg_bundle_ptr_bcbc @ 080ebc1a 284b
     movs r1,#0x20    @ 080ebc1c 2021
     movs r2,#0x62    @ 080ebc1e 6222
-    bl load_pack_tile_and_map_to_vram        @ 080ebc20 02f0f6f9
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 080ebc20 02f0f6f9
     movs r0,#0xc0    @ 080ebc24 c020
     lsls r0,r0,#0x4    @ 080ebc26 0001
     ldr r3, lang_select_third_bg_bundle_ptr_bcc0 @ 080ebc28 254b
     movs r1,#0x30    @ 080ebc2a 3021
     movs r2,#0x8a    @ 080ebc2c 8a22
-    bl load_pack_tile_and_map_to_vram        @ 080ebc2e 02f0eff9
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 080ebc2e 02f0eff9
     ldr r0, lang_display_obj_tile_vram_ptr_bcc4 @ 080ebc32 2448
     movs r1,#0x80    @ 080ebc34 8021
     lsls r1,r1,#0x8    @ 080ebc36 0902
@@ -6548,13 +6548,13 @@ load_your_status_graphics_and_stats:
     ldr r3, your_status_bg_bundle_first_ptr_c4b0 @ 080ec32c 604b
     movs r1,#0x10    @ 080ec32e 1021
     movs r2,#0x2    @ 080ec330 0222
-    bl load_pack_tile_and_map_to_vram        @ 080ec332 01f06dfe
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 080ec332 01f06dfe
     movs r0,#0xc0    @ 080ec336 c020
     lsls r0,r0,#0x4    @ 080ec338 0001
     ldr r3, your_status_bg_bundle_second_ptr_c4b4 @ 080ec33a 5e4b
     movs r1,#0x10    @ 080ec33c 1021
     movs r2,#0x1c    @ 080ec33e 1c22
-    bl load_pack_tile_and_map_to_vram        @ 080ec340 01f066fe
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 080ec340 01f066fe
     movs r0,#0x0    @ 080ec344 0020
 LAB_080ec346:
     movs r1,#0x0    @ 080ec346 0021
@@ -8789,49 +8789,35 @@ LAB_080ed47e:
     pop {r1}                                 @ 080ed480 02bc
     bx r1                                    @ 080ed482 0847
 
-@ SIO deck sync write function. Called by three send paths (callers 080ed52c / 080ed550 / 080eda30). Steps: (1) read SIOCNT bits[5:4]; if >0x10 (SIO busy) return 0 immediately; (2) load gPrng+0x1c0 ptr + offset 0x928, copy r0-pointed 0xe halfwords to sync slot; (3) clear old counter bits (mask 0xf0ff); (4) read packet sequence index from offset 0x57e, shift left 8 bits and merge into target slot; (5) call append_sio_deck_sync_packet; on success increment write counter wrapped to bits[3:0] (mod 0xf); (6) copy new entry to write position; return 1. On failure return 0.
-@ 
-@ Constants:
-@ - SIOCNT = 0x04000128 (SIO Control Register)
-@ - SIO_BUSY_MASK = 0x30 (bits[5:4])
-@ - SIO_BUSY_THRESHOLD = 0x10
-@ - SYNC_SLOT_BASE = gPrng + 0x1c0 (0xe0<<1=0x1c0)
-@ - ENTRY_OFFSET = 0x928
-@ - ENTRY_SIZE_HW = 0xe
-@ - PKT_IDX_OFF = 0x57e
-@ - COUNTER_MASK = 0xf0ff
-@ - PKT_IDX_SHIFT = 0x8
-@ - WRITE_CTR_MOD = 0xf
-@ 
-@ Params: r0=ptr source_entry (0xe-halfword block to write). Returns: r0=1 accepted / 0 busy (Sub-case E).
+@ Send one 14-byte SIO record from r0. Reject the send when SIOCNT bits 4 and 5 exceed 0x10 or the low-level transmit enqueue fails. Copy the record to session+0x928 and insert the current sequence at header bits 8 through 11. On success copy the staged record into the 16-record retransmit history at session+0x380 and advance the sequence modulo 16. Return 1 on success or 0 on failure.
 write_sio_deck_sync_entry:
     push {r4,r5,lr}                          @ 080ed484 30b5
     adds r2,r0,#0x0    @ 080ed486 021c
-    ldr r0, PTR_SIOCNT_080ed510              @ 080ed488 2148
+    ldr r0, sio_tx_record_siocnt_d510        @ 080ed488 2148
     ldrh r1,[r0,#0x0]                        @ 080ed48a 0188
     movs r0,#0x30    @ 080ed48c 3020
     ands r0,r1    @ 080ed48e 0840
     cmp r0,#0x10                             @ 080ed490 1028
     bhi LAB_080ed524                         @ 080ed492 47d8
-    ldr r0, PTR_gPrng_080ed514               @ 080ed494 1f48
+    ldr r0, sio_tx_record_prng_base_d514     @ 080ed494 1f48
     movs r1,#0xe0    @ 080ed496 e021
     lsls r1,r1,#0x1    @ 080ed498 4900
     adds r5,r0,r1    @ 080ed49a 4518
     ldr r0,[r5,#0x0]                         @ 080ed49c 2868
-    ldr r4, DAT_080ed518                     @ 080ed49e 1e4c
+    ldr r4, sio_tx_record_tx_packet_buffer_offset_d518 @ 080ed49e 1e4c
     adds r0,r0,r4    @ 080ed4a0 0019
     adds r1,r2,#0x0    @ 080ed4a2 111c
     movs r2,#0xe    @ 080ed4a4 0e22
     bl copy_bytes_by_halfword                @ 080ed4a6 07f0fdfc
     ldr r1,[r5,#0x0]                         @ 080ed4aa 2968
     adds r1,r1,r4    @ 080ed4ac 0919
-    ldr r0, DAT_080ed51c                     @ 080ed4ae 1b48
+    ldr r0, sio_tx_record_packet_without_sequence_mask_d51c @ 080ed4ae 1b48
     ldrh r2,[r1,#0x0]                        @ 080ed4b0 0a88
     ands r0,r2    @ 080ed4b2 1040
     strh r0,[r1,#0x0]                        @ 080ed4b4 0880
     ldr r0,[r5,#0x0]                         @ 080ed4b6 2868
     adds r1,r0,r4    @ 080ed4b8 0119
-    ldr r3, DAT_080ed520                     @ 080ed4ba 194b
+    ldr r3, sio_tx_record_tx_sequence_offset_d520 @ 080ed4ba 194b
     adds r0,r0,r3    @ 080ed4bc c018
     ldrh r0,[r0,#0x0]                        @ 080ed4be 0088
     lsls r0,r0,#0x8    @ 080ed4c0 0002
@@ -8845,7 +8831,7 @@ write_sio_deck_sync_entry:
     cmp r0,#0x0                              @ 080ed4d2 0028
     beq LAB_080ed524                         @ 080ed4d4 26d0
     ldr r1,[r5,#0x0]                         @ 080ed4d6 2968
-    ldr r3, DAT_080ed520                     @ 080ed4d8 114b
+    ldr r3, sio_tx_record_tx_sequence_offset_d520 @ 080ed4d8 114b
     adds r2,r1,r3    @ 080ed4da ca18
     ldrh r3,[r2,#0x0]                        @ 080ed4dc 1388
     lsls r0,r3,#0x3    @ 080ed4de d800
@@ -8859,7 +8845,7 @@ write_sio_deck_sync_entry:
     movs r2,#0xe    @ 080ed4ee 0e22
     bl copy_bytes_by_halfword                @ 080ed4f0 07f0d8fc
     ldr r0,[r5,#0x0]                         @ 080ed4f4 2868
-    ldr r3, DAT_080ed520                     @ 080ed4f6 0a4b
+    ldr r3, sio_tx_record_tx_sequence_offset_d520 @ 080ed4f6 0a4b
     adds r0,r0,r3    @ 080ed4f8 c018
     ldrh r1,[r0,#0x0]                        @ 080ed4fa 0188
     adds r1,#0x1    @ 080ed4fc 0131
@@ -8872,16 +8858,16 @@ write_sio_deck_sync_entry:
     strh r0,[r1,#0x0]                        @ 080ed50a 0880
     movs r0,#0x1    @ 080ed50c 0120
     b LAB_080ed526                           @ 080ed50e 0ae0
-PTR_SIOCNT_080ed510:
-    .word  SIOCNT                         @ 080ed510 28010004
-PTR_gPrng_080ed514:
-    .word  gPrng                          @ 080ed514 40000003
-DAT_080ed518:
-    .word  0x00000928                     @ 080ed518 28090000
-DAT_080ed51c:
-    .word  0x0000f0ff                     @ 080ed51c fff00000
-DAT_080ed520:
-    .word  0x0000057e                     @ 080ed520 7e050000
+sio_tx_record_siocnt_d510:
+    .word  SIOCNT                         @ 080ed510 28010004  Serial control register. Bits 4 and 5 carry the multiplayer ID.
+sio_tx_record_prng_base_d514:
+    .word  gPrng                          @ 080ed514 40000003  Global state base with the SIO session context pointer at offset 0x1C0.
+sio_tx_record_tx_packet_buffer_offset_d518:
+    .word  SIO_TX_PACKET_BUFFER_OFFSET    @ 080ed518 28090000  Offset of the 14-byte transmit staging record.
+sio_tx_record_packet_without_sequence_mask_d51c:
+    .word  SIO_PACKET_WITHOUT_SEQUENCE_MASK @ 080ed51c fff00000  Clear sequence bits 8 through 11 in the packet header.
+sio_tx_record_tx_sequence_offset_d520:
+    .word  SIO_TX_SEQUENCE_OFFSET         @ 080ed520 7e050000  Offset of the halfword holding the 4-bit transmit sequence.
 LAB_080ed524:
     movs r0,#0x0    @ 080ed524 0020
 LAB_080ed526:
@@ -8889,22 +8875,14 @@ LAB_080ed526:
     pop {r1}                                 @ 080ed528 02bc
     bx r1                                    @ 080ed52a 0847
 
-@ indeg=0; no .word 0x080ed52d fn-ptr reference found; Sub-type A unreferenced function (dead code or runtime pointer call).
-@ Receives r0=u16 card_id (high 16 bits truncated), r1=additional value; builds a 3-halfword sync entry on the stack:
-@ [sp+0]=0x8006 (command type field), [sp+2]=u16(r0), [sp+4]=r1;
-@ then calls write_sio_deck_sync_entry with sp as argument.
-@ Typed wrapper for write_sio_deck_sync_entry with fixed command word 0x8006.
-@ 
-@ Constants:
-@   SIO_SYNC_CMD = 0x8006 (DAT_080ed54c; SIO deck sync command type field)
-@   STACK_FRAME = 0x10 (sub sp,#0x10 allocated local frame size)
+@ Send a typed SIO record. Place 0x8006 in the first halfword and the low 16 bits of r0 and r1 in the next two halfwords, then pass the 14-byte stack record to write_sio_deck_sync_entry.
 write_sio_deck_sync_entry_typed:
     push {lr}                                @ 080ed52c 00b5
     sub sp,#0x10                             @ 080ed52e 84b0
     lsls r0,r0,#0x10    @ 080ed530 0004
     lsrs r0,r0,#0x10    @ 080ed532 000c
     .hword 0x466b    @ 080ed534 6b46
-    ldr r2, DAT_080ed54c                     @ 080ed536 054a
+    ldr r2, sio_typed_record_typed_record_header_d54c @ 080ed536 054a
     strh r2,[r3,#0x0]                        @ 080ed538 1a80
     .hword 0x466a    @ 080ed53a 6a46
     strh r0,[r2,#0x2]                        @ 080ed53c 5080
@@ -8914,26 +8892,13 @@ write_sio_deck_sync_entry_typed:
     add sp,#0x10                             @ 080ed546 04b0
     pop {r1}                                 @ 080ed548 02bc
     bx r1                                    @ 080ed54a 0847
-DAT_080ed54c:
-    .word  0x00008006                     @ 080ed54c 06800000
+sio_typed_record_typed_record_header_d54c:
+    .word  SIO_TYPED_RECORD_HEADER        @ 080ed54c 06800000  Initial packet header for the two-halfword caller payload.
 
-@ Called by FUN_080ed62c and FUN_080eda30 (two SIO deck sync flow functions) to advance one step of the SIO deck sync state machine.
-@ Reads gPrng+0x1c0 (SIO link state struct base addr); branches on current connection state (+0x460):
-@ Path1 (connected): reads deck index from struct offset 0x57e, locates corresponding entry (stride=14 bytes), checks OAM attribute field (0xf000 mask) for full; if full adjusts attribute value, then calls write_sio_deck_sync_entry to submit current deck entry.
-@ Path2 (not connected): compares local deck state from +0x464/+0x468 fields; mismatch triggers write_sio_deck_sync_entry.
-@ Each path decrements +0x46c counter after submission. Finally calls suppress_display_output or returns directly.
-@ 
-@ Constants:
-@   SIO_STATE_BASE_OFF = 0x1c0 (gPrng+0x1c0 = SIO link state struct pointer slot)
-@   CONNECTED_FLAG_OFF = 0x460 (gPrng_sio_base + 0x8c*8 = connection flag word)
-@   DECK_INDEX_OFF = 0x57e (DAT_080ed5c4; deck index offset)
-@   DECK_ENTRY_STRIDE = 14 (lsls #3 - lsls #1 = *7*2)
-@   OAM_FULL_MASK = 0xf000 (DAT_080ed5c8=0xfffff000; OAM full flag mask, high 4 bits)
-@   COUNTER_OFF = 0x46c (DAT_080ed618; decrement counter offset)
-@   LOCAL_DECK_OFF = 0x928 (DAT_080ed5d0; local deck state offset)
+@ Service outgoing traffic for the SIO session. When retransmit work is pending, select the current history record and change a type E retry to type D by subtracting 0x1000 from its header. Decrement the retry count on success. Otherwise send the next queued transmit record, advance the head modulo 64 and decrement the pending count on success. Send the type F control record when the transmit ring is empty.
 tick_sio_deck_sync_round:
     push {r4,r5,r6,r7,lr}                    @ 080ed550 f0b5
-    ldr r0, PTR_gPrng_080ed5c0               @ 080ed552 1b48
+    ldr r0, sio_tx_tick_prng_base_d5c0       @ 080ed552 1b48
     movs r1,#0xe0    @ 080ed554 e021
     lsls r1,r1,#0x1    @ 080ed556 4900
     adds r4,r0,r1    @ 080ed558 4418
@@ -8944,7 +8909,7 @@ tick_sio_deck_sync_round:
     ldr r0,[r0,#0x0]                         @ 080ed562 0068
     cmp r0,#0x0                              @ 080ed564 0028
     beq LAB_080ed5d4                         @ 080ed566 35d0
-    ldr r6, DAT_080ed5c4                     @ 080ed568 164e
+    ldr r6, sio_tx_tick_tx_sequence_offset_d5c4 @ 080ed568 164e
     adds r1,r2,r6    @ 080ed56a 9119
     ldrh r3,[r1,#0x0]                        @ 080ed56c 0b88
     lsls r0,r3,#0x3    @ 080ed56e d800
@@ -8962,7 +8927,7 @@ tick_sio_deck_sync_round:
     lsls r1,r1,#0x8    @ 080ed586 0902
     cmp r0,r1                                @ 080ed588 8842
     bne LAB_080ed592                         @ 080ed58a 02d1
-    ldr r1, DAT_080ed5c8                     @ 080ed58c 0e49
+    ldr r1, sio_tx_tick_retry_packet_type_step_d5c8 @ 080ed58c 0e49
     adds r0,r2,r1    @ 080ed58e 5018
     strh r0,[r3,#0x0]                        @ 080ed590 1880
 LAB_080ed592:
@@ -8977,9 +8942,9 @@ LAB_080ed592:
     bl write_sio_deck_sync_entry             @ 080ed5a2 fff76fff
     cmp r0,#0x0                              @ 080ed5a6 0028
     beq LAB_080ed622                         @ 080ed5a8 3bd0
-    ldr r0, DAT_080ed5cc                     @ 080ed5aa 0848
+    ldr r0, sio_tx_tick_retry_format_d5cc    @ 080ed5aa 0848
     ldr r1,[r4,#0x0]                         @ 080ed5ac 2168
-    ldr r2, DAT_080ed5d0                     @ 080ed5ae 084a
+    ldr r2, sio_tx_tick_tx_packet_buffer_offset_d5d0 @ 080ed5ae 084a
     adds r1,r1,r2    @ 080ed5b0 8918
     ldrh r1,[r1,#0x0]                        @ 080ed5b2 0988
     bl suppress_display_output               @ 080ed5b4 0cf08aff
@@ -8987,18 +8952,18 @@ LAB_080ed592:
     adds r1,r1,r7    @ 080ed5ba c919
     b LAB_080ed60a                           @ 080ed5bc 25e0
     .zero  0x2
-PTR_gPrng_080ed5c0:
-    .word  gPrng                          @ 080ed5c0 40000003
-DAT_080ed5c4:
-    .word  0x0000057e                     @ 080ed5c4 7e050000
-DAT_080ed5c8:
-    .word  0xfffff000                     @ 080ed5c8 00f0ffff
-DAT_080ed5cc:
-    .word  0x09e4e984                     @ 080ed5cc 84e9e409
-DAT_080ed5d0:
-    .word  0x00000928                     @ 080ed5d0 28090000
+sio_tx_tick_prng_base_d5c0:
+    .word  gPrng                          @ 080ed5c0 40000003  Global state base with the SIO session context pointer at offset 0x1C0.
+sio_tx_tick_tx_sequence_offset_d5c4:
+    .word  SIO_TX_SEQUENCE_OFFSET         @ 080ed5c4 7e050000  Offset of the halfword holding the 4-bit transmit sequence.
+sio_tx_tick_retry_packet_type_step_d5c8:
+    .word  SIO_RETRY_PACKET_TYPE_STEP     @ 080ed5c8 00f0ffff  Signed addition turns a retry record with type E into type D.
+sio_tx_tick_retry_format_d5cc:
+    .word  sio_retry_format               @ 080ed5cc 84e9e409  Format string for the retried packet header diagnostic.
+sio_tx_tick_tx_packet_buffer_offset_d5d0:
+    .word  SIO_TX_PACKET_BUFFER_OFFSET    @ 080ed5d0 28090000  Offset of the 14-byte transmit staging record.
 LAB_080ed5d4:
-    ldr r3, DAT_080ed614                     @ 080ed5d4 0f4b
+    ldr r3, sio_tx_tick_tx_ring_tail_offset_d614 @ 080ed5d4 0f4b
     adds r0,r2,r3    @ 080ed5d6 d018
     movs r5,#0x8d    @ 080ed5d8 8d25
     lsls r5,r5,#0x3    @ 080ed5da ed00
@@ -9022,7 +8987,7 @@ LAB_080ed5d4:
     ands r0,r1    @ 080ed600 0840
     str r0,[r2,#0x0]                         @ 080ed602 1060
     ldr r1,[r4,#0x0]                         @ 080ed604 2168
-    ldr r0, DAT_080ed618                     @ 080ed606 0448
+    ldr r0, sio_tx_tick_tx_ring_pending_offset_d618 @ 080ed606 0448
     adds r1,r1,r0    @ 080ed608 0918
 LAB_080ed60a:
     ldr r0,[r1,#0x0]                         @ 080ed60a 0868
@@ -9030,25 +8995,25 @@ LAB_080ed60a:
     str r0,[r1,#0x0]                         @ 080ed60e 0860
     b LAB_080ed622                           @ 080ed610 07e0
     .zero  0x2
-DAT_080ed614:
-    .word  0x00000464                     @ 080ed614 64040000
-DAT_080ed618:
-    .word  0x0000046c                     @ 080ed618 6c040000
+sio_tx_tick_tx_ring_tail_offset_d614:
+    .word  SIO_TX_RING_TAIL_OFFSET        @ 080ed614 64040000  Offset of the producer index in the 64-record transmit ring.
+sio_tx_tick_tx_ring_pending_offset_d618:
+    .word  SIO_TX_RING_PENDING_OFFSET     @ 080ed618 6c040000  Offset of the pending transmit record count.
 LAB_080ed61c:
-    ldr r0, DAT_080ed628                     @ 080ed61c 0248
+    ldr r0, sio_tx_tick_type_f0_record_d628  @ 080ed61c 0248
     bl write_sio_deck_sync_entry             @ 080ed61e fff731ff
 LAB_080ed622:
     pop {r4,r5,r6,r7}                        @ 080ed622 f0bc
     pop {r0}                                 @ 080ed624 01bc
     bx r0                                    @ 080ed626 0047
-DAT_080ed628:
-    .word  0x09e5eef4                     @ 080ed628 f4eee509
+sio_tx_tick_type_f0_record_d628:
+    .word  sio_type_f0_record             @ 080ed628 f4eee509  Type F control record sent when the transmit ring is empty.
 
-@ SIO deck sync slot advance function. Called by SIO deck sync state machine (FUN_080eda30, tags: [sio,deck_sync]). Receives r0=deck_data_ptr. Computes target write slot address: reads gPrng+0x1c0 (sync_state base ptr) + offset 0xb1*8 (=0x588) write counter, locates current round target slot via (counter*7-counter)*2 + 0xb4*8 (=0x5a0); calls copy_bytes_by_halfword to copy 0xe bytes from r1(=r0 source) to target slot. Increments write counter mod 0x3f (6-bit ring buffer). Calls tick_sio_deck_sync_round to advance one SIO sync round. Returns void (Pattern B: pop{r0};bx r0).
+@ Append the received 14-byte SIO record to the receive ring at session+0x5A0. Advance the producer index at session+0x598 modulo 64 and service the outgoing queue.
 advance_sio_deck_sync_slot:
     push {r4,r5,lr}                          @ 080ed62c 30b5
     adds r1,r0,#0x0    @ 080ed62e 011c
-    ldr r4, PTR_gPrng_080ed670               @ 080ed630 0f4c
+    ldr r4, sio_rx_queue_prng_base_d670      @ 080ed630 0f4c
     movs r0,#0xe0    @ 080ed632 e020
     lsls r0,r0,#0x1    @ 080ed634 4000
     adds r4,r4,r0    @ 080ed636 2418
@@ -9078,16 +9043,16 @@ advance_sio_deck_sync_slot:
     pop {r0}                                 @ 080ed66a 01bc
     bx r0                                    @ 080ed66c 0047
     .zero  0x2
-PTR_gPrng_080ed670:
-    .word  gPrng                          @ 080ed670 40000003
+sio_rx_queue_prng_base_d670:
+    .word  gPrng                          @ 080ed670 40000003  Global state base with the SIO session context pointer at offset 0x1C0.
 
-@ Checks whether a player's target animation frame slot is already occupied in the gPrng frame table. r0=u32 player_id [0..1]. Loads gPrng+0x1c0 frame table ptr; locates player entry at +0x5a0+player*14. Reads frame byte, adds 6, masks to low 8 bits, ORs 0xb000 to form OAM attr r5. Loops (r6+6)/6+3 iterations over circular index (player+i) & 0x3f: reads each halfword from frame table, masks with 0xf0ff, compares to r5; on hit returns 1 (slot occupied). After loop returns 0 (free). No side effects. Called by FUN_080ed6fc (prng tag). Constants: gPrng=0x03000040, frame_ptr_offset=0x1c0, table_offset=0x5a0, entry_stride=14, frame_mask=0xFF, oam_base=0xb000, attr_mask=0xf0ff, slot_wrap=0x3f.
-check_prng_anim_frame_slot_occupied:
+@ Search the circular SIO receive ring for the end record matching a fragmented message starting at ring index r0. Form the expected type B header from the starting low byte plus six and compare with each candidate after clearing its sequence bits. Return 1 on a match or 0 when the search limit is reached.
+check_sio_receive_end_record:
     push {r4,r5,r6,r7,lr}                    @ 080ed674 f0b5
     .hword 0x4647    @ 080ed676 4746
     push {r7}                                @ 080ed678 80b4
     adds r7,r0,#0x0    @ 080ed67a 071c
-    ldr r2, PTR_gPrng_080ed6ac               @ 080ed67c 0b4a
+    ldr r2, sio_rx_end_check_prng_base_d6ac  @ 080ed67c 0b4a
     movs r1,#0xe0    @ 080ed67e e021
     lsls r1,r1,#0x1    @ 080ed680 4900
     adds r0,r2,r1    @ 080ed682 5018
@@ -9111,8 +9076,8 @@ check_prng_anim_frame_slot_occupied:
     .hword 0x4690    @ 080ed6a6 9046
     b LAB_080ed6e2                           @ 080ed6a8 1be0
     .zero  0x2
-PTR_gPrng_080ed6ac:
-    .word  gPrng                          @ 080ed6ac 40000003
+sio_rx_end_check_prng_base_d6ac:
+    .word  gPrng                          @ 080ed6ac 40000003  Global state base with the SIO session context pointer at offset 0x1C0.
 LAB_080ed6b0:
     adds r2,r7,r4    @ 080ed6b0 3a19
     movs r0,#0x3f    @ 080ed6b2 3f20
@@ -9128,7 +9093,7 @@ LAB_080ed6b0:
     lsls r2,r2,#0x3    @ 080ed6c6 d200
     adds r1,r1,r2    @ 080ed6c8 8918
     adds r1,r1,r0    @ 080ed6ca 0918
-    ldr r0, DAT_080ed6dc                     @ 080ed6cc 0348
+    ldr r0, sio_rx_end_check_packet_without_sequence_mask_d6dc @ 080ed6cc 0348
     ldrh r1,[r1,#0x0]                        @ 080ed6ce 0988
     ands r0,r1    @ 080ed6d0 0840
     cmp r0,r5                                @ 080ed6d2 a842
@@ -9136,8 +9101,8 @@ LAB_080ed6b0:
     movs r0,#0x1    @ 080ed6d6 0120
     b LAB_080ed6f2                           @ 080ed6d8 0be0
     .zero  0x2
-DAT_080ed6dc:
-    .word  0x0000f0ff                     @ 080ed6dc fff00000
+sio_rx_end_check_packet_without_sequence_mask_d6dc:
+    .word  SIO_PACKET_WITHOUT_SEQUENCE_MASK @ 080ed6dc fff00000  Clear sequence bits 8 through 11 in the packet header.
 LAB_080ed6e0:
     adds r4,#0x1    @ 080ed6e0 0134
 LAB_080ed6e2:
@@ -9155,18 +9120,18 @@ LAB_080ed6f2:
     pop {r1}                                 @ 080ed6f8 02bc
     bx r1                                    @ 080ed6fa 0847
 
-@ prng anim queue dequeue. r0=ptr 6-byte anim data src. Reads gPrng+0x592 frame counter (halfword); if 0 returns 0. Otherwise sets gPrng+0x58c active flag=1, decrements counter, branches by type tag (high byte mask 0xF0): 0x90=single channel, 0xA0=dual channel, 0xB0=multi-segment. 0x90 path: copy_bytes_by_halfword writes 6 bytes to dest buffer, increments gPrng+0x59c slot counter. 0xA0/0xB0 paths similar but different offsets. All paths clear gPrng+0x58c at exit. Returns 0 (queue empty) or non-zero (slots*2). Callers: FUN_080954e8/FUN_080fa570/FUN_080fae24 (prng tag). Constants: gPrng=PTR_gPrng_080ed76c, frame_counter_offset=0x592, active_flag_offset=0x58c, slot_counter_offset=0x59c, type_mask=0xF0, TYPE_SINGLE=0x90, TYPE_DUAL=0xA0, TYPE_MULTI=0xB0.
-dequeue_prng_anim_entry:
+@ Dequeue the next completed SIO message into the buffer at r0. Use session+0x592 as the completed-message count and session+0x58C as the dequeuer guard. Consume a short type 9 record or reassemble type A records ending with type B, using the receive-ring head at session+0x59C. Return the encoded message length in bytes, rounded to a halfword, or zero when no message is available.
+dequeue_sio_receive_payload:
     push {r4,r5,r6,r7,lr}                    @ 080ed6fc f0b5
     .hword 0x4647    @ 080ed6fe 4746
     push {r7}                                @ 080ed700 80b4
     adds r7,r0,#0x0    @ 080ed702 071c
-    ldr r0, PTR_gPrng_080ed76c               @ 080ed704 1948
+    ldr r0, sio_rx_dequeue_prng_base_d76c    @ 080ed704 1948
     movs r1,#0xe0    @ 080ed706 e021
     lsls r1,r1,#0x1    @ 080ed708 4900
     adds r4,r0,r1    @ 080ed70a 4418
     ldr r2,[r4,#0x0]                         @ 080ed70c 2268
-    ldr r3, DAT_080ed770                     @ 080ed70e 184b
+    ldr r3, sio_rx_dequeue_rx_pending_message_count_offset_d770 @ 080ed70e 184b
     adds r1,r2,r3    @ 080ed710 d118
     ldrh r1,[r1,#0x0]                        @ 080ed712 0988
     .hword 0x4684    @ 080ed714 8446
@@ -9174,12 +9139,12 @@ dequeue_prng_anim_entry:
     bne LAB_080ed71c                         @ 080ed718 00d1
     b LAB_080ed848                           @ 080ed71a 95e0
 LAB_080ed71c:
-    ldr r6, DAT_080ed774                     @ 080ed71c 154e
+    ldr r6, sio_rx_dequeue_rx_dequeue_busy_offset_d774 @ 080ed71c 154e
     adds r1,r2,r6    @ 080ed71e 9119
     movs r0,#0x1    @ 080ed720 0120
     str r0,[r1,#0x0]                         @ 080ed722 0860
     ldr r0,[r4,#0x0]                         @ 080ed724 2068
-    ldr r5, DAT_080ed770                     @ 080ed726 124d
+    ldr r5, sio_rx_dequeue_rx_pending_message_count_offset_d770 @ 080ed726 124d
     adds r0,r0,r5    @ 080ed728 4019
     ldrh r1,[r0,#0x0]                        @ 080ed72a 0188
     subs r1,#0x1    @ 080ed72c 0139
@@ -9188,7 +9153,7 @@ LAB_080ed71c:
     movs r2,#0xb3    @ 080ed732 b322
     lsls r2,r2,#0x3    @ 080ed734 d200
     adds r0,r1,r2    @ 080ed736 8818
-    ldr r3, DAT_080ed778                     @ 080ed738 0f4b
+    ldr r3, sio_rx_dequeue_rx_ring_head_offset_d778 @ 080ed738 0f4b
     .hword 0x4698    @ 080ed73a 9846
     adds r2,r1,r3    @ 080ed73c ca18
     ldr r0,[r0,#0x0]                         @ 080ed73e 0068
@@ -9214,14 +9179,14 @@ LAB_080ed71c:
     ands r0,r1    @ 080ed766 0840
     str r0,[r2,#0x0]                         @ 080ed768 1060
     b LAB_080ed838                           @ 080ed76a 65e0
-PTR_gPrng_080ed76c:
-    .word  gPrng                          @ 080ed76c 40000003
-DAT_080ed770:
-    .word  0x00000592                     @ 080ed770 92050000
-DAT_080ed774:
-    .word  0x0000058c                     @ 080ed774 8c050000
-DAT_080ed778:
-    .word  0x0000059c                     @ 080ed778 9c050000
+sio_rx_dequeue_prng_base_d76c:
+    .word  gPrng                          @ 080ed76c 40000003  Global state base with the SIO session context pointer at offset 0x1C0.
+sio_rx_dequeue_rx_pending_message_count_offset_d770:
+    .word  SIO_RX_PENDING_MESSAGE_COUNT_OFFSET @ 080ed770 92050000  Offset of the number of completed messages ready to dequeue.
+sio_rx_dequeue_rx_dequeue_busy_offset_d774:
+    .word  SIO_RX_DEQUEUE_BUSY_OFFSET     @ 080ed774 8c050000  Offset of the receive dequeue reentry flag.
+sio_rx_dequeue_rx_ring_head_offset_d778:
+    .word  SIO_RX_RING_HEAD_OFFSET        @ 080ed778 9c050000  Offset of the consumer index in the 64-record receive ring.
 LAB_080ed77c:
     adds r1,r5,#0x2    @ 080ed77c a91c
     adds r0,r7,#0x0    @ 080ed77e 381c
@@ -9243,7 +9208,7 @@ LAB_080ed77c:
     b LAB_080ed84a                           @ 080ed7a0 53e0
 LAB_080ed7a2:
     adds r0,r3,#0x0    @ 080ed7a2 181c
-    bl check_prng_anim_frame_slot_occupied   @ 080ed7a4 fff766ff
+    bl check_sio_receive_end_record          @ 080ed7a4 fff766ff
     adds r1,r0,#0x0    @ 080ed7a8 011c
     cmp r1,#0x0                              @ 080ed7aa 0029
     bne LAB_080ed7b4                         @ 080ed7ac 02d1
@@ -9268,7 +9233,7 @@ LAB_080ed7b6:
     movs r2,#0xc    @ 080ed7ce 0c22
     bl copy_bytes_by_halfword                @ 080ed7d0 07f068fb
     ldr r2,[r6,#0x0]                         @ 080ed7d4 3268
-    ldr r1, DAT_080ed7f4                     @ 080ed7d6 0749
+    ldr r1, sio_rx_dequeue_rx_ring_head_offset_d7f4 @ 080ed7d6 0749
     adds r2,r2,r1    @ 080ed7d8 5218
     ldr r0,[r2,#0x0]                         @ 080ed7da 1068
     adds r0,#0x1    @ 080ed7dc 0130
@@ -9276,17 +9241,17 @@ LAB_080ed7b6:
     ands r0,r1    @ 080ed7e0 0840
     str r0,[r2,#0x0]                         @ 080ed7e2 1060
     ldr r0,[r6,#0x0]                         @ 080ed7e4 3068
-    ldr r2, DAT_080ed7f8                     @ 080ed7e6 044a
+    ldr r2, sio_rx_dequeue_rx_dequeue_busy_offset_d7f8 @ 080ed7e6 044a
     adds r0,r0,r2    @ 080ed7e8 8018
     movs r1,#0x0    @ 080ed7ea 0021
     str r1,[r0,#0x0]                         @ 080ed7ec 0160
     lsls r4,r4,#0x1    @ 080ed7ee 6400
     adds r0,r4,#0x0    @ 080ed7f0 201c
     b LAB_080ed84a                           @ 080ed7f2 2ae0
-DAT_080ed7f4:
-    .word  0x0000059c                     @ 080ed7f4 9c050000
-DAT_080ed7f8:
-    .word  0x0000058c                     @ 080ed7f8 8c050000
+sio_rx_dequeue_rx_ring_head_offset_d7f4:
+    .word  SIO_RX_RING_HEAD_OFFSET        @ 080ed7f4 9c050000  Offset of the consumer index in the 64-record receive ring.
+sio_rx_dequeue_rx_dequeue_busy_offset_d7f8:
+    .word  SIO_RX_DEQUEUE_BUSY_OFFSET     @ 080ed7f8 8c050000  Offset of the receive dequeue reentry flag.
 LAB_080ed7fc:
     lsls r0,r4,#0x18    @ 080ed7fc 2006
     lsrs r0,r0,#0x17    @ 080ed7fe c00d
@@ -9295,7 +9260,7 @@ LAB_080ed7fc:
     movs r2,#0xc    @ 080ed804 0c22
     bl copy_bytes_by_halfword                @ 080ed806 07f04dfb
     ldr r2,[r6,#0x0]                         @ 080ed80a 3268
-    ldr r3, DAT_080ed834                     @ 080ed80c 094b
+    ldr r3, sio_rx_dequeue_rx_ring_head_offset_d834 @ 080ed80c 094b
     adds r2,r2,r3    @ 080ed80e d218
     ldr r0,[r2,#0x0]                         @ 080ed810 1068
     adds r0,#0x1    @ 080ed812 0130
@@ -9304,7 +9269,7 @@ LAB_080ed7fc:
     str r0,[r2,#0x0]                         @ 080ed818 1060
 LAB_080ed81a:
     ldr r2,[r6,#0x0]                         @ 080ed81a 3268
-    ldr r5, DAT_080ed834                     @ 080ed81c 054d
+    ldr r5, sio_rx_dequeue_rx_ring_head_offset_d834 @ 080ed81c 054d
     adds r0,r2,r5    @ 080ed81e 5019
     ldr r1,[r0,#0x0]                         @ 080ed820 0168
     lsls r0,r1,#0x3    @ 080ed822 c800
@@ -9316,14 +9281,14 @@ LAB_080ed81a:
     adds r5,r2,r0    @ 080ed82e 1518
     b LAB_080ed7b6                           @ 080ed830 c1e7
     .zero  0x2
-DAT_080ed834:
-    .word  0x0000059c                     @ 080ed834 9c050000
+sio_rx_dequeue_rx_ring_head_offset_d834:
+    .word  SIO_RX_RING_HEAD_OFFSET        @ 080ed834 9c050000  Offset of the consumer index in the 64-record receive ring.
 LAB_080ed838:
     movs r0,#0xe0    @ 080ed838 e020
     lsls r0,r0,#0x1    @ 080ed83a 4000
     add r0,r12                               @ 080ed83c 6044
     ldr r0,[r0,#0x0]                         @ 080ed83e 0068
-    ldr r2, DAT_080ed854                     @ 080ed840 044a
+    ldr r2, sio_rx_dequeue_rx_dequeue_busy_offset_d854 @ 080ed840 044a
     adds r0,r0,r2    @ 080ed842 8018
     movs r1,#0x0    @ 080ed844 0021
 LAB_080ed846:
@@ -9336,11 +9301,11 @@ LAB_080ed84a:
     pop {r4,r5,r6,r7}                        @ 080ed84e f0bc
     pop {r1}                                 @ 080ed850 02bc
     bx r1                                    @ 080ed852 0847
-DAT_080ed854:
-    .word  0x0000058c                     @ 080ed854 8c050000
+sio_rx_dequeue_rx_dequeue_busy_offset_d854:
+    .word  SIO_RX_DEQUEUE_BUSY_OFFSET     @ 080ed854 8c050000  Offset of the receive dequeue reentry flag.
 
-@ Writes one row of sprite halfword data to VRAM display buffer; supports two row-count modes (<=6 single-channel / >6 dual-channel). Called by submit_sprite_row_data (0x08095498, indeg=14) and FUN_0802826e / FUN_08027c98 (player_profile) / FUN_080fa7e4 (font_jp). r0=dst_offset (saved to r8 via .hword 0x4680=mov r8,r0); r1=row_count (r7=row_count). Checks [0x03000000+0x18] (display ready flag); if 0 skips. If r7=(r1+1)/2 <=6: writes strh [gPrng+0x1c0+stride*r6] for each row. >6: same per-row writes but also toggles IME (0x04000208) off/on around gPrng+0x464 count update and sets gPrng+0x584 flag byte. Side effects: strh gPrng+0x464 region (<=6 path); IME toggle + str gPrng+0x46c count + strb gPrng+0x584 (>6 path). Constants: gPrng=EWRAM_base, display_ready=0x03000000+0x18, IME=0x04000208, buf_base=0x1c0, count_offset=0x46c, flag_offset=0x584.
-write_sprite_row_to_vram_buffer:
+@ Queue r1 payload bytes from r0 for SIO transmission, rounding the byte count up to a halfword. Require an installed Timer 2 link interrupt handler. Use a single type 9 record for up to six halfwords, or a chain of type A fragments followed by type B for longer messages. Commit the transmit ring tail and pending record count with IME disabled. Return 0 if the handler is absent or the pending count exceeds 63, and 1 otherwise. A queue overflow sets status bit 0.
+queue_sio_send_payload:
     push {r4,r5,r6,r7,lr}                    @ 080ed858 f0b5
     .hword 0x4657    @ 080ed85a 5746
     .hword 0x464e    @ 080ed85c 4e46
@@ -9351,23 +9316,23 @@ write_sprite_row_to_vram_buffer:
     .hword 0x4680    @ 080ed866 8046
     adds r0,r7,#0x1    @ 080ed868 781c
     lsrs r7,r0,#0x1    @ 080ed86a 4708
-    ldr r0, DAT_080ed878                     @ 080ed86c 0248
+    ldr r0, sio_tx_enqueue_intr_table_base_d878 @ 080ed86c 0248
     ldr r0,[r0,#0x18]                        @ 080ed86e 8069
     cmp r0,#0x0                              @ 080ed870 0028
     bne LAB_080ed87c                         @ 080ed872 03d1
     movs r0,#0x0    @ 080ed874 0020
     b LAB_080eda1e                           @ 080ed876 d2e0
-DAT_080ed878:
-    .word  0x03000000                     @ 080ed878 00000003
+sio_tx_enqueue_intr_table_base_d878:
+    .word  gIntrTable                     @ 080ed878 00000003  Base of the interrupt callback table.
 LAB_080ed87c:
     movs r0,#0x1    @ 080ed87c 0120
     .hword 0x4682    @ 080ed87e 8246
-    ldr r1, PTR_gPrng_080ed8d0               @ 080ed880 1349
+    ldr r1, sio_tx_enqueue_prng_base_d8d0    @ 080ed880 1349
     movs r2,#0xe0    @ 080ed882 e022
     lsls r2,r2,#0x1    @ 080ed884 5200
     adds r4,r1,r2    @ 080ed886 8c18
     ldr r3,[r4,#0x0]                         @ 080ed888 2368
-    ldr r5, DAT_080ed8d4                     @ 080ed88a 124d
+    ldr r5, sio_tx_enqueue_tx_ring_tail_offset_d8d4 @ 080ed88a 124d
     adds r0,r3,r5    @ 080ed88c 5819
     ldr r6,[r0,#0x0]                         @ 080ed88e 0668
     .hword 0x4689    @ 080ed890 8946
@@ -9403,10 +9368,10 @@ LAB_080ed8b4:
     add r8,r0                                @ 080ed8ca 8044
     b LAB_080ed8e6                           @ 080ed8cc 0be0
     .zero  0x2
-PTR_gPrng_080ed8d0:
-    .word  gPrng                          @ 080ed8d0 40000003
-DAT_080ed8d4:
-    .word  0x00000464                     @ 080ed8d4 64040000
+sio_tx_enqueue_prng_base_d8d0:
+    .word  gPrng                          @ 080ed8d0 40000003  Global state base with the SIO session context pointer at offset 0x1C0.
+sio_tx_enqueue_tx_ring_tail_offset_d8d4:
+    .word  SIO_TX_RING_TAIL_OFFSET        @ 080ed8d4 64040000  Offset of the producer index in the 64-record transmit ring.
 LAB_080ed8d8:
     ldr r0,[r4,#0x0]                         @ 080ed8d8 2068
     adds r2,r5,#0x1    @ 080ed8da 6a1c
@@ -9419,14 +9384,14 @@ LAB_080ed8e6:
     adds r5,r2,#0x0    @ 080ed8e6 151c
     cmp r5,#0x5                              @ 080ed8e8 052d
     bls LAB_080ed8b4                         @ 080ed8ea e3d9
-    ldr r5, PTR_IME_080ed92c                 @ 080ed8ec 0f4d
+    ldr r5, sio_tx_enqueue_ime_d92c          @ 080ed8ec 0f4d
     movs r0,#0x0    @ 080ed8ee 0020
     strh r0,[r5,#0x0]                        @ 080ed8f0 2880
     movs r3,#0xe0    @ 080ed8f2 e023
     lsls r3,r3,#0x1    @ 080ed8f4 5b00
     add r3,r9                                @ 080ed8f6 4b44
     ldr r0,[r3,#0x0]                         @ 080ed8f8 1868
-    ldr r2, DAT_080ed930                     @ 080ed8fa 0d4a
+    ldr r2, sio_tx_enqueue_tx_ring_tail_offset_d930 @ 080ed8fa 0d4a
     adds r0,r0,r2    @ 080ed8fc 8018
     movs r1,#0x3f    @ 080ed8fe 3f21
     ands r6,r1    @ 080ed900 0e40
@@ -9444,19 +9409,19 @@ LAB_080ed8e6:
     ldr r0,[r2,#0x0]                         @ 080ed918 1068
     cmp r0,#0x3f                             @ 080ed91a 3f28
     bls LAB_080ed9cc                         @ 080ed91c 56d9
-    ldr r4, DAT_080ed934                     @ 080ed91e 054c
+    ldr r4, sio_tx_enqueue_queue_status_flags_offset_d934 @ 080ed91e 054c
     adds r1,r1,r4    @ 080ed920 0919
     movs r0,#0x1    @ 080ed922 0120
     ldrb r5,[r1,#0x0]                        @ 080ed924 0d78
     orrs r0,r5    @ 080ed926 2843
     b LAB_080ed9b6                           @ 080ed928 45e0
     .zero  0x2
-PTR_IME_080ed92c:
-    .word  IME                            @ 080ed92c 08020004
-DAT_080ed930:
-    .word  0x00000464                     @ 080ed930 64040000
-DAT_080ed934:
-    .word  0x00000584                     @ 080ed934 84050000
+sio_tx_enqueue_ime_d92c:
+    .word  IME                            @ 080ed92c 08020004  Master interrupt enable used to bracket the SIO update.
+sio_tx_enqueue_tx_ring_tail_offset_d930:
+    .word  SIO_TX_RING_TAIL_OFFSET        @ 080ed930 64040000  Offset of the producer index in the 64-record transmit ring.
+sio_tx_enqueue_queue_status_flags_offset_d934:
+    .word  SIO_QUEUE_STATUS_FLAGS_OFFSET  @ 080ed934 84050000  Offset of the status byte whose bit 0 is set on queue overflow or receive timeout.
 LAB_080ed938:
     lsls r0,r7,#0x18    @ 080ed938 3806
     str r0,[sp,#0x0]                         @ 080ed93a 0090
@@ -9493,20 +9458,20 @@ LAB_080ed968:
     adds r5,#0x1    @ 080ed974 0135
     cmp r5,#0x5                              @ 080ed976 052d
     bls LAB_080ed968                         @ 080ed978 f6d9
-    ldr r5, PTR_IME_080ed9bc                 @ 080ed97a 104d
+    ldr r5, sio_tx_enqueue_ime_d9bc          @ 080ed97a 104d
     movs r0,#0x0    @ 080ed97c 0020
     strh r0,[r5,#0x0]                        @ 080ed97e 2880
     movs r3,#0xe0    @ 080ed980 e023
     lsls r3,r3,#0x1    @ 080ed982 5b00
     add r3,r9                                @ 080ed984 4b44
     ldr r1,[r3,#0x0]                         @ 080ed986 1968
-    ldr r0, DAT_080ed9c0                     @ 080ed988 0d48
+    ldr r0, sio_tx_enqueue_tx_ring_tail_offset_d9c0 @ 080ed988 0d48
     adds r1,r1,r0    @ 080ed98a 0918
     movs r0,#0x3f    @ 080ed98c 3f20
     ands r6,r0    @ 080ed98e 0640
     str r6,[r1,#0x0]                         @ 080ed990 0e60
     ldr r1,[r3,#0x0]                         @ 080ed992 1968
-    ldr r2, DAT_080ed9c4                     @ 080ed994 0b4a
+    ldr r2, sio_tx_enqueue_tx_ring_pending_offset_d9c4 @ 080ed994 0b4a
     adds r1,r1,r2    @ 080ed996 8918
     ldr r0,[r1,#0x0]                         @ 080ed998 0868
     add r0,r10                               @ 080ed99a 5044
@@ -9518,7 +9483,7 @@ LAB_080ed968:
     ldr r0,[r2,#0x0]                         @ 080ed9a6 1068
     cmp r0,#0x3f                             @ 080ed9a8 3f28
     bls LAB_080ed9cc                         @ 080ed9aa 0fd9
-    ldr r2, DAT_080ed9c8                     @ 080ed9ac 064a
+    ldr r2, sio_tx_enqueue_queue_status_flags_offset_d9c8 @ 080ed9ac 064a
     adds r1,r1,r2    @ 080ed9ae 8918
     movs r0,#0x1    @ 080ed9b0 0120
     ldrb r4,[r1,#0x0]                        @ 080ed9b2 0c78
@@ -9527,14 +9492,14 @@ LAB_080ed9b6:
     strb r0,[r1,#0x0]                        @ 080ed9b6 0870
     movs r0,#0x0    @ 080ed9b8 0020
     b LAB_080eda1e                           @ 080ed9ba 30e0
-PTR_IME_080ed9bc:
-    .word  IME                            @ 080ed9bc 08020004
-DAT_080ed9c0:
-    .word  0x00000464                     @ 080ed9c0 64040000
-DAT_080ed9c4:
-    .word  0x0000046c                     @ 080ed9c4 6c040000
-DAT_080ed9c8:
-    .word  0x00000584                     @ 080ed9c8 84050000
+sio_tx_enqueue_ime_d9bc:
+    .word  IME                            @ 080ed9bc 08020004  Master interrupt enable used to bracket the SIO update.
+sio_tx_enqueue_tx_ring_tail_offset_d9c0:
+    .word  SIO_TX_RING_TAIL_OFFSET        @ 080ed9c0 64040000  Offset of the producer index in the 64-record transmit ring.
+sio_tx_enqueue_tx_ring_pending_offset_d9c4:
+    .word  SIO_TX_RING_PENDING_OFFSET     @ 080ed9c4 6c040000  Offset of the pending transmit record count.
+sio_tx_enqueue_queue_status_flags_offset_d9c8:
+    .word  SIO_QUEUE_STATUS_FLAGS_OFFSET  @ 080ed9c8 84050000  Offset of the status byte whose bit 0 is set on queue overflow or receive timeout.
 LAB_080ed9cc:
     movs r0,#0x1    @ 080ed9cc 0120
     b LAB_080eda1e                           @ 080ed9ce 26e0
@@ -9590,14 +9555,14 @@ LAB_080eda1e:
     bx r1                                    @ 080eda2c 0847
     .zero  0x2
 
-@ SIO deck sync session main frame driver. Checks busy flag(0x588); if busy returns 0 immediately. Sets busy=1, reads SIOCNT bits[5:4] for link_role, calls recv_sio_deck_sync_packets to receive packets and write count. Dispatches by phase_code(bits[11:8]: 0x80..0xf0): 0x90/0xa0 calls advance_sio_deck_sync_slot; 0xe0 calls tick_sio_deck_sync_round or write_sio_deck_sync_entry by round_flag; other phases call tick_sio_deck_sync_round or write entry. If packet count exceeds 0x5a(90) calls suppress_display_output and sets done flag. Clears busy, returns 0.
+@ Service one SIO session tick with a reentry guard at session+0x588. Select the receive buffer by a four-entry signed table indexed by the SIOCNT multiplayer ID. Handle sequence retries and the received record type, append type 9, A and B records to the receive ring, and count completed messages on type 9 and B. Copy incoming type 8 payload halfwords to session+0x920 and +0x922. Print the receive-timeout diagnostic at 90 ticks and set session+0x584 bit 0.
 tick_sio_deck_sync_session:
     push {r4,r5,r6,r7,lr}                    @ 080eda30 f0b5
     .hword 0x4657    @ 080eda32 5746
     .hword 0x464e    @ 080eda34 4e46
     .hword 0x4645    @ 080eda36 4546
     push {r5,r6,r7}                          @ 080eda38 e0b4
-    ldr r0, PTR_gPrng_080eda9c               @ 080eda3a 1848
+    ldr r0, sio_session_prng_base_da9c       @ 080eda3a 1848
     movs r1,#0xe0    @ 080eda3c e021
     lsls r1,r1,#0x1    @ 080eda3e 4900
     adds r6,r0,r1    @ 080eda40 4618
@@ -9619,8 +9584,8 @@ LAB_080eda54:
     .hword 0x4698    @ 080eda5e 9846
     add r0,r8                                @ 080eda60 4044
     strh r4,[r0,#0x0]                        @ 080eda62 0480
-    ldr r2, DAT_080edaa0                     @ 080eda64 0e4a
-    ldr r0, PTR_SIOCNT_080edaa4              @ 080eda66 0f48
+    ldr r2, sio_session_receive_index_by_player_id_daa0 @ 080eda64 0e4a
+    ldr r0, sio_session_siocnt_daa4          @ 080eda66 0f48
     ldrh r1,[r0,#0x0]                        @ 080eda68 0188
     movs r0,#0x30    @ 080eda6a 3020
     ands r0,r1    @ 080eda6c 0840
@@ -9634,11 +9599,11 @@ LAB_080eda54:
     movs r2,#0xe    @ 080eda7c 0e22
     bl recv_sio_deck_sync_packets            @ 080eda7e 02f035fa
     ldr r1,[r6,#0x0]                         @ 080eda82 3168
-    ldr r2, DAT_080edaa8                     @ 080eda84 084a
+    ldr r2, sio_session_rx_receive_result_offset_daa8 @ 080eda84 084a
     adds r1,r1,r2    @ 080eda86 8918
     strh r0,[r1,#0x0]                        @ 080eda88 0880
-    ldr r0, DAT_080edaac                     @ 080eda8a 0848
-    ldr r3, DAT_080edab0                     @ 080eda8c 084b
+    ldr r0, sio_session_link_work_base_daac  @ 080eda8a 0848
+    ldr r3, sio_session_link_status_flag_offset_dab0 @ 080eda8c 084b
     adds r0,r0,r3    @ 080eda8e c018
     ldrb r0,[r0,#0x0]                        @ 080eda90 0078
     cmp r0,#0x0                              @ 080eda92 0028
@@ -9646,28 +9611,28 @@ LAB_080eda54:
     ldr r0,[r6,#0x0]                         @ 080eda96 3068
     add r0,r9                                @ 080eda98 4844
     b LAB_080edd36                           @ 080eda9a 4ce1
-PTR_gPrng_080eda9c:
-    .word  gPrng                          @ 080eda9c 40000003
-DAT_080edaa0:
-    .word  0x09e4e980                     @ 080edaa0 80e9e409
-PTR_SIOCNT_080edaa4:
-    .word  SIOCNT                         @ 080edaa4 28010004
-DAT_080edaa8:
-    .word  0x00000594                     @ 080edaa8 94050000
-DAT_080edaac:
-    .word  0x030003a0                     @ 080edaac a0030003
-DAT_080edab0:
-    .word  0x0000033f                     @ 080edab0 3f030000
+sio_session_prng_base_da9c:
+    .word  gPrng                          @ 080eda9c 40000003  Global state base with the SIO session context pointer at offset 0x1C0.
+sio_session_receive_index_by_player_id_daa0:
+    .word  sio_receive_index_by_player_id @ 080edaa0 80e9e409  Signed receive-buffer index for each SIOCNT multiplayer ID.
+sio_session_siocnt_daa4:
+    .word  SIOCNT                         @ 080edaa4 28010004  Serial control register. Bits 4 and 5 carry the multiplayer ID.
+sio_session_rx_receive_result_offset_daa8:
+    .word  SIO_RX_RECEIVE_RESULT_OFFSET   @ 080edaa8 94050000  Offset of the signed result from recv_sio_deck_sync_packets.
+sio_session_link_work_base_daac:
+    .word  gSioLinkWork                   @ 080edaac a0030003  Low-level SIO work base used by the receive status check.
+sio_session_link_status_flag_offset_dab0:
+    .word  SIO_LINK_STATUS_FLAG_OFFSET    @ 080edab0 3f030000  Offset of the low-level SIO work byte inspected during receive status handling.
 LAB_080edab4:
     ldr r1,[r6,#0x0]                         @ 080edab4 3168
-    ldr r2, DAT_080edb00                     @ 080edab6 124a
+    ldr r2, sio_session_rx_receive_result_offset_db00 @ 080edab6 124a
     adds r0,r1,r2    @ 080edab8 8818
     ldrh r0,[r0,#0x0]                        @ 080edaba 0088
     cmp r0,#0x0                              @ 080edabc 0028
     bne LAB_080edac2                         @ 080edabe 00d1
     b LAB_080edce8                           @ 080edac0 12e1
 LAB_080edac2:
-    ldr r3, DAT_080edb04                     @ 080edac2 104b
+    ldr r3, sio_session_rx_timeout_tick_offset_db04 @ 080edac2 104b
     adds r0,r1,r3    @ 080edac4 c818
     strh r4,[r0,#0x0]                        @ 080edac6 0480
     ldr r5,[r6,#0x0]                         @ 080edac8 3568
@@ -9697,20 +9662,20 @@ LAB_080edac2:
     str r4,[r0,#0x0]                         @ 080edafa 0460
     b LAB_080edd38                           @ 080edafc 1ce1
     .zero  0x2
-DAT_080edb00:
-    .word  0x00000594                     @ 080edb00 94050000
-DAT_080edb04:
-    .word  0x00000582                     @ 080edb04 82050000
+sio_session_rx_receive_result_offset_db00:
+    .word  SIO_RX_RECEIVE_RESULT_OFFSET   @ 080edb00 94050000  Offset of the signed result from recv_sio_deck_sync_packets.
+sio_session_rx_timeout_tick_offset_db04:
+    .word  SIO_RX_TIMEOUT_TICK_OFFSET     @ 080edb04 82050000  Offset of the counter used by the 90-tick receive timeout.
 LAB_080edb08:
-    ldr r0, DAT_080edb18                     @ 080edb08 0348
+    ldr r0, sio_session_type_d0_record_db18  @ 080edb08 0348
     bl write_sio_deck_sync_entry             @ 080edb0a fff7bbfc
     ldr r0,[r6,#0x0]                         @ 080edb0e 3068
     add r0,r9                                @ 080edb10 4844
     str r4,[r0,#0x0]                         @ 080edb12 0460
     b LAB_080edd38                           @ 080edb14 10e1
     .zero  0x2
-DAT_080edb18:
-    .word  0x09e5ef02                     @ 080edb18 02efe509
+sio_session_type_d0_record_db18:
+    .word  sio_type_d0_record             @ 080edb18 02efe509  Type D control record sent in response to a duplicate received sequence when no retry is pending.
 LAB_080edb1c:
     ldrh r0,[r3,#0x0]                        @ 080edb1c 1888
     adds r0,#0x1    @ 080edb1e 0130
@@ -9733,9 +9698,9 @@ LAB_080edb1c:
     str r4,[r0,#0x0]                         @ 080edb42 0460
     b LAB_080edd38                           @ 080edb44 f8e0
 LAB_080edb46:
-    ldr r4, DAT_080edb80                     @ 080edb46 0e4c
+    ldr r4, sio_session_tx_packet_buffer_offset_db80 @ 080edb46 0e4c
     adds r0,r5,r4    @ 080edb48 2819
-    ldr r1, DAT_080edb84                     @ 080edb4a 0e49
+    ldr r1, sio_session_type_e0_record_db84  @ 080edb4a 0e49
     movs r2,#0xe    @ 080edb4c 0e22
     bl copy_bytes_by_halfword                @ 080edb4e 07f0a9f9
     ldr r2,[r6,#0x0]                         @ 080edb52 3268
@@ -9750,7 +9715,7 @@ LAB_080edb46:
     subs r1,r1,r0    @ 080edb64 091a
     movs r0,#0xf    @ 080edb66 0f20
     ands r1,r0    @ 080edb68 0140
-    ldr r0, DAT_080edb88                     @ 080edb6a 0748
+    ldr r0, sio_session_tx_packet_payload0_offset_db88 @ 080edb6a 0748
     adds r2,r2,r0    @ 080edb6c 1218
     strh r1,[r2,#0x0]                        @ 080edb6e 1180
     ldr r0,[r6,#0x0]                         @ 080edb70 3068
@@ -9760,16 +9725,16 @@ LAB_080edb46:
     add r0,r9                                @ 080edb7a 4844
     str r7,[r0,#0x0]                         @ 080edb7c 0760
     b LAB_080edd38                           @ 080edb7e dbe0
-DAT_080edb80:
-    .word  0x00000928                     @ 080edb80 28090000
-DAT_080edb84:
-    .word  0x09e5ef10                     @ 080edb84 10efe509
-DAT_080edb88:
-    .word  0x0000092a                     @ 080edb88 2a090000
+sio_session_tx_packet_buffer_offset_db80:
+    .word  SIO_TX_PACKET_BUFFER_OFFSET    @ 080edb80 28090000  Offset of the 14-byte transmit staging record.
+sio_session_type_e0_record_db84:
+    .word  sio_type_e0_record             @ 080edb84 10efe509  Type E control record used by the sequence retry path.
+sio_session_tx_packet_payload0_offset_db88:
+    .word  SIO_TX_PACKET_PAYLOAD0_OFFSET  @ 080edb88 2a090000  Offset of transmit staging payload halfword 0.
 LAB_080edb8c:
     strh r0,[r3,#0x0]                        @ 080edb8c 1880
 LAB_080edb8e:
-    ldr r0, PTR_gPrng_080edbbc               @ 080edb8e 0b48
+    ldr r0, sio_session_prng_base_dbbc       @ 080edb8e 0b48
     movs r1,#0xe0    @ 080edb90 e021
     lsls r1,r1,#0x1    @ 080edb92 4900
     adds r4,r0,r1    @ 080edb94 4418
@@ -9792,8 +9757,8 @@ LAB_080edb8e:
     cmp r1,#0x80                             @ 080edbb6 8029
     beq LAB_080edca4                         @ 080edbb8 74d0
     b LAB_080edcdc                           @ 080edbba 8fe0
-PTR_gPrng_080edbbc:
-    .word  gPrng                          @ 080edbbc 40000003
+sio_session_prng_base_dbbc:
+    .word  gPrng                          @ 080edbbc 40000003  Global state base with the SIO session context pointer at offset 0x1C0.
 LAB_080edbc0:
     cmp r1,#0xa0                             @ 080edbc0 a029
     beq LAB_080edc48                         @ 080edbc2 41d0
@@ -9826,13 +9791,13 @@ LAB_080edbda:
     str r1,[r0,#0x0]                         @ 080edbf4 0160
     b LAB_080edd38                           @ 080edbf6 9fe0
 LAB_080edbf8:
-    ldr r2, DAT_080edc20                     @ 080edbf8 094a
+    ldr r2, sio_session_rx_packet_payload0_offset_dc20 @ 080edbf8 094a
     adds r0,r3,r2    @ 080edbfa 9818
     ldrh r0,[r0,#0x0]                        @ 080edbfc 0088
     adds r0,#0x2    @ 080edbfe 0230
     str r0,[r1,#0x0]                         @ 080edc00 0860
     ldr r0,[r4,#0x0]                         @ 080edc02 2068
-    ldr r3, DAT_080edc24                     @ 080edc04 074b
+    ldr r3, sio_session_tx_sequence_offset_dc24 @ 080edc04 074b
     adds r2,r0,r3    @ 080edc06 c218
     movs r1,#0x8c    @ 080edc08 8c21
     lsls r1,r1,#0x3    @ 080edc0a c900
@@ -9845,13 +9810,13 @@ LAB_080edbf8:
     strh r0,[r2,#0x0]                        @ 080edc18 1080
     bl tick_sio_deck_sync_round              @ 080edc1a fff799fc
     b LAB_080edd2e                           @ 080edc1e 86e0
-DAT_080edc20:
-    .word  0x00000472                     @ 080edc20 72040000
-DAT_080edc24:
-    .word  0x0000057e                     @ 080edc24 7e050000
+sio_session_rx_packet_payload0_offset_dc20:
+    .word  SIO_RX_PACKET_PAYLOAD0_OFFSET  @ 080edc20 72040000  Offset of received packet payload halfword 0.
+sio_session_tx_sequence_offset_dc24:
+    .word  SIO_TX_SEQUENCE_OFFSET         @ 080edc24 7e050000  Offset of the halfword holding the 4-bit transmit sequence.
 LAB_080edc28:
     bl tick_sio_deck_sync_round              @ 080edc28 fff792fc
-    ldr r0, PTR_gPrng_080edc44               @ 080edc2c 0548
+    ldr r0, sio_session_prng_base_dc44       @ 080edc2c 0548
     movs r2,#0xe0    @ 080edc2e e022
     lsls r2,r2,#0x1    @ 080edc30 5200
     adds r0,r0,r2    @ 080edc32 8018
@@ -9863,8 +9828,8 @@ LAB_080edc28:
     str r1,[r0,#0x0]                         @ 080edc3e 0160
     b LAB_080edd38                           @ 080edc40 7ae0
     .zero  0x2
-PTR_gPrng_080edc44:
-    .word  gPrng                          @ 080edc44 40000003
+sio_session_prng_base_dc44:
+    .word  gPrng                          @ 080edc44 40000003  Global state base with the SIO session context pointer at offset 0x1C0.
 LAB_080edc48:
     adds r0,r2,#0x0    @ 080edc48 101c
     bl advance_sio_deck_sync_slot            @ 080edc4a fff7effc
@@ -9879,7 +9844,7 @@ LAB_080edc5c:
     adds r0,r2,#0x0    @ 080edc5c 101c
     bl advance_sio_deck_sync_slot            @ 080edc5e fff7e5fc
     ldr r0,[r4,#0x0]                         @ 080edc62 2068
-    ldr r2, DAT_080edc7c                     @ 080edc64 054a
+    ldr r2, sio_session_rx_pending_message_count_offset_dc7c @ 080edc64 054a
     adds r0,r0,r2    @ 080edc66 8018
     ldrh r1,[r0,#0x0]                        @ 080edc68 0188
     adds r1,#0x1    @ 080edc6a 0131
@@ -9891,13 +9856,13 @@ LAB_080edc5c:
     adds r0,r0,r3    @ 080edc76 c018
     b LAB_080edcca                           @ 080edc78 27e0
     .zero  0x2
-DAT_080edc7c:
-    .word  0x00000592                     @ 080edc7c 92050000
+sio_session_rx_pending_message_count_offset_dc7c:
+    .word  SIO_RX_PENDING_MESSAGE_COUNT_OFFSET @ 080edc7c 92050000  Offset of the number of completed messages ready to dequeue.
 LAB_080edc80:
     adds r0,r2,#0x0    @ 080edc80 101c
     bl advance_sio_deck_sync_slot            @ 080edc82 fff7d3fc
     ldr r0,[r4,#0x0]                         @ 080edc86 2068
-    ldr r1, DAT_080edca0                     @ 080edc88 0549
+    ldr r1, sio_session_rx_pending_message_count_offset_dca0 @ 080edc88 0549
     adds r0,r0,r1    @ 080edc8a 4018
     ldrh r1,[r0,#0x0]                        @ 080edc8c 0188
     adds r1,#0x1    @ 080edc8e 0131
@@ -9909,10 +9874,10 @@ LAB_080edc80:
     adds r0,r0,r3    @ 080edc9a c018
     b LAB_080edcca                           @ 080edc9c 15e0
     .zero  0x2
-DAT_080edca0:
-    .word  0x00000592                     @ 080edca0 92050000
+sio_session_rx_pending_message_count_offset_dca0:
+    .word  SIO_RX_PENDING_MESSAGE_COUNT_OFFSET @ 080edca0 92050000  Offset of the number of completed messages ready to dequeue.
 LAB_080edca4:
-    ldr r1, DAT_080edcd0                     @ 080edca4 0a49
+    ldr r1, sio_session_rx_packet_payload0_offset_dcd0 @ 080edca4 0a49
     adds r0,r3,r1    @ 080edca6 5818
     ldrh r1,[r0,#0x0]                        @ 080edca8 0188
     movs r2,#0x92    @ 080edcaa 9222
@@ -9921,10 +9886,10 @@ LAB_080edca4:
     movs r2,#0x0    @ 080edcb0 0022
     strh r1,[r0,#0x0]                        @ 080edcb2 0180
     ldr r0,[r4,#0x0]                         @ 080edcb4 2068
-    ldr r3, DAT_080edcd4                     @ 080edcb6 074b
+    ldr r3, sio_session_rx_packet_payload1_offset_dcd4 @ 080edcb6 074b
     adds r1,r0,r3    @ 080edcb8 c118
     ldrh r1,[r1,#0x0]                        @ 080edcba 0988
-    ldr r3, DAT_080edcd8                     @ 080edcbc 064b
+    ldr r3, sio_session_link_negotiation_payload1_offset_dcd8 @ 080edcbc 064b
     adds r0,r0,r3    @ 080edcbe c018
     strh r1,[r0,#0x0]                        @ 080edcc0 0180
     ldr r0,[r4,#0x0]                         @ 080edcc2 2068
@@ -9935,27 +9900,27 @@ LAB_080edcca:
     str r2,[r0,#0x0]                         @ 080edcca 0260
     movs r0,#0x1    @ 080edccc 0120
     b LAB_080edd3a                           @ 080edcce 34e0
-DAT_080edcd0:
-    .word  0x00000472                     @ 080edcd0 72040000
-DAT_080edcd4:
-    .word  0x00000474                     @ 080edcd4 74040000
-DAT_080edcd8:
-    .word  0x00000922                     @ 080edcd8 22090000
+sio_session_rx_packet_payload0_offset_dcd0:
+    .word  SIO_RX_PACKET_PAYLOAD0_OFFSET  @ 080edcd0 72040000  Offset of received packet payload halfword 0.
+sio_session_rx_packet_payload1_offset_dcd4:
+    .word  SIO_RX_PACKET_PAYLOAD1_OFFSET  @ 080edcd4 74040000  Offset of received packet payload halfword 1.
+sio_session_link_negotiation_payload1_offset_dcd8:
+    .word  SIO_LINK_NEGOTIATION_PAYLOAD1_OFFSET @ 080edcd8 22090000  Offset of the saved second payload halfword from a type 8 packet.
 LAB_080edcdc:
-    ldr r0, DAT_080edce4                     @ 080edcdc 0148
+    ldr r0, sio_session_type_e0_record_dce4  @ 080edcdc 0148
     bl write_sio_deck_sync_entry             @ 080edcde fff7d1fb
     b LAB_080edcec                           @ 080edce2 03e0
-DAT_080edce4:
-    .word  0x09e5ef10                     @ 080edce4 10efe509
+sio_session_type_e0_record_dce4:
+    .word  sio_type_e0_record             @ 080edce4 10efe509  Type E control record used by the sequence retry path.
 LAB_080edce8:
     bl tick_sio_deck_sync_round              @ 080edce8 fff732fc
 LAB_080edcec:
-    ldr r0, PTR_gPrng_080edd48               @ 080edcec 1648
+    ldr r0, sio_session_prng_base_dd48       @ 080edcec 1648
     movs r2,#0xe0    @ 080edcee e022
     lsls r2,r2,#0x1    @ 080edcf0 5200
     adds r4,r0,r2    @ 080edcf2 8418
     ldr r0,[r4,#0x0]                         @ 080edcf4 2068
-    ldr r2, DAT_080edd4c                     @ 080edcf6 154a
+    ldr r2, sio_session_rx_timeout_tick_offset_dd4c @ 080edcf6 154a
     adds r0,r0,r2    @ 080edcf8 8018
     ldrh r1,[r0,#0x0]                        @ 080edcfa 0188
     adds r1,#0x1    @ 080edcfc 0131
@@ -9966,16 +9931,16 @@ LAB_080edcec:
     ldrh r3,[r1,#0x0]                        @ 080edd06 0b88
     cmp r3,#0x5a                             @ 080edd08 5a2b
     bne LAB_080edd2e                         @ 080edd0a 10d1
-    ldr r0, DAT_080edd50                     @ 080edd0c 1048
+    ldr r0, sio_session_receive_timeout_format_dd50 @ 080edd0c 1048
     ldrh r1,[r1,#0x0]                        @ 080edd0e 0988
     bl suppress_display_output               @ 080edd10 0cf0dcfb
     bl return_void_noop                      @ 080edd14 0cf0e0fb
     ldr r0,[r4,#0x0]                         @ 080edd18 2068
-    ldr r1, DAT_080edd4c                     @ 080edd1a 0c49
+    ldr r1, sio_session_rx_timeout_tick_offset_dd4c @ 080edd1a 0c49
     adds r0,r0,r1    @ 080edd1c 4018
     strh r5,[r0,#0x0]                        @ 080edd1e 0580
     ldr r1,[r4,#0x0]                         @ 080edd20 2168
-    ldr r2, DAT_080edd54                     @ 080edd22 0c4a
+    ldr r2, sio_session_queue_status_flags_offset_dd54 @ 080edd22 0c4a
     adds r1,r1,r2    @ 080edd24 8918
     movs r0,#0x1    @ 080edd26 0120
     ldrb r3,[r1,#0x0]                        @ 080edd28 0b78
@@ -9998,89 +9963,67 @@ LAB_080edd3a:
     pop {r4,r5,r6,r7}                        @ 080edd42 f0bc
     pop {r1}                                 @ 080edd44 02bc
     bx r1                                    @ 080edd46 0847
-PTR_gPrng_080edd48:
-    .word  gPrng                          @ 080edd48 40000003
-DAT_080edd4c:
-    .word  0x00000582                     @ 080edd4c 82050000
-DAT_080edd50:
-    .word  0x09e4e990                     @ 080edd50 90e9e409
-DAT_080edd54:
-    .word  0x00000584                     @ 080edd54 84050000
+sio_session_prng_base_dd48:
+    .word  gPrng                          @ 080edd48 40000003  Global state base with the SIO session context pointer at offset 0x1C0.
+sio_session_rx_timeout_tick_offset_dd4c:
+    .word  SIO_RX_TIMEOUT_TICK_OFFSET     @ 080edd4c 82050000  Offset of the counter used by the 90-tick receive timeout.
+sio_session_receive_timeout_format_dd50:
+    .word  sio_receive_timeout_format     @ 080edd50 90e9e409  Format string for the receive timeout diagnostic.
+sio_session_queue_status_flags_offset_dd54:
+    .word  SIO_QUEUE_STATUS_FLAGS_OFFSET  @ 080edd54 84050000  Offset of the status byte whose bit 0 is set on queue overflow or receive timeout.
 
-@ SIO 卡组同步场景的每帧驱动函数. 调用 tick_sio_deck_sync_session 执行一帧 SIO 卡组同步会话逻辑; 然后读取 gPrng+0xe0*2=0x1c0 处的 SIO 上下文指针, 加上偏移 0x924 取函数指针; 若非 NULL 则调用 invoke_r0 执行场景回调. 最后向 TM2CNT_L (0x04000108) 写入 0x00c3feb9 重置 Timer 2 重载值.
-tick_sio_deck_sync_scene:
+@ Handle the Timer 2 interrupt for the SIO link. Drive the SIO session, call the optional callback at session+0x924 and reload the Timer 2 count and control. setup_sio_link_session installs the Thumb entry in gIntrTable+0x18.
+service_sio_link_timer2_irq:
     push {lr}                                @ 080edd58 00b5
     bl tick_sio_deck_sync_session            @ 080edd5a fff769fe
-    ldr r0, PTR_gPrng_080edd80               @ 080edd5e 0848
+    ldr r0, sio_timer2_irq_prng_base_dd80    @ 080edd5e 0848
     movs r1,#0xe0    @ 080edd60 e021
     lsls r1,r1,#0x1    @ 080edd62 4900
     adds r0,r0,r1    @ 080edd64 4018
     ldr r0,[r0,#0x0]                         @ 080edd66 0068
-    ldr r1, DAT_080edd84                     @ 080edd68 0649
+    ldr r1, sio_timer2_irq_timer2_user_callback_offset_dd84 @ 080edd68 0649
     adds r0,r0,r1    @ 080edd6a 4018
     ldr r0,[r0,#0x0]                         @ 080edd6c 0068
     cmp r0,#0x0                              @ 080edd6e 0028
     beq LAB_080edd76                         @ 080edd70 01d0
     bl invoke_r0                             @ 080edd72 20f029fc
 LAB_080edd76:
-    ldr r1, PTR_TM2CNT_L_080edd88            @ 080edd76 0449
-    ldr r0, DAT_080edd8c                     @ 080edd78 0448
+    ldr r1, sio_timer2_irq_tm2cnt_l_dd88     @ 080edd76 0449
+    ldr r0, sio_timer2_irq_timer2_reload_control_dd8c @ 080edd78 0448
     str r0,[r1,#0x0]                         @ 080edd7a 0860
     pop {r0}                                 @ 080edd7c 01bc
     bx r0                                    @ 080edd7e 0047
-PTR_gPrng_080edd80:
-    .word  gPrng                          @ 080edd80 40000003
-DAT_080edd84:
-    .word  0x00000924                     @ 080edd84 24090000
-PTR_TM2CNT_L_080edd88:
-    .word  TM2CNT_L                       @ 080edd88 08010004
-DAT_080edd8c:
-    .word  0x00c3feb9                     @ 080edd8c b9fec300
+sio_timer2_irq_prng_base_dd80:
+    .word  gPrng                          @ 080edd80 40000003  Global state base with the SIO session context pointer at offset 0x1C0.
+sio_timer2_irq_timer2_user_callback_offset_dd84:
+    .word  SIO_TIMER2_USER_CALLBACK_OFFSET @ 080edd84 24090000  Offset of the optional callback called by the Timer 2 interrupt handler.
+sio_timer2_irq_tm2cnt_l_dd88:
+    .word  TM2CNT_L                       @ 080edd88 08010004  Timer 2 reload and control registers.
+sio_timer2_irq_timer2_reload_control_dd8c:
+    .word  SIO_TIMER2_RELOAD_CONTROL      @ 080edd8c b9fec300  Timer 2 reload 0xFEB9 and control 0x00C3 enable its IRQ with a 1024-cycle prescaler.
 
-@ SIO link session setup entry, called by FUN_080fa7e4 and FUN_080faf18 on link establishment.
-@ r0=void* pSioCtxBase (if non-NULL, written to gPrng[+0x1c0]); r1=u32 callback_ptr.
-@ Steps: (1) if r0 non-NULL, str r0 to gPrng+0x1c0;
-@ (2) bl reinit_sio_link_with_timer3;
-@ (3) call zero_fill_by_halfword to clear 0x938 halfwords at gPrng+0x1c0;
-@ (4) call init_sio_connection twice with IWRAM 0x03000000 as base;
-@ (5) write [base+0x160]=0x000f (SIO link state init value);
-@ (6) write [base+0x924]=r7 (callback function pointer);
-@ (7) clear gPrng+0x1f8;
-@ (8) write ROM fn-ptr 0x080edd59 to [0x03000000+0x18] as SIO interrupt handler;
-@ (9) clear IME, set IE |= 0x20 (serial interrupt bit), restore IME=1;
-@ (10) write TM2CNT_L=0x00c3feb9 (Timer 2 reload), set TM2CNT_H=0x4000 (start Timer 2).
-@ 
-@ Constants:
-@ - gPrng+0x1c0 = gPrng+0xe0*2 (SIO context pointer store offset)
-@ - ZERO_FILL_SIZE = 0x938 halfwords (DAT_080ede08)
-@ - IWRAM_SIO_BASE = 0x03000000 (DAT_080ede0c)
-@ - SIO_LINK_STATE_OFFSET = 0xb0*2 = 0x160
-@ - CALLBACK_OFFSET = 0x924 (DAT_080ede10)
-@ - SIO_CALLBACK_PTR = 0x080edd59 (DAT_080ede14)
-@ - IE_SERIAL_BIT = 0x20 (SIO serial interrupt bit)
-@ - TM2_RELOAD = 0x00c3feb9 (DAT_080ede24)
-@ - TM2CNT_H_START = 0x4000 (start Timer 2)
+@ Set up SIO multiplayer and its Timer 2 session callback. Install a non-null r0 as the session context, clear 0x938 bytes, initialize the lower-level SIO link and store r1 at session+0x924. Install service_sio_link_timer2_irq in gIntrTable+0x18, set the Timer 2 enable bit in IE under IME, and write the Timer 2 reload and control value 0x00C3FEB9.
 setup_sio_link_session:
     push {r4,r5,r6,r7,lr}                    @ 080edd90 f0b5
     adds r2,r0,#0x0    @ 080edd92 021c
     adds r7,r1,#0x0    @ 080edd94 0f1c
     cmp r2,#0x0                              @ 080edd96 002a
     beq LAB_080edda4                         @ 080edd98 04d0
-    ldr r0, PTR_gPrng_080ede04               @ 080edd9a 1a48
+    ldr r0, sio_link_setup_prng_base_de04    @ 080edd9a 1a48
     movs r1,#0xe0    @ 080edd9c e021
     lsls r1,r1,#0x1    @ 080edd9e 4900
     adds r0,r0,r1    @ 080edda0 4018
     str r2,[r0,#0x0]                         @ 080edda2 0260
 LAB_080edda4:
     bl reinit_sio_link_with_timer3           @ 080edda4 01f0eafc
-    ldr r6, PTR_gPrng_080ede04               @ 080edda8 164e
+    ldr r6, sio_link_setup_prng_base_de04    @ 080edda8 164e
     movs r0,#0xe0    @ 080eddaa e020
     lsls r0,r0,#0x1    @ 080eddac 4000
     adds r4,r6,r0    @ 080eddae 3418
     ldr r0,[r4,#0x0]                         @ 080eddb0 2068
-    ldr r1, DAT_080ede08                     @ 080eddb2 1549
+    ldr r1, sio_link_setup_sync_context_clear_bytes_de08 @ 080eddb2 1549
     bl zero_fill_by_halfword                 @ 080eddb4 07f05ef8
-    ldr r5, DAT_080ede0c                     @ 080eddb8 144d
+    ldr r5, sio_link_setup_intr_table_base_de0c @ 080eddb8 144d
     adds r0,r5,#0x0    @ 080eddba 281c
     adds r1,r5,#0x0    @ 080eddbc 291c
     bl init_sio_connection                   @ 080eddbe 01f04dfc
@@ -10092,100 +10035,81 @@ LAB_080edda4:
     movs r1,#0xf    @ 080eddcc 0f21
     strh r1,[r0,#0x0]                        @ 080eddce 0180
     ldr r0,[r4,#0x0]                         @ 080eddd0 2068
-    ldr r1, DAT_080ede10                     @ 080eddd2 0f49
+    ldr r1, sio_link_setup_timer2_user_callback_offset_de10 @ 080eddd2 0f49
     adds r0,r0,r1    @ 080eddd4 4018
     str r7,[r0,#0x0]                         @ 080eddd6 0760
     movs r1,#0xfc    @ 080eddd8 fc21
     lsls r1,r1,#0x1    @ 080eddda 4900
     adds r0,r6,r1    @ 080edddc 7018
     str r2,[r0,#0x0]                         @ 080eddde 0260
-    ldr r0, DAT_080ede14                     @ 080edde0 0c48
+    ldr r0, sio_link_setup_timer2_entry_de14 @ 080edde0 0c48
     str r0,[r5,#0x18]                        @ 080edde2 a861
-    ldr r3, PTR_IME_080ede18                 @ 080edde4 0c4b
+    ldr r3, sio_link_setup_ime_de18          @ 080edde4 0c4b
     strh r2,[r3,#0x0]                        @ 080edde6 1a80
-    ldr r2, PTR_IE_080ede1c                  @ 080edde8 0c4a
+    ldr r2, sio_link_setup_ie_de1c           @ 080edde8 0c4a
     ldrh r0,[r2,#0x0]                        @ 080eddea 1088
     movs r1,#0x20    @ 080eddec 2021
     orrs r0,r1    @ 080eddee 0843
     strh r0,[r2,#0x0]                        @ 080eddf0 1080
     movs r0,#0x1    @ 080eddf2 0120
     strh r0,[r3,#0x0]                        @ 080eddf4 1880
-    ldr r1, PTR_TM2CNT_L_080ede20            @ 080eddf6 0a49
-    ldr r0, DAT_080ede24                     @ 080eddf8 0a48
+    ldr r1, sio_link_setup_tm2cnt_l_de20     @ 080eddf6 0a49
+    ldr r0, sio_link_setup_timer2_reload_control_de24 @ 080eddf8 0a48
     str r0,[r1,#0x0]                         @ 080eddfa 0860
     pop {r4,r5,r6,r7}                        @ 080eddfc f0bc
     pop {r0}                                 @ 080eddfe 01bc
     bx r0                                    @ 080ede00 0047
     .zero  0x2
-PTR_gPrng_080ede04:
-    .word  gPrng                          @ 080ede04 40000003
-DAT_080ede08:
-    .word  0x00000938                     @ 080ede08 38090000
-DAT_080ede0c:
-    .word  0x03000000                     @ 080ede0c 00000003
-DAT_080ede10:
-    .word  0x00000924                     @ 080ede10 24090000
-DAT_080ede14:
-    .word  0x080edd59                     @ 080ede14 59dd0e08
-PTR_IME_080ede18:
-    .word  IME                            @ 080ede18 08020004
-PTR_IE_080ede1c:
-    .word  IE                             @ 080ede1c 00020004
-PTR_TM2CNT_L_080ede20:
-    .word  TM2CNT_L                       @ 080ede20 08010004
-DAT_080ede24:
-    .word  0x00c3feb9                     @ 080ede24 b9fec300
+sio_link_setup_prng_base_de04:
+    .word  gPrng                          @ 080ede04 40000003  Global state base with the SIO session context pointer at offset 0x1C0.
+sio_link_setup_sync_context_clear_bytes_de08:
+    .word  SIO_SYNC_CONTEXT_CLEAR_BYTES   @ 080ede08 38090000  Byte count of the SIO session context clear.
+sio_link_setup_intr_table_base_de0c:
+    .word  gIntrTable                     @ 080ede0c 00000003  Base of the interrupt callback table.
+sio_link_setup_timer2_user_callback_offset_de10:
+    .word  SIO_TIMER2_USER_CALLBACK_OFFSET @ 080ede10 24090000  Offset of the optional callback called by the Timer 2 interrupt handler.
+sio_link_setup_timer2_entry_de14:
+    .word  service_sio_link_timer2_irq + 1 @ 080ede14 59dd0e08  Thumb callback installed in the Timer 2 interrupt vector.
+sio_link_setup_ime_de18:
+    .word  IME                            @ 080ede18 08020004  Master interrupt enable used to bracket the SIO update.
+sio_link_setup_ie_de1c:
+    .word  IE                             @ 080ede1c 00020004  Interrupt mask containing the Timer 2 bit.
+sio_link_setup_tm2cnt_l_de20:
+    .word  TM2CNT_L                       @ 080ede20 08010004  Timer 2 reload and control registers.
+sio_link_setup_timer2_reload_control_de24:
+    .word  SIO_TIMER2_RELOAD_CONTROL      @ 080ede24 b9fec300  Timer 2 reload 0xFEB9 and control 0x00C3 enable its IRQ with a 1024-cycle prescaler.
 
-@ SIO link session lightweight teardown function. Called by pack/campaign scene state machine
-@ on SIO link reset. Symmetric counterpart to setup_sio_link_session (0x080edd90).
-@ Steps: (1) clear IME (disable interrupts);
-@ (2) ldrh IE, mask off bit5 (serial interrupt bit) via ands 0x0000ffdf, strh back;
-@ (3) strh 1,[IME] restore interrupt enable;
-@ (4) str 0,[0x03000000+0x18] clear SIO interrupt callback ptr;
-@ (5) bl reinit_sio_link_with_timer3 to reset SIO link and Timer3.
-@ setup_sio_link_session sets IE serial bit and registers callback;
-@ teardown_sio_link_session clears IE serial bit and deregisters callback.
-@ 
-@ Constants:
-@ - IE_SERIAL_MASK_OFF = 0x0000ffdf (DAT_080ede54, = ~0x20, clears serial bit)
-@ - IWRAM_SIO_BASE = 0x03000000 (DAT_080ede58)
-@ - SIO_CALLBACK_FIELD = +0x18
+@ Disable the Timer 2 interrupt in IE with IME disabled. Restore IME, clear the Timer 2 vector in gIntrTable+0x18, then reinitialize the low-level SIO link.
 teardown_sio_link_session:
     push {lr}                                @ 080ede28 00b5
-    ldr r3, PTR_IME_080ede4c                 @ 080ede2a 084b
+    ldr r3, sio_link_teardown_ime_de4c       @ 080ede2a 084b
     movs r0,#0x0    @ 080ede2c 0020
     strh r0,[r3,#0x0]                        @ 080ede2e 1880
-    ldr r2, PTR_IE_080ede50                  @ 080ede30 074a
+    ldr r2, sio_link_teardown_ie_de50        @ 080ede30 074a
     ldrh r1,[r2,#0x0]                        @ 080ede32 1188
-    ldr r0, DAT_080ede54                     @ 080ede34 0748
+    ldr r0, sio_link_teardown_ie_timer2_clear_mask_de54 @ 080ede34 0748
     ands r0,r1    @ 080ede36 0840
     strh r0,[r2,#0x0]                        @ 080ede38 1080
     movs r0,#0x1    @ 080ede3a 0120
     strh r0,[r3,#0x0]                        @ 080ede3c 1880
-    ldr r1, DAT_080ede58                     @ 080ede3e 0649
+    ldr r1, sio_link_teardown_intr_table_base_de58 @ 080ede3e 0649
     movs r0,#0x0    @ 080ede40 0020
     str r0,[r1,#0x18]                        @ 080ede42 8861
     bl reinit_sio_link_with_timer3           @ 080ede44 01f09afc
     pop {r0}                                 @ 080ede48 01bc
     bx r0                                    @ 080ede4a 0047
-PTR_IME_080ede4c:
-    .word  IME                            @ 080ede4c 08020004
-PTR_IE_080ede50:
-    .word  IE                             @ 080ede50 00020004
-DAT_080ede54:
-    .word  0x0000ffdf                     @ 080ede54 dfff0000
-DAT_080ede58:
-    .word  0x03000000                     @ 080ede58 00000003
+sio_link_teardown_ime_de4c:
+    .word  IME                            @ 080ede4c 08020004  Master interrupt enable used to bracket the SIO update.
+sio_link_teardown_ie_de50:
+    .word  IE                             @ 080ede50 00020004  Interrupt mask containing the Timer 2 bit.
+sio_link_teardown_ie_timer2_clear_mask_de54:
+    .word  IE_TIMER2_CLEAR_MASK           @ 080ede54 dfff0000  Clear the Timer 2 interrupt-enable bit in IE.
+sio_link_teardown_intr_table_base_de58:
+    .word  gIntrTable                     @ 080ede58 00000003  Base of the interrupt callback table.
 
-@ Initialize BG2 and BG3 affine transform matrices to identity and clear scroll offsets. For BG2: writes [BG2X+0]=0, [BG2X+4]=0 (BG2X/BG2Y scroll clear); writes [BG2X-8]=0x100 (BG2PA=1.0), [BG2X-6]=0 (BG2PB), [BG2X-4]=0 (BG2PC), [BG2X-2]=0x100 (BG2PD=1.0). Applies same 6-write layout for BG3 (base+0x12). Writes BG0CNT=0x4. Leaf function, no push/pop, indeg=6.
-@ 
-@ Constants:
-@ - BG2X = 0x04000028 (PTR_BG2X_080ede9c)
-@ - BG2PA=0x04000020, BG2PB=0x04000022, BG2PC=0x04000024, BG2PD=0x04000026
-@ - IDENTITY = 0x100 (0x80<<1, 1.0 in 8.8 fixed point)
-@ - BG0CNT = 0x04000008, write value = 0x4
+@ Reset BG2 and BG3 affine reference coordinates to zero. Set both affine matrices to the identity and write 4 to BG0CNT.
 reset_affine_bg_matrix_and_scroll:
-    ldr r0, PTR_BG2X_080ede9c                @ 080ede5c 0f48
+    ldr r0, affine_bg_reset_bg2x_de9c        @ 080ede5c 0f48
     movs r1,#0x0    @ 080ede5e 0021
     str r1,[r0,#0x0]                         @ 080ede60 0160
     adds r0,#0x4    @ 080ede62 0430
@@ -10213,22 +10137,16 @@ reset_affine_bg_matrix_and_scroll:
     strh r1,[r0,#0x0]                        @ 080ede8e 0180
     adds r0,#0x2    @ 080ede90 0230
     strh r2,[r0,#0x0]                        @ 080ede92 0280
-    ldr r1, PTR_BG0CNT_080edea0              @ 080ede94 0249
+    ldr r1, affine_bg_reset_bg0cnt_dea0      @ 080ede94 0249
     movs r0,#0x4    @ 080ede96 0420
     strh r0,[r1,#0x0]                        @ 080ede98 0880
     bx lr                                    @ 080ede9a 7047
-PTR_BG2X_080ede9c:
-    .word  BG2X                           @ 080ede9c 28000004
-PTR_BG0CNT_080edea0:
-    .word  BG0CNT                         @ 080edea0 08000004
+affine_bg_reset_bg2x_de9c:
+    .word  BG2X                           @ 080ede9c 28000004  Start of the BG2 and BG3 affine origin registers.
+affine_bg_reset_bg0cnt_dea0:
+    .word  BG0CNT                         @ 080edea0 08000004  BG0 control register.
 
-@ Zero-fill a range of BG VRAM tile rows. r1 high 11 bits (lsrs#0x15) = row_count, low 5 bits (lsrs#0x10 & 0x1f) = x_tile. r2 high 11 bits = fill_count, low 5 bits = tile_width. Computes start address: 0x06000000 (0xc0<<0x13) + x_tile + r0<<11 (row * 0x800 bytes per row). Loops row_count times: calls zero_fill_by_halfword(addr, tile_width), addr += 0x20 (32 bytes per row step).
-@ 
-@ Constants:
-@ - BG_VRAM_BASE = 0x06000000 (0xc0<<0x13)
-@ - ROW_STRIDE = 0x20 = 32 bytes (tile row step)
-@ - x_tile = r1[4:0], row_count = r1[26:21]
-@ - tile_width = r2[4:0], fill_count = r2[26:21]
+@ Clear a packed rectangle in BG VRAM. r0 selects the 0x800-byte screenblock. The low five bits of r1 select the byte offset within the first row and bits 5 through 15 select the starting row. The same fields of r2 give the byte width and row count. Each row starts 0x20 bytes after the previous row.
 zero_fill_bg_vram_row_range:
     push {r4,r5,r6,lr}                       @ 080edea4 70b5
     adds r4,r0,#0x0    @ 080edea6 041c
@@ -10264,34 +10182,24 @@ LAB_080ededc:
     bx r0                                    @ 080edee0 0047
     .zero  0x2
 
-@ Zero-fill a single BG2 tile VRAM row.
-@ r0=row_index (u16) [0..31], r1=tile_width (u16) [0..32].
-@ Entry: lsls r0,r0,#0x10; lsrs r0,r0,#0xb converts row_index to byte offset (row*0x20).
-@ Adds base 0x06004000 (BG2 tile VRAM area) to get target address.
-@ Calls zero_fill_by_halfword(target, tile_width) to clear tile_width halfwords.
-@ Inner single-row primitive; sibling of zero_fill_bg_vram_row_range (0x080edea4).
-@ indeg=0 (grep ".word 0x080edee5" = 0 hits).
-@ 
-@ Constants:
-@ - BG2_VRAM_BASE = 0x06004000 (DWORD_080edefc)
-@ - ROW_STRIDE_SHIFT = 0x10-0xb = 0x15 (lsls 0x10 then lsrs 0xb => row*0x20 bytes)
-zero_fill_vram_bg2_row:
+@ Zero a run of 32-byte BG character tiles at 0x06004000. Low 16 bits of r0 give the first tile slot and low 16 bits of r1 give the tile count.
+zero_fill_bg_char_tile_range:
     push {lr}                                @ 080edee4 00b5
     lsls r0,r0,#0x10    @ 080edee6 0004
     lsls r1,r1,#0x10    @ 080edee8 0904
     lsrs r0,r0,#0xb    @ 080edeea c00a
-    ldr r2, DWORD_080edefc                   @ 080edeec 034a
+    ldr r2, bg_char_zero_char_vram_base_defc @ 080edeec 034a
     adds r0,r0,r2    @ 080edeee 8018
     lsrs r1,r1,#0xb    @ 080edef0 c90a
     bl zero_fill_by_halfword                 @ 080edef2 06f0bfff
     pop {r0}                                 @ 080edef6 01bc
     bx r0                                    @ 080edef8 0047
     .zero  0x2
-DWORD_080edefc:
-    .word  0x06004000                     @ 080edefc 00400006
+bg_char_zero_char_vram_base_defc:
+    .word  BG_CHAR_VRAM_CB2               @ 080edefc 00400006  BG character VRAM destination at VRAM plus 0x4000.
 
-@ 将一个复合数据结构中的 tile 图像数据和调色板数据分两次通过 copy_bytes_by_halfword 分别上传到 OBJ VRAM (0x06004000+) 和调色板 RAM (0x05000000+). r0=tile_index (用于调色板 RAM 写偏移: tile_index*2 + 0x05000000; u16 截断存入 r4), r1=src_tile_ref (用于 VRAM 写偏移: src_tile_ref*32 + 0x06004000; lsls r1,#16 >> r0,#11 计算), r2=data_struct 指针, [r2+0]=width halfword, r6=r2+width*2+8 为调色板子结构. 被两个 bg/vram/palette 相关 caller 调用, 是将字体/图标资源一次性写入 VRAM 和调色板的工具函数. 返回 [r6] (调色板子结构第一个 halfword).
-upload_tile_and_palette_from_struct:
+@ Upload the palette and 4bpp characters from the BG bundle in r2. Put the character data at 0x06004000 plus 32 times the low 16 bits of r1, and palette halfwords at 0x05000000 plus twice the low 16 bits of r0. The character subheader follows the palette data. Return its tile count.
+upload_bg_tiles_and_palette_4bpp:
     push {r4,r5,r6,lr}                       @ 080edf00 70b5
     adds r4,r0,#0x0    @ 080edf02 041c
     adds r0,r1,#0x0    @ 080edf04 081c
@@ -10307,7 +10215,7 @@ upload_tile_and_palette_from_struct:
     adds r1,#0x10    @ 080edf18 1031
     adds r1,r5,r1    @ 080edf1a 6918
     lsrs r0,r0,#0xb    @ 080edf1c c00a
-    ldr r3, DAT_080edf48                     @ 080edf1e 0a4b
+    ldr r3, bg_bundle_4bpp_upload_char_vram_base_df48 @ 080edf1e 0a4b
     adds r0,r0,r3    @ 080edf20 c018
     ldrh r3,[r6,#0x0]                        @ 080edf22 3388
     lsls r2,r3,#0x5    @ 080edf24 5a01
@@ -10326,11 +10234,11 @@ upload_tile_and_palette_from_struct:
     pop {r4,r5,r6}                           @ 080edf42 70bc
     pop {r1}                                 @ 080edf44 02bc
     bx r1                                    @ 080edf46 0847
-DAT_080edf48:
-    .word  0x06004000                     @ 080edf48 00400006
+bg_bundle_4bpp_upload_char_vram_base_df48:
+    .word  BG_CHAR_VRAM_CB2               @ 080edf48 00400006  BG character VRAM destination at VRAM plus 0x4000.
 
-@ 由 load_pack_tile_and_map_to_vram 与 init_duel_field_icon_and_bg_vram 调用. 从 r3 指向的图形块取 map 子块 (在 palette+tile 子块之后, 格式 [u16 count][6B][count×4B]), 逐项把 BG tilemap 写入 VRAM. 每项 2×u16: A = (Y<<8)|X (X=A&0x3f 列, Y=A>>8 行; X>31 走第二 screenblock; 屏幕位置 = X + Y*32 + param0); B = GBA BG tilemap 项 (B&0x3ff = tile 索引 + param2 base, B&0x400 = hflip, B&0x800 = vflip, B&0xf000 = 调色板). VRAM 目标 = 0x06000000 + screenblock + 位置*2. 参数: r0=param0 屏幕位置基址, r2=param2 tile 基号, r3=图形块指针.
-write_tile_row_to_vram:
+@ Write the 4bpp BG tilemap records from the bundle in r3. Each record holds packed Y and X coordinates and one tilemap entry. Add the low 16 bits of r0 to the cell address, use the adjacent screenblock for X above 31, add the tile-slot base in r2 to the tile index and apply the palette bank derived from r1. Return the bundle's tile count from the character subheader.
+write_bg_tilemap_bundle_entries:
     push {r4,r5,r6,r7,lr}                    @ 080edf4c f0b5
     .hword 0x4657    @ 080edf4e 5746
     .hword 0x464e    @ 080edf50 4e46
@@ -10387,7 +10295,7 @@ LAB_080edf90:
     ands r2,r6    @ 080edfb4 3240
     cmp r3,#0x1f                             @ 080edfb6 1f2b
     bls LAB_080edfc8                         @ 080edfb8 06d9
-    ldr r0, DAT_080ee008                     @ 080edfba 1348
+    ldr r0, bg_bundle_4bpp_map_screenblock_one_base_e008 @ 080edfba 1348
     str r0,[sp,#0x4]                         @ 080edfbc 0190
     adds r0,r3,#0x0    @ 080edfbe 181c
     subs r0,#0x20    @ 080edfc0 2038
@@ -10398,7 +10306,7 @@ LAB_080edfc8:
     ldr r1,[sp,#0x0]                         @ 080edfc8 0099
     adds r0,r0,r1    @ 080edfca 4018
     lsls r0,r0,#0x10    @ 080edfcc 0004
-    ldr r3, DAT_080ee00c                     @ 080edfce 0f4b
+    ldr r3, bg_bundle_4bpp_map_tile_index_mask_e00c @ 080edfce 0f4b
     ands r4,r3    @ 080edfd0 1c40
     lsrs r0,r0,#0xf    @ 080edfd2 c00b
     ldr r6,[sp,#0x4]                         @ 080edfd4 019e
@@ -10428,13 +10336,13 @@ LAB_080edff2:
     pop {r1}                                 @ 080ee002 02bc
     bx r1                                    @ 080ee004 0847
     .zero  0x2
-DAT_080ee008:
-    .word  0x06000800                     @ 080ee008 00080006
-DAT_080ee00c:
-    .word  0x000003ff                     @ 080ee00c ff030000
+bg_bundle_4bpp_map_screenblock_one_base_e008:
+    .word  BG_SCREENBLOCK_1_BASE          @ 080ee008 00080006  Address of the right BG tilemap screenblock for the split map.
+bg_bundle_4bpp_map_tile_index_mask_e00c:
+    .word  CARD_FRAME_TILE_INDEX_MASK     @ 080ee00c ff030000  Keep tile index bits 0 through 9 of a BG tilemap entry.
 
-@ Load a4bpp BG bundle from r3. Use low16 r0=map-cell base,r1=palette-color offset,r2=32-byte tile-slot base. Upload count*32 tile bytes to06004000+32*r2 and palette colors to05000000+2*r1 via upload_tile_and_palette_from_struct; write the rebased BG map via write_tile_row_to_vram. Return the map count as u16. Existing Function name, ABI and body are preserved.
-load_pack_tile_and_map_to_vram:
+@ Load a 4bpp BG palette, characters and tilemap from the resource in r3. The low 16 bits of r0 select the base map cell, r1 the palette color base, and r2 the 32-byte tile slot. Use upload_bg_tiles_and_palette_4bpp and write_bg_tilemap_bundle_entries. Return the tile count from the character subheader.
+load_bg_tiles_palette_and_tilemap_4bpp:
     push {r4,r5,r6,lr}                       @ 080ee010 70b5
     .hword 0x4646    @ 080ee012 4646
     push {r6}                                @ 080ee014 40b4
@@ -10451,12 +10359,12 @@ load_pack_tile_and_map_to_vram:
     adds r0,r4,#0x0    @ 080ee02a 201c
     adds r1,r5,#0x0    @ 080ee02c 291c
     .hword 0x4642    @ 080ee02e 4246
-    bl upload_tile_and_palette_from_struct   @ 080ee030 fff766ff
+    bl upload_bg_tiles_and_palette_4bpp      @ 080ee030 fff766ff
     adds r0,r6,#0x0    @ 080ee034 301c
     adds r1,r4,#0x0    @ 080ee036 211c
     adds r2,r5,#0x0    @ 080ee038 2a1c
     .hword 0x4643    @ 080ee03a 4346
-    bl write_tile_row_to_vram                @ 080ee03c fff786ff
+    bl write_bg_tilemap_bundle_entries       @ 080ee03c fff786ff
     lsls r0,r0,#0x10    @ 080ee040 0004
     lsrs r0,r0,#0x10    @ 080ee042 000c
     pop {r3}                                 @ 080ee044 08bc
@@ -10466,8 +10374,8 @@ load_pack_tile_and_map_to_vram:
     bx r1                                    @ 080ee04c 0847
     .zero  0x2
 
-@ Called by FUN_08105bfc (vram/banlist/deck scene). r0=x_base, r1=y_base, r2=tile_slot, r3=sprite_frame_desc ptr, [sp+0x30]=packed_extra. Reads tile_count from r3, calls copy_bytes_by_halfword twice to upload tile data to OBJ VRAM (0x06000800+tile_slot*32 and 0x06008000 second bank), then iterates OAM entry list writing attr0/attr1/attr2 via strh. Returns tile count written (u16).
-upload_sprite_tiles_and_write_oam:
+@ Load a 4bpp BG bundle from r3 into the selected character page and pair of screenblocks. Low 16 bits of r0, r1 and r2 give the map-cell base, palette color base and 32-byte character slot. In the fifth argument, the low byte selects the 0x4000-byte character page and the high byte selects the first 0x800-byte screenblock. Preserve the flip bits when rebasing map entries and return the tile count.
+load_bg_bundle_to_screen_blocks_4bpp:
     push {r4,r5,r6,r7,lr}                    @ 080ee050 f0b5
     .hword 0x4657    @ 080ee052 5746
     .hword 0x464e    @ 080ee054 4e46
@@ -10557,7 +10465,7 @@ LAB_080ee0d8:
     ands r2,r7    @ 080ee0fe 3a40
     cmp r5,#0x1f                             @ 080ee100 1f2d
     bls LAB_080ee112                         @ 080ee102 06d9
-    ldr r4, DAT_080ee154                     @ 080ee104 134c
+    ldr r4, bg_screenblock_bundle_4bpp_screenblock_one_base_e154 @ 080ee104 134c
     add r4,r12                               @ 080ee106 6444
     adds r0,r5,#0x0    @ 080ee108 281c
     subs r0,#0x20    @ 080ee10a 2038
@@ -10568,7 +10476,7 @@ LAB_080ee112:
     ldr r1,[sp,#0x0]                         @ 080ee112 0099
     adds r0,r0,r1    @ 080ee114 4018
     lsls r0,r0,#0x10    @ 080ee116 0004
-    ldr r7, DAT_080ee158                     @ 080ee118 0f4f
+    ldr r7, bg_screenblock_bundle_4bpp_tile_index_mask_e158 @ 080ee118 0f4f
     ands r3,r7    @ 080ee11a 3b40
     lsrs r0,r0,#0xf    @ 080ee11c c00b
     adds r0,r0,r4    @ 080ee11e 0019
@@ -10599,13 +10507,13 @@ LAB_080ee13e:
     pop {r1}                                 @ 080ee14e 02bc
     bx r1                                    @ 080ee150 0847
     .zero  0x2
-DAT_080ee154:
-    .word  0x06000800                     @ 080ee154 00080006
-DAT_080ee158:
-    .word  0x000003ff                     @ 080ee158 ff030000
+bg_screenblock_bundle_4bpp_screenblock_one_base_e154:
+    .word  BG_SCREENBLOCK_1_BASE          @ 080ee154 00080006  Address of the right BG tilemap screenblock for the split map.
+bg_screenblock_bundle_4bpp_tile_index_mask_e158:
+    .word  CARD_FRAME_TILE_INDEX_MASK     @ 080ee158 ff030000  Keep tile index bits 0 through 9 of a BG tilemap entry.
 
-@ Upload an8bpp BG bundle at r3. Low16 r0 is the map-cell base,r1 the palette-color/index offset,r2 the32-byte tile-slot base. Write64bytes per tile to06004000+32*r2, add r1 to nonzero pixel indices, and copy colors to05000000+2*r1. Write map entries at06000000 using tile base r2>>1. These are BG VRAM/palette writes, not OBJ VRAM or OAM. Preserve the legacy Function name, ABI and body.
-upload_sprite_tiles_to_obj_vram_with_pal:
+@ Load an 8bpp BG palette, characters and map from the resource in r3. The low 16 bits of r0 select the base map cell, r1 the palette color/index base and r2 the 32-byte tile slot. Copy 64 bytes per tile to 0x06004000 plus 32 times the tile slot, adding the palette index base to nonzero pixels. Write palette data to 0x05000000 plus twice the color base. Keep the tile and flip bits and add the tile slot divided by two when writing BG map entries. Return the tile count from the character subheader.
+load_bg_tiles_palette_and_tilemap_8bpp:
     push {r4,r5,r6,r7,lr}                    @ 080ee15c f0b5
     .hword 0x4657    @ 080ee15e 5746
     .hword 0x464e    @ 080ee160 4e46
@@ -10634,7 +10542,7 @@ upload_sprite_tiles_to_obj_vram_with_pal:
     adds r2,r2,r0    @ 080ee18e 1218
     .hword 0x4653    @ 080ee190 5346
     lsls r0,r3,#0x5    @ 080ee192 5801
-    ldr r7, DAT_080ee25c                     @ 080ee194 314f
+    ldr r7, bg_bundle_8bpp_char_vram_base_e25c @ 080ee194 314f
     adds r5,r0,r7    @ 080ee196 c519
     ldrh r1,[r1,#0x0]                        @ 080ee198 0988
     lsls r0,r1,#0x6    @ 080ee19a 8801
@@ -10698,7 +10606,7 @@ LAB_080ee1e4:
     .hword 0x46bc    @ 080ee208 bc46
     movs r6,#0xc0    @ 080ee20a c026
     lsls r6,r6,#0x13    @ 080ee20c f604
-    ldr r5, DAT_080ee260                     @ 080ee20e 144d
+    ldr r5, bg_bundle_8bpp_tile_and_flip_mask_e260 @ 080ee20e 144d
 LAB_080ee210:
     ldrh r1,[r4,#0x0]                        @ 080ee210 2188
     adds r4,#0x2    @ 080ee212 0234
@@ -10739,13 +10647,13 @@ LAB_080ee246:
     pop {r1}                                 @ 080ee256 02bc
     bx r1                                    @ 080ee258 0847
     .zero  0x2
-DAT_080ee25c:
-    .word  0x06004000                     @ 080ee25c 00400006
-DAT_080ee260:
-    .word  0x00000fff                     @ 080ee260 ff0f0000
+bg_bundle_8bpp_char_vram_base_e25c:
+    .word  BG_CHAR_VRAM_CB2               @ 080ee25c 00400006  BG character VRAM destination at VRAM plus 0x4000.
+bg_bundle_8bpp_tile_and_flip_mask_e260:
+    .word  BG_MAP_TILE_AND_FLIP_MASK      @ 080ee260 ff0f0000  Keep the tile index and both flip bits of a BG tilemap entry.
 
-@ Palette-blending variant of upload_sprite_tiles_and_write_oam, same caller FUN_08105bfc. r0=x_base, r1=y_base, r2=tile_slot, r3=packed_pal (low byte=palette_id), [sp+0x30]=sprite_frame_desc ptr. Like upload_sprite_tiles_and_write_oam but adds per-entry palette blend: checks attr1 palette flag; if set, ORs palette_id<<8 into attr1 before strh write. Used when sprite rendering requires runtime palette index adjustment.
-upload_sprite_tiles_with_palette_blend:
+@ Load an 8bpp BG bundle from r3 into the selected character page and pair of screenblocks. The low 16 bits of r0, r1 and r2 give the map-cell base, palette color/index base and 32-byte character slot. The fifth argument gives the character page in its low byte and first screenblock in its high byte. Rebase nonzero pixel indices while copying the character data, upload the palette, then rebase tile indices and preserve flip bits in the split map. Return the tile count.
+load_bg_bundle_to_screen_blocks_8bpp:
     push {r4,r5,r6,r7,lr}                    @ 080ee264 f0b5
     .hword 0x4657    @ 080ee266 5746
     .hword 0x464e    @ 080ee268 4e46
@@ -10870,7 +10778,7 @@ LAB_080ee328:
     ands r2,r6    @ 080ee34e 3240
     cmp r3,#0x1f                             @ 080ee350 1f2b
     bls LAB_080ee364                         @ 080ee352 07d9
-    ldr r0, DAT_080ee3a0                     @ 080ee354 1248
+    ldr r0, bg_screenblock_bundle_8bpp_screenblock_one_base_e3a0 @ 080ee354 1248
     add r0,r12                               @ 080ee356 6044
     str r0,[sp,#0xc]                         @ 080ee358 0390
     adds r0,r3,#0x0    @ 080ee35a 181c
@@ -10882,7 +10790,7 @@ LAB_080ee364:
     ldr r1,[sp,#0x0]                         @ 080ee364 0099
     adds r0,r0,r1    @ 080ee366 4018
     lsls r0,r0,#0x10    @ 080ee368 0004
-    ldr r3, DAT_080ee3a4                     @ 080ee36a 0e4b
+    ldr r3, bg_screenblock_bundle_8bpp_tile_index_mask_e3a4 @ 080ee36a 0e4b
     ands r4,r3    @ 080ee36c 1c40
     lsrs r0,r0,#0xf    @ 080ee36e c00b
     ldr r6,[sp,#0xc]                         @ 080ee370 039e
@@ -10910,12 +10818,12 @@ LAB_080ee38c:
     pop {r4,r5,r6,r7}                        @ 080ee39a f0bc
     pop {r1}                                 @ 080ee39c 02bc
     bx r1                                    @ 080ee39e 0847
-DAT_080ee3a0:
-    .word  0x06000800                     @ 080ee3a0 00080006
-DAT_080ee3a4:
-    .word  0x000003ff                     @ 080ee3a4 ff030000
+bg_screenblock_bundle_8bpp_screenblock_one_base_e3a0:
+    .word  BG_SCREENBLOCK_1_BASE          @ 080ee3a0 00080006  Address of the right BG tilemap screenblock for the split map.
+bg_screenblock_bundle_8bpp_tile_index_mask_e3a4:
+    .word  CARD_FRAME_TILE_INDEX_MASK     @ 080ee3a4 ff030000  Keep tile index bits 0 through 9 of a BG tilemap entry.
 
-@ Copy a packed BG tilemap rectangle: r0=destination, r1=source, r2 low8=width and high8=height, bank=u8(r3), tile_add=u16(fifth argument). Source entries are contiguous; destination rows advance0x40 bytes. Only src&0x3ff!=0 writes u16(((src+tile_add)&0xfff)|((src&0xf000)+(bank<<12))). A skipped entry leaves its destination unchanged. The bank addend is8-bit, not masked to4 bits. No return value.
+@ Copy a packed BG tilemap rectangle from r1 to r0. The low byte of r2 gives width and the high byte gives height. Add the fifth argument to the low 12 bits of each entry and add the low byte of r3 to its palette-bank field. Skip source entries with a zero tile index. Advance the destination by 64 bytes per row.
 apply_palette_offset_to_tile_row:
     push {r4,r5,r6,r7,lr}                    @ 080ee3a8 f0b5
     .hword 0x4657    @ 080ee3aa 5746
@@ -10950,14 +10858,14 @@ LAB_080ee3d8:
     cmp r0,#0x0                              @ 080ee3e2 0028
     beq LAB_080ee41a                         @ 080ee3e4 19d0
     adds r3,r4,#0x0    @ 080ee3e6 231c
-    ldr r0, DAT_080ee434                     @ 080ee3e8 1248
+    ldr r0, bg_map_rect_tile_and_flip_mask_e434 @ 080ee3e8 1248
     .hword 0x4681    @ 080ee3ea 8146
     ldr r0,[sp,#0x0]                         @ 080ee3ec 0098
     lsls r6,r0,#0xc    @ 080ee3ee 0603
     .hword 0x4644    @ 080ee3f0 4446
 LAB_080ee3f2:
     ldrh r2,[r5,#0x0]                        @ 080ee3f2 2a88
-    ldr r0, DAT_080ee438                     @ 080ee3f4 1048
+    ldr r0, bg_map_rect_tile_index_mask_e438 @ 080ee3f4 1048
     ands r0,r2    @ 080ee3f6 1040
     cmp r0,#0x0                              @ 080ee3f8 0028
     beq LAB_080ee410                         @ 080ee3fa 09d0
@@ -10992,20 +10900,13 @@ LAB_080ee422:
     pop {r0}                                 @ 080ee42e 01bc
     bx r0                                    @ 080ee430 0047
     .zero  0x2
-DAT_080ee434:
-    .word  0x00000fff                     @ 080ee434 ff0f0000
-DAT_080ee438:
-    .word  0x000003ff                     @ 080ee438 ff030000
+bg_map_rect_tile_and_flip_mask_e434:
+    .word  BG_MAP_TILE_AND_FLIP_MASK      @ 080ee434 ff0f0000  Keep the tile index and both flip bits of a BG tilemap entry.
+bg_map_rect_tile_index_mask_e438:
+    .word  CARD_FRAME_TILE_INDEX_MASK     @ 080ee438 ff030000  Keep tile index bits 0 through 9 of a BG tilemap entry.
 
-@ Copies r1*32 bytes (r1 rows * 32 bytes/row) of palette data from src (r0) to BG palette
-@ VRAM (0x05000000). Left-shifts r1 by 5 bits to get byte length, then calls
-@ copy_bytes_by_halfword with BG palette VRAM as destination. Called by init_opponent_card_bg_vram
-@ and several duel field scene hubs with r1 = row count (e.g. 9 rows).
-@ 
-@ Constants:
-@ - 0x05000000 = BG palette VRAM base
-@ - r1*0x20 = actual byte count (32 bytes per row = 16 palette entries)
-upload_palette_rows_to_bg_vram:
+@ Upload r1 banks of 16 colors from r0 to BG palette RAM at 0x05000000. Each bank occupies 32 bytes.
+upload_bg_palette_banks:
     push {lr}                                @ 080ee43c 00b5
     adds r3,r0,#0x0    @ 080ee43e 031c
     adds r2,r1,#0x0    @ 080ee440 0a1c
@@ -11018,23 +10919,12 @@ upload_palette_rows_to_bg_vram:
     bx r0                                    @ 080ee450 0047
     .zero  0x2
 
-@ Similar to upload_indexed_tile_rows_to_obj_vram (FUN_080ee4ac) but uses a different
-@ nibble-pack algorithm: reads 4 bytes at a time from r0 source, cross-packs adjacent
-@ nibbles into two halfwords written to OBJ VRAM (0x06004000 + r1*0x20). Outer loop
-@ 256 iterations (r0=0..0xff), inner loop 16 iterations (r5=0xf): takes [r3+0]&0xf,
-@ [r3+1]&0xf (low nibble pair) merged into bits[7:0]; takes [r3+2]&0xf, [r3+3]&0xf
-@ merged into high byte -> final 16-bit halfword written to VRAM. Called only by
-@ FUN_0802d074 with r1=2.
-@ 
-@ Constants:
-@ - 0x06004000 = OBJ tile VRAM base
-@ - 0xf mask = low nibble extraction (4bpp tile pixel)
-@ - 256*16 = 4096 halfwords = 8KB tile data
-upload_4bpp_nibble_tile_rows_to_obj_vram:
+@ Pack groups of four source bytes from r0 into halfwords using their low nibbles. Write a fixed 8192-byte block of packed 4bpp characters at 0x06004000 plus 32 times the low 16 bits of r1.
+pack_bg_4bpp_tile_block:
     push {r4,r5,r6,r7,lr}                    @ 080ee454 f0b5
     lsls r1,r1,#0x10    @ 080ee456 0904
     lsrs r1,r1,#0xb    @ 080ee458 c90a
-    ldr r2, DWORD_080ee4a8                   @ 080ee45a 134a
+    ldr r2, bg_char_4bpp_pack_char_vram_base_e4a8 @ 080ee45a 134a
     adds r4,r1,r2    @ 080ee45c 8c18
     adds r3,r0,#0x0    @ 080ee45e 031c
     movs r0,#0x0    @ 080ee460 0020
@@ -11075,25 +10965,15 @@ LAB_080ee46a:
     pop {r0}                                 @ 080ee4a2 01bc
     bx r0                                    @ 080ee4a4 0047
     .zero  0x2
-DWORD_080ee4a8:
-    .word  0x06004000                     @ 080ee4a8 00400006
+bg_char_4bpp_pack_char_vram_base_e4a8:
+    .word  BG_CHAR_VRAM_CB2               @ 080ee4a8 00400006  BG character VRAM destination at VRAM plus 0x4000.
 
-@ Converts and uploads 4bpp indexed tile data from source (r0) to OBJ tile VRAM
-@ (0x06004000 + r1*0x20). Outer loop 256 iterations (r0 from 0 to 0xff), inner loop
-@ 16 iterations (r3=0xf): reads 2 bytes (little-endian halfword, high then low merged),
-@ writes halfword to VRAM. Total 256*16=4096 halfwords = 8KB tile data. Called by
-@ init_opponent_card_bg_vram (2 calls, r1=0x10/0x88*2) and several duel field scene hubs.
-@ 
-@ Constants:
-@ - 0x06004000 = OBJ tile VRAM base (duel field tile data region)
-@ - r1 * 0x20 = tile row offset (r1 left-shifted 5 bits, via lsls#0x10/lsrs#0xb = u16 * 32)
-@ - 256 outer loop iterations = 0x100 tiles (fixed block size)
-@ - 16 halfwords/tile = 32 bytes per tile
-upload_indexed_tile_rows_to_obj_vram:
+@ Read pairs of bytes from r0 and write them as little-endian halfwords. Copy a fixed 8192-byte block of packed 4bpp characters to 0x06004000 plus 32 times the low 16 bits of r1.
+copy_bg_4bpp_tile_block:
     push {r4,r5,lr}                          @ 080ee4ac 30b5
     lsls r1,r1,#0x10    @ 080ee4ae 0904
     lsrs r1,r1,#0xb    @ 080ee4b0 c90a
-    ldr r2, DWORD_080ee4e0                   @ 080ee4b2 0b4a
+    ldr r2, bg_char_4bpp_copy_char_vram_base_e4e0 @ 080ee4b2 0b4a
     adds r1,r1,r2    @ 080ee4b4 8918
     adds r2,r0,#0x0    @ 080ee4b6 021c
     movs r0,#0x0    @ 080ee4b8 0020
@@ -11118,20 +10998,10 @@ LAB_080ee4be:
     pop {r0}                                 @ 080ee4da 01bc
     bx r0                                    @ 080ee4dc 0047
     .zero  0x2
-DWORD_080ee4e0:
-    .word  0x06004000                     @ 080ee4e0 00400006
+bg_char_4bpp_copy_char_vram_base_e4e0:
+    .word  BG_CHAR_VRAM_CB2               @ 080ee4e0 00400006  BG character VRAM destination at VRAM plus 0x4000.
 
-@ Writes tilemap data from source (r0) row by row into BG VRAM tilemap region
-@ (0x06000000 + r1*0x800), adding r2 (tile_offset) to each nonzero tile entry.
-@ Outer loop controlled by r12 (row_count from sp+0x14), inner loop by r3 (height/columns):
-@ reads source halfword, if nonzero adds r7 (tile_offset) then writes to target;
-@ each row advances by 0x40 (adds r4,#0x40 = 64 halfwords = 32-tile row * 2 bytes).
-@ Called by duel field VRAM hub functions with r12=N (row count) for BG tilemap init.
-@ 
-@ Constants:
-@ - 0x06000000 = BG VRAM tilemap base (0xc0<<19)
-@ - r1*0x800 = BG screen row/col offset (r1 * 2048)
-@ - 0x40 = 64 halfwords/row (32 tiles * 2 bytes = BG tilemap row stride)
+@ Write tilemap rows from r0 to the BG screenblock selected by r1. Add r2 to each nonzero source entry and store zero entries unchanged. Use r3 as the column count and the fifth argument as the row count. Advance the destination row start by 64 bytes.
 upload_tilemap_rows_with_offset:
     push {r4,r5,r6,r7,lr}                    @ 080ee4e4 f0b5
     adds r7,r2,#0x0    @ 080ee4e6 171c
@@ -11175,33 +11045,14 @@ LAB_080ee526:
     pop {r0}                                 @ 080ee528 01bc
     bx r0                                    @ 080ee52a 0047
 
-@ GL (OpenGL-style 3D rendering) scene state initialization function.
-@ Called indirectly by tick_gl_scene_state_machine (0x080ee714) dispatch table as case entry.
-@ Sequence: (1) allocate 4 bytes on sp, zero it, call bios_cpu_set(0x0201af20, 0x05000023)
-@   in fill mode to zero EWRAM GL context;
-@ (2) call gl_clear_vram_palram_scroll to clear VRAM/palette/scroll regs;
-@ (3) write DISPCNT=0x1340 (0x9a<<5: OBJ 1D mapping + BG/OBJ enable);
-@ (4) write BG0CNT+8=0x189, BG0CNT+0xa=0x4;
-@ (5) call gl_set_brightness(-0x10, 0x3f) with initial brightness -16 and mask 0x3f;
-@ (6) call gl_fade_in to execute fade-in;
-@ (7) call gl_state_init to initialize GL state machine;
-@ return 1.
-@ 
-@ Constants:
-@ - EWRAM_GL_CTX_BASE = 0x0201af20 (DWORD_080ee574)
-@ - BIOS_CPUSET_CTRL = 0x05000023 (DWORD_080ee578, fill mode, size=0x23 words)
-@ - DISPCNT = 0x04000000 (0x80<<0x13)
-@ - DISPCNT_VAL = 0x1340 (0x9a<<5: OBJ 1D mapping + BG/OBJ enable)
-@ - BG0CNT_OFFSET = 0x8
-@ - BRIGHTNESS_INIT = -0x10 = rsbs #0x10 (fade-in start brightness)
-@ - BRIGHTNESS_MASK = 0x3f
+@ Initialize the GL scene. Zero 35 words at gGlSceneWork with BIOS CpuSet fixed-source fill and clear video state. Set DISPCNT to 0x1340, BG0CNT to 0x0189 and BG1CNT to 4. Set brightness for all layers with coefficient -16, start the fade-in and initialize the GL state. Return 1.
 init_gl_scene_state:
     push {lr}                                @ 080ee52c 00b5
     sub sp,#0x4                              @ 080ee52e 81b0
     movs r0,#0x0    @ 080ee530 0020
     str r0,[sp,#0x0]                         @ 080ee532 0090
-    ldr r1, DWORD_080ee574                   @ 080ee534 0f49
-    ldr r2, DWORD_080ee578                   @ 080ee536 104a
+    ldr r1, gl_scene_init_scene_work_base_e574 @ 080ee534 0f49
+    ldr r2, gl_scene_init_gl_scene_clear_cpuset_control_e578 @ 080ee536 104a
     .hword 0x4668    @ 080ee538 6846
     bl bios_cpu_set                          @ 080ee53a 1ff05dff
     bl gl_clear_vram_palram_scroll           @ 080ee53e 26f77bf8
@@ -11211,7 +11062,7 @@ init_gl_scene_state:
     lsls r0,r0,#0x5    @ 080ee548 4001
     strh r0,[r1,#0x0]                        @ 080ee54a 0880
     adds r1,#0x8    @ 080ee54c 0831
-    ldr r0, DWORD_080ee57c                   @ 080ee54e 0b48
+    ldr r0, gl_scene_init_gl_scene_bg0cnt_initial_e57c @ 080ee54e 0b48
     strh r0,[r1,#0x0]                        @ 080ee550 0880
     adds r1,#0x2    @ 080ee552 0231
     movs r0,#0x4    @ 080ee554 0420
@@ -11227,15 +11078,15 @@ init_gl_scene_state:
     pop {r1}                                 @ 080ee56e 02bc
     bx r1                                    @ 080ee570 0847
     .zero  0x2
-DWORD_080ee574:
-    .word  0x0201af20                     @ 080ee574 20af0102
-DWORD_080ee578:
-    .word  0x05000023                     @ 080ee578 23000005
-DWORD_080ee57c:
-    .word  0x00000189                     @ 080ee57c 89010000
+gl_scene_init_scene_work_base_e574:
+    .word  gGlSceneWork                   @ 080ee574 20af0102  Work area cleared when initializing the GL scene.
+gl_scene_init_gl_scene_clear_cpuset_control_e578:
+    .word  GL_SCENE_CLEAR_CPUSET_CONTROL  @ 080ee578 23000005  BIOS CpuSet fixed-source 32-bit fill of 35 words.
+gl_scene_init_gl_scene_bg0cnt_initial_e57c:
+    .word  GL_SCENE_BG0CNT_INITIAL        @ 080ee57c 89010000  BG0 priority 1, character block 2, screen block 1, 256-color mode.
 
-@ Render a pair of JP strings to BG VRAM. indeg=0, Sub-type A (no callgraph in-edges, no fn-ptr refs). First bulk-writes BG tile row: initializes 0x80*8 tile attrs at 0x06000000 base (each orr 0xf000). Calls setup_line_buf_pos_and_font(0x20, 0x14) to set line buffer. Reads bit combination from EWRAM 0x02006ed0+0x8 to determine string index, looks up font_jp_base_table and writes string ptr to [0x02006ed0+0x4]. Calls render_jp_string_to_bg_vram twice to render both strings. Side-effects: BG VRAM 0x06000000 tile bulk write, EWRAM 0x02006ed0+0x4 string ptr two writes. Returns void (Pattern B: pop{r0};bx r0).
-render_jp_string_pair_to_bg_vram:
+@ Render the built-in ASCII and Shift-JIS font samples. Initialize all 1024 BG tilemap entries with consecutive tile indexes starting at 1 and palette bank 15. Select the glyph table at gFontJpCtx+4 using the font flags at offset 8. Draw the ASCII test string once and the Shift-JIS test string twice through render_jp_string_to_bg_vram.
+render_bg_font_test_strings:
     push {r4,r5,r6,r7,lr}                    @ 080ee580 f0b5
     .hword 0x4647    @ 080ee582 4746
     push {r7}                                @ 080ee584 80b4
@@ -11261,14 +11112,14 @@ LAB_080ee596:
     movs r0,#0x20    @ 080ee5aa 2020
     movs r1,#0x14    @ 080ee5ac 1421
     bl setup_line_buf_pos_and_font           @ 080ee5ae 02f001fb
-    ldr r5, DWORD_080ee640                   @ 080ee5b2 234d
+    ldr r5, bg_font_test_font_context_e640   @ 080ee5b2 234d
     movs r1,#0x1    @ 080ee5b4 0121
     ldrb r0,[r5,#0x8]                        @ 080ee5b6 287a
     orrs r1,r0    @ 080ee5b8 0143
     movs r0,#0x2    @ 080ee5ba 0220
     orrs r1,r0    @ 080ee5bc 0143
     strb r1,[r5,#0x8]                        @ 080ee5be 2972
-    ldr r0, DWORD_080ee644                   @ 080ee5c0 2048
+    ldr r0, bg_font_test_glyph_table_e644    @ 080ee5c0 2048
     .hword 0x4680    @ 080ee5c2 8046
     lsls r0,r1,#0x1e    @ 080ee5c4 8807
     lsrs r0,r0,#0x1f    @ 080ee5c6 c00f
@@ -11287,7 +11138,7 @@ LAB_080ee596:
     lsls r1,r1,#0x18    @ 080ee5e0 0906
     lsrs r1,r1,#0x10    @ 080ee5e2 090c
     orrs r1,r6    @ 080ee5e4 3143
-    ldr r3, DWORD_080ee648                   @ 080ee5e6 184b
+    ldr r3, bg_font_test_font_test_ascii_e648 @ 080ee5e6 184b
     movs r0,#0x1    @ 080ee5e8 0120
     movs r2,#0xf    @ 080ee5ea 0f22
     bl render_jp_string_to_bg_vram           @ 080ee5ec 02f0f8f9
@@ -11307,7 +11158,7 @@ LAB_080ee596:
     lsls r1,r5,#0x18    @ 080ee60a 2906
     lsrs r1,r1,#0x10    @ 080ee60c 090c
     orrs r1,r6    @ 080ee60e 3143
-    ldr r6, DWORD_080ee64c                   @ 080ee610 0e4e
+    ldr r6, bg_font_test_font_test_sjis_e64c @ 080ee610 0e4e
     movs r0,#0x1    @ 080ee612 0120
     movs r2,#0xf    @ 080ee614 0f22
     adds r3,r6,#0x0    @ 080ee616 331c
@@ -11329,14 +11180,14 @@ LAB_080ee596:
     pop {r4,r5,r6,r7}                        @ 080ee63a f0bc
     pop {r0}                                 @ 080ee63c 01bc
     bx r0                                    @ 080ee63e 0047
-DWORD_080ee640:
-    .word  0x02006ed0                     @ 080ee640 d06e0002
-DWORD_080ee644:
-    .word  font_jp_base_table             @ 080ee644 54f8e509
-DWORD_080ee648:
-    .word  0x09e4f1b4                     @ 080ee648 b4f1e409
-DWORD_080ee64c:
-    .word  0x09e4f1bc                     @ 080ee64c bcf1e409
+bg_font_test_font_context_e640:
+    .word  gFontJpCtx                     @ 080ee640 d06e0002  Font renderer context containing the active glyph-table pointer at offset 4.
+bg_font_test_glyph_table_e644:
+    .word  font_jp_base_table             @ 080ee644 54f8e509  Existing glyph-table base used for the font test.
+bg_font_test_font_test_ascii_e648:
+    .word  font_test_ascii                @ 080ee648 b4f1e409  NUL-terminated ASCII Test string.
+bg_font_test_font_test_sjis_e64c:
+    .word  font_test_sjis                 @ 080ee64c bcf1e409  NUL-terminated Shift-JIS test string.
 
 @ Single-instruction function: movs r0,#1; bx lr. Fixed return 1.
 @ Called indirectly by tick_gl_scene_state_machine (0x080ee714) dispatch table entry,

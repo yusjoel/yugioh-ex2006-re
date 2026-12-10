@@ -1,4 +1,4 @@
-Pack scene frame dispatcher, 12-case switch. Entry .hword 0x4647 (mov pc,r7) jumps into switch table. case 0: zero_fill + setup_sio + render_pack_label; case 1/2: write_sprite_row_to_vram_buffer; case A(10): counter reaches 0x3c then teardown_sio_link_session; case B(11): clear gPrng specified field. cases 3..9 (default): update OAM sprite coordinates, drive pack card display. This function is the pack scene main frame handler, called indirectly by the frame driver via fn-ptr table, indeg=0.
+Dispatch pack-scene frames through a 12-entry switch. The instruction at 080fa808 is 0x4687 (mov pc, r0) and branches to the target loaded from the table. State 0 clears work data, sets up SIO and renders the pack label. States 1 and 2 use queue_sio_send_payload. State 10 tears down the SIO link when the counter reaches 0x3c. State 11 clears the packed stage field at gPrng+0x206. States 3 through 9 use the default sprite and pack-card display path. The frame driver calls this indirectly.
 
 Constants:
 SIO_COUNTER_MAX=0x3c (SIO frame counter upper limit, case A triggers teardown)

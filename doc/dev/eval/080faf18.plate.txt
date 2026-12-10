@@ -1,6 +1,5 @@
-Pack scene SIO link protocol state machine per-frame tick. 4 main states: state 0=setup_sio_link_session (initialize SIO link); state 1=check [0x02039eb0+bit] sub-state and [0x030003a0+0x434] nibble to decide routing; state 2=7-case switch handles SIO protocol opcodes, writes sp stack buffer, calls write_sprite_row_to_vram_buffer/tick_pack_prng_anim_frame; state 3=tick_pack_prng_anim_frame then check; default=teardown_sio_link_session. Called by FUN_080fb350 (pack scene outer tick, tags: [pack_scene]) when gPrng+0x206 bits[21:14]==1.
+Advance the pack-scene SIO link protocol once per frame. State 0 calls setup_sio_link_session. State 1 checks the local sub-state and SIO work state. State 2 dispatches protocol opcodes and can call queue_sio_send_payload and tick_pack_prng_anim_frame. State 3 calls tick_pack_prng_anim_frame and checks progress. The default path tears down the session. tick_pack_scene_sio_and_controls reaches this routine when 080fb35c through 080fb362 extract bits 6 through 13 of the halfword at gPrng+0x206 and compare the result with 1.
 
 Constants:
 SIO_CTX_BASE=0x02039eb0 (pack B EWRAM context base address)
-SIO_STATE_OFF=0x434 (SIO sub-state nibble field offset)
-SIO_STATE_SHIFT=0x14 (bits[21:14] state index extraction shift)
+SIO_STATE_OFF=0x434 (SIO sub-state field offset)

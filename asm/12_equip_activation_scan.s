@@ -2599,7 +2599,7 @@ gsprattrb_95490:
 sprite_bits1815_mask_95494:
     .word  SPRITE_ROW_BITS18_15_CLEAR_MASK @ 08095494 ff7ff8ff  dispatch_sprite_row_write_by_type: ands r0,r3 clears bits[18:15] before ORing new direction bits
 
-@ Assembles sprite row data into 256-byte stack buffer then submits to write pipeline. Called by indeg=14 scene dispatchers (card_data/duel_field/font_jp etc). r0=sprite_id (u16 zero-extend, stored to sp[0]); r1=row_offset (s16, -1 skips header); r2=src_data_ptr (u16* source); r3=halfword_count (0 skips copy). sub sp,#0x100 allocates 256-byte frame. If r1!=-1: strh row_offset -> sp[2]; r5=2, else r5=1. If r3>0: copy_bytes_by_halfword(sp+r5*2, src, r3); r5 += ceil(r3/2). Then: bl dispatch_sprite_row_write_by_type(sprite_id, 1); bl write_sprite_row_to_vram_buffer(sp, r5*2). Side effects: sp[0]=sprite_id; sp[2]=row_offset (conditional); sp[r5*2..] from src_data_ptr; indirect: dispatch_sprite_row_write_by_type + write_sprite_row_to_vram_buffer effects. Constants: SKIP_OFFSET=-1, stack_buf_size=0x100=256.
+@ Build a message in a 256-byte stack buffer. Write the low 16 bits of r0 as its message selector. If signed r1 is -1, omit the optional second halfword. Otherwise include r1 in the header. Copy r3 payload bytes from r2 when the count is positive and round their storage up to a halfword. Dispatch the selector and then queue the prepared byte count with queue_sio_send_payload.
 submit_sprite_row_data:
     push {r4,r5,r6,lr}                       @ 08095498 70b5
     sub sp,#0x100                            @ 0809549a c0b0
@@ -2635,7 +2635,7 @@ LAB_080954d0:
     bl dispatch_sprite_row_write_by_type     @ 080954d4 fff776ff
     lsls r1,r5,#0x1    @ 080954d8 6900
     .hword 0x4668    @ 080954da 6846
-    bl write_sprite_row_to_vram_buffer       @ 080954dc 58f0bcf9
+    bl queue_sio_send_payload                @ 080954dc 58f0bcf9
     add sp,#0x100                            @ 080954e0 40b0
     pop {r4,r5,r6}                           @ 080954e2 70bc
     pop {r1}                                 @ 080954e4 02bc
@@ -2657,7 +2657,7 @@ step_prng_anim_frame:
 LAB_080954fe:
     strh r0,[r4,#0x0]                        @ 080954fe 2080
     adds r0,r4,#0x0    @ 08095500 201c
-    bl dequeue_prng_anim_entry               @ 08095502 58f0fbf8
+    bl dequeue_sio_receive_payload           @ 08095502 58f0fbf8
     adds r5,r0,#0x0    @ 08095506 051c
     cmp r5,#0x0                              @ 08095508 002d
     bne LAB_08095534                         @ 0809550a 13d1

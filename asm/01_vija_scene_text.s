@@ -1889,18 +1889,13 @@ LAB_0801d98e:
 draw_card_level_label_to_vram_sprite_vram:
     .word  CARD_INFO_STAT_SPRITE_VRAM     @ 0801d994 80850006  commit_line_buffer_to_sprite_vram target for Level (BG VRAM CB2+0x580)
 
-@ @ Loads card image tiles and frame graphics for the card info page.
-@ @ r0=card_id (u16), r1=pal_offset (stored sp+4), r2=atk_stat (stored sp+8).
-@ @ Reads card_stats_table (stride=11 hwords): field[7]=card_subtype(r4), field[6]=unk,
-@ @   field[9]=level(r7).
-@ @ Calls load_pack_tile_and_map_to_vram x2 (bg_vram=0xc000/0x6000000, param=0x020e).
-@ @ Calls decode_card_image_6bpp(vram=0x06000000<<0x13, pal=0x10, card_id, mode=2).
-@ @ Branches on r4 (card_subtype): r4<=20 -> monster frame; r4==22 -> spell frame;
-@ @   r4==23 -> spell-alt frame; else skip frame.
-@ @ Each frame path: resolve_card_type_icon_ptr(card_id), copy palette+tiles to PALRAM/VRAM,
-@ @   draw_card_name_label_to_vram, copy ATK/DEF stat glyphs.
-@ @ Calls draw_atk_def_label_to_vram(pal_offset, atk_stat).
-@ @ Returns void (Pattern B).
+@ @ Load card image tiles and frame graphics for the card info page.
+@ @ r0 is the u16 card ID. Forward r1 and r2 to draw_atk_def_label_to_vram on the paths that draw those labels.
+@ @ Read the card subtype and level from card_stats_table.
+@ @ Call load_bg_tiles_palette_and_tilemap_4bpp twice for the fixed background bundles, then decode_card_image_6bpp.
+@ @ Subtypes 1 through 20, 22 and 23 take three mutually exclusive frame paths.
+@ @ Each of those paths calls load_bg_tiles_palette_and_tilemap_4bpp once more with its selected bundle,
+@ @ then draws the card name and copies frame palettes and tiles. Other subtypes skip the frame load.
 card_image_decode_wrapper:
     push {r4,r5,r6,r7,lr}                    @ 0801d998 f0b5
     .hword 0x4657    @ 0801d99a 5746
@@ -1942,13 +1937,13 @@ card_image_decode_wrapper:
     ldr r3, card_image_decode_wrapper_tile_a @ 0801d9e2 2b4b
     adds r0,r6,#0x0    @ 0801d9e4 301c
     movs r1,#0x80    @ 0801d9e6 8021
-    bl load_pack_tile_and_map_to_vram        @ 0801d9e8 d0f012fb
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 0801d9e8 d0f012fb
     movs r0,#0xc0    @ 0801d9ec c020
     lsls r0,r0,#0x4    @ 0801d9ee 0001
     ldr r2, card_image_decode_wrapper_map_param @ 0801d9f0 284a
     ldr r3, card_image_decode_wrapper_tile_b @ 0801d9f2 294b
     movs r1,#0x80    @ 0801d9f4 8021
-    bl load_pack_tile_and_map_to_vram        @ 0801d9f6 d0f00bfb
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 0801d9f6 d0f00bfb
     movs r0,#0xc0    @ 0801d9fa c020
     lsls r0,r0,#0x13    @ 0801d9fc c004
     movs r1,#0x10    @ 0801d9fe 1021
@@ -1975,7 +1970,7 @@ LAB_0801da22:
     adds r0,r6,#0x0    @ 0801da24 301c
     movs r1,#0x50    @ 0801da26 5021
     movs r2,#0xca    @ 0801da28 ca22
-    bl load_pack_tile_and_map_to_vram        @ 0801da2a d0f0f1fa
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 0801da2a d0f0f1fa
     ldr r4, card_image_decode_wrapper_bg_pal @ 0801da2e 1c4c
     adds r0,r5,#0x0    @ 0801da30 281c
     bl resolve_card_type_icon_ptr            @ 0801da32 d1f04bfc
@@ -2051,7 +2046,7 @@ LAB_0801dac4:
     adds r0,r6,#0x0    @ 0801dac6 301c
     movs r1,#0x50    @ 0801dac8 5021
     movs r2,#0xca    @ 0801daca ca22
-    bl load_pack_tile_and_map_to_vram        @ 0801dacc d0f0a0fa
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 0801dacc d0f0a0fa
     ldr r4, card_image_decode_wrapper_bg_pal_b @ 0801dad0 104c
     adds r0,r5,#0x0    @ 0801dad2 281c
     bl resolve_card_type_icon_ptr            @ 0801dad4 d1f0fafb
@@ -2101,7 +2096,7 @@ LAB_0801db34:
     adds r0,r6,#0x0    @ 0801db36 301c
     movs r1,#0x50    @ 0801db38 5021
     movs r2,#0xca    @ 0801db3a ca22
-    bl load_pack_tile_and_map_to_vram        @ 0801db3c d0f068fa
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 0801db3c d0f068fa
     ldr r4, card_image_decode_wrapper_bg_pal_c @ 0801db40 144c
     adds r0,r5,#0x0    @ 0801db42 281c
     bl resolve_card_type_icon_ptr            @ 0801db44 d1f0c2fb
@@ -14297,23 +14292,23 @@ init_duel_field_icon_and_bg_vram:
     movs r0,#0x0    @ 08023bf4 0020
     movs r1,#0x10    @ 08023bf6 1021
     movs r2,#0x2    @ 08023bf8 0222
-    bl load_pack_tile_and_map_to_vram        @ 08023bfa caf009fa
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 08023bfa caf009fa
     ldr r2, init_duel_field_icon_and_bg_vram_gfx_src_d @ 08023bfe 2c4a
     movs r0,#0x20    @ 08023c00 2020
     movs r1,#0xf6    @ 08023c02 f621
-    bl upload_tile_and_palette_from_struct   @ 08023c04 caf07cf9
+    bl upload_bg_tiles_and_palette_4bpp      @ 08023c04 caf07cf9
     movs r1,#0x93    @ 08023c08 9321
     lsls r1,r1,#0x1    @ 08023c0a 4900
     ldr r2, init_duel_field_icon_and_bg_vram_gfx_src_e @ 08023c0c 294a
     movs r0,#0x40    @ 08023c0e 4020
-    bl upload_tile_and_palette_from_struct   @ 08023c10 caf076f9
+    bl upload_bg_tiles_and_palette_4bpp      @ 08023c10 caf076f9
     movs r0,#0xc0    @ 08023c14 c020
     lsls r0,r0,#0x4    @ 08023c16 0001
     movs r2,#0x8c    @ 08023c18 8c22
     lsls r2,r2,#0x1    @ 08023c1a 5200
     ldr r3, init_duel_field_icon_and_bg_vram_gfx_src_f @ 08023c1c 264b
     movs r1,#0x30    @ 08023c1e 3021
-    bl load_pack_tile_and_map_to_vram        @ 08023c20 caf0f6f9
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 08023c20 caf0f6f9
     ldr r2, init_duel_field_icon_and_bg_vram_ptr_duel_scene @ 08023c24 254a
     ldrb r6,[r2,#0x4]                        @ 08023c26 1679
     lsrs r1,r6,#0x5    @ 08023c28 7109
@@ -14498,7 +14493,7 @@ LAB_08023d6e:
     ldr r3, init_duel_field_icon_and_bg_vram_tile_src_d_ptr_a @ 08023d80 0b4b
     movs r1,#0x20    @ 08023d82 2021
     movs r2,#0xf6    @ 08023d84 f622
-    bl write_tile_row_to_vram                @ 08023d86 caf0e1f8
+    bl write_bg_tilemap_bundle_entries       @ 08023d86 caf0e1f8
     ldr r0, PTR_gPrng_08023db4               @ 08023d8a 0a48
     movs r3,#0xf5    @ 08023d8c f523
     lsls r3,r3,#0x1    @ 08023d8e 5b00
@@ -14641,12 +14636,12 @@ LAB_08023e7a:
     movs r1,#0x20    @ 08023e8e 2021
     movs r2,#0xf6    @ 08023e90 f622
     adds r3,r4,#0x0    @ 08023e92 231c
-    bl write_tile_row_to_vram                @ 08023e94 caf05af8
+    bl write_bg_tilemap_bundle_entries       @ 08023e94 caf05af8
     ldr r0, init_duel_field_icon_bg_tile_row_arg_c @ 08023e98 0d48
     movs r1,#0x20    @ 08023e9a 2021
     movs r2,#0xf6    @ 08023e9c f622
     adds r3,r4,#0x0    @ 08023e9e 231c
-    bl write_tile_row_to_vram                @ 08023ea0 caf054f8
+    bl write_bg_tilemap_bundle_entries       @ 08023ea0 caf054f8
     ldr r0, PTR_gPrng_08023ed4               @ 08023ea4 0b48
     movs r4,#0xf5    @ 08023ea6 f524
     lsls r4,r4,#0x1    @ 08023ea8 6400
@@ -14724,7 +14719,7 @@ LAB_08023ed8:
     adds r0,r4,#0x0    @ 08023f3a 201c
     movs r1,#0x20    @ 08023f3c 2021
     movs r2,#0xf6    @ 08023f3e f622
-    bl write_tile_row_to_vram                @ 08023f40 caf004f8
+    bl write_bg_tilemap_bundle_entries       @ 08023f40 caf004f8
     adds r6,#0x1    @ 08023f44 0136
     ldr r0, init_duel_field_icon_and_bg_vram_ptr_duel_scene_c @ 08023f46 2048
     ldrb r0,[r0,#0x3]                        @ 08023f48 c078
@@ -19655,7 +19650,7 @@ LAB_08026316:
     movs r1,#0x40    @ 0802635a 4021
     adds r2,r6,#0x0    @ 0802635c 321c
     adds r3,r4,#0x0    @ 0802635e 231c
-    bl write_tile_row_to_vram                @ 08026360 c7f0f4fd
+    bl write_bg_tilemap_bundle_entries       @ 08026360 c7f0f4fd
     ldrh r6,[r4,#0x0]                        @ 08026364 2688
     lsls r0,r6,#0x1    @ 08026366 7000
     adds r1,r0,#0x0    @ 08026368 011c
@@ -19853,7 +19848,7 @@ LAB_08026488:
     ldr r3, step2_gfx_src_d_ptr              @ 080264e4 264b
     movs r1,#0x20    @ 080264e6 2021
     movs r2,#0xf6    @ 080264e8 f622
-    bl write_tile_row_to_vram                @ 080264ea c7f02ffd
+    bl write_bg_tilemap_bundle_entries       @ 080264ea c7f02ffd
     ldr r0, step2_campaign_vram_bg_tile_base_b @ 080264ee 2548
     movs r1,#0x80    @ 080264f0 8021
     bl zero_fill_by_halfword                 @ 080264f2 cef0bffc
@@ -20169,7 +20164,7 @@ sub_6714_gprng_step_idx_off:
 sub_6714_gprng_step_ctr_mask:
     .word  GPRNG_STEP_CTR_MASK            @ 08026744 3fc0ffff
 
-@ Init handler for campaign_scene_handler dispatch table index 5. Trigger: gPrng+0x202 bits[13:6] == 0x05. Initializes pack-select VRAM and text: (1) zero_fill_by_halfword(0x06001180, 0x80*8=0x400 halfwords) clears BG tile region 1; (2) load_pack_tile_and_map_to_vram(0x840, 0x50, 0x148, 0x09b96c2c) loads pack tile and tilemap; (3) zero_fill_by_halfword(0x06000800, 0xc0*8=0x600 halfwords) clears BG tile region 2; (4) loop r4=0..6 calls render_text_with_font_type_select(r4) 7 times; (5) clears scene_ctx(0x02023360)+8 halfword and word high bits; (6) increments gPrng+0x202 frame counter bits[13:6] and tail-calls SUB_08026714.
+@ Init handler for campaign_scene_handler dispatch table index 5. Trigger: gPrng+0x202 bits[13:6] == 0x05. Initializes pack-select VRAM and text: (1) zero_fill_by_halfword(0x06001180, 0x80*8=0x400 halfwords) clears BG tile region 1; (2) load_bg_tiles_palette_and_tilemap_4bpp(0x840, 0x50, 0x148, 0x09b96c2c) loads pack tile and tilemap; (3) zero_fill_by_halfword(0x06000800, 0xc0*8=0x600 halfwords) clears BG tile region 2; (4) loop r4=0..6 calls render_text_with_font_type_select(r4) 7 times; (5) clears scene_ctx(0x02023360)+8 halfword and word high bits; (6) increments gPrng+0x202 frame counter bits[13:6] and tail-calls SUB_08026714.
 @ 
 @ Constants:
 @ - step_index=5
@@ -20192,7 +20187,7 @@ run_campaign_step5_pack_vram_and_text_init:
     lsls r2,r2,#0x1    @ 08026758 5200
     ldr r3, step6_pack_icon_tbl_ptr          @ 0802675a 2c4b
     movs r1,#0x50    @ 0802675c 5021
-    bl load_pack_tile_and_map_to_vram        @ 0802675e c7f057fc
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 0802675e c7f057fc
     ldr r0, step6_card_desc_bg_vram_a        @ 08026762 2b48
     movs r1,#0xc0    @ 08026764 c021
     lsls r1,r1,#0x3    @ 08026766 c900
@@ -20571,7 +20566,7 @@ step7_ewram_base:
 step7_gsettings_font_table_off:
     .word  GSETTINGS_FONT_TABLE_OFF       @ 08026a28 f0530000
 
-@ Per-frame handler for campaign_scene_handler dispatch table index 10. Trigger: gPrng+0x202 bits[13:6] == 0x0a. Sequence: (1) call sync_state_and_init_sprite(1) to reset sprite state; (2) call game_str_id_to_row(0x0be4) and render_centered_text_to_bg_vram to render opponent card name row 1; (3) call write_tile_row_to_vram for separator tile row; (4) call game_str_id_to_row(0x0be5) and render_centered_text_to_bg_vram for row 2; (5) call write_tile_row_to_vram for second separator; (6) zero_fill_by_halfword(0x06000d80, 0x80) and zero_fill_by_halfword(0x06000900, 0x80); (7) clear scene_ctx+8 high bits with 0xff807fff mask; (8) increment gPrng+0x202 frame counter bits[13:6].
+@ Per-frame handler for campaign_scene_handler dispatch table index 10. Trigger: gPrng+0x202 bits[13:6] == 0x0a. Sequence: (1) call sync_state_and_init_sprite(1) to reset sprite state; (2) call game_str_id_to_row(0x0be4) and render_centered_text_to_bg_vram to render opponent card name row 1; (3) call write_bg_tilemap_bundle_entries for separator tile row; (4) call game_str_id_to_row(0x0be5) and render_centered_text_to_bg_vram for row 2; (5) call write_bg_tilemap_bundle_entries for second separator; (6) zero_fill_by_halfword(0x06000d80, 0x80) and zero_fill_by_halfword(0x06000900, 0x80); (7) clear scene_ctx+8 high bits with 0xff807fff mask; (8) increment gPrng+0x202 frame counter bits[13:6].
 @ 
 @ Constants:
 @ - scene_ctx=0x02023360
@@ -20620,7 +20615,7 @@ run_campaign_step10_render_opponent_card_names:
     ldr r3, step11_gfx_src_d_ptr             @ 08026a76 374b
     movs r1,#0x20    @ 08026a78 2021
     movs r2,#0xf6    @ 08026a7a f622
-    bl write_tile_row_to_vram                @ 08026a7c c7f066fa
+    bl write_bg_tilemap_bundle_entries       @ 08026a7c c7f066fa
     ldr r0, step11_campaign_bg_tile_param_a  @ 08026a80 3548
     bl game_str_id_to_row                    @ 08026a82 cef0c9f9
     lsls r0,r0,#0x10    @ 08026a86 0004
@@ -20647,7 +20642,7 @@ run_campaign_step10_render_opponent_card_names:
     lsls r2,r2,#0x1    @ 08026ab2 5200
     ldr r3, step11_gfx_src_e_ptr             @ 08026ab4 2b4b
     movs r1,#0x40    @ 08026ab6 4021
-    bl write_tile_row_to_vram                @ 08026ab8 c7f048fa
+    bl write_bg_tilemap_bundle_entries       @ 08026ab8 c7f048fa
     ldr r0, step11_campaign_vram_bg_tile_base_d @ 08026abc 2a48
     movs r1,#0x80    @ 08026abe 8021
     bl zero_fill_by_halfword                 @ 08026ac0 cef0d8f9
@@ -20794,7 +20789,7 @@ step11_gprng_step_idx_off_1:
 step11_gprng_step_ctr_mask_1:
     .word  GPRNG_STEP_CTR_MASK            @ 08026bc4 3fc0ffff
 
-@ Pack name text renderer for campaign_scene_handler dispatch table index 12. Trigger: gPrng+0x202 bits[13:6] == 0x0c. Reads scene_ctx(0x02023360)+3 bits[4:3] as pack_count [0..3]. If pack_count==0 jumps to completion path. Otherwise loops r4=1..min(pack_count,3): calls game_str_id_to_row(r4+0xbe0) to get pack name string row, calls render_centered_text_to_bg_vram to draw centered text, calls write_tile_row_to_vram for separator tile. After loop calls render_opp_wins_display_oam, then tail-calls LAB_08026c56 (writes gPrng+0x202 scaler and jumps to SUB_08026714).
+@ Pack name text renderer for campaign_scene_handler dispatch table index 12. Trigger: gPrng+0x202 bits[13:6] == 0x0c. Reads scene_ctx(0x02023360)+3 bits[4:3] as pack_count [0..3]. If pack_count==0 jumps to completion path. Otherwise loops r4=1..min(pack_count,3): calls game_str_id_to_row(r4+0xbe0) to get pack name string row, calls render_centered_text_to_bg_vram to draw centered text, calls write_bg_tilemap_bundle_entries for separator tile. After loop calls render_opp_wins_display_oam, then tail-calls LAB_08026c56 (writes gPrng+0x202 scaler and jumps to SUB_08026714).
 @ 
 @ Constants:
 @ - step_index=12 (0x0c)
@@ -20850,7 +20845,7 @@ LAB_08026be0:
     movs r1,#0x20    @ 08026c20 2021
     movs r2,#0xf6    @ 08026c22 f622
     ldr r3, step12_gfx_src_d_ptr             @ 08026c24 144b
-    bl write_tile_row_to_vram                @ 08026c26 c7f091f9
+    bl write_bg_tilemap_bundle_entries       @ 08026c26 c7f091f9
     movs r0,#0xc0    @ 08026c2a c020
     lsls r0,r0,#0x10    @ 08026c2c 0004
     adds r6,r6,r0    @ 08026c2e 3618
@@ -21726,7 +21721,7 @@ step23_gprng_step_idx_off:
 step23_gprng_step_ctr_mask:
     .word  GPRNG_STEP_CTR_MASK            @ 08027278 3fc0ffff
 
-@ campaign_scene_handler dispatch table index 24. Trigger: gPrng+0x202 bits[13:6] == 0x18. Sequence: (1) bl tick_aob_display_with_fadein; if returns 0 (fade-in not complete): b SUB_08026714 to wait. If returns nonzero (complete): (2) bl build_field_slot_bitmask; (3) bl init_duel_field_icon_and_bg_vram; (4) branches on [0x02006c2c] bits[2:0] = deck_type [0..5] twice to select tile data and BG color data; (5) bl draw_decimal_with_offset(0x40, 0x210, src, 0x10f) and (0x80, 0x21c, 0x1, ..); (6) if scene_ctx+0x4 bits[7:5] > 2 and bits[4:3] > 5: bl game_str_id_to_row + bl render_centered_text_to_bg_vram + bl write_tile_row_to_vram; (7) OAM sprite batch-write loop for card condition sprites; exits via b SUB_08026714.
+@ campaign_scene_handler dispatch table index 24. Trigger: gPrng+0x202 bits[13:6] == 0x18. Sequence: (1) bl tick_aob_display_with_fadein; if returns 0 (fade-in not complete): b SUB_08026714 to wait. If returns nonzero (complete): (2) bl build_field_slot_bitmask; (3) bl init_duel_field_icon_and_bg_vram; (4) branches on [0x02006c2c] bits[2:0] = deck_type [0..5] twice to select tile data and BG color data; (5) bl draw_decimal_with_offset(0x40, 0x210, src, 0x10f) and (0x80, 0x21c, 0x1, ..); (6) if scene_ctx+0x4 bits[7:5] > 2 and bits[4:3] > 5: bl game_str_id_to_row + bl render_centered_text_to_bg_vram + bl write_bg_tilemap_bundle_entries; (7) OAM sprite batch-write loop for card condition sprites; exits via b SUB_08026714.
 @ 
 @ Constants:
 @ - deck_type_reg = [0x02006c2c] bits[2:0] [0..5]
@@ -21903,7 +21898,7 @@ LAB_08027378:
     movs r1,#0x40    @ 080273c0 4021
     adds r2,r6,#0x0    @ 080273c2 321c
     adds r3,r4,#0x0    @ 080273c4 231c
-    bl write_tile_row_to_vram                @ 080273c6 c6f0c1fd
+    bl write_bg_tilemap_bundle_entries       @ 080273c6 c6f0c1fd
     ldrh r5,[r4,#0x0]                        @ 080273ca 2588
     lsls r0,r5,#0x1    @ 080273cc 6800
     adds r1,r0,#0x0    @ 080273ce 011c
@@ -22935,7 +22930,7 @@ LAB_08027afc:
     movs r1,#0x40    @ 08027b44 4021
     adds r2,r6,#0x0    @ 08027b46 321c
     adds r3,r4,#0x0    @ 08027b48 231c
-    bl write_tile_row_to_vram                @ 08027b4a c6f0fff9
+    bl write_bg_tilemap_bundle_entries       @ 08027b4a c6f0fff9
     ldrh r3,[r4,#0x0]                        @ 08027b4e 2388
     lsls r0,r3,#0x1    @ 08027b50 5800
     adds r1,r0,#0x0    @ 08027b52 011c
@@ -23114,15 +23109,7 @@ SUB_08027c82:
 sub_7c82_ptr_gduelcardctxbase:
     .word  gDuelCardCtxBase               @ 08027c94 a0e20102
 
-@ Builds campaign sprite row data for a given row_type r0 [0..8] and writes to VRAM buffer. Called by wrapper functions that pass a fixed row_type constant. Switch with 9 cases: case 0 copies 4 bytes from ROM DAT 0x09e3ef46 + bl memcpy; case 1 builds 14-byte name data from [0x02000000+0x6e48] (player name/level fields) + bl write_sprite_row_to_vram_buffer(count=0x16); case 2 reads scene_ctx+0x36/0x37 halfword, extracts bits[10:8]/bit[7], writes 4-byte struct to sp+0x1c; case 3 writes type=3 to sp+0x13c + bl write_sprite_row_to_vram_buffer(count=2); case 4 bl copy_bytes_by_halfword(src=0x03000288, len=0x118) + bl write_sprite_row_to_vram_buffer(count=0x8d*2); case 5 reads scene_ctx+0x39 bit4/bit3 into sp+0x140; case 6 reads scene_ctx+0x39 bit4 into sp+0x148; case 7 reads player_profile(0x0201e2a0)+0x10/+0x0 into sp+0x14c; case 8 writes type=8 to sp+0x154. r0 > 8 -> default (no write). Returns via pop{r0};bx r0 (no r0 semantic).
-@ 
-@ Constants:
-@ - scene_ctx = 0x02023360
-@ - player_profile = 0x0201e2a0
-@ - player_name_src = 0x02000000+0x6e48 (14-byte name region)
-@ - ROM_name_template = 0x09e3ef46 (case 0)
-@ - scratch_buf_src = 0x03000288 (case 4, OBJ scratch)
-@ - row_count_case1 = 0x16, row_count_case4 = 0x8d*2
+@ Build campaign link messages from the case selector in r0. Cases 1, 3 and 4 submit payloads through queue_sio_send_payload. Those cases use the player name and level, a two-byte message header, and the 0x118-byte work buffer at 0x03000288 respectively. Other cases fill message fields from the campaign state, profile and fixed protocol values.
 build_campaign_sprite_row_by_type:
     push {r4,r5,r6,lr}                       @ 08027c98 70b5
     sub sp,#0x158                            @ 08027c9a d6b0
@@ -23212,7 +23199,7 @@ LAB_08027cfc:
     strb r0,[r4,#0x10]                       @ 08027d4a 2074
     adds r0,r6,#0x0    @ 08027d4c 301c
     movs r1,#0x16    @ 08027d4e 1621
-    bl write_sprite_row_to_vram_buffer       @ 08027d50 c5f082fd
+    bl queue_sio_send_payload                @ 08027d50 c5f082fd
     b switchD_08027caa__default              @ 08027d54 6ce0
     .zero  0x2
 swD_case1_ewram_base:
@@ -23259,7 +23246,7 @@ switchD_08027caa__caseD_4:
     movs r1,#0x8d    @ 08027da8 8d21
     lsls r1,r1,#0x1    @ 08027daa 4900
     adds r0,r4,#0x0    @ 08027dac 201c
-    bl write_sprite_row_to_vram_buffer       @ 08027dae c5f053fd
+    bl queue_sio_send_payload                @ 08027dae c5f053fd
     b switchD_08027caa__default              @ 08027db2 3de0
 swD_case4_iwram_obj_scratch_buf:
     .word  IWRAM_OBJ_SCRATCH_BUF          @ 08027db4 88020003
@@ -23268,7 +23255,7 @@ switchD_08027caa__caseD_3:
     movs r1,#0x3    @ 08027dba 0321
     strh r1,[r0,#0x0]                        @ 08027dbc 0180
     movs r1,#0x2    @ 08027dbe 0221
-    bl write_sprite_row_to_vram_buffer       @ 08027dc0 c5f04afd
+    bl queue_sio_send_payload                @ 08027dc0 c5f04afd
     b switchD_08027caa__default              @ 08027dc4 34e0
 switchD_08027caa__caseD_5:
     add r0,sp,#0x140                         @ 08027dc6 50a8
@@ -23300,7 +23287,7 @@ switchD_08027caa__caseD_6:
     strh r1,[r0,#0x2]                        @ 08027df8 4180
 LAB_08027dfa:
     movs r1,#0x4    @ 08027dfa 0421
-    bl write_sprite_row_to_vram_buffer       @ 08027dfc c5f02cfd
+    bl queue_sio_send_payload                @ 08027dfc c5f02cfd
     b switchD_08027caa__default              @ 08027e00 16e0
     .zero  0x2
 swD_case6_ptr_gduelscenebase:
@@ -23316,7 +23303,7 @@ switchD_08027caa__caseD_7:
     strh r1,[r0,#0x4]                        @ 08027e16 8180
 LAB_08027e18:
     movs r1,#0x6    @ 08027e18 0621
-    bl write_sprite_row_to_vram_buffer       @ 08027e1a c5f01dfd
+    bl queue_sio_send_payload                @ 08027e1a c5f01dfd
     b switchD_08027caa__default              @ 08027e1e 07e0
 swD_case7_ptr_gduelcardctxbase:
     .word  gDuelCardCtxBase               @ 08027e20 a0e20102
@@ -23325,7 +23312,7 @@ switchD_08027caa__caseD_8:
     movs r1,#0x8    @ 08027e26 0821
     strh r1,[r0,#0x0]                        @ 08027e28 0180
     movs r1,#0x4    @ 08027e2a 0421
-    bl write_sprite_row_to_vram_buffer       @ 08027e2c c5f014fd
+    bl queue_sio_send_payload                @ 08027e2c c5f014fd
 switchD_08027caa__default:
     add sp,#0x158                            @ 08027e30 56b0
     pop {r4,r5,r6}                           @ 08027e32 70bc
@@ -23386,7 +23373,7 @@ tick_campaign_card_select_display_state__08027e50:
     b finalize_campaign_card_select_frame    @ 08027e8a bae2
 LAB_08027e8c:
     .hword 0x4668    @ 08027e8c 6846
-    bl dequeue_prng_anim_entry               @ 08027e8e c5f035fc
+    bl dequeue_sio_receive_payload           @ 08027e8e c5f035fc
     cmp r0,#0x0                              @ 08027e92 0028
     bne LAB_08027e98                         @ 08027e94 00d1
     b finalize_campaign_card_select_frame    @ 08027e96 b4e2
@@ -23939,7 +23926,7 @@ LAB_080281e8:
     movs r1,#0x8f    @ 0802824a 8f21
     lsls r1,r1,#0x1    @ 0802824c 4900
     adds r0,r6,#0x0    @ 0802824e 301c
-    bl write_sprite_row_to_vram_buffer       @ 08028250 c5f002fb
+    bl queue_sio_send_payload                @ 08028250 c5f002fb
     b finalize_campaign_card_select_frame    @ 08028254 d5e0
     .zero  0x2
 run_campaign_card_select_handler_9_ewram_base:
@@ -23951,20 +23938,10 @@ run_campaign_card_select_handler_9_sprite_ctx_off:
 LAB_08028264:
     adds r0,r6,#0x0    @ 08028264 301c
     movs r1,#0x6    @ 08028266 0621
-    bl write_sprite_row_to_vram_buffer       @ 08028268 c5f0f6fa
+    bl queue_sio_send_payload                @ 08028268 c5f0f6fa
     b finalize_campaign_card_select_frame    @ 0802826c c9e0
 
-@ Function: PTR_run_campaign_card_select_handler_0_08027ec0 jump table index 10 handler for campaign card select. Reads parent frame sp+0x11c for sprite_row descriptor address, writes attr0=4 (8x8 obj), attr1 (y=0x1ff), attr2=1 (tile_idx=1), then calls copy_bytes_by_halfword to copy 0x8c*2=0x118 bytes of prototype row data from 0x02001138 into sp+0x11c, then calls write_sprite_row_to_vram_buffer with tile_base_y=0x11e (0x8f<<1) to commit OBJ VRAM row write. No own push prologue; this is a parent-frame inline exit fragment that jumps to parent frame shared epilogue via b finalize_campaign_card_select_frame.
-@ 
-@ Side effects: OBJ VRAM written via write_sprite_row_to_vram_buffer.
-@ 
-@ Constants:
-@ - SPRITE_ROW_ATTR0 = 0x4 // 8x8 mode
-@ - SPRITE_ROW_ATTR1 = 0xffff // y=ATTR1_HIDDEN sentinel
-@ - SPRITE_ROW_ATTR2 = 0x1 // tile index 1
-@ - PROTO_DATA_SRC = 0x02001138 // EWRAM sprite row template source
-@ - COPY_LEN_HW = 0x8c*2 = 0x118 bytes (0x8c halfwords)
-@ - TILE_BASE_Y = 0x11e (0x8f<<1)
+@ Handle campaign card selection case 10 using the parent frame's buffer at sp+0x11C. Fill the first three halfwords, copy the 0x118-byte payload template from 0x02001138 and pass 0x11E bytes to queue_sio_send_payload. Branch to the shared campaign frame epilogue.
 run_campaign_card_select_handler_10:
     add r4,sp,#0x11c                         @ 0802826e 47ac
     movs r0,#0x4    @ 08028270 0420
@@ -23983,7 +23960,7 @@ run_campaign_card_select_handler_10:
     movs r1,#0x8f    @ 0802828c 8f21
     lsls r1,r1,#0x1    @ 0802828e 4900
     adds r0,r4,#0x0    @ 08028290 201c
-    bl write_sprite_row_to_vram_buffer       @ 08028292 c5f0e1fa
+    bl queue_sio_send_payload                @ 08028292 c5f0e1fa
     b finalize_campaign_card_select_frame    @ 08028296 b4e0
 run_campaign_card_select_handler_10_oam_hidden:
     .word  OAM_ATTR0_HIDDEN               @ 08028298 ffff0000
@@ -24691,7 +24668,7 @@ init_pack_scene_vram_regs_vram_bg:
 @ Function: select one of two pack tile loading paths based on r0 flag, then initialize palette flags. When r0==0: loads pack tile set B (0x09ba050c, 0x30 tiles, 2bpp mode 0x4e) to VRAM 0xc00 and pack tile set C (0x09b9fa20, 0x20 tiles, mode 0x2) to VRAM 0x800. When r0!=0: loads only pack tile set A (0x09b9e6e8, 0x10 tiles, mode 0x2) to VRAM 0xc00. Both paths converge: copy_bytes_by_halfword copies 0x20 halfwords from ROM 0x09b9e6c8 to PAL_RAM 0x05000220; tile_2d_row_copy copies 0x20x8 rows from ROM 0x09b9c6c8 to VRAM 0x06010000; sets bit0 of byte [0x02023360+0x36] (palette init flag). Exit pop {r0}; bx r0 (Sub-case E, void).
 @ 
 @ Side effects:
-@ - VRAM tile offset 0xc00 (or 0x800): pack tile data written via load_pack_tile_and_map_to_vram
+@ - VRAM tile offset 0xc00 (or 0x800): pack tile data written via load_bg_tiles_palette_and_tilemap_4bpp
 @ - PAL_RAM 0x05000220: 0x20 halfwords (64 bytes) palette copy
 @ - VRAM 0x06010000: 0x20x8 = 0x100 rows tile 2D copy
 @ - [0x02023360+0x36] bit0 := 1 (palette init flag)
@@ -24715,7 +24692,7 @@ load_pack_tiles_with_palette_init:
     ldr r3, load_pack_tiles_with_palette_init_tiles_a @ 08028736 034b
     movs r1,#0x10    @ 08028738 1021
     movs r2,#0x2    @ 0802873a 0222
-    bl load_pack_tile_and_map_to_vram        @ 0802873c c5f068fc
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 0802873c c5f068fc
     b LAB_08028764                           @ 08028740 10e0
     .zero  0x2
 load_pack_tiles_with_palette_init_tiles_a:
@@ -24726,13 +24703,13 @@ LAB_08028748:
     ldr r3, load_pack_tiles_with_palette_init_tiles_b @ 0802874c 0f4b
     movs r1,#0x30    @ 0802874e 3021
     movs r2,#0x4e    @ 08028750 4e22
-    bl load_pack_tile_and_map_to_vram        @ 08028752 c5f05dfc
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 08028752 c5f05dfc
     movs r0,#0x80    @ 08028756 8020
     lsls r0,r0,#0x4    @ 08028758 0001
     ldr r3, load_pack_tiles_with_palette_init_tiles_c @ 0802875a 0d4b
     movs r1,#0x20    @ 0802875c 2021
     movs r2,#0x2    @ 0802875e 0222
-    bl load_pack_tile_and_map_to_vram        @ 08028760 c5f056fc
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 08028760 c5f056fc
 LAB_08028764:
     ldr r0, load_pack_tiles_with_palette_init_pal_dest @ 08028764 0b48
     ldr r1, load_pack_tiles_with_palette_init_pal_src @ 08028766 0c49
@@ -30744,7 +30721,7 @@ render_card_name_centered_to_sprite_vram_commit_tgt:
 render_card_name_centered_to_sprite_vram_tilemap:
     .word  PACK_CARD_INFO_TILEMAP_ADDR    @ 0802b58c 12080006
 
-@ Pack buy/card info screen complete VRAM init + card name text render function, called by run_duel_puzzle_scene_state_machine (duel_puzzle main loop) and run_campaign_step30_pack_card_info_display (0x080277a4). Accepts r0=card_name_ptr, r1=pack_index [0..N]. Flow: writes DISPCNT shadow (gPrng+0x174 = 0x0401), writes DISPCNT register (0x04000000 = 0), calls reset_display_and_obj_vram, store_ewram_ctx_ptr_and_clear_mode_flags, writes BG0-BG3 control regs, reset_all_bg_scroll_regs_and_shadows, upload_pack_vram_and_palette; zero_fills three BG/OBJ tile regions; copies palette and pack tile data; calls load_pack_tile_and_map_to_vram three times (pack cover/title/background tile+map layers); inits line buffer (col=0x1e, font=2); computes name length to select font (long > 0xef bytes use narrow); two text_render_wrapper calls to render name; commit_line_buffer_to_sprite_vram; writes tilemap index row.
+@ Pack buy/card info screen complete VRAM init + card name text render function, called by run_duel_puzzle_scene_state_machine (duel_puzzle main loop) and run_campaign_step30_pack_card_info_display (0x080277a4). Accepts r0=card_name_ptr, r1=pack_index [0..N]. Flow: writes DISPCNT shadow (gPrng+0x174 = 0x0401), writes DISPCNT register (0x04000000 = 0), calls reset_display_and_obj_vram, store_ewram_ctx_ptr_and_clear_mode_flags, writes BG0-BG3 control regs, reset_all_bg_scroll_regs_and_shadows, upload_pack_vram_and_palette; zero_fills three BG/OBJ tile regions; copies palette and pack tile data; calls load_bg_tiles_palette_and_tilemap_4bpp three times (pack cover/title/background tile+map layers); inits line buffer (col=0x1e, font=2); computes name length to select font (long > 0xef bytes use narrow); two text_render_wrapper calls to render name; commit_line_buffer_to_sprite_vram; writes tilemap index row.
 @ 
 @ Constants:
 @ - DISPCNT shadow = gPrng+0x174; value = 0x0401 (BG0+OBJ on)
@@ -30753,7 +30730,7 @@ render_card_name_centered_to_sprite_vram_tilemap:
 @ - BG tile = 0x06010000, size = 0x8000 bytes (zero_fill)
 @ - pack palette src = 0x05000220 (0x20 halfwords)
 @ - pack tile data src = 0x09b8fb8c (0x2000 bytes)
-@ - load_pack_tile_and_map_to_vram: 3 calls for 3 pack graphic layers
+@ - load_bg_tiles_palette_and_tilemap_4bpp: 3 calls for 3 pack graphic layers
 @ - line_buf setup: col=0x1e, font=2
 @ - long name threshold = 0xef (239 bytes; len*4 comparison)
 @ - commit target = 0x060053c0, tilemap area = 0x06000812
@@ -30820,19 +30797,19 @@ init_pack_card_info_screen_vram:
     movs r0,#0x0    @ 0802b618 0020
     movs r1,#0x10    @ 0802b61a 1021
     movs r2,#0x2    @ 0802b61c 0222
-    bl load_pack_tile_and_map_to_vram        @ 0802b61e c2f0f7fc
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 0802b61e c2f0f7fc
     movs r0,#0x80    @ 0802b622 8020
     lsls r0,r0,#0x3    @ 0802b624 c000
     ldr r3, init_pack_card_info_screen_vram_pack_tile_c @ 0802b626 354b
     movs r1,#0x20    @ 0802b628 2021
     movs r2,#0x40    @ 0802b62a 4022
-    bl load_pack_tile_and_map_to_vram        @ 0802b62c c2f0f0fc
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 0802b62c c2f0f0fc
     movs r0,#0x80    @ 0802b630 8020
     lsls r0,r0,#0x5    @ 0802b632 4001
     ldr r3, init_pack_card_info_screen_vram_pack_tile_d @ 0802b634 324b
     movs r1,#0x10    @ 0802b636 1021
     movs r2,#0x5a    @ 0802b638 5a22
-    bl load_pack_tile_and_map_to_vram        @ 0802b63a c2f0e9fc
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 0802b63a c2f0e9fc
     movs r0,#0x1e    @ 0802b63e 1e20
     movs r1,#0x2    @ 0802b640 0221
     bl setup_line_buf_pos_and_font           @ 0802b642 c5f0b7fa

@@ -1,0 +1,1 @@
+Load a 4bpp BG palette, characters and tilemap from the resource in r3. The low 16 bits of r0 select the base map cell, r1 the palette color base, and r2 the 32-byte tile slot. Use upload_bg_tiles_and_palette_4bpp and write_bg_tilemap_bundle_entries. Return the tile count from the character subheader.

@@ -1,0 +1,1 @@
+Dequeue the next completed SIO message into the buffer at r0. Use session+0x592 as the completed-message count and session+0x58C as the dequeuer guard. Consume a short type 9 record or reassemble type A records ending with type B, using the receive-ring head at session+0x59C. Return the encoded message length in bytes, rounded to a halfword, or zero when no message is available.

@@ -1,0 +1,1 @@
+Write the 4bpp BG tilemap records from the bundle in r3. Each record holds packed Y and X coordinates and one tilemap entry. Add the low 16 bits of r0 to the cell address, use the adjacent screenblock for X above 31, add the tile-slot base in r2 to the tile index and apply the palette bank derived from r1. Return the bundle's tile count from the character subheader.

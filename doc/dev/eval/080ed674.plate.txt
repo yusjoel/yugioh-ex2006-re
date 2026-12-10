@@ -1,0 +1,1 @@
+Search the circular SIO receive ring for the end record matching a fragmented message starting at ring index r0. Form the expected type B header from the starting low byte plus six and compare with each candidate after clearing its sequence bits. Return 1 on a match or 0 when the search limit is reached.

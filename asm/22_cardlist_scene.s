@@ -16772,7 +16772,7 @@ DAT_08105bf4:
 DAT_08105bf8:
     .word  0x000053f0                     @ 08105bf8 f0530000
 
-@ card_list 场景完整 sprite/OAM/BG 初始化函数. 从 0x0202a4d0[+0x18] 读当前卡框索引, 从 0x09e60600 查 ROM 卡框条目结构体, 调用 upload_sprite_tiles_and_write_oam 写入 OAM slot; 再以 upload_sprite_tiles_with_palette_blend 上传带调色板混合的 sprite tile. 向 BG2HOFS/BG2VOFS 写入卷轴偏移 (negated), zero_fill_by_halfword 清空 VRAM sprite 区域 0x0600f000 和 0x0600e000, 并将 OBJ 调色板表 0x05000140 填入 16 色数据. 最后写入 BG tilemap card_list 行与 game_string sprite 行. 被 setup_card_list_scene_bg_regs (FUN_081045c4) 在场景初始化路径末段唯一调用.
+@ Initialize the card-list frame and BG tilemaps. Index the 32-byte frame table at 0x09E60600 from the selected frame and call load_bg_bundle_to_screen_blocks_4bpp and load_bg_bundle_to_screen_blocks_8bpp with the two bundle pointers. Program BG2 scroll from the frame offsets, clear the BG tilemap regions at 0x0600F000 and 0x0600E000, and write the card-list and text rows. Called by setup_card_list_scene_bg_regs.
 init_card_list_sprite_oam_and_bg:
     push {r4,r5,r6,r7,lr}                    @ 08105bfc f0b5
     .hword 0x4657    @ 08105bfe 5746
@@ -16800,7 +16800,7 @@ init_card_list_sprite_oam_and_bg:
     str r0,[sp,#0x0]                         @ 08105c2a 0090
     movs r0,#0x0    @ 08105c2c 0020
     movs r1,#0x90    @ 08105c2e 9021
-    bl upload_sprite_tiles_and_write_oam     @ 08105c30 e8f70efa
+    bl load_bg_bundle_to_screen_blocks_4bpp  @ 08105c30 e8f70efa
     ldr r1, DAT_08105d18                     @ 08105c34 3849
     .hword 0x4689    @ 08105c36 8946
     movs r4,#0x80    @ 08105c38 8024
@@ -16815,7 +16815,7 @@ init_card_list_sprite_oam_and_bg:
     str r0,[sp,#0x0]                         @ 08105c4c 0090
     movs r0,#0x0    @ 08105c4e 0020
     movs r1,#0xc0    @ 08105c50 c021
-    bl upload_sprite_tiles_with_palette_blend @ 08105c52 e8f707fb
+    bl load_bg_bundle_to_screen_blocks_8bpp   @ 08105c52 e8f707fb
     ldr r1, PTR_BG2HOFS_08105d20             @ 08105c56 3249
     .hword 0x4642    @ 08105c58 4246
     ldrh r2,[r2,#0x1c]                       @ 08105c5a 928b

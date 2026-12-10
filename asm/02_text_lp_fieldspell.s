@@ -1315,7 +1315,7 @@ commit_glyph_linebuf_tile_idx_vram:
 commit_glyph_linebuf_sprite_vram:
     .word  PUZZLE_NAME_SPRITE_VRAM        @ 0802cc64 20800006
 
-@ Fully initialize the card-name result screen: validate card_id range, configure VRAM/BG registers, upload tiles and palette, init font buffer, render card name. r0=card_id [0x2711..0x2744]; validated as r0-0x2711 in [0..0x33], else return 0. Steps: clear DISPCNT, reset_display_and_obj_vram, store_ewram_ctx_ptr_and_clear_mode_flags, set BG0-3CNT, reset_all_bg_scroll_regs_and_shadows, upload_pack_vram_and_palette, zero_fill_by_halfword (VRAM regions), copy_bytes_by_halfword (tiles/palette), load_pack_tile_and_map_to_vram, setup_line_buf_pos_and_font, init_jp_font_linebuf_for_render, render_card_name_escape_to_line, commit_glyph_linebuf_to_sprite_vram_with_index. Returns 1 on success, 0 if card_id out of range. Side effects: DISPCNT=0, BG0CNT=0x5, BG1CNT=0x104, BG2CNT=0x8208, BG3CNT=0x407, VRAM/PAL. Constants: DISPCNT=0x04000000, card_id_adjust=-0x2711, max_adjusted=0x33, gPrng_slot_offset=0x174, VRAM_BG=0x06004000, PAL_BASE=0x05000220.
+@ Fully initialize the card-name result screen: validate card_id range, configure VRAM/BG registers, upload tiles and palette, init font buffer, render card name. r0=card_id [0x2711..0x2744]; validated as r0-0x2711 in [0..0x33], else return 0. Steps: clear DISPCNT, reset_display_and_obj_vram, store_ewram_ctx_ptr_and_clear_mode_flags, set BG0-3CNT, reset_all_bg_scroll_regs_and_shadows, upload_pack_vram_and_palette, zero_fill_by_halfword (VRAM regions), copy_bytes_by_halfword (tiles/palette), load_bg_tiles_palette_and_tilemap_4bpp, setup_line_buf_pos_and_font, init_jp_font_linebuf_for_render, render_card_name_escape_to_line, commit_glyph_linebuf_to_sprite_vram_with_index. Returns 1 on success, 0 if card_id out of range. Side effects: DISPCNT=0, BG0CNT=0x5, BG1CNT=0x104, BG2CNT=0x8208, BG3CNT=0x407, VRAM/PAL. Constants: DISPCNT=0x04000000, card_id_adjust=-0x2711, max_adjusted=0x33, gPrng_slot_offset=0x174, VRAM_BG=0x06004000, PAL_BASE=0x05000220.
 init_card_name_result_screen:
     push {r4,r5,r6,lr}                       @ 0802cc68 70b5
     adds r6,r0,#0x0    @ 0802cc6a 061c
@@ -1387,19 +1387,19 @@ LAB_0802cc7c:
     movs r0,#0x0    @ 0802ccfe 0020
     movs r1,#0x10    @ 0802cd00 1021
     movs r2,#0x2    @ 0802cd02 0222
-    bl load_pack_tile_and_map_to_vram        @ 0802cd04 c1f084f9
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 0802cd04 c1f084f9
     movs r0,#0x80    @ 0802cd08 8020
     lsls r0,r0,#0x3    @ 0802cd0a c000
     ldr r3, init_card_name_result_screen_tile3_src @ 0802cd0c 294b
     movs r1,#0x20    @ 0802cd0e 2021
     movs r2,#0x42    @ 0802cd10 4222
-    bl load_pack_tile_and_map_to_vram        @ 0802cd12 c1f07df9
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 0802cd12 c1f07df9
     movs r0,#0x80    @ 0802cd16 8020
     lsls r0,r0,#0x5    @ 0802cd18 4001
     ldr r3, init_card_name_result_screen_tile4_src @ 0802cd1a 274b
     movs r1,#0x10    @ 0802cd1c 1021
     movs r2,#0x5c    @ 0802cd1e 5c22
-    bl load_pack_tile_and_map_to_vram        @ 0802cd20 c1f076f9
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 0802cd20 c1f076f9
     movs r0,#0x18    @ 0802cd24 1820
     movs r1,#0x2    @ 0802cd26 0221
     bl setup_line_buf_pos_and_font           @ 0802cd28 c3f044ff
@@ -1926,14 +1926,14 @@ init_campaign_bg_and_obj_vram:
     bl copy_bytes_by_halfword                @ 0802d0fa c7f0d3fe
     ldr r0, init_campaign_bg_and_obj_vram_pal_src_c @ 0802d0fe 2148
     movs r1,#0x9    @ 0802d100 0921
-    bl upload_palette_rows_to_bg_vram        @ 0802d102 c1f09bf9
+    bl upload_bg_palette_banks               @ 0802d102 c1f09bf9
     movs r0,#0xa0    @ 0802d106 a020
     lsls r0,r0,#0x13    @ 0802d108 c004
     .hword 0x4641    @ 0802d10a 4146
     strh r1,[r0,#0x0]                        @ 0802d10c 0180
     ldr r0, init_campaign_bg_and_obj_vram_tile_src @ 0802d10e 1e48
     movs r1,#0x2    @ 0802d110 0221
-    bl upload_4bpp_nibble_tile_rows_to_obj_vram @ 0802d112 c1f09ff9
+    bl pack_bg_4bpp_tile_block                  @ 0802d112 c1f09ff9
     ldr r0, init_campaign_bg_and_obj_vram_tilemap_src @ 0802d116 1d48
     movs r1,#0x14    @ 0802d118 1421
     str r1,[sp,#0x0]                         @ 0802d11a 0091
@@ -2003,21 +2003,14 @@ init_campaign_bg_and_obj_vram_tilemap_seq:
 init_campaign_bg_and_obj_vram_tilemap_base:
     .word  CAMPAIGN_BG_TILEMAP_BASE       @ 0802d19c 00180006  campaign BG tilemap VRAM base
 
-@ Initializes BG/OBJ VRAM data for a specified opponent card (r0=opponent_index):
-@ computes palette address (opponent_palettes_base + r0*288 bytes = r0*9*32), computes
-@ tile offset (r0*0x2000 bytes via lsls r1,r0,#0xd) for opponent_top/bottom_tiles_base,
-@ and computes tilemap offset (r0*0x4b0 bytes = r0*(5*15)*4*16). Sequence: zero_fill x2
-@ (clears top/bottom tilemap), upload_palette_rows_to_bg_vram (8 palette rows), writes
-@ DISPCNT/0 to blank screen, upload_indexed_tile_rows_to_obj_vram x2 (top/bottom tile
-@ blocks), upload_tilemap_rows_with_offset x2 (top/bottom tilemap). Called by FUN_08026c88
-@ on duel scene switch.
+@ Initialize the BG resources for opponent index r0. Select the palette record at opponent_palettes_base + r0*288, the top and bottom tile records at r0*0x2000 from their bases, and the corresponding tilemap records at r0*0x4b0 from their bases. Clear both tilemap regions, upload eight BG palette rows, clear the backdrop palette entry, and copy the top and bottom tiles and tilemap rows. run_campaign_step20_card_display_init calls this when preparing the next opponent's display.
 @ 
 @ Constants:
 @ - opponent_palettes_base = 0x09b101ac (ROM opponent palette data start)
 @ - opponent_top_tiles_base = 0x09b1200c (ROM opponent top tile start)
 @ - opponent_bottom_tiles_base = 0x09b51cfc (ROM opponent bottom tile start)
-@ - opponent_top_tilemap_base = 0x09b4800c (asm DAT_0802d24c)
-@ - opponent_bottom_tilemap_base = 0x09b87cfc (asm DAT_0802d250)
+@ - opponent_top_tilemap_base = 0x09b4800c (ROM opponent top tilemap start)
+@ - opponent_bottom_tilemap_base = 0x09b87cfc (ROM opponent bottom tilemap start)
 @ - 0x80*0x10=0x800 (zero_fill target size, single tilemap region)
 @ - 0x14 = 20 (tilemap row count passed via sp[0x0] to upload_tilemap_rows_with_offset)
 init_opponent_card_bg_vram:
@@ -2059,14 +2052,14 @@ init_opponent_card_bg_vram:
     bl zero_fill_by_halfword                 @ 0802d1e8 c7f044fe
     adds r0,r4,#0x0    @ 0802d1ec 201c
     movs r1,#0x8    @ 0802d1ee 0821
-    bl upload_palette_rows_to_bg_vram        @ 0802d1f0 c1f024f9
+    bl upload_bg_palette_banks               @ 0802d1f0 c1f024f9
     movs r1,#0xa0    @ 0802d1f4 a021
     lsls r1,r1,#0x13    @ 0802d1f6 c904
     movs r0,#0x0    @ 0802d1f8 0020
     strh r0,[r1,#0x0]                        @ 0802d1fa 0880
     .hword 0x4648    @ 0802d1fc 4846
     movs r1,#0x10    @ 0802d1fe 1021
-    bl upload_indexed_tile_rows_to_obj_vram  @ 0802d200 c1f054f9
+    bl copy_bg_4bpp_tile_block               @ 0802d200 c1f054f9
     movs r6,#0x14    @ 0802d204 1426
     str r6,[sp,#0x0]                         @ 0802d206 0096
     .hword 0x4640    @ 0802d208 4046
@@ -2078,7 +2071,7 @@ init_opponent_card_bg_vram:
     lsls r4,r4,#0x1    @ 0802d216 6400
     .hword 0x4650    @ 0802d218 5046
     adds r1,r4,#0x0    @ 0802d21a 211c
-    bl upload_indexed_tile_rows_to_obj_vram  @ 0802d21c c1f046f9
+    bl copy_bg_4bpp_tile_block               @ 0802d21c c1f046f9
     str r6,[sp,#0x0]                         @ 0802d220 0096
     adds r0,r5,#0x0    @ 0802d222 281c
     movs r1,#0x2    @ 0802d224 0221
@@ -2109,7 +2102,7 @@ init_opponent_card_bg_vram_tilemap_a:
 init_opponent_card_bg_vram_tilemap_b:
     .word  OBJ_VRAM_BASE_1000             @ 0802d258 00100006  VRAM base 0x06001000 (BG tile write target)
 
-@ Function: initialize pack selection screen default VRAM/palette (generic path with no specified deck). No APCS input. Loads three fixed ROM data sets: ROM_PALETTE=0x09b97b28 (palette), ROM_TILES=0x09b97d68 (tile data), ROM_TILEMAP=0x09b9bd68 (tilemap data). Executes in order: (1) zero_fill_by_halfword clears OBJ VRAM 0x06000800 and 0x06001000 (each 0x800 halfwords = 0x1000 bytes); (2) upload_palette_rows_to_bg_vram(ROM_PALETTE, 8) uploads 8 palette rows; (3) writes 0 to PAL_RAM 0x05000000 (clears background color); (4) upload_indexed_tile_rows_to_obj_vram(ROM_TILES+0x2000, 0x10) uploads 16 OBJ tile rows; (5) upload_tilemap_rows_with_offset(ROM_TILEMAP, 1, 0x10, 0x1e) uploads tilemap rows; (6) repeats upload_indexed_tile_rows_to_obj_vram(ROM_TILES+0x88*2=0x110, 0x14 rows); (7) upload_tilemap_rows_with_offset(tilemap_offset, 2, 0x88*2, 0x1e). Exit pop {r0}; bx r0 (Sub-case E, void).
+@ Function: initialize pack selection screen default VRAM/palette (generic path with no specified deck). No APCS input. Loads three fixed ROM data sets: ROM_PALETTE=0x09b97b28 (palette), ROM_TILES=0x09b97d68 (tile data), ROM_TILEMAP=0x09b9bd68 (tilemap data). Executes in order: (1) zero_fill_by_halfword clears BG tilemap VRAM 0x06000800 and 0x06001000 (each 0x800 halfwords = 0x1000 bytes); (2) upload_bg_palette_banks(ROM_PALETTE, 8) uploads 8 palette rows; (3) writes 0 to PAL_RAM 0x05000000 (clears background color); (4) copy_bg_4bpp_tile_block(ROM_TILES+0x2000, 0x10) uploads 16 BG character tiles; (5) upload_tilemap_rows_with_offset(ROM_TILEMAP, 1, 0x10, 0x1e) uploads tilemap rows; (6) repeats copy_bg_4bpp_tile_block(ROM_TILES+0x88*2=0x110, 0x14 rows); (7) upload_tilemap_rows_with_offset(tilemap_offset, 2, 0x88*2, 0x1e). Exit pop {r0}; bx r0 (Sub-case E, void).
 @ 
 @ Side effects:
 @ - VRAM 0x06000800 (0x1000 bytes): zero cleared
@@ -2159,14 +2152,14 @@ init_pack_selection_tile_vram_default:
     bl zero_fill_by_halfword                 @ 0802d290 c7f0f0fd
     adds r0,r6,#0x0    @ 0802d294 301c
     movs r1,#0x8    @ 0802d296 0821
-    bl upload_palette_rows_to_bg_vram        @ 0802d298 c1f0d0f8
+    bl upload_bg_palette_banks               @ 0802d298 c1f0d0f8
     movs r1,#0xa0    @ 0802d29c a021
     lsls r1,r1,#0x13    @ 0802d29e c904
     movs r0,#0x0    @ 0802d2a0 0020
     strh r0,[r1,#0x0]                        @ 0802d2a2 0880
     adds r0,r5,#0x0    @ 0802d2a4 281c
     movs r1,#0x10    @ 0802d2a6 1021
-    bl upload_indexed_tile_rows_to_obj_vram  @ 0802d2a8 c1f000f9
+    bl copy_bg_4bpp_tile_block               @ 0802d2a8 c1f000f9
     movs r5,#0x14    @ 0802d2ac 1425
     str r5,[sp,#0x0]                         @ 0802d2ae 0095
     .hword 0x4640    @ 0802d2b0 4046
@@ -2178,7 +2171,7 @@ init_pack_selection_tile_vram_default:
     lsls r4,r4,#0x1    @ 0802d2be 6400
     .hword 0x4648    @ 0802d2c0 4846
     adds r1,r4,#0x0    @ 0802d2c2 211c
-    bl upload_indexed_tile_rows_to_obj_vram  @ 0802d2c4 c1f0f2f8
+    bl copy_bg_4bpp_tile_block               @ 0802d2c4 c1f0f2f8
     str r5,[sp,#0x0]                         @ 0802d2c8 0095
     .hword 0x4650    @ 0802d2ca 5046
     movs r1,#0x2    @ 0802d2cc 0221
@@ -2205,7 +2198,7 @@ init_pack_selection_default_vram_a:
 init_pack_selection_default_vram_b:
     .word  OBJ_VRAM_BASE_1000             @ 0802d2f8 00100006
 
-@ Function: pack selection screen VRAM/palette init (deck type A, internal key=0x2711). No APCS input. Entry immediately ldr r0, 0x2711 then calls find_deck_record_index_by_key, return value r0 is deck_record_index; subs r4,r4,r0 computes relative_deck_index (r4 at entry was already assigned 0 by adds r4,r0). Then based on relative_deck_index computes 5 ROM data pointers (r5=palette, r8/r9/r10=3 tile sets, r4=tilemap): step formula r5=idx*9*32 + ROM_PALETTE_A, others use similar multiplication. Executes: (1) zero_fill_by_halfword x2 clears OBJ VRAM 0x06000800/0x06001000; (2) upload_palette_rows_to_bg_vram(r5, 8); (3) clears PAL_RAM 0x05000000; (4) upload_indexed_tile_rows_to_obj_vram(r8, 0x10); (5) upload_tilemap_rows_with_offset(r8_offset, 1, 0x10, 0x1e); (6) upload_indexed_tile_rows_to_obj_vram(r9=ROM_TILES+0x88*2, 0x14); (7) upload_tilemap_rows_with_offset(r4=tilemap, 2, 0x110, 0x1e). Structure fully symmetric with init_pack_selection_tile_vram_default; difference is all ROM pointers computed dynamically from deck_record_index rather than fixed constants.
+@ Function: pack selection screen VRAM/palette init (deck type A, internal key=0x2711). No APCS input. Entry immediately ldr r0, 0x2711 then calls find_deck_record_index_by_key, return value r0 is deck_record_index; subs r4,r4,r0 computes relative_deck_index (r4 at entry was already assigned 0 by adds r4,r0). Then based on relative_deck_index computes 5 ROM data pointers (r5=palette, r8/r9/r10=3 tile sets, r4=tilemap): step formula r5=idx*9*32 + ROM_PALETTE_A, others use similar multiplication. Executes: (1) zero_fill_by_halfword x2 clears BG tilemap VRAM 0x06000800/0x06001000; (2) upload_bg_palette_banks(r5, 8); (3) clears PAL_RAM 0x05000000; (4) copy_bg_4bpp_tile_block(r8, 0x10); (5) upload_tilemap_rows_with_offset(r8_offset, 1, 0x10, 0x1e); (6) copy_bg_4bpp_tile_block(r9=ROM_TILES+0x88*2, 0x14); (7) upload_tilemap_rows_with_offset(r4=tilemap, 2, 0x110, 0x1e). Structure fully symmetric with init_pack_selection_tile_vram_default; difference is all ROM pointers computed dynamically from deck_record_index rather than fixed constants.
 @ 
 @ Side effects:
 @ - VRAM 0x06000800 (0x1000 bytes): zero cleared
@@ -2269,14 +2262,14 @@ init_pack_selection_tile_vram_by_deck_a:
     bl zero_fill_by_halfword                 @ 0802d34e c7f091fd
     adds r0,r5,#0x0    @ 0802d352 281c
     movs r1,#0x8    @ 0802d354 0821
-    bl upload_palette_rows_to_bg_vram        @ 0802d356 c1f071f8
+    bl upload_bg_palette_banks               @ 0802d356 c1f071f8
     movs r1,#0xa0    @ 0802d35a a021
     lsls r1,r1,#0x13    @ 0802d35c c904
     movs r0,#0x0    @ 0802d35e 0020
     strh r0,[r1,#0x0]                        @ 0802d360 0880
     .hword 0x4648    @ 0802d362 4846
     movs r1,#0x10    @ 0802d364 1021
-    bl upload_indexed_tile_rows_to_obj_vram  @ 0802d366 c1f0a1f8
+    bl copy_bg_4bpp_tile_block               @ 0802d366 c1f0a1f8
     movs r6,#0x14    @ 0802d36a 1426
     str r6,[sp,#0x0]                         @ 0802d36c 0096
     .hword 0x4640    @ 0802d36e 4046
@@ -2288,7 +2281,7 @@ init_pack_selection_tile_vram_by_deck_a:
     lsls r5,r5,#0x1    @ 0802d37c 6d00
     .hword 0x4650    @ 0802d37e 5046
     adds r1,r5,#0x0    @ 0802d380 291c
-    bl upload_indexed_tile_rows_to_obj_vram  @ 0802d382 c1f093f8
+    bl copy_bg_4bpp_tile_block               @ 0802d382 c1f093f8
     str r6,[sp,#0x0]                         @ 0802d386 0096
     adds r0,r4,#0x0    @ 0802d388 201c
     movs r1,#0x2    @ 0802d38a 0221
@@ -2320,7 +2313,7 @@ init_pack_selection_deck_a_vram_a:
 init_pack_selection_deck_a_vram_b:
     .word  OBJ_VRAM_BASE_1000             @ 0802d3c0 00100006
 
-@ Function: pack selection screen VRAM/palette init (deck type B, internal key=0x4e20). No APCS input. Entry through prologue completes high-register save, then immediately ldr r0, 0x4e20 calls find_deck_record_index_by_key, return value r0 is deck_record_index; subs r4,r4,r0 computes relative_deck_index (r4 at entry adds r4,r0 already initialized to 0). Then based on relative_deck_index computes 5 ROM data pointers: r5=palette (PALETTE_TABLE_B=0x09953cec, step idx*9*32), r10=tilemap A (0x09956c2c), r9=tilemap B (0x099ba04c), r8=tilemap C (0x099aac2c), r4=tilemap D (0x09a0e04c). Executes: (1) zero_fill_by_halfword x2 clears OBJ VRAM 0x06000800/0x06001000 (each 0x800 halfwords); (2) upload_palette_rows_to_bg_vram(r5_deck_palette, 8); (3) writes 0 to PAL_RAM 0x05000000 (clears background color); (4) upload_indexed_tile_rows_to_obj_vram(r8, 0x10); (5) upload_tilemap_rows_with_offset(r8_offset, 1, 0x10, 0x1e); (6) upload_indexed_tile_rows_to_obj_vram(r9+0x88*2, 0x14); (7) upload_tilemap_rows_with_offset(r4=tilemap, 2, 0x88*2, 0x1e). Structure fully symmetric with init_pack_selection_tile_vram_by_deck_a (0x0802d2fc); only deck_key and ROM table bases differ: deck_key_B=0x4e20 vs deck_key_A=0x2711.
+@ Function: pack selection screen VRAM/palette init (deck type B, internal key=0x4e20). No APCS input. Entry through prologue completes high-register save, then immediately ldr r0, 0x4e20 calls find_deck_record_index_by_key, return value r0 is deck_record_index; subs r4,r4,r0 computes relative_deck_index (r4 at entry adds r4,r0 already initialized to 0). Then based on relative_deck_index computes 5 ROM data pointers: r5=palette (PALETTE_TABLE_B=0x09953cec, step idx*9*32), r10=tilemap A (0x09956c2c), r9=tilemap B (0x099ba04c), r8=tilemap C (0x099aac2c), r4=tilemap D (0x09a0e04c). Executes: (1) zero_fill_by_halfword x2 clears BG tilemap VRAM 0x06000800/0x06001000 (each 0x800 halfwords); (2) upload_bg_palette_banks(r5_deck_palette, 8); (3) writes 0 to PAL_RAM 0x05000000 (clears background color); (4) copy_bg_4bpp_tile_block(r8, 0x10); (5) upload_tilemap_rows_with_offset(r8_offset, 1, 0x10, 0x1e); (6) copy_bg_4bpp_tile_block(r9+0x88*2, 0x14); (7) upload_tilemap_rows_with_offset(r4=tilemap, 2, 0x88*2, 0x1e). Structure fully symmetric with init_pack_selection_tile_vram_by_deck_a (0x0802d2fc); only deck_key and ROM table bases differ: deck_key_B=0x4e20 vs deck_key_A=0x2711.
 @ 
 @ Side effects:
 @ - VRAM 0x06000800 (0x1000 bytes): zero cleared
@@ -2387,14 +2380,14 @@ init_pack_selection_tile_vram_by_deck_b:
     bl zero_fill_by_halfword                 @ 0802d416 c7f02dfd
     adds r0,r5,#0x0    @ 0802d41a 281c
     movs r1,#0x8    @ 0802d41c 0821
-    bl upload_palette_rows_to_bg_vram        @ 0802d41e c1f00df8
+    bl upload_bg_palette_banks               @ 0802d41e c1f00df8
     movs r1,#0xa0    @ 0802d422 a021
     lsls r1,r1,#0x13    @ 0802d424 c904
     movs r0,#0x0    @ 0802d426 0020
     strh r0,[r1,#0x0]                        @ 0802d428 0880
     .hword 0x4648    @ 0802d42a 4846
     movs r1,#0x10    @ 0802d42c 1021
-    bl upload_indexed_tile_rows_to_obj_vram  @ 0802d42e c1f03df8
+    bl copy_bg_4bpp_tile_block               @ 0802d42e c1f03df8
     movs r6,#0x14    @ 0802d432 1426
     str r6,[sp,#0x0]                         @ 0802d434 0096
     .hword 0x4640    @ 0802d436 4046
@@ -2406,7 +2399,7 @@ init_pack_selection_tile_vram_by_deck_b:
     lsls r5,r5,#0x1    @ 0802d444 6d00
     .hword 0x4650    @ 0802d446 5046
     adds r1,r5,#0x0    @ 0802d448 291c
-    bl upload_indexed_tile_rows_to_obj_vram  @ 0802d44a c1f02ff8
+    bl copy_bg_4bpp_tile_block               @ 0802d44a c1f02ff8
     str r6,[sp,#0x0]                         @ 0802d44e 0096
     adds r0,r4,#0x0    @ 0802d450 201c
     movs r1,#0x2    @ 0802d452 0221

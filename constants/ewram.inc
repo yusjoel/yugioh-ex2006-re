@@ -767,3 +767,6 @@ gDuelPhaseFlags_criteria_arr_base = 0x0201b850  @ gDuelPhaseFlags+0x5c0: base ad
 
 @ F20-Seg-4 两个 Options 子页共享的状态字
 .equ gOptionsSubmenuState, 0x020297e0
+
+@ F20-Seg-5 字体测试场景工作区
+.equ gGlSceneWork, 0x0201af20

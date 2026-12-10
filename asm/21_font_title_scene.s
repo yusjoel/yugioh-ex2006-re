@@ -14822,12 +14822,7 @@ LAB_080fa544:
 DAT_080fa56c:
     .word  0x09e5fa04                     @ 080fa56c 04fae509
 
-@ tick_puzzle_prng_anim_entry
-@ Tick callback registered as animation entry callback for EWRAM 0x0202a7d0 region (registered by FUN_080fa7e4 caseD_0 via FUN_080edd90, fn_ptr=0x080fa571). Each call checks [0x02029eb0+0xe] bit0: if already set skips (re-entry guard); otherwise sets bit0 (enter lock), calls dequeue_prng_anim_entry([ctx+0x12]) to fetch next anim frame index into [ctx+0x10], checks gPrng+0x1c0+0x584 byte bit0: if bit0=1 clears bit1 (non-dual-byte mode) and exits. If frame index nonzero, dispatches on magic 0x5731/0x5733: 0x5731 sets [ctx+0x0] bit0; 0x5733 does same plus copy_memory_dma3_with_cpu_fallback copies 8 bytes frame data. Finally clears bit1 of [ctx+0xe]. Invoked via function pointer, callgraph indeg=0.
-@ Constants:
-@   MAGIC_ANIM_TYPE_A = 0x5731 (frame type A: set control byte only)
-@   MAGIC_ANIM_TYPE_B = 0x5733 (frame type B: set control byte + DMA copy frame data)
-@   EWRAM_CTX_A = 0x02029eb0 (puzzle/pack EWRAM context base)
+@ Run the SIO session callback registered by dispatch_pack_scene_frame. Guard against reentry and pass ctx+0x12 as the destination of dequeue_sio_receive_payload. Store the returned byte count in ctx+0x10 and check session status bit 0. Dispatch complete payloads on message types 0x5731 and 0x5733, including the eight-byte copy for type 0x5733.
 tick_puzzle_prng_anim_entry:
     push {r4,r5,r6,r7,lr}                    @ 080fa570 f0b5
     ldr r5, DAT_080fa5bc                     @ 080fa572 124d
@@ -14844,7 +14839,7 @@ tick_puzzle_prng_anim_entry:
     adds r7,r5,#0x0    @ 080fa588 2f1c
     adds r7,#0x12    @ 080fa58a 1237
     adds r0,r7,#0x0    @ 080fa58c 381c
-    bl dequeue_prng_anim_entry               @ 080fa58e f3f7b5f8
+    bl dequeue_sio_receive_payload           @ 080fa58e f3f7b5f8
     adds r2,r0,#0x0    @ 080fa592 021c
     strh r2,[r5,#0x10]                       @ 080fa594 2a82
     ldr r0, PTR_gPrng_080fa5c0               @ 080fa596 0a48
@@ -15171,7 +15166,7 @@ DWORD_080fa7dc:
 DWORD_080fa7e0:
     .word  0xffffc03f                     @ 080fa7e0 3fc0ffff
 
-@ Pack scene frame dispatcher, 12-case switch. Entry .hword 0x4647 (mov pc,r7) jumps into switch table. case 0: zero_fill + setup_sio + render_pack_label; case 1/2: write_sprite_row_to_vram_buffer; case A(10): counter reaches 0x3c then teardown_sio_link_session; case B(11): clear gPrng specified field. cases 3..9 (default): update OAM sprite coordinates, drive pack card display. This function is the pack scene main frame handler, called indirectly by the frame driver via fn-ptr table, indeg=0.
+@ Dispatch pack-scene frames through a 12-entry switch. The instruction at 080fa808 is 0x4687 (mov pc, r0) and branches to the target loaded from the table. State 0 clears work data, sets up SIO and renders the pack label. States 1 and 2 use queue_sio_send_payload. State 10 tears down the SIO link when the counter reaches 0x3c. State 11 clears the packed stage field at gPrng+0x206. States 3 through 9 use the default sprite and pack-card display path. The frame driver calls this indirectly.
 @ 
 @ Constants:
 @ SIO_COUNTER_MAX=0x3c (SIO frame counter upper limit, case A triggers teardown)
@@ -15269,7 +15264,7 @@ switchD_080fa808__caseD_1:
     strh r0,[r1,#0x0]                        @ 080fa8a8 0880
     .hword 0x4668    @ 080fa8aa 6846
     movs r1,#0x8    @ 080fa8ac 0821
-    bl write_sprite_row_to_vram_buffer       @ 080fa8ae f2f7d3ff
+    bl queue_sio_send_payload                @ 080fa8ae f2f7d3ff
     ldr r2, PTR_gPrng_080fa8c0               @ 080fa8b2 034a
     ldr r0, DAT_080fa8c4                     @ 080fa8b4 0348
     adds r2,r2,r0    @ 080fa8b6 1218
@@ -15397,7 +15392,7 @@ LAB_080fa998:
     strh r0,[r1,#0x0]                        @ 080fa9a4 0880
     .hword 0x4668    @ 080fa9a6 6846
     movs r1,#0x8    @ 080fa9a8 0821
-    bl write_sprite_row_to_vram_buffer       @ 080fa9aa f2f755ff
+    bl queue_sio_send_payload                @ 080fa9aa f2f755ff
     b LAB_080fa8f6                           @ 080fa9ae a2e7
 DAT_080fa9b0:
     .word  0x00005731                     @ 080fa9b0 31570000
@@ -15604,7 +15599,7 @@ LAB_080fab1c:
     strh r0,[r1,#0x6]                        @ 080fab30 c880
     .hword 0x4668    @ 080fab32 6846
     movs r1,#0x8    @ 080fab34 0821
-    bl write_sprite_row_to_vram_buffer       @ 080fab36 f2f78ffe
+    bl queue_sio_send_payload                @ 080fab36 f2f78ffe
 LAB_080fab3a:
     ldrh r2,[r4,#0x4]                        @ 080fab3a a288
     lsls r0,r2,#0x10    @ 080fab3c 1004
@@ -16006,14 +16001,7 @@ DAT_080fae1c:
 PTR_card_stats_table_080fae20:
     .word  card_stats_table               @ 080fae20 b8698109
 
-@ tick_pack_prng_anim_frame
-@ Pack scene animation frame tick function, called by 0x080faf18 ([prng]). Checks gPrng+0x744 bit0: if 1 returns 0 immediately (not ready). Otherwise dequeue_prng_anim_entry fetches next frame: frame type 4 sets ctx bit5 (ANIM_VISIBLE_FLAG) and returns 1; frame type 8 copies 0x118 bytes from PACK_FRAME_DATA_BASE at stride r1*280 (valid frame_idx [0..0x3b], 0xffff=special), then write_sprite_row_to_vram_buffer writes VRAM row. Returns 1=continue, 0=waiting/failed.
-@ Constants:
-@   PACK_FRAME_DATA_BASE = 0x02001250 (frame data array, stride=0x118 bytes)
-@   PACK_FRAME_DATA_SPECIAL = 0x02001138 (special frame: idx=0xffff)
-@   ANIM_VISIBLE_FLAG = 0x20 (bit5 of ctrl byte)
-@   FRAME_IDX_SPECIAL = 0xffff (special frame marker)
-@   FRAME_IDX_MAX = 0x3b ([0..0x3b] = 60 frames)
+@ Read bit 0 of the byte at +0x584 in the SIO session pointed to by gPrng+0x1c0. If that bit is set, return zero before calling dequeue_sio_receive_payload. A type 8 message sets the scene visibility bit. A type 4 message updates the frame state, can copy a 0x118-byte frame record, and can queue the next frame index with queue_sio_send_payload. Return status to the caller.
 tick_pack_prng_anim_frame:
     push {r4,lr}                             @ 080fae24 10b5
     sub sp,#0x4                              @ 080fae26 81b0
@@ -16039,7 +16027,7 @@ DAT_080fae48:
 LAB_080fae4c:
     ldr r4, DAT_080fae70                     @ 080fae4c 084c
     adds r0,r4,#0x0    @ 080fae4e 201c
-    bl dequeue_prng_anim_entry               @ 080fae50 f2f754fc
+    bl dequeue_sio_receive_payload           @ 080fae50 f2f754fc
     cmp r0,#0x0                              @ 080fae54 0028
     beq LAB_080faf0a                         @ 080fae56 58d0
     adds r3,r4,#0x0    @ 080fae58 231c
@@ -16121,7 +16109,7 @@ LAB_080faeca:
     strh r0,[r1,#0x2]                        @ 080faee6 4880
     .hword 0x4668    @ 080faee8 6846
     movs r1,#0x4    @ 080faeea 0421
-    bl write_sprite_row_to_vram_buffer       @ 080faeec f2f7b4fc
+    bl queue_sio_send_payload                @ 080faeec f2f7b4fc
     b LAB_080faf0a                           @ 080faef0 0be0
     .zero  0x2
 DAT_080faef4:
@@ -16147,12 +16135,11 @@ LAB_080faf0c:
 DAT_080faf14:
     .word  0x0000ffff                     @ 080faf14 ffff0000
 
-@ Pack scene SIO link protocol state machine per-frame tick. 4 main states: state 0=setup_sio_link_session (initialize SIO link); state 1=check [0x02039eb0+bit] sub-state and [0x030003a0+0x434] nibble to decide routing; state 2=7-case switch handles SIO protocol opcodes, writes sp stack buffer, calls write_sprite_row_to_vram_buffer/tick_pack_prng_anim_frame; state 3=tick_pack_prng_anim_frame then check; default=teardown_sio_link_session. Called by FUN_080fb350 (pack scene outer tick, tags: [pack_scene]) when gPrng+0x206 bits[21:14]==1.
+@ Advance the pack-scene SIO link protocol once per frame. State 0 calls setup_sio_link_session. State 1 checks the local sub-state and SIO work state. State 2 dispatches protocol opcodes and can call queue_sio_send_payload and tick_pack_prng_anim_frame. State 3 calls tick_pack_prng_anim_frame and checks progress. The default path tears down the session. tick_pack_scene_sio_and_controls reaches this routine when 080fb35c through 080fb362 extract bits 6 through 13 of the halfword at gPrng+0x206 and compare the result with 1.
 @ 
 @ Constants:
 @ SIO_CTX_BASE=0x02039eb0 (pack B EWRAM context base address)
-@ SIO_STATE_OFF=0x434 (SIO sub-state nibble field offset)
-@ SIO_STATE_SHIFT=0x14 (bits[21:14] state index extraction shift)
+@ SIO_STATE_OFF=0x434 (SIO sub-state field offset)
 tick_sio_link_state:
     push {r4,r5,lr}                          @ 080faf18 30b5
     sub sp,#0x20                             @ 080faf1a 88b0
@@ -16352,7 +16339,7 @@ LAB_080fb08c:
     strh r1,[r0,#0x0]                        @ 080fb08c 0180
 LAB_080fb08e:
     movs r1,#0x4    @ 080fb08e 0421
-    bl write_sprite_row_to_vram_buffer       @ 080fb090 f2f7e2fb
+    bl queue_sio_send_payload                @ 080fb090 f2f7e2fb
     b switchD_080fb00a__default              @ 080fb094 0de0
     .zero  0x2
 DAT_080fb098:
@@ -16367,7 +16354,7 @@ switchD_080fb00a__caseD_6:
     lsrs r1,r1,#0x10    @ 080fb0a8 090c
     strh r1,[r0,#0x4]                        @ 080fb0aa 8180
     movs r1,#0x6    @ 080fb0ac 0621
-    bl write_sprite_row_to_vram_buffer       @ 080fb0ae f2f7d3fb
+    bl queue_sio_send_payload                @ 080fb0ae f2f7d3fb
 switchD_080fb00a__default:
     ldr r4, DAT_080fb0e8                     @ 080fb0b2 0d4c
     ldrh r2,[r4,#0x0]                        @ 080fb0b4 2288
@@ -17963,7 +17950,7 @@ PTR_BG2CNT_080fbe9c:
     .word  BG2CNT                         @ 080fbe9c 0c000004
 
 @ init_pack_vram_minimal
-@ Pack scene lightweight VRAM/hardware init. Clears pack state flag, turns off display (DISPCNT=0), configures BG0CNT/BG1CNT; calls reset_all_bg_scroll_regs_and_shadows and upload_pack_vram_and_palette; clears three VRAM blocks (BG tile/OBJ tile/BG screen); finally load_pack_tile_and_map_to_vram loads pack tiles. Compared to init_pack_scene_vram_full (0x080fbf18), omits font rendering and BG2/BG3 configuration.
+@ Pack scene lightweight VRAM/hardware init. Clears pack state flag, turns off display (DISPCNT=0), configures BG0CNT/BG1CNT; calls reset_all_bg_scroll_regs_and_shadows and upload_pack_vram_and_palette; clears three VRAM blocks (BG tile/OBJ tile/BG screen); finally load_bg_tiles_palette_and_tilemap_4bpp loads pack tiles. Compared to init_pack_scene_vram_full (0x080fbf18), omits font rendering and BG2/BG3 configuration.
 @ Constants:
 @   DISPCNT = 0x04000000
 @   BG0CNT = 0x04000008
@@ -18006,7 +17993,7 @@ init_pack_vram_minimal:
     ldr r3, DAT_080fbf14                     @ 080fbeee 094b
     movs r1,#0x10    @ 080fbef0 1021
     movs r2,#0x2    @ 080fbef2 0222
-    bl load_pack_tile_and_map_to_vram        @ 080fbef4 f2f78cf8
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 080fbef4 f2f78cf8
     pop {r4}                                 @ 080fbef8 10bc
     pop {r0}                                 @ 080fbefa 01bc
     bx r0                                    @ 080fbefc 0047
@@ -18025,7 +18012,7 @@ DAT_080fbf14:
     .word  0x09e1270c                     @ 080fbf14 0c27e109
 
 @ init_pack_scene_vram_full
-@ Pack scene full VRAM/hardware/font init. Initializes EWRAM ctx A/B (store_ewram_ctx_ptr_and_clear_mode_flags + reset_display_and_obj_vram); configures DISPCNT=0 and BG0-3 CNT registers; sets pack state active; reset_all_bg_scroll_regs_and_shadows + upload_pack_vram_and_palette; clears three VRAM blocks + copies BG screen map + palette; load_pack_tile_and_map_to_vram; selects ROM font data by charset (5-way branch), renders two title text lines and commit_line_buffer_to_sprite_vram; icon tile init double loop (20 rows x 5 cols). indeg>=8, called by multiple pack scene entry points.
+@ Pack scene full VRAM/hardware/font init. Initializes EWRAM ctx A/B (store_ewram_ctx_ptr_and_clear_mode_flags + reset_display_and_obj_vram); configures DISPCNT=0 and BG0-3 CNT registers; sets pack state active; reset_all_bg_scroll_regs_and_shadows + upload_pack_vram_and_palette; clears three VRAM blocks + copies BG screen map + palette; load_bg_tiles_palette_and_tilemap_4bpp; selects ROM font data by charset (5-way branch), renders two title text lines and commit_line_buffer_to_sprite_vram; icon tile init double loop (20 rows x 5 cols). indeg>=8, called by multiple pack scene entry points.
 @ Constants:
 @   BG0CNT_VAL = 0x4, BG1CNT_VAL = 0x105, BG2CNT_VAL = 0x206, BG3CNT_VAL = 0x307
 @   PACK_STATE_ACTIVE = 0x21 (gPrng+0x174)
@@ -18094,7 +18081,7 @@ init_pack_scene_vram_full:
     ldr r3, DAT_080fc038                     @ 080fbf9c 264b
     movs r1,#0x10    @ 080fbf9e 1021
     movs r2,#0x2    @ 080fbfa0 0222
-    bl load_pack_tile_and_map_to_vram        @ 080fbfa2 f2f735f8
+    bl load_bg_tiles_palette_and_tilemap_4bpp @ 080fbfa2 f2f735f8
     movs r0,#0x1e    @ 080fbfa6 1e20
     movs r1,#0x14    @ 080fbfa8 1421
     bl setup_line_buf_pos_and_font           @ 080fbfaa f4f703fe

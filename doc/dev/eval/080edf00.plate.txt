@@ -1,0 +1,1 @@
+Upload the palette and 4bpp characters from the BG bundle in r2. Put the character data at 0x06004000 plus 32 times the low 16 bits of r1, and palette halfwords at 0x05000000 plus twice the low 16 bits of r0. The character subheader follows the palette data. Return its tile count.

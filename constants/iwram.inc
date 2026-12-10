@@ -29,3 +29,6 @@
 .equ tick_campaign_card_selector_oam_attr_buf, 0x0300024c  @ gPrng+0x20c; OAM attr buf accessed as table base; 1 ROM ref
 .equ gKeyInputHeld, 0x03000186
 .equ gOamWriteBufferPtr, 0x030001fc
+
+@ F20-Seg-5 串行链路小块工作区
+.equ gSioLinkWork, 0x030003a0

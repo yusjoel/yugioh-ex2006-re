@@ -1,1 +1,1 @@
-SIO 卡组同步场景的每帧驱动函数. 调用 tick_sio_deck_sync_session 执行一帧 SIO 卡组同步会话逻辑; 然后读取 gPrng+0xe0*2=0x1c0 处的 SIO 上下文指针, 加上偏移 0x924 取函数指针; 若非 NULL 则调用 invoke_r0 执行场景回调. 最后向 TM2CNT_L (0x04000108) 写入 0x00c3feb9 重置 Timer 2 重载值.
+Handle the Timer 2 interrupt for the SIO link. Drive the SIO session, call the optional callback at session+0x924 and reload the Timer 2 count and control. setup_sio_link_session installs the Thumb entry in gIntrTable+0x18.

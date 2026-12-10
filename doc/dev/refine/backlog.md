@@ -26,4 +26,4 @@
 
 ### F20：EE010 / EE15C 的旧名称
 
-状态待 F20 到达所属地址时复核。`0x080ee010` 与 `0x080ee15c` 的 legacy-name 跟进归 F20，不在 F19 回改；以实际消费者和当前工程为据，不能按旧名直接推导语义。来源：[F19-Seg-8 proposal](F19-Seg-8.proposal.md)。
+状态 CLOSED。F20-Seg-5 依据 BG 字符区写入、调色板偏移和 tilemap 消费，把 `0x080ee010` 订正为 `load_bg_tiles_palette_and_tilemap_4bpp`，把 `0x080ee15c` 订正为 `load_bg_tiles_palette_and_tilemap_8bpp`。已同步调用并通过整 ROM 逐字节验证。此项不增减正引用补漏计数。 [F20-Seg-5 评审](F20-Seg-5.review.md) · [原记录](F19-Seg-8.proposal.md)

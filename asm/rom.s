@@ -2103,7 +2103,21 @@ assert_pdst_974:
     .incbin "roms/2343.gba", 0x1E4E979, 0x3
 your_status_empty_name:
     .asciz ""
-    .incbin "roms/2343.gba", 0x1E4E97D, 0x887
+    .incbin "roms/2343.gba", 0x1E4E97D, 0x3
+sio_receive_index_by_player_id:
+    .byte 1, 0, 0, 0
+sio_retry_format:
+    .asciz "Retry %04X\n"
+sio_receive_timeout_format:
+    .asciz "BASICSIO:Time Out Recieve:%d\n"
+    .incbin "roms/2343.gba", 0x1E4E9AE, 0x806
+font_test_ascii:
+    .asciz "Test"
+    .zero 3
+font_test_sjis:
+    .byte 0x83, 0x65, 0x83, 0x58, 0x83, 0x67, 0x00
+    .zero 1
+    .incbin "roms/2343.gba", 0x1E4F1C4, 0x40
 card_attr_order_table:  @ 0x09e4f204 (32 u32 card attr flag IDs, indexed by display slot)
 	.incbin "roms/2343.gba", 0x1E4F204, 0x2B4
 s_opdobj_c_filename:
@@ -2416,7 +2430,13 @@ your_status_row_obj_tile_offsets:
     .hword 0xc4, 4, 0x84, 4, 0x44, 4, 4, 4
 your_status_cursor_tile_offsets:
     .hword 0xc, 0x10, 0x14, 0x18, 0x1c, 0x18, 0x14, 0x10
-    .incbin "roms/2343.gba", 0x1E5EEF4, 0x3C
+sio_type_f0_record:
+    .hword 0xf002, 0, 0, 0, 0, 0, 0
+sio_type_d0_record:
+    .hword 0xd002, 0, 0, 0, 0, 0, 0
+sio_type_e0_record:
+    .hword 0xe002, 0, 0, 0, 0, 0, 0
+    .incbin "roms/2343.gba", 0x1E5EF1E, 0x12
 
 @ 禁卡表数据 + Banlist Master Table（ROM偏移 0x1E5EF30 - 0x1E5F71B）
 @ 8 个 banlist (487 条 × 4B) + master table (10 × 8B = 80 B), 共 0x7EC 字节

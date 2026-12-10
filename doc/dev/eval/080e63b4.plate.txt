@@ -1,12 +1,1 @@
-pack UI tile and palette upload function. Sequentially performs 4 VRAM/CGRAM writes: (1) load_pack_tile_and_map_to_vram(0xc00, 0x09cf006c, 0x10, 2) loads main tiles and tilemap; (2) copy_bytes_by_halfword(0x05000040, 0x09cf203c, 0x20) writes 32 halfwords to CGRAM slot 0x40; (3) copy_bytes_by_halfword(0x050003e0, 0x09cf8074, 0x20) writes CGRAM slot 0x3e0 palette; (4) copy_bytes_by_halfword(0x06010000, 0x09cf8094, 0x800) writes 0x800 halfwords of tile data to OBJ tile VRAM at 0x06010000. No parameters, no return value. Called from FUN_080e7e0c scene init path.
-
-Constants:
-  TILE_LOAD_ID = 0xc00 = 0xc0<<4      // load_pack_tile tile_id start
-  TILE_MAP_SRC = 0x09cf006c            // ROM tilemap data
-  CGRAM_SLOT_A = 0x05000040            // CGRAM palette slot A
-  PAL_SRC_A    = 0x09cf203c            // ROM palette data A
-  CGRAM_SLOT_B = 0x050003e0            // CGRAM palette slot B
-  PAL_SRC_B    = 0x09cf8074            // ROM palette data B
-  OBJ_TILE_DST = 0x06010000            // OBJ VRAM tile destination
-  TILE_SRC     = 0x09cf8094            // ROM tile data
-  TILE_SIZE    = 0x800                 // tile copy halfword count
+Load the 4bpp BG bundle at 0x09CF006C with map-cell base 0x0C00, palette color base 16 and 32-byte tile slot 2. Use load_bg_tiles_palette_and_tilemap_4bpp. Copy 32 bytes from 0x09CF203C to BG palette 0x05000040 and from 0x09CF8074 to OBJ palette 0x050003E0. Copy 2048 bytes from 0x09CF8094 to OBJ character VRAM at 0x06010000.
