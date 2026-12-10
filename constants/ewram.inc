@@ -764,3 +764,6 @@ gDuelPhaseFlags_criteria_arr_base = 0x0201b850  @ gDuelPhaseFlags+0x5c0: base ad
 @ F20-Seg-3 供字体上下文使用的菜单图块缓冲区及语言选择状态
 .equ gMenuTextTileBuffer, 0x0202a2c0
 .equ gLangSelectState, 0x020297e0
+
+@ F20-Seg-4 两个 Options 子页共享的状态字
+.equ gOptionsSubmenuState, 0x020297e0

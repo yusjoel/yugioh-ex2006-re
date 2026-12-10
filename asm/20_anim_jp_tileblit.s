@@ -6490,21 +6490,7 @@ icon_slot_tiles_destination_c2c8:
 icon_slot_tiles_table_ptr_c2cc:
     .word  icon_tiles_base                @ 080ec2cc 30cf8809  Source tile record at slot index times 0x120 bytes.
 
-@ Compute percentage of active (bit0==1) entries in a range of challenge slot entries.
-@ r0=slot_start_index (u16) [0..125], r1=slot_count (u16) [0..126].
-@ Challenge entry array at SLOT_TABLE_BASE=0x02006c3c (35 expert + 50 puzzle + 41 standard = 126 total).
-@ If slot_count==0, return 0 directly.
-@ Otherwise iterate slot_count entries starting at slot_start_index*4:
-@ read byte at SLOT_TABLE_BASE + (slot_start_index+i)*4, extract bits[1:0];
-@ if bits[1:0]==1, increment counter r4.
-@ At end: compute r4*100/slot_count via __divsi3, return integer percentage.
-@ indeg=0 (grep ".word 0x080ec2d1" = 0 hits).
-@ 
-@ Constants:
-@ - SLOT_TABLE_BASE = 0x02000000 + 0x6c3c (DAT_080ec314 + DAT_080ec318)
-@ - ACTIVE_FLAG_MASK = 0x3 (bits[1:0])
-@ - ACTIVE_VALUE = 1
-@ - PERCENT_SCALE = 0x64 = 100
+@ Compute the integer percentage of challenge records whose low two bits are 1. r0 is the first record index and r1 is the count in the four-byte record array at EWRAM_BASE plus GPRNG_CHALLENGE_ENTRY_OFF. Advance by four bytes per record and return active count times 100 divided by the supplied count. A zero count returns zero. Used to render the Your Status completion percentages.
 compute_active_slot_ratio_pct:
     push {r4,r5,lr}                          @ 080ec2d0 30b5
     adds r2,r0,#0x0    @ 080ec2d2 021c
@@ -6517,9 +6503,9 @@ compute_active_slot_ratio_pct:
 LAB_080ec2e0:
     cmp r4,r3                                @ 080ec2e0 9c42
     bge LAB_080ec304                         @ 080ec2e2 0fda
-    ldr r0, DWORD_080ec314                   @ 080ec2e4 0b48
+    ldr r0, your_status_save_ewram_base_c314 @ 080ec2e4 0b48
     lsls r1,r2,#0x2    @ 080ec2e6 9100
-    ldr r2, DWORD_080ec318                   @ 080ec2e8 0b4a
+    ldr r2, your_status_challenge_record_array_offset_c318 @ 080ec2e8 0b4a
     adds r0,r0,r2    @ 080ec2ea 8018
     adds r1,r1,r0    @ 080ec2ec 0918
     adds r2,r3,#0x0    @ 080ec2ee 1a1c
@@ -6544,50 +6530,1317 @@ LAB_080ec30e:
     pop {r4,r5}                              @ 080ec30e 30bc
     pop {r1}                                 @ 080ec310 02bc
     bx r1                                    @ 080ec312 0847
-DWORD_080ec314:
-    .word  0x02000000                     @ 080ec314 00000002
-DWORD_080ec318:
-    .word  0x00006c3c                     @ 080ec318 3c6c0000
-    ROM_INCBIN 0xec31c, 0x1a8
-    .word  0x06000002                     @ 080ec4c4 02000006
-    .word  0x06000040                     @ 080ec4c8 40000006
-    .word  0x06000044                     @ 080ec4cc 44000006
-    .word  0x06000082                     @ 080ec4d0 82000006
-    .word  0x06000084                     @ 080ec4d4 84000006
-    ROM_INCBIN 0xec4d8, 0x810
+your_status_save_ewram_base_c314:
+    .word  EWRAM_BASE                     @ 080ec314 00000002  Base used with an immediate offset to read a saved value.
+your_status_challenge_record_array_offset_c318:
+    .word  GPRNG_CHALLENGE_ENTRY_OFF      @ 080ec318 3c6c0000  Offset of the saved four-byte challenge record array from EWRAM_BASE.
 
-@ Pack scene scrolling OAM sprite attribute write function.
-@ No independent APCS params: entry .hword 0x464f=mov r7,r9 and .hword 0x4646=mov r6,r8
-@ capture parent-frame callee-save registers (origin unknown; indeg=0, callsite untraceable).
-@ Calls write_oam_entry_from_packed_args(0x001d0014, 0x0082<<6, 0x80) to write base OBJ entry.
-@ Loads EWRAM_CTX=0x020297e0, checks [EWRAM_CTX+1] bit5 (0x20 mask):
-@ if set, reads pack_id from [EWRAM_CTX] bits[16:12] (lsls#0x13/lsrs#0x1c),
-@ computes column=pack_id%5 and row=pack_id/5,
-@ calculates OAM attr0/attr1 args, looks up DAT_080ece2c/0x09e5eee4 palette table,
-@ writes three OBJ sprite rows (offsets 0xc/0x2c/0x4c) via write_oam_entry_from_packed_args.
-@ Reads gPrng+0x20c (0x83<<2) halfword bits[4:2] as palette index.
-@ indeg=0 (grep ".word 0x080ecce9" = 0 hits); dead-code candidate or state-machine indirect call.
-@ 
-@ Constants:
-@ - EWRAM_CTX = 0x020297e0 (DAT_080ece28)
-@ - PACK_FLAG_BIT5 = 0x20 ([EWRAM_CTX+1])
-@ - OAM_ATTR_FIXED = 0x0014001d (DAT_080ece24, attr0/r0 packed: y=0x1d, x=0x14)
-@ - gPrng+0x83*2 = gPrng+0x20c (OBJ palette read offset)
-@ - palette_table = 0x09e5eee4 (DAT_080ece2c)
-@ - SPRITE_Y_BASE = 0x900000 (0x90<<0x10)
-@ - row_offsets = 0xc, 0x2c, 0x4c (three OBJ entry y offsets)
-@ - OBJ_TILE_BASE = 0xe000 (0xe0<<5 = 0x1c00, written to attr2)
-write_pack_scroll_oam_entries:
+@ Load the Your Status graphics and render the saved status values. Load two BG bundles, build a two-row icon grid, upload the player icon and its OBJ data, and prepare the font context from the save language and name mode. Render the localized title, name, rank, duelist points, challenge completion percentages and survival count. Commit the text tiles and write a 20 by 30 BG tilemap. Called from stage 0 of enter_your_status_page.
+load_your_status_graphics_and_stats:
+    push {r4,r5,r6,r7,lr}                    @ 080ec31c f0b5
+    .hword 0x4657    @ 080ec31e 5746
+    .hword 0x464e    @ 080ec320 4e46
+    .hword 0x4645    @ 080ec322 4546
+    push {r5,r6,r7}                          @ 080ec324 e0b4
+    sub sp,#0xc                              @ 080ec326 83b0
+    movs r0,#0x80    @ 080ec328 8020
+    lsls r0,r0,#0x3    @ 080ec32a c000
+    ldr r3, your_status_bg_bundle_first_ptr_c4b0 @ 080ec32c 604b
+    movs r1,#0x10    @ 080ec32e 1021
+    movs r2,#0x2    @ 080ec330 0222
+    bl load_pack_tile_and_map_to_vram        @ 080ec332 01f06dfe
+    movs r0,#0xc0    @ 080ec336 c020
+    lsls r0,r0,#0x4    @ 080ec338 0001
+    ldr r3, your_status_bg_bundle_second_ptr_c4b4 @ 080ec33a 5e4b
+    movs r1,#0x10    @ 080ec33c 1021
+    movs r2,#0x1c    @ 080ec33e 1c22
+    bl load_pack_tile_and_map_to_vram        @ 080ec340 01f066fe
+    movs r0,#0x0    @ 080ec344 0020
+LAB_080ec346:
+    movs r1,#0x0    @ 080ec346 0021
+    str r1,[sp,#0x0]                         @ 080ec348 0091
+    lsls r2,r0,#0x2    @ 080ec34a 8200
+    adds r3,r0,#0x1    @ 080ec34c 431c
+    str r3,[sp,#0x4]                         @ 080ec34e 0193
+    adds r1,r2,r0    @ 080ec350 1118
+    .hword 0x468a    @ 080ec352 8a46
+    adds r1,#0x9    @ 080ec354 0931
+    lsls r1,r1,#0x5    @ 080ec356 4901
+    adds r0,#0x2    @ 080ec358 0230
+    adds r6,r2,r0    @ 080ec35a 1618
+    adds r1,#0x4    @ 080ec35c 0431
+    .hword 0x4689    @ 080ec35e 8946
+    .hword 0x4652    @ 080ec360 5246
+    lsls r0,r2,#0x3    @ 080ec362 d000
+    add r0,r10                               @ 080ec364 5044
+    lsls r3,r0,#0x5    @ 080ec366 4301
+    .hword 0x4698    @ 080ec368 9846
+    adds r3,r0,#0x0    @ 080ec36a 031c
+    adds r3,#0x4e    @ 080ec36c 4e33
+    lsls r0,r6,#0x5    @ 080ec36e 7001
+    movs r1,#0xa0    @ 080ec370 a021
+    lsls r1,r1,#0x13    @ 080ec372 c904
+    adds r7,r0,r1    @ 080ec374 4718
+LAB_080ec376:
+    ldr r1,[sp,#0x0]                         @ 080ec376 0099
+    add r1,r10                               @ 080ec378 5144
+    lsls r4,r3,#0x10    @ 080ec37a 1c04
+    lsrs r4,r4,#0x10    @ 080ec37c 240c
+    .hword 0x464a    @ 080ec37e 4a46
+    lsls r5,r2,#0x10    @ 080ec380 1504
+    lsrs r5,r5,#0x10    @ 080ec382 2d0c
+    lsls r1,r1,#0x5    @ 080ec384 4901
+    ldr r0, your_status_icon_palettes_ptr_c4b8 @ 080ec386 4c48
+    adds r1,r1,r0    @ 080ec388 0918
+    adds r0,r7,#0x0    @ 080ec38a 381c
+    movs r2,#0x20    @ 080ec38c 2022
+    str r3,[sp,#0x8]                         @ 080ec38e 0293
+    bl copy_bytes_by_halfword                @ 080ec390 08f088fd
+    lsls r0,r4,#0x5    @ 080ec394 6001
+    ldr r1, your_status_bg_char_tile_base_c4bc @ 080ec396 4949
+    adds r0,r0,r1    @ 080ec398 4018
+    ldr r1, your_status_icon_tiles_ptr_c4c0  @ 080ec39a 4949
+    add r1,r8                                @ 080ec39c 4144
+    movs r2,#0x90    @ 080ec39e 9022
+    lsls r2,r2,#0x1    @ 080ec3a0 5200
+    bl copy_bytes_by_halfword                @ 080ec3a2 08f07ffd
+    lsls r5,r5,#0x1    @ 080ec3a6 6d00
+    movs r2,#0xc0    @ 080ec3a8 c022
+    lsls r2,r2,#0x13    @ 080ec3aa d204
+    adds r1,r5,r2    @ 080ec3ac a918
+    lsls r0,r6,#0xc    @ 080ec3ae 3003
+    adds r4,r4,r0    @ 080ec3b0 2418
+    strh r4,[r1,#0x0]                        @ 080ec3b2 0c80
+    ldr r0, your_status_icon_bg_map_row0_col1_c4c4 @ 080ec3b4 4348
+    adds r1,r5,r0    @ 080ec3b6 2918
+    adds r0,r4,#0x1    @ 080ec3b8 601c
+    strh r0,[r1,#0x0]                        @ 080ec3ba 0880
+    adds r2,#0x4    @ 080ec3bc 0432
+    adds r1,r5,r2    @ 080ec3be a918
+    adds r0,r4,#0x2    @ 080ec3c0 a01c
+    strh r0,[r1,#0x0]                        @ 080ec3c2 0880
+    ldr r0, your_status_icon_bg_map_row1_col0_c4c8 @ 080ec3c4 4048
+    adds r1,r5,r0    @ 080ec3c6 2918
+    adds r0,r4,#0x3    @ 080ec3c8 e01c
+    strh r0,[r1,#0x0]                        @ 080ec3ca 0880
+    adds r2,#0x3e    @ 080ec3cc 3e32
+    adds r1,r5,r2    @ 080ec3ce a918
+    adds r0,r4,#0x4    @ 080ec3d0 201d
+    strh r0,[r1,#0x0]                        @ 080ec3d2 0880
+    ldr r0, your_status_icon_bg_map_row1_col2_c4cc @ 080ec3d4 3d48
+    adds r1,r5,r0    @ 080ec3d6 2918
+    adds r0,r4,#0x5    @ 080ec3d8 601d
+    strh r0,[r1,#0x0]                        @ 080ec3da 0880
+    adds r2,#0x3e    @ 080ec3dc 3e32
+    adds r1,r5,r2    @ 080ec3de a918
+    adds r0,r4,#0x6    @ 080ec3e0 a01d
+    strh r0,[r1,#0x0]                        @ 080ec3e2 0880
+    ldr r0, your_status_icon_bg_map_row2_col1_c4d0 @ 080ec3e4 3a48
+    adds r1,r5,r0    @ 080ec3e6 2918
+    adds r0,r4,#0x7    @ 080ec3e8 e01d
+    strh r0,[r1,#0x0]                        @ 080ec3ea 0880
+    ldr r1, your_status_icon_bg_map_row2_col2_c4d4 @ 080ec3ec 3949
+    adds r5,r5,r1    @ 080ec3ee 6d18
+    adds r4,#0x8    @ 080ec3f0 0834
+    strh r4,[r5,#0x0]                        @ 080ec3f2 2c80
+    adds r7,#0x20    @ 080ec3f4 2037
+    adds r6,#0x1    @ 080ec3f6 0136
+    movs r2,#0x5    @ 080ec3f8 0522
+    add r9,r2                                @ 080ec3fa 9144
+    movs r0,#0x90    @ 080ec3fc 9020
+    lsls r0,r0,#0x1    @ 080ec3fe 4000
+    add r8,r0                                @ 080ec400 8044
+    ldr r3,[sp,#0x8]                         @ 080ec402 029b
+    adds r3,#0x9    @ 080ec404 0933
+    ldr r1,[sp,#0x0]                         @ 080ec406 0099
+    adds r1,#0x1    @ 080ec408 0131
+    str r1,[sp,#0x0]                         @ 080ec40a 0091
+    cmp r1,#0x4                              @ 080ec40c 0429
+    ble LAB_080ec376                         @ 080ec40e b2dd
+    ldr r0,[sp,#0x4]                         @ 080ec410 0198
+    cmp r0,#0x1                              @ 080ec412 0128
+    ble LAB_080ec346                         @ 080ec414 97dd
+    ldr r0, your_status_frame_state_ptr_c4d8 @ 080ec416 3048
+    movs r2,#0xf0    @ 080ec418 f022
+    lsls r2,r2,#0x1    @ 080ec41a 5200
+    adds r0,r0,r2    @ 080ec41c 8018
+    movs r1,#0x4    @ 080ec41e 0421
+    strh r1,[r0,#0x0]                        @ 080ec420 0180
+    ldr r4, your_status_obj_tile_vram_base_c4dc @ 080ec422 2e4c
+    movs r1,#0x80    @ 080ec424 8021
+    lsls r1,r1,#0x8    @ 080ec426 0902
+    adds r0,r4,#0x0    @ 080ec428 201c
+    bl zero_fill_by_halfword                 @ 080ec42a 08f023fd
+    ldr r0, your_status_main_obj_palette_base_c4e0 @ 080ec42e 2c48
+    ldr r1, your_status_obj_palette_ptr_c4e4 @ 080ec430 2c49
+    movs r2,#0x20    @ 080ec432 2022
+    bl copy_bytes_by_halfword                @ 080ec434 08f036fd
+    ldr r1, your_status_obj_tiles_ptr_c4e8   @ 080ec438 2b49
+    movs r2,#0x80    @ 080ec43a 8022
+    lsls r2,r2,#0x6    @ 080ec43c 9201
+    adds r0,r4,#0x0    @ 080ec43e 201c
+    bl copy_bytes_by_halfword                @ 080ec440 08f030fd
+    ldr r4, your_status_save_ewram_base_c4ec @ 080ec444 294c
+    ldr r3, your_status_player_icon_record_offset_c4f0 @ 080ec446 2a4b
+    adds r0,r4,r3    @ 080ec448 e018
+    ldrb r0,[r0,#0x0]                        @ 080ec44a 0078
+    lsls r0,r0,#0x19    @ 080ec44c 4006
+    lsrs r0,r0,#0x1c    @ 080ec44e 000f
+    bl upload_icon_tile_and_palette_by_slot  @ 080ec450 fff720ff
+    movs r0,#0x1e    @ 080ec454 1e20
+    movs r1,#0x14    @ 080ec456 1421
+    bl setup_line_buf_pos_and_font           @ 080ec458 04f0acfb
+    ldr r2, your_status_font_context_ptr_c4f4 @ 080ec45c 254a
+    ldr r0, your_status_language_settings_offset_c4f8 @ 080ec45e 2648
+    adds r4,r4,r0    @ 080ec460 2418
+    movs r5,#0x7    @ 080ec462 0725
+    ldrb r4,[r4,#0x0]                        @ 080ec464 2478
+    ands r5,r4    @ 080ec466 2540
+    rsbs r1,r5,#0    @ 080ec468 6942
+    lsrs r1,r1,#0x1f    @ 080ec46a c90f
+    movs r0,#0x2    @ 080ec46c 0220
+    rsbs r0,r0,#0    @ 080ec46e 4042
+    ldrb r3,[r2,#0x8]                        @ 080ec470 137a
+    ands r0,r3    @ 080ec472 1840
+    orrs r0,r1    @ 080ec474 0843
+    movs r1,#0x2    @ 080ec476 0221
+    orrs r0,r1    @ 080ec478 0843
+    strb r0,[r2,#0x8]                        @ 080ec47a 1072
+    ldr r3, your_status_font_dispatch_table_ptr_c4fc @ 080ec47c 1f4b
+    lsls r1,r0,#0x1e    @ 080ec47e 8107
+    lsrs r1,r1,#0x1f    @ 080ec480 c90f
+    lsls r1,r1,#0x2    @ 080ec482 8900
+    lsls r0,r0,#0x1f    @ 080ec484 c007
+    lsrs r0,r0,#0x1f    @ 080ec486 c00f
+    lsls r0,r0,#0x3    @ 080ec488 c000
+    adds r1,r1,r0    @ 080ec48a 0918
+    adds r1,r1,r3    @ 080ec48c c918
+    ldr r0,[r1,#0x0]                         @ 080ec48e 0868
+    str r0,[r2,#0x4]                         @ 080ec490 5060
+    cmp r5,#0x1                              @ 080ec492 012d
+    beq LAB_080ec520                         @ 080ec494 44d0
+    cmp r5,#0x2                              @ 080ec496 022d
+    beq LAB_080ec518                         @ 080ec498 3ed0
+    cmp r5,#0x3                              @ 080ec49a 032d
+    beq LAB_080ec510                         @ 080ec49c 38d0
+    cmp r5,#0x4                              @ 080ec49e 042d
+    beq LAB_080ec508                         @ 080ec4a0 32d0
+    ldr r0, your_status_title_ja_text_ptr_c500 @ 080ec4a2 1748
+    cmp r5,#0x5                              @ 080ec4a4 052d
+    bne LAB_080ec522                         @ 080ec4a6 3cd1
+    ldr r1, your_status_title_es_delta_c504  @ 080ec4a8 1649
+    adds r0,r0,r1    @ 080ec4aa 4018
+    b LAB_080ec522                           @ 080ec4ac 39e0
+    .zero  0x2
+your_status_bg_bundle_first_ptr_c4b0:
+    .word  your_status_bg_bundle_first    @ 080ec4b0 b0fd0008  First palette, 4bpp tile and tilemap bundle for the Your Status page.
+your_status_bg_bundle_second_ptr_c4b4:
+    .word  your_status_bg_bundle_second   @ 080ec4b4 38050108  Second palette, 4bpp tile and tilemap bundle for the Your Status page.
+your_status_icon_palettes_ptr_c4b8:
+    .word  icon_palettes_base             @ 080ec4b8 90628909  Source of the 0x20-byte OBJ palette record for each icon.
+your_status_bg_char_tile_base_c4bc:
+    .word  BG_CHAR_VRAM_CB2               @ 080ec4bc 00400006  BG character VRAM base used for the copied 3 by 3 icon tiles.
+your_status_icon_tiles_ptr_c4c0:
+    .word  icon_tiles_base                @ 080ec4c0 30cf8809  Source of the 0x120-byte 3 by 3 tile record for each icon.
+your_status_icon_bg_map_row0_col1_c4c4:
+    .word  BG_SCREEN_TILE_OFF_1           @ 080ec4c4 02000006  BG map base plus two bytes, column 1 of the icon tile block.
+your_status_icon_bg_map_row1_col0_c4c8:
+    .word  BG_SCREEN_ROW1_OFF             @ 080ec4c8 40000006  BG map base plus one map row, for the icon tile block.
+your_status_icon_bg_map_row1_col2_c4cc:
+    .word  YOUR_STATUS_ICON_BG_MAP_ROW1_COL2 @ 080ec4cc 44000006  BG map row 1 and column 2 destination for the icon tile block.
+your_status_icon_bg_map_row2_col1_c4d0:
+    .word  YOUR_STATUS_ICON_BG_MAP_ROW2_COL1 @ 080ec4d0 82000006  BG map row 2 and column 1 destination for the icon tile block.
+your_status_icon_bg_map_row2_col2_c4d4:
+    .word  YOUR_STATUS_ICON_BG_MAP_ROW2_COL2 @ 080ec4d4 84000006  BG map row 2 and column 2 destination for the icon tile block.
+your_status_frame_state_ptr_c4d8:
+    .word  gPrng                          @ 080ec4d8 40000003  IWRAM state base for submenu stage, input, or animation fields.
+your_status_obj_tile_vram_base_c4dc:
+    .word  OBJ_TILE_VRAM_BASE             @ 080ec4dc 00000106  Clear OBJ tile VRAM and load the Your Status OBJ tiles.
+your_status_main_obj_palette_base_c4e0:
+    .word  OBJ_PAL_SLOT_1                 @ 080ec4e0 20020005  Destination for the 32-byte Your Status OBJ palette.
+your_status_obj_palette_ptr_c4e4:
+    .word  your_status_obj_palette        @ 080ec4e4 f0140108  Source of 32 bytes copied to OBJ palette slot 1.
+your_status_obj_tiles_ptr_c4e8:
+    .word  your_status_obj_tiles          @ 080ec4e8 10150108  Source of 0x2000 bytes copied to OBJ tile VRAM.
+your_status_save_ewram_base_c4ec:
+    .word  EWRAM_BASE                     @ 080ec4ec 00000002  Base used with an immediate offset to read a saved value.
+your_status_player_icon_record_offset_c4f0:
+    .word  PLAYER_ICON_NAME_MODE_EWRAM_OFFSET @ 080ec4f0 576e0000  Offset of the saved player icon and low three name-mode bits.
+your_status_font_context_ptr_c4f4:
+    .word  gFontJpCtx                     @ 080ec4f4 d06e0002  Font render context updated for the selected name or interface language.
+your_status_language_settings_offset_c4f8:
+    .word  GSETTINGS_OFFSET               @ 080ec4f8 2c6c0000  Offset of the saved language selection in EWRAM.
+your_status_font_dispatch_table_ptr_c4fc:
+    .word  font_jp_base_table             @ 080ec4fc 54f8e509  Font dispatch table indexed by the selected encoding and outline flags.
+your_status_title_ja_text_ptr_c500:
+    .word  game_str_ja_0893               @ 080ec500 1c01dc09  Address of the Japanese Your Status string.
+your_status_title_es_delta_c504:
+    .word  YOUR_STATUS_TITLE_ES_DELTA     @ 080ec504 58ab0300  Add to the Japanese Your Status title to reach the Spanish title.
+LAB_080ec508:
+    ldr r0, your_status_title_it_text_ptr_c50c @ 080ec508 0048
+    b LAB_080ec522                           @ 080ec50a 0ae0
+your_status_title_it_text_ptr_c50c:
+    .word  game_str_it_0893               @ 080ec50c a8f0de09  Address of the Italian Your Status string.
+LAB_080ec510:
+    ldr r0, your_status_title_fr_text_ptr_c514 @ 080ec510 0048
+    b LAB_080ec522                           @ 080ec512 06e0
+your_status_title_fr_text_ptr_c514:
+    .word  game_str_fr_0893               @ 080ec514 0c2cde09  Address of the French Your Status string.
+LAB_080ec518:
+    ldr r0, your_status_title_de_text_ptr_c51c @ 080ec518 0048
+    b LAB_080ec522                           @ 080ec51a 02e0
+your_status_title_de_text_ptr_c51c:
+    .word  game_str_de_0893               @ 080ec51c 9268dd09  Address of the German Your Status string.
+LAB_080ec520:
+    ldr r0, your_status_title_en_text_ptr_c558 @ 080ec520 0d48
+LAB_080ec522:
+    bl count_bytes_until_null                @ 080ec522 08f0ddff
+    lsls r1,r0,#0x1    @ 080ec526 4100
+    adds r1,r1,r0    @ 080ec528 0918
+    movs r0,#0x78    @ 080ec52a 7820
+    subs r2,r0,r1    @ 080ec52c 421a
+    ldr r0, your_status_save_ewram_base_c55c @ 080ec52e 0b48
+    ldr r3, your_status_language_settings_offset_c560 @ 080ec530 0b4b
+    adds r0,r0,r3    @ 080ec532 c018
+    movs r1,#0x7    @ 080ec534 0721
+    ldrb r0,[r0,#0x0]                        @ 080ec536 0078
+    ands r1,r0    @ 080ec538 0140
+    cmp r1,#0x1                              @ 080ec53a 0129
+    beq LAB_080ec584                         @ 080ec53c 22d0
+    cmp r1,#0x2                              @ 080ec53e 0229
+    beq LAB_080ec57c                         @ 080ec540 1cd0
+    cmp r1,#0x3                              @ 080ec542 0329
+    beq LAB_080ec574                         @ 080ec544 16d0
+    cmp r1,#0x4                              @ 080ec546 0429
+    beq LAB_080ec56c                         @ 080ec548 10d0
+    ldr r3, your_status_title_ja_text_ptr_c564 @ 080ec54a 064b
+    cmp r1,#0x5                              @ 080ec54c 0529
+    bne LAB_080ec586                         @ 080ec54e 1ad1
+    ldr r0, your_status_title_es_delta_c568  @ 080ec550 0548
+    adds r3,r3,r0    @ 080ec552 1b18
+    b LAB_080ec586                           @ 080ec554 17e0
+    .zero  0x2
+your_status_title_en_text_ptr_c558:
+    .word  game_str_en_0893               @ 080ec558 f0aedc09  Address of the English Your Status string.
+your_status_save_ewram_base_c55c:
+    .word  EWRAM_BASE                     @ 080ec55c 00000002  Base used with an immediate offset to read a saved value.
+your_status_language_settings_offset_c560:
+    .word  GSETTINGS_OFFSET               @ 080ec560 2c6c0000  Offset of the saved language selection in EWRAM.
+your_status_title_ja_text_ptr_c564:
+    .word  game_str_ja_0893               @ 080ec564 1c01dc09  Address of the Japanese Your Status string.
+your_status_title_es_delta_c568:
+    .word  YOUR_STATUS_TITLE_ES_DELTA     @ 080ec568 58ab0300  Add to the Japanese Your Status title to reach the Spanish title.
+LAB_080ec56c:
+    ldr r3, your_status_title_it_text_ptr_c570 @ 080ec56c 004b
+    b LAB_080ec586                           @ 080ec56e 0ae0
+your_status_title_it_text_ptr_c570:
+    .word  game_str_it_0893               @ 080ec570 a8f0de09  Address of the Italian Your Status string.
+LAB_080ec574:
+    ldr r3, your_status_title_fr_text_ptr_c578 @ 080ec574 004b
+    b LAB_080ec586                           @ 080ec576 06e0
+your_status_title_fr_text_ptr_c578:
+    .word  game_str_fr_0893               @ 080ec578 0c2cde09  Address of the French Your Status string.
+LAB_080ec57c:
+    ldr r3, your_status_title_de_text_ptr_c580 @ 080ec57c 004b
+    b LAB_080ec586                           @ 080ec57e 02e0
+your_status_title_de_text_ptr_c580:
+    .word  game_str_de_0893               @ 080ec580 9268dd09  Address of the German Your Status string.
+LAB_080ec584:
+    ldr r3, your_status_title_en_text_ptr_c5c8 @ 080ec584 104b
+LAB_080ec586:
+    adds r0,r2,#0x0    @ 080ec586 101c
+    movs r1,#0x2    @ 080ec588 0221
+    movs r2,#0x1    @ 080ec58a 0122
+    bl text_render_wrapper                   @ 080ec58c 06f076fa
+    ldr r4, your_status_save_ewram_base_c5cc @ 080ec590 0e4c
+    ldr r1, your_status_player_icon_record_offset_c5d0 @ 080ec592 0f49
+    adds r0,r4,r1    @ 080ec594 6018
+    ldrb r0,[r0,#0x0]                        @ 080ec596 0078
+    lsls r0,r0,#0x1d    @ 080ec598 4007
+    cmp r0,#0x0                              @ 080ec59a 0028
+    bne LAB_080ec5e0                         @ 080ec59c 20d1
+    ldr r1, your_status_font_context_ptr_c5d4 @ 080ec59e 0d49
+    movs r0,#0x2    @ 080ec5a0 0220
+    rsbs r0,r0,#0    @ 080ec5a2 4042
+    ldrb r2,[r1,#0x8]                        @ 080ec5a4 0a7a
+    ands r0,r2    @ 080ec5a6 1040
+    strb r0,[r1,#0x8]                        @ 080ec5a8 0872
+    ldr r2, your_status_font_dispatch_table_ptr_c5d8 @ 080ec5aa 0b4a
+    lsls r0,r0,#0x1e    @ 080ec5ac 8007
+    lsrs r0,r0,#0x1f    @ 080ec5ae c00f
+    lsls r0,r0,#0x2    @ 080ec5b0 8000
+    adds r0,r0,r2    @ 080ec5b2 8018
+    ldr r0,[r0,#0x0]                         @ 080ec5b4 0068
+    str r0,[r1,#0x4]                         @ 080ec5b6 4860
+    ldr r0, your_status_player_name_offset_c5dc @ 080ec5b8 0848
+    adds r3,r4,r0    @ 080ec5ba 2318
+    movs r0,#0x3a    @ 080ec5bc 3a20
+    movs r1,#0x12    @ 080ec5be 1221
+    movs r2,#0x1    @ 080ec5c0 0122
+    bl render_text_with_u16_width_a          @ 080ec5c2 06f02bfb
+    b LAB_080ec60e                           @ 080ec5c6 22e0
+your_status_title_en_text_ptr_c5c8:
+    .word  game_str_en_0893               @ 080ec5c8 f0aedc09  Address of the English Your Status string.
+your_status_save_ewram_base_c5cc:
+    .word  EWRAM_BASE                     @ 080ec5cc 00000002  Base used with an immediate offset to read a saved value.
+your_status_player_icon_record_offset_c5d0:
+    .word  PLAYER_ICON_NAME_MODE_EWRAM_OFFSET @ 080ec5d0 576e0000  Offset of the saved player icon and low three name-mode bits.
+your_status_font_context_ptr_c5d4:
+    .word  gFontJpCtx                     @ 080ec5d4 d06e0002  Font render context updated for the selected name or interface language.
+your_status_font_dispatch_table_ptr_c5d8:
+    .word  font_jp_base_table             @ 080ec5d8 54f8e509  Font dispatch table indexed by the selected encoding and outline flags.
+your_status_player_name_offset_c5dc:
+    .word  PLAYER_NAME_EWRAM_OFFSET       @ 080ec5dc 486e0000  Offset of the saved name buffer in EWRAM.
+LAB_080ec5e0:
+    ldr r2, your_status_font_context_ptr_c6b8 @ 080ec5e0 354a
+    movs r1,#0x1    @ 080ec5e2 0121
+    ldrb r3,[r2,#0x8]                        @ 080ec5e4 137a
+    orrs r1,r3    @ 080ec5e6 1943
+    strb r1,[r2,#0x8]                        @ 080ec5e8 1172
+    ldr r3, your_status_font_dispatch_table_ptr_c6bc @ 080ec5ea 344b
+    lsls r0,r1,#0x1e    @ 080ec5ec 8807
+    lsrs r0,r0,#0x1f    @ 080ec5ee c00f
+    lsls r0,r0,#0x2    @ 080ec5f0 8000
+    lsls r1,r1,#0x1f    @ 080ec5f2 c907
+    lsrs r1,r1,#0x1f    @ 080ec5f4 c90f
+    lsls r1,r1,#0x3    @ 080ec5f6 c900
+    adds r0,r0,r1    @ 080ec5f8 4018
+    adds r0,r0,r3    @ 080ec5fa c018
+    ldr r0,[r0,#0x0]                         @ 080ec5fc 0068
+    str r0,[r2,#0x4]                         @ 080ec5fe 5060
+    ldr r0, your_status_player_name_offset_c6c0 @ 080ec600 2f48
+    adds r3,r4,r0    @ 080ec602 2318
+    movs r0,#0x3a    @ 080ec604 3a20
+    movs r1,#0x12    @ 080ec606 1221
+    movs r2,#0x1    @ 080ec608 0122
+    bl render_text_with_u16_width            @ 080ec60a 06f00ffb
+LAB_080ec60e:
+    ldr r2, your_status_font_context_ptr_c6b8 @ 080ec60e 2a4a
+    ldr r5, your_status_save_ewram_base_c6c4 @ 080ec610 2c4d
+    ldr r1, your_status_language_settings_offset_c6c8 @ 080ec612 2d49
+    adds r6,r5,r1    @ 080ec614 6e18
+    movs r3,#0x7    @ 080ec616 0723
+    .hword 0x4698    @ 080ec618 9846
+    .hword 0x4640    @ 080ec61a 4046
+    ldrb r1,[r6,#0x0]                        @ 080ec61c 3178
+    ands r0,r1    @ 080ec61e 0840
+    rsbs r0,r0,#0    @ 080ec620 4042
+    lsrs r0,r0,#0x1f    @ 080ec622 c00f
+    movs r1,#0x2    @ 080ec624 0221
+    rsbs r1,r1,#0    @ 080ec626 4942
+    ldrb r3,[r2,#0x8]                        @ 080ec628 137a
+    ands r1,r3    @ 080ec62a 1940
+    orrs r1,r0    @ 080ec62c 0143
+    strb r1,[r2,#0x8]                        @ 080ec62e 1172
+    ldr r3, your_status_font_dispatch_table_ptr_c6bc @ 080ec630 224b
+    lsls r0,r1,#0x1e    @ 080ec632 8807
+    lsrs r0,r0,#0x1f    @ 080ec634 c00f
+    lsls r0,r0,#0x2    @ 080ec636 8000
+    lsls r1,r1,#0x1f    @ 080ec638 c907
+    lsrs r1,r1,#0x1f    @ 080ec63a c90f
+    lsls r1,r1,#0x3    @ 080ec63c c900
+    adds r0,r0,r1    @ 080ec63e 4018
+    adds r0,r0,r3    @ 080ec640 c018
+    ldr r0,[r0,#0x0]                         @ 080ec642 0068
+    str r0,[r2,#0x4]                         @ 080ec644 5060
+    ldr r4, your_status_rank_text_id_table_ptr_c6cc @ 080ec646 214c
+    ldr r1, your_status_challenge_record_array_offset_c6d0 @ 080ec648 2149
+    adds r0,r5,r1    @ 080ec64a 6818
+    bl compute_player_rank_from_records      @ 080ec64c 0df07af9
+    lsls r0,r0,#0x1    @ 080ec650 4000
+    adds r0,r0,r4    @ 080ec652 0019
+    ldrh r0,[r0,#0x0]                        @ 080ec654 0088
+    bl game_str_id_to_row                    @ 080ec656 08f0dffb
+    ldr r2, your_status_game_string_offset_table_ptr_c6d4 @ 080ec65a 1e4a
+    lsls r0,r0,#0x10    @ 080ec65c 0004
+    lsrs r0,r0,#0x10    @ 080ec65e 000c
+    lsls r1,r0,#0x1    @ 080ec660 4100
+    adds r1,r1,r0    @ 080ec662 0918
+    lsls r1,r1,#0x1    @ 080ec664 4900
+    ldrb r3,[r6,#0x0]                        @ 080ec666 3378
+    lsls r0,r3,#0x1d    @ 080ec668 5807
+    lsrs r0,r0,#0x1d    @ 080ec66a 400f
+    adds r1,r1,r0    @ 080ec66c 0918
+    lsls r1,r1,#0x2    @ 080ec66e 8900
+    adds r1,r1,r2    @ 080ec670 8918
+    ldr r3,[r1,#0x0]                         @ 080ec672 0b68
+    ldr r4, your_status_jp_game_string_base_c6d8 @ 080ec674 184c
+    adds r3,r3,r4    @ 080ec676 1b19
+    movs r0,#0x3a    @ 080ec678 3a20
+    movs r1,#0x22    @ 080ec67a 2221
+    movs r2,#0x1    @ 080ec67c 0122
+    bl text_render_wrapper                   @ 080ec67e 06f0fdf9
+    ldr r0, your_status_duelist_points_offset_c6dc @ 080ec682 1648
+    adds r5,r5,r0    @ 080ec684 2d18
+    ldr r3,[r5,#0x0]                         @ 080ec686 2b68
+    movs r0,#0xb6    @ 080ec688 b620
+    movs r1,#0x33    @ 080ec68a 3321
+    movs r2,#0x1    @ 080ec68c 0122
+    bl render_decimal_digits_jp              @ 080ec68e 06f0fdfa
+    .hword 0x4640    @ 080ec692 4046
+    ldrb r6,[r6,#0x0]                        @ 080ec694 3678
+    ands r0,r6    @ 080ec696 3040
+    cmp r0,#0x1                              @ 080ec698 0128
+    beq LAB_080ec708                         @ 080ec69a 35d0
+    cmp r0,#0x2                              @ 080ec69c 0228
+    beq LAB_080ec6fc                         @ 080ec69e 2dd0
+    cmp r0,#0x3                              @ 080ec6a0 0328
+    beq LAB_080ec6f0                         @ 080ec6a2 25d0
+    cmp r0,#0x4                              @ 080ec6a4 0428
+    beq LAB_080ec6e8                         @ 080ec6a6 1fd0
+    ldr r1, your_status_dp_label_ja_text_offset_c6e0 @ 080ec6a8 0d49
+    adds r3,r4,r1    @ 080ec6aa 6318
+    cmp r0,#0x5                              @ 080ec6ac 0528
+    bne LAB_080ec70c                         @ 080ec6ae 2dd1
+    ldr r2, your_status_dp_label_es_text_offset_c6e4 @ 080ec6b0 0c4a
+    adds r3,r4,r2    @ 080ec6b2 a318
+    b LAB_080ec70c                           @ 080ec6b4 2ae0
+    .zero  0x2
+your_status_font_context_ptr_c6b8:
+    .word  gFontJpCtx                     @ 080ec6b8 d06e0002  Font render context updated for the selected name or interface language.
+your_status_font_dispatch_table_ptr_c6bc:
+    .word  font_jp_base_table             @ 080ec6bc 54f8e509  Font dispatch table indexed by the selected encoding and outline flags.
+your_status_player_name_offset_c6c0:
+    .word  PLAYER_NAME_EWRAM_OFFSET       @ 080ec6c0 486e0000  Offset of the saved name buffer in EWRAM.
+your_status_save_ewram_base_c6c4:
+    .word  EWRAM_BASE                     @ 080ec6c4 00000002  Base used with an immediate offset to read a saved value.
+your_status_language_settings_offset_c6c8:
+    .word  GSETTINGS_OFFSET               @ 080ec6c8 2c6c0000  Offset of the saved language selection in EWRAM.
+your_status_rank_text_id_table_ptr_c6cc:
+    .word  your_status_rank_text_ids      @ 080ec6cc aceee509  Rank 0 through 11 selects a game string ID from this halfword table.
+your_status_challenge_record_array_offset_c6d0:
+    .word  GPRNG_CHALLENGE_ENTRY_OFF      @ 080ec6d0 3c6c0000  Offset of the saved four-byte challenge record array from EWRAM_BASE.
+your_status_game_string_offset_table_ptr_c6d4:
+    .word  game_str_pointer_table         @ 080ec6d4 400f0008  Six localized text offsets per row for resolving the rank string.
+your_status_jp_game_string_base_c6d8:
+    .word  game_str_ja                    @ 080ec6d8 109cdb09  Base added to relative text offsets from the game string table.
+your_status_duelist_points_offset_c6dc:
+    .word  MONEY_DP_EWRAM_OFFSET          @ 080ec6dc 386c0000  Offset of the saved duelist point balance in EWRAM.
+your_status_dp_label_ja_text_offset_c6e0:
+    .word  YOUR_STATUS_DP_UNIT_JA_OFFSET  @ 080ec6e0 4c650000  Japanese DP unit string offset from game_str_ja.
+your_status_dp_label_es_text_offset_c6e4:
+    .word  YOUR_STATUS_DP_UNIT_ES_OFFSET  @ 080ec6e4 ae100400  Spanish DP unit string offset from game_str_ja.
+LAB_080ec6e8:
+    ldr r0, your_status_dp_label_it_text_offset_c6ec @ 080ec6e8 0048
+    b LAB_080ec70a                           @ 080ec6ea 0ee0
+your_status_dp_label_it_text_offset_c6ec:
+    .word  YOUR_STATUS_DP_UNIT_IT_OFFSET  @ 080ec6ec de540300  Italian DP unit string offset from game_str_ja.
+LAB_080ec6f0:
+    ldr r1, your_status_dp_label_fr_text_offset_c6f8 @ 080ec6f0 0149
+    adds r3,r4,r1    @ 080ec6f2 6318
+    b LAB_080ec70c                           @ 080ec6f4 0ae0
+    .zero  0x2
+your_status_dp_label_fr_text_offset_c6f8:
+    .word  YOUR_STATUS_DP_UNIT_FR_OFFSET  @ 080ec6f8 4e900200  French DP unit string offset from game_str_ja.
+LAB_080ec6fc:
+    ldr r2, your_status_dp_label_de_text_offset_c704 @ 080ec6fc 014a
+    adds r3,r4,r2    @ 080ec6fe a318
+    b LAB_080ec70c                           @ 080ec700 04e0
+    .zero  0x2
+your_status_dp_label_de_text_offset_c704:
+    .word  YOUR_STATUS_DP_UNIT_DE_OFFSET  @ 080ec704 c8cc0100  German DP unit string offset from game_str_ja.
+LAB_080ec708:
+    ldr r0, your_status_dp_label_en_text_offset_c740 @ 080ec708 0d48
+LAB_080ec70a:
+    adds r3,r4,r0    @ 080ec70a 2318
+LAB_080ec70c:
+    movs r0,#0xbc    @ 080ec70c bc20
+    movs r1,#0x33    @ 080ec70e 3321
+    movs r2,#0x1    @ 080ec710 0122
+    bl render_text_with_u16_width_a          @ 080ec712 06f083fa
+    ldr r0, your_status_save_ewram_base_c744 @ 080ec716 0b48
+    ldr r1, your_status_language_settings_offset_c748 @ 080ec718 0b49
+    adds r0,r0,r1    @ 080ec71a 4018
+    movs r1,#0x7    @ 080ec71c 0721
+    ldrb r0,[r0,#0x0]                        @ 080ec71e 0078
+    ands r1,r0    @ 080ec720 0140
+    cmp r1,#0x1                              @ 080ec722 0129
+    beq LAB_080ec76c                         @ 080ec724 22d0
+    cmp r1,#0x2                              @ 080ec726 0229
+    beq LAB_080ec764                         @ 080ec728 1cd0
+    cmp r1,#0x3                              @ 080ec72a 0329
+    beq LAB_080ec75c                         @ 080ec72c 16d0
+    cmp r1,#0x4                              @ 080ec72e 0429
+    beq LAB_080ec754                         @ 080ec730 10d0
+    ldr r3, your_status_total_ja_text_ptr_c74c @ 080ec732 064b
+    cmp r1,#0x5                              @ 080ec734 0529
+    bne LAB_080ec76e                         @ 080ec736 1ad1
+    ldr r2, your_status_total_label_es_delta_c750 @ 080ec738 054a
+    adds r3,r3,r2    @ 080ec73a 9b18
+    b LAB_080ec76e                           @ 080ec73c 17e0
+    .zero  0x2
+your_status_dp_label_en_text_offset_c740:
+    .word  YOUR_STATUS_DP_UNIT_EN_OFFSET  @ 080ec740 1c130100  English DP unit string offset from game_str_ja.
+your_status_save_ewram_base_c744:
+    .word  EWRAM_BASE                     @ 080ec744 00000002  Base used with an immediate offset to read a saved value.
+your_status_language_settings_offset_c748:
+    .word  GSETTINGS_OFFSET               @ 080ec748 2c6c0000  Offset of the saved language selection in EWRAM.
+your_status_total_ja_text_ptr_c74c:
+    .word  game_str_ja_0559               @ 080ec74c 58e7db09  Address of the Japanese Total string.
+your_status_total_label_es_delta_c750:
+    .word  YOUR_STATUS_TOTAL_ES_DELTA     @ 080ec750 1cab0300  Add to the Japanese Total label to reach the Spanish Total label.
+LAB_080ec754:
+    ldr r3, your_status_total_it_text_ptr_c758 @ 080ec754 004b
+    b LAB_080ec76e                           @ 080ec756 0ae0
+your_status_total_it_text_ptr_c758:
+    .word  game_str_it_0559               @ 080ec758 d6d5de09  Address of the Italian Total string.
+LAB_080ec75c:
+    ldr r3, your_status_total_fr_text_ptr_c760 @ 080ec75c 004b
+    b LAB_080ec76e                           @ 080ec75e 06e0
+your_status_total_fr_text_ptr_c760:
+    .word  game_str_fr_0559               @ 080ec760 3c11de09  Address of the French Total string.
+LAB_080ec764:
+    ldr r3, your_status_total_de_text_ptr_c768 @ 080ec764 004b
+    b LAB_080ec76e                           @ 080ec766 02e0
+your_status_total_de_text_ptr_c768:
+    .word  game_str_de_0559               @ 080ec768 a84edd09  Address of the German Total string.
+LAB_080ec76c:
+    ldr r3, your_status_total_en_text_ptr_c7c8 @ 080ec76c 164b
+LAB_080ec76e:
+    movs r0,#0x1c    @ 080ec76e 1c20
+    movs r1,#0x42    @ 080ec770 4221
+    movs r2,#0x1    @ 080ec772 0122
+    bl text_render_wrapper                   @ 080ec774 06f082f9
+    bl get_expert_challenge_count            @ 080ec778 f5f706f8
+    adds r4,r0,#0x0    @ 080ec77c 041c
+    bl get_theme_duel_count                  @ 080ec77e f6f76bfd
+    adds r5,r0,#0x0    @ 080ec782 051c
+    bl get_standard_challenge_count          @ 080ec784 f4f732fc
+    adds r4,r4,r5    @ 080ec788 6419
+    adds r4,r4,r0    @ 080ec78a 2418
+    movs r0,#0x0    @ 080ec78c 0020
+    adds r1,r4,#0x0    @ 080ec78e 211c
+    bl compute_active_slot_ratio_pct         @ 080ec790 fff79efd
+    adds r3,r0,#0x0    @ 080ec794 031c
+    movs r0,#0xc2    @ 080ec796 c220
+    movs r1,#0x42    @ 080ec798 4221
+    movs r2,#0x1    @ 080ec79a 0122
+    bl render_decimal_digits_jp              @ 080ec79c 06f076fa
+    ldr r0, your_status_save_ewram_base_c7cc @ 080ec7a0 0a48
+    ldr r3, your_status_language_settings_offset_c7d0 @ 080ec7a2 0b4b
+    adds r0,r0,r3    @ 080ec7a4 c018
+    movs r1,#0x7    @ 080ec7a6 0721
+    ldrb r0,[r0,#0x0]                        @ 080ec7a8 0078
+    ands r1,r0    @ 080ec7aa 0140
+    cmp r1,#0x1                              @ 080ec7ac 0129
+    beq LAB_080ec7f4                         @ 080ec7ae 21d0
+    cmp r1,#0x2                              @ 080ec7b0 0229
+    beq LAB_080ec7ec                         @ 080ec7b2 1bd0
+    cmp r1,#0x3                              @ 080ec7b4 0329
+    beq LAB_080ec7e4                         @ 080ec7b6 15d0
+    cmp r1,#0x4                              @ 080ec7b8 0429
+    beq LAB_080ec7dc                         @ 080ec7ba 0fd0
+    ldr r3, your_status_percent_suffix_ja_text_ptr_c7d4 @ 080ec7bc 054b
+    cmp r1,#0x5                              @ 080ec7be 0529
+    bne LAB_080ec7f6                         @ 080ec7c0 19d1
+    ldr r0, your_status_percent_suffix_es_delta_c7d8 @ 080ec7c2 0548
+    adds r3,r3,r0    @ 080ec7c4 1b18
+    b LAB_080ec7f6                           @ 080ec7c6 16e0
+your_status_total_en_text_ptr_c7c8:
+    .word  game_str_en_0559               @ 080ec7c8 1098dc09  Address of the English Total string.
+your_status_save_ewram_base_c7cc:
+    .word  EWRAM_BASE                     @ 080ec7cc 00000002  Base used with an immediate offset to read a saved value.
+your_status_language_settings_offset_c7d0:
+    .word  GSETTINGS_OFFSET               @ 080ec7d0 2c6c0000  Offset of the saved language selection in EWRAM.
+your_status_percent_suffix_ja_text_ptr_c7d4:
+    .word  game_str_ja_0897               @ 080ec7d4 5801dc09  Address of the Japanese percent sign string.
+your_status_percent_suffix_es_delta_c7d8:
+    .word  YOUR_STATUS_PERCENT_SUFFIX_ES_DELTA @ 080ec7d8 64ab0300  Add to the Japanese percent sign address to reach the Spanish percent sign.
+LAB_080ec7dc:
+    ldr r3, your_status_percent_suffix_it_text_ptr_c7e0 @ 080ec7dc 004b
+    b LAB_080ec7f6                           @ 080ec7de 0ae0
+your_status_percent_suffix_it_text_ptr_c7e0:
+    .word  game_str_it_0897               @ 080ec7e0 ecf0de09  Address of the Italian percent sign string.
+LAB_080ec7e4:
+    ldr r3, your_status_percent_suffix_fr_text_ptr_c7e8 @ 080ec7e4 004b
+    b LAB_080ec7f6                           @ 080ec7e6 06e0
+your_status_percent_suffix_fr_text_ptr_c7e8:
+    .word  game_str_fr_0897               @ 080ec7e8 5c2cde09  Address of the French percent sign string.
+LAB_080ec7ec:
+    ldr r3, your_status_percent_suffix_de_text_ptr_c7f0 @ 080ec7ec 004b
+    b LAB_080ec7f6                           @ 080ec7ee 02e0
+your_status_percent_suffix_de_text_ptr_c7f0:
+    .word  game_str_de_0897               @ 080ec7f0 d668dd09  Address of the German percent sign string.
+LAB_080ec7f4:
+    ldr r3, your_status_percent_suffix_en_text_ptr_c828 @ 080ec7f4 0c4b
+LAB_080ec7f6:
+    movs r0,#0xc8    @ 080ec7f6 c820
+    movs r1,#0x42    @ 080ec7f8 4221
+    movs r2,#0x1    @ 080ec7fa 0122
+    bl render_text_with_u16_width_a          @ 080ec7fc 06f00efa
+    ldr r0, your_status_save_ewram_base_c82c @ 080ec800 0a48
+    ldr r1, your_status_language_settings_offset_c830 @ 080ec802 0b49
+    adds r0,r0,r1    @ 080ec804 4018
+    movs r1,#0x7    @ 080ec806 0721
+    ldrb r0,[r0,#0x0]                        @ 080ec808 0078
+    ands r1,r0    @ 080ec80a 0140
+    cmp r1,#0x1                              @ 080ec80c 0129
+    beq LAB_080ec854                         @ 080ec80e 21d0
+    cmp r1,#0x2                              @ 080ec810 0229
+    beq LAB_080ec84c                         @ 080ec812 1bd0
+    cmp r1,#0x3                              @ 080ec814 0329
+    beq LAB_080ec844                         @ 080ec816 15d0
+    cmp r1,#0x4                              @ 080ec818 0429
+    beq LAB_080ec83c                         @ 080ec81a 0fd0
+    ldr r3, your_status_duel_puzzle_ja_text_ptr_c834 @ 080ec81c 054b
+    cmp r1,#0x5                              @ 080ec81e 0529
+    bne LAB_080ec856                         @ 080ec820 19d1
+    ldr r2, your_status_duel_puzzle_title_es_delta_c838 @ 080ec822 054a
+    adds r3,r3,r2    @ 080ec824 9b18
+    b LAB_080ec856                           @ 080ec826 16e0
+your_status_percent_suffix_en_text_ptr_c828:
+    .word  game_str_en_0897               @ 080ec828 2aafdc09  Address of the English percent sign string.
+your_status_save_ewram_base_c82c:
+    .word  EWRAM_BASE                     @ 080ec82c 00000002  Base used with an immediate offset to read a saved value.
+your_status_language_settings_offset_c830:
+    .word  GSETTINGS_OFFSET               @ 080ec830 2c6c0000  Offset of the saved language selection in EWRAM.
+your_status_duel_puzzle_ja_text_ptr_c834:
+    .word  duel_puzzle_title_jp           @ 080ec834 daffdb09  Address of the Japanese Duel Puzzle string.
+your_status_duel_puzzle_title_es_delta_c838:
+    .word  DUEL_PUZZLE_TITLE_ES_FROM_JP_OFF @ 080ec838 30ab0300  Add to the Japanese Duel Puzzle title to reach the Spanish title.
+LAB_080ec83c:
+    ldr r3, your_status_duel_puzzle_it_text_ptr_c840 @ 080ec83c 004b
+    b LAB_080ec856                           @ 080ec83e 0ae0
+your_status_duel_puzzle_it_text_ptr_c840:
+    .word  duel_puzzle_title_it           @ 080ec840 46efde09  Address of the Italian Duel Puzzle string.
+LAB_080ec844:
+    ldr r3, your_status_duel_puzzle_fr_text_ptr_c848 @ 080ec844 004b
+    b LAB_080ec856                           @ 080ec846 06e0
+your_status_duel_puzzle_fr_text_ptr_c848:
+    .word  duel_puzzle_title_fr           @ 080ec848 a22ade09  Address of the French Duel Puzzle string.
+LAB_080ec84c:
+    ldr r3, your_status_duel_puzzle_de_text_ptr_c850 @ 080ec84c 004b
+    b LAB_080ec856                           @ 080ec84e 02e0
+your_status_duel_puzzle_de_text_ptr_c850:
+    .word  duel_puzzle_title_de           @ 080ec850 0e67dd09  Address of the German Duel Puzzle string.
+LAB_080ec854:
+    ldr r3, your_status_duel_puzzle_en_text_ptr_c8a0 @ 080ec854 124b
+LAB_080ec856:
+    movs r0,#0x1c    @ 080ec856 1c20
+    movs r1,#0x52    @ 080ec858 5221
+    movs r2,#0x1    @ 080ec85a 0122
+    bl text_render_wrapper                   @ 080ec85c 06f00ef9
+    bl get_expert_challenge_count            @ 080ec860 f4f792ff
+    adds r1,r0,#0x0    @ 080ec864 011c
+    movs r0,#0x0    @ 080ec866 0020
+    bl compute_active_slot_ratio_pct         @ 080ec868 fff732fd
+    adds r3,r0,#0x0    @ 080ec86c 031c
+    movs r0,#0xc2    @ 080ec86e c220
+    movs r1,#0x52    @ 080ec870 5221
+    movs r2,#0x1    @ 080ec872 0122
+    bl render_decimal_digits_jp              @ 080ec874 06f00afa
+    ldr r0, your_status_save_ewram_base_c8a4 @ 080ec878 0a48
+    ldr r3, your_status_language_settings_offset_c8a8 @ 080ec87a 0b4b
+    adds r0,r0,r3    @ 080ec87c c018
+    movs r1,#0x7    @ 080ec87e 0721
+    ldrb r0,[r0,#0x0]                        @ 080ec880 0078
+    ands r1,r0    @ 080ec882 0140
+    cmp r1,#0x1                              @ 080ec884 0129
+    beq LAB_080ec8cc                         @ 080ec886 21d0
+    cmp r1,#0x2                              @ 080ec888 0229
+    beq LAB_080ec8c4                         @ 080ec88a 1bd0
+    cmp r1,#0x3                              @ 080ec88c 0329
+    beq LAB_080ec8bc                         @ 080ec88e 15d0
+    cmp r1,#0x4                              @ 080ec890 0429
+    beq LAB_080ec8b4                         @ 080ec892 0fd0
+    ldr r3, your_status_percent_suffix_ja_text_ptr_c8ac @ 080ec894 054b
+    cmp r1,#0x5                              @ 080ec896 0529
+    bne LAB_080ec8ce                         @ 080ec898 19d1
+    ldr r0, your_status_percent_suffix_es_delta_c8b0 @ 080ec89a 0548
+    adds r3,r3,r0    @ 080ec89c 1b18
+    b LAB_080ec8ce                           @ 080ec89e 16e0
+your_status_duel_puzzle_en_text_ptr_c8a0:
+    .word  duel_puzzle_title_en           @ 080ec8a0 c2addc09  Address of the English Duel Puzzle string.
+your_status_save_ewram_base_c8a4:
+    .word  EWRAM_BASE                     @ 080ec8a4 00000002  Base used with an immediate offset to read a saved value.
+your_status_language_settings_offset_c8a8:
+    .word  GSETTINGS_OFFSET               @ 080ec8a8 2c6c0000  Offset of the saved language selection in EWRAM.
+your_status_percent_suffix_ja_text_ptr_c8ac:
+    .word  game_str_ja_0897               @ 080ec8ac 5801dc09  Address of the Japanese percent sign string.
+your_status_percent_suffix_es_delta_c8b0:
+    .word  YOUR_STATUS_PERCENT_SUFFIX_ES_DELTA @ 080ec8b0 64ab0300  Add to the Japanese percent sign address to reach the Spanish percent sign.
+LAB_080ec8b4:
+    ldr r3, your_status_percent_suffix_it_text_ptr_c8b8 @ 080ec8b4 004b
+    b LAB_080ec8ce                           @ 080ec8b6 0ae0
+your_status_percent_suffix_it_text_ptr_c8b8:
+    .word  game_str_it_0897               @ 080ec8b8 ecf0de09  Address of the Italian percent sign string.
+LAB_080ec8bc:
+    ldr r3, your_status_percent_suffix_fr_text_ptr_c8c0 @ 080ec8bc 004b
+    b LAB_080ec8ce                           @ 080ec8be 06e0
+your_status_percent_suffix_fr_text_ptr_c8c0:
+    .word  game_str_fr_0897               @ 080ec8c0 5c2cde09  Address of the French percent sign string.
+LAB_080ec8c4:
+    ldr r3, your_status_percent_suffix_de_text_ptr_c8c8 @ 080ec8c4 004b
+    b LAB_080ec8ce                           @ 080ec8c6 02e0
+your_status_percent_suffix_de_text_ptr_c8c8:
+    .word  game_str_de_0897               @ 080ec8c8 d668dd09  Address of the German percent sign string.
+LAB_080ec8cc:
+    ldr r3, your_status_percent_suffix_en_text_ptr_c900 @ 080ec8cc 0c4b
+LAB_080ec8ce:
+    movs r0,#0xc8    @ 080ec8ce c820
+    movs r1,#0x52    @ 080ec8d0 5221
+    movs r2,#0x1    @ 080ec8d2 0122
+    bl render_text_with_u16_width_a          @ 080ec8d4 06f0a2f9
+    ldr r0, your_status_save_ewram_base_c904 @ 080ec8d8 0a48
+    ldr r1, your_status_language_settings_offset_c908 @ 080ec8da 0b49
+    adds r0,r0,r1    @ 080ec8dc 4018
+    movs r1,#0x7    @ 080ec8de 0721
+    ldrb r0,[r0,#0x0]                        @ 080ec8e0 0078
+    ands r1,r0    @ 080ec8e2 0140
+    cmp r1,#0x1                              @ 080ec8e4 0129
+    beq LAB_080ec92c                         @ 080ec8e6 21d0
+    cmp r1,#0x2                              @ 080ec8e8 0229
+    beq LAB_080ec924                         @ 080ec8ea 1bd0
+    cmp r1,#0x3                              @ 080ec8ec 0329
+    beq LAB_080ec91c                         @ 080ec8ee 15d0
+    cmp r1,#0x4                              @ 080ec8f0 0429
+    beq LAB_080ec914                         @ 080ec8f2 0fd0
+    ldr r3, your_status_limited_duel_ja_text_ptr_c90c @ 080ec8f4 054b
+    cmp r1,#0x5                              @ 080ec8f6 0529
+    bne LAB_080ec92e                         @ 080ec8f8 19d1
+    ldr r2, your_status_limited_duel_title_es_delta_c910 @ 080ec8fa 054a
+    adds r3,r3,r2    @ 080ec8fc 9b18
+    b LAB_080ec92e                           @ 080ec8fe 16e0
+your_status_percent_suffix_en_text_ptr_c900:
+    .word  game_str_en_0897               @ 080ec900 2aafdc09  Address of the English percent sign string.
+your_status_save_ewram_base_c904:
+    .word  EWRAM_BASE                     @ 080ec904 00000002  Base used with an immediate offset to read a saved value.
+your_status_language_settings_offset_c908:
+    .word  GSETTINGS_OFFSET               @ 080ec908 2c6c0000  Offset of the saved language selection in EWRAM.
+your_status_limited_duel_ja_text_ptr_c90c:
+    .word  limited_duel_title_jp          @ 080ec90c e8ffdb09  Address of the Japanese Limited Duel string.
+your_status_limited_duel_title_es_delta_c910:
+    .word  CHALLENGE_TITLE_ES_FROM_JP_OFF @ 080ec910 32ab0300  Add to the Japanese Limited Duel title to reach the Spanish title.
+LAB_080ec914:
+    ldr r3, your_status_limited_duel_it_text_ptr_c918 @ 080ec914 004b
+    b LAB_080ec92e                           @ 080ec916 0ae0
+your_status_limited_duel_it_text_ptr_c918:
+    .word  limited_duel_title_it          @ 080ec918 54efde09  Address of the Italian Limited Duel string.
+LAB_080ec91c:
+    ldr r3, your_status_limited_duel_fr_text_ptr_c920 @ 080ec91c 004b
+    b LAB_080ec92e                           @ 080ec91e 06e0
+your_status_limited_duel_fr_text_ptr_c920:
+    .word  limited_duel_title_fr          @ 080ec920 ae2ade09  Address of the French Limited Duel string.
+LAB_080ec924:
+    ldr r3, your_status_limited_duel_de_text_ptr_c928 @ 080ec924 004b
+    b LAB_080ec92e                           @ 080ec926 02e0
+your_status_limited_duel_de_text_ptr_c928:
+    .word  limited_duel_title_de          @ 080ec928 1a67dd09  Address of the German Limited Duel string.
+LAB_080ec92c:
+    ldr r3, your_status_limited_duel_en_text_ptr_c980 @ 080ec92c 144b
+LAB_080ec92e:
+    movs r0,#0x1c    @ 080ec92e 1c20
+    movs r1,#0x62    @ 080ec930 6221
+    movs r2,#0x1    @ 080ec932 0122
+    bl text_render_wrapper                   @ 080ec934 06f0a2f8
+    bl get_expert_challenge_count            @ 080ec938 f4f726ff
+    adds r4,r0,#0x0    @ 080ec93c 041c
+    bl get_standard_challenge_count          @ 080ec93e f4f755fb
+    adds r1,r0,#0x0    @ 080ec942 011c
+    adds r0,r4,#0x0    @ 080ec944 201c
+    bl compute_active_slot_ratio_pct         @ 080ec946 fff7c3fc
+    adds r3,r0,#0x0    @ 080ec94a 031c
+    movs r0,#0xc2    @ 080ec94c c220
+    movs r1,#0x62    @ 080ec94e 6221
+    movs r2,#0x1    @ 080ec950 0122
+    bl render_decimal_digits_jp              @ 080ec952 06f09bf9
+    ldr r0, your_status_save_ewram_base_c984 @ 080ec956 0b48
+    ldr r3, your_status_language_settings_offset_c988 @ 080ec958 0b4b
+    adds r0,r0,r3    @ 080ec95a c018
+    movs r1,#0x7    @ 080ec95c 0721
+    ldrb r0,[r0,#0x0]                        @ 080ec95e 0078
+    ands r1,r0    @ 080ec960 0140
+    cmp r1,#0x1                              @ 080ec962 0129
+    beq LAB_080ec9ac                         @ 080ec964 22d0
+    cmp r1,#0x2                              @ 080ec966 0229
+    beq LAB_080ec9a4                         @ 080ec968 1cd0
+    cmp r1,#0x3                              @ 080ec96a 0329
+    beq LAB_080ec99c                         @ 080ec96c 16d0
+    cmp r1,#0x4                              @ 080ec96e 0429
+    beq LAB_080ec994                         @ 080ec970 10d0
+    ldr r3, your_status_percent_suffix_ja_text_ptr_c98c @ 080ec972 064b
+    cmp r1,#0x5                              @ 080ec974 0529
+    bne LAB_080ec9ae                         @ 080ec976 1ad1
+    ldr r0, your_status_percent_suffix_es_delta_c990 @ 080ec978 0548
+    adds r3,r3,r0    @ 080ec97a 1b18
+    b LAB_080ec9ae                           @ 080ec97c 17e0
+    .zero  0x2
+your_status_limited_duel_en_text_ptr_c980:
+    .word  limited_duel_title_en          @ 080ec980 ceaddc09  Address of the English Limited Duel string.
+your_status_save_ewram_base_c984:
+    .word  EWRAM_BASE                     @ 080ec984 00000002  Base used with an immediate offset to read a saved value.
+your_status_language_settings_offset_c988:
+    .word  GSETTINGS_OFFSET               @ 080ec988 2c6c0000  Offset of the saved language selection in EWRAM.
+your_status_percent_suffix_ja_text_ptr_c98c:
+    .word  game_str_ja_0897               @ 080ec98c 5801dc09  Address of the Japanese percent sign string.
+your_status_percent_suffix_es_delta_c990:
+    .word  YOUR_STATUS_PERCENT_SUFFIX_ES_DELTA @ 080ec990 64ab0300  Add to the Japanese percent sign address to reach the Spanish percent sign.
+LAB_080ec994:
+    ldr r3, your_status_percent_suffix_it_text_ptr_c998 @ 080ec994 004b
+    b LAB_080ec9ae                           @ 080ec996 0ae0
+your_status_percent_suffix_it_text_ptr_c998:
+    .word  game_str_it_0897               @ 080ec998 ecf0de09  Address of the Italian percent sign string.
+LAB_080ec99c:
+    ldr r3, your_status_percent_suffix_fr_text_ptr_c9a0 @ 080ec99c 004b
+    b LAB_080ec9ae                           @ 080ec99e 06e0
+your_status_percent_suffix_fr_text_ptr_c9a0:
+    .word  game_str_fr_0897               @ 080ec9a0 5c2cde09  Address of the French percent sign string.
+LAB_080ec9a4:
+    ldr r3, your_status_percent_suffix_de_text_ptr_c9a8 @ 080ec9a4 004b
+    b LAB_080ec9ae                           @ 080ec9a6 02e0
+your_status_percent_suffix_de_text_ptr_c9a8:
+    .word  game_str_de_0897               @ 080ec9a8 d668dd09  Address of the German percent sign string.
+LAB_080ec9ac:
+    ldr r3, your_status_percent_suffix_en_text_ptr_c9e0 @ 080ec9ac 0c4b
+LAB_080ec9ae:
+    movs r0,#0xc8    @ 080ec9ae c820
+    movs r1,#0x62    @ 080ec9b0 6221
+    movs r2,#0x1    @ 080ec9b2 0122
+    bl render_text_with_u16_width_a          @ 080ec9b4 06f032f9
+    ldr r0, your_status_save_ewram_base_c9e4 @ 080ec9b8 0a48
+    ldr r1, your_status_language_settings_offset_c9e8 @ 080ec9ba 0b49
+    adds r0,r0,r1    @ 080ec9bc 4018
+    movs r1,#0x7    @ 080ec9be 0721
+    ldrb r0,[r0,#0x0]                        @ 080ec9c0 0078
+    ands r1,r0    @ 080ec9c2 0140
+    cmp r1,#0x1                              @ 080ec9c4 0129
+    beq LAB_080eca0c                         @ 080ec9c6 21d0
+    cmp r1,#0x2                              @ 080ec9c8 0229
+    beq LAB_080eca04                         @ 080ec9ca 1bd0
+    cmp r1,#0x3                              @ 080ec9cc 0329
+    beq LAB_080ec9fc                         @ 080ec9ce 15d0
+    cmp r1,#0x4                              @ 080ec9d0 0429
+    beq LAB_080ec9f4                         @ 080ec9d2 0fd0
+    ldr r3, your_status_theme_duel_ja_text_ptr_c9ec @ 080ec9d4 054b
+    cmp r1,#0x5                              @ 080ec9d6 0529
+    bne LAB_080eca0e                         @ 080ec9d8 19d1
+    ldr r2, your_status_theme_duel_title_es_delta_c9f0 @ 080ec9da 054a
+    adds r3,r3,r2    @ 080ec9dc 9b18
+    b LAB_080eca0e                           @ 080ec9de 16e0
+your_status_percent_suffix_en_text_ptr_c9e0:
+    .word  game_str_en_0897               @ 080ec9e0 2aafdc09  Address of the English percent sign string.
+your_status_save_ewram_base_c9e4:
+    .word  EWRAM_BASE                     @ 080ec9e4 00000002  Base used with an immediate offset to read a saved value.
+your_status_language_settings_offset_c9e8:
+    .word  GSETTINGS_OFFSET               @ 080ec9e8 2c6c0000  Offset of the saved language selection in EWRAM.
+your_status_theme_duel_ja_text_ptr_c9ec:
+    .word  theme_duel_title_jp            @ 080ec9ec f6ffdb09  Address of the Japanese Theme Duel string.
+your_status_theme_duel_title_es_delta_c9f0:
+    .word  THEME_DUEL_TITLE_ES_FROM_JP_OFF @ 080ec9f0 34ab0300  Add to the Japanese Theme Duel title to reach the Spanish title.
+LAB_080ec9f4:
+    ldr r3, your_status_theme_duel_it_text_ptr_c9f8 @ 080ec9f4 004b
+    b LAB_080eca0e                           @ 080ec9f6 0ae0
+your_status_theme_duel_it_text_ptr_c9f8:
+    .word  theme_duel_title_it            @ 080ec9f8 64efde09  Address of the Italian Theme Duel string.
+LAB_080ec9fc:
+    ldr r3, your_status_theme_duel_fr_text_ptr_ca00 @ 080ec9fc 004b
+    b LAB_080eca0e                           @ 080ec9fe 06e0
+your_status_theme_duel_fr_text_ptr_ca00:
+    .word  theme_duel_title_fr            @ 080eca00 ba2ade09  Address of the French Theme Duel string.
+LAB_080eca04:
+    ldr r3, your_status_theme_duel_de_text_ptr_ca08 @ 080eca04 004b
+    b LAB_080eca0e                           @ 080eca06 02e0
+your_status_theme_duel_de_text_ptr_ca08:
+    .word  theme_duel_title_de            @ 080eca08 2c67dd09  Address of the German Theme Duel string.
+LAB_080eca0c:
+    ldr r3, your_status_theme_duel_en_text_ptr_ca64 @ 080eca0c 154b
+LAB_080eca0e:
+    movs r0,#0x1c    @ 080eca0e 1c20
+    movs r1,#0x72    @ 080eca10 7221
+    movs r2,#0x1    @ 080eca12 0122
+    bl text_render_wrapper                   @ 080eca14 06f032f8
+    bl get_expert_challenge_count            @ 080eca18 f4f7b6fe
+    adds r4,r0,#0x0    @ 080eca1c 041c
+    bl get_standard_challenge_count          @ 080eca1e f4f7e5fa
+    adds r4,r4,r0    @ 080eca22 2418
+    bl get_theme_duel_count                  @ 080eca24 f6f718fc
+    adds r1,r0,#0x0    @ 080eca28 011c
+    adds r0,r4,#0x0    @ 080eca2a 201c
+    bl compute_active_slot_ratio_pct         @ 080eca2c fff750fc
+    adds r3,r0,#0x0    @ 080eca30 031c
+    movs r0,#0xc2    @ 080eca32 c220
+    movs r1,#0x72    @ 080eca34 7221
+    movs r2,#0x1    @ 080eca36 0122
+    bl render_decimal_digits_jp              @ 080eca38 06f028f9
+    ldr r0, your_status_save_ewram_base_ca68 @ 080eca3c 0a48
+    ldr r3, your_status_language_settings_offset_ca6c @ 080eca3e 0b4b
+    adds r0,r0,r3    @ 080eca40 c018
+    movs r1,#0x7    @ 080eca42 0721
+    ldrb r0,[r0,#0x0]                        @ 080eca44 0078
+    ands r1,r0    @ 080eca46 0140
+    cmp r1,#0x1                              @ 080eca48 0129
+    beq LAB_080eca90                         @ 080eca4a 21d0
+    cmp r1,#0x2                              @ 080eca4c 0229
+    beq LAB_080eca88                         @ 080eca4e 1bd0
+    cmp r1,#0x3                              @ 080eca50 0329
+    beq LAB_080eca80                         @ 080eca52 15d0
+    cmp r1,#0x4                              @ 080eca54 0429
+    beq LAB_080eca78                         @ 080eca56 0fd0
+    ldr r3, your_status_percent_suffix_ja_text_ptr_ca70 @ 080eca58 054b
+    cmp r1,#0x5                              @ 080eca5a 0529
+    bne LAB_080eca92                         @ 080eca5c 19d1
+    ldr r0, your_status_percent_suffix_es_delta_ca74 @ 080eca5e 0548
+    adds r3,r3,r0    @ 080eca60 1b18
+    b LAB_080eca92                           @ 080eca62 16e0
+your_status_theme_duel_en_text_ptr_ca64:
+    .word  theme_duel_title_en            @ 080eca64 dcaddc09  Address of the English Theme Duel string.
+your_status_save_ewram_base_ca68:
+    .word  EWRAM_BASE                     @ 080eca68 00000002  Base used with an immediate offset to read a saved value.
+your_status_language_settings_offset_ca6c:
+    .word  GSETTINGS_OFFSET               @ 080eca6c 2c6c0000  Offset of the saved language selection in EWRAM.
+your_status_percent_suffix_ja_text_ptr_ca70:
+    .word  game_str_ja_0897               @ 080eca70 5801dc09  Address of the Japanese percent sign string.
+your_status_percent_suffix_es_delta_ca74:
+    .word  YOUR_STATUS_PERCENT_SUFFIX_ES_DELTA @ 080eca74 64ab0300  Add to the Japanese percent sign address to reach the Spanish percent sign.
+LAB_080eca78:
+    ldr r3, your_status_percent_suffix_it_text_ptr_ca7c @ 080eca78 004b
+    b LAB_080eca92                           @ 080eca7a 0ae0
+your_status_percent_suffix_it_text_ptr_ca7c:
+    .word  game_str_it_0897               @ 080eca7c ecf0de09  Address of the Italian percent sign string.
+LAB_080eca80:
+    ldr r3, your_status_percent_suffix_fr_text_ptr_ca84 @ 080eca80 004b
+    b LAB_080eca92                           @ 080eca82 06e0
+your_status_percent_suffix_fr_text_ptr_ca84:
+    .word  game_str_fr_0897               @ 080eca84 5c2cde09  Address of the French percent sign string.
+LAB_080eca88:
+    ldr r3, your_status_percent_suffix_de_text_ptr_ca8c @ 080eca88 004b
+    b LAB_080eca92                           @ 080eca8a 02e0
+your_status_percent_suffix_de_text_ptr_ca8c:
+    .word  game_str_de_0897               @ 080eca8c d668dd09  Address of the German percent sign string.
+LAB_080eca90:
+    ldr r3, your_status_percent_suffix_en_text_ptr_cac4 @ 080eca90 0c4b
+LAB_080eca92:
+    movs r0,#0xc8    @ 080eca92 c820
+    movs r1,#0x72    @ 080eca94 7221
+    movs r2,#0x1    @ 080eca96 0122
+    bl render_text_with_u16_width_a          @ 080eca98 06f0c0f8
+    ldr r0, your_status_save_ewram_base_cac8 @ 080eca9c 0a48
+    ldr r1, your_status_language_settings_offset_cacc @ 080eca9e 0b49
+    adds r0,r0,r1    @ 080ecaa0 4018
+    movs r1,#0x7    @ 080ecaa2 0721
+    ldrb r0,[r0,#0x0]                        @ 080ecaa4 0078
+    ands r1,r0    @ 080ecaa6 0140
+    cmp r1,#0x1                              @ 080ecaa8 0129
+    beq LAB_080ecaf0                         @ 080ecaaa 21d0
+    cmp r1,#0x2                              @ 080ecaac 0229
+    beq LAB_080ecae8                         @ 080ecaae 1bd0
+    cmp r1,#0x3                              @ 080ecab0 0329
+    beq LAB_080ecae0                         @ 080ecab2 15d0
+    cmp r1,#0x4                              @ 080ecab4 0429
+    beq LAB_080ecad8                         @ 080ecab6 0fd0
+    ldr r3, your_status_survival_duel_ja_text_ptr_cad0 @ 080ecab8 054b
+    cmp r1,#0x5                              @ 080ecaba 0529
+    bne LAB_080ecaf2                         @ 080ecabc 19d1
+    ldr r2, your_status_survival_duel_title_es_delta_cad4 @ 080ecabe 054a
+    adds r3,r3,r2    @ 080ecac0 9b18
+    b LAB_080ecaf2                           @ 080ecac2 16e0
+your_status_percent_suffix_en_text_ptr_cac4:
+    .word  game_str_en_0897               @ 080ecac4 2aafdc09  Address of the English percent sign string.
+your_status_save_ewram_base_cac8:
+    .word  EWRAM_BASE                     @ 080ecac8 00000002  Base used with an immediate offset to read a saved value.
+your_status_language_settings_offset_cacc:
+    .word  GSETTINGS_OFFSET               @ 080ecacc 2c6c0000  Offset of the saved language selection in EWRAM.
+your_status_survival_duel_ja_text_ptr_cad0:
+    .word  survival_duel_title_jp         @ 080ecad0 0600dc09  Address of the Japanese Survival Duel string.
+your_status_survival_duel_title_es_delta_cad4:
+    .word  CHALLENGE_TITLE_ES_FROM_JP_OFF @ 080ecad4 32ab0300  Add to the Japanese Survival Duel title to reach the Spanish title.
+LAB_080ecad8:
+    ldr r3, your_status_survival_duel_it_text_ptr_cadc @ 080ecad8 004b
+    b LAB_080ecaf2                           @ 080ecada 0ae0
+your_status_survival_duel_it_text_ptr_cadc:
+    .word  survival_duel_title_it         @ 080ecadc 70efde09  Address of the Italian Survival Duel string.
+LAB_080ecae0:
+    ldr r3, your_status_survival_duel_fr_text_ptr_cae4 @ 080ecae0 004b
+    b LAB_080ecaf2                           @ 080ecae2 06e0
+your_status_survival_duel_fr_text_ptr_cae4:
+    .word  survival_duel_title_fr         @ 080ecae4 c82ade09  Address of the French Survival Duel string.
+LAB_080ecae8:
+    ldr r3, your_status_survival_duel_de_text_ptr_caec @ 080ecae8 004b
+    b LAB_080ecaf2                           @ 080ecaea 02e0
+your_status_survival_duel_de_text_ptr_caec:
+    .word  survival_duel_title_de         @ 080ecaec 4067dd09  Address of the German Survival Duel string.
+LAB_080ecaf0:
+    ldr r3, your_status_survival_duel_en_text_ptr_cb34 @ 080ecaf0 104b
+LAB_080ecaf2:
+    movs r0,#0x1c    @ 080ecaf2 1c20
+    movs r1,#0x82    @ 080ecaf4 8221
+    movs r2,#0x1    @ 080ecaf6 0122
+    bl text_render_wrapper                   @ 080ecaf8 05f0c0ff
+    ldr r4, your_status_save_ewram_base_cb38 @ 080ecafc 0e4c
+    ldr r3, your_status_survival_progress_counter_offset_cb3c @ 080ecafe 0f4b
+    adds r0,r4,r3    @ 080ecb00 e018
+    ldrh r3,[r0,#0x0]                        @ 080ecb02 0388
+    movs r0,#0xc2    @ 080ecb04 c220
+    movs r1,#0x82    @ 080ecb06 8221
+    movs r2,#0x1    @ 080ecb08 0122
+    bl render_decimal_digits_jp              @ 080ecb0a 06f0bff8
+    ldr r0, your_status_language_settings_offset_cb40 @ 080ecb0e 0c48
+    adds r4,r4,r0    @ 080ecb10 2418
+    movs r1,#0x7    @ 080ecb12 0721
+    ldrb r4,[r4,#0x0]                        @ 080ecb14 2478
+    ands r1,r4    @ 080ecb16 2140
+    cmp r1,#0x1                              @ 080ecb18 0129
+    beq LAB_080ecb64                         @ 080ecb1a 23d0
+    cmp r1,#0x2                              @ 080ecb1c 0229
+    beq LAB_080ecb5c                         @ 080ecb1e 1dd0
+    cmp r1,#0x3                              @ 080ecb20 0329
+    beq LAB_080ecb54                         @ 080ecb22 17d0
+    cmp r1,#0x4                              @ 080ecb24 0429
+    beq LAB_080ecb4c                         @ 080ecb26 11d0
+    ldr r0, your_status_change_name_ja_text_ptr_cb44 @ 080ecb28 0648
+    cmp r1,#0x5                              @ 080ecb2a 0529
+    bne LAB_080ecb66                         @ 080ecb2c 1bd1
+    ldr r1, your_status_change_name_es_delta_cb48 @ 080ecb2e 0649
+    adds r0,r0,r1    @ 080ecb30 4018
+    b LAB_080ecb66                           @ 080ecb32 18e0
+your_status_survival_duel_en_text_ptr_cb34:
+    .word  survival_duel_title_en         @ 080ecb34 e8addc09  Address of the English Survival Duel string.
+your_status_save_ewram_base_cb38:
+    .word  EWRAM_BASE                     @ 080ecb38 00000002  Base used with an immediate offset to read a saved value.
+your_status_survival_progress_counter_offset_cb3c:
+    .word  PACK_UNLOCK_COUNTER_EWRAM_OFF  @ 080ecb3c 346e0000  Offset of the saved count rendered under the Survival Duel heading.
+your_status_language_settings_offset_cb40:
+    .word  GSETTINGS_OFFSET               @ 080ecb40 2c6c0000  Offset of the saved language selection in EWRAM.
+your_status_change_name_ja_text_ptr_cb44:
+    .word  game_str_ja_0895               @ 080ecb44 4001dc09  Address of the Japanese Change Name string.
+your_status_change_name_es_delta_cb48:
+    .word  YOUR_STATUS_CHANGE_NAME_ES_DELTA @ 080ecb48 5eab0300  Add to the Japanese Change Name label to reach the Spanish label.
+LAB_080ecb4c:
+    ldr r0, your_status_change_name_it_text_ptr_cb50 @ 080ecb4c 0048
+    b LAB_080ecb66                           @ 080ecb4e 0ae0
+your_status_change_name_it_text_ptr_cb50:
+    .word  game_str_it_0895               @ 080ecb50 d2f0de09  Address of the Italian Change Name string.
+LAB_080ecb54:
+    ldr r0, your_status_change_name_fr_text_ptr_cb58 @ 080ecb54 0048
+    b LAB_080ecb66                           @ 080ecb56 06e0
+your_status_change_name_fr_text_ptr_cb58:
+    .word  game_str_fr_0895               @ 080ecb58 3c2cde09  Address of the French Change Name string.
+LAB_080ecb5c:
+    ldr r0, your_status_change_name_de_text_ptr_cb60 @ 080ecb5c 0048
+    b LAB_080ecb66                           @ 080ecb5e 02e0
+your_status_change_name_de_text_ptr_cb60:
+    .word  game_str_de_0895               @ 080ecb60 bc68dd09  Address of the German Change Name string.
+LAB_080ecb64:
+    ldr r0, your_status_change_name_en_text_ptr_cb9c @ 080ecb64 0d48
+LAB_080ecb66:
+    bl count_bytes_until_null                @ 080ecb66 08f0bbfc
+    lsls r1,r0,#0x1    @ 080ecb6a 4100
+    adds r1,r1,r0    @ 080ecb6c 0918
+    movs r0,#0x3c    @ 080ecb6e 3c20
+    subs r2,r0,r1    @ 080ecb70 421a
+    ldr r0, your_status_save_ewram_base_cba0 @ 080ecb72 0b48
+    ldr r3, your_status_language_settings_offset_cba4 @ 080ecb74 0b4b
+    adds r0,r0,r3    @ 080ecb76 c018
+    movs r1,#0x7    @ 080ecb78 0721
+    ldrb r0,[r0,#0x0]                        @ 080ecb7a 0078
+    ands r1,r0    @ 080ecb7c 0140
+    cmp r1,#0x1                              @ 080ecb7e 0129
+    beq LAB_080ecbc8                         @ 080ecb80 22d0
+    cmp r1,#0x2                              @ 080ecb82 0229
+    beq LAB_080ecbc0                         @ 080ecb84 1cd0
+    cmp r1,#0x3                              @ 080ecb86 0329
+    beq LAB_080ecbb8                         @ 080ecb88 16d0
+    cmp r1,#0x4                              @ 080ecb8a 0429
+    beq LAB_080ecbb0                         @ 080ecb8c 10d0
+    ldr r3, your_status_change_name_ja_text_ptr_cba8 @ 080ecb8e 064b
+    cmp r1,#0x5                              @ 080ecb90 0529
+    bne LAB_080ecbca                         @ 080ecb92 1ad1
+    ldr r0, your_status_change_name_es_delta_cbac @ 080ecb94 0548
+    adds r3,r3,r0    @ 080ecb96 1b18
+    b LAB_080ecbca                           @ 080ecb98 17e0
+    .zero  0x2
+your_status_change_name_en_text_ptr_cb9c:
+    .word  game_str_en_0895               @ 080ecb9c 12afdc09  Address of the English Change Name string.
+your_status_save_ewram_base_cba0:
+    .word  EWRAM_BASE                     @ 080ecba0 00000002  Base used with an immediate offset to read a saved value.
+your_status_language_settings_offset_cba4:
+    .word  GSETTINGS_OFFSET               @ 080ecba4 2c6c0000  Offset of the saved language selection in EWRAM.
+your_status_change_name_ja_text_ptr_cba8:
+    .word  game_str_ja_0895               @ 080ecba8 4001dc09  Address of the Japanese Change Name string.
+your_status_change_name_es_delta_cbac:
+    .word  YOUR_STATUS_CHANGE_NAME_ES_DELTA @ 080ecbac 5eab0300  Add to the Japanese Change Name label to reach the Spanish label.
+LAB_080ecbb0:
+    ldr r3, your_status_change_name_it_text_ptr_cbb4 @ 080ecbb0 004b
+    b LAB_080ecbca                           @ 080ecbb2 0ae0
+your_status_change_name_it_text_ptr_cbb4:
+    .word  game_str_it_0895               @ 080ecbb4 d2f0de09  Address of the Italian Change Name string.
+LAB_080ecbb8:
+    ldr r3, your_status_change_name_fr_text_ptr_cbbc @ 080ecbb8 004b
+    b LAB_080ecbca                           @ 080ecbba 06e0
+your_status_change_name_fr_text_ptr_cbbc:
+    .word  game_str_fr_0895               @ 080ecbbc 3c2cde09  Address of the French Change Name string.
+LAB_080ecbc0:
+    ldr r3, your_status_change_name_de_text_ptr_cbc4 @ 080ecbc0 004b
+    b LAB_080ecbca                           @ 080ecbc2 02e0
+your_status_change_name_de_text_ptr_cbc4:
+    .word  game_str_de_0895               @ 080ecbc4 bc68dd09  Address of the German Change Name string.
+LAB_080ecbc8:
+    ldr r3, your_status_change_name_en_text_ptr_cbfc @ 080ecbc8 0c4b
+LAB_080ecbca:
+    adds r0,r2,#0x0    @ 080ecbca 101c
+    movs r1,#0x92    @ 080ecbcc 9221
+    movs r2,#0x1    @ 080ecbce 0122
+    bl text_render_wrapper                   @ 080ecbd0 05f054ff
+    ldr r0, your_status_save_ewram_base_cc00 @ 080ecbd4 0a48
+    ldr r1, your_status_language_settings_offset_cc04 @ 080ecbd6 0b49
+    adds r0,r0,r1    @ 080ecbd8 4018
+    movs r1,#0x7    @ 080ecbda 0721
+    ldrb r0,[r0,#0x0]                        @ 080ecbdc 0078
+    ands r1,r0    @ 080ecbde 0140
+    cmp r1,#0x1                              @ 080ecbe0 0129
+    beq LAB_080ecc28                         @ 080ecbe2 21d0
+    cmp r1,#0x2                              @ 080ecbe4 0229
+    beq LAB_080ecc20                         @ 080ecbe6 1bd0
+    cmp r1,#0x3                              @ 080ecbe8 0329
+    beq LAB_080ecc18                         @ 080ecbea 15d0
+    cmp r1,#0x4                              @ 080ecbec 0429
+    beq LAB_080ecc10                         @ 080ecbee 0fd0
+    ldr r0, your_status_change_icon_ja_text_ptr_cc08 @ 080ecbf0 0548
+    cmp r1,#0x5                              @ 080ecbf2 0529
+    bne LAB_080ecc2a                         @ 080ecbf4 19d1
+    ldr r2, your_status_change_icon_es_delta_cc0c @ 080ecbf6 054a
+    adds r0,r0,r2    @ 080ecbf8 8018
+    b LAB_080ecc2a                           @ 080ecbfa 16e0
+your_status_change_name_en_text_ptr_cbfc:
+    .word  game_str_en_0895               @ 080ecbfc 12afdc09  Address of the English Change Name string.
+your_status_save_ewram_base_cc00:
+    .word  EWRAM_BASE                     @ 080ecc00 00000002  Base used with an immediate offset to read a saved value.
+your_status_language_settings_offset_cc04:
+    .word  GSETTINGS_OFFSET               @ 080ecc04 2c6c0000  Offset of the saved language selection in EWRAM.
+your_status_change_icon_ja_text_ptr_cc08:
+    .word  game_str_ja_0896               @ 080ecc08 4a01dc09  Address of the Japanese Change Icon string.
+your_status_change_icon_es_delta_cc0c:
+    .word  YOUR_STATUS_CHANGE_ICON_ES_DELTA @ 080ecc0c 64ab0300  Add to the Japanese Change Icon label to reach the Spanish label.
+LAB_080ecc10:
+    ldr r0, your_status_change_icon_it_text_ptr_cc14 @ 080ecc10 0048
+    b LAB_080ecc2a                           @ 080ecc12 0ae0
+your_status_change_icon_it_text_ptr_cc14:
+    .word  game_str_it_0896               @ 080ecc14 def0de09  Address of the Italian Change Icon string.
+LAB_080ecc18:
+    ldr r0, your_status_change_icon_fr_text_ptr_cc1c @ 080ecc18 0048
+    b LAB_080ecc2a                           @ 080ecc1a 06e0
+your_status_change_icon_fr_text_ptr_cc1c:
+    .word  game_str_fr_0896               @ 080ecc1c 4c2cde09  Address of the French Change Icon string.
+LAB_080ecc20:
+    ldr r0, your_status_change_icon_de_text_ptr_cc24 @ 080ecc20 0048
+    b LAB_080ecc2a                           @ 080ecc22 02e0
+your_status_change_icon_de_text_ptr_cc24:
+    .word  game_str_de_0896               @ 080ecc24 c868dd09  Address of the German Change Icon string.
+LAB_080ecc28:
+    ldr r0, your_status_change_icon_en_text_ptr_cc60 @ 080ecc28 0d48
+LAB_080ecc2a:
+    bl count_bytes_until_null                @ 080ecc2a 08f059fc
+    lsls r1,r0,#0x1    @ 080ecc2e 4100
+    adds r1,r1,r0    @ 080ecc30 0918
+    movs r0,#0xb4    @ 080ecc32 b420
+    subs r2,r0,r1    @ 080ecc34 421a
+    ldr r0, your_status_save_ewram_base_cc64 @ 080ecc36 0b48
+    ldr r3, your_status_language_settings_offset_cc68 @ 080ecc38 0b4b
+    adds r0,r0,r3    @ 080ecc3a c018
+    movs r1,#0x7    @ 080ecc3c 0721
+    ldrb r0,[r0,#0x0]                        @ 080ecc3e 0078
+    ands r1,r0    @ 080ecc40 0140
+    cmp r1,#0x1                              @ 080ecc42 0129
+    beq LAB_080ecc8c                         @ 080ecc44 22d0
+    cmp r1,#0x2                              @ 080ecc46 0229
+    beq LAB_080ecc84                         @ 080ecc48 1cd0
+    cmp r1,#0x3                              @ 080ecc4a 0329
+    beq LAB_080ecc7c                         @ 080ecc4c 16d0
+    cmp r1,#0x4                              @ 080ecc4e 0429
+    beq LAB_080ecc74                         @ 080ecc50 10d0
+    ldr r3, your_status_change_icon_ja_text_ptr_cc6c @ 080ecc52 064b
+    cmp r1,#0x5                              @ 080ecc54 0529
+    bne LAB_080ecc8e                         @ 080ecc56 1ad1
+    ldr r0, your_status_change_icon_es_delta_cc70 @ 080ecc58 0548
+    adds r3,r3,r0    @ 080ecc5a 1b18
+    b LAB_080ecc8e                           @ 080ecc5c 17e0
+    .zero  0x2
+your_status_change_icon_en_text_ptr_cc60:
+    .word  game_str_en_0896               @ 080ecc60 1eafdc09  Address of the English Change Icon string.
+your_status_save_ewram_base_cc64:
+    .word  EWRAM_BASE                     @ 080ecc64 00000002  Base used with an immediate offset to read a saved value.
+your_status_language_settings_offset_cc68:
+    .word  GSETTINGS_OFFSET               @ 080ecc68 2c6c0000  Offset of the saved language selection in EWRAM.
+your_status_change_icon_ja_text_ptr_cc6c:
+    .word  game_str_ja_0896               @ 080ecc6c 4a01dc09  Address of the Japanese Change Icon string.
+your_status_change_icon_es_delta_cc70:
+    .word  YOUR_STATUS_CHANGE_ICON_ES_DELTA @ 080ecc70 64ab0300  Add to the Japanese Change Icon label to reach the Spanish label.
+LAB_080ecc74:
+    ldr r3, your_status_change_icon_it_text_ptr_cc78 @ 080ecc74 004b
+    b LAB_080ecc8e                           @ 080ecc76 0ae0
+your_status_change_icon_it_text_ptr_cc78:
+    .word  game_str_it_0896               @ 080ecc78 def0de09  Address of the Italian Change Icon string.
+LAB_080ecc7c:
+    ldr r3, your_status_change_icon_fr_text_ptr_cc80 @ 080ecc7c 004b
+    b LAB_080ecc8e                           @ 080ecc7e 06e0
+your_status_change_icon_fr_text_ptr_cc80:
+    .word  game_str_fr_0896               @ 080ecc80 4c2cde09  Address of the French Change Icon string.
+LAB_080ecc84:
+    ldr r3, your_status_change_icon_de_text_ptr_cc88 @ 080ecc84 004b
+    b LAB_080ecc8e                           @ 080ecc86 02e0
+your_status_change_icon_de_text_ptr_cc88:
+    .word  game_str_de_0896               @ 080ecc88 c868dd09  Address of the German Change Icon string.
+LAB_080ecc8c:
+    ldr r3, your_status_change_icon_en_text_ptr_ccd8 @ 080ecc8c 124b
+LAB_080ecc8e:
+    adds r0,r2,#0x0    @ 080ecc8e 101c
+    movs r1,#0x92    @ 080ecc90 9221
+    movs r2,#0x1    @ 080ecc92 0122
+    bl text_render_wrapper                   @ 080ecc94 05f0f2fe
+    ldr r0, your_status_summary_bg_tiles_destination_ccdc @ 080ecc98 1048
+    movs r1,#0x0    @ 080ecc9a 0021
+    bl commit_line_buffer_to_sprite_vram     @ 080ecc9c 06f0d6f8
+    ldr r5, your_status_summary_bg_map_first_tile_cce0 @ 080ecca0 0f4d
+    movs r1,#0x0    @ 080ecca2 0021
+    ldr r6, your_status_summary_bg_map_destination_cce4 @ 080ecca4 0f4e
+LAB_080ecca6:
+    lsls r0,r1,#0x6    @ 080ecca6 8801
+    adds r2,r0,r6    @ 080ecca8 8219
+    adds r4,r1,#0x1    @ 080eccaa 4c1c
+    movs r3,#0x1d    @ 080eccac 1d23
+LAB_080eccae:
+    adds r1,r5,#0x0    @ 080eccae 291c
+    adds r0,r1,#0x1    @ 080eccb0 481c
+    lsls r0,r0,#0x10    @ 080eccb2 0004
+    lsrs r5,r0,#0x10    @ 080eccb4 050c
+    strh r1,[r2,#0x0]                        @ 080eccb6 1180
+    adds r2,#0x2    @ 080eccb8 0232
+    subs r3,#0x1    @ 080eccba 013b
+    cmp r3,#0x0                              @ 080eccbc 002b
+    bge LAB_080eccae                         @ 080eccbe f6da
+    adds r1,r4,#0x0    @ 080eccc0 211c
+    cmp r1,#0x13                             @ 080eccc2 1329
+    ble LAB_080ecca6                         @ 080eccc4 efdd
+    add sp,#0xc                              @ 080eccc6 03b0
+    pop {r3,r4,r5}                           @ 080eccc8 38bc
+    .hword 0x4698    @ 080eccca 9846
+    .hword 0x46a1    @ 080ecccc a146
+    .hword 0x46aa    @ 080eccce aa46
+    pop {r4,r5,r6,r7}                        @ 080eccd0 f0bc
+    pop {r0}                                 @ 080eccd2 01bc
+    bx r0                                    @ 080eccd4 0047
+    .zero  0x2
+your_status_change_icon_en_text_ptr_ccd8:
+    .word  game_str_en_0896               @ 080eccd8 1eafdc09  Address of the English Change Icon string.
+your_status_summary_bg_tiles_destination_ccdc:
+    .word  YOUR_STATUS_SUMMARY_BG_TILE_BASE @ 080eccdc 00550006  Destination for the committed status text panel glyph tiles.
+your_status_summary_bg_map_first_tile_cce0:
+    .word  YOUR_STATUS_SUMMARY_MAP_FIRST_ENTRY @ 080ecce0 a8100000  First BG map entry in the sequential 30-column summary panel tilemap.
+your_status_summary_bg_map_destination_cce4:
+    .word  YOUR_STATUS_SUMMARY_BG_MAP_BASE @ 080ecce4 00100006  Destination for the 20 by 30 sequential summary panel tilemap.
+
+@ Write the Your Status OAM entries. Emit the base OBJ and three status panel rows. gOptionsSubmenuState supplies the row set, cursor visibility, and cursor cell. If enabled, use the five-column cursor index and the animated tile offset from your_status_cursor_tile_offsets. The three row entries use your_status_row_obj_tile_offsets and the current frame phase. No caller arguments are consumed.
+write_your_status_oam_entries:
     push {r4,r5,r6,r7,lr}                    @ 080ecce8 f0b5
     .hword 0x464f    @ 080eccea 4f46
     .hword 0x4646    @ 080eccec 4646
     push {r6,r7}                             @ 080eccee c0b4
-    ldr r0, DWORD_080ece24                   @ 080eccf0 4c48
+    ldr r0, your_status_base_obj_packed_xy_ce24 @ 080eccf0 4c48
     movs r2,#0x82    @ 080eccf2 8222
     lsls r2,r2,#0x6    @ 080eccf4 9201
     movs r1,#0x80    @ 080eccf6 8021
     bl write_oam_entry_from_packed_args      @ 080eccf8 09f038fa
-    ldr r7, DWORD_080ece28                   @ 080eccfc 4a4f
+    ldr r7, your_status_packed_submenu_state_ptr_ce28 @ 080eccfc 4a4f
     movs r0,#0x20    @ 080eccfe 2020
     ldrb r1,[r7,#0x1]                        @ 080ecd00 7978
     ands r0,r1    @ 080ecd02 0840
@@ -6618,8 +7871,8 @@ write_pack_scroll_oam_entries:
     lsls r0,r0,#0xf    @ 080ecd38 c003
     adds r1,r1,r0    @ 080ecd3a 0918
     orrs r3,r1    @ 080ecd3c 0b43
-    ldr r2, DWORD_080ece2c                   @ 080ecd3e 3b4a
-    ldr r0, DWORD_080ece30                   @ 080ecd40 3b48
+    ldr r2, your_status_cursor_tile_offsets_ptr_ce2c @ 080ecd3e 3b4a
+    ldr r0, your_status_frame_state_ptr_ce30 @ 080ecd40 3b48
     movs r1,#0x83    @ 080ecd42 8321
     lsls r1,r1,#0x2    @ 080ecd44 8900
     adds r0,r0,r1    @ 080ecd46 4018
@@ -6652,12 +7905,12 @@ LAB_080ecd68:
     movs r3,#0x81    @ 080ecd7c 8123
     lsls r3,r3,#0x7    @ 080ecd7e db01
     .hword 0x4699    @ 080ecd80 9946
-    ldr r1, DWORD_080ece34                   @ 080ecd82 2c49
+    ldr r1, your_status_row_obj_tile_offsets_ptr_ce34 @ 080ecd82 2c49
     .hword 0x4688    @ 080ecd84 8846
     lsls r2,r2,#0x12    @ 080ecd86 9204
     lsrs r2,r2,#0x1f    @ 080ecd88 d20f
     lsls r2,r2,#0x1    @ 080ecd8a 5200
-    ldr r4, DWORD_080ece30                   @ 080ecd8c 284c
+    ldr r4, your_status_frame_state_ptr_ce30 @ 080ecd8c 284c
     movs r3,#0x83    @ 080ecd8e 8323
     lsls r3,r3,#0x2    @ 080ecd90 9b00
     adds r4,r4,r3    @ 080ecd92 e418
@@ -6694,7 +7947,7 @@ LAB_080ecd68:
     adds r2,r2,r1    @ 080ecdd2 5218
     add r2,r8                                @ 080ecdd4 4244
     ldrh r2,[r2,#0x0]                        @ 080ecdd6 1288
-    ldr r1, DWORD_080ece38                   @ 080ecdd8 1749
+    ldr r1, your_status_second_row_obj_attr2_base_ce38 @ 080ecdd8 1749
     adds r2,r2,r1    @ 080ecdda 5218
     lsls r2,r2,#0x10    @ 080ecddc 1204
     lsrs r2,r2,#0x10    @ 080ecdde 120c
@@ -6718,7 +7971,7 @@ LAB_080ecd68:
     adds r2,r2,r1    @ 080ece04 5218
     add r2,r8                                @ 080ece06 4244
     ldrh r2,[r2,#0x0]                        @ 080ece08 1288
-    ldr r3, DWORD_080ece3c                   @ 080ece0a 0c4b
+    ldr r3, your_status_third_row_obj_attr2_base_ce3c @ 080ece0a 0c4b
     adds r2,r2,r3    @ 080ece0c d218
     lsls r2,r2,#0x10    @ 080ece0e 1204
     lsrs r2,r2,#0x10    @ 080ece10 120c
@@ -6730,23 +7983,25 @@ LAB_080ecd68:
     pop {r4,r5,r6,r7}                        @ 080ece1e f0bc
     pop {r0}                                 @ 080ece20 01bc
     bx r0                                    @ 080ece22 0047
-DWORD_080ece24:
-    .word  0x0014001d                     @ 080ece24 1d001400
-DWORD_080ece28:
-    .word  0x020297e0                     @ 080ece28 e0970202
-DWORD_080ece2c:
-    .word  0x09e5eee4                     @ 080ece2c e4eee509
-DWORD_080ece30:
-    .word  gPrng                          @ 080ece30 40000003
-DWORD_080ece34:
-    .word  0x09e5eec4                     @ 080ece34 c4eee509
-DWORD_080ece38:
-    .word  0x00001c01                     @ 080ece38 011c0000
-DWORD_080ece3c:
-    .word  0x00001c02                     @ 080ece3c 021c0000
+your_status_base_obj_packed_xy_ce24:
+    .word  YOUR_STATUS_BASE_OBJ_PACKED_XY @ 080ece24 1d001400  Packed base OBJ position, low halfword X 29 and high halfword Y 20.
+your_status_packed_submenu_state_ptr_ce28:
+    .word  gOptionsSubmenuState           @ 080ece28 e0970202  Shared Options submenu word with cursor, sprite visibility, and selection fields.
+your_status_cursor_tile_offsets_ptr_ce2c:
+    .word  your_status_cursor_tile_offsets @ 080ece2c e4eee509  Eight tile offsets indexed by bits 2 through 4 of the UI phase halfword.
+your_status_frame_state_ptr_ce30:
+    .word  gPrng                          @ 080ece30 40000003  IWRAM state base for submenu stage, input, or animation fields.
+your_status_row_obj_tile_offsets_ptr_ce34:
+    .word  your_status_row_obj_tile_offsets @ 080ece34 c4eee509  Eight pairs of tile offsets indexed by frame phase and the row-set flag.
+your_status_second_row_obj_attr2_base_ce38:
+    .word  YOUR_STATUS_SECOND_ROW_OBJ_ATTR2_BASE @ 080ece38 011c0000  Base attr2 with tile 1, priority 3 and palette 1 before the table tile offset.
+your_status_third_row_obj_attr2_base_ce3c:
+    .word  YOUR_STATUS_THIRD_ROW_OBJ_ATTR2_BASE @ 080ece3c 021c0000  Base attr2 with tile 2, priority 3 and palette 1 before the table tile offset.
+
+@ Run the Your Status Options subpage. Dispatch stages 0 through 21 using the even Thumb targets at your_status_stage_targets. Stage 0 initializes display mode 0x11 and loads status graphics and values. The active stages draw status sprites and handle name and icon selection. The name path runs page_state_dispatcher and saves changes when required. Exit disables display and returns 1; active stages return 0.
 enter_your_status_page:
     push {r4,r5,r6,r7,lr}                    @ 080ece40 f0b5
-    ldr r1, DWORD_080ece64                   @ 080ece42 0849
+    ldr r1, your_status_frame_state_ptr_ce64 @ 080ece42 0849
     movs r2,#0x81    @ 080ece44 8122
     lsls r2,r2,#0x2    @ 080ece46 9200
     adds r0,r1,r2    @ 080ece48 8818
@@ -6756,27 +8011,780 @@ enter_your_status_page:
     adds r2,r1,#0x0    @ 080ece50 0a1c
     cmp r0,#0x15                             @ 080ece52 1528
     bls LAB_080ece58                         @ 080ece54 00d9
-    b LAB_080ed474                           @ 080ece56 0de3
+    b your_status_stage_exit                 @ 080ece56 0de3
 LAB_080ece58:
     lsls r0,r0,#0x2    @ 080ece58 8000
-    ldr r1, DWORD_080ece68                   @ 080ece5a 0349
+    ldr r1, your_status_stage_table_ptr_ce68 @ 080ece5a 0349
     adds r0,r0,r1    @ 080ece5c 4018
     ldr r0,[r0,#0x0]                         @ 080ece5e 0068
     .hword 0x4687    @ 080ece60 8746
     .zero  0x2
-DWORD_080ece64:
-    .word  gPrng                          @ 080ece64 40000003
-DWORD_080ece68:
-    .word  0x080ece6c                     @ 080ece68 6cce0e08
-    ROM_INCBIN 0xece6c, 0x54
-    .word  0x080ed39c                     @ 080ecec0 9cd30e08
-    ROM_INCBIN 0xecec4, 0x5b0
-LAB_080ed474:
+your_status_frame_state_ptr_ce64:
+    .word  gPrng                          @ 080ece64 40000003  IWRAM state base for submenu stage, input, or animation fields.
+your_status_stage_table_ptr_ce68:
+    .word  your_status_stage_targets      @ 080ece68 6cce0e08  Base of the 22-entry even-address Thumb stage table.
+your_status_stage_targets:
+    .word  your_status_stage_0            @ 080ece6c c4ce0e08
+    .word  your_status_stage_1            @ 080ece70 24cf0e08
+    .word  your_status_stage_2            @ 080ece74 6ccf0e08
+    .word  your_status_stage_3            @ 080ece78 88d00e08
+    .word  your_status_stage_exit         @ 080ece7c 74d40e08
+    .word  your_status_stage_exit         @ 080ece80 74d40e08
+    .word  your_status_stage_exit         @ 080ece84 74d40e08
+    .word  your_status_stage_exit         @ 080ece88 74d40e08
+    .word  your_status_stage_exit         @ 080ece8c 74d40e08
+    .word  your_status_stage_exit         @ 080ece90 74d40e08
+    .word  your_status_stage_10           @ 080ece94 9ad00e08
+    .word  your_status_stage_11           @ 080ece98 bed00e08
+    .word  your_status_stage_12           @ 080ece9c 3ed10e08
+    .word  your_status_stage_exit         @ 080ecea0 74d40e08
+    .word  your_status_stage_exit         @ 080ecea4 74d40e08
+    .word  your_status_stage_15           @ 080ecea8 90d20e08
+    .word  your_status_stage_16           @ 080eceac b4d20e08
+    .word  your_status_stage_exit         @ 080eceb0 74d40e08
+    .word  your_status_stage_exit         @ 080eceb4 74d40e08
+    .word  your_status_stage_exit         @ 080eceb8 74d40e08
+    .word  your_status_stage_20           @ 080ecebc 48d30e08
+    .word  your_status_stage_21           @ 080ecec0 9cd30e08
+your_status_stage_0:
+    bl init_display_vram_for_mode_11         @ 080ecec4 fff79cf9
+    bl load_your_status_graphics_and_stats   @ 080ecec8 fff728fa
+    ldr r2, your_status_packed_submenu_state_ptr_cf14 @ 080ececc 114a
+    ldr r0, your_status_options_shared_index_clear_mask_cf18 @ 080ecece 1248
+    ldrh r3,[r2,#0x0]                        @ 080eced0 1388
+    ands r0,r3    @ 080eced2 1840
+    strh r0,[r2,#0x0]                        @ 080eced4 1080
+    movs r0,#0x1f    @ 080eced6 1f20
+    rsbs r0,r0,#0    @ 080eced8 4042
+    ldrb r1,[r2,#0x1]                        @ 080eceda 5178
+    ands r0,r1    @ 080ecedc 0840
+    movs r1,#0x41    @ 080ecede 4121
+    rsbs r1,r1,#0    @ 080ecee0 4942
+    ands r0,r1    @ 080ecee2 0840
+    adds r1,#0x20    @ 080ecee4 2031
+    ands r0,r1    @ 080ecee6 0840
+    strb r0,[r2,#0x1]                        @ 080ecee8 5070
+    ldr r2, your_status_frame_state_ptr_cf1c @ 080eceea 0c4a
+    movs r3,#0x81    @ 080eceec 8123
+    lsls r3,r3,#0x2    @ 080eceee 9b00
+    adds r2,r2,r3    @ 080ecef0 d218
+    ldrh r3,[r2,#0x0]                        @ 080ecef2 1388
+    lsls r1,r3,#0x12    @ 080ecef4 9904
+    lsrs r1,r1,#0x18    @ 080ecef6 090e
+    adds r1,#0x1    @ 080ecef8 0131
+    movs r0,#0xff    @ 080ecefa ff20
+    ands r1,r0    @ 080ecefc 0140
+    lsls r1,r1,#0x6    @ 080ecefe 8901
+    ldr r0, your_status_stage_clear_mask_cf20 @ 080ecf00 0748
+    ands r0,r3    @ 080ecf02 1840
+    orrs r0,r1    @ 080ecf04 0843
+    strh r0,[r2,#0x0]                        @ 080ecf06 1080
+    movs r0,#0x4    @ 080ecf08 0420
+    bl set_channel_if_changed                @ 080ecf0a 0cf0e7fd
+LAB_080ecf0e:
+    movs r0,#0x0    @ 080ecf0e 0020
+    b LAB_080ed47e                           @ 080ecf10 b5e2
+    .zero  0x2
+your_status_packed_submenu_state_ptr_cf14:
+    .word  gOptionsSubmenuState           @ 080ecf14 e0970202  Shared Options submenu word with cursor, sprite visibility, and selection fields.
+your_status_options_shared_index_clear_mask_cf18:
+    .word  LANG_SELECT_INDEX_CLEAR_MASK   @ 080ecf18 1ffeffff  Clear the shared Options submenu bits 5 through 8 on entry.
+your_status_frame_state_ptr_cf1c:
+    .word  gPrng                          @ 080ecf1c 40000003  IWRAM state base for submenu stage, input, or animation fields.
+your_status_stage_clear_mask_cf20:
+    .word  LANG_SELECT_STAGE_CLEAR_MASK   @ 080ecf20 3fc0ffff  Clear bits 6 through 13 of the shared Options stage halfword at gPrng+0x204.
+your_status_stage_1:
+    movs r2,#0x80    @ 080ecf24 8022
+    lsls r2,r2,#0x13    @ 080ecf26 d204
+    ldrh r0,[r2,#0x0]                        @ 080ecf28 1088
+    movs r3,#0xe0    @ 080ecf2a e023
+    lsls r3,r3,#0x5    @ 080ecf2c 5b01
+    adds r1,r3,#0x0    @ 080ecf2e 191c
+    orrs r0,r1    @ 080ecf30 0843
+    strh r0,[r2,#0x0]                        @ 080ecf32 1080
+    bl write_your_status_oam_entries         @ 080ecf34 fff7d8fe
+    movs r0,#0x4    @ 080ecf38 0420
+    bl tick_blend_step_by_delta              @ 080ecf3a 08f0bdfc
+    cmp r0,#0x0                              @ 080ecf3e 0028
+    beq LAB_080ecf0e                         @ 080ecf40 e5d0
+    ldr r2, your_status_frame_state_ptr_cf64 @ 080ecf42 084a
+    movs r0,#0x81    @ 080ecf44 8120
+    lsls r0,r0,#0x2    @ 080ecf46 8000
+    adds r2,r2,r0    @ 080ecf48 1218
+    ldrh r3,[r2,#0x0]                        @ 080ecf4a 1388
+    lsls r1,r3,#0x12    @ 080ecf4c 9904
+    lsrs r1,r1,#0x18    @ 080ecf4e 090e
+    adds r1,#0x1    @ 080ecf50 0131
+    movs r0,#0xff    @ 080ecf52 ff20
+    ands r1,r0    @ 080ecf54 0140
+    lsls r1,r1,#0x6    @ 080ecf56 8901
+    ldr r0, your_status_stage_clear_mask_cf68 @ 080ecf58 0348
+    ands r0,r3    @ 080ecf5a 1840
+    orrs r0,r1    @ 080ecf5c 0843
+    strh r0,[r2,#0x0]                        @ 080ecf5e 1080
+    b LAB_080ecf0e                           @ 080ecf60 d5e7
+    .zero  0x2
+your_status_frame_state_ptr_cf64:
+    .word  gPrng                          @ 080ecf64 40000003  IWRAM state base for submenu stage, input, or animation fields.
+your_status_stage_clear_mask_cf68:
+    .word  LANG_SELECT_STAGE_CLEAR_MASK   @ 080ecf68 3fc0ffff  Clear bits 6 through 13 of the shared Options stage halfword at gPrng+0x204.
+your_status_stage_2:
+    bl write_your_status_oam_entries         @ 080ecf6c fff7bcfe
+    ldr r1, your_status_frame_state_ptr_cff4 @ 080ecf70 2049
+    movs r2,#0xa4    @ 080ecf72 a422
+    lsls r2,r2,#0x1    @ 080ecf74 5200
+    adds r1,r1,r2    @ 080ecf76 8918
+    movs r0,#0x10    @ 080ecf78 1020
+    ldrh r1,[r1,#0x0]                        @ 080ecf7a 0988
+    ands r0,r1    @ 080ecf7c 0840
+    cmp r0,#0x0                              @ 080ecf7e 0028
+    beq LAB_080ecf9c                         @ 080ecf80 0cd0
+    ldr r4, your_status_packed_submenu_state_ptr_cff8 @ 080ecf82 1d4c
+    movs r0,#0x40    @ 080ecf84 4020
+    ldrb r3,[r4,#0x1]                        @ 080ecf86 6378
+    ands r0,r3    @ 080ecf88 1840
+    cmp r0,#0x0                              @ 080ecf8a 0028
+    bne LAB_080ecf9c                         @ 080ecf8c 06d1
+    movs r0,#0x0    @ 080ecf8e 0020
+    bl sync_state_and_init_sprite            @ 080ecf90 0cf090fd
+    movs r0,#0x40    @ 080ecf94 4020
+    ldrb r1,[r4,#0x1]                        @ 080ecf96 6178
+    orrs r0,r1    @ 080ecf98 0843
+    strb r0,[r4,#0x1]                        @ 080ecf9a 6070
+LAB_080ecf9c:
+    ldr r1, your_status_frame_state_ptr_cff4 @ 080ecf9c 1549
+    movs r2,#0xa4    @ 080ecf9e a422
+    lsls r2,r2,#0x1    @ 080ecfa0 5200
+    adds r1,r1,r2    @ 080ecfa2 8918
+    movs r0,#0x20    @ 080ecfa4 2020
+    ldrh r1,[r1,#0x0]                        @ 080ecfa6 0988
+    ands r0,r1    @ 080ecfa8 0840
+    cmp r0,#0x0                              @ 080ecfaa 0028
+    beq LAB_080ecfca                         @ 080ecfac 0dd0
+    ldr r4, your_status_packed_submenu_state_ptr_cff8 @ 080ecfae 124c
+    movs r0,#0x40    @ 080ecfb0 4020
+    ldrb r3,[r4,#0x1]                        @ 080ecfb2 6378
+    ands r0,r3    @ 080ecfb4 1840
+    cmp r0,#0x0                              @ 080ecfb6 0028
+    beq LAB_080ecfca                         @ 080ecfb8 07d0
+    movs r0,#0x0    @ 080ecfba 0020
+    bl sync_state_and_init_sprite            @ 080ecfbc 0cf07afd
+    movs r0,#0x41    @ 080ecfc0 4120
+    rsbs r0,r0,#0    @ 080ecfc2 4042
+    ldrb r1,[r4,#0x1]                        @ 080ecfc4 6178
+    ands r0,r1    @ 080ecfc6 0840
+    strb r0,[r4,#0x1]                        @ 080ecfc8 6070
+LAB_080ecfca:
+    ldr r4, your_status_frame_state_ptr_cff4 @ 080ecfca 0a4c
+    movs r2,#0xa4    @ 080ecfcc a422
+    lsls r2,r2,#0x1    @ 080ecfce 5200
+    adds r0,r4,r2    @ 080ecfd0 a018
+    ldrh r1,[r0,#0x0]                        @ 080ecfd2 0188
+    movs r0,#0x2    @ 080ecfd4 0220
+    ands r0,r1    @ 080ecfd6 0840
+    cmp r0,#0x0                              @ 080ecfd8 0028
+    beq LAB_080ed000                         @ 080ecfda 11d0
+    movs r0,#0x1    @ 080ecfdc 0120
+    bl sync_state_and_init_sprite            @ 080ecfde 0cf069fd
+    movs r3,#0x81    @ 080ecfe2 8123
+    lsls r3,r3,#0x2    @ 080ecfe4 9b00
+    adds r0,r4,r3    @ 080ecfe6 e018
+    ldr r1, your_status_stage_clear_mask_cffc @ 080ecfe8 0449
+    ldrh r2,[r0,#0x0]                        @ 080ecfea 0288
+    ands r1,r2    @ 080ecfec 1140
+    movs r2,#0xc0    @ 080ecfee c022
+    b LAB_080ed07e                           @ 080ecff0 45e0
+    .zero  0x2
+your_status_frame_state_ptr_cff4:
+    .word  gPrng                          @ 080ecff4 40000003  IWRAM state base for submenu stage, input, or animation fields.
+your_status_packed_submenu_state_ptr_cff8:
+    .word  gOptionsSubmenuState           @ 080ecff8 e0970202  Shared Options submenu word with cursor, sprite visibility, and selection fields.
+your_status_stage_clear_mask_cffc:
+    .word  LANG_SELECT_STAGE_CLEAR_MASK   @ 080ecffc 3fc0ffff  Clear bits 6 through 13 of the shared Options stage halfword at gPrng+0x204.
+LAB_080ed000:
+    movs r0,#0x1    @ 080ed000 0120
+    ands r0,r1    @ 080ed002 0840
+    cmp r0,#0x0                              @ 080ed004 0028
+    bne LAB_080ed00a                         @ 080ed006 00d1
+    b LAB_080ecf0e                           @ 080ed008 81e7
+LAB_080ed00a:
+    movs r0,#0x24    @ 080ed00a 2420
+    bl sync_state_and_init_sprite            @ 080ed00c 0cf052fd
+    ldr r3, your_status_packed_submenu_state_ptr_d05c @ 080ed010 124b
+    ldrb r2,[r3,#0x1]                        @ 080ed012 5a78
+    movs r0,#0x40    @ 080ed014 4020
+    ands r0,r2    @ 080ed016 1040
+    cmp r0,#0x0                              @ 080ed018 0028
+    beq LAB_080ed06c                         @ 080ed01a 27d0
+    movs r0,#0x20    @ 080ed01c 2020
+    orrs r2,r0    @ 080ed01e 0243
+    ldr r0, your_status_save_ewram_base_d060 @ 080ed020 0f48
+    ldr r1, your_status_player_icon_record_offset_d064 @ 080ed022 1049
+    adds r0,r0,r1    @ 080ed024 4018
+    ldrb r0,[r0,#0x0]                        @ 080ed026 0078
+    lsls r0,r0,#0x19    @ 080ed028 4006
+    lsrs r0,r0,#0x1c    @ 080ed02a 000f
+    lsls r0,r0,#0x1    @ 080ed02c 4000
+    movs r1,#0x1f    @ 080ed02e 1f21
+    rsbs r1,r1,#0    @ 080ed030 4942
+    ands r2,r1    @ 080ed032 0a40
+    orrs r2,r0    @ 080ed034 0243
+    strb r2,[r3,#0x1]                        @ 080ed036 5a70
+    movs r0,#0x20    @ 080ed038 2020
+    rsbs r0,r0,#0    @ 080ed03a 4042
+    ldrb r2,[r3,#0x0]                        @ 080ed03c 1a78
+    ands r0,r2    @ 080ed03e 1040
+    movs r1,#0x1c    @ 080ed040 1c21
+    orrs r0,r1    @ 080ed042 0843
+    strb r0,[r3,#0x0]                        @ 080ed044 1870
+    movs r3,#0x81    @ 080ed046 8123
+    lsls r3,r3,#0x2    @ 080ed048 9b00
+    adds r2,r4,r3    @ 080ed04a e218
+    ldr r0, your_status_stage_clear_mask_d068 @ 080ed04c 0648
+    ldrh r1,[r2,#0x0]                        @ 080ed04e 1188
+    ands r0,r1    @ 080ed050 0840
+    adds r3,#0x7c    @ 080ed052 7c33
+    adds r1,r3,#0x0    @ 080ed054 191c
+    orrs r0,r1    @ 080ed056 0843
+    strh r0,[r2,#0x0]                        @ 080ed058 1080
+    b LAB_080ecf0e                           @ 080ed05a 58e7
+your_status_packed_submenu_state_ptr_d05c:
+    .word  gOptionsSubmenuState           @ 080ed05c e0970202  Shared Options submenu word with cursor, sprite visibility, and selection fields.
+your_status_save_ewram_base_d060:
+    .word  EWRAM_BASE                     @ 080ed060 00000002  Base used with an immediate offset to read a saved value.
+your_status_player_icon_record_offset_d064:
+    .word  PLAYER_ICON_NAME_MODE_EWRAM_OFFSET @ 080ed064 576e0000  Offset of the saved player icon and low three name-mode bits.
+your_status_stage_clear_mask_d068:
+    .word  LANG_SELECT_STAGE_CLEAR_MASK   @ 080ed068 3fc0ffff  Clear bits 6 through 13 of the shared Options stage halfword at gPrng+0x204.
+LAB_080ed06c:
+    movs r1,#0x81    @ 080ed06c 8121
+    lsls r1,r1,#0x2    @ 080ed06e 8900
+    adds r0,r4,r1    @ 080ed070 6018
+    ldr r1, your_status_stage_clear_mask_d084 @ 080ed072 0449
+    ldrh r2,[r0,#0x0]                        @ 080ed074 0288
+    ands r1,r2    @ 080ed076 1140
+    movs r3,#0xa0    @ 080ed078 a023
+    lsls r3,r3,#0x3    @ 080ed07a db00
+    adds r2,r3,#0x0    @ 080ed07c 1a1c
+LAB_080ed07e:
+    orrs r1,r2    @ 080ed07e 1143
+    strh r1,[r0,#0x0]                        @ 080ed080 0180
+    b LAB_080ecf0e                           @ 080ed082 44e7
+your_status_stage_clear_mask_d084:
+    .word  LANG_SELECT_STAGE_CLEAR_MASK   @ 080ed084 3fc0ffff  Clear bits 6 through 13 of the shared Options stage halfword at gPrng+0x204.
+your_status_stage_3:
+    bl write_your_status_oam_entries         @ 080ed088 fff72efe
+    movs r0,#0x4    @ 080ed08c 0420
+    bl start_blend_fadein_with_target        @ 080ed08e 08f0d7fb
+    cmp r0,#0x0                              @ 080ed092 0028
+    beq LAB_080ed098                         @ 080ed094 00d0
+    b your_status_stage_exit                 @ 080ed096 ede1
+LAB_080ed098:
+    b LAB_080ecf0e                           @ 080ed098 39e7
+your_status_stage_10:
+    ldr r1, your_status_blend_control_reg_d108 @ 080ed09a 1b49
+    ldr r3, your_status_panel_blend_alpha_control_d10c @ 080ed09c 1b4b
+    adds r0,r3,#0x0    @ 080ed09e 181c
+    strh r0,[r1,#0x0]                        @ 080ed0a0 0880
+    movs r0,#0x81    @ 080ed0a2 8120
+    lsls r0,r0,#0x2    @ 080ed0a4 8000
+    adds r3,r2,r0    @ 080ed0a6 1318
+    ldrh r2,[r3,#0x0]                        @ 080ed0a8 1a88
+    lsls r1,r2,#0x12    @ 080ed0aa 9104
+    lsrs r1,r1,#0x18    @ 080ed0ac 090e
+    adds r1,#0x1    @ 080ed0ae 0131
+    movs r0,#0xff    @ 080ed0b0 ff20
+    ands r1,r0    @ 080ed0b2 0140
+    lsls r1,r1,#0x6    @ 080ed0b4 8901
+    ldr r0, your_status_stage_clear_mask_d110 @ 080ed0b6 1648
+    ands r0,r2    @ 080ed0b8 1040
+    orrs r0,r1    @ 080ed0ba 0843
+    strh r0,[r3,#0x0]                        @ 080ed0bc 1880
+your_status_stage_11:
+    ldr r2, your_status_blend_alpha_reg_d114 @ 080ed0be 154a
+    ldr r4, your_status_packed_submenu_state_ptr_d118 @ 080ed0c0 154c
+    ldr r1,[r4,#0x0]                         @ 080ed0c2 2168
+    lsls r1,r1,#0x1b    @ 080ed0c4 c906
+    lsrs r1,r1,#0x1b    @ 080ed0c6 c90e
+    movs r5,#0x1f    @ 080ed0c8 1f25
+    subs r0,r5,r1    @ 080ed0ca 681a
+    lsls r0,r0,#0x18    @ 080ed0cc 0006
+    lsrs r0,r0,#0x18    @ 080ed0ce 000e
+    lsls r1,r1,#0x8    @ 080ed0d0 0902
+    orrs r0,r1    @ 080ed0d2 0843
+    strh r0,[r2,#0x0]                        @ 080ed0d4 1080
+    subs r2,#0x52    @ 080ed0d6 523a
+    ldrh r0,[r2,#0x0]                        @ 080ed0d8 1088
+    movs r3,#0xc0    @ 080ed0da c023
+    lsls r3,r3,#0x2    @ 080ed0dc 9b00
+    adds r1,r3,#0x0    @ 080ed0de 191c
+    orrs r0,r1    @ 080ed0e0 0843
+    strh r0,[r2,#0x0]                        @ 080ed0e2 1080
+    bl write_your_status_oam_entries         @ 080ed0e4 fff700fe
+    ldrb r2,[r4,#0x0]                        @ 080ed0e8 2278
+    movs r1,#0x1f    @ 080ed0ea 1f21
+    ands r1,r2    @ 080ed0ec 1140
+    cmp r1,#0x0                              @ 080ed0ee 0029
+    beq LAB_080ed11c                         @ 080ed0f0 14d0
+    ldr r0,[r4,#0x0]                         @ 080ed0f2 2068
+    lsls r0,r0,#0x1b    @ 080ed0f4 c006
+    lsrs r0,r0,#0x1b    @ 080ed0f6 c00e
+    subs r0,#0x4    @ 080ed0f8 0438
+    ands r0,r5    @ 080ed0fa 2840
+    movs r1,#0x20    @ 080ed0fc 2021
+    rsbs r1,r1,#0    @ 080ed0fe 4942
+    ands r1,r2    @ 080ed100 1140
+    orrs r1,r0    @ 080ed102 0143
+    strb r1,[r4,#0x0]                        @ 080ed104 2170
+    b LAB_080ecf0e                           @ 080ed106 02e7
+your_status_blend_control_reg_d108:
+    .word  BLDCNT                         @ 080ed108 50000004  Display blend target and effect selection register.
+your_status_panel_blend_alpha_control_d10c:
+    .word  YOUR_STATUS_NAME_EDIT_BLDCNT   @ 080ed10c 433c0000  Enable alpha mixing of BG0 and BG1 with BG2, BG3, OBJ and backdrop.
+your_status_stage_clear_mask_d110:
+    .word  LANG_SELECT_STAGE_CLEAR_MASK   @ 080ed110 3fc0ffff  Clear bits 6 through 13 of the shared Options stage halfword at gPrng+0x204.
+your_status_blend_alpha_reg_d114:
+    .word  BLDALPHA                       @ 080ed114 52000004  Blend alpha register used to update the displayed pair of coefficients.
+your_status_packed_submenu_state_ptr_d118:
+    .word  gOptionsSubmenuState           @ 080ed118 e0970202  Shared Options submenu word with cursor, sprite visibility, and selection fields.
+LAB_080ed11c:
+    ldr r0, your_status_blend_control_reg_d278 @ 080ed11c 5648
+    strh r1,[r0,#0x0]                        @ 080ed11e 0180
+    ldr r2, your_status_frame_state_ptr_d27c @ 080ed120 564a
+    movs r0,#0x81    @ 080ed122 8120
+    lsls r0,r0,#0x2    @ 080ed124 8000
+    adds r2,r2,r0    @ 080ed126 1218
+    ldrh r3,[r2,#0x0]                        @ 080ed128 1388
+    lsls r1,r3,#0x12    @ 080ed12a 9904
+    lsrs r1,r1,#0x18    @ 080ed12c 090e
+    adds r1,#0x1    @ 080ed12e 0131
+    movs r0,#0xff    @ 080ed130 ff20
+    ands r1,r0    @ 080ed132 0140
+    lsls r1,r1,#0x6    @ 080ed134 8901
+    ldr r0, your_status_stage_clear_mask_d280 @ 080ed136 5248
+    ands r0,r3    @ 080ed138 1840
+    orrs r0,r1    @ 080ed13a 0843
+    strh r0,[r2,#0x0]                        @ 080ed13c 1080
+your_status_stage_12:
+    bl write_your_status_oam_entries         @ 080ed13e fff7d3fd
+    movs r5,#0x0    @ 080ed142 0025
+    ldr r6, your_status_frame_state_ptr_d27c @ 080ed144 4d4e
+    movs r1,#0xa4    @ 080ed146 a421
+    lsls r1,r1,#0x1    @ 080ed148 4900
+    adds r7,r6,r1    @ 080ed14a 7718
+    movs r0,#0x10    @ 080ed14c 1020
+    ldrh r2,[r7,#0x0]                        @ 080ed14e 3a88
+    ands r0,r2    @ 080ed150 1040
+    cmp r0,#0x0                              @ 080ed152 0028
+    beq LAB_080ed180                         @ 080ed154 14d0
+    movs r0,#0x0    @ 080ed156 0020
+    bl sync_state_and_init_sprite            @ 080ed158 0cf0acfc
+    movs r5,#0x1    @ 080ed15c 0125
+    ldr r4, your_status_packed_submenu_state_ptr_d284 @ 080ed15e 494c
+    ldr r0,[r4,#0x0]                         @ 080ed160 2068
+    lsls r0,r0,#0x13    @ 080ed162 c004
+    lsrs r0,r0,#0x1c    @ 080ed164 000f
+    adds r0,#0x1    @ 080ed166 0130
+    movs r1,#0xa    @ 080ed168 0a21
+    bl __modsi3                              @ 080ed16a 21f097fa
+    movs r1,#0xf    @ 080ed16e 0f21
+    ands r0,r1    @ 080ed170 0840
+    lsls r0,r0,#0x1    @ 080ed172 4000
+    movs r1,#0x1f    @ 080ed174 1f21
+    rsbs r1,r1,#0    @ 080ed176 4942
+    ldrb r3,[r4,#0x1]                        @ 080ed178 6378
+    ands r1,r3    @ 080ed17a 1940
+    orrs r1,r0    @ 080ed17c 0143
+    strb r1,[r4,#0x1]                        @ 080ed17e 6170
+LAB_080ed180:
+    movs r0,#0x20    @ 080ed180 2020
+    ldrh r1,[r7,#0x0]                        @ 080ed182 3988
+    ands r0,r1    @ 080ed184 0840
+    cmp r0,#0x0                              @ 080ed186 0028
+    beq LAB_080ed1b4                         @ 080ed188 14d0
+    movs r0,#0x0    @ 080ed18a 0020
+    bl sync_state_and_init_sprite            @ 080ed18c 0cf092fc
+    movs r5,#0x1    @ 080ed190 0125
+    ldr r4, your_status_packed_submenu_state_ptr_d284 @ 080ed192 3c4c
+    ldr r0,[r4,#0x0]                         @ 080ed194 2068
+    lsls r0,r0,#0x13    @ 080ed196 c004
+    lsrs r0,r0,#0x1c    @ 080ed198 000f
+    adds r0,#0x9    @ 080ed19a 0930
+    movs r1,#0xa    @ 080ed19c 0a21
+    bl __modsi3                              @ 080ed19e 21f07dfa
+    movs r1,#0xf    @ 080ed1a2 0f21
+    ands r0,r1    @ 080ed1a4 0840
+    lsls r0,r0,#0x1    @ 080ed1a6 4000
+    movs r1,#0x1f    @ 080ed1a8 1f21
+    rsbs r1,r1,#0    @ 080ed1aa 4942
+    ldrb r2,[r4,#0x1]                        @ 080ed1ac 6278
+    ands r1,r2    @ 080ed1ae 1140
+    orrs r1,r0    @ 080ed1b0 0143
+    strb r1,[r4,#0x1]                        @ 080ed1b2 6170
+LAB_080ed1b4:
+    movs r0,#0xc0    @ 080ed1b4 c020
+    ldrh r3,[r7,#0x0]                        @ 080ed1b6 3b88
+    ands r0,r3    @ 080ed1b8 1840
+    cmp r0,#0x0                              @ 080ed1ba 0028
+    beq LAB_080ed1e8                         @ 080ed1bc 14d0
+    movs r0,#0x0    @ 080ed1be 0020
+    bl sync_state_and_init_sprite            @ 080ed1c0 0cf078fc
+    movs r5,#0x1    @ 080ed1c4 0125
+    ldr r4, your_status_packed_submenu_state_ptr_d284 @ 080ed1c6 2f4c
+    ldr r0,[r4,#0x0]                         @ 080ed1c8 2068
+    lsls r0,r0,#0x13    @ 080ed1ca c004
+    lsrs r0,r0,#0x1c    @ 080ed1cc 000f
+    adds r0,#0x5    @ 080ed1ce 0530
+    movs r1,#0xa    @ 080ed1d0 0a21
+    bl __modsi3                              @ 080ed1d2 21f063fa
+    movs r1,#0xf    @ 080ed1d6 0f21
+    ands r0,r1    @ 080ed1d8 0840
+    lsls r0,r0,#0x1    @ 080ed1da 4000
+    movs r1,#0x1f    @ 080ed1dc 1f21
+    rsbs r1,r1,#0    @ 080ed1de 4942
+    ldrb r2,[r4,#0x1]                        @ 080ed1e0 6278
+    ands r1,r2    @ 080ed1e2 1140
+    orrs r1,r0    @ 080ed1e4 0143
+    strb r1,[r4,#0x1]                        @ 080ed1e6 6170
+LAB_080ed1e8:
+    cmp r5,#0x0                              @ 080ed1e8 002d
+    beq LAB_080ed1f8                         @ 080ed1ea 05d0
+    ldr r0, your_status_packed_submenu_state_ptr_d284 @ 080ed1ec 2548
+    ldr r0,[r0,#0x0]                         @ 080ed1ee 0068
+    lsls r0,r0,#0x13    @ 080ed1f0 c004
+    lsrs r0,r0,#0x1c    @ 080ed1f2 000f
+    bl upload_icon_tile_and_palette_by_slot  @ 080ed1f4 fff74ef8
+LAB_080ed1f8:
+    movs r0,#0x2    @ 080ed1f8 0220
+    ldrh r3,[r7,#0x0]                        @ 080ed1fa 3b88
+    ands r0,r3    @ 080ed1fc 1840
+    cmp r0,#0x0                              @ 080ed1fe 0028
+    beq LAB_080ed22e                         @ 080ed200 15d0
+    movs r0,#0x1    @ 080ed202 0120
+    bl sync_state_and_init_sprite            @ 080ed204 0cf056fc
+    ldr r0, your_status_save_ewram_base_d288 @ 080ed208 1f48
+    ldr r1, your_status_player_icon_record_offset_d28c @ 080ed20a 2049
+    adds r0,r0,r1    @ 080ed20c 4018
+    ldrb r0,[r0,#0x0]                        @ 080ed20e 0078
+    lsls r0,r0,#0x19    @ 080ed210 4006
+    lsrs r0,r0,#0x1c    @ 080ed212 000f
+    bl upload_icon_tile_and_palette_by_slot  @ 080ed214 fff73ef8
+    movs r3,#0x81    @ 080ed218 8123
+    lsls r3,r3,#0x2    @ 080ed21a 9b00
+    adds r2,r6,r3    @ 080ed21c f218
+    ldr r0, your_status_stage_clear_mask_d280 @ 080ed21e 1848
+    ldrh r1,[r2,#0x0]                        @ 080ed220 1188
+    ands r0,r1    @ 080ed222 0840
+    movs r3,#0xf0    @ 080ed224 f023
+    lsls r3,r3,#0x2    @ 080ed226 9b00
+    adds r1,r3,#0x0    @ 080ed228 191c
+    orrs r0,r1    @ 080ed22a 0843
+    strh r0,[r2,#0x0]                        @ 080ed22c 1080
+LAB_080ed22e:
+    movs r0,#0x1    @ 080ed22e 0120
+    ldrh r7,[r7,#0x0]                        @ 080ed230 3f88
+    ands r0,r7    @ 080ed232 3840
+    cmp r0,#0x0                              @ 080ed234 0028
+    bne LAB_080ed23a                         @ 080ed236 00d1
+    b LAB_080ecf0e                           @ 080ed238 69e6
+LAB_080ed23a:
+    movs r0,#0x24    @ 080ed23a 2420
+    bl sync_state_and_init_sprite            @ 080ed23c 0cf03afc
+    ldr r2, your_status_save_ewram_base_d288 @ 080ed240 114a
+    ldr r0, your_status_packed_submenu_state_ptr_d284 @ 080ed242 1048
+    ldr r1,[r0,#0x0]                         @ 080ed244 0168
+    lsls r1,r1,#0x13    @ 080ed246 c904
+    ldr r0, your_status_player_icon_record_offset_d28c @ 080ed248 1048
+    adds r2,r2,r0    @ 080ed24a 1218
+    lsrs r1,r1,#0x1c    @ 080ed24c 090f
+    lsls r1,r1,#0x3    @ 080ed24e c900
+    movs r0,#0x79    @ 080ed250 7920
+    rsbs r0,r0,#0    @ 080ed252 4042
+    ldrb r3,[r2,#0x0]                        @ 080ed254 1378
+    ands r0,r3    @ 080ed256 1840
+    orrs r0,r1    @ 080ed258 0843
+    strb r0,[r2,#0x0]                        @ 080ed25a 1070
+    bl init_puzzle_wram_then_copy            @ 080ed25c 0cf014fd
+    movs r0,#0x81    @ 080ed260 8120
+    lsls r0,r0,#0x2    @ 080ed262 8000
+    adds r2,r6,r0    @ 080ed264 3218
+    ldr r0, your_status_stage_clear_mask_d280 @ 080ed266 0648
+    ldrh r1,[r2,#0x0]                        @ 080ed268 1188
+    ands r0,r1    @ 080ed26a 0840
+    movs r3,#0xf0    @ 080ed26c f023
+    lsls r3,r3,#0x2    @ 080ed26e 9b00
+    adds r1,r3,#0x0    @ 080ed270 191c
+    orrs r0,r1    @ 080ed272 0843
+    strh r0,[r2,#0x0]                        @ 080ed274 1080
+    b LAB_080ecf0e                           @ 080ed276 4ae6
+your_status_blend_control_reg_d278:
+    .word  BLDCNT                         @ 080ed278 50000004  Display blend target and effect selection register.
+your_status_frame_state_ptr_d27c:
+    .word  gPrng                          @ 080ed27c 40000003  IWRAM state base for submenu stage, input, or animation fields.
+your_status_stage_clear_mask_d280:
+    .word  LANG_SELECT_STAGE_CLEAR_MASK   @ 080ed280 3fc0ffff  Clear bits 6 through 13 of the shared Options stage halfword at gPrng+0x204.
+your_status_packed_submenu_state_ptr_d284:
+    .word  gOptionsSubmenuState           @ 080ed284 e0970202  Shared Options submenu word with cursor, sprite visibility, and selection fields.
+your_status_save_ewram_base_d288:
+    .word  EWRAM_BASE                     @ 080ed288 00000002  Base used with an immediate offset to read a saved value.
+your_status_player_icon_record_offset_d28c:
+    .word  PLAYER_ICON_NAME_MODE_EWRAM_OFFSET @ 080ed28c 576e0000  Offset of the saved player icon and low three name-mode bits.
+your_status_stage_15:
+    ldr r1, your_status_blend_control_reg_d2f0 @ 080ed290 1749
+    ldr r3, your_status_panel_blend_alpha_control_d2f4 @ 080ed292 184b
+    adds r0,r3,#0x0    @ 080ed294 181c
+    strh r0,[r1,#0x0]                        @ 080ed296 0880
+    movs r0,#0x81    @ 080ed298 8120
+    lsls r0,r0,#0x2    @ 080ed29a 8000
+    adds r3,r2,r0    @ 080ed29c 1318
+    ldrh r2,[r3,#0x0]                        @ 080ed29e 1a88
+    lsls r1,r2,#0x12    @ 080ed2a0 9104
+    lsrs r1,r1,#0x18    @ 080ed2a2 090e
+    adds r1,#0x1    @ 080ed2a4 0131
+    movs r0,#0xff    @ 080ed2a6 ff20
+    ands r1,r0    @ 080ed2a8 0140
+    lsls r1,r1,#0x6    @ 080ed2aa 8901
+    ldr r0, your_status_stage_clear_mask_d2f8 @ 080ed2ac 1248
+    ands r0,r2    @ 080ed2ae 1040
+    orrs r0,r1    @ 080ed2b0 0843
+    strh r0,[r3,#0x0]                        @ 080ed2b2 1880
+your_status_stage_16:
+    ldr r2, your_status_blend_alpha_reg_d2fc @ 080ed2b4 114a
+    ldr r4, your_status_packed_submenu_state_ptr_d300 @ 080ed2b6 124c
+    ldr r1,[r4,#0x0]                         @ 080ed2b8 2168
+    lsls r1,r1,#0x1b    @ 080ed2ba c906
+    lsrs r1,r1,#0x1b    @ 080ed2bc c90e
+    movs r5,#0x1f    @ 080ed2be 1f25
+    subs r0,r5,r1    @ 080ed2c0 681a
+    lsls r0,r0,#0x18    @ 080ed2c2 0006
+    lsrs r0,r0,#0x18    @ 080ed2c4 000e
+    lsls r1,r1,#0x8    @ 080ed2c6 0902
+    orrs r0,r1    @ 080ed2c8 0843
+    strh r0,[r2,#0x0]                        @ 080ed2ca 1080
+    bl write_your_status_oam_entries         @ 080ed2cc fff70cfd
+    ldr r0,[r4,#0x0]                         @ 080ed2d0 2068
+    lsls r1,r0,#0x1b    @ 080ed2d2 c106
+    lsrs r0,r1,#0x1b    @ 080ed2d4 c80e
+    cmp r0,#0x1b                             @ 080ed2d6 1b28
+    bhi LAB_080ed304                         @ 080ed2d8 14d8
+    adds r1,r0,#0x0    @ 080ed2da 011c
+    adds r1,#0x4    @ 080ed2dc 0431
+    ands r1,r5    @ 080ed2de 2940
+    movs r0,#0x20    @ 080ed2e0 2020
+    rsbs r0,r0,#0    @ 080ed2e2 4042
+    ldrb r2,[r4,#0x0]                        @ 080ed2e4 2278
+    ands r0,r2    @ 080ed2e6 1040
+    orrs r0,r1    @ 080ed2e8 0843
+    strb r0,[r4,#0x0]                        @ 080ed2ea 2070
+    b LAB_080ecf0e                           @ 080ed2ec 0fe6
+    .zero  0x2
+your_status_blend_control_reg_d2f0:
+    .word  BLDCNT                         @ 080ed2f0 50000004  Display blend target and effect selection register.
+your_status_panel_blend_alpha_control_d2f4:
+    .word  YOUR_STATUS_NAME_EDIT_BLDCNT   @ 080ed2f4 433c0000  Enable alpha mixing of BG0 and BG1 with BG2, BG3, OBJ and backdrop.
+your_status_stage_clear_mask_d2f8:
+    .word  LANG_SELECT_STAGE_CLEAR_MASK   @ 080ed2f8 3fc0ffff  Clear bits 6 through 13 of the shared Options stage halfword at gPrng+0x204.
+your_status_blend_alpha_reg_d2fc:
+    .word  BLDALPHA                       @ 080ed2fc 52000004  Blend alpha register used to update the displayed pair of coefficients.
+your_status_packed_submenu_state_ptr_d300:
+    .word  gOptionsSubmenuState           @ 080ed300 e0970202  Shared Options submenu word with cursor, sprite visibility, and selection fields.
+LAB_080ed304:
+    movs r2,#0x80    @ 080ed304 8022
+    lsls r2,r2,#0x13    @ 080ed306 d204
+    ldrh r1,[r2,#0x0]                        @ 080ed308 1188
+    ldr r0, your_status_dispcnt_hide_bg01_mask_d338 @ 080ed30a 0b48
+    ands r0,r1    @ 080ed30c 0840
+    strh r0,[r2,#0x0]                        @ 080ed30e 1080
+    ldr r1, your_status_blend_control_reg_d33c @ 080ed310 0a49
+    movs r0,#0x0    @ 080ed312 0020
+    strh r0,[r1,#0x0]                        @ 080ed314 0880
+    ldr r2, your_status_frame_state_ptr_d340 @ 080ed316 0a4a
+    movs r3,#0x81    @ 080ed318 8123
+    lsls r3,r3,#0x2    @ 080ed31a 9b00
+    adds r2,r2,r3    @ 080ed31c d218
+    ldr r0, your_status_stage_clear_mask_d344 @ 080ed31e 0948
+    ldrh r1,[r2,#0x0]                        @ 080ed320 1188
+    ands r0,r1    @ 080ed322 0840
+    movs r1,#0x80    @ 080ed324 8021
+    orrs r0,r1    @ 080ed326 0843
+    strh r0,[r2,#0x0]                        @ 080ed328 1080
+    movs r0,#0x21    @ 080ed32a 2120
+    rsbs r0,r0,#0    @ 080ed32c 4042
+    ldrb r2,[r4,#0x1]                        @ 080ed32e 6278
+    ands r0,r2    @ 080ed330 1040
+    strb r0,[r4,#0x1]                        @ 080ed332 6070
+    b LAB_080ecf0e                           @ 080ed334 ebe5
+    .zero  0x2
+your_status_dispcnt_hide_bg01_mask_d338:
+    .word  YOUR_STATUS_DISPCNT_HIDE_BG01_MASK @ 080ed338 fffc0000  Clear display-enable bits 8 and 9 for BG0 and BG1 in DISPCNT.
+your_status_blend_control_reg_d33c:
+    .word  BLDCNT                         @ 080ed33c 50000004  Display blend target and effect selection register.
+your_status_frame_state_ptr_d340:
+    .word  gPrng                          @ 080ed340 40000003  IWRAM state base for submenu stage, input, or animation fields.
+your_status_stage_clear_mask_d344:
+    .word  LANG_SELECT_STAGE_CLEAR_MASK   @ 080ed344 3fc0ffff  Clear bits 6 through 13 of the shared Options stage halfword at gPrng+0x204.
+your_status_stage_20:
+    bl write_your_status_oam_entries         @ 080ed348 fff7cefc
+    movs r0,#0x4    @ 080ed34c 0420
+    bl start_blend_fadein_with_target        @ 080ed34e 08f077fa
+    cmp r0,#0x0                              @ 080ed352 0028
+    bne LAB_080ed358                         @ 080ed354 00d1
+    b LAB_080ecf0e                           @ 080ed356 dae5
+LAB_080ed358:
+    movs r1,#0x80    @ 080ed358 8021
+    lsls r1,r1,#0x13    @ 080ed35a c904
+    movs r0,#0x0    @ 080ed35c 0020
+    strh r0,[r1,#0x0]                        @ 080ed35e 0880
+    ldr r4, your_status_frame_state_ptr_d390 @ 080ed360 0b4c
+    movs r3,#0x81    @ 080ed362 8123
+    lsls r3,r3,#0x2    @ 080ed364 9b00
+    adds r4,r4,r3    @ 080ed366 e418
+    ldr r0,[r4,#0x0]                         @ 080ed368 2068
+    ldr r1, your_status_name_input_stage_clear_mask_d394 @ 080ed36a 0a49
+    ands r0,r1    @ 080ed36c 0840
+    str r0,[r4,#0x0]                         @ 080ed36e 2060
+    movs r0,#0x5    @ 080ed370 0520
+    bl set_channel_if_changed                @ 080ed372 0cf0b3fb
+    ldrh r2,[r4,#0x0]                        @ 080ed376 2288
+    lsls r1,r2,#0x12    @ 080ed378 9104
+    lsrs r1,r1,#0x18    @ 080ed37a 090e
+    adds r1,#0x1    @ 080ed37c 0131
+    movs r0,#0xff    @ 080ed37e ff20
+    ands r1,r0    @ 080ed380 0140
+    lsls r1,r1,#0x6    @ 080ed382 8901
+    ldr r0, your_status_stage_clear_mask_d398 @ 080ed384 0448
+    ands r0,r2    @ 080ed386 1040
+    orrs r0,r1    @ 080ed388 0843
+    strh r0,[r4,#0x0]                        @ 080ed38a 2080
+    b LAB_080ecf0e                           @ 080ed38c bfe5
+    .zero  0x2
+your_status_frame_state_ptr_d390:
+    .word  gPrng                          @ 080ed390 40000003  IWRAM state base for submenu stage, input, or animation fields.
+your_status_name_input_stage_clear_mask_d394:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080ed394 ff3fc0ff  Clear the nested name page state in bits 14 through 21.
+your_status_stage_clear_mask_d398:
+    .word  LANG_SELECT_STAGE_CLEAR_MASK   @ 080ed398 3fc0ffff  Clear bits 6 through 13 of the shared Options stage halfword at gPrng+0x204.
+your_status_stage_21:
+    movs r3,#0x0    @ 080ed39c 0023
+    ldr r2, your_status_save_ewram_base_d3c8 @ 080ed39e 0a4a
+    ldr r0, your_status_language_settings_offset_d3cc @ 080ed3a0 0a48
+    adds r1,r2,r0    @ 080ed3a2 1118
+    movs r4,#0x7    @ 080ed3a4 0724
+    adds r0,r4,#0x0    @ 080ed3a6 201c
+    ldrb r1,[r1,#0x0]                        @ 080ed3a8 0978
+    ands r0,r1    @ 080ed3aa 0840
+    adds r5,r2,#0x0    @ 080ed3ac 151c
+    cmp r0,#0x0                              @ 080ed3ae 0028
+    bne LAB_080ed3b4                         @ 080ed3b0 00d1
+    movs r3,#0x1    @ 080ed3b2 0123
+LAB_080ed3b4:
+    ldr r2, your_status_player_icon_record_offset_d3d0 @ 080ed3b4 064a
+    adds r1,r5,r2    @ 080ed3b6 a918
+    adds r0,r4,#0x0    @ 080ed3b8 201c
+    ldrb r1,[r1,#0x0]                        @ 080ed3ba 0978
+    ands r0,r1    @ 080ed3bc 0840
+    cmp r0,#0x0                              @ 080ed3be 0028
+    bne LAB_080ed3d4                         @ 080ed3c0 08d1
+    cmp r3,#0x0                              @ 080ed3c2 002b
+    beq LAB_080ed3d8                         @ 080ed3c4 08d0
+    b LAB_080ed3e0                           @ 080ed3c6 0be0
+your_status_save_ewram_base_d3c8:
+    .word  EWRAM_BASE                     @ 080ed3c8 00000002  Base used with an immediate offset to read a saved value.
+your_status_language_settings_offset_d3cc:
+    .word  GSETTINGS_OFFSET               @ 080ed3cc 2c6c0000  Offset of the saved language selection in EWRAM.
+your_status_player_icon_record_offset_d3d0:
+    .word  PLAYER_ICON_NAME_MODE_EWRAM_OFFSET @ 080ed3d0 576e0000  Offset of the saved player icon and low three name-mode bits.
+LAB_080ed3d4:
+    cmp r3,#0x0                              @ 080ed3d4 002b
+    beq LAB_080ed3e0                         @ 080ed3d6 03d0
+LAB_080ed3d8:
+    ldr r2, your_status_empty_name_input_ptr_d3dc @ 080ed3d8 004a
+    b LAB_080ed3e2                           @ 080ed3da 02e0
+your_status_empty_name_input_ptr_d3dc:
+    .word  your_status_empty_name         @ 080ed3dc 7ce9e409  One-byte empty C string passed as initial input to the name page.
+LAB_080ed3e0:
+    ldr r2, your_status_player_name_buffer_ptr_d454 @ 080ed3e0 1c4a
+LAB_080ed3e2:
+    ldr r3, your_status_language_settings_offset_d458 @ 080ed3e2 1d4b
+    adds r6,r5,r3    @ 080ed3e4 ee18
+    movs r0,#0x7    @ 080ed3e6 0720
+    ldrb r1,[r6,#0x0]                        @ 080ed3e8 3178
+    ands r0,r1    @ 080ed3ea 0840
+    movs r1,#0xe    @ 080ed3ec 0e21
+    cmp r0,#0x0                              @ 080ed3ee 0028
+    bne LAB_080ed3f4                         @ 080ed3f0 00d1
+    movs r1,#0x7    @ 080ed3f2 0721
+LAB_080ed3f4:
+    adds r0,r2,#0x0    @ 080ed3f4 101c
+    bl page_state_dispatcher                 @ 080ed3f6 2cf7bdf8
+    cmp r0,#0x0                              @ 080ed3fa 0028
+    bne LAB_080ed400                         @ 080ed3fc 00d1
+    b LAB_080ecf0e                           @ 080ed3fe 86e5
+LAB_080ed400:
+    ldr r4, your_status_frame_state_ptr_d45c @ 080ed400 164c
+    ldr r2, your_status_name_input_mode_flags_offset_d460 @ 080ed402 174a
+    adds r1,r4,r2    @ 080ed404 a118
+    movs r0,#0x1    @ 080ed406 0120
+    ldrb r1,[r1,#0x0]                        @ 080ed408 0978
+    ands r0,r1    @ 080ed40a 0840
+    cmp r0,#0x0                              @ 080ed40c 0028
+    bne LAB_080ed43c                         @ 080ed40e 15d1
+    ldr r3, your_status_player_name_offset_d464 @ 080ed410 144b
+    adds r0,r5,r3    @ 080ed412 e818
+    subs r2,#0x20    @ 080ed414 203a
+    adds r1,r4,r2    @ 080ed416 a118
+    movs r2,#0xe    @ 080ed418 0e22
+    bl copy_bytes_by_halfword                @ 080ed41a 07f043fd
+    ldrb r6,[r6,#0x0]                        @ 080ed41e 3678
+    lsls r1,r6,#0x1d    @ 080ed420 7107
+    ldr r3, your_status_player_icon_record_offset_d468 @ 080ed422 114b
+    adds r2,r5,r3    @ 080ed424 ea18
+    lsrs r1,r1,#0x1d    @ 080ed426 490f
+    movs r0,#0x7    @ 080ed428 0720
+    ands r1,r0    @ 080ed42a 0140
+    movs r0,#0x8    @ 080ed42c 0820
+    rsbs r0,r0,#0    @ 080ed42e 4042
+    ldrb r3,[r2,#0x0]                        @ 080ed430 1378
+    ands r0,r3    @ 080ed432 1840
+    orrs r0,r1    @ 080ed434 0843
+    strb r0,[r2,#0x0]                        @ 080ed436 1070
+    bl init_puzzle_wram_then_copy            @ 080ed438 0cf026fc
+LAB_080ed43c:
+    movs r0,#0x81    @ 080ed43c 8120
+    lsls r0,r0,#0x2    @ 080ed43e 8000
+    adds r2,r4,r0    @ 080ed440 2218
+    ldr r0,[r2,#0x0]                         @ 080ed442 1068
+    ldr r1, your_status_name_input_stage_clear_mask_d46c @ 080ed444 0949
+    ands r0,r1    @ 080ed446 0840
+    str r0,[r2,#0x0]                         @ 080ed448 1060
+    ldr r0, your_status_stage_clear_mask_d470 @ 080ed44a 0948
+    ldrh r1,[r2,#0x0]                        @ 080ed44c 1188
+    ands r0,r1    @ 080ed44e 0840
+    strh r0,[r2,#0x0]                        @ 080ed450 1080
+    b LAB_080ecf0e                           @ 080ed452 5ce5
+your_status_player_name_buffer_ptr_d454:
+    .word  gPlayerName                    @ 080ed454 486e0002  Use the saved player name as the initial name-input buffer.
+your_status_language_settings_offset_d458:
+    .word  GSETTINGS_OFFSET               @ 080ed458 2c6c0000  Offset of the saved language selection in EWRAM.
+your_status_frame_state_ptr_d45c:
+    .word  gPrng                          @ 080ed45c 40000003  IWRAM state base for submenu stage, input, or animation fields.
+your_status_name_input_mode_flags_offset_d460:
+    .word  GPRNG_MAIN_MENU_LAYOUT_FLAGS_OFFSET @ 080ed460 3a020000  Byte offset of the name-input mode flag tested after the name page returns.
+your_status_player_name_offset_d464:
+    .word  PLAYER_NAME_EWRAM_OFFSET       @ 080ed464 486e0000  Offset of the saved name buffer in EWRAM.
+your_status_player_icon_record_offset_d468:
+    .word  PLAYER_ICON_NAME_MODE_EWRAM_OFFSET @ 080ed468 576e0000  Offset of the saved player icon and low three name-mode bits.
+your_status_name_input_stage_clear_mask_d46c:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080ed46c ff3fc0ff  Clear the nested name page state in bits 14 through 21.
+your_status_stage_clear_mask_d470:
+    .word  LANG_SELECT_STAGE_CLEAR_MASK   @ 080ed470 3fc0ffff  Clear bits 6 through 13 of the shared Options stage halfword at gPrng+0x204.
+your_status_stage_exit:
     movs r1,#0x80    @ 080ed474 8021
     lsls r1,r1,#0x13    @ 080ed476 c904
     movs r0,#0x0    @ 080ed478 0020
     strh r0,[r1,#0x0]                        @ 080ed47a 0880
     movs r0,#0x1    @ 080ed47c 0120
+LAB_080ed47e:
     pop {r4,r5,r6,r7}                        @ 080ed47e f0bc
     pop {r1}                                 @ 080ed480 02bc
     bx r1                                    @ 080ed482 0847

@@ -4276,7 +4276,8 @@ address,name,proposed_name,score,tags
 0x080ec200,init_display_vram_for_mode_11,,,
 0x080ec294,upload_icon_tile_and_palette_by_slot,,,
 0x080ec2d0,compute_active_slot_ratio_pct,,,
-0x080ecce8,write_pack_scroll_oam_entries,,,
+0x080ec31c,load_your_status_graphics_and_stats,,,
+0x080ecce8,write_your_status_oam_entries,,,
 0x080ece40,enter_your_status_page,,,
 0x080ed484,write_sio_deck_sync_entry,,,sio
 0x080ed52c,write_sio_deck_sync_entry_typed,,,

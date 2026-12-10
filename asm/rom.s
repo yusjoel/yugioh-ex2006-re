@@ -2100,7 +2100,10 @@ assert_pctrl_type_nns_g2d_srtcontrolt:
 	.incbin "roms/2343.gba", 0x1E4E972, 0x2
 assert_pdst_974:
 	.asciz "pDst"
-	.incbin "roms/2343.gba", 0x1E4E979, 0x88B
+    .incbin "roms/2343.gba", 0x1E4E979, 0x3
+your_status_empty_name:
+    .asciz ""
+    .incbin "roms/2343.gba", 0x1E4E97D, 0x887
 card_attr_order_table:  @ 0x09e4f204 (32 u32 card attr flag IDs, indexed by display slot)
 	.incbin "roms/2343.gba", 0x1E4F204, 0x2B4
 s_opdobj_c_filename:
@@ -2405,7 +2408,15 @@ lang_select_navigation_table:
     .word 0, 0, 5, 4
     .word 1, 1, 3, 5
     .word 2, 2, 4, 3
-    .incbin "roms/2343.gba", 0x1E5EEAC, 0x84
+your_status_rank_text_ids:
+    .hword 0x0dac, 0x0dad, 0x0dae, 0x0daf, 0x0db2, 0x0db3
+    .hword 0x0db4, 0x0db7, 0x0db8, 0x0dbb, 0x0dbc, 0x0dc0
+your_status_row_obj_tile_offsets:
+    .hword 4, 4, 0x44, 4, 0x84, 4, 0xc4, 4
+    .hword 0xc4, 4, 0x84, 4, 0x44, 4, 4, 4
+your_status_cursor_tile_offsets:
+    .hword 0xc, 0x10, 0x14, 0x18, 0x1c, 0x18, 0x14, 0x10
+    .incbin "roms/2343.gba", 0x1E5EEF4, 0x3C
 
 @ 禁卡表数据 + Banlist Master Table（ROM偏移 0x1E5EF30 - 0x1E5F71B）
 @ 8 个 banlist (487 条 × 4B) + master table (10 × 8B = 80 B), 共 0x7EC 字节

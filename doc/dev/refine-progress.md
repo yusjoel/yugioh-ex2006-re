@@ -1,13 +1,13 @@
 # 细化总进度
 
-更新时间：2026-12-09。本文件只维护进度和续接入口；逐段计划、评审与验收见各模块文档。
+更新时间：2026-12-10。本文件只维护进度和续接入口；逐段计划、评审与验收见各模块文档。
 
 ## 一、当前状态与下一任务
 
 - **主序进度**：00–19 共 20/25 个模块已完成主序；F05 另有 1 项历史正引用补漏，尚未闭合。
-- **当前模块**：`asm/20_anim_jp_tileblit.s`，`[0x080e90a0, 0x080f413c)`，已完成 **3/10 段**。
-- **最近完成**：[F20-Seg-3](refine/F20-Seg-3.review.md) 已验收。清理 119 个数据自动名，结构化段内消费的 199 B 段外数据。
-- **下一任务**：**F20-Seg-4**，`[0x080ec2d0,0x080ed484)`，4,532 B。路线图记录 3 个既有函数、17 个 word、11 个数据自动名和 4 个原始块。
+- **当前模块**：`asm/20_anim_jp_tileblit.s`，`[0x080e90a0, 0x080f413c)`，已完成 **4/10 段**。
+- **最近完成**：[F20-Seg-4](refine/F20-Seg-4.review.md) 已验收。恢复状态页代码和分发表，结构化段内全部 4,028 B 原始块。
+- **下一任务**：**F20-Seg-5**，`[0x080ed484,0x080ee650)`，4,556 B。路线图记录 27 个既有函数、101 个 word 和 101 个数据自动名。
 - **模块记录**：[F20 进度与路线图](refine/20_anim_jp_tileblit.md)。
 - **待办保留**：[历史补漏与语义待证](refine/backlog.md)。正引用补漏计数仍为 1；OAM、R5 命名及 F20 跟进独立登记。
 - **最近 ROM 验证**：逐字节一致；SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。
@@ -36,7 +36,7 @@
 | `17_duelfield_pack_frame.s` | 10/10 | [模块记录](refine/17_duelfield_pack_frame.md) |
 | `18_pack_card_info.s` | 10/10 | [模块记录](refine/18_pack_card_info.md) |
 | `19_pack_eligibility_anim.s` | 10/10 | [模块记录](refine/19_pack_eligibility_anim.md) |
-| `20_anim_jp_tileblit.s` | 3/10 | [模块记录](refine/20_anim_jp_tileblit.md) |
+| `20_anim_jp_tileblit.s` | 4/10 | [模块记录](refine/20_anim_jp_tileblit.md) |
 | `21_font_title_scene.s` | 未开始 | — |
 | `22_cardlist_scene.s` | 未开始 | — |
 | `23_sound_cardlist_libc.s` | 未开始 | — |
@@ -44,6 +44,6 @@
 
 ## 三、推进顺序
 
-本次在 F20-Seg-3 提交后停止。下次恢复主序时从 Seg-4 按地址推进。主序全部完成后，按 [历史补漏与语义待证](refine/backlog.md) 继续核对。
+每段验收后单独提交，再从表中的下一任务按地址推进。主序全部完成后，按 [历史补漏与语义待证](refine/backlog.md) 继续核对。
 
 方法见 [refine-loop](methodology/refine-loop.md) 和 [Ghidra 脚本规范](methodology/ghidra-scripting.md)；模块边界以 `tools/asm-regen/split_manifest.tsv` 为准。总表每个模块保留一行，不追加历史日志、重试过程、运行计数或输出哈希；这些内容记录在模块与段文档中。
