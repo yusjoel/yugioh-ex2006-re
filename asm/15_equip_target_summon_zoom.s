@@ -22814,7 +22814,7 @@ LAB_080bfbd2:
     bl text_render_wrapper                   @ 080bfbd8 32f050ff
     ldr r0, aob_display_tile_vram_a_ptr_fc20 @ 080bfbdc 1048
     movs r1,#0x0    @ 080bfbde 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080bfbe0 33f0f8fd
+    bl blit_font_tile_rectangle_to_vram      @ 080bfbe0 33f0f8fd
     ldr r1, win0_h_ptr_fc24                  @ 080bfbe4 0f49
     ldr r2, vija_intro_win0_h_bounds_lit_fc28 @ 080bfbe6 104a
     adds r0,r2,#0x0    @ 080bfbe8 101c
@@ -23539,7 +23539,7 @@ draw_card_name_to_obj_tile_vram:
     ldr r1, draw_card_name_to_obj_tile_vram_card_text_ink_pair_8_0178 @ 080c0152 0949
 LAB_080c0154:
     ldr r0, draw_card_name_to_obj_tile_vram_card_name_obj_tile_vram_017c @ 080c0154 0948
-    bl write_line_buf_to_bg_tile_vram        @ 080c0156 33f03dfb
+    bl blit_font_tile_rectangle_to_vram      @ 080c0156 33f03dfb
     pop {r4}                                 @ 080c015a 10bc
     pop {r0}                                 @ 080c015c 01bc
     bx r0                                    @ 080c015e 0047
@@ -23616,7 +23616,7 @@ LAB_080c01e4:
 LAB_080c01ec:
     ldr r0, draw_card_stats_label_to_obj_tile_vram_card_stats_obj_tile_vram_01fc @ 080c01ec 0348
     ldr r1, draw_card_stats_label_to_obj_tile_vram_card_text_ink_pair_8_0200 @ 080c01ee 0449
-    bl write_line_buf_to_bg_tile_vram        @ 080c01f0 33f0f0fa
+    bl blit_font_tile_rectangle_to_vram      @ 080c01f0 33f0f0fa
     pop {r4,r5,r6}                           @ 080c01f4 70bc
     pop {r0}                                 @ 080c01f6 01bc
     bx r0                                    @ 080c01f8 0047

@@ -2,7 +2,7 @@ Renders a string to a BG tile VRAM row.
 Uses setup_line_buf_pos_and_font to init line buffer; selects font from font_jp_base_table
 by gSettings.lang (bits[2:0]); measures string width vs r2 (max_width) and switches to
 narrow font if exceeded; calls render_jp_string_without_offset_pass or text_render_wrapper; finally
-writes rendered line via write_line_buf_to_bg_tile_vram to 0x06010000 + row*0x20.
+writes rendered line via blit_font_tile_rectangle_to_vram to 0x06010000 + row*0x20.
 Called by FUN_080e2050 and FUN_080e2224 during duel_puzzle scene text rendering.
 
 Constants:

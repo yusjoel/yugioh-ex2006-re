@@ -578,7 +578,7 @@ LAB_080fe144:
     bl zero_fill_by_halfword                 @ 080fe164 f6f786fe
     adds r0,r4,#0x0    @ 080fe168 201c
     movs r1,#0x0    @ 080fe16a 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080fe16c f4f76efe
+    bl commit_font_tiles_to_vram             @ 080fe16c f4f76efe
     movs r3,#0x0    @ 080fe170 0023
     ldrsh r0,[r5,r3]                         @ 080fe172 e85e
     cmp r0,#0x1                              @ 080fe174 0128
@@ -4797,7 +4797,7 @@ LAB_0810022a:
 DAT_08100234:
     .word  0x06008000                     @ 08100234 00800006
 
-@ card_list 场景每行卡片信息的完整渲染函数. 从 IWRAM 0x0202f3c0 (r0 at entry via [sp+0]) 读取当前行配置, 以 [base+2] 的 bit 位掩码判断哪些列启用, 对每列执行: zero_fill_by_halfword 清 VRAM Sprite 行, commit_line_buffer_to_sprite_vram 写字符, 调用 dispatch_render_card_name_with_flags (0x08100968) 渲染卡名, 调用 search_card_list_subtable_by_key (0x08102494) 查子表, 调用 read_card_list_type_hi_nibble (0x08102914) 读类型高位. 外层以 r4 迭代 4 个 card_list 列 (0-3), 内层对每列最多 9 个条目 (r7=0-8) 循环. 由 card_list_screen_init 和 FUN_080fffc4 调用.
+@ Render the card list entry rows. Read the column mask at offset 2 of the state at 0x0202f3c0. Iterate four columns and up to nine entries per column. For enabled columns, clear tile storage with zero_fill_by_halfword, write the font tiles with commit_font_tiles_to_vram, and call dispatch_render_card_name_with_flags. Use search_card_list_subtable_by_key and read_card_list_type_hi_nibble for the card type. Callers include card_list_screen_init and the routine at 0x080fffc4.
 render_card_list_entry_row:
     push {r4,r5,r6,r7,lr}                    @ 08100238 f0b5
     .hword 0x4657    @ 0810023a 5746
@@ -5127,7 +5127,7 @@ LAB_0810043e:
     bl zero_fill_by_halfword                 @ 081004ae f4f7e1fc
     adds r0,r5,#0x0    @ 081004b2 281c
     movs r1,#0x0    @ 081004b4 0021
-    bl commit_line_buffer_to_sprite_vram     @ 081004b6 f2f7c9fc
+    bl commit_font_tiles_to_vram             @ 081004b6 f2f7c9fc
     movs r0,#0xb    @ 081004ba 0b20
     adds r1,r7,#0x0    @ 081004bc 391c
     muls r1,r0    @ 081004be 4143
@@ -6275,7 +6275,7 @@ DAT_08100d68:
 DAT_08100d6c:
     .word  0x09e5ff98                     @ 08100d6c 98ffe509
 
-@ card_list/settings 界面中展示卡组数量差值标签的渲染函数. 读取 IWRAM 0x0202a4d0[+0](mode, uint16), 若不等于 1 则直接退出. 读取 0x0202a4d0[0x1a16] 和 [0x1a1e] 两个 uint16 值相减得差值 r5. 根据 r5==0 查 game_str_id 0x6c1; r5!=0 分支按符号选 format_decimal_with_sign_pos 或 format_decimal_with_sign_neg 格式化差值. 连续调 text_render_wrapper 三次(含阴影), 最后 zero_fill_by_halfword + commit_line_buffer_to_sprite_vram 写入 sprite VRAM.
+@ Render the deck-count difference label when the mode halfword at 0x0202a4d0 is 1. Subtract the two counts at state offsets 0x1a16 and 0x1a1e. Use game string 0x6c1 for a zero difference and the signed decimal formatters for a nonzero difference. Call text_render_wrapper three times to draw the label and shadow, clear the tile destination and write the result with commit_font_tiles_to_vram.
 render_deck_count_diff_label:
     push {r4,r5,r6,lr}                       @ 08100d70 70b5
     sub sp,#0x60                             @ 08100d72 98b0
@@ -6481,7 +6481,7 @@ LAB_08100ecc:
     bl zero_fill_by_halfword                 @ 08100f04 f3f7b6ff
     adds r0,r4,#0x0    @ 08100f08 201c
     movs r1,#0x0    @ 08100f0a 0021
-    bl commit_line_buffer_to_sprite_vram     @ 08100f0c f1f79eff
+    bl commit_font_tiles_to_vram             @ 08100f0c f1f79eff
 LAB_08100f10:
     movs r0,#0x1    @ 08100f10 0120
     add sp,#0x60                             @ 08100f12 18b0
@@ -6504,7 +6504,7 @@ DAT_08100f30:
 DAT_08100f34:
     .word  0x06008000                     @ 08100f34 00800006
 
-@ card_list 界面字符串标签居中渲染函数. 从 IWRAM 0x0202a4d0 (r6) 读取当前状态, 检查 [r6+0] 是否 == 3; 若是则配置字体 charset (通过 PTR_font_jp_base_table), 以 [r6+4] 的偏移量加常数 0xd9*8=0x6c8 调用 game_str_id_to_row 获取字符串行号, 再从 game_str_pointer_table 定位目标字符串, 调用 strlen 测量宽度后计算居中起始 X 坐标 (0x60 - len*12/4 = 居中偏移, 最小 1). 随后以 text_render_wrapper 连续渲染 3 遍该字符串 (含阴影偏移 r0/r0+1 两行), 最后 zero_fill_by_halfword+commit_line_buffer_to_sprite_vram 完成 sprite 写入. 由 card_list_screen_init 和 FUN_080fe308 调用.
+@ Render the centered card-list label when the mode at 0x0202a4d0 is 3. Select a font from font_jp_base_table. Add 0x6c8 to the string offset at state+4, resolve the row with game_str_id_to_row and obtain the string from game_str_pointer_table. Compute the horizontal start from the string length with a minimum of 1. Draw the label and shadow in three text_render_wrapper calls, clear the tile destination and commit_font_tiles_to_vram. Callers include card_list_screen_init and the routine at 0x080fe308.
 render_game_text_centered_label:
     push {r4,r5,r6,r7,lr}                    @ 08100f38 f0b5
     .hword 0x4647    @ 08100f3a 4746
@@ -6623,7 +6623,7 @@ LAB_08100fce:
     bl zero_fill_by_halfword                 @ 08101026 f3f725ff
     adds r0,r4,#0x0    @ 0810102a 201c
     movs r1,#0x0    @ 0810102c 0021
-    bl commit_line_buffer_to_sprite_vram     @ 0810102e f1f70dff
+    bl commit_font_tiles_to_vram             @ 0810102e f1f70dff
 LAB_08101032:
     movs r0,#0x1    @ 08101032 0120
     pop {r3}                                 @ 08101034 08bc
@@ -16981,7 +16981,7 @@ DAT_08105d8c:
 DAT_08105d90:
     .word  0x05000140                     @ 08105d90 40010005
 
-@ card_list 场景游戏字符串行文字的 sprite VRAM 渲染驱动. 初始化时从 0x0202a4d0[+0x18] 读卡框索引计算 ROM 条目偏移, 从 0x0202f3c0[+0x22] 读 card_type 枚举, 设置 line_buf 状态 (02006ed0[+8] bit1), 选择对应 font_jp_base_table 条目写入 line_buf[+4]. 随后调用 zero_fill_by_halfword 清空 VRAM 0x06000040 起 0x780 字节 sprite 区域, setup_line_buf_pos_and_font(r0=0x1e, r1=2) 设置位置, game_str_id_to_row(0x699) 获取主字符串行号, 根据 gSettings.lang 和 game_str_pointer_table 定位日文字符串指针, 调用 render_text_dual_pass_with_shadow(6, 2, packed_attr, str_ptr). 之后循环遍历 card_list 的所有条目行, 每行 copy_bytes_by_halfword 更新 line_buf VRAM 基址并调用 render_text_dual_pass_with_shadow + commit_line_buffer_to_sprite_vram 写入. 被 FUN_08105bfc (card_list 场景完整 BG 初始化) 单次调用.
+@ Prepare card-list game string rows. Use the frame index at 0x0202a4d0+0x18 and card type at 0x0202f3c0+0x22 to configure the font flags and font_jp_base_table entry. Clear 0x780 bytes of BG character VRAM at 0x06000040 and set up a 0x1e by 2 tile buffer. Resolve game string 0x699 with the current language and draw it at (6, 2) with render_text_dual_pass_with_shadow. For each card-list entry, copy the background with copy_bytes_by_halfword to the BG destination starting at 0x06000800. Draw the entry and submit the tiles to that same BG destination with commit_font_tiles_to_vram, then advance the destination by 0x600 bytes. The card-list BG initialization routine at 0x08105bfc calls this function.
 render_game_string_line_to_sprite_vram:
     push {r4,r5,r6,r7,lr}                    @ 08105d94 f0b5
     .hword 0x4657    @ 08105d96 5746
@@ -17080,7 +17080,7 @@ render_game_string_line_to_sprite_vram:
     bl render_text_dual_pass_with_shadow     @ 08105e58 00f044f9
     .hword 0x4648    @ 08105e5c 4846
     movs r1,#0x0    @ 08105e5e 0021
-    bl commit_line_buffer_to_sprite_vram     @ 08105e60 ecf7f4ff
+    bl commit_font_tiles_to_vram             @ 08105e60 ecf7f4ff
     movs r6,#0x0    @ 08105e64 0026
     .hword 0x4652    @ 08105e66 5246
     ldr r0,[r2,#0x0]                         @ 08105e68 1068
@@ -17132,7 +17132,7 @@ LAB_08105e78:
     bl render_text_dual_pass_with_shadow     @ 08105ec8 00f00cf9
     adds r0,r5,#0x0    @ 08105ecc 281c
     movs r1,#0x0    @ 08105ece 0021
-    bl commit_line_buffer_to_sprite_vram     @ 08105ed0 ecf7bcff
+    bl commit_font_tiles_to_vram             @ 08105ed0 ecf7bcff
     movs r0,#0xc0    @ 08105ed4 c020
     lsls r0,r0,#0x3    @ 08105ed6 c000
     adds r5,r5,r0    @ 08105ed8 2d18
@@ -17183,7 +17183,7 @@ DAT_08105f2c:
 DAT_08105f30:
     .word  0x0000069c                     @ 08105f30 9c060000
 
-@ card_list 场景卡片类型文字行的 sprite VRAM 全量渲染驱动. 根据 0x0202a4d0[+0x18] (s16, 展示模式 0..5) 执行 6 路 switch: 各 case 设置对应的 game_str_id (0x69c..0x06cd) 和显示行数 r6 (4..5), 调用 game_str_id_to_row 获取字符串行号. 初始化时设置 line_buf 状态 (02006ed0[+8] bit1) 并写 font 指针, zero_fill_by_halfword 清空 VRAM 0x06000040 sprite 区 (0x780 字节), setup_line_buf_pos_and_font(0x1e, 2). 之后按行数循环调用 render_text_dual_pass_with_shadow + commit_line_buffer_to_sprite_vram 渲染各行. 随后还渲染 game_str_id 0x69b (卡片属性) 到 VRAM 0x06003800, 最后循环 8 行调用 render_banlist_card_row_text (FUN_081061d0) 渲染具体卡片行. 被两个场景初始化驱动各调用一次.
+@ Render the card-type text rows. A six-way branch on the signed mode at 0x0202a4d0+0x18 selects a string ID in the 0x69c through 0x6cd range and a count of four or five rows. Configure the font flags and pointer, clear 0x780 bytes of BG character VRAM at 0x06000040 and set up a 0x1e by 2 tile buffer. Draw each selected row with render_text_dual_pass_with_shadow and commit_font_tiles_to_vram. Draw game string 0x69b to VRAM at 0x06003800, then render eight banlist rows through the routine at 0x081061d0.
 render_card_type_text_row_to_sprite:
     push {r4,r5,r6,r7,lr}                    @ 08105f34 f0b5
     .hword 0x4657    @ 08105f36 5746
@@ -17319,7 +17319,7 @@ switchD_08105f8c__default:
     bl render_text_dual_pass_with_shadow     @ 0810603c 00f052f8
     .hword 0x4640    @ 08106040 4046
     movs r1,#0x0    @ 08106042 0021
-    bl commit_line_buffer_to_sprite_vram     @ 08106044 ecf702ff
+    bl commit_font_tiles_to_vram             @ 08106044 ecf702ff
     ldr r0, DAT_081060d8                     @ 08106048 2348
     .hword 0x4680    @ 0810604a 8046
     movs r1,#0xc0    @ 0810604c c021
@@ -17350,7 +17350,7 @@ switchD_08105f8c__default:
     bl render_text_dual_pass_with_shadow     @ 08106084 00f02ef8
     .hword 0x4640    @ 08106088 4046
     movs r1,#0x0    @ 0810608a 0021
-    bl commit_line_buffer_to_sprite_vram     @ 0810608c ecf7defe
+    bl commit_font_tiles_to_vram             @ 0810608c ecf7defe
     movs r4,#0x0    @ 08106090 0024
 LAB_08106092:
     .hword 0x4651    @ 08106092 5146
@@ -17974,7 +17974,7 @@ LAB_08106540:
     bl render_text_dual_pass_with_shadow     @ 0810654e fff7c9fd
     .hword 0x4650    @ 08106552 5046
     movs r1,#0x0    @ 08106554 0021
-    bl commit_line_buffer_to_sprite_vram     @ 08106556 ecf779fc
+    bl commit_font_tiles_to_vram             @ 08106556 ecf779fc
     movs r0,#0x1    @ 0810655a 0120
     add sp,#0x20                             @ 0810655c 08b0
     pop {r3,r4,r5}                           @ 0810655e 38bc
@@ -19182,7 +19182,7 @@ LAB_08106e1c:
 DAT_08106e34:
     .word  0xffff9000                     @ 08106e34 0090ffff
 
-@ 将当前卡名指定行的 font_jp tile 数据复制到 OBJ sprite VRAM (0x06009400 区域), 并将渲染结果提交至 sprite 属性表. 函数根据 bit2 字体宽度标志决定每行 tile 列数 (6 或 7), 按行索引 r1 计算目标 VRAM 偏移 (r1 * cols * 0x400), 从 font_jp 源地址 (0x0200af20) 复制 cols*0x400 字节, 再清零同尺寸区域后调用 commit_line_buffer_to_sprite_vram 提交; 最后将行索引写回 [state+0x6e+row*2]. 由 FUN_081067e0 在字体行刷新时调用.
+@ Refresh the card-name font row for entry index r0 using source row index r1. Return if the source row index is at least the signed row count at state+0x6c. Select six or seven tile columns using the font width flag. Copy cols*0x400 bytes from 0x0200af20 + r1*cols*0x400 to the buffer at 0x0202f440. Clear cols*0x200 bytes and submit the font tiles with commit_font_tiles_to_vram at BG character VRAM address 0x06009400 + entry_r0*cols*0x200. Store the source row index as a halfword at state+0x6e+2*entry_r0. The font refresh routine at 0x081067e0 calls this function.
 copy_card_name_font_row_to_sprite_vram:
     push {r4,r5,r6,r7,lr}                    @ 08106e38 f0b5
     .hword 0x4647    @ 08106e3a 4746
@@ -19223,7 +19223,7 @@ LAB_08106e5e:
     bl zero_fill_by_halfword                 @ 08106e80 edf7f8ff
     adds r0,r4,#0x0    @ 08106e84 201c
     movs r1,#0x0    @ 08106e86 0021
-    bl commit_line_buffer_to_sprite_vram     @ 08106e88 ebf7e0ff
+    bl commit_font_tiles_to_vram             @ 08106e88 ebf7e0ff
     .hword 0x4641    @ 08106e8c 4146
     lsls r0,r1,#0x1    @ 08106e8e 4800
     adds r1,r7,#0x0    @ 08106e90 391c
@@ -20463,7 +20463,7 @@ LAB_08107794:
 LAB_081077ce:
     ldr r0, DAT_08107830                     @ 081077ce 1848
     movs r1,#0x0    @ 081077d0 0021
-    bl commit_line_buffer_to_sprite_vram     @ 081077d2 ebf73bfb
+    bl commit_font_tiles_to_vram             @ 081077d2 ebf73bfb
 LAB_081077d6:
     bl load_card_mini_frame_tile_and_pal     @ 081077d6 00f0b1f8
     movs r5,#0x0    @ 081077da 0025

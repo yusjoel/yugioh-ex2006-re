@@ -10190,7 +10190,7 @@ LAB_080c612a:
     ldr r0, ptr_obj_tile_vram_base_080c6180  @ 080c614e 0c48
     add r0,r9                                @ 080c6150 4844
     movs r1,#0x0    @ 080c6152 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080c6154 2df03efb
+    bl blit_font_tile_rectangle_to_vram      @ 080c6154 2df03efb
     ldr r1,[sp,#0x8]                         @ 080c6158 0299
     lsls r0,r1,#0x10    @ 080c615a 0804
     lsrs r0,r0,#0x10    @ 080c615c 000c
@@ -20481,7 +20481,7 @@ render_hidden_card_bg_panel:
     bl text_render_wrapper                   @ 080cae48 27f018fe
     ldr r0, render_hidden_card_bg_panel_ptr_card_detail_name_bg_tiles_080cae80 @ 080cae4c 0c48
     movs r1,#0x0    @ 080cae4e 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080cae50 27f0fcff  -- Commit both placeholder-text passes to card_detail_name_bg_tiles.
+    bl commit_font_tiles_to_vram             @ 080cae50 27f0fcff  -- Commit both placeholder-text passes to card_detail_name_bg_tiles.
     pop {r3,r4}                              @ 080cae54 18bc
     .hword 0x4698    @ 080cae56 9846
     .hword 0x46a1    @ 080cae58 a146
@@ -20925,7 +20925,7 @@ LAB_080cb1aa:
 LAB_080cb1b2:
     ldr r0, render_card_name_bg_tiles_ptr_card_detail_name_bg_tiles_080cb1c8 @ 080cb1b2 0548
     movs r1,#0x0    @ 080cb1b4 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080cb1b6 27f049fe  -- Commit the name buffer to card_detail_name_bg_tiles.
+    bl commit_font_tiles_to_vram             @ 080cb1b6 27f049fe  -- Commit the name buffer to card_detail_name_bg_tiles.
     pop {r3,r4,r5}                           @ 080cb1ba 38bc
     .hword 0x4698    @ 080cb1bc 9846
     .hword 0x46a1    @ 080cb1be a146
@@ -22582,7 +22582,7 @@ LAB_080cbe88:
 LAB_080cbeac:
     ldr r0, render_duel_field_zone_info_ptr_card_detail_name_bg_tiles_080cbeb8 @ 080cbeac 0248
     movs r1,#0x0    @ 080cbeae 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080cbeb0 26f0ccff  -- Commit the label/count line buffer to fixed BG name tiles, not OBJ VRAM.
+    bl commit_font_tiles_to_vram             @ 080cbeb0 26f0ccff  -- Commit the label/count line buffer to fixed BG name tiles, not OBJ VRAM.
     b LAB_080cbefc                           @ 080cbeb4 22e0
     .zero  0x2
 render_duel_field_zone_info_ptr_card_detail_name_bg_tiles_080cbeb8:

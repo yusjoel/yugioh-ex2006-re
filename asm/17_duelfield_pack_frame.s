@@ -2334,7 +2334,7 @@ LAB_080cd060:
     subs r5,#0x2    @ 080cd08a 023d
     ldr r0, render_coin_side_choice_text_tiles_ptr_aob_card_tile_vram_080cd0d8 @ 080cd08c 1248
     movs r1,#0x0    @ 080cd08e 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080cd090 26f0a0fb
+    bl blit_font_tile_rectangle_to_vram      @ 080cd090 26f0a0fb
     adds r5,#0x10    @ 080cd094 1035
     adds r0,r5,#0x0    @ 080cd096 281c
     cmp r5,#0x0                              @ 080cd098 002d
@@ -2741,7 +2741,7 @@ render_dice_face_choice_text_tiles:
     adds r5,r0,#0x0    @ 080cd3a2 051c
     ldr r0, render_dice_face_choice_text_tiles_ptr_aob_card_tile_vram_080cd440 @ 080cd3a4 2648
     movs r1,#0x0    @ 080cd3a6 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080cd3a8 26f014fa
+    bl blit_font_tile_rectangle_to_vram      @ 080cd3a8 26f014fa
     adds r1,r5,#0x3    @ 080cd3ac e91c
     ldr r2, render_dice_face_choice_text_tiles_font_state_display_row_count_off_080cd444 @ 080cd3ae 254a
     adds r0,r4,r2    @ 080cd3b0 a018
@@ -3433,7 +3433,7 @@ render_message_dialog_text_tiles:
     subs r4,#0x2    @ 080cd8de 023c
     ldr r0, render_message_dialog_text_tiles_ptr_aob_card_tile_vram_080cd93c @ 080cd8e0 1648
     movs r1,#0x0    @ 080cd8e2 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080cd8e4 25f076ff
+    bl blit_font_tile_rectangle_to_vram      @ 080cd8e4 25f076ff
     ldr r3, render_message_dialog_text_tiles_font_text_master_packed_lo_off_080cd940 @ 080cd8e8 154b
     adds r0,r5,r3    @ 080cd8ea e818
     ldrb r0,[r0,#0x0]                        @ 080cd8ec 0078
@@ -3693,7 +3693,7 @@ render_duel_phase_choice_text_tiles:
     adds r4,r0,#0x0    @ 080cdad4 041c
     ldr r0, render_duel_phase_choice_text_tiles_ptr_aob_card_tile_vram_080cdb94 @ 080cdad6 2f48
     movs r1,#0x0    @ 080cdad8 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080cdada 25f07bfe
+    bl blit_font_tile_rectangle_to_vram      @ 080cdada 25f07bfe
     ldr r2, render_duel_phase_choice_text_tiles_font_text_master_packed_lo_off_080cdb98 @ 080cdade 2e4a
     adds r0,r5,r2    @ 080cdae0 a818
     ldrb r0,[r0,#0x0]                        @ 080cdae2 0078
@@ -4592,7 +4592,7 @@ LAB_080ce104:
     bl text_render_wrapper                   @ 080ce1aa 24f067fc
     adds r0,r6,#0x0    @ 080ce1ae 301c
     movs r1,#0x0    @ 080ce1b0 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080ce1b2 25f00ffb
+    bl blit_font_tile_rectangle_to_vram      @ 080ce1b2 25f00ffb
     ldr r5, init_attribute_choice_dialog_font_state_display_mode_off_080ce214 @ 080ce1b6 174d
     adds r4,r4,r5    @ 080ce1b8 6419
     movs r0,#0x6    @ 080ce1ba 0620
@@ -4701,7 +4701,7 @@ render_attribute_choice_text_tiles:
     adds r4,#0x20    @ 080ce286 2034
     ldr r0, render_attribute_choice_text_tiles_ptr_aob_card_tile_vram_080ce2e4 @ 080ce288 1648
     movs r1,#0x0    @ 080ce28a 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080ce28c 25f0a2fa
+    bl blit_font_tile_rectangle_to_vram      @ 080ce28c 25f0a2fa
     adds r4,#0x18    @ 080ce290 1834
     adds r0,r4,#0x0    @ 080ce292 201c
     cmp r4,#0x0                              @ 080ce294 002c
@@ -5307,7 +5307,7 @@ LAB_080ce6e4:
     bl text_render_wrapper                   @ 080ce71c 24f0aef9
     ldr r0, tick_attribute_choice_dialog_ptr_vija_intro_tile_vram_080ce75c @ 080ce720 0e48
     movs r1,#0x0    @ 080ce722 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080ce724 25f056f8
+    bl blit_font_tile_rectangle_to_vram      @ 080ce724 25f056f8
     ldr r0, tick_attribute_choice_dialog_ptr_obj_palram_slot_4_080ce760 @ 080ce728 0d48
     ldrh r4,[r4,#0x0]                        @ 080ce72a 2488
     lsls r1,r4,#0x5    @ 080ce72c 6101
@@ -5829,7 +5829,7 @@ LAB_080ceb18:
     subs r4,#0x2    @ 080ceb1e 023c
     ldr r0, render_effect_option_dialog_text_tiles_ptr_aob_card_tile_vram_080ceb74 @ 080ceb20 1448
     movs r1,#0x0    @ 080ceb22 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080ceb24 24f056fe
+    bl blit_font_tile_rectangle_to_vram      @ 080ceb24 24f056fe
     adds r4,#0x10    @ 080ceb28 1034
     adds r0,r4,#0x0    @ 080ceb2a 201c
     cmp r4,#0x0                              @ 080ceb2c 002c
@@ -5875,7 +5875,7 @@ render_effect_option_dialog_text_tiles_ptr_aob_card_tile_vram_080ceb74:
 LAB_080ceb78:
     ldr r0, render_effect_option_dialog_text_tiles_ptr_aob_card_tile_vram_080cecd4 @ 080ceb78 5648
     movs r1,#0x0    @ 080ceb7a 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080ceb7c 24f02afe
+    bl blit_font_tile_rectangle_to_vram      @ 080ceb7c 24f02afe
     ldrb r5,[r5,#0x0]                        @ 080ceb80 2d78
     lsrs r2,r5,#0x1    @ 080ceb82 6a08
     ldr r3, render_effect_option_dialog_text_tiles_font_state_display_master_packed_off_080cecd8 @ 080ceb84 544b
@@ -6024,7 +6024,7 @@ LAB_080cec92:
     ldr r3, render_effect_option_dialog_text_tiles_ptr_aob_card_tile_vram_080cecd4 @ 080cec96 0f4b
     adds r0,r0,r3    @ 080cec98 c018
     movs r1,#0x0    @ 080cec9a 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080cec9c 24f09afd
+    bl blit_font_tile_rectangle_to_vram      @ 080cec9c 24f09afd
 LAB_080ceca0:
     ldr r3, render_effect_option_dialog_text_tiles_ptr_g_font_state_080cece8 @ 080ceca0 114b
     ldr r7, render_effect_option_dialog_text_tiles_font_state_display_master_packed_off_080cecd8 @ 080ceca2 0d4f
@@ -6486,7 +6486,7 @@ LAB_080cefe4:
     ldr r3, tick_effect_option_dialog_ptr_aob_card_tile_vram_080cf040 @ 080cf008 0d4b
     adds r0,r0,r3    @ 080cf00a c018
     movs r1,#0x0    @ 080cf00c 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080cf00e 24f0e1fb
+    bl blit_font_tile_rectangle_to_vram      @ 080cf00e 24f0e1fb
     adds r0,r5,#0x0    @ 080cf012 281c
     cmp r5,#0x0                              @ 080cf014 002d
     bge LAB_080cf01a                         @ 080cf016 00da
@@ -6875,7 +6875,7 @@ render_number_choice_value_tiles:
     bl text_render_wrapper                   @ 080cf2f8 23f0c0fb
     adds r0,r5,#0x0    @ 080cf2fc 281c
     movs r1,#0x0    @ 080cf2fe 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080cf300 24f068fa
+    bl blit_font_tile_rectangle_to_vram      @ 080cf300 24f068fa
     pop {r4,r5}                              @ 080cf304 30bc
     pop {r0}                                 @ 080cf306 01bc
     bx r0                                    @ 080cf308 0047
@@ -7023,7 +7023,7 @@ render_number_choice_prompt_tiles:
     adds r4,#0x10    @ 080cf41e 1034
     ldr r0, render_number_choice_prompt_tiles_ptr_aob_card_tile_vram_080cf480 @ 080cf420 1748
     movs r1,#0x0    @ 080cf422 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080cf424 24f0d6f9
+    bl blit_font_tile_rectangle_to_vram      @ 080cf424 24f0d6f9
     ldr r3, render_number_choice_prompt_tiles_font_text_master_packed_lo_off_080cf484 @ 080cf428 164b
     adds r0,r5,r3    @ 080cf42a e818
     ldrb r0,[r0,#0x0]                        @ 080cf42c 0078
@@ -7738,7 +7738,7 @@ LAB_080cf878:
     bl text_render_wrapper                   @ 080cf97c 23f07ef8
     adds r0,r7,#0x0    @ 080cf980 381c
     movs r1,#0x0    @ 080cf982 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080cf984 23f026ff
+    bl blit_font_tile_rectangle_to_vram      @ 080cf984 23f026ff
     ldr r2, init_monster_race_choice_dialog_font_state_display_mode_off_080cf9f0 @ 080cf988 194a
     adds r4,r4,r2    @ 080cf98a a418
     movs r0,#0x5    @ 080cf98c 0520
@@ -7852,7 +7852,7 @@ render_monster_race_choice_prompt_tiles:
     adds r4,#0x30    @ 080cfa62 3034
     ldr r0, render_monster_race_choice_prompt_tiles_ptr_aob_card_tile_vram_080cfac0 @ 080cfa64 1648
     movs r1,#0x0    @ 080cfa66 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080cfa68 23f0b4fe
+    bl blit_font_tile_rectangle_to_vram      @ 080cfa68 23f0b4fe
     adds r4,#0x18    @ 080cfa6c 1834
     adds r0,r4,#0x0    @ 080cfa6e 201c
     cmp r4,#0x0                              @ 080cfa70 002c
@@ -8395,7 +8395,7 @@ LAB_080cfe48:
     bl text_render_wrapper                   @ 080cfe7c 22f0fefd
     ldr r0, tick_monster_race_choice_dialog_ptr_shared_obj_text_tiles_12800_080cfebc @ 080cfe80 0e48
     movs r1,#0x0    @ 080cfe82 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080cfe84 23f0a6fc
+    bl blit_font_tile_rectangle_to_vram      @ 080cfe84 23f0a6fc
     ldr r0, tick_monster_race_choice_dialog_ptr_obj_palram_slot_4_080cfec0 @ 080cfe88 0d48
     ldrh r6,[r6,#0x0]                        @ 080cfe8a 3688
     lsls r1,r6,#0x14    @ 080cfe8c 3105
@@ -8655,7 +8655,7 @@ render_duel_zone_card_detail_to_vram:
     adds r7,r0,#0x0    @ 080d0082 071c
     ldr r0, render_duel_zone_card_detail_to_vram_ptr_aob_card_tile_vram_080d0134 @ 080d0084 2b48
     movs r1,#0x0    @ 080d0086 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080d0088 23f0a4fb
+    bl blit_font_tile_rectangle_to_vram      @ 080d0088 23f0a4fb
     ldr r1, render_duel_zone_card_detail_to_vram_ptr_g_duel_field_state_080d0138 @ 080d008c 2a49
     .hword 0x464a    @ 080d008e 4a46
     ldrh r2,[r2,#0x0]                        @ 080d0090 1288
@@ -9313,7 +9313,7 @@ LAB_080d0558:
     subs r5,#0x2    @ 080d0582 023d
     ldr r0, render_yes_no_choice_text_tiles_ptr_aob_card_tile_vram_080d05e0 @ 080d0584 1648
     movs r1,#0x0    @ 080d0586 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080d0588 23f024f9
+    bl blit_font_tile_rectangle_to_vram      @ 080d0588 23f024f9
     ldrb r2,[r7,#0x13]                       @ 080d058c fa7c
     lsrs r1,r2,#0x1    @ 080d058e 5108
     movs r0,#0x1    @ 080d0590 0120
@@ -9809,7 +9809,7 @@ render_zone_card_list_panel:
     bl zero_fill_by_halfword                 @ 080d0934 24f09efa
     adds r0,r4,#0x0    @ 080d0938 201c
     movs r1,#0x0    @ 080d093a 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080d093c 22f086fa
+    bl commit_font_tiles_to_vram             @ 080d093c 22f086fa
     ldr r1, render_zone_card_list_panel_ptr_card_display_frame_bg_map_left_080d0b84 @ 080d0940 9049
     movs r0,#0xf0    @ 080d0942 f020
     lsls r0,r0,#0x1    @ 080d0944 4000
@@ -9948,7 +9948,7 @@ LAB_080d0956:
     bl tile_2d_row_copy                      @ 080d0a58 26f03cfd
     adds r0,r4,#0x0    @ 080d0a5c 201c
     movs r1,#0x0    @ 080d0a5e 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080d0a60 22f0b8fe
+    bl blit_font_tile_rectangle_to_vram      @ 080d0a60 22f0b8fe
     ldr r0, render_zone_card_list_panel_ptr_zone_card_list_scrollbar_obj_tiles_080d0b98 @ 080d0a64 4c48
     ldr r1, render_zone_card_list_panel_ptr_zone_card_list_scrollbar_tile_data_080d0b9c @ 080d0a66 4d49
     movs r2,#0x2    @ 080d0a68 0222
@@ -16250,7 +16250,7 @@ LAB_080d3a0e:
     ldr r4, render_zone_card_list_entry_name_or_icon_ptr_zone_card_list_entry_name_obj_tiles_080d3a2c @ 080d3a18 044c
     adds r0,r0,r4    @ 080d3a1a 0019
     movs r1,#0x0    @ 080d3a1c 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080d3a1e 1ff0d9fe
+    bl blit_font_tile_rectangle_to_vram      @ 080d3a1e 1ff0d9fe
     b LAB_080d3b4e                           @ 080d3a22 94e0
 render_zone_card_list_entry_name_or_icon_zone_card_list_name_outline_glyph_param_080d3a24:
     .word  ZONE_CARD_LIST_NAME_OUTLINE_GLYPH_PARAM @ 080d3a24 088c0000  ZONE_CARD_LIST_NAME_OUTLINE_GLYPH_PARAM=0x00008c08. Packed outline glyph parameter0x8c08: palette index8, bit15 selects the expanded mask shifted(-1,-1); draw before plain foreground.

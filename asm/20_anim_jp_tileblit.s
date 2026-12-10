@@ -5865,7 +5865,7 @@ LAB_080ebdd2:
     bl text_render_wrapper                   @ 080ebdd8 06f050fe
     ldr r0, lang_select_title_obj_tiles_destination_be7c @ 080ebddc 2748
     movs r1,#0x0    @ 080ebdde 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080ebde0 07f0f8fc
+    bl blit_font_tile_rectangle_to_vram      @ 080ebde0 07f0f8fc
     movs r0,#0xa    @ 080ebde4 0a20
     movs r1,#0xc    @ 080ebde6 0c21
     bl setup_line_buf_pos_and_font           @ 080ebde8 04f0e4fe
@@ -5921,7 +5921,7 @@ LAB_080ebdfc:
     ble LAB_080ebdfc                         @ 080ebe54 d2dd
     ldr r0, lang_select_options_obj_tiles_destination_be8c @ 080ebe56 0d48
     movs r1,#0x0    @ 080ebe58 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080ebe5a 07f0bbfc
+    bl blit_font_tile_rectangle_to_vram      @ 080ebe5a 07f0bbfc
     ldr r0, lang_select_video_callback_owner_be90 @ 080ebe5e 0c48
     movs r1,#0xfa    @ 080ebe60 fa21
     lsls r1,r1,#0x1    @ 080ebe62 4900
@@ -7789,7 +7789,7 @@ LAB_080ecc8e:
     bl text_render_wrapper                   @ 080ecc94 05f0f2fe
     ldr r0, your_status_summary_bg_tiles_destination_ccdc @ 080ecc98 1048
     movs r1,#0x0    @ 080ecc9a 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080ecc9c 06f0d6f8
+    bl commit_font_tiles_to_vram             @ 080ecc9c 06f0d6f8
     ldr r5, your_status_summary_bg_map_first_tile_cce0 @ 080ecca0 0f4d
     movs r1,#0x0    @ 080ecca2 0021
     ldr r6, your_status_summary_bg_map_destination_cce4 @ 080ecca4 0f4e
@@ -20263,8 +20263,8 @@ merge_low_nibble_flags_into_halfword:
     bx r1                                    @ 080f2e48 0847
     .zero  0x2
 
-@ p2: line buffer -> 0x06010040+ sprite tile
-commit_line_buffer_to_sprite_vram:
+@ Commit the configured font tile buffer to the VRAM destination in r0. Read the source pointer and packed tile width and height from gFontJpCtx. If bit 7 at offset 0x14 is set, delegate to blit_tile_color_to_vram_region with the low halfword of r1 as two byte colors. Otherwise use bit 3 at offset 0x15 to select repeated copies of the first 32 source bytes, or pack nonzero source pixels into successive destination nibbles. In the packing path a nonzero low nibble of r1 supplies the background fill. The destination can be BG or OBJ VRAM.
+commit_font_tiles_to_vram:
     push {r4,r5,r6,r7,lr}                    @ 080f2e4c f0b5
     .hword 0x4657    @ 080f2e4e 5746
     .hword 0x464e    @ 080f2e50 4e46
@@ -20274,7 +20274,7 @@ commit_line_buffer_to_sprite_vram:
     adds r4,r0,#0x0    @ 080f2e58 041c
     lsls r1,r1,#0x10    @ 080f2e5a 0904
     lsrs r6,r1,#0x10    @ 080f2e5c 0e0c
-    ldr r2, DAT_080f2e78                     @ 080f2e5e 064a
+    ldr r2, font_tiles_commit_font_ctx_2e78  @ 080f2e5e 064a
     ldr r5,[r2,#0x0]                         @ 080f2e60 1568
     movs r0,#0x80    @ 080f2e62 8020
     ldrb r1,[r2,#0x14]                       @ 080f2e64 117d
@@ -20286,8 +20286,8 @@ commit_line_buffer_to_sprite_vram:
     bl blit_tile_color_to_vram_region        @ 080f2e70 00f0bafb
     b LAB_080f34c6                           @ 080f2e74 27e3
     .zero  0x2
-DAT_080f2e78:
-    .word  0x02006ed0                     @ 080f2e78 d06e0002
+font_tiles_commit_font_ctx_2e78:
+    .word  gFontJpCtx                     @ 080f2e78 d06e0002  Shared font tile buffer and rendering context.
 LAB_080f2e7c:
     movs r0,#0xf    @ 080f2e7c 0f20
     ands r6,r0    @ 080f2e7e 0640
@@ -20312,16 +20312,16 @@ LAB_080f2e7c:
     blt LAB_080f2ea8                         @ 080f2ea4 00db
     b LAB_080f34c6                           @ 080f2ea6 0ee3
 LAB_080f2ea8:
-    ldr r1, DAT_080f2ed8                     @ 080f2ea8 0b49
+    ldr r1, font_tiles_commit_clear_pixel0_2ed8 @ 080f2ea8 0b49
     .hword 0x4689    @ 080f2eaa 8946
-    ldr r2, DAT_080f2edc                     @ 080f2eac 0b4a
+    ldr r2, font_tiles_commit_clear_pixel1_2edc @ 080f2eac 0b4a
     .hword 0x4690    @ 080f2eae 9046
-    ldr r0, DAT_080f2ee0                     @ 080f2eb0 0b48
+    ldr r0, font_tiles_commit_clear_pixel2_2ee0 @ 080f2eb0 0b48
     adds r3,r0,#0x0    @ 080f2eb2 031c
-    ldr r1, DAT_080f2ee4                     @ 080f2eb4 0b49
+    ldr r1, font_tiles_commit_clear_pixel3_2ee4 @ 080f2eb4 0b49
     adds r7,r1,#0x0    @ 080f2eb6 0f1c
 LAB_080f2eb8:
-    ldr r1, DAT_080f2ee8                     @ 080f2eb8 0b49
+    ldr r1, font_tiles_commit_font_ctx_2ee8  @ 080f2eb8 0b49
     movs r0,#0x8    @ 080f2eba 0820
     ldrb r1,[r1,#0x15]                       @ 080f2ebc 497d
     ands r0,r1    @ 080f2ebe 0840
@@ -20336,16 +20336,16 @@ LAB_080f2eb8:
     ldr r3,[sp,#0x0]                         @ 080f2ed2 009b
     b LAB_080f34ac                           @ 080f2ed4 eae2
     .zero  0x2
-DAT_080f2ed8:
-    .word  0x0000fff0                     @ 080f2ed8 f0ff0000
-DAT_080f2edc:
-    .word  0x0000ff0f                     @ 080f2edc 0fff0000
-DAT_080f2ee0:
-    .word  0x0000f0ff                     @ 080f2ee0 fff00000
-DAT_080f2ee4:
-    .word  0x00000fff                     @ 080f2ee4 ff0f0000
-DAT_080f2ee8:
-    .word  0x02006ed0                     @ 080f2ee8 d06e0002
+font_tiles_commit_clear_pixel0_2ed8:
+    .word  FONT_4BPP_CLEAR_PIXEL0_MASK    @ 080f2ed8 f0ff0000  Clear destination 4bpp pixel 0 in bits 0 through 3 before writing its source color.
+font_tiles_commit_clear_pixel1_2edc:
+    .word  FONT_4BPP_CLEAR_PIXEL1_MASK    @ 080f2edc 0fff0000  Clear destination 4bpp pixel 1 in bits 4 through 7 before writing its source color.
+font_tiles_commit_clear_pixel2_2ee0:
+    .word  FONT_4BPP_CLEAR_PIXEL2_MASK    @ 080f2ee0 fff00000  Clear destination 4bpp pixel 2 in bits 8 through 11 before writing its source color.
+font_tiles_commit_clear_pixel3_2ee4:
+    .word  FONT_4BPP_CLEAR_PIXEL3_MASK    @ 080f2ee4 ff0f0000  Clear destination 4bpp pixel 3 in bits 12 through 15 before writing its source color.
+font_tiles_commit_font_ctx_2ee8:
+    .word  gFontJpCtx                     @ 080f2ee8 d06e0002  Shared font tile buffer and rendering context.
 LAB_080f2eec:
     cmp r6,#0x0                              @ 080f2eec 002e
     beq LAB_080f2ef2                         @ 080f2eee 00d0
@@ -21166,7 +21166,7 @@ LAB_080f34a8:
 LAB_080f34ac:
     movs r0,#0x1    @ 080f34ac 0120
     add r10,r0                               @ 080f34ae 8244
-    ldr r0, DAT_080f34d8                     @ 080f34b0 0948
+    ldr r0, font_tiles_commit_font_ctx_34d8  @ 080f34b0 0948
     ldrh r2,[r0,#0x8]                        @ 080f34b2 0289
     lsls r1,r2,#0x16    @ 080f34b4 9105
     lsrs r1,r1,#0x18    @ 080f34b6 090e
@@ -21187,22 +21187,11 @@ LAB_080f34c6:
     pop {r0}                                 @ 080f34d2 01bc
     bx r0                                    @ 080f34d4 0047
     .zero  0x2
-DAT_080f34d8:
-    .word  0x02006ed0                     @ 080f34d8 d06e0002
+font_tiles_commit_font_ctx_34d8:
+    .word  gFontJpCtx                     @ 080f34d8 d06e0002  Shared font tile buffer and rendering context.
 
-@ Expands 4bpp color index (r1) into pixel masks MSB-nibble-first and OR-writes into VRAM dst (r0) row by row. Checks gPrng+0x14 bit7 (HIGH_COLOR_MODE_FLAG=0x80): if set, forwards to blit_tile_color_to_vram_region; otherwise expands nibble to double-nibble then double-byte, iterates outer loop row 0..row_count-1 (from gPrng+0x8), inner loop 16 columns, AND-mask then OR-write each halfword. Called by font_jp render path (0x080dced0) for per-row tile coloring.
-@ 
-@ Params: r0=u16* dst VRAM row base, r1=u16 color 4bpp index [0x0..0xf]. Returns void (pop{r0};bx r0).
-@ 
-@ Side effects: writes VRAM[dst..dst+row_count*0x80] halfwords (OR pattern per nibble).
-@ 
-@ Constants:
-@ HIGH_COLOR_MODE_FLAG = 0x80 (gPrng+0x14 bit7)
-@ MASK_NIBBLE0 = 0xfff0 (AND mask bits[7:4])
-@ MASK_NIBBLE1 = 0xff0f (AND mask bits[11:8])
-@ MASK_NIBBLE2 = 0xf0ff (AND mask bits[15:12])
-@ MASK_NIBBLE3 = 0x0fff (AND mask bits[3:0])
-blit_tile_nibble_row_msb:
+@ Write font tiles consecutively to the destination in r0. Read the tile count and source buffer from gFontJpCtx. In 4bpp mode, pack four byte-valued pixels into bits 0, 4, 8 and 12 of each destination halfword. Copy nonzero source pixels and optionally prefill the halfword with the low nibble of r1 repeated four times. Advance 32 destination bytes per tile. Context offset 0x14 bit 7 selects blit_tile_color_to_vram_region instead.
+blit_font_tiles_contiguous:
     push {r4,r5,r6,r7,lr}                    @ 080f34dc f0b5
     .hword 0x4657    @ 080f34de 5746
     .hword 0x464e    @ 080f34e0 4e46
@@ -21212,7 +21201,7 @@ blit_tile_nibble_row_msb:
     adds r3,r0,#0x0    @ 080f34e8 031c
     lsls r1,r1,#0x10    @ 080f34ea 0904
     lsrs r4,r1,#0x10    @ 080f34ec 0c0c
-    ldr r6, DAT_080f3504                     @ 080f34ee 054e
+    ldr r6, font_tiles_linear_font_ctx_3504  @ 080f34ee 054e
     movs r0,#0x80    @ 080f34f0 8020
     ldrb r1,[r6,#0x14]                       @ 080f34f2 317d
     ands r0,r1    @ 080f34f4 0840
@@ -21222,8 +21211,8 @@ blit_tile_nibble_row_msb:
     adds r1,r4,#0x0    @ 080f34fc 211c
     bl blit_tile_color_to_vram_region        @ 080f34fe 00f073f8
     b LAB_080f35c8                           @ 080f3502 61e0
-DAT_080f3504:
-    .word  0x02006ed0                     @ 080f3504 d06e0002
+font_tiles_linear_font_ctx_3504:
+    .word  gFontJpCtx                     @ 080f3504 d06e0002  Shared font tile buffer and rendering context.
 LAB_080f3508:
     movs r0,#0xf    @ 080f3508 0f20
     ands r4,r0    @ 080f350a 0440
@@ -21248,12 +21237,12 @@ LAB_080f3508:
     .hword 0x46b2    @ 080f3530 b246
     ldr r7,[r6,#0x0]                         @ 080f3532 3768
     str r7,[sp,#0x4]                         @ 080f3534 0197
-    ldr r0, DAT_080f35d8                     @ 080f3536 2848
+    ldr r0, font_tiles_linear_clear_pixel0_35d8 @ 080f3536 2848
     .hword 0x4681    @ 080f3538 8146
-    ldr r1, DAT_080f35dc                     @ 080f353a 2849
+    ldr r1, font_tiles_linear_clear_pixel1_35dc @ 080f353a 2849
     .hword 0x4688    @ 080f353c 8846
     str r2,[sp,#0x0]                         @ 080f353e 0092
-    ldr r2, DAT_080f35e0                     @ 080f3540 274a
+    ldr r2, font_tiles_linear_clear_pixel2_35e0 @ 080f3540 274a
     .hword 0x4694    @ 080f3542 9446
 LAB_080f3544:
     lsls r0,r5,#0x6    @ 080f3544 a801
@@ -21304,7 +21293,7 @@ LAB_080f3594:
     ldrb r0,[r2,#0x3]                        @ 080f3594 d078
     cmp r0,#0x0                              @ 080f3596 0028
     beq LAB_080f35aa                         @ 080f3598 07d0
-    ldr r0, DAT_080f35e4                     @ 080f359a 1248
+    ldr r0, font_tiles_linear_clear_pixel3_35e4 @ 080f359a 1248
     ldrh r1,[r3,#0x0]                        @ 080f359c 1988
     ands r0,r1    @ 080f359e 0840
     strh r0,[r3,#0x0]                        @ 080f35a0 1880
@@ -21337,16 +21326,16 @@ LAB_080f35c8:
     pop {r4,r5,r6,r7}                        @ 080f35d2 f0bc
     pop {r0}                                 @ 080f35d4 01bc
     bx r0                                    @ 080f35d6 0047
-DAT_080f35d8:
-    .word  0x0000fff0                     @ 080f35d8 f0ff0000
-DAT_080f35dc:
-    .word  0x0000ff0f                     @ 080f35dc 0fff0000
-DAT_080f35e0:
-    .word  0x0000f0ff                     @ 080f35e0 fff00000
-DAT_080f35e4:
-    .word  0x00000fff                     @ 080f35e4 ff0f0000
+font_tiles_linear_clear_pixel0_35d8:
+    .word  FONT_4BPP_CLEAR_PIXEL0_MASK    @ 080f35d8 f0ff0000  Clear destination 4bpp pixel 0 in bits 0 through 3 before writing its source color.
+font_tiles_linear_clear_pixel1_35dc:
+    .word  FONT_4BPP_CLEAR_PIXEL1_MASK    @ 080f35dc 0fff0000  Clear destination 4bpp pixel 1 in bits 4 through 7 before writing its source color.
+font_tiles_linear_clear_pixel2_35e0:
+    .word  FONT_4BPP_CLEAR_PIXEL2_MASK    @ 080f35e0 fff00000  Clear destination 4bpp pixel 2 in bits 8 through 11 before writing its source color.
+font_tiles_linear_clear_pixel3_35e4:
+    .word  FONT_4BPP_CLEAR_PIXEL3_MASK    @ 080f35e4 ff0f0000  Clear destination 4bpp pixel 3 in bits 12 through 15 before writing its source color.
 
-@ 从 IWRAM 渲染状态结构体 [0x02006ed0] 读取 tile 列数和行数, 然后以双色 (r1 低字节=前景色 4bpp 索引, r1 高字节=背景色 4bpp 索引) 对一块矩形 tile 区域执行像素级 OR-mask 写入. 外层循环按 tile 行 (从结构体读取行/列计数乘积), 内层按列步进 0x40 字节/tile 行, 对每个非零像素 tile 执行 strh 到 VRAM 基址 (r0). r0 入口保存至 r2 供内层循环使用. 被 commit_line_buffer_to_sprite_vram 和两个未命名邻居调用, 是将行缓冲区内容刷入 OBJ VRAM 的最后一步位操作核心.
+@ Write linear 8bpp font tiles to r0. Iterate the configured width times height tiles from gFontJpCtx. For each pair of source bytes, copy the corresponding low or high byte of r1 into the matching destination position when the source byte is nonzero. A zero source byte keeps the existing destination byte. Each tile consumes 64 source bytes and advances the destination by 64 bytes.
 blit_tile_color_to_vram_region:
     push {r4,r5,r6,r7,lr}                    @ 080f35e8 f0b5
     .hword 0x4657    @ 080f35ea 5746
@@ -21357,7 +21346,7 @@ blit_tile_color_to_vram_region:
     lsls r1,r1,#0x10    @ 080f35f4 0904
     lsrs r4,r1,#0x10    @ 080f35f6 0c0c
     movs r3,#0x0    @ 080f35f8 0023
-    ldr r7, DAT_080f3680                     @ 080f35fa 214f
+    ldr r7, font_8bpp_linear_mask_font_ctx_3680 @ 080f35fa 214f
     ldrh r0,[r7,#0x8]                        @ 080f35fc 3889
     lsls r1,r0,#0x16    @ 080f35fe 8105
     lsrs r1,r1,#0x18    @ 080f3600 090e
@@ -21429,25 +21418,17 @@ LAB_080f3670:
     pop {r0}                                 @ 080f367a 01bc
     bx r0                                    @ 080f367c 0047
     .zero  0x2
-DAT_080f3680:
-    .word  0x02006ed0                     @ 080f3680 d06e0002
+font_8bpp_linear_mask_font_ctx_3680:
+    .word  gFontJpCtx                     @ 080f3680 d06e0002  Shared font tile buffer and rendering context.
 
-@ Writes tile source data into VRAM destination row at byte granularity. For each pixel slot reads two bytes (lo byte and hi byte); if nonzero, AND-OR-writes each into dst halfword. Sister to blit_tile_nibble_row_msb/lsb; uses single-byte pixel stepping (src+=1, dst+=2 per pixel) without nibble expansion, suited for 8bpp tile data. Reads tile width and row count from gPrng+0x8 to determine loop bounds. indeg=0 (no static bl callers; dead-code or runtime-ptr path).
-@ 
-@ Params: r0=u16* dst VRAM row base. Returns void (pop{r0};bx r0).
-@ 
-@ Side effects: writes VRAM[r0..r0+row_count*0x80] halfwords (byte-granularity AND+OR per pixel).
-@ 
-@ Constants:
-@ BYTE_MASK_LO = 0xff00 (AND mask for low byte)
-@ GPRNG_BASE = 0x02006ed0
-blit_tile_byte_row:
+@ Write linear 8bpp tiles from the font buffer at gFontJpCtx+0 to r0. Copy each nonzero source pixel value into the matching byte position of a destination halfword. Preserve destination bytes where the source byte is zero. Process width times height tiles using 64 bytes per tile in both source and destination.
+blit_font_8bpp_pixels_contiguous:
     push {r4,r5,r6,r7,lr}                    @ 080f3684 f0b5
     .hword 0x4647    @ 080f3686 4746
     push {r7}                                @ 080f3688 80b4
     adds r3,r0,#0x0    @ 080f368a 031c
     movs r4,#0x0    @ 080f368c 0024
-    ldr r6, DAT_080f3708                     @ 080f368e 1e4e
+    ldr r6, font_8bpp_linear_pixels_font_ctx_3708 @ 080f368e 1e4e
     ldrh r1,[r6,#0x8]                        @ 080f3690 3189
     lsls r0,r1,#0x16    @ 080f3692 8805
     lsrs r0,r0,#0x18    @ 080f3694 000e
@@ -21513,11 +21494,11 @@ LAB_080f36fc:
     pop {r0}                                 @ 080f3702 01bc
     bx r0                                    @ 080f3704 0047
     .zero  0x2
-DAT_080f3708:
-    .word  0x02006ed0                     @ 080f3708 d06e0002
+font_8bpp_linear_pixels_font_ctx_3708:
+    .word  gFontJpCtx                     @ 080f3708 d06e0002  Shared font tile buffer and rendering context.
 
-@ Write 4bpp glyph nibble rows from a line buffer into BG tile VRAM. r0: line_buf_ptr (source nibble rows); r1: vram_tile_dest ptr; r2: row_count [1..8]. Packs nibble pairs into 32-bit tile words and stores to VRAM. Returns void. Side effects: VRAM tile region written. Constants: nibble_mask=0xf, tile_word_stride=4.
-write_glyph_nibble_rows_to_vram:
+@ Write 8bpp glyph coverage from the buffer at gFontJpCtx+0 into a VRAM tile rectangle starting at r0. Use each pair of source bytes as independent write enables for the low and high bytes of the destination halfword. The replacement colors come from the corresponding low and high bytes of r1. Each destination tile occupies 64 bytes and each destination tile row starts 0x400 bytes after the previous row.
+blit_font_8bpp_mask_with_fixed_row_stride:
     push {r4,r5,r6,r7,lr}                    @ 080f370c f0b5
     .hword 0x4657    @ 080f370e 5746
     .hword 0x464e    @ 080f3710 4e46
@@ -21531,7 +21512,7 @@ write_glyph_nibble_rows_to_vram:
     movs r0,#0x0    @ 080f3720 0020
     .hword 0x4681    @ 080f3722 8146
     movs r2,#0x0    @ 080f3724 0022
-    ldr r1, DAT_080f37d0                     @ 080f3726 2a49
+    ldr r1, font_8bpp_strided_mask_font_ctx_37d0 @ 080f3726 2a49
     ldr r0,[r1,#0x8]                         @ 080f3728 8868
     lsls r0,r0,#0xe    @ 080f372a 8003
     lsrs r0,r0,#0x18    @ 080f372c 000e
@@ -21549,7 +21530,7 @@ LAB_080f3738:
     str r2,[sp,#0x8]                         @ 080f3742 0292
     cmp r1,r0                                @ 080f3744 8142
     bge LAB_080f37aa                         @ 080f3746 30da
-    ldr r0, DAT_080f37d0                     @ 080f3748 2148
+    ldr r0, font_8bpp_strided_mask_font_ctx_37d0 @ 080f3748 2148
     ldr r0,[r0,#0x0]                         @ 080f374a 0068
     .hword 0x4680    @ 080f374c 8046
     movs r2,#0xff    @ 080f374e ff22
@@ -21596,7 +21577,7 @@ LAB_080f3792:
     cmp r1,#0x0                              @ 080f3798 0029
     bge LAB_080f3770                         @ 080f379a e9da
     ldr r1,[sp,#0xc]                         @ 080f379c 0399
-    ldr r2, DAT_080f37d0                     @ 080f379e 0c4a
+    ldr r2, font_8bpp_strided_mask_font_ctx_37d0 @ 080f379e 0c4a
     ldrh r2,[r2,#0x8]                        @ 080f37a0 1289
     lsls r0,r2,#0x16    @ 080f37a2 9005
     lsrs r0,r0,#0x18    @ 080f37a4 000e
@@ -21607,7 +21588,7 @@ LAB_080f37aa:
     lsls r4,r4,#0x3    @ 080f37ac e400
     add r10,r4                               @ 080f37ae a244
     ldr r2,[sp,#0x8]                         @ 080f37b0 029a
-    ldr r6, DAT_080f37d0                     @ 080f37b2 074e
+    ldr r6, font_8bpp_strided_mask_font_ctx_37d0 @ 080f37b2 074e
     ldr r0,[r6,#0x8]                         @ 080f37b4 b068
     lsls r0,r0,#0xe    @ 080f37b6 8003
     lsrs r0,r0,#0x18    @ 080f37b8 000e
@@ -21623,11 +21604,11 @@ LAB_080f37be:
     pop {r0}                                 @ 080f37ca 01bc
     bx r0                                    @ 080f37cc 0047
     .zero  0x2
-DAT_080f37d0:
-    .word  0x02006ed0                     @ 080f37d0 d06e0002
+font_8bpp_strided_mask_font_ctx_37d0:
+    .word  gFontJpCtx                     @ 080f37d0 d06e0002  Shared font tile buffer and rendering context.
 
-@ Write gFontJpCtx tile data to destination r0 using context width/height and destination row stride0x400. Normal mode packs nonzero source pixels into4bpp; u16(r1)&15 fills each halfword when nonzero, while zero leaves background pixels intact. Context flagbit7 at+0x14 selects the alternate writer: each nonzero source byte replaces the corresponding destination byte using the low/high bytes ofu16(r1), even when zero. Incoming r2 is not consumed.
-write_line_buf_to_bg_tile_vram:
+@ Write the configured font tile rectangle from gFontJpCtx to the BG or OBJ VRAM destination in r0. Advance 0x400 destination bytes per tile row. In 4bpp mode, pack nonzero source pixels into destination nibbles from low to high, with an optional fill from the low nibble of r1 repeated four times. Context offset 0x14 bit 7 selects blit_font_8bpp_mask_with_fixed_row_stride, which uses the low and high bytes of r1 as replacement colors at the same tile-row stride.
+blit_font_tile_rectangle_to_vram:
     push {r4,r5,r6,r7,lr}                    @ 080f37d4 f0b5
     .hword 0x4657    @ 080f37d6 5746
     .hword 0x464e    @ 080f37d8 4e46
@@ -21637,7 +21618,7 @@ write_line_buf_to_bg_tile_vram:
     .hword 0x4680    @ 080f37e0 8046
     lsls r1,r1,#0x10    @ 080f37e2 0904
     lsrs r4,r1,#0x10    @ 080f37e4 0c0c
-    ldr r1, DAT_080f3800                     @ 080f37e6 0649
+    ldr r1, font_tiles_bg_write_font_ctx_3800 @ 080f37e6 0649
     ldr r3,[r1,#0x0]                         @ 080f37e8 0b68
     movs r0,#0x80    @ 080f37ea 8020
     ldrb r2,[r1,#0x14]                       @ 080f37ec 0a7d
@@ -21647,10 +21628,10 @@ write_line_buf_to_bg_tile_vram:
     beq LAB_080f3804                         @ 080f37f4 06d0
     .hword 0x4640    @ 080f37f6 4046
     adds r1,r4,#0x0    @ 080f37f8 211c
-    bl write_glyph_nibble_rows_to_vram       @ 080f37fa fff787ff
+    bl blit_font_8bpp_mask_with_fixed_row_stride @ 080f37fa fff787ff
     b LAB_080f3edc                           @ 080f37fe 6de3
-DAT_080f3800:
-    .word  0x02006ed0                     @ 080f3800 d06e0002
+font_tiles_bg_write_font_ctx_3800:
+    .word  gFontJpCtx                     @ 080f3800 d06e0002  Shared font tile buffer and rendering context.
 LAB_080f3804:
     movs r0,#0xf    @ 080f3804 0f20
     ands r4,r0    @ 080f3806 0440
@@ -21678,11 +21659,11 @@ LAB_080f381c:
     blt LAB_080f3834                         @ 080f3830 00db
     b LAB_080f3ec6                           @ 080f3832 48e3
 LAB_080f3834:
-    ldr r6, DAT_080f3b7c                     @ 080f3834 d14e
+    ldr r6, font_tiles_bg_write_clear_pixel0_3b7c @ 080f3834 d14e
     .hword 0x46b4    @ 080f3836 b446
-    ldr r7, DAT_080f3b80                     @ 080f3838 d14f
-    ldr r6, DAT_080f3b84                     @ 080f383a d24e
-    ldr r5, DAT_080f3b88                     @ 080f383c d24d
+    ldr r7, font_tiles_bg_write_clear_pixel1_3b80 @ 080f3838 d14f
+    ldr r6, font_tiles_bg_write_clear_pixel2_3b84 @ 080f383a d24e
+    ldr r5, font_tiles_bg_write_clear_pixel3_3b88 @ 080f383c d24d
 LAB_080f383e:
     cmp r4,#0x0                              @ 080f383e 002c
     beq LAB_080f3844                         @ 080f3840 00d0
@@ -22140,14 +22121,14 @@ LAB_080f3b74:
     cmp r0,#0x0                              @ 080f3b76 0028
     b LAB_080f3b8c                           @ 080f3b78 08e0
     .zero  0x2
-DAT_080f3b7c:
-    .word  0x0000fff0                     @ 080f3b7c f0ff0000
-DAT_080f3b80:
-    .word  0x0000ff0f                     @ 080f3b80 0fff0000
-DAT_080f3b84:
-    .word  0x0000f0ff                     @ 080f3b84 fff00000
-DAT_080f3b88:
-    .word  0x00000fff                     @ 080f3b88 ff0f0000
+font_tiles_bg_write_clear_pixel0_3b7c:
+    .word  FONT_4BPP_CLEAR_PIXEL0_MASK    @ 080f3b7c f0ff0000  Clear destination 4bpp pixel 0 in bits 0 through 3 before writing its source color.
+font_tiles_bg_write_clear_pixel1_3b80:
+    .word  FONT_4BPP_CLEAR_PIXEL1_MASK    @ 080f3b80 0fff0000  Clear destination 4bpp pixel 1 in bits 4 through 7 before writing its source color.
+font_tiles_bg_write_clear_pixel2_3b84:
+    .word  FONT_4BPP_CLEAR_PIXEL2_MASK    @ 080f3b84 fff00000  Clear destination 4bpp pixel 2 in bits 8 through 11 before writing its source color.
+font_tiles_bg_write_clear_pixel3_3b88:
+    .word  FONT_4BPP_CLEAR_PIXEL3_MASK    @ 080f3b88 ff0f0000  Clear destination 4bpp pixel 3 in bits 12 through 15 before writing its source color.
 LAB_080f3b8c:
     beq LAB_080f3b9c                         @ 080f3b8c 06d0
     .hword 0x4660    @ 080f3b8e 6046
@@ -22624,20 +22605,8 @@ LAB_080f3edc:
     pop {r0}                                 @ 080f3ee8 01bc
     bx r0                                    @ 080f3eea 0047
 
-@ Expands 4bpp color index (r1) into pixel masks LSB-nibble-first and OR-writes into VRAM dst (r0) row by row. Mirror of blit_tile_nibble_row_msb (0x080f34dc): mask order is 0x0fff->0xfff0->0xff0f->0xf0ff (LSB first vs MSB first). Checks gPrng+0x14 bit7 (HIGH_COLOR_MODE_FLAG=0x80): if set, forwards to blit_tile_color_to_vram_region; otherwise expands nibble and writes via double loop (outer row, inner 16 columns). Called by font_jp/game_str render paths.
-@ 
-@ Params: r0=u16* dst VRAM row base, r1=u16 color 4bpp index [0x0..0xf]. Returns void (pop{r0};bx r0).
-@ 
-@ Side effects: writes VRAM[dst..dst+row_count*0x80] halfwords; dst advances 0x400 per row.
-@ 
-@ Constants:
-@ HIGH_COLOR_MODE_FLAG = 0x80 (gPrng+0x14 bit7)
-@ MASK_NIBBLE0 = 0x0fff (LSB nibble AND mask bits[3:0])
-@ MASK_NIBBLE1 = 0xfff0 (bits[7:4])
-@ MASK_NIBBLE2 = 0xff0f (bits[11:8])
-@ MASK_NIBBLE3 = 0xf0ff (bits[15:12])
-@ ROW_STRIDE = 0x400 (dst row advance = 0x80 << 3)
-blit_tile_nibble_row_lsb:
+@ Pack nonzero source pixels into 4bpp destination tiles starting at r0 with a 0x400-byte destination tile-row stride. Use gFontJpCtx for source and tile dimensions. Each group of four source bytes maps in order to the four destination nibbles from low to high. A nonzero low nibble of r1 prefills each halfword. Context offset 0x14 bit 7 delegates to the linear 8bpp color writer.
+blit_font_tiles_with_fixed_row_stride:
     push {r4,r5,r6,r7,lr}                    @ 080f3eec f0b5
     .hword 0x4657    @ 080f3eee 5746
     .hword 0x464e    @ 080f3ef0 4e46
@@ -22647,7 +22616,7 @@ blit_tile_nibble_row_lsb:
     adds r7,r0,#0x0    @ 080f3ef8 071c
     lsls r1,r1,#0x10    @ 080f3efa 0904
     lsrs r4,r1,#0x10    @ 080f3efc 0c0c
-    ldr r2, DAT_080f3f14                     @ 080f3efe 054a
+    ldr r2, font_tiles_fixed_stride_font_ctx_3f14 @ 080f3efe 054a
     movs r0,#0x80    @ 080f3f00 8020
     ldrb r1,[r2,#0x14]                       @ 080f3f02 117d
     ands r0,r1    @ 080f3f04 0840
@@ -22657,8 +22626,8 @@ blit_tile_nibble_row_lsb:
     adds r1,r4,#0x0    @ 080f3f0c 211c
     bl blit_tile_color_to_vram_region        @ 080f3f0e fff76bfb
     b LAB_080f3ff4                           @ 080f3f12 6fe0
-DAT_080f3f14:
-    .word  0x02006ed0                     @ 080f3f14 d06e0002
+font_tiles_fixed_stride_font_ctx_3f14:
+    .word  gFontJpCtx                     @ 080f3f14 d06e0002  Shared font tile buffer and rendering context.
 LAB_080f3f18:
     movs r0,#0xf    @ 080f3f18 0f20
     ands r4,r0    @ 080f3f1a 0440
@@ -22691,10 +22660,10 @@ LAB_080f3f44:
     .hword 0x4699    @ 080f3f4e 9946
     cmp r1,r0                                @ 080f3f50 8142
     bge LAB_080f3fe4                         @ 080f3f52 47da
-    ldr r0, DAT_080f4004                     @ 080f3f54 2b48
+    ldr r0, font_tiles_fixed_stride_font_ctx_4004 @ 080f3f54 2b48
     ldr r0,[r0,#0x0]                         @ 080f3f56 0068
     .hword 0x4680    @ 080f3f58 8046
-    ldr r3, DAT_080f4008                     @ 080f3f5a 2b4b
+    ldr r3, font_tiles_fixed_stride_clear_pixel3_4008 @ 080f3f5a 2b4b
     .hword 0x469a    @ 080f3f5c 9a46
 LAB_080f3f5e:
     .hword 0x4665    @ 080f3f5e 6546
@@ -22714,7 +22683,7 @@ LAB_080f3f76:
     ldrb r0,[r3,#0x0]                        @ 080f3f76 1878
     cmp r0,#0x0                              @ 080f3f78 0028
     beq LAB_080f3f8a                         @ 080f3f7a 06d0
-    ldr r0, DAT_080f400c                     @ 080f3f7c 2348
+    ldr r0, font_tiles_fixed_stride_clear_pixel0_400c @ 080f3f7c 2348
     ldrh r1,[r2,#0x0]                        @ 080f3f7e 1188
     ands r0,r1    @ 080f3f80 0840
     strh r0,[r2,#0x0]                        @ 080f3f82 1080
@@ -22725,7 +22694,7 @@ LAB_080f3f8a:
     ldrb r0,[r3,#0x1]                        @ 080f3f8a 5878
     cmp r0,#0x0                              @ 080f3f8c 0028
     beq LAB_080f3fa0                         @ 080f3f8e 07d0
-    ldr r1, DAT_080f4010                     @ 080f3f90 1f49
+    ldr r1, font_tiles_fixed_stride_clear_pixel1_4010 @ 080f3f90 1f49
     ldrh r0,[r2,#0x0]                        @ 080f3f92 1088
     ands r1,r0    @ 080f3f94 0140
     strh r1,[r2,#0x0]                        @ 080f3f96 1180
@@ -22737,7 +22706,7 @@ LAB_080f3fa0:
     ldrb r0,[r3,#0x2]                        @ 080f3fa0 9878
     cmp r0,#0x0                              @ 080f3fa2 0028
     beq LAB_080f3fb6                         @ 080f3fa4 07d0
-    ldr r1, DAT_080f4014                     @ 080f3fa6 1b49
+    ldr r1, font_tiles_fixed_stride_clear_pixel2_4014 @ 080f3fa6 1b49
     ldrh r0,[r2,#0x0]                        @ 080f3fa8 1088
     ands r1,r0    @ 080f3faa 0140
     strh r1,[r2,#0x0]                        @ 080f3fac 1180
@@ -22764,7 +22733,7 @@ LAB_080f3fcc:
     cmp r5,#0x0                              @ 080f3fd2 002d
     bge LAB_080f3f70                         @ 080f3fd4 ccda
     ldr r1,[sp,#0x8]                         @ 080f3fd6 0299
-    ldr r3, DAT_080f4004                     @ 080f3fd8 0a4b
+    ldr r3, font_tiles_fixed_stride_font_ctx_4004 @ 080f3fd8 0a4b
     ldrh r3,[r3,#0x8]                        @ 080f3fda 1b89
     lsls r0,r3,#0x16    @ 080f3fdc 9805
     lsrs r0,r0,#0x18    @ 080f3fde 000e
@@ -22788,31 +22757,19 @@ LAB_080f3ff4:
     pop {r4,r5,r6,r7}                        @ 080f3ffe f0bc
     pop {r0}                                 @ 080f4000 01bc
     bx r0                                    @ 080f4002 0047
-DAT_080f4004:
-    .word  0x02006ed0                     @ 080f4004 d06e0002
-DAT_080f4008:
-    .word  0x00000fff                     @ 080f4008 ff0f0000
-DAT_080f400c:
-    .word  0x0000fff0                     @ 080f400c f0ff0000
-DAT_080f4010:
-    .word  0x0000ff0f                     @ 080f4010 0fff0000
-DAT_080f4014:
-    .word  0x0000f0ff                     @ 080f4014 fff00000
+font_tiles_fixed_stride_font_ctx_4004:
+    .word  gFontJpCtx                     @ 080f4004 d06e0002  Shared font tile buffer and rendering context.
+font_tiles_fixed_stride_clear_pixel3_4008:
+    .word  FONT_4BPP_CLEAR_PIXEL3_MASK    @ 080f4008 ff0f0000  Clear destination 4bpp pixel 3 in bits 12 through 15 before writing its source color.
+font_tiles_fixed_stride_clear_pixel0_400c:
+    .word  FONT_4BPP_CLEAR_PIXEL0_MASK    @ 080f400c f0ff0000  Clear destination 4bpp pixel 0 in bits 0 through 3 before writing its source color.
+font_tiles_fixed_stride_clear_pixel1_4010:
+    .word  FONT_4BPP_CLEAR_PIXEL1_MASK    @ 080f4010 0fff0000  Clear destination 4bpp pixel 1 in bits 4 through 7 before writing its source color.
+font_tiles_fixed_stride_clear_pixel2_4014:
+    .word  FONT_4BPP_CLEAR_PIXEL2_MASK    @ 080f4014 fff00000  Clear destination 4bpp pixel 2 in bits 8 through 11 before writing its source color.
 
-@ Sister to blit_tile_nibble_row_lsb; adds third param x_stride: r1 left-shifted 5 bits gives per-row dst horizontal step (x_stride = r1<<5 = col*32 bytes). dst base per row = gPrng+0x0[base] + row*x_stride, enabling writes at specified column offset. Still checks gPrng+0x14 bit7 but has no high-color forward (no call to blit_tile_color_to_vram_region; directly takes nibble-expand path). Uses mask order 0x0fff/0xfff0/0xff0f/0xf0ff (LSB first). indeg=0 (no static bl callers; dead-code or runtime-ptr).
-@ 
-@ Params: r0=u16* dst VRAM row base, r1=u16 x_col_offset column offset [0..31] (x_stride=r1<<5), r2=u16 color 4bpp index [0x0..0xf]. Returns void (pop{r0};bx r0).
-@ 
-@ Side effects: writes VRAM[gPrng+0x0[base]+row*x_stride..] halfwords (LSB nibble-first OR pattern).
-@ 
-@ Constants:
-@ HIGH_COLOR_MODE_FLAG = 0x80 (gPrng+0x14 bit7)
-@ MASK_NIBBLE0 = 0x0fff
-@ MASK_NIBBLE1 = 0xfff0
-@ MASK_NIBBLE2 = 0xff0f
-@ MASK_NIBBLE3 = 0xf0ff
-@ X_STRIDE_SHIFT = 5 (r1 << 5 = x_stride in bytes)
-blit_tile_nibble_row_with_xstride:
+@ Pack the 4bpp font tile rectangle from gFontJpCtx into the destination at r0. Use the low halfword of r1 times 32 bytes as the distance between destination tile rows. Copy nonzero source pixels from low to high destination nibbles with an optional fill from the low nibble of r2. Return immediately if bit 7 at context offset 0x14 selects 8bpp mode.
+blit_font_4bpp_tiles_with_row_stride:
     push {r4,r5,r6,r7,lr}                    @ 080f4018 f0b5
     .hword 0x4657    @ 080f401a 5746
     .hword 0x464e    @ 080f401c 4e46
@@ -22825,7 +22782,7 @@ blit_tile_nibble_row_with_xstride:
     lsls r2,r2,#0x10    @ 080f402a 1204
     lsrs r4,r2,#0x10    @ 080f402c 140c
     movs r0,#0x80    @ 080f402e 8020
-    ldr r2, DAT_080f4128                     @ 080f4030 3d4a
+    ldr r2, font_tiles_row_stride_font_ctx_4128 @ 080f4030 3d4a
     ldrb r2,[r2,#0x14]                       @ 080f4032 127d
     ands r0,r2    @ 080f4034 1040
     cmp r0,#0x0                              @ 080f4036 0028
@@ -22842,7 +22799,7 @@ blit_tile_nibble_row_with_xstride:
     lsrs r4,r0,#0x10    @ 080f404c 040c
     movs r7,#0x0    @ 080f404e 0027
     movs r2,#0x0    @ 080f4050 0022
-    ldr r3, DAT_080f4128                     @ 080f4052 354b
+    ldr r3, font_tiles_row_stride_font_ctx_4128 @ 080f4052 354b
     ldr r0,[r3,#0x8]                         @ 080f4054 9868
     lsls r0,r0,#0xe    @ 080f4056 8003
     lsrs r0,r0,#0x18    @ 080f4058 000e
@@ -22862,10 +22819,10 @@ LAB_080f4068:
     .hword 0x4691    @ 080f4072 9146
     cmp r1,r0                                @ 080f4074 8142
     bge LAB_080f4104                         @ 080f4076 45da
-    ldr r0, DAT_080f4128                     @ 080f4078 2b48
+    ldr r0, font_tiles_row_stride_font_ctx_4128 @ 080f4078 2b48
     ldr r0,[r0,#0x0]                         @ 080f407a 0068
     .hword 0x4684    @ 080f407c 8446
-    ldr r2, DAT_080f412c                     @ 080f407e 2b4a
+    ldr r2, font_tiles_row_stride_clear_pixel3_412c @ 080f407e 2b4a
     .hword 0x4692    @ 080f4080 9246
 LAB_080f4082:
     lsls r0,r7,#0x6    @ 080f4082 b801
@@ -22883,7 +22840,7 @@ LAB_080f4096:
     ldrb r0,[r2,#0x0]                        @ 080f4096 1078
     cmp r0,#0x0                              @ 080f4098 0028
     beq LAB_080f40aa                         @ 080f409a 06d0
-    ldr r0, DAT_080f4130                     @ 080f409c 2448
+    ldr r0, font_tiles_row_stride_clear_pixel0_4130 @ 080f409c 2448
     ldrh r6,[r3,#0x0]                        @ 080f409e 1e88
     ands r0,r6    @ 080f40a0 3040
     strh r0,[r3,#0x0]                        @ 080f40a2 1880
@@ -22894,7 +22851,7 @@ LAB_080f40aa:
     ldrb r0,[r2,#0x1]                        @ 080f40aa 5078
     cmp r0,#0x0                              @ 080f40ac 0028
     beq LAB_080f40c0                         @ 080f40ae 07d0
-    ldr r1, DAT_080f4134                     @ 080f40b0 2049
+    ldr r1, font_tiles_row_stride_clear_pixel1_4134 @ 080f40b0 2049
     ldrh r6,[r3,#0x0]                        @ 080f40b2 1e88
     ands r1,r6    @ 080f40b4 3140
     strh r1,[r3,#0x0]                        @ 080f40b6 1980
@@ -22906,7 +22863,7 @@ LAB_080f40c0:
     ldrb r0,[r2,#0x2]                        @ 080f40c0 9078
     cmp r0,#0x0                              @ 080f40c2 0028
     beq LAB_080f40d6                         @ 080f40c4 07d0
-    ldr r1, DAT_080f4138                     @ 080f40c6 1c49
+    ldr r1, font_tiles_row_stride_clear_pixel2_4138 @ 080f40c6 1c49
     ldrh r0,[r3,#0x0]                        @ 080f40c8 1888
     ands r1,r0    @ 080f40ca 0140
     strh r1,[r3,#0x0]                        @ 080f40cc 1980
@@ -22933,7 +22890,7 @@ LAB_080f40ec:
     cmp r5,#0x0                              @ 080f40f2 002d
     bge LAB_080f4090                         @ 080f40f4 ccda
     ldr r1,[sp,#0x8]                         @ 080f40f6 0299
-    ldr r2, DAT_080f4128                     @ 080f40f8 0b4a
+    ldr r2, font_tiles_row_stride_font_ctx_4128 @ 080f40f8 0b4a
     ldrh r2,[r2,#0x8]                        @ 080f40fa 1289
     lsls r0,r2,#0x16    @ 080f40fc 9005
     lsrs r0,r0,#0x18    @ 080f40fe 000e
@@ -22943,7 +22900,7 @@ LAB_080f4104:
     ldr r3,[sp,#0x4]                         @ 080f4104 019b
     add r8,r3                                @ 080f4106 9844
     .hword 0x464a    @ 080f4108 4a46
-    ldr r5, DAT_080f4128                     @ 080f410a 074d
+    ldr r5, font_tiles_row_stride_font_ctx_4128 @ 080f410a 074d
     ldr r0,[r5,#0x8]                         @ 080f410c a868
     lsls r0,r0,#0xe    @ 080f410e 8003
     lsrs r0,r0,#0x18    @ 080f4110 000e
@@ -22959,14 +22916,14 @@ LAB_080f4116:
     pop {r0}                                 @ 080f4122 01bc
     bx r0                                    @ 080f4124 0047
     .zero  0x2
-DAT_080f4128:
-    .word  0x02006ed0                     @ 080f4128 d06e0002
-DAT_080f412c:
-    .word  0x00000fff                     @ 080f412c ff0f0000
-DAT_080f4130:
-    .word  0x0000fff0                     @ 080f4130 f0ff0000
-DAT_080f4134:
-    .word  0x0000ff0f                     @ 080f4134 0fff0000
-DAT_080f4138:
-    .word  0x0000f0ff                     @ 080f4138 fff00000
+font_tiles_row_stride_font_ctx_4128:
+    .word  gFontJpCtx                     @ 080f4128 d06e0002  Shared font tile buffer and rendering context.
+font_tiles_row_stride_clear_pixel3_412c:
+    .word  FONT_4BPP_CLEAR_PIXEL3_MASK    @ 080f412c ff0f0000  Clear destination 4bpp pixel 3 in bits 12 through 15 before writing its source color.
+font_tiles_row_stride_clear_pixel0_4130:
+    .word  FONT_4BPP_CLEAR_PIXEL0_MASK    @ 080f4130 f0ff0000  Clear destination 4bpp pixel 0 in bits 0 through 3 before writing its source color.
+font_tiles_row_stride_clear_pixel1_4134:
+    .word  FONT_4BPP_CLEAR_PIXEL1_MASK    @ 080f4134 0fff0000  Clear destination 4bpp pixel 1 in bits 4 through 7 before writing its source color.
+font_tiles_row_stride_clear_pixel2_4138:
+    .word  FONT_4BPP_CLEAR_PIXEL2_MASK    @ 080f4138 fff00000  Clear destination 4bpp pixel 2 in bits 8 through 11 before writing its source color.
 

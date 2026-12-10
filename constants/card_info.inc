@@ -15,9 +15,9 @@
 
 @ BG VRAM write bases for card info text (all < 0x06010000 = BG VRAM, not OBJ tile VRAM)
 .equ CARD_INFO_NAME_BG_TILE_VRAM, 0x06001840  @ BG screen-map tile-attr write base for card name line (CB0, SB3+0x040)
-.equ CARD_INFO_NAME_SPRITE_VRAM,  0x06008200  @ commit_line_buffer_to_sprite_vram target for card name
+.equ CARD_INFO_NAME_SPRITE_VRAM,  0x06008200  @ commit_font_tiles_to_vram target for card name
 .equ CARD_INFO_STAT_BG_TILE_VRAM, 0x06001c00  @ BG screen-map tile-attr write base for ATK/DEF/Level lines (CB0, SB3+0x400)
-.equ CARD_INFO_STAT_SPRITE_VRAM,  0x06008580  @ commit_line_buffer_to_sprite_vram target for ATK/DEF/Level
+.equ CARD_INFO_STAT_SPRITE_VRAM,  0x06008580  @ commit_font_tiles_to_vram target for ATK/DEF/Level
 
 @ --- Seg-3 additions (card_image_decode_wrapper + render_card_name_to_desc_page_vram + card_info_page_finalize) ---
 
@@ -2977,3 +2977,7 @@
 .equ FONT_JP_GLYPH_STYLE_LOW_NIBBLE_CLEAR_MASK, 0x0000fff0
 .equ FONT_JP_GLYPH_STYLE_BIT3_CLEAR_MASK, 0x0000fff7
 .equ SJIS_FULLWIDTH_ZERO_S16, 0xffff824f
+
+@ F20-Seg-10 字体缓冲区与显存图块的像素掩码
+.equ FONT_4BPP_CLEAR_PIXEL0_MASK, 0x0000fff0
+.equ FONT_4BPP_CLEAR_PIXEL3_MASK, 0x00000fff

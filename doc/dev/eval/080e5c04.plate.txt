@@ -5,7 +5,7 @@ Reads card type from icid*stride+0x8 (bits[1:0]); branches:
   0=exit, 4=type-4 path (reads [+0x31] extra field), 7=type-7 path.
 Selects description string pointer from gSettings.lang and card desc table.
 Calls copy_cstr_to_buf / append_text_to_buf_end to fill line buffer.
-Finally calls write_line_buf_to_bg_tile_vram or other path to write BG tile VRAM.
+Finally calls blit_font_tile_rectangle_to_vram or other path to write BG tile VRAM.
 Called by FUN_080e6404 and FUN_080e73b4 during pack description rendering.
 
 Constants:
@@ -19,4 +19,4 @@ Constants:
 Inputs: r0=s32 pack_card_slot [0..4].
 Returns: void (pop {r0}; bx r0).
 Side effects: zero-fills [0x06011800+row*0x100..+0x200] x4 rows;
-              writes description text tile rows to BG tile VRAM via write_line_buf_to_bg_tile_vram.
+              writes description text tile rows to BG tile VRAM via blit_font_tile_rectangle_to_vram.

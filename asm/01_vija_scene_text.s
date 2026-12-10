@@ -1510,7 +1510,7 @@ LAB_0801d6a4:
     pop {r0}                                 @ 0801d6b0 01bc
     bx r0                                    @ 0801d6b2 0047
 
-@ r0=card_id. Calls setup_line_buf_pos_and_font(x=0xe,y=2,base=0x06001c00), render_card_name_to_line_buf(card_id), commit_line_buffer_to_sprite_vram(0x06008200,0). Post-commit loop: writes sequential tile-attr halfwords from 0x06001840 across 2 rows x 14 columns (tile_idx from 0x210, increments). indeg=1; caller card_image_decode_wrapper.
+@ Initialize a 14 by 2 tile buffer with setup_line_buf_pos_and_font and render the card ID in r0 using render_card_name_to_line_buf. Submit the pixels to BG character VRAM at 0x06008200 with commit_font_tiles_to_vram. Use the separately loaded BG tilemap base at 0x06001840 to write two rows of 14 sequential entries starting with tile 0x210. Called by card_image_decode_wrapper.
 draw_card_name_label_to_vram:
     push {r4,r5,r6,r7,lr}                    @ 0801d6b4 f0b5
     adds r4,r0,#0x0    @ 0801d6b6 041c
@@ -1526,7 +1526,7 @@ draw_card_name_label_to_vram:
     bl render_card_name_to_line_buf          @ 0801d6cc fff720ff
     ldr r0, draw_card_name_label_to_vram_sprite_vram @ 0801d6d0 0d48
     movs r1,#0x0    @ 0801d6d2 0021
-    bl commit_line_buffer_to_sprite_vram     @ 0801d6d4 d5f0bafb
+    bl commit_font_tiles_to_vram             @ 0801d6d4 d5f0bafb
     movs r0,#0x0    @ 0801d6d8 0020
 LAB_0801d6da:
     adds r5,r6,#0x0    @ 0801d6da 351c
@@ -1554,7 +1554,7 @@ LAB_0801d6e4:
 draw_card_name_label_to_vram_bg_tile_vram:
     .word  CARD_INFO_NAME_BG_TILE_VRAM    @ 0801d704 40180006  BG screen-map tile-attr write base for card name line (CB0, SB3+0x040)
 draw_card_name_label_to_vram_sprite_vram:
-    .word  CARD_INFO_NAME_SPRITE_VRAM     @ 0801d708 00820006  commit_line_buffer_to_sprite_vram target for card name (BG VRAM CB2+0x200)
+    .word  CARD_INFO_NAME_SPRITE_VRAM     @ 0801d708 00820006  commit_font_tiles_to_vram target for card name (BG VRAM CB2+0x200)
 
 @ Render ATK and DEF labels and values into the font buffer. Take ATK in r0 and DEF in r1. Draw the fixed 8x8 label masks with blit_8x8_glyph_rows_to_buf and extract decimal digits using division and remainder by ten. Draw the selected digit glyph rows at the existing ATK and DEF columns.
 render_atk_def_digits_to_buf:
@@ -1653,7 +1653,7 @@ render_atk_def_digits_to_buf_glyph_buf:
 render_atk_def_digits_to_buf_digit_glyph:
     .word  card_digit_glyph_data          @ 0801d7cc 4cf58409  ptr to card_digit_glyph_data: 10 decimal digit bitmaps (8B/glyph, 7px wide)
 
-@ r0=atk_val, r1=def_val. Calls setup_line_buf_pos_and_font(x=0xe,y=2,base=0x06001c00), render_atk_def_digits_to_buf(atk,def), commit_line_buffer_to_sprite_vram(0x06008580,0). Post-commit loop mirrors draw_card_name_label_to_vram pattern. Symmetric sibling of draw_card_name_label_to_vram. indeg=1; caller card_image_decode_wrapper.
+@ Initialize a 14 by 2 tile buffer with setup_line_buf_pos_and_font and render the ATK and DEF values in r0 and r1 using render_atk_def_digits_to_buf. Submit the pixels to BG character VRAM at 0x06008580 with commit_font_tiles_to_vram. Use the separately loaded BG tilemap base at 0x06001c00 to write the tilemap entries. Called by card_image_decode_wrapper.
 draw_atk_def_label_to_vram:
     push {r4,r5,r6,r7,lr}                    @ 0801d7d0 f0b5
     adds r4,r0,#0x0    @ 0801d7d2 041c
@@ -1673,7 +1673,7 @@ draw_atk_def_label_to_vram:
     bl render_atk_def_digits_to_buf          @ 0801d7f0 fff78cff
     ldr r0, draw_atk_def_label_to_vram_sprite_vram @ 0801d7f4 0d48
     movs r1,#0x0    @ 0801d7f6 0021
-    bl commit_line_buffer_to_sprite_vram     @ 0801d7f8 d5f028fb
+    bl commit_font_tiles_to_vram             @ 0801d7f8 d5f028fb
     movs r0,#0x0    @ 0801d7fc 0020
 LAB_0801d7fe:
     adds r5,r6,#0x0    @ 0801d7fe 351c
@@ -1701,7 +1701,7 @@ LAB_0801d808:
 draw_atk_def_label_to_vram_bg_tile_vram:
     .word  CARD_INFO_STAT_BG_TILE_VRAM    @ 0801d828 001c0006  BG screen-map tile-attr write base for ATK/DEF/Level lines (CB0, SB3+0x400)
 draw_atk_def_label_to_vram_sprite_vram:
-    .word  CARD_INFO_STAT_SPRITE_VRAM     @ 0801d82c 80850006  commit_line_buffer_to_sprite_vram target for ATK/DEF/Level (BG VRAM CB2+0x580)
+    .word  CARD_INFO_STAT_SPRITE_VRAM     @ 0801d82c 80850006  commit_font_tiles_to_vram target for ATK/DEF/Level (BG VRAM CB2+0x580)
 
 @ Render the fixed ATK and DEF caption glyphs and the custom stat strings for row index r0. Read the two eight-byte text fields from level_signature_table. Map question mark, X and decimal digits to glyph bitmaps, then draw each bitmap with blit_8x8_glyph_rows_to_buf at the corresponding ATK or DEF position.
 render_card_level_text_to_buf:
@@ -1859,7 +1859,7 @@ LAB_0801d950:
     bl render_card_level_text_to_buf         @ 0801d95a fff769ff
     ldr r0, draw_card_level_label_to_vram_sprite_vram @ 0801d95e 0d48
     movs r1,#0x0    @ 0801d960 0021
-    bl commit_line_buffer_to_sprite_vram     @ 0801d962 d5f073fa
+    bl commit_font_tiles_to_vram             @ 0801d962 d5f073fa
     movs r0,#0x0    @ 0801d966 0020
 LAB_0801d968:
     adds r5,r6,#0x0    @ 0801d968 351c
@@ -1887,7 +1887,7 @@ LAB_0801d98e:
     pop {r1}                                 @ 0801d990 02bc
     bx r1                                    @ 0801d992 0847
 draw_card_level_label_to_vram_sprite_vram:
-    .word  CARD_INFO_STAT_SPRITE_VRAM     @ 0801d994 80850006  commit_line_buffer_to_sprite_vram target for Level (BG VRAM CB2+0x580)
+    .word  CARD_INFO_STAT_SPRITE_VRAM     @ 0801d994 80850006  commit_font_tiles_to_vram target for Level (BG VRAM CB2+0x580)
 
 @ @ Load card image tiles and frame graphics for the card info page.
 @ @ r0 is the u16 card ID. Forward r1 and r2 to draw_atk_def_label_to_vram on the paths that draw those labels.
@@ -2575,7 +2575,7 @@ LAB_0801dede:
     bl zero_fill_by_halfword                 @ 0801dee6 d6f0c5ff
     adds r0,r4,#0x0    @ 0801deea 201c
     movs r1,#0x0    @ 0801deec 0021
-    bl commit_line_buffer_to_sprite_vram     @ 0801deee d4f0adff
+    bl commit_font_tiles_to_vram             @ 0801deee d4f0adff
     ldr r3,[sp,#0x0]                         @ 0801def2 009b
     cmp r3,#0x0                              @ 0801def4 002b
     beq LAB_0801df5c                         @ 0801def6 31d0
@@ -2734,16 +2734,7 @@ LAB_0801dff4:
 tick_scroll_frame_and_update_pos_ptr_gprng:
     .word  gPrng                          @ 0801dffc 40000003
 
-@ @ Renders card description text to OBJ VRAM (card info page, description sub-page).
-@ @ Reads gSettings (EWRAM_BASE+GSETTINGS_OFFSET) bits[2:0] (lang) to select charset.
-@ @ Sets gFontJpCtx[+0x8] mode_flags and fn_ptr from font_jp_base_table.
-@ @ Calls setup_line_buf_with_font_and_align(x=0x10, y=0x3a, align=1, font=1).
-@ @ Sets gFontJpCtx[+0x15] active flag bit5 (0x40).
-@ @ Calls text_render_wrapper(mode, 2, 7, r3) up to 2 times (normal + overflow path).
-@ @ Writes scroll fields: gCardInfoPageState[+0x24] = line_count+2,
-@ @   gCardInfoPageState[+0x20] = 0 (reset scroll).
-@ @ Calls commit_line_buffer_to_sprite_vram(0x06010040, 0).
-@ @ Returns void.
+@ Render the card description with the language selected by gSettings bits 0 through 2. Set the font mode and font pointer from font_jp_base_table. Initialize a 0x10 by 0x3a tile buffer with setup_line_buf_with_font_and_align using 1 in both r2 and r3. Set bit 6 (0x40) of gFontJpCtx+0x15 and draw the description with text_render_wrapper. Store the low ten bits of the measured height at gFontJpCtx+0xe plus 2 at gCardInfoPageState+0x24 and clear gCardInfoPageState+0x20. Submit the pixels to OBJ VRAM at 0x06010040 with commit_font_tiles_to_vram.
 render_card_description_text:
     push {r4,r5,r6,r7,lr}                    @ 0801e000 f0b5
     .hword 0x464f    @ 0801e002 4f46
@@ -2852,7 +2843,7 @@ LAB_0801e0c2:
     str r0,[r1,#0x20]                        @ 0801e0d2 0862
     ldr r0, render_card_description_text_obj_tile @ 0801e0d4 0948
     movs r1,#0x0    @ 0801e0d6 0021
-    bl commit_line_buffer_to_sprite_vram     @ 0801e0d8 d4f0b8fe
+    bl commit_font_tiles_to_vram             @ 0801e0d8 d4f0b8fe
     pop {r3,r4}                              @ 0801e0dc 18bc
     .hword 0x4698    @ 0801e0de 9846
     .hword 0x46a1    @ 0801e0e0 a146
@@ -13934,7 +13925,7 @@ LAB_0802396e:
     ldr r1, draw_decimal_with_offset_obj_tile_vram_base @ 0802396e 0849
     adds r0,r5,r1    @ 08023970 6818
     movs r1,#0x0    @ 08023972 0021
-    bl write_line_buf_to_bg_tile_vram        @ 08023974 cff02eff
+    bl blit_font_tile_rectangle_to_vram      @ 08023974 cff02eff
     pop {r3,r4,r5}                           @ 08023978 38bc
     .hword 0x4698    @ 0802397a 9846
     .hword 0x46a1    @ 0802397c a146
@@ -13950,15 +13941,7 @@ PTR_font_jp_base_table_0802398c:
 draw_decimal_with_offset_obj_tile_vram_base:
     .word  OBJ_TILE_VRAM_BASE             @ 08023990 00000106
 
-@ Called by FUN_08023b6c and 4 other callers (indeg=6). Renders one line of centered text to BG tile map VRAM. Entry: r0=x_base (tile column base, u16), r1=tile_row (row index, u16), r2=packed(palette<<24 | flags<<16), r3=y_offset (u16), [sp+0x2c]=string_ptr (u8*). Saves r5=x_base, r7=palette/flags, r6=tile_row, r8=y_offset, r9=another packed field. Calls count_bytes_until_null([sp+0x2c]) for byte count, computes center offset = x_base*4 - strlen*3, stores at [sp+8]. Reads [0x02000000+0x6c2c] = game language/settings byte, extracts bits[1:0] and bit0 for font mode flags, reads font_jp_base_table to select font set. Calls setup_line_buf_pos_and_font(x_base, flags) to init line buffer. Calls text_render_wrapper(offset, 3, string_ptr) to render to line buffer. Loops r4=0..2 (3 times): calls zero_fill_by_halfword on target BG tile row, wraps row number (r6 mod 0x1f+1). Calls commit_line_buffer_to_sprite_vram(target, 0). Then loops r4=0..5 writing BG tile map halfwords (tile index = r7+r4+base). Exit: void.
-@ 
-@ Constants:
-@ - VRAM_BG_CHAR=0x06004000 (BG char data, write tile data)
-@ - VRAM_BG_MAP=0x06000800 (BG tile map, one halfword per map entry)
-@ - GAME_FLAGS=0x02000000+0x6c2c (language/font settings)
-@ - BG_MAP_STRIDE=0x80 halfwords=0x100 bytes (0x80 tile map entries per row)
-@ - TILE_ROW_MOD=0x1f+1=0x20 (tile row wraparound)
-@ - RENDER_PASSES=3 (3 text_render_wrapper + 3 zero_fill passes)
+@ Render the string from the fifth argument into a centered BG line. Measure the string and configure the font buffer using the tile dimensions from the low two bytes of r2. Draw the optional pass at 0x08023a2c when the upper byte of the low halfword of r3 is nonzero, then draw the regular pass at 0x08023a3c. Clear the destination in the BG character block at 0x06004000 and submit the pixels with commit_font_tiles_to_vram. Clear three 0x80-byte BG strips with a five-bit row index, then write the BG tilemap entries.
 render_centered_text_to_bg_vram:
     push {r4,r5,r6,r7,lr}                    @ 08023994 f0b5
     .hword 0x4657    @ 08023996 5746
@@ -14054,7 +14037,7 @@ LAB_08023a30:
     bl zero_fill_by_halfword                 @ 08023a50 d1f010fa
     adds r0,r4,#0x0    @ 08023a54 201c
     movs r1,#0x0    @ 08023a56 0021
-    bl commit_line_buffer_to_sprite_vram     @ 08023a58 cff0f8f9
+    bl commit_font_tiles_to_vram             @ 08023a58 cff0f8f9
     movs r3,#0x1f    @ 08023a5c 1f23
     .hword 0x4698    @ 08023a5e 9846
     movs r4,#0x2    @ 08023a60 0224
@@ -16437,7 +16420,7 @@ LAB_08024bee:
     bl zero_fill_by_halfword                 @ 08024c14 d0f02ef9
     adds r0,r4,#0x0    @ 08024c18 201c
     movs r1,#0x0    @ 08024c1a 0021
-    bl commit_line_buffer_to_sprite_vram     @ 08024c1c cef016f9
+    bl commit_font_tiles_to_vram             @ 08024c1c cef016f9
     movs r1,#0x0    @ 08024c20 0021
     ldr r5, rtfts_card_desc_bg_vram_a        @ 08024c22 184d
 LAB_08024c24:
@@ -24192,22 +24175,7 @@ LAB_08028404:
     pop {r1}                                 @ 08028414 02bc
     bx r1                                    @ 08028416 0847
 
-@ Function: campaign card select screen text line renderer (centered variant). Accepts col/row coordinates (r0/r1), packed col_width/row_count (r2), style flags (r3), text pointer (sp[0x20]). First calls count_bytes_until_null to get string byte count, subtracts 3*strlen/2 from col_width to get horizontal center offset, calls setup_line_buf_pos_and_font(col_centered, row) to set font line buffer position and font; reads 0x02006c2c game flags bit0-2 to set style bits at line buffer byte [0x02006ed0+8] (bit0=bold/italic, bit1=underline); calls text_render_wrapper twice to render two text lines; calls zero_fill_by_halfword to clear target tile in BG VRAM 0x06004000 region, then commit_line_buffer_to_sprite_vram to commit; finally writes tile index into VRAM row (strh loop). Exit pop {r1}; bx r1 (Sub-case E).
-@ 
-@ Side effects:
-@ - [0x02006ed0+8] := style bits (bold/italic/underline flags)
-@ - VRAM 0x06004000 + tile_offset: zero_fill_by_halfword clear
-@ - VRAM 0x06004000 area: commit_line_buffer_to_sprite_vram writes text pixels
-@ - VRAM BG tile row: strh loop writes tile index
-@ 
-@ Constants:
-@ - GAME_STATE_FLAG_BASE = 0x02000000
-@ - GAME_STATE_OFFSET = 0x6c2c // 0x02000000+0x6c2c=0x02006c2c
-@ - LINE_BUF_STYLE_PTR = 0x02006ed0 // style flags at [+8]
-@ - FONT_BASE_TABLE = font_jp_base_table (0x09e5f854)
-@ - BG_VRAM_BASE = 0x06004000
-@ - BOLD_BIT = 0x2 // style bit1
-@ - CENTER_DIVISOR = 3 // strlen * 3 / 2 = center pixel estimate
+@ Render a centered campaign card-select text line. Use the low byte of r2 for tile width and the next byte for tile height. Read the string from the fifth argument and calculate its horizontal start as 4*width - 3*strlen. Initialize the buffer with setup_line_buf_pos_and_font. Use the selected language and the font size mode to set the low bits of gFontJpCtx+8, then select the font pointer from font_jp_base_table. Draw the optional pass and the main pass, clear the destination in the BG character block at 0x06004000, submit with commit_font_tiles_to_vram and write the BG tilemap entries.
 render_campaign_text_line_centered:
     push {r4,r5,r6,r7,lr}                    @ 08028418 f0b5
     .hword 0x4657    @ 0802841a 5746
@@ -24294,7 +24262,7 @@ LAB_080284a4:
     bl zero_fill_by_halfword                 @ 080284c2 ccf0d7fc
     adds r0,r4,#0x0    @ 080284c6 201c
     movs r1,#0x0    @ 080284c8 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080284ca caf0bffc
+    bl commit_font_tiles_to_vram             @ 080284ca caf0bffc
     movs r3,#0x0    @ 080284ce 0023
     cmp r3,r7                                @ 080284d0 bb42
     bge LAB_080284fe                         @ 080284d2 14da
@@ -24382,20 +24350,7 @@ render_campaign_text_line_centered_font_table:
 render_campaign_text_line_centered_bg_vram:
     .word  BG_CHAR_VRAM_CB2               @ 08028564 00400006
 
-@ Function: campaign card select screen text line renderer (aligned variant). Structure highly symmetric with render_campaign_text_line_centered (0x08028418); differences: uses setup_line_buf_with_font_and_align instead of setup_line_buf_pos_and_font (extra align=2, color=1 params); reads sp[0x2c] as bool_center (6th param, frame=0x28, sp[0x2c]=2nd stack arg), performs center offset calculation (calls count_bytes_until_null) only when bool_center!=0; when bool_center==0 skips centering and calls setup directly with r0=r8 (col_x). Reads sp[0x28] as text_str passed to text_render_wrapper. Remaining flow (style bits write / text_render_wrapper / zero_fill / commit_line_buffer_to_sprite_vram / tile write loop) identical to centered variant. Exit pop {r1}; bx r1 (Sub-case E).
-@ 
-@ Side effects:
-@ - [0x02006ed0+8] := style bits
-@ - VRAM 0x06004000 + tile_offset: zero fill + text pixels + tile index
-@ 
-@ Constants:
-@ - GAME_STATE_FLAG_BASE = 0x02000000
-@ - GAME_STATE_OFFSET = 0x6c2c
-@ - LINE_BUF_STYLE_PTR = 0x02006ed0
-@ - FONT_BASE_TABLE = font_jp_base_table
-@ - BG_VRAM_BASE = 0x06004000
-@ - ALIGN_PARAM = 2 // setup_line_buf_with_font_and_align r3 arg
-@ - COLOR_PARAM = 1 // setup_line_buf_with_font_and_align r2 arg
+@ Render a campaign card-select text line. Use the low byte of r2 for tile width and the next byte for tile height. Read the string from the fifth argument. If the sixth argument is nonzero, calculate the horizontal start as 4*width - 3*strlen. Initialize the buffer with setup_line_buf_with_font_and_align using 1 in r2 and 2 in r3. Use the selected language and the font size mode to set the low bits of gFontJpCtx+8, then select the font pointer from font_jp_base_table. Draw the optional pass and the main pass, clear the destination in the BG character block at 0x06004000, submit with commit_font_tiles_to_vram and write the BG tilemap entries.
 render_campaign_text_line_with_align:
     push {r4,r5,r6,r7,lr}                    @ 08028568 f0b5
     .hword 0x4657    @ 0802856a 5746
@@ -24497,7 +24452,7 @@ LAB_08028610:
     bl zero_fill_by_halfword                 @ 0802862e ccf021fc
     adds r0,r4,#0x0    @ 08028632 201c
     movs r1,#0x0    @ 08028634 0021
-    bl commit_line_buffer_to_sprite_vram     @ 08028636 caf009fc
+    bl commit_font_tiles_to_vram             @ 08028636 caf009fc
     movs r1,#0x0    @ 0802863a 0021
     cmp r1,r7                                @ 0802863c b942
     bge LAB_0802866e                         @ 0802863e 16da
@@ -27087,7 +27042,7 @@ LAB_08029ae8:
     ldr r3, LAB_08029bcc                     @ 08029b04 314b
     adds r0,r0,r3    @ 08029b06 c018
     movs r1,#0x0    @ 08029b08 0021
-    bl write_line_buf_to_bg_tile_vram        @ 08029b0a c9f063fe
+    bl blit_font_tile_rectangle_to_vram      @ 08029b0a c9f063fe
     cmp r6,#0x1                              @ 08029b0e 012e
     bgt LAB_08029b14                         @ 08029b10 00dc
     b LAB_08029896                           @ 08029b12 c0e6
@@ -30555,19 +30510,7 @@ SUB_0802b46e:
 load_campaign_state_post_sio_ctx_base:
     .word  gDuelCardCtxBase               @ 0802b480 a0e20102
 
-@ Core function to render card name centered to sprite VRAM, called by run_duel_puzzle_scene_state_machine (duel_puzzle main loop) and init_pack_card_info_screen_vram (0x0802b590). Accepts r0=card_name_ptr (card name C string). Inits line buffer (col=0xc, font=2), reads [0x02000000+0x6c2c] font_style bits[2:0], updates [0x02006ed0+0x8] render mode byte (bit1 by font_style, bit1 forced=1), looks up font_jp_base_table for font pointer. Computes name byte length len; if len*3 > 0x30 selects narrow font (font_style bit0=0, clears bit0, relooks up table). Center offset = (0x30 - len*3) / 2, calls text_render_wrapper twice (normal + shadow, row=2 both). Computes length again, center offset = (0x30 - len*3) >> 1. Finally calls commit_line_buffer_to_sprite_vram(0x060053c0, 0) to write line buffer to OBJ VRAM. Then loops to write tilemap indices (2 rows x 12 cols = 24 tiles) to 0x06000812 region.
-@ 
-@ Constants:
-@ - line_buf_ctx = 0x02006ed0
-@ - font table = font_jp_base_table
-@ - setup params: col=0xc, font=2
-@ - name width budget = 0x30 (48 pixels)
-@ - len*3 formula: lsls r1,r0,#1; adds r1,r1,r0 (len*2+len=len*3)
-@ - narrow font threshold = 0x30 (if len*3 > 48 use narrow)
-@ - centered x = (0x30 - len*3) >> 1
-@ - OBJ VRAM commit target = 0x060053c0
-@ - tilemap area = 0x06000812; 2 rows x 12 cols
-@ - tile id start = 0x009e
+@ Render the card name at r0 for run_duel_puzzle_scene_state_machine and init_pack_card_info_screen_vram. Initialize a 12 by 2 tile buffer and select a font from font_jp_base_table using the language setting and font size mode. Select the narrow font if 3*strlen exceeds 0x30. Draw the centered name in two passes and submit to BG character VRAM at 0x060053c0 with commit_font_tiles_to_vram. Write two rows of 12 entries using the BG tilemap base at 0x06000812. The first entry is tile 0x009e at 0x06000c92.
 render_card_name_centered_to_sprite_vram:
     push {r4,r5,r6,r7,lr}                    @ 0802b484 f0b5
     .hword 0x464f    @ 0802b486 4f46
@@ -30657,7 +30600,7 @@ LAB_0802b4fa:
     bl text_render_wrapper                   @ 0802b536 c7f0a1fa
     ldr r0, render_card_name_centered_to_sprite_vram_commit_tgt @ 0802b53a 1348
     movs r1,#0x0    @ 0802b53c 0021
-    bl commit_line_buffer_to_sprite_vram     @ 0802b53e c7f085fc
+    bl commit_font_tiles_to_vram             @ 0802b53e c7f085fc
     movs r3,#0x9e    @ 0802b542 9e23
     movs r2,#0x0    @ 0802b544 0022
 LAB_0802b546:
@@ -30700,19 +30643,7 @@ render_card_name_centered_to_sprite_vram_commit_tgt:
 render_card_name_centered_to_sprite_vram_tilemap:
     .word  PACK_CARD_INFO_TILEMAP_ADDR    @ 0802b58c 12080006
 
-@ Pack buy/card info screen complete VRAM init + card name text render function, called by run_duel_puzzle_scene_state_machine (duel_puzzle main loop) and run_campaign_step30_pack_card_info_display (0x080277a4). Accepts r0=card_name_ptr, r1=pack_index [0..N]. Flow: writes DISPCNT shadow (gPrng+0x174 = 0x0401), writes DISPCNT register (0x04000000 = 0), calls reset_display_and_obj_vram, store_ewram_ctx_ptr_and_clear_mode_flags, writes BG0-BG3 control regs, reset_all_bg_scroll_regs_and_shadows, upload_pack_vram_and_palette; zero_fills three BG/OBJ tile regions; copies palette and pack tile data; calls load_bg_tiles_palette_and_tilemap_4bpp three times (pack cover/title/background tile+map layers); inits line buffer (col=0x1e, font=2); computes name length to select font (long > 0xef bytes use narrow); two text_render_wrapper calls to render name; commit_line_buffer_to_sprite_vram; writes tilemap index row.
-@ 
-@ Constants:
-@ - DISPCNT shadow = gPrng+0x174; value = 0x0401 (BG0+OBJ on)
-@ - BG0CNT=0x0005, BG1CNT=0x0104, BG2CNT=0x820a, BG3CNT=0x0407
-@ - OBJ VRAM = 0x06004000, size = 0xc000 bytes (zero_fill)
-@ - BG tile = 0x06010000, size = 0x8000 bytes (zero_fill)
-@ - pack palette src = 0x05000220 (0x20 halfwords)
-@ - pack tile data src = 0x09b8fb8c (0x2000 bytes)
-@ - load_bg_tiles_palette_and_tilemap_4bpp: 3 calls for 3 pack graphic layers
-@ - line_buf setup: col=0x1e, font=2
-@ - long name threshold = 0xef (239 bytes; len*4 comparison)
-@ - commit target = 0x060053c0, tilemap area = 0x06000812
+@ Initialize the pack and card information display for the name at r0 and pack index in r1. Set the display shadow to 0x0401, initialize BG controls, clear display memory and upload the pack graphics and palette. The cleared tile ranges include BG character VRAM at 0x06004000 for 0xc000 bytes and OBJ VRAM at 0x06010000 for 0x8000 bytes. Set up the 0x1e by 2 tile text buffer and draw the card name in two passes. At 0x0802b786 use commit_font_tiles_to_vram with BG character destination 0x06004c40 from the literal at 0x0802b814. Then write the BG tilemap entries using base 0x06000800.
 init_pack_card_info_screen_vram:
     push {r4,r5,r6,r7,lr}                    @ 0802b590 f0b5
     adds r5,r0,#0x0    @ 0802b592 051c
@@ -30945,7 +30876,7 @@ LAB_0802b718:
 LAB_0802b782:
     ldr r0, init_pack_card_info_screen_vram_sprite_vram_b @ 0802b782 2448
     movs r1,#0x0    @ 0802b784 0021
-    bl commit_line_buffer_to_sprite_vram     @ 0802b786 c7f061fb
+    bl commit_font_tiles_to_vram             @ 0802b786 c7f061fb
     movs r4,#0x62    @ 0802b78a 6224
     movs r3,#0x0    @ 0802b78c 0023
     ldr r6, init_pack_card_info_screen_vram_scene_base @ 0802b78e 224e
@@ -31777,7 +31708,7 @@ render_card_stat_with_number_alt_font_ctx:
 render_card_stat_with_number_alt_line_pos_ptr:
     .word  0x020233c4                     @ 0802bd60 c4330202
 
-@ Zero0x7E00 bytes at06008020 through zero_fill_by_halfword, then call commit_line_buffer_to_sprite_vram(dst,0). Build42 tilemap rows at06001440, each containing3 zero halfwords,24 sequential tile numbers and5 zero halfwords; tile numbers begin at1 and continue between rows. These destinations are BG character/tilemap VRAM. Preserve the existing Function name and native ABI.
+@ Clear 0x7e00 bytes of BG character VRAM at 0x06008020 with zero_fill_by_halfword, then submit the line buffer to the same address with commit_font_tiles_to_vram. Starting at BG tilemap address 0x06001440, write 42 rows with 3 zero halfwords, 24 sequential tile numbers and 5 zero halfwords per row. Start at tile 1 and continue the sequence between rows.
 zero_sprite_vram_with_tile_seq:
     push {r4,r5,r6,lr}                       @ 0802bd64 70b5
     movs r6,#0x1    @ 0802bd66 0126
@@ -31789,7 +31720,7 @@ zero_sprite_vram_with_tile_seq:
     bl zero_fill_by_halfword                 @ 0802bd72 c9f07ff8
     adds r0,r4,#0x0    @ 0802bd76 201c
     movs r1,#0x0    @ 0802bd78 0021
-    bl commit_line_buffer_to_sprite_vram     @ 0802bd7a c7f067f8
+    bl commit_font_tiles_to_vram             @ 0802bd7a c7f067f8
     movs r0,#0x0    @ 0802bd7e 0020
     movs r3,#0x0    @ 0802bd80 0023
 LAB_0802bd82:

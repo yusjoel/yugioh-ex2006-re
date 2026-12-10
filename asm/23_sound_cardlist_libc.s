@@ -1441,7 +1441,7 @@ LAB_08108350:
     bl text_render_wrapper                   @ 0810838c eaf776fb
     adds r0,r4,#0x0    @ 08108390 201c
     movs r1,#0x0    @ 08108392 0021
-    bl commit_line_buffer_to_sprite_vram     @ 08108394 eaf75afd
+    bl commit_font_tiles_to_vram             @ 08108394 eaf75afd
     strh r5,[r6,#0x0]                        @ 08108398 3580
 LAB_0810839a:
     movs r0,#0x1    @ 0810839a 0120
@@ -4537,7 +4537,7 @@ DAT_08109a48:
 DAT_08109a4c:
     .word  0x06017300                     @ 08109a4c 00730106
 
-@ 由 FUN_0810903c (card_stats+font_jp+game_str 场景渲染协调器) 唯一调用. 函数入口检查 [0x0202f3c0+0x1e] bit3 (0x8) 是否置位; 若未置位则直接返回 0. 满足条件时分配 0x2C 字节栈帧, 执行日文字体 (font_jp) 驱动的文字渲染并写入 VRAM. 为 0810903c 调用的两个渲染子函数之一, 与 08109e08 (card_stats/game_str 纯文字) 并列, 本函数侧重 VRAM 直写路径的日文字符渲染. VRAM 目标: 0x0600e800 (zero_fill_by_halfword 清零) 和 0x06009800 (commit_line_buffer_to_sprite_vram 写入).
+@ Render the Japanese card-stats text for the coordinator at 0x0810903c. Return zero if bit 3 of the state at 0x0202f3c0+0x1e is clear. Otherwise prepare the Japanese font path, clear BG character VRAM at 0x0600e800 with zero_fill_by_halfword and write the composed font tiles at 0x06009800 with commit_font_tiles_to_vram. The companion text path begins at 0x08109e08.
 render_card_jp_text_to_vram:
     push {r4,r5,r6,r7,lr}                    @ 08109a50 f0b5
     .hword 0x4657    @ 08109a52 5746
@@ -5030,7 +5030,7 @@ LAB_08109ddc:
     bl text_render_wrapper                   @ 08109de4 e8f74afe
     ldr r0, DAT_08109e04                     @ 08109de8 0648
     movs r1,#0x0    @ 08109dea 0021
-    bl commit_line_buffer_to_sprite_vram     @ 08109dec e9f72ef8
+    bl commit_font_tiles_to_vram             @ 08109dec e9f72ef8
 LAB_08109df0:
     movs r0,#0x1    @ 08109df0 0120
 LAB_08109df2:
@@ -6749,7 +6749,7 @@ LAB_0810aa9e:
     bl text_render_wrapper                   @ 0810aaac e7f7e6ff
     .hword 0x4650    @ 0810aab0 5046
     movs r1,#0x0    @ 0810aab2 0021
-    bl commit_line_buffer_to_sprite_vram     @ 0810aab4 e8f7caf9
+    bl commit_font_tiles_to_vram             @ 0810aab4 e8f7caf9
     adds r0,r4,#0x0    @ 0810aab8 201c
     b LAB_0810aac8                           @ 0810aaba 05e0
 LAB_0810aabc:

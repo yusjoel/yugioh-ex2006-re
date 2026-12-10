@@ -6642,7 +6642,7 @@ LAB_080d918e:
     bl render_decimal_digits_jp              @ 080d91b0 19f06cfd
     adds r0,r6,#0x0    @ 080d91b4 301c
     movs r1,#0x0    @ 080d91b6 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080d91b8 1af00cfb
+    bl blit_font_tile_rectangle_to_vram      @ 080d91b8 1af00cfb
 LAB_080d91bc:
     adds r6,#0x40    @ 080d91bc 4036
     adds r5,#0x20    @ 080d91be 2035
@@ -7502,7 +7502,7 @@ LAB_080d9812:
     bl text_render_wrapper                   @ 080d9850 19f014f9
     adds r0,r5,#0x0    @ 080d9854 281c
     movs r1,#0x0    @ 080d9856 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080d9858 19f0bcff
+    bl blit_font_tile_rectangle_to_vram      @ 080d9858 19f0bcff
     ldr r0, bg_palram_slot15_base_080d9898   @ 080d985c 0e48
     ldr r1, name_o_palette_data_080d989c     @ 080d985e 0f49
     movs r2,#0x20    @ 080d9860 2022
@@ -12071,7 +12071,7 @@ LAB_080dba80:
     bl render_text_with_packed_glyph_style   @ 080dbb38 17f078f8
     adds r0,r7,#0x0    @ 080dbb3c 381c
     movs r1,#0x0    @ 080dbb3e 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080dbb40 17f084f9
+    bl commit_font_tiles_to_vram             @ 080dbb40 17f084f9
     pop {r3,r4,r5}                           @ 080dbb44 38bc
     .hword 0x4698    @ 080dbb46 9846
     .hword 0x46a1    @ 080dbb48 a146
@@ -12215,7 +12215,7 @@ render_pack_name_tiles:
     bl text_render_wrapper                   @ 080dbc50 16f014ff
     adds r0,r6,#0x0    @ 080dbc54 301c
     movs r1,#0x0    @ 080dbc56 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080dbc58 17f0f8f8
+    bl commit_font_tiles_to_vram             @ 080dbc58 17f0f8f8
     adds r0,r4,#0x0    @ 080dbc5c 201c
     pop {r4,r5,r6}                           @ 080dbc5e 70bc
     pop {r1}                                 @ 080dbc60 02bc
@@ -12398,7 +12398,7 @@ LAB_080dbd9e:
     bl text_render_wrapper                   @ 080dbdae 16f065fe
     .hword 0x4640    @ 080dbdb2 4046
     movs r1,#0x0    @ 080dbdb4 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080dbdb6 17f049f8
+    bl commit_font_tiles_to_vram             @ 080dbdb6 17f049f8
     cmp r4,#0x3                              @ 080dbdba 032c
     bls LAB_080dbe00                         @ 080dbdbc 20d9
     .hword 0x4641    @ 080dbdbe 4146
@@ -12740,7 +12740,7 @@ LAB_080dc014:
     bl text_render_wrapper                   @ 080dc040 16f01cfd
     .hword 0x4640    @ 080dc044 4046
     movs r1,#0x0    @ 080dc046 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080dc048 16f000ff
+    bl commit_font_tiles_to_vram             @ 080dc048 16f000ff
     add sp,#0x44                             @ 080dc04c 11b0
     pop {r3}                                 @ 080dc04e 08bc
     .hword 0x4698    @ 080dc050 9846
@@ -12917,7 +12917,7 @@ LAB_080dc11a:
     bl text_render_wrapper                   @ 080dc198 16f070fc
     .hword 0x4640    @ 080dc19c 4046
     movs r1,#0x0    @ 080dc19e 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080dc1a0 16f054fe
+    bl commit_font_tiles_to_vram             @ 080dc1a0 16f054fe
     add sp,#0x44                             @ 080dc1a4 11b0
     pop {r3}                                 @ 080dc1a6 08bc
     .hword 0x4698    @ 080dc1a8 9846
@@ -13082,7 +13082,7 @@ render_pack_total_dp_tiles:
     bl text_render_wrapper                   @ 080dc2e4 16f0cafb
     .hword 0x4650    @ 080dc2e8 5046
     movs r1,#0x0    @ 080dc2ea 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080dc2ec 16f0aefd
+    bl commit_font_tiles_to_vram             @ 080dc2ec 16f0aefd
     add sp,#0x60                             @ 080dc2f0 18b0
     pop {r3,r4,r5}                           @ 080dc2f2 38bc
     .hword 0x4698    @ 080dc2f4 9846
@@ -13482,7 +13482,7 @@ LAB_080dc562:
     bl text_render_wrapper                   @ 080dc5cc 16f056fa
     adds r0,r7,#0x0    @ 080dc5d0 381c
     movs r1,#0x0    @ 080dc5d2 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080dc5d4 17f0fef8
+    bl blit_font_tile_rectangle_to_vram      @ 080dc5d4 17f0fef8
 LAB_080dc5d8:
     pop {r4,r5,r6,r7}                        @ 080dc5d8 f0bc
     pop {r0}                                 @ 080dc5da 01bc
@@ -14625,7 +14625,7 @@ load_text_overlay_obj_frame_tiles_obj_frame_tile_slot1_080dcec8:
 load_text_overlay_obj_frame_tiles_obj_frame_tile_slot2_080dcecc:
     .word  CARD_DESC_OBJ_TILE_BASE                     @ 080dcecc 40000106  Existing CARD_DESC_OBJ_TILE_BASE at OBJ character slot2; physical address reused.
 
-@ Render string r0 into the current text overlay glyph tiles. Return if the overlay or work buffer+0x18 is NULL. Configure the font from content dimensions and flags; measure for alignment, draw color8 outline and color7 foreground, and restore the10-bit font X limit. Flags bit0 selects BG character memory via blit_tile_nibble_row_msb; otherwise use OBJ VRAM0x06010420 plus tile offset via blit_tile_nibble_row_lsb. No return value.
+@ Render the string at r0 into the current text overlay glyph tiles. Return if the overlay or its work buffer at offset 0x18 is NULL. Configure the font from content dimensions and flags. Measure the text for alignment, draw the color 8 outline and color 7 foreground, and restore the 10-bit font X limit. Overlay flag bit 0 selects the BG character destination and blit_font_tiles_contiguous. The other path uses OBJ VRAM 0x06010420 plus the tile offset and blit_font_tiles_with_fixed_row_stride.
 render_text_overlay_glyph_tiles:
     push {r4,r5,r6,r7,lr}                    @ 080dced0 f0b5
     .hword 0x4657    @ 080dced2 5746
@@ -14800,7 +14800,7 @@ LAB_080dcf0a:
     adds r1,r1,r2    @ 080dd026 8918
     adds r0,r0,r1    @ 080dd028 4018
     movs r1,#0x0    @ 080dd02a 0021
-    bl blit_tile_nibble_row_msb              @ 080dd02c 16f056fa
+    bl blit_font_tiles_contiguous            @ 080dd02c 16f056fa
     b LAB_080dd05c                           @ 080dd030 14e0
     .zero  0x2
 render_text_overlay_glyph_tiles_globals_base_080dd034:
@@ -14822,7 +14822,7 @@ LAB_080dd04c:
     ldr r3, render_text_overlay_glyph_tiles_obj_glyph_tile_base_080dd06c @ 080dd052 064b
     adds r0,r0,r3    @ 080dd054 c018
     movs r1,#0x0    @ 080dd056 0021
-    bl blit_tile_nibble_row_lsb              @ 080dd058 16f048ff
+    bl blit_font_tiles_with_fixed_row_stride @ 080dd058 16f048ff
 LAB_080dd05c:
     add sp,#0x8                              @ 080dd05c 02b0
     pop {r3,r4,r5}                           @ 080dd05e 38bc
@@ -16744,7 +16744,7 @@ render_pack_exchange_page_text:
     movs r0,#0xc0    @ 080dde82 c020
     lsls r0,r0,#0x13    @ 080dde84 c004
     movs r1,#0x0    @ 080dde86 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080dde88 15f0a4fc
+    bl blit_font_tile_rectangle_to_vram      @ 080dde88 15f0a4fc
     ldr r1, pack_exchange_text_bg_map_base_080ddecc @ 080dde8c 0f49
     movs r0,#0x0    @ 080dde8e 0020
     ldr r2, pack_exchange_bg_map_last_halfword_index_080dded0 @ 080dde90 0f4a
@@ -17449,7 +17449,7 @@ LAB_080de2d8:
     bl zero_fill_halfword_wrapper            @ 080de384 16f088fd
     ldr r0,[sp,#0x0]                         @ 080de388 0098
     movs r1,#0x0    @ 080de38a 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080de38c 14f05efd
+    bl commit_font_tiles_to_vram             @ 080de38c 14f05efd
     movs r1,#0x0    @ 080de390 0021
 LAB_080de392:
     movs r0,#0x0    @ 080de392 0020
@@ -17583,7 +17583,7 @@ render_password_entry_screen:
     bl zero_fill_halfword_wrapper            @ 080de494 16f000fd
     ldr r0,[sp,#0x0]                         @ 080de498 0098
     movs r1,#0x0    @ 080de49a 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080de49c 14f0d6fc
+    bl commit_font_tiles_to_vram             @ 080de49c 14f0d6fc
     ldr r0,[sp,#0x0]                         @ 080de4a0 0098
     adds r0,r0,r4    @ 080de4a2 0019
     str r0,[sp,#0x0]                         @ 080de4a4 0090
@@ -17641,7 +17641,7 @@ LAB_080de4ca:
     bl zero_fill_halfword_wrapper            @ 080de514 16f0c0fc
     ldr r0,[sp,#0x0]                         @ 080de518 0098
     movs r1,#0x0    @ 080de51a 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080de51c 14f096fc
+    bl commit_font_tiles_to_vram             @ 080de51c 14f096fc
     ldr r2,[sp,#0x0]                         @ 080de520 009a
     add r2,r9                                @ 080de522 4a44
     str r2,[sp,#0x0]                         @ 080de524 0092
@@ -17754,7 +17754,7 @@ LAB_080de53e:
     bl zero_fill_halfword_wrapper            @ 080de602 16f049fc
     ldr r0,[sp,#0x0]                         @ 080de606 0098
     movs r1,#0x0    @ 080de608 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080de60a 14f01ffc
+    bl commit_font_tiles_to_vram             @ 080de60a 14f01ffc
     ldr r1,[sp,#0x0]                         @ 080de60e 0099
     adds r1,r1,r5    @ 080de610 4919
     str r1,[sp,#0x0]                         @ 080de612 0091
@@ -17839,7 +17839,7 @@ LAB_080de62a:
     bl zero_fill_halfword_wrapper            @ 080de6b8 16f0eefb
     ldr r0,[sp,#0x0]                         @ 080de6bc 0098
     movs r1,#0x0    @ 080de6be 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080de6c0 14f0c4fb
+    bl commit_font_tiles_to_vram             @ 080de6c0 14f0c4fb
     .hword 0x4641    @ 080de6c4 4146
     lsls r0,r1,#0x10    @ 080de6c6 0804
     lsrs r0,r0,#0x13    @ 080de6c8 c00c
@@ -18952,7 +18952,7 @@ LAB_080deef6:
     orrs r0,r1    @ 080def0c 0843
     strh r0,[r3,#0xa]                        @ 080def0e 5881
     ldr r0, card_preview_bg_character_block2_tile15_8bpp_ef2c @ 080def10 0648
-    bl blit_tile_byte_row                    @ 080def12 14f0b7fb
+    bl blit_font_8bpp_pixels_contiguous      @ 080def12 14f0b7fb
     ldr r7, card_preview_pack_scene_state_ef30 @ 080def16 064f
     ldrh r0,[r7,#0x2]                        @ 080def18 7888
     adds r0,#0x1    @ 080def1a 0130
@@ -19403,7 +19403,7 @@ LAB_080df272:
     bcc LAB_080df250                         @ 080df28c e0d3
 LAB_080df28e:
     ldr r0, card_preview_bg_character_block2_tile225_8bpp_f2a4 @ 080df28e 0548
-    bl blit_tile_byte_row                    @ 080df290 14f0f8f9
+    bl blit_font_8bpp_pixels_contiguous      @ 080df290 14f0f8f9
 LAB_080df294:
     ldr r1, card_preview_pack_scene_state_f2a8 @ 080df294 0449
     ldrh r0,[r1,#0x2]                        @ 080df296 4888
@@ -19488,7 +19488,7 @@ LAB_080df30a:
     bl render_decimal_digits_jp_signed       @ 080df328 13f090fc
     adds r0,r5,#0x0    @ 080df32c 281c
     movs r1,#0x0    @ 080df32e 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080df330 14f050fa
+    bl blit_font_tile_rectangle_to_vram      @ 080df330 14f050fa
     adds r5,#0x40    @ 080df334 4035
     adds r4,#0x1    @ 080df336 0134
     cmp r4,#0x9                              @ 080df338 092c

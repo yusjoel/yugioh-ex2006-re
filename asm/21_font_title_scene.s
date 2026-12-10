@@ -1977,7 +1977,7 @@ LAB_080f4ec8:
     bx r0                                    @ 080f4ecc 0047
     .zero  0x2
 
-@ 将 r1 指向的源缓冲区以 word (32 bit) 为单位复制 ceil(r2/4) 个 word 到 r0 (r3) 指向的目标. r2 传入字节数, 函数对其执行 (r2+3)>>2 向上取整得 word 计数, 然后以 ldmia/stmia 对循环复制. r2==0 时直接返回. 纯工具函数, 被 commit_line_buffer_to_sprite_vram / pack_detail_bg_tile_load 等多个 VRAM 写入路径调用, 负责将内存块对齐复制到目标区域.
+@ Copy aligned 32-bit words from the source at r1 to the destination at r0. Round the byte count in r2 up to a word count using (r2+3) >> 2. Return when the word count is zero. The loop uses LDMIA and STMIA with advancing source and destination pointers. VRAM callers include commit_font_tiles_to_vram and pack_detail_bg_tile_load.
 copy_words_aligned:
     adds r3,r0,#0x0    @ 080f4ed0 031c
     adds r0,r2,#0x3    @ 080f4ed2 d01c
@@ -13563,16 +13563,7 @@ DAT_080f9ca0:
 DAT_080f9ca4:
     .word  0x00006ed0                     @ 080f9ca4 d06e0000
 
-@ render_card_detail_panel_to_vram
-@ Given card_id (r0), renders the card name / ATK / DEF values / card image tiles and commits them to sprite VRAM. Flow: initializes line buffer and font ctx; loads Japanese card name and renders; if CHARSET_FLAG is nonzero appends English name as second line; renders ATK/DEF values; commit_line_buffer_to_sprite_vram submits sprite tiles; copies medium/mini card frame tiles to OBJ VRAM. Called by pack scene state machine (0x080fa07c) and pack anim state machine (0x080fa138) during card preview panel init or refresh.
-@ Constants:
-@   OBJ_VRAM_CARD_TEXT = 0x06004200 (sprite tile: card name + stat lines)
-@   OBJ_VRAM_CARD_IMG_MED = 0x06008400 (card image medium frame)
-@   OBJ_VRAM_CARD_IMG_MINI = 0x06008a00 (card image mini frame)
-@   OBJ_VRAM_CARD2_IMG_MED = 0x06008e80 (second card image medium frame)
-@   OBJ_VRAM_CARD2_IMG_MINI = 0x06009480 (second card image mini frame)
-@   CHARSET_FLAG_ADDR = 0x02006c2c (EWRAM bits[2:0]=charset_id)
-@   FONT_CTX_BASE = 0x02006ed0 (font_jp render context)
+@ Render the card name and ATK and DEF values for the card detail panel. Select the font with the language setting, draw the card name and any additional line selected by that setting, then draw the stat values. Submit the text to BG character VRAM at 0x06004200 with commit_font_tiles_to_vram. Copy the medium and mini frame tiles to BG character VRAM at 0x06008400 and 0x06008a00, then copy the second card medium and mini frame tiles to 0x06008e80 and 0x06009480. Called by the pack scene and pack animation state machines.
 render_card_detail_panel_to_vram:
     push {r4,r5,r6,r7,lr}                    @ 080f9ca8 f0b5
     .hword 0x4657    @ 080f9caa 5746
@@ -13670,7 +13661,7 @@ LAB_080f9d3a:
     bl render_decimal_digits_jp_signed       @ 080f9d6c f8f76eff
     ldr r0, DAT_080f9e00                     @ 080f9d70 2348
     movs r1,#0x9    @ 080f9d72 0921
-    bl commit_line_buffer_to_sprite_vram     @ 080f9d74 f9f76af8
+    bl commit_font_tiles_to_vram             @ 080f9d74 f9f76af8
     ldr r0, DAT_080f9e04                     @ 080f9d78 2248
     ldr r1, PTR_card_image_index_080f9e08    @ 080f9d7a 2349
     .hword 0x468a    @ 080f9d7c 8a46
@@ -13819,7 +13810,7 @@ render_pack_title_text_to_vram:
     bl render_text_with_packed_glyph_style   @ 080f9ea2 f8f7c3fe
     ldr r0, DWORD_080f9ed0                   @ 080f9ea6 0a48
     movs r1,#0xc    @ 080f9ea8 0c21
-    bl commit_line_buffer_to_sprite_vram     @ 080f9eaa f8f7cfff
+    bl commit_font_tiles_to_vram             @ 080f9eaa f8f7cfff
     pop {r4,r5,r6}                           @ 080f9eae 70bc
     pop {r0}                                 @ 080f9eb0 01bc
     bx r0                                    @ 080f9eb2 0047
@@ -14944,7 +14935,7 @@ render_pack_label_text_to_vram:
     bl render_text_with_packed_glyph_style_a @ 080fa66a f8f7d7fa
     ldr r0, DAT_080fa684                     @ 080fa66e 0548
     movs r1,#0x0    @ 080fa670 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080fa672 f8f7ebfb
+    bl commit_font_tiles_to_vram             @ 080fa672 f8f7ebfb
     pop {r4}                                 @ 080fa676 10bc
     pop {r0}                                 @ 080fa678 01bc
     bx r0                                    @ 080fa67a 0047
@@ -15099,7 +15090,7 @@ LAB_080fa73a:
     bl render_text_with_packed_glyph_style_a @ 080fa788 f8f748fa
     ldr r0, DWORD_080fa7d4                   @ 080fa78c 1148
     movs r1,#0x0    @ 080fa78e 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080fa790 f8f75cfb
+    bl commit_font_tiles_to_vram             @ 080fa790 f8f75cfb
     ldr r2, DWORD_080fa7d8                   @ 080fa794 104a
     ldr r3, DWORD_080fa7dc                   @ 080fa796 114b
     adds r2,r2,r3    @ 080fa798 d218
@@ -16402,15 +16393,7 @@ LAB_080fb12c:
     pop {r1}                                 @ 080fb130 02bc
     bx r1                                    @ 080fb132 0847
 
-@ Pack scene card info page full initialization function. First reads gPrng+0x206 bits[21:14]: if non-zero calls render_card_oam_stats_panel + tick_blend_step_by_delta then returns immediately (already in display). If zero: executes full page init sequence - write_puzzle_charset_flag(0), zero_fill_by_halfword(0x02039eb0, 0x40c), writes gPrng+0x174=1, clears DISPCNT, sets BG0CNT=5, bios_cpu_fast_set, reset_affine_bg_matrix_and_scroll, store_ewram_ctx_ptr_and_clear_mode_flags, reset_display_and_obj_vram, upload_pack_vram_and_palette, tile_2d_row_copy, reset_all_bg_scroll_regs_and_shadows, apply_blend_fadeout_flat, then 8x text_render_wrapper with setup_line_buf_pos_and_font + commit_line_buffer_to_sprite_vram + write_line_buf_to_bg_tile_vram to render card text info, finally sets [0x02039eb0+4/6]=1, [+8]=0x3e8. indeg=0, fn-ptr table entry.
-@ 
-@ Constants:
-@ PACK_CTX_B=0x02039eb0 (pack B EWRAM context base address)
-@ CTX_CLEAR_SIZE=0x40c (bytes to zero, counted in halfwords)
-@ CTX_DISPLAY_OFF4=0x4 (display done flag field +4, :=1)
-@ CTX_DISPLAY_OFF6=0x6 (display done flag field +6, :=1)
-@ CTX_TICK_COUNT=0x8 (tick counter field +8, :=0x3e8=1000)
-@ BG0CNT_VAL=0x5 (BG0 control register initial value)
+@ Initialize the pack scene card information page when bits 6 through 13 of the halfword at gPrng+0x206 are zero. Set the charset flag, clear 0x40c bytes at 0x02039eb0, set the display shadow and BG0 control, reset the display and scroll state, and upload the pack graphics and palette. Draw the text into the font buffer. At 0x080fb264 submit the linear tiles to BG character VRAM at 0x06004400 with commit_font_tiles_to_vram. At 0x080fb296 use blit_font_tile_rectangle_to_vram to write the next text rectangle to OBJ VRAM at 0x06014000. Set context halfwords at offsets 4 and 6 to 1 and the word at offset 8 to 0x3e8. A nonzero phase takes the path that calls render_card_oam_stats_panel and tick_blend_step_by_delta.
 init_pack_card_info_page:
     push {r4,r5,r6,lr}                       @ 080fb134 70b5
     .hword 0x464e    @ 080fb136 4e46
@@ -16546,7 +16529,7 @@ LAB_080fb1b2:
     bl text_render_wrapper                   @ 080fb25c f7f70efc
     ldr r0, DAT_080fb318                     @ 080fb260 2d48
     movs r1,#0x0    @ 080fb262 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080fb264 f7f7f2fd
+    bl commit_font_tiles_to_vram             @ 080fb264 f7f7f2fd
     movs r0,#0x20    @ 080fb268 2020
     movs r1,#0x10    @ 080fb26a 1021
     bl setup_line_buf_pos_and_font           @ 080fb26c f5f7a2fc
@@ -16568,7 +16551,7 @@ LAB_080fb1b2:
     bl text_render_wrapper                   @ 080fb28e f7f7f5fb
     ldr r0, DAT_080fb320                     @ 080fb292 2348
     movs r1,#0x0    @ 080fb294 0021
-    bl write_line_buf_to_bg_tile_vram        @ 080fb296 f8f79dfa
+    bl blit_font_tile_rectangle_to_vram      @ 080fb296 f8f79dfa
     ldr r1, DAT_080fb2d0                     @ 080fb29a 0d49
     movs r0,#0x1    @ 080fb29c 0120
     strh r0,[r1,#0x4]                        @ 080fb29e 8880
@@ -17989,7 +17972,7 @@ DAT_080fbf14:
     .word  0x09e1270c                     @ 080fbf14 0c27e109
 
 @ init_pack_scene_vram_full
-@ Pack scene full VRAM/hardware/font init. Initializes EWRAM ctx A/B (store_ewram_ctx_ptr_and_clear_mode_flags + reset_display_and_obj_vram); configures DISPCNT=0 and BG0-3 CNT registers; sets pack state active; reset_all_bg_scroll_regs_and_shadows + upload_pack_vram_and_palette; clears three VRAM blocks + copies BG screen map + palette; load_bg_tiles_palette_and_tilemap_4bpp; selects ROM font data by charset (5-way branch), renders two title text lines and commit_line_buffer_to_sprite_vram; icon tile init double loop (20 rows x 5 cols). indeg>=8, called by multiple pack scene entry points.
+@ Pack scene full VRAM/hardware/font init. Initializes EWRAM ctx A/B (store_ewram_ctx_ptr_and_clear_mode_flags + reset_display_and_obj_vram); configures DISPCNT=0 and BG0-3 CNT registers; sets pack state active; reset_all_bg_scroll_regs_and_shadows + upload_pack_vram_and_palette; clears three VRAM blocks + copies BG screen map + palette; load_bg_tiles_palette_and_tilemap_4bpp; selects ROM font data by charset (5-way branch), renders two title text lines and commit_font_tiles_to_vram; icon tile init double loop (20 rows x 5 cols). indeg>=8, called by multiple pack scene entry points.
 @ Constants:
 @   BG0CNT_VAL = 0x4, BG1CNT_VAL = 0x105, BG2CNT_VAL = 0x206, BG3CNT_VAL = 0x307
 @   PACK_STATE_ACTIVE = 0x21 (gPrng+0x174)
@@ -18329,7 +18312,7 @@ LAB_080fc196:
     bl text_render_wrapper                   @ 080fc19c f6f76efc
     ldr r0, DAT_080fc2c8                     @ 080fc1a0 4948
     movs r1,#0x0    @ 080fc1a2 0021
-    bl commit_line_buffer_to_sprite_vram     @ 080fc1a4 f6f752fe
+    bl commit_font_tiles_to_vram             @ 080fc1a4 f6f752fe
     movs r5,#0x10    @ 080fc1a8 1025
     movs r1,#0x0    @ 080fc1aa 0021
     movs r6,#0xc0    @ 080fc1ac c026

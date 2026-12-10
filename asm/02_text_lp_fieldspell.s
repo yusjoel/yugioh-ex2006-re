@@ -1274,7 +1274,7 @@ commit_glyph_linebuf_to_sprite_vram_with_index:
     bl zero_fill_by_halfword                 @ 0802cc16 c8f02df9
     adds r0,r4,#0x0    @ 0802cc1a 201c
     movs r1,#0x0    @ 0802cc1c 0021
-    bl commit_line_buffer_to_sprite_vram     @ 0802cc1e c6f015f9
+    bl commit_font_tiles_to_vram             @ 0802cc1e c6f015f9
     movs r0,#0x0    @ 0802cc22 0020
     movs r3,#0x0    @ 0802cc24 0023
 LAB_0802cc26:
@@ -1673,7 +1673,7 @@ LAB_0802cf1a:
     bl text_render_wrapper                   @ 0802cf20 c5f0acfd
     ldr r0, init_card_name_result_screen_sprite_vram @ 0802cf24 1848
     movs r1,#0x0    @ 0802cf26 0021
-    bl commit_line_buffer_to_sprite_vram     @ 0802cf28 c5f090ff
+    bl commit_font_tiles_to_vram             @ 0802cf28 c5f090ff
     movs r3,#0x64    @ 0802cf2c 6423
     movs r2,#0x0    @ 0802cf2e 0022
     ldr r0, init_card_name_result_screen_scene_ctx @ 0802cf30 1648
@@ -2589,22 +2589,7 @@ LAB_0802d586:
     pop {r1}                                 @ 0802d588 02bc
     bx r1                                    @ 0802d58a 0847
 
-@ Renders a card name string as OBJ sprite VRAM rows. First zero-fills OBJ sprite buffer
-@ (0x06008200, 0x800 bytes); if r0 (string_ptr) is 0 returns immediately. Otherwise: calls
-@ setup_line_buf_pos_and_font (x=0x20, font_id=2) to configure line buffer; reads
-@ gPrng+0x6c2c bits[2:0] (font_type) and writes to buf[8]; extracts bits[1:0] to compute
-@ font_jp_base_table offset (font_ptr); calls count_rendered_glyph_units twice to compute
-@ first-half/second-half string widths, using 0x78 - count*3 = center_x for centering;
-@ calls text_render_wrapper twice to render the string; finally calls
-@ commit_line_buffer_to_sprite_vram (base=0x06008200) to commit to OBJ VRAM.
-@ Called by FUN_08026c88 / FUN_08026e9c / FUN_08026fe4 at different duel scene phases.
-@ 
-@ Constants:
-@ - 0x06008200 = OBJ sprite line buffer VRAM base (DWORD_0802d620)
-@ - 0x800 = 0x80*0x10 = zero-fill target size (bytes)
-@ - 0x78 = 120 (centering x_offset reference)
-@ - gPrng+0x6c2c = font_type field (bits[2:0])
-@ - font_jp_base_table = 0x09e5f854 (Japanese font base table)
+@ Clear 0x800 bytes of BG character VRAM at 0x06008200. If the string pointer in r0 is NULL, return after the clear. Otherwise initialize a 0x20 by 2 tile buffer and use the low three bits of gSettings as the language setting for font selection. Measure the rendered glyph count and use 0x78 minus three times that count as the horizontal start for both text_render_wrapper passes. Submit the pixels to BG character VRAM at 0x06008200 with commit_font_tiles_to_vram.
 draw_card_name_label_to_sprite_vram:
     push {r4,r5,r6,lr}                       @ 0802d58c 70b5
     adds r5,r0,#0x0    @ 0802d58e 051c
@@ -2669,7 +2654,7 @@ draw_card_name_label_to_sprite_vram:
     bl text_render_wrapper                   @ 0802d60e c5f035fa
     adds r0,r6,#0x0    @ 0802d612 301c
     movs r1,#0x0    @ 0802d614 0021
-    bl commit_line_buffer_to_sprite_vram     @ 0802d616 c5f019fc
+    bl commit_font_tiles_to_vram             @ 0802d616 c5f019fc
 LAB_0802d61a:
     pop {r4,r5,r6}                           @ 0802d61a 70bc
     pop {r0}                                 @ 0802d61c 01bc
@@ -3075,7 +3060,7 @@ LAB_0802d91a:
     ldr r2, render_opponent_card_icon_name_vram @ 0802d93e 0b4a
     adds r0,r0,r2    @ 0802d940 8018
     movs r1,#0x0    @ 0802d942 0021
-    bl write_line_buf_to_bg_tile_vram        @ 0802d944 c5f046ff
+    bl blit_font_tile_rectangle_to_vram      @ 0802d944 c5f046ff
     add sp,#0x44                             @ 0802d948 11b0
     pop {r3,r4,r5}                           @ 0802d94a 38bc
     .hword 0x4698    @ 0802d94c 9846
@@ -3097,16 +3082,7 @@ render_opponent_card_icon_gsettings_off:
 render_opponent_card_icon_name_vram:
     .word  OPP_CARD_NAME_TILE_VRAM        @ 0802d96c 00200106  OBJ tile VRAM write base for opponent card name
 
-@ General dual-label text render function, called by setup_label_render_ctx (0x0802dacc) during campaign card info display page. Accepts two optional C string pointers (r0=primary_label, r1=secondary_label), either may be NULL. Clears [0x02023360+0x38] render state bits (AND ~0x00038000), calls setup_line_buf_pos_and_font(col=8, font=4) to init line buffer. For primary_label: if non-NULL, count_bytes_until_null measures length, compute horizontal center offset (0x20-len*3)/2, two text_render_wrapper calls (layer=2, normal + shadow color rendering), update [0x02023360+0x38] bit[15]. For secondary_label: if non-NULL, same centering calculation (layer=0x12), update bit[16]. If both labels rendered, set [0x02023360+0x39] bit6, zero_fill four BG tile regions (0x06011000..0x06011c00 each 0x100 halfwords), call write_line_buf_to_bg_tile_vram to commit.
-@ 
-@ Constants:
-@ - scene_ctx base = 0x02023360
-@ - render state field = [0x02023360+0x38] (word)
-@ - clear mask = 0xfffc7fff (AND clears bits[17:15])
-@ - primary label render = layer 2, shadow ch=0xf
-@ - secondary label render = layer 0x12, shadow ch=0xf
-@ - centered offset formula: 0x20 - len*3
-@ - BG tile targets: 0x06011000, 0x06011400, 0x06011800, 0x06011c00 (each 0x100 halfwords = 512 bytes)
+@ Render up to two optional text labels passed in r0 and r1. Initialize an 8 by 4 tile buffer, measure each supplied label and draw its two passes. Track which labels were drawn in the display state. If the label flags are set, clear four OBJ tile destinations at 0x06011000, 0x06011400, 0x06011800 and 0x06011c00. At 0x0802da90 call blit_font_tile_rectangle_to_vram to write the text tiles to OBJ VRAM starting at 0x06011000.
 render_dual_label_to_bg_vram:
     push {r4,r5,r6,r7,lr}                    @ 0802d970 f0b5
     .hword 0x464f    @ 0802d972 4f46
@@ -3243,7 +3219,7 @@ LAB_0802da4e:
     bl zero_fill_by_halfword                 @ 0802da88 c7f0f4f9
     adds r0,r5,#0x0    @ 0802da8c 281c
     movs r1,#0x0    @ 0802da8e 0021
-    bl write_line_buf_to_bg_tile_vram        @ 0802da90 c5f0a0fe
+    bl blit_font_tile_rectangle_to_vram      @ 0802da90 c5f0a0fe
 LAB_0802da94:
     pop {r3,r4}                              @ 0802da94 18bc
     .hword 0x4698    @ 0802da96 9846
@@ -3698,21 +3674,7 @@ dispatch_oam_caseD3_pool_h:
 dispatch_oam_caseD3_pool_i:
     .word  0x00001818                     @ 0802de00 18180000  OAM tile index slot phase 5
 
-@ Initializes VRAM data for the opponent card display screen. Called by tick_campaign_card_select_display_state when entering card display sub-state. Sequence: (1) r0/r1 select AOB animation frame type (4 combos: r0=0+r1=0->frame=1, r0=0+r1!=0->frame=0, r0!=0+r1=0->frame=3, r0!=0+r1!=0->frame=2); (2) bl tile_2d_row_copy(0x06014000, ROM 0x098977f8, 0x10, 0x10) copies card tiles; (3) bl copy_bytes_by_halfword(0x05000300, ROM 0x098997f8, 0x40) copies palette; (4) bl init_aob_ctx_from_ptnsect(ctx=0x020233ac, ROM 0x09899838, mode=0x02000007, 1); (5) ctx+0x13 bit0 := 1 (AOB active); (6) bl init_aob_ctx_with_anm_entry(ctx, frame_type, 0); (7) ctx+0x13 bit5 := 1 (animation running); (8) clears ctx+0x14 bits[2:0]; (9) bl setup_line_buf_pos_and_font(0x10, 4); (10) reads [0x02006c2c] bits[2:0] = deck_type [0..5] to select card name string pointer; (11) bl count_bytes_until_null for length; (12) computes center offset r4 = 0x20 - len*3; (13) two bl text_render_wrapper calls; (14) bl zero_fill_by_halfword(0x06014200, 0x100) and zero_fill_by_halfword(0x06014600, 0x100); (15) bl write_line_buf_to_bg_tile_vram(ctx, 0).
-@ 
-@ Constants:
-@ - VRAM_tile_dst = 0x06014000 (BG tile VRAM)
-@ - ROM_tile_src = 0x098977f8
-@ - PAL_dst = 0x05000300 (BG palette slot 3)
-@ - ROM_pal_src = 0x098997f8
-@ - scene_ctx_sub = 0x020233ac (AOB context sub-block)
-@ - ROM_aob_ptnsect = 0x09899838
-@ - aob_mode = 0x02000007
-@ - font_height = 0x10, font_type = 4
-@ - VRAM_clear_1 = 0x06014200 (0x100 halfwords)
-@ - VRAM_clear_2 = 0x06014600 (0x100 halfwords)
-@ - text_x_center = 0x20, text_mode = 2
-@ - deck_type_reg = [0x02006c2c] bits[2:0] [0..5]
+@ Initialize the opponent card display graphics and select the animation frame from the two entry arguments. Load OBJ card tiles at 0x06014000, load the OBJ palette and initialize the animation context. Configure a 0x10 by 4 tile buffer, choose the card name using the language setting and draw the name in two passes. Clear the OBJ tile destinations at 0x06014200 and 0x06014600. At 0x0802df9e use blit_font_tile_rectangle_to_vram to write the name rectangle to OBJ VRAM at 0x06014200.
 init_opponent_card_display_vram:
     push {r4,r5,r6,r7,lr}                    @ 0802de04 f0b5  -- OAM tile index slot phase 5
     adds r7,r1,#0x0    @ 0802de06 0f1c
@@ -3929,7 +3891,7 @@ LAB_0802df5e:
     bl zero_fill_by_halfword                 @ 0802df96 c6f06dff
     adds r0,r5,#0x0    @ 0802df9a 281c
     movs r1,#0x0    @ 0802df9c 0021
-    bl write_line_buf_to_bg_tile_vram        @ 0802df9e c5f019fc
+    bl blit_font_tile_rectangle_to_vram      @ 0802df9e c5f019fc
     pop {r4,r5,r6,r7}                        @ 0802dfa2 f0bc
     pop {r0}                                 @ 0802dfa4 01bc
     bx r0                                    @ 0802dfa6 0047
