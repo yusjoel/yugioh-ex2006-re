@@ -1870,7 +1870,7 @@ enter_pack_card_info_page_dispcnt_win0_clear_mask_6d20:
 enter_pack_card_info_page_dispcnt_win1_clear_u16_mask_6d24:
     .word  DISPCNT_WIN1_CLEAR_U16_MASK    @ 080d6d24 ffbf0000  Halfword AND mask clearing DISPCNT bit14 (WIN1 enable).
 enter_pack_card_info_page_pack_scene_obj_list_buffer_6d28:
-    .word  pack_scene_obj_list_buffer     @ 080d6d28 b05f0302  Pack-scene OBJ-list storage: reset_display_and_obj_vram installs this pointer at gPrng+0x1bc; card-info entry saves it for restoration.
+    .word  pack_scene_obj_list_buffer     @ 080d6d28 b05f0302  Pack-scene OBJ-list storage: reset_obj_palette_vram_and_list installs this pointer at gPrng+0x1bc; card-info entry saves it for restoration.
 enter_pack_card_info_page_gfsdecompbuf_6d2c:
     .word  gFsDecompBuf                   @ 080d6d2c 20af0002  Existing shared decompression/work buffer gFsDecompBuf passed unchanged to card-info entry.
 
@@ -13332,7 +13332,7 @@ LAB_080dc4a2:
     bx r0                                    @ 080dc4ac 0047
     .zero  0x2
 
-@ Initialize context r2 from pattern resource field7. Pass u16(r0)|(r1<<16) and flag1 to init_aob_ctx_from_ptnsect. That helper sets the context palette from r0&15 and initially takes its tile base from u16(r1); afterward this wrapper overwrites ctx+0x10 with u16(r0). Set ctx+0x13 bit0 and bits2:1 to1. No animation variant is selected here.
+@ Initialize context r2 from pattern resource field7. Pass u16(r0)|(r1<<16) and flag1 to init_aob_ctx_from_resource. That helper sets the context palette from r0&15 and initially takes its tile base from u16(r1); afterward this wrapper overwrites ctx+0x10 with u16(r0). Set ctx+0x13 bit0 and bits2:1 to1. No animation variant is selected here.
 init_pack_card_slot_aob_from_ptn:
     push {r4,r5,lr}                          @ 080dc4b0 30b5
     adds r5,r0,#0x0    @ 080dc4b2 051c
@@ -13346,7 +13346,7 @@ init_pack_card_slot_aob_from_ptn:
     adds r0,r4,#0x0    @ 080dc4c2 201c
     adds r1,r3,#0x0    @ 080dc4c4 191c
     movs r3,#0x1    @ 080dc4c6 0123
-    bl init_aob_ctx_from_ptnsect             @ 080dc4c8 1bf06cfc
+    bl init_aob_ctx_from_resource            @ 080dc4c8 1bf06cfc
     movs r0,#0x1    @ 080dc4cc 0120
     ldrb r1,[r4,#0x13]                       @ 080dc4ce e17c
     orrs r0,r1    @ 080dc4d0 0843
@@ -13364,7 +13364,7 @@ init_pack_card_slot_aob_from_ptn:
 init_pack_card_slot_aob_from_ptn_pack_ui_obj_pattern_resource_ptrs_c4e8:
     .word  pack_ui_obj_pattern_resource_ptrs @ 080dc4e8 6c82ce09  Eight fields: seven zero values and field7 pointing to PTN/ANM resource09ceb210; label only the base.
 
-@ Copy field7 tile data to OBJ_TILE_VRAM_BASE+32*r0 as eight tiles per row for six rows. write_tile_rows_to_vram_by_mode advances destination rows1024 bytes and source rows16 tiles(512 bytes). When unsigned r1<=15, copy32 bytes from palette resource field7 to OBJ_PALRAM_BASE+32*r1.
+@ Copy field7 tile data to OBJ_TILE_VRAM_BASE+32*r0 as eight tiles per row for six rows. write_tile_rows_with_source_stride advances destination rows1024 bytes and source rows16 tiles(512 bytes). When unsigned r1<=15, copy32 bytes from palette resource field7 to OBJ_PALRAM_BASE+32*r1.
 write_pack_card_tile_rows_to_obj_vram:
     push {r4,lr}                             @ 080dc4ec 10b5
     sub sp,#0x4                              @ 080dc4ee 81b0
@@ -13378,7 +13378,7 @@ write_pack_card_tile_rows_to_obj_vram:
     str r2,[sp,#0x0]                         @ 080dc4fe 0092
     movs r2,#0x8    @ 080dc500 0822
     movs r3,#0x6    @ 080dc502 0623
-    bl write_tile_rows_to_vram_by_mode       @ 080dc504 1bf010f8
+    bl write_tile_rows_with_source_stride    @ 080dc504 1bf010f8
     cmp r4,#0xf                              @ 080dc508 0f2c
     bhi LAB_080dc51c                         @ 080dc50a 07d8
     lsls r0,r4,#0x5    @ 080dc50c 6001
@@ -15769,7 +15769,7 @@ reset_pack_scene_display:
     strh r0,[r1,#0x0]                        @ 080dd750 0880
     bl reset_affine_bg_matrix_and_scroll     @ 080dd752 10f083fb
     movs r0,#0x0    @ 080dd756 0020
-    bl reset_display_and_obj_vram            @ 080dd758 19f08cff
+    bl reset_obj_palette_vram_and_list       @ 080dd758 19f08cff
     bl reset_all_bg_scroll_regs_and_shadows  @ 080dd75c 18f094f9
     movs r0,#0xc0    @ 080dd760 c020
     lsls r0,r0,#0x13    @ 080dd762 c004
@@ -16516,7 +16516,7 @@ init_pack_scene_full_state:
     adds r0,r4,#0x0    @ 080ddccc 201c
     bl zero_fill_halfword_wrapper            @ 080ddcce 17f0e3f8
     ldr r0, pack_scene_obj_list_buffer_ptr_080ddd0c @ 080ddcd2 0e48
-    bl reset_display_and_obj_vram            @ 080ddcd4 19f0cefc
+    bl reset_obj_palette_vram_and_list       @ 080ddcd4 19f0cefc
     bl reset_pack_scene_display              @ 080ddcd8 fff736fd
     ldr r0, pack_scene_ewram_context_ptr_080ddd10 @ 080ddcdc 0c48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080ddcde 16f0dffa
@@ -16542,7 +16542,7 @@ init_pack_scene_full_state:
 pack_scene_init_ui_state_base_080ddd08:
     .word  pack_ui_state                  @ 080ddd08 50580003  Clear exactly0x728 bytes at this UI base; initialize scene page fields.
 pack_scene_obj_list_buffer_ptr_080ddd0c:
-    .word  pack_scene_obj_list_buffer     @ 080ddd0c b05f0302  Existing OBJ-list EWRAM buffer supplied to reset_display_and_obj_vram.
+    .word  pack_scene_obj_list_buffer     @ 080ddd0c b05f0302  Existing OBJ-list EWRAM buffer supplied to reset_obj_palette_vram_and_list.
 pack_scene_ewram_context_ptr_080ddd10:
     .word  gFsDecompBuf                   @ 080ddd10 20af0002  Existing shared EWRAM context supplied to store_ewram_ctx_ptr_and_clear_mode_flags.
 pack_scene_init_prng_base_080ddd14:

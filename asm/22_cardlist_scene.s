@@ -14414,7 +14414,7 @@ LAB_081048ae:
     strb r0,[r7,#0x0]                        @ 081048d4 3870
 LAB_081048d6:
     ldr r0, DWORD_0810490c                   @ 081048d6 0d48
-    bl reset_display_and_obj_vram            @ 081048d8 f2f7ccfe
+    bl reset_obj_palette_vram_and_list       @ 081048d8 f2f7ccfe
     ldr r0, DWORD_08104910                   @ 081048dc 0c48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 081048de eff7dffc
     bl setup_card_list_scene_bg_regs         @ 081048e2 fff76ffe
@@ -14548,7 +14548,7 @@ LAB_0810499e:
     strb r0,[r4,#0x0]                        @ 081049de 2070
 LAB_081049e0:
     ldr r0, DWORD_08104a2c                   @ 081049e0 1248
-    bl reset_display_and_obj_vram            @ 081049e2 f2f747fe
+    bl reset_obj_palette_vram_and_list       @ 081049e2 f2f747fe
     ldr r0, DWORD_08104a30                   @ 081049e6 1248
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 081049e8 eff75afc
     bl setup_card_list_scene_bg_regs         @ 081049ec fff7eafd

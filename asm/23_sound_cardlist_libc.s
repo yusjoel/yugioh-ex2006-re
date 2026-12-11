@@ -1745,7 +1745,7 @@ LAB_081085ca:
     pop {r1}                                 @ 081085cc 02bc
     bx r1                                    @ 081085ce 0847
 
-@ Card list scene full state initialization function. Called by enter_forb_ltd_lists_page (0x08108558) via indirect jump table. Clears EWRAM 0x0202f3c0 scratch. Checks gPrng+0x244 bit0: if 0 clears card_list_state 0x0202a4d0 and writes mode := 3 / counts unlocked categories / calls populate_deck_slots_from_banlist. Calls reset_display_and_obj_vram/store_ewram_ctx_ptr/reset_card_list_scene_state/card_list_screen_init/reset_scroll/return_one x2. Writes gPrng+0x204 BG0CNT screen_base. Side-effects: 0x0202f3c0 cleared, 0x0202a4d0 multiple fields written, gPrng+0x244/+0x204. Returns r0=1 (Sub-case E: pop{r1};bx r1).
+@ Initialize the card list through slot 0 of the enter_forb_ltd_lists_page table at 0x09e60a64, which holds 0x081085d1. Clear 0x80 bytes at 0x0202f3c0. If bit 0 at gPrng+0x244 is clear, clear 0x4ee4 bytes at 0x0202a4d0 and write 3 at offset 0. On both paths, test categories 0 through 9 with check_card_list_category_unlocked, store the unlocked IDs at 0x0202a4f6 and write their count at 0x0202a4d0+0x24. Call reset_obj_palette_vram_and_list(0x02029eb0) and store_ewram_ctx_ptr_and_clear_mode_flags(0x0202f440). Call populate_deck_slots_from_banlist only if bit 0 at gPrng+0x244 is clear. Call reset_card_list_scene_state, card_list_screen_init, reset_card_list_scroll_offset, return_one_card_list_main_stub and return_one_card_list_scene_stub. Clear bit 0 at gPrng+0x244 and update the dispatch halfword at gPrng+0x204 to (old & 0xc03f) | 0x40. Return 1.
 init_card_list_scene_state:
     push {r4,r5,r6,lr}                       @ 081085d0 70b5
     ldr r0, DAT_081086d0                     @ 081085d2 3f48
@@ -1830,7 +1830,7 @@ LAB_0810866a:
     ldr r0, DAT_081086d8                     @ 08108670 1948
     strh r5,[r0,#0x24]                       @ 08108672 8584
     ldr r0, DAT_081086ec                     @ 08108674 1d48
-    bl reset_display_and_obj_vram            @ 08108676 eef7fdff
+    bl reset_obj_palette_vram_and_list       @ 08108676 eef7fdff
     ldr r0, DAT_081086f0                     @ 0810867a 1d48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 0810867c ebf710fe
     ldr r5, PTR_gPrng_081086d4               @ 08108680 144d
@@ -2304,18 +2304,7 @@ return_one_puzzle_deck_init_stub__081089d4:
     movs r0,#0x1    @ 081089d4 0120
     bx lr                                    @ 081089d6 7047
 
-@ Banlist password input scene to card list scene transition function. Calls dispatch_banlist_pass_input_frame(0x0202a2c0): if returns 0 continues waiting for input, returns 0. If returns non-zero: calls reset_display_and_obj_vram + store_ewram_ctx_ptr_and_clear_mode_flags(0x0202f440) to switch EWRAM context; checks gPrng+0x23a bit0 state: bit0=0 initializes [0x0202a4d0] card_list context fields (mode=5, max_index=0xffff, pack_card_count), calls query_card_list_max_index, scans check_card_index_in_format_range to determine valid format index, finally sets gPrng+0x204 OR 0xc0; bit0 non-zero: restores [+0x4] from [+0x1c], sets gPrng+0x244 bit0, clears gPrng+0x204. Returns 1. indeg=0.
-@ 
-@ Constants:
-@ BANLIST_CTX=0x0202a2c0 (banlist password input EWRAM context base address)
-@ CARD_LIST_CTX=0x0202a4d0 (card_list EWRAM context base address)
-@ CARD_LIST_EWRAM2=0x0202f440 (card_list second EWRAM context base address)
-@ CARD_LIST_MODE=5 (card_list initialization mode field value)
-@ CARD_LIST_MAX_IDX_INIT=0xffff (max_index initial sentinel value)
-@ GPRNG_STATE_OFF=0x204 (gPrng main state field)
-@ GPRNG_BRANCH_OFF=0x23a (gPrng branch flag field)
-@ GPRNG_BRANCH_BIT=0x1 (bit0: select path A/B)
-@ STATE_ADVANCE_VAL=0xc0 (state advance OR mask)
+@ Handle the transition from banlist password input through slot 7 of the enter_forb_ltd_lists_page table. The word at 0x09e60a80 holds 0x081089d9. Return 0 if dispatch_banlist_pass_input_frame(0x0202a2c0) returns zero. Otherwise call reset_obj_palette_vram_and_list(0x02029eb0) and store_ewram_ctx_ptr_and_clear_mode_flags(0x0202f440). Let list be 0x0202a4d0 and old be the dispatch halfword at gPrng+0x204. If bit 0 at gPrng+0x23a is clear, write 5 at list+0x18 and 0xffff at list+0x1a, then save list+4 at list+0x1c. Scan from signed halfword list+0x24 up to but excluding query_card_list_max_index() for the first index where check_card_index_in_format_range returns zero. Store that index or the original starting value at 0x0202f3c0+0x24, zero the next halfword and write (old & 0xc03f) | 0xc0 to that dispatch halfword. If bit 0 is set, restore list+4 from list+0x1c, set bit 0 at gPrng+0x244 and write old & 0xc03f to that dispatch halfword. Return 1 on either completed path.
 transition_banlist_pass_to_card_list:
     push {r4,r5,r6,lr}                       @ 081089d8 70b5
     ldr r0, DAT_08108a1c                     @ 081089da 1048
@@ -2323,7 +2312,7 @@ transition_banlist_pass_to_card_list:
     cmp r0,#0x0                              @ 081089e0 0028
     beq LAB_08108ab8                         @ 081089e2 69d0
     ldr r0, DAT_08108a20                     @ 081089e4 0e48
-    bl reset_display_and_obj_vram            @ 081089e6 eef745fe
+    bl reset_obj_palette_vram_and_list       @ 081089e6 eef745fe
     ldr r0, DAT_08108a24                     @ 081089ea 0e48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 081089ec ebf758fc
     ldr r2, PTR_gPrng_08108a28               @ 081089f0 0d4a
@@ -2577,7 +2566,7 @@ init_deck_edit_card_list_scene:
     strb r1,[r4,#0x16]                       @ 08108bc6 a175
 LAB_08108bc8:
     ldr r0, DAT_08108c40                     @ 08108bc8 1d48
-    bl reset_display_and_obj_vram            @ 08108bca eef753fd
+    bl reset_obj_palette_vram_and_list       @ 08108bca eef753fd
     ldr r0, DAT_08108c44                     @ 08108bce 1d48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 08108bd0 ebf766fb
     .hword 0x4640    @ 08108bd4 4046
@@ -7249,7 +7238,7 @@ init_card_list_main_scene:
     strb r1,[r4,#0x16]                       @ 0810ae2c a175
 LAB_0810ae2e:
     ldr r0, DAT_0810aea8                     @ 0810ae2e 1e48
-    bl reset_display_and_obj_vram            @ 0810ae30 ecf720fc
+    bl reset_obj_palette_vram_and_list       @ 0810ae30 ecf720fc
     ldr r0, DAT_0810aeac                     @ 0810ae34 1d48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 0810ae36 e9f733fa
     adds r0,r6,#0x0    @ 0810ae3a 301c

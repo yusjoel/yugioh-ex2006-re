@@ -1230,7 +1230,7 @@ card_info_page_init_bg0:
     bl zero_fill_by_halfword                 @ 0801d484 d7f0f6fc
     ldr r4, card_info_page_init_bg0_state_ptr @ 0801d488 184c
     ldr r0,[r4,#0x28]                        @ 0801d48a a06a
-    bl reset_display_and_obj_vram            @ 0801d48c daf0f2f8
+    bl reset_obj_palette_vram_and_list       @ 0801d48c daf0f2f8
     ldr r0,[r4,#0x2c]                        @ 0801d490 e06a
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 0801d492 d6f005ff
     ldr r1, PTR_BG0CNT_0801d4f0              @ 0801d496 1649
@@ -14188,20 +14188,7 @@ copy_icon_tile_to_vram_row_obj_pal_slot_1:
 copy_icon_tile_to_vram_row_obj_tile_vram_base:
     .word  OBJ_TILE_VRAM_BASE             @ 08023b68 00000106
 
-@ Duel field initialization entry: writes control word to gPrng+0x174, clears DISPCNT,
-@ calls reset_display_and_obj_vram + store_ewram_ctx_ptr_and_clear_mode_flags, then
-@ configures BG0-BG3 BGCNT registers, calls reset_all_bg_scroll_regs_and_shadows,
-@ uploads pack VRAM+palette, zero-fills BG tilemap/OBJ VRAM/EWRAM regions, copies palette,
-@ loads pack tiles+map, uploads two tile+palette structs, loads another pack tile/map segment,
-@ then iterates over player icon rows (gPlayerIcon array, up to 0x19 entries) calling
-@ copy_icon_tile_to_vram_row to write icon data to OBJ VRAM and BG palette.
-@ Called by three scene-switch functions (FUN_08025d58 / FUN_0802727c / FUN_08027a0c)
-@ on entering the duel main field.
-@ 
-@ Constants:
-@ - gPrng+0x174 = duel field control word (0x464f/0x4646 decode: write at 0xba*2=0x174 offset)
-@ - BG0CNT = 0x04000008, set to 0x0004 (char base=1)
-@ - 0xc000000 = OBJ VRAM base (OBJ tile clear target)
+@ Initialize duel field icons and background VRAM. Set gPrng+0x174 to 0x0601 and clear DISPCNT. Call reset_obj_palette_vram_and_list with gDuelDispCtx and install gVijaState through store_ewram_ctx_ptr_and_clear_mode_flags. Set BG0 through BG3, reset scroll and upload the common graphics. Clear 0x8000 bytes at 0x06004000, 0x2000 at 0x06000000 and 0x8000 at 0x06010000. Copy 32 palette bytes to 0x05000200 and four 16-tile rows to 0x06010200. Upload the background tiles, palettes and maps. Use copy_icon_tile_to_vram_row for the icon list, selecting gPlayerIcon for index 0x19.
 init_duel_field_icon_and_bg_vram:
     push {r4,r5,r6,r7,lr}                    @ 08023b6c f0b5
     .hword 0x464f    @ 08023b6e 4f46
@@ -14219,7 +14206,7 @@ init_duel_field_icon_and_bg_vram:
     lsls r0,r0,#0x13    @ 08023b86 c004
     strh r2,[r0,#0x0]                        @ 08023b88 0280
     ldr r0, init_duel_field_icon_and_bg_vram_ptr_duel_disp_ctx @ 08023b8a 3c48
-    bl reset_display_and_obj_vram            @ 08023b8c d3f072fd
+    bl reset_obj_palette_vram_and_list       @ 08023b8c d3f072fd
     ldr r0, init_duel_field_icon_bg_vija_state @ 08023b90 3b48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 08023b92 d0f085fb
     ldr r1, PTR_BG0CNT_08023c84              @ 08023b96 3b49
@@ -24489,31 +24476,7 @@ render_campaign_text_line_with_align_font_table:
 render_campaign_text_line_with_align_bg_vram:
     .word  BG_CHAR_VRAM_CB2               @ 08028690 00400006
 
-@ Function: initialize pack scene VRAM and display state. No APCS input params (r0 overwritten by ldr gPrng at entry). Execution order: (1) write 0x601 to gPrng+0xba*2=gPrng+0x174 (display control value); (2) write 0 to DISPCNT=0x04000000 (disable display); (3) call reset_display_and_obj_vram (clear OBJ VRAM and display registers); (4) call store_ewram_ctx_ptr_and_clear_mode_flags (write EWRAM context pointer, clear mode flags); (5) write 4 halfwords consecutively to BG0CNT-BG3CNT (bg_ctrl[0..3]={0x4,0x105,0x206,0x307}); (6) call reset_all_bg_scroll_regs_and_shadows + upload_pack_vram_and_palette; (7) three zero_fill_by_halfword calls to clear 0x06004000/0x06010000 and another region (r4=0x8000 halfwords = 0x10000 bytes each call). Exit pop {r0}; bx r0 (Sub-case E, r0 overwritten by pop -> void).
-@ 
-@ Side effects:
-@ - [gPrng+0x174] := 0x601
-@ - [DISPCNT=0x04000000] := 0
-@ - [BG0CNT=0x04000004] := 0x0004
-@ - [BG1CNT=0x04000006] := 0x0105
-@ - [BG2CNT=0x04000008] := 0x0206
-@ - [BG3CNT=0x0400000a] := 0x0307
-@ - VRAM 0x06004000 (0x10000 bytes): zero fill
-@ - VRAM 0x06010000 (0x10000 bytes): zero fill
-@ - EWRAM ctx ptr: via store_ewram_ctx_ptr_and_clear_mode_flags
-@ 
-@ Constants:
-@ - DISPCNT = 0x04000000
-@ - BG0CNT = 0x04000004
-@ - PRNG_CTRL_FIELD_OFFSET = 0xba*2 = 0x174
-@ - PRNG_CTRL_VALUE = 0x601
-@ - BG0_CTRL = 0x0004 // BG0 priority 0, tile base 0
-@ - BG1_CTRL = 0x0105 // BG1 priority 1, tile base 1
-@ - BG2_CTRL = 0x0206 // BG2 priority 2, tile base 2
-@ - BG3_CTRL = 0x0307 // BG3 priority 3, tile base 3
-@ - VRAM_OBJ_BASE = 0x06004000
-@ - VRAM_BG_BASE = 0x06010000
-@ - ZERO_FILL_SIZE = 0x80<<8 = 0x8000 halfwords (= 0x10000 bytes per call)
+@ Initialize the pack scene display. Set gPrng+0x174 to 0x0601 and write zero to DISPCNT. Call reset_obj_palette_vram_and_list with gDuelDispCtx and install gVijaState through store_ewram_ctx_ptr_and_clear_mode_flags. Write 0x0004, 0x0105, 0x0206 and 0x0307 to BG0CNT through BG3CNT. Reset scroll and upload the common tiles and palette. Clear 0x8000 bytes at 0x06004000, 0x2000 at 0x06000000 and 0x8000 at 0x06010000.
 init_pack_scene_vram_regs:
     push {r4,lr}                             @ 08028694 10b5
     ldr r0, init_pack_scene_vram_regs_gprng  @ 08028696 1b48
@@ -24527,7 +24490,7 @@ init_pack_scene_vram_regs:
     lsls r0,r0,#0x13    @ 080286a6 c004
     strh r2,[r0,#0x0]                        @ 080286a8 0280
     ldr r0, init_pack_scene_vram_regs_disp_ctx @ 080286aa 1848
-    bl reset_display_and_obj_vram            @ 080286ac cef0e2ff
+    bl reset_obj_palette_vram_and_list       @ 080286ac cef0e2ff
     ldr r0, init_pack_scene_vram_regs_vija_state @ 080286b0 1748
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080286b2 cbf0f5fd
     ldr r1, init_pack_scene_vram_regs_bg0cnt @ 080286b6 1749
@@ -30645,7 +30608,7 @@ init_pack_card_info_screen_vram:
     lsls r0,r0,#0x13    @ 0802b5a6 c004
     strh r2,[r0,#0x0]                        @ 0802b5a8 0280
     ldr r0, init_pack_card_info_screen_vram_disp_ctx @ 0802b5aa 4948
-    bl reset_display_and_obj_vram            @ 0802b5ac ccf062f8
+    bl reset_obj_palette_vram_and_list       @ 0802b5ac ccf062f8
     ldr r0, init_pack_card_info_screen_vram_vija_state @ 0802b5b0 4848
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 0802b5b2 c8f075fe
     ldr r1, init_pack_card_info_screen_vram_bg0cnt @ 0802b5b6 4849

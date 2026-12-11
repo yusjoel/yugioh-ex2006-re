@@ -666,7 +666,7 @@ aob_card_tile_src:                              @ 0x098977F8: AOB card tile data
 	.incbin "roms/2343.gba", 0x18977F8, 0x2000
 aob_card_pal_src:                               @ 0x098997F8: AOB card palette (0x40B)
 	.incbin "roms/2343.gba", 0x18997F8, 0x40
-aob_ptnsect_src:                                @ 0x09899838: ptnsect data for init_aob_ctx
+aob_ptnsect_src:                                @ 0x09899838，AOB 资源基址，PTN 段从 +0x10 开始，供 init_aob_ctx_from_resource 使用。
 	.incbin "roms/2343.gba", 0x1899838, 0xB3EC4
 campaign_bg_pal_src_a:                          @ 0x0994D6FC: campaign BG palette A (0x20B)
 	.incbin "roms/2343.gba", 0x194D6FC, 0x20
@@ -2184,7 +2184,10 @@ scene_bg_scroll_update_rules:
     .hword 0x0800, 0
 system_init_start_text:
     .asciz "Start initialize\n"
-    .incbin "roms/2343.gba", 0x1E4F496, 0x22
+    .incbin "roms/2343.gba", 0x1E4F496, 0x2
+objanime_load_ano_usage_format:
+    .asciz "OBJANIME_LoadANO:Use %d - %d\n"
+    .zero 2
 s_opdobj_c_filename:
 	.asciz "system/s_opdobj.c"
 	.incbin "roms/2343.gba", 0x1E4F4CA, 0x2
@@ -2198,7 +2201,10 @@ assert_pwork_canmwait_0:
 	.asciz "pWork->cAnmWait > 0"
 assert_pwork_canmcrntfrm_frmnum:
 	.asciz "pWork->cAnmCrntFrm < frmnum"
-	.incbin "roms/2343.gba", 0x1E4F564, 0x11C0
+aob_invalid_shape_assert_zero:
+    .asciz "0"
+    .zero 2
+    .incbin "roms/2343.gba", 0x1E4F568, 0x11BC
 titleex_main_c_filename:
 	.asciz "titleEx/TitleEx_main.c"
 	.incbin "roms/2343.gba", 0x1E5073B, 0x1

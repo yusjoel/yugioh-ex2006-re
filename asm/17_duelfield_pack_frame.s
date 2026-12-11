@@ -1362,7 +1362,7 @@ init_duel_field_vram_layout:
     ldr r0, init_duel_field_vram_layout_ptr_g_vija_state_080cc9e0 @ 080cc912 3348
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080cc914 27f0c4fc
     ldr r0, init_duel_field_vram_layout_ptr_g_duel_disp_ctx_080cc9e4 @ 080cc918 3248
-    bl reset_display_and_obj_vram            @ 080cc91a 2af0abfe
+    bl reset_obj_palette_vram_and_list       @ 080cc91a 2af0abfe
     bl apply_blend_fadeout_flat              @ 080cc91e 28f057ff
     bl reset_all_bg_scroll_regs_and_shadows  @ 080cc922 29f0b1f8
     movs r5,#0x80    @ 080cc926 8025

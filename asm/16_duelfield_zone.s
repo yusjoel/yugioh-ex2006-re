@@ -896,7 +896,7 @@ LAB_080c1b16:
     ldr r2, aob_mode_tile_base_512_pal5_080c1b8c @ 080c1b32 164a
     adds r0,r6,#0x0    @ 080c1b34 301c
     movs r3,#0x1    @ 080c1b36 0123
-    bl init_aob_ctx_from_ptnsect             @ 080c1b38 36f034f9
+    bl init_aob_ctx_from_resource            @ 080c1b38 36f034f9
     movs r0,#0x1    @ 080c1b3c 0120
     ldrb r2,[r6,#0x13]                       @ 080c1b3e f27c
     orrs r0,r2    @ 080c1b40 1043
@@ -2657,7 +2657,7 @@ init_zone_display_pair_aob_context:
     ldr r2, aob_mode_tile_base_128_pal2_080c2908 @ 080c28a0 194a
     adds r0,r5,#0x0    @ 080c28a2 281c
     movs r3,#0x1    @ 080c28a4 0123
-    bl init_aob_ctx_from_ptnsect             @ 080c28a6 35f07dfa
+    bl init_aob_ctx_from_resource            @ 080c28a6 35f07dfa
     movs r0,#0x1    @ 080c28aa 0120
     ldrb r1,[r5,#0x13]                       @ 080c28ac e97c
     orrs r0,r1    @ 080c28ae 0843
@@ -3856,7 +3856,7 @@ LAB_080c317e:
     ldr r1, ptr_zone_display_number_ptnsect_080c3210 @ 080c3184 2249
     ldr r2, aob_mode_tile_base_528_pal3_080c3214 @ 080c3186 234a
     movs r3,#0x1    @ 080c3188 0123
-    bl init_aob_ctx_from_ptnsect             @ 080c318a 34f00bfe
+    bl init_aob_ctx_from_resource            @ 080c318a 34f00bfe
     movs r0,#0x1    @ 080c318e 0120
     ldrb r1,[r4,#0x13]                       @ 080c3190 e17c
     orrs r0,r1    @ 080c3192 0843
@@ -5816,7 +5816,7 @@ LAB_080c3f96:
     ldrh r6,[r6,#0x0]                        @ 080c4006 3688  -- Read the opposite-phase sine sample for the packed draw arguments.
     lsls r4,r6,#0x10    @ 080c4008 3404
     orrs r3,r4    @ 080c400a 2343
-    bl write_oam_sprite_entry_by_flip_mode   @ 080c400c 33f06cf9  -- Draw via write_oam_sprite_entry_by_flip_mode with packed coefficients.
+    bl append_centered_8bpp_obj_affine_matrix @ 080c400c 33f06cf9  -- Draw via append_centered_8bpp_obj_affine_matrix with packed coefficients.
 LAB_080c4010:
     ldr r2, ptr_g_ui_effect_state_080c402c   @ 080c4010 064a  -- Load the state base for shared tick advancement.
     ldrb r0,[r2,#0x18]                       @ 080c4012 107e  -- r0 = the old u8 transition tick.
@@ -10166,7 +10166,7 @@ LAB_080c6114:
     adds r0,r6,#0x0    @ 080c6118 301c
     movs r2,#0x1    @ 080c611a 0122
     movs r3,#0x2    @ 080c611c 0223
-    bl write_tile_rows_to_vram_by_mode       @ 080c611e 31f003fa
+    bl write_tile_rows_with_source_stride    @ 080c611e 31f003fa
     adds r6,#0x20    @ 080c6122 2036
     adds r7,#0x1    @ 080c6124 0137
     cmp r7,r4                                @ 080c6126 a742
@@ -15347,7 +15347,7 @@ init_duel_field_lp_aob_ctx:
     ldr r2, init_duel_field_lp_aob_ctx_aob_mode_tile_base_128_pal2_080c8848 @ 080c87c6 204a
     adds r0,r4,#0x0    @ 080c87c8 201c
     movs r3,#0x1    @ 080c87ca 0123
-    bl init_aob_ctx_from_ptnsect             @ 080c87cc 2ff0eafa  -- AOB palette2, tile base128, init flag1 from zone_display_pair_marker_ptnsect.
+    bl init_aob_ctx_from_resource            @ 080c87cc 2ff0eafa  -- AOB palette2, tile base128, init flag1 from zone_display_pair_marker_ptnsect.
     movs r0,#0x1    @ 080c87d0 0120
     ldrb r1,[r4,#0x13]                       @ 080c87d2 e17c
     orrs r0,r1    @ 080c87d4 0843
@@ -16372,7 +16372,7 @@ init_field_background_change_state:
     ldr r2, init_field_background_change_state_aob_mode_tile_base_128_pal2_080c8fc8 @ 080c8f76 144a
     adds r0,r5,#0x0    @ 080c8f78 281c
     movs r3,#0x1    @ 080c8f7a 0123
-    bl init_aob_ctx_from_ptnsect             @ 080c8f7c 2ef012ff  -- Initialize the shared auxiliary AOB: tile base128, palette2, init flag1.
+    bl init_aob_ctx_from_resource            @ 080c8f7c 2ef012ff  -- Initialize the shared auxiliary AOB: tile base128, palette2, init flag1.
     movs r0,#0x1    @ 080c8f80 0120
     ldrb r1,[r5,#0x13]                       @ 080c8f82 e97c
     orrs r0,r1    @ 080c8f84 0843

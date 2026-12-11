@@ -5552,7 +5552,7 @@ load_challenge_bitmap_and_obj_resources:
     movs r0,#0x4    @ 080e1e4e 0420
     strh r0,[r1,#0x0]                        @ 080e1e50 0880
     ldr r0, load_challenge_bitmap_and_obj_resources_gsceneworkarea_slot_080e1ec0                   @ 080e1e52 1b48
-    bl reset_display_and_obj_vram            @ 080e1e54 15f00efc
+    bl reset_obj_palette_vram_and_list       @ 080e1e54 15f00efc
     ldr r0, load_challenge_bitmap_and_obj_resources_gvijastate_slot_080e1ec4                   @ 080e1e58 1a48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080e1e5a 12f021fa
     ldr r0, load_challenge_bitmap_and_obj_resources_bg2cnt_slot_080e1ec8                   @ 080e1e5e 1a48
@@ -14593,7 +14593,7 @@ init_menu_bg_registers_and_vram:
     lsls r0,r0,#0x13    @ 080e6322 c004
     strh r2,[r0,#0x0]                        @ 080e6324 0280
     ldr r0, gsceneworkarea_source_6394                     @ 080e6326 1b48
-    bl reset_display_and_obj_vram            @ 080e6328 11f0a4f9
+    bl reset_obj_palette_vram_and_list       @ 080e6328 11f0a4f9
     ldr r0, gvijastate_source_6398                     @ 080e632c 1a48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080e632e 0df0b7ff
     ldr r1, bg0cnt_source_639c              @ 080e6332 1a49
@@ -14641,7 +14641,7 @@ gprng_source_638c:
 menu_scene_state_init_0f21_source_6390:
     .word  MENU_SCENE_STATE_INIT_0F21     @ 080e6390 210f0000  Initialization value0F21 stored as a halfword at gPrng+174.
 gsceneworkarea_source_6394:
-    .word  gSceneWorkArea                 @ 080e6394 b09e0302  Existing scene work area supplied to reset_display_and_obj_vram.
+    .word  gSceneWorkArea                 @ 080e6394 b09e0302  Existing scene work area supplied to reset_obj_palette_vram_and_list.
 gvijastate_source_6398:
     .word  gVijaState                     @ 080e6398 b09e0202  Existing shared context supplied to store_ewram_ctx_ptr_and_clear_mode_flags.
 bg0cnt_source_639c:

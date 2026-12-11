@@ -253,7 +253,7 @@
 .equ GAME_STR_RAW_ID_MASK,     0xfffe0000   @ raw game string ID mask: bits[31:17]==0 (485 raw refs)
 
 .equ gDuelDispCtx,               0x0203eeb0  @ display context struct for duel field / scene rendering
-                                             @ passed to reset_display_and_obj_vram as r0 arg; stored at gPrng+0x1bc
+                                             @ passed to reset_obj_palette_vram_and_list as r0 arg; stored at gPrng+0x1bc
                                              @ 8 ROM refs; callers: init_duel_field_icon_and_bg_vram + 7 others
                                              @ confidence: med (structural pattern; runtime fields unconfirmed)
 

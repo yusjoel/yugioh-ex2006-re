@@ -6763,8 +6763,8 @@ lit_oam_attr1_x_mask_72e0:
 lit_obj_shadow_affine_index_offset_72e4:
     .word  OBJ_SHADOW_RESET_MARKER_OFFSET @ 080f72e4 01040000  Byte offset of the next affine matrix index in the OBJ shadow buffer.
 
-@ Write OAM attr pairs to a gPrng sprite table entry with per-flip-mode x/y offset, then increment entry counters. r0=packed_xy (lo16=x, hi16=y), r1=packed_attr (hi16=attr_hi, lo16=sub_type), r2=attr2_hi_packed (saved r9), r3=attr2_lo_packed/flip_mode (saved r10). Guards: sprite count >= 0x80 or sub_type==0x20 -> early exit. 16-case switchD on flip_mode adjusts x/y by +-4/8/0x10/0x20 pixels per case. Calls write_oam_entry_attr_pairs then strb-increments two count bytes. Side effects: gPrng sprite table attr fields written; two count bytes incremented. Constants: MAX_SPRITE_COUNT=0x80, SPRITE_COUNT_OFFSET=0x400, X_MASK=0x1ff, TILE_STRIDE_OFFSET=0x401.
-write_oam_sprite_entry_by_flip_mode:
+@ Append a double-size affine 8bpp OBJ. Take packed XY from r0 and subtract half the nominal dimensions on an exact shape/size match in u16(r1). OR 0x2300 into attr0. From the high half of r1 keep priority bits 11:10 and double the low nine tile bits for attr2. Take PA and PB from the high and low halves of r2, then PC and PD from the high and low halves of r3. Return if the OBJ count is 128 or the matrix count is 32. On success advance both counts.
+append_centered_8bpp_obj_affine_matrix:
     push {r4,r5,r6,r7,lr}                    @ 080f72e8 f0b5
     .hword 0x4657    @ 080f72ea 5746
     .hword 0x464e    @ 080f72ec 4e46
@@ -6785,13 +6785,13 @@ write_oam_sprite_entry_by_flip_mode:
     lsls r7,r7,#0x8    @ 080f730a 3f02
     ands r7,r2    @ 080f730c 1740
     lsls r0,r2,#0x8    @ 080f730e 1002
-    ldr r5, DAT_080f735c                     @ 080f7310 124d
+    ldr r5, lit_oam_attr1_x_clear_735c       @ 080f7310 124d
     adds r1,r5,#0x0    @ 080f7312 291c
     ands r0,r1    @ 080f7314 0840
     lsls r0,r0,#0x10    @ 080f7316 0004
     lsrs r0,r0,#0x10    @ 080f7318 000c
     .hword 0x4680    @ 080f731a 8046
-    ldr r1, PTR_gPrng_080f7360               @ 080f731c 1049
+    ldr r1, lit_gprng_7360                   @ 080f731c 1049
     movs r5,#0xde    @ 080f731e de25
     lsls r5,r5,#0x1    @ 080f7320 6d00
     adds r0,r1,r5    @ 080f7322 4819
@@ -6811,7 +6811,7 @@ LAB_080f7334:
     bne LAB_080f7340                         @ 080f733c 00d1
     b LAB_080f74ba                           @ 080f733e bce0
 LAB_080f7340:
-    ldr r0, DAT_080f7364                     @ 080f7340 0848
+    ldr r0, lit_obj_shape_size_32x8_7364     @ 080f7340 0848
     cmp r2,r0                                @ 080f7342 8242
     beq LAB_080f7402                         @ 080f7344 5dd0
     cmp r2,r0                                @ 080f7346 8242
@@ -6825,12 +6825,12 @@ LAB_080f7340:
     cmp r2,#0x40                             @ 080f7356 402a
     beq LAB_080f73e6                         @ 080f7358 45d0
     b LAB_080f744e                           @ 080f735a 78e0
-DAT_080f735c:
-    .word  0xfffffe00                     @ 080f735c 00feffff
-PTR_gPrng_080f7360:
-    .word  gPrng                          @ 080f7360 40000003
-DAT_080f7364:
-    .word  0x00004040                     @ 080f7364 40400000
+lit_oam_attr1_x_clear_735c:
+    .word  OAM_ATTR1_X_CLEAR              @ 080f735c 00feffff  Clear attr1 bits 8:0 before inserting X.
+lit_gprng_7360:
+    .word  gPrng                          @ 080f7360 40000003  Shared IWRAM base. Load the OBJ shadow pointer at offset 0x1bc.
+lit_obj_shape_size_32x8_7364:
+    .word  OBJ_SHAPE_SIZE_HORIZONTAL_32X8 @ 080f7364 40400000  Match the packed 32x8 OBJ code. Subtract 16 from X and 4 from Y.
 LAB_080f7368:
     cmp r2,#0xc0                             @ 080f7368 c02a
     beq LAB_080f743e                         @ 080f736a 68d0
@@ -6855,7 +6855,7 @@ LAB_080f7376:
     beq LAB_080f7430                         @ 080f738e 4fd0
     b LAB_080f744e                           @ 080f7390 5de0
 LAB_080f7392:
-    ldr r0, DAT_080f73a4                     @ 080f7392 0448
+    ldr r0, lit_obj_shape_size_16x32_73a4    @ 080f7392 0448
     cmp r2,r0                                @ 080f7394 8242
     beq LAB_080f73f4                         @ 080f7396 2dd0
     cmp r2,r0                                @ 080f7398 8242
@@ -6864,17 +6864,17 @@ LAB_080f7392:
     cmp r2,r0                                @ 080f739e 8242
     beq LAB_080f73ce                         @ 080f73a0 15d0
     b LAB_080f744e                           @ 080f73a2 54e0
-DAT_080f73a4:
-    .word  0x00008080                     @ 080f73a4 80800000
+lit_obj_shape_size_16x32_73a4:
+    .word  OAM_PACKED_TALL_16X32_ATTR     @ 080f73a4 80800000  Match the packed 16x32 OBJ code. Subtract 8 from X and 16 from Y.
 LAB_080f73a8:
-    ldr r0, DAT_080f73b4                     @ 080f73a8 0248
+    ldr r0, lit_obj_shape_size_32x64_73b4    @ 080f73a8 0248
     ldr r2,[sp,#0x0]                         @ 080f73aa 009a
     cmp r2,r0                                @ 080f73ac 8242
     beq LAB_080f742a                         @ 080f73ae 3cd0
     b LAB_080f744e                           @ 080f73b0 4de0
     .zero  0x2
-DAT_080f73b4:
-    .word  0x000080c0                     @ 080f73b4 c0800000
+lit_obj_shape_size_32x64_73b4:
+    .word  PACK_OUTLINE_OBJ_32X64_PACKED_ATTR @ 080f73b4 c0800000  Match the packed 32x64 OBJ code. Subtract 16 from X and 32 from Y.
 LAB_080f73b8:
     subs r0,r3,#0x4    @ 080f73b8 181f
     lsls r0,r0,#0x10    @ 080f73ba 0004
@@ -6983,12 +6983,12 @@ LAB_080f744e:
     adds r0,r1,#0x0    @ 080f746c 081c
     orrs r7,r0    @ 080f746e 0743
     strh r7,[r2,#0x0]                        @ 080f7470 1780
-    ldr r1, DAT_080f74cc                     @ 080f7472 1649
+    ldr r1, lit_oam_attr1_x_mask_74cc        @ 080f7472 1649
     ands r3,r1    @ 080f7474 0b40
     .hword 0x4640    @ 080f7476 4046
     orrs r3,r0    @ 080f7478 0343
     ldr r0,[r5,#0x0]                         @ 080f747a 2868
-    ldr r4, DAT_080f74d0                     @ 080f747c 144c
+    ldr r4, lit_obj_shadow_affine_index_offset_74d0 @ 080f747c 144c
     adds r0,r0,r4    @ 080f747e 0019
     ldrb r0,[r0,#0x0]                        @ 080f7480 0078
     lsls r0,r0,#0x9    @ 080f7482 4002
@@ -7028,12 +7028,12 @@ LAB_080f74ba:
     pop {r0}                                 @ 080f74c6 01bc
     bx r0                                    @ 080f74c8 0047
     .zero  0x2
-DAT_080f74cc:
-    .word  0x000001ff                     @ 080f74cc ff010000
-DAT_080f74d0:
-    .word  0x00000401                     @ 080f74d0 01040000
+lit_oam_attr1_x_mask_74cc:
+    .word  OAM_ATTR1_X_MASK               @ 080f74cc ff010000  Keep nine bits for both attr1 X and the tile index before doubling it.
+lit_obj_shadow_affine_index_offset_74d0:
+    .word  OBJ_SHADOW_RESET_MARKER_OFFSET @ 080f74d0 01040000  Byte offset of the next affine matrix index in the OBJ shadow buffer.
 
-@ pack-banner/通用: 按行拷贝 tile 到 2D OBJ VRAM (dest stride 0x400)
+@ Copy u16(r3) rows from r1 to r0, each u16(r2) times 32 bytes. Advance the destination by 0x400 bytes per row and the source by the row byte count. A null source clears the destination rows. A zero row count performs no writes.
 tile_2d_row_copy:
     push {r4,r5,r6,r7,lr}                    @ 080f74d4 f0b5
     adds r5,r0,#0x0    @ 080f74d6 051c
@@ -7080,8 +7080,8 @@ LAB_080f7520:
     bx r0                                    @ 080f7524 0047
     .zero  0x2
 
-@ Copy u16(r3) tile rows from source r1 to destination r0. Each row copies u16(r2)*32 bytes; destination row stride is1024 bytes and source row stride is u16(the fifth argument)*32 bytes. With null source, zero the same row byte count instead. A zero row count performs no writes. The fifth argument is a source stride in tiles, not a column offset.
-write_tile_rows_to_vram_by_mode:
+@ Copy u16(r3) rows from r1 to r0, each u16(r2) times 32 bytes. Advance the destination by 0x400 bytes and the source by 32 times the low halfword of the fifth argument per row. A null source clears the destination rows. A zero row count performs no writes.
+write_tile_rows_with_source_stride:
     push {r4,r5,r6,r7,lr}                    @ 080f7528 f0b5
     .hword 0x4647    @ 080f752a 4746
     push {r7}                                @ 080f752c 80b4
@@ -7135,12 +7135,7 @@ LAB_080f7582:
     pop {r0}                                 @ 080f7588 01bc
     bx r0                                    @ 080f758a 0047
 
-@ Uploads sprite tile data and palette data to GBA VRAM. r0 low16=sprite_tile_id, r1=tile_struct_ptr (struct with tile width/data/palette), r2=palette_slot_id. Computes OBJ VRAM address via tile_id>>11 (= 0x06010000 + tile_id*2), reads tile data from struct+8, calls copy_bytes_by_halfword to write OBJ VRAM. Computes OBJ PALRAM address (0x05000200 + palette_slot_id*2), writes palette via copy_bytes_by_halfword. Returns r0=tile_row_count (ldrh from struct+0; exit pop{r1};bx r1, Sub-case E). indeg=0, runtime call.
-@ 
-@ Constants:
-@ - OBJ_VRAM_BASE = 0x06010000 (GBA OBJ tile area base)
-@ - OBJ_PALRAM_BASE = 0x05000200 (GBA OBJ palette RAM base)
-@ - TILE_ID_VRAM_SHIFT = 11 (lsrs #0xb -> tile_id * 2 VRAM byte offset)
+@ Read the color count n at resource r2 and the tile count at r2+8+2*n. Copy the tiles at r2+16+2*n to OBJ VRAM at tile u16(r1), using 32 bytes per tile. Copy n colors from r2+8 to OBJ palette RAM at color index u16(r0). Return the tile count.
 upload_sprite_tile_and_palette:
     push {r4,r5,r6,lr}                       @ 080f758c 70b5
     adds r4,r0,#0x0    @ 080f758e 041c
@@ -7157,13 +7152,13 @@ upload_sprite_tile_and_palette:
     adds r1,#0x10    @ 080f75a4 1031
     adds r1,r5,r1    @ 080f75a6 6918
     lsrs r0,r0,#0xb    @ 080f75a8 c00a
-    ldr r3, DAT_080f75d4                     @ 080f75aa 0a4b
+    ldr r3, lit_obj_tile_vram_base_75d4      @ 080f75aa 0a4b
     adds r0,r0,r3    @ 080f75ac c018
     ldrh r3,[r6,#0x0]                        @ 080f75ae 3388
     lsls r2,r3,#0x5    @ 080f75b0 5a01
     bl copy_bytes_by_halfword                @ 080f75b2 fdf777fc
     lsls r4,r4,#0x1    @ 080f75b6 6400
-    ldr r0, DAT_080f75d8                     @ 080f75b8 0748
+    ldr r0, lit_obj_palram_base_75d8         @ 080f75b8 0748
     adds r4,r4,r0    @ 080f75ba 2418
     adds r1,r5,#0x0    @ 080f75bc 291c
     adds r1,#0x8    @ 080f75be 0831
@@ -7176,29 +7171,18 @@ upload_sprite_tile_and_palette:
     pop {r1}                                 @ 080f75ce 02bc
     bx r1                                    @ 080f75d0 0847
     .zero  0x2
-DAT_080f75d4:
-    .word  0x06010000                     @ 080f75d4 00000106
-DAT_080f75d8:
-    .word  0x05000200                     @ 080f75d8 00020005
+lit_obj_tile_vram_base_75d4:
+    .word  OBJ_TILE_VRAM_BASE             @ 080f75d4 00000106  Add the OBJ tile index from r1 times 32 for the tile upload.
+lit_obj_palram_base_75d8:
+    .word  OBJ_PALRAM_BASE                @ 080f75d8 00020005  Add the color index from r0 times two for the OBJ palette upload.
 
-@ Copies the content of one 8x8 4bpp tile slot in BG VRAM to another. r0=dst tile index, r1=src tile index; each multiplied by 32 (lsls/lsrs via <<16>>11) and added to BG VRAM base 0x06010000, then copy_bytes_by_halfword copies 32 bytes. Called by FUN_080f7614 (0x080f7614, batch tile row copy upper function).
-@ 
-@ Constants:
-@ - BG_VRAM_BASE = 0x06010000 (BG tile data bank 1)
-@ - TILE_SIZE = 0x20 (32 bytes, 8x8 4bpp tile)
-@ - TILE_SHIFT = 0xb (r0<<16>>0xb = r0*32)
-@ 
-@ Inputs: r0=dst_tile_index [0..0x3ff], r1=src_tile_index [0..0x3ff]
-@ Returns: void (pop{r0};bx r0 Sub-case E)
-@ 
-@ Side effects:
-@ - [BG_VRAM_BASE + dst_tile_index*32 .. +32): overwritten with 32 bytes from source tile
-copy_bg_tile_to_vram_slot:
+@ Copy one 32-byte tile from OBJ slot u16(r1) to OBJ slot u16(r0). Both indices are relative to 0x06010000.
+copy_obj_tile_between_slots:
     push {lr}                                @ 080f75dc 00b5
     lsls r0,r0,#0x10    @ 080f75de 0004
     lsls r1,r1,#0x10    @ 080f75e0 0904
     lsrs r0,r0,#0xb    @ 080f75e2 c00a
-    ldr r2, DWORD_080f75f8                   @ 080f75e4 044a
+    ldr r2, lit_obj_tile_vram_base_75f8      @ 080f75e4 044a
     adds r0,r0,r2    @ 080f75e6 8018
     lsrs r1,r1,#0xb    @ 080f75e8 c90a
     adds r1,r1,r2    @ 080f75ea 8918
@@ -7207,42 +7191,25 @@ copy_bg_tile_to_vram_slot:
     pop {r0}                                 @ 080f75f2 01bc
     bx r0                                    @ 080f75f4 0047
     .zero  0x2
-DWORD_080f75f8:
-    .word  0x06010000                     @ 080f75f8 00000106
+lit_obj_tile_vram_base_75f8:
+    .word  OBJ_TILE_VRAM_BASE             @ 080f75f8 00000106  Shared OBJ tile base for the source and destination slots.
 
-@ Zeroes the specified tile slot in BG VRAM. r0=tile index; multiplied by 32 then added to BG VRAM base 0x06010000; calls zero_fill_by_halfword to write 0 for 32 bytes in halfword granularity. Sibling pair with copy_bg_tile_to_vram_slot (0x080f75dc): one copies, one clears. indeg=0, no static callers.
-@ 
-@ Constants:
-@ - BG_VRAM_BASE = 0x06010000
-@ - TILE_SIZE = 0x20 (32 bytes)
-@ - TILE_SHIFT = 0xb (<<16 >>0xb = *32)
-@ 
-@ Inputs: r0=tile_index [0..0x3ff]
-@ Returns: void (pop{r0};bx r0 Sub-case E)
-@ 
-@ Side effects:
-@ - [BG_VRAM_BASE + tile_index*32 .. +32): fully zeroed (via zero_fill_by_halfword)
-zero_bg_tile_vram_slot:
+@ Clear 32 bytes at 0x06010000 plus 32 times the low halfword of r0.
+clear_obj_tile_slot:
     push {lr}                                @ 080f75fc 00b5
     lsls r0,r0,#0x10    @ 080f75fe 0004
     lsrs r0,r0,#0xb    @ 080f7600 c00a
-    ldr r1, DWORD_080f7610                   @ 080f7602 0349
+    ldr r1, lit_obj_tile_vram_base_7610      @ 080f7602 0349
     adds r0,r0,r1    @ 080f7604 4018
     movs r1,#0x20    @ 080f7606 2021
     bl zero_fill_by_halfword                 @ 080f7608 fdf734fc
     pop {r0}                                 @ 080f760c 01bc
     bx r0                                    @ 080f760e 0047
-DWORD_080f7610:
-    .word  0x06010000                     @ 080f7610 00000106
+lit_obj_tile_vram_base_7610:
+    .word  OBJ_TILE_VRAM_BASE             @ 080f7610 00000106  Base for clearing one 32-byte OBJ tile.
 
-@ Copies a rectangular block of BG tiles to BG VRAM. Parameters: r0=dst_col_start (u16), r1=src_row_base (u16), r2=packed (bits[23:16]=col_count u8, bits[31:24]=row_count u8). Non-APCS: r8=src_col_base (caller-set spill r1->r8 via .hword 0x4688), r10=row_count (from r2 bits[31:24]). Double loop: outer r5=0..row_count-1, inner r4=0..col_count-1; each iteration calls copy_bg_tile_to_vram_slot with (r5*col_count+r4+dst_col_start) and (r8+col) to copy a single tile. Overwrites all dst rectangle slots in BG VRAM. indeg=0; no fn-ptr references. Returns void (Pattern B).
-@ 
-@ Constants:
-@ - COL_COUNT_SHIFT = 0x10 (r2 bits[23:16] = col_count)
-@ - ROW_COUNT_SHIFT = 0x18 (r2 bits[31:24] = row_count)
-@ 
-@ Params: r0=u16 dst_col_start [0..0x3ff], r1=u16 src_row_base [0..0x3ff], r2=u32 packed [bits[23:16]=col_count [1..32], bits[31:24]=row_count [1..32]]. Returns: void (Pattern B).
-copy_bg_tile_block_to_vram:
+@ Copy a rectangle of OBJ tiles from slot u16(r1) to slot u16(r0) in forward row order. Use bits 7:0 of r2 for columns and bits 15:8 for rows. Both grids use a 32-slot row stride. Call copy_obj_tile_between_slots once per tile with the computed 16-bit slot indices.
+copy_obj_tile_rect_between_slots:
     push {r4,r5,r6,r7,lr}                    @ 080f7614 f0b5
     .hword 0x4657    @ 080f7616 5746
     .hword 0x464e    @ 080f7618 4e46
@@ -7278,7 +7245,7 @@ LAB_080f7644:
     add r1,r8                                @ 080f7650 4144
     lsls r1,r1,#0x10    @ 080f7652 0904
     lsrs r1,r1,#0x10    @ 080f7654 090c
-    bl copy_bg_tile_to_vram_slot             @ 080f7656 fff7c1ff
+    bl copy_obj_tile_between_slots           @ 080f7656 fff7c1ff
     adds r4,#0x1    @ 080f765a 0134
     cmp r4,r6                                @ 080f765c b442
     blt LAB_080f7644                         @ 080f765e f1db
@@ -7295,14 +7262,14 @@ LAB_080f7666:
     pop {r0}                                 @ 080f7670 01bc
     bx r0                                    @ 080f7672 0047
 
-@ 读取 DISPCNT (0x04000000) 当前视频模式 (bits 2:0), 将 OBJ PALRAM (0x05000200, 0x200 字节) 清零, 再按模式分支清零对应的 VRAM OBJ tile 区域 (mode 0/1/2: 0x06010000 起 0x8000 字节; mode 3/4/5: 0x06014000 起 0x4000 字节); 若 r5 (r0 输入) 不为 0 则将其写入 gPrng+0x1bc (OBJ 列表指针槽); 最后调用 init_scene_obj_list (FUN_080f5ef4) 重建空 OBJ 列表. indeg=22, 由 card_info_page_init_bg0 及多个 bg/vram/display/palette 场景初始化链在页面切换时调用, 是显示状态完全重置的标准入口.
-reset_display_and_obj_vram:
+@ Read the DISPCNT mode and clear 0x200 bytes of OBJ palette RAM. Clear 0x8000 bytes at 0x06010000 in modes 0 through 2 or 0x4000 bytes at 0x06014000 in modes 3 through 5. Modes 6 and 7 skip the tile clear. Install r0 as the OBJ shadow pointer when nonzero, then call init_scene_obj_list in every mode.
+reset_obj_palette_vram_and_list:
     push {r4,r5,lr}                          @ 080f7674 30b5
     adds r5,r0,#0x0    @ 080f7676 051c
     movs r0,#0x80    @ 080f7678 8020
     lsls r0,r0,#0x13    @ 080f767a c004
     ldrh r4,[r0,#0x0]                        @ 080f767c 0488
-    ldr r0, DAT_080f769c                     @ 080f767e 0748
+    ldr r0, lit_obj_palram_base_769c         @ 080f767e 0748
     movs r1,#0x80    @ 080f7680 8021
     lsls r1,r1,#0x2    @ 080f7682 8900
     bl zero_fill_halfword_wrapper            @ 080f7684 fdf708fc
@@ -7311,48 +7278,48 @@ reset_display_and_obj_vram:
     cmp r0,#0x5                              @ 080f768c 0528
     bhi switchD_080f7698__default            @ 080f768e 2ad8
     lsls r0,r0,#0x2    @ 080f7690 8000
-    ldr r1, DAT_080f76a0                     @ 080f7692 0349
+    ldr r1, lit_obj_vram_reset_mode_table_76a0 @ 080f7692 0349
     adds r0,r0,r1    @ 080f7694 4018
     ldr r0,[r0,#0x0]                         @ 080f7696 0068
 switchD_080f7698__switchD:
     .hword 0x4687    @ 080f7698 8746
     .zero  0x2
-DAT_080f769c:
-    .word  0x05000200                     @ 080f769c 00020005
-DAT_080f76a0:
-    .word  0x080f76a4                     @ 080f76a0 a4760f08
+lit_obj_palram_base_769c:
+    .word  OBJ_PALRAM_BASE                @ 080f769c 00020005  Start of the 0x200-byte OBJ palette clear.
+lit_obj_vram_reset_mode_table_76a0:
+    .word  switchD_080f7698__switchdataD_080f76a4 @ 080f76a0 a4760f08  Six even MOV PC targets indexed by DISPCNT mode 0 through 5.
 switchD_080f7698__switchdataD_080f76a4:
-    .word  0x080f76bc                     @ 080f76a4 bc760f08
-    .word  0x080f76bc                     @ 080f76a8 bc760f08
-    .word  0x080f76bc                     @ 080f76ac bc760f08
-    .word  0x080f76cc                     @ 080f76b0 cc760f08
-    .word  0x080f76cc                     @ 080f76b4 cc760f08
-    .word  0x080f76dc                     @ 080f76b8 dc760f08
+    .word  switchD_080f7698__caseD_0      @ 080f76a4 bc760f08
+    .word  switchD_080f7698__caseD_0      @ 080f76a8 bc760f08
+    .word  switchD_080f7698__caseD_0      @ 080f76ac bc760f08
+    .word  switchD_080f7698__caseD_3      @ 080f76b0 cc760f08
+    .word  switchD_080f7698__caseD_3      @ 080f76b4 cc760f08
+    .word  switchD_080f7698__caseD_5      @ 080f76b8 dc760f08
 switchD_080f7698__caseD_0:
-    ldr r0, DAT_080f76c8                     @ 080f76bc 0248
+    ldr r0, lit_obj_tile_vram_base_76c8      @ 080f76bc 0248
     movs r1,#0x80    @ 080f76be 8021
     lsls r1,r1,#0x8    @ 080f76c0 0902
     bl zero_fill_halfword_wrapper            @ 080f76c2 fdf7e9fb
     b switchD_080f7698__default              @ 080f76c6 0ee0
-DAT_080f76c8:
-    .word  0x06010000                     @ 080f76c8 00000106
+lit_obj_tile_vram_base_76c8:
+    .word  OBJ_TILE_VRAM_BASE             @ 080f76c8 00000106  Clear 0x8000 bytes of OBJ tile VRAM in modes 0 through 2.
 switchD_080f7698__caseD_3:
-    ldr r0, DAT_080f76d8                     @ 080f76cc 0248
+    ldr r0, lit_obj_bitmap_vram_base_76d8    @ 080f76cc 0248
     movs r1,#0x80    @ 080f76ce 8021
     lsls r1,r1,#0x7    @ 080f76d0 c901
     bl zero_fill_halfword_wrapper            @ 080f76d2 fdf7e1fb
     b switchD_080f7698__default              @ 080f76d6 06e0
-DAT_080f76d8:
-    .word  0x06014000                     @ 080f76d8 00400106
+lit_obj_bitmap_vram_base_76d8:
+    .word  AOB_CARD_TILE_VRAM             @ 080f76d8 00400106  Clear 0x4000 bytes of OBJ tile VRAM in modes 3 and 4.
 switchD_080f7698__caseD_5:
-    ldr r0, DAT_080f7700                     @ 080f76dc 0848
+    ldr r0, lit_obj_bitmap_vram_base_7700    @ 080f76dc 0848
     movs r1,#0x80    @ 080f76de 8021
     lsls r1,r1,#0x7    @ 080f76e0 c901
     bl zero_fill_halfword_wrapper            @ 080f76e2 fdf7d9fb
 switchD_080f7698__default:
     cmp r5,#0x0                              @ 080f76e6 002d
     beq LAB_080f76f4                         @ 080f76e8 04d0
-    ldr r0, PTR_gPrng_080f7704               @ 080f76ea 0648
+    ldr r0, lit_gprng_7704                   @ 080f76ea 0648
     movs r1,#0xde    @ 080f76ec de21
     lsls r1,r1,#0x1    @ 080f76ee 4900
     adds r0,r0,r1    @ 080f76f0 4018
@@ -7363,31 +7330,13 @@ LAB_080f76f4:
     pop {r0}                                 @ 080f76fa 01bc
     bx r0                                    @ 080f76fc 0047
     .zero  0x2
-DAT_080f7700:
-    .word  0x06014000                     @ 080f7700 00400106
-PTR_gPrng_080f7704:
-    .word  gPrng                          @ 080f7704 40000003
+lit_obj_bitmap_vram_base_7700:
+    .word  AOB_CARD_TILE_VRAM             @ 080f7700 00400106  Clear 0x4000 bytes of OBJ tile VRAM in mode 5.
+lit_gprng_7704:
+    .word  gPrng                          @ 080f7704 40000003  Shared IWRAM base. Install a nonzero OBJ shadow pointer at offset 0x1bc.
 
-@ Initializes an animation state struct (anim_state) and uploads the initial palette from the pattern section (ptnsect_ptr) to the OBJ palette slot. Stores ptnsect_ptr to [state+0] and [state+4]; sets DISPCNT bit6 (force blank); copies 32 bytes from ptnsect_ptr to OBJ palette at 0x050003e0; reads frame_count from ptnsect+0x20 into [state+0xe]; computes frame data start offset into [state+4]; calls seek_anim_frame_cursor to seek to frame 0; finally calls suppress_display_output/return_void_noop to complete init. indeg=0.
-@ 
-@ Constants:
-@ - DISPCNT = 0x4000000 (0x80<<0x13), bit6 = FORCED_BLANK
-@ - OBJ_PAL_SLOT = 0x050003e0 (OBJ palette + 0x1e0, block 15/16)
-@ - PALETTE_SIZE = 0x20 (32 bytes = 16 colors * 2)
-@ - BG_VRAM_BASE = 0x06010000
-@ - FRAME_COUNT_OFFSET = 0x20 (ptnsect frame count field)
-@ 
-@ Inputs: r0=ptnsect_ptr (pattern section data pointer, contains palette+frame data), r1=anim_state_ptr (animation state struct pointer)
-@ Returns: void (pop{r0};bx r0 Sub-case E)
-@ 
-@ Side effects:
-@ - [DISPCNT]: |= 0x40 (forced blank ON)
-@ - [anim_state+0]: := ptnsect_ptr
-@ - [anim_state+4]: := ptnsect_ptr (initial; later overwritten by seek as frame read cursor)
-@ - [anim_state+0xe]: := frame_count (from ptnsect+0x20)
-@ - [OBJ_PAL 0x050003e0..+32]: initial palette copied from ptnsect
-@ - [anim_state+0xa], [anim_state+0xc]: written by seek_anim_frame_cursor (frame size/cursor)
-init_anim_state_with_ptnsect:
+@ Load the ANO resource in r0 into state r1. Enable 1D OBJ mapping and copy the first 32 bytes to OBJ palette bank 15. Read the block count at offset 0x20 and skip four descriptor bytes per block. Upload each length-prefixed block in 32-byte units starting at the tile number in state+8. Rewind to the first frame and pass the starting and next free tile indices to the diagnostic stub.
+load_ano_into_obj_state:
     push {r4,r5,r6,r7,lr}                    @ 080f7708 f0b5
     .hword 0x4647    @ 080f770a 4746
     push {r7}                                @ 080f770c 80b4
@@ -7402,7 +7351,7 @@ init_anim_state_with_ptnsect:
     movs r1,#0x40    @ 080f771e 4021
     orrs r0,r1    @ 080f7720 0843
     strh r0,[r2,#0x0]                        @ 080f7722 1080
-    ldr r0, DAT_080f77ac                     @ 080f7724 2148
+    ldr r0, lit_obj_palette_bank_15_77ac     @ 080f7724 2148
     adds r1,r3,#0x0    @ 080f7726 191c
     movs r2,#0x20    @ 080f7728 2022
     bl copy_bytes_by_halfword                @ 080f772a fdf7bbfb
@@ -7415,7 +7364,7 @@ init_anim_state_with_ptnsect:
     str r0,[r6,#0x4]                         @ 080f773a 7060
     ldrh r1,[r6,#0x8]                        @ 080f773c 3189
     lsls r0,r1,#0x5    @ 080f773e 4801
-    ldr r4, DAT_080f77b0                     @ 080f7740 1b4c
+    ldr r4, lit_obj_tile_vram_base_77b0      @ 080f7740 1b4c
     adds r3,r0,r4    @ 080f7742 0319
     .hword 0x4688    @ 080f7744 8846
     movs r7,#0x0    @ 080f7746 0027
@@ -7456,7 +7405,7 @@ LAB_080f777e:
     strh r0,[r6,#0xc]                        @ 080f778a b081
     adds r0,r6,#0x0    @ 080f778c 301c
     bl seek_anim_frame_cursor                @ 080f778e 00f013f8
-    ldr r0, DAT_080f77b4                     @ 080f7792 0848
+    ldr r0, lit_objanime_load_ano_usage_format_77b4 @ 080f7792 0848
     ldrh r1,[r6,#0x8]                        @ 080f7794 3189
     .hword 0x4642    @ 080f7796 4246
     bl suppress_display_output               @ 080f7798 02f098fe
@@ -7467,19 +7416,14 @@ LAB_080f777e:
     pop {r4,r5,r6,r7}                        @ 080f77a6 f0bc
     pop {r0}                                 @ 080f77a8 01bc
     bx r0                                    @ 080f77aa 0047
-DAT_080f77ac:
-    .word  0x050003e0                     @ 080f77ac e0030005
-DAT_080f77b0:
-    .word  0x06010000                     @ 080f77b0 00000106
-DAT_080f77b4:
-    .word  0x09e4f498                     @ 080f77b4 98f4e409
+lit_obj_palette_bank_15_77ac:
+    .word  obj_palette_bank_15            @ 080f77ac e0030005  Destination of the 32-byte ANO palette in OBJ bank 15.
+lit_obj_tile_vram_base_77b0:
+    .word  OBJ_TILE_VRAM_BASE             @ 080f77b0 00000106  Upload consecutive ANO tile blocks from the state tile base.
+lit_objanime_load_ano_usage_format_77b4:
+    .word  objanime_load_ano_usage_format @ 080f77b4 98f4e409  Format string for the first and next free OBJ tile indices.
 
-@ Initializes animation frame list read cursor to the current frame position. r0=anim_state_ptr. Reads [struct+0]=frame_list_ptr, loads [frame_list+0x20]=frame_count(u16), stores to [struct+0xe]. Computes frame data start: base+0x22+frame_count*4. Scans frame list: each frame header halfword left-shifted gives frame data size; advances read pointer frame_count times. Stores final read cursor to [struct+4], reads frame_size(u16) to [struct+0xa], clears [struct+0xc]=0. Four callers in display;palette module.
-@ 
-@ Constants:
-@ - FRAME_COUNT_OFFSET = 0x20 (frame count field in frame list header)
-@ - FRAME_DATA_HEADER_SIZE = 0x22 (frame list header size; frame data begins here)
-@ - FRAME_SIZE_SHIFT = 2 (frame header halfword << 2 = frame data byte count)
+@ Rewind ANO state r0. Read the block count from resource offset 0x20, skip its four-byte descriptors and walk each length-prefixed tile block. Store the frame count at state+0x0a, clear the frame index at +0x0c and point state+4 past the count at the first frame.
 seek_anim_frame_cursor:
     push {r4,lr}                             @ 080f77b8 10b5
     adds r3,r0,#0x0    @ 080f77ba 031c
@@ -7518,26 +7462,8 @@ LAB_080f77e6:
     bx r0                                    @ 080f77f8 0047
     .zero  0x2
 
-@ Advances animation state by one frame and writes the current frame's sprite position/attribute data to the gPrng OAM shadow buffer. r0=x_offset, r1=y_offset, r2=anim_state_ptr, r3=advance_flag. First checks if frame cursor is out of bounds ([state+0xc] >= [state+0xa]): if so, calls seek_anim_frame_cursor to reset to frame 0 and exits. Otherwise sets DISPCNT forced blank, reads frame data (sprite count + per-sprite attr0/attr1/attr2), translates by x_offset/y_offset, and writes to corresponding gPrng sprite table slots. If advance_flag (r3) is nonzero, increments [state+0xc] frame counter. indeg=0.
-@ 
-@ Constants:
-@ - DISPCNT = 0x4000000, FORCED_BLANK = 0x40
-@ - gPrng = 0x03000040
-@ - SPRITE_TABLE_OFFSET = 0xde*2 = 0x1bc
-@ - X_COORD_MASK = 0x000001ff (attr1 X 9 bits)
-@ - X_MASK_INV = 0xfffffe00
-@ - WIDTH_MASK = 0x000003ff (attr1 width/size mask)
-@ - WIDTH_MASK_INV = 0xfffffc00
-@ - AFFINE_FLIP_FULL = 0x80*8 = 0x400 (flip/scale flags threshold)
-@ 
-@ Inputs: r0=x_offset [0..511], r1=y_offset [0..255], r2=anim_state_ptr, r3=advance_flag [0..1] (nonzero=advance frame counter)
-@ Returns: void (pop{r0};bx r0 Sub-case E)
-@ 
-@ Side effects:
-@ - [DISPCNT]: |= 0x40 (forced blank to prevent OAM write tearing)
-@ - [gPrng sprite table slots]: multiple sprite attr0/1/2 overwritten (count from frame data)
-@ - [anim_state+0xc]: if advance_flag != 0, +1
-tick_anim_frame_to_oam_by_flag:
+@ Read an ANO frame from state r2. Rewind and return if the frame index has reached the count. Enable 1D OBJ mapping and read an ID, X and Y halfword per sprite. Add r0 and r1 to its coordinates and update consecutive OBJ shadow slots from slot zero. Select 4bpp, palette 15 and priority zero. Use the ID and its block length to derive the tile number. Commit the next cursor and increment the frame index only when r3 is nonzero.
+tick_ano_frame_with_xy_offsets:
     push {r4,r5,r6,r7,lr}                    @ 080f77fc f0b5
     .hword 0x4657    @ 080f77fe 5746
     .hword 0x464e    @ 080f7800 4e46
@@ -7575,7 +7501,7 @@ LAB_080f782a:
     blt LAB_080f7844                         @ 080f7840 00db
     b LAB_080f7990                           @ 080f7842 a5e0
 LAB_080f7844:
-    ldr r2, DWORD_080f7928                   @ 080f7844 384a
+    ldr r2, lit_gprng_7928                   @ 080f7844 384a
     movs r4,#0xde    @ 080f7846 de24
     lsls r4,r4,#0x1    @ 080f7848 6400
     adds r2,r2,r4    @ 080f784a 1219
@@ -7607,10 +7533,10 @@ LAB_080f784e:
     lsls r0,r4,#0x10    @ 080f787c 2004
     asrs r0,r0,#0x10    @ 080f787e 0014
     adds r2,r2,r0    @ 080f7880 1218
-    ldr r4, DWORD_080f792c                   @ 080f7882 2a4c
+    ldr r4, lit_oam_attr1_x_mask_792c        @ 080f7882 2a4c
     adds r0,r4,#0x0    @ 080f7884 201c
     ands r2,r0    @ 080f7886 0240
-    ldr r0, DWORD_080f7930                   @ 080f7888 2948
+    ldr r0, lit_oam_attr1_x_clear_7930       @ 080f7888 2948
     ldrh r4,[r1,#0x2]                        @ 080f788a 4c88
     ands r0,r4    @ 080f788c 2040
     orrs r0,r2    @ 080f788e 1043
@@ -7642,7 +7568,7 @@ LAB_080f78b2:
     rsbs r0,r0,#0    @ 080f78c0 4042
     cmp r2,r0                                @ 080f78c2 8242
     bne LAB_080f78b2                         @ 080f78c4 f5d1
-    ldr r1, DWORD_080f7928                   @ 080f78c6 1849
+    ldr r1, lit_gprng_7928                   @ 080f78c6 1849
     movs r2,#0xde    @ 080f78c8 de22
     lsls r2,r2,#0x1    @ 080f78ca 5200
     adds r5,r1,r2    @ 080f78cc 8d18
@@ -7653,10 +7579,10 @@ LAB_080f78b2:
     muls r1,r4    @ 080f78d6 6143
     ldrh r4,[r7,#0x8]                        @ 080f78d8 3c89
     adds r1,r4,r1    @ 080f78da 6118
-    ldr r4, DWORD_080f7934                   @ 080f78dc 154c
+    ldr r4, lit_oam_attr2_charname_mask_7934 @ 080f78dc 154c
     adds r0,r4,#0x0    @ 080f78de 201c
     ands r1,r0    @ 080f78e0 0140
-    ldr r0, DWORD_080f7938                   @ 080f78e2 1548
+    ldr r0, lit_oam_attr2_charname_clear_7938 @ 080f78e2 1548
     ldrh r4,[r2,#0x4]                        @ 080f78e4 9488
     ands r0,r4    @ 080f78e6 2040
     orrs r0,r1    @ 080f78e8 0843
@@ -7691,16 +7617,16 @@ LAB_080f78b2:
     beq LAB_080f794e                         @ 080f7922 14d0
     b LAB_080f7986                           @ 080f7924 2fe0
     .zero  0x2
-DWORD_080f7928:
-    .word  gPrng                          @ 080f7928 40000003
-DWORD_080f792c:
-    .word  0x000001ff                     @ 080f792c ff010000
-DWORD_080f7930:
-    .word  0xfffffe00                     @ 080f7930 00feffff
-DWORD_080f7934:
-    .word  0x000003ff                     @ 080f7934 ff030000
-DWORD_080f7938:
-    .word  0xfffffc00                     @ 080f7938 00fcffff
+lit_gprng_7928:
+    .word  gPrng                          @ 080f7928 40000003  Shared IWRAM base. Load the OBJ shadow pointer at offset 0x1bc.
+lit_oam_attr1_x_mask_792c:
+    .word  OAM_ATTR1_X_MASK               @ 080f792c ff010000  Keep the low nine bits of the OBJ X coordinate.
+lit_oam_attr1_x_clear_7930:
+    .word  OAM_ATTR1_X_CLEAR              @ 080f7930 00feffff  Clear attr1 bits 8:0 before inserting X.
+lit_oam_attr2_charname_mask_7934:
+    .word  OAM_ATTR2_CHARNAME_MASK        @ 080f7934 ff030000  Keep the low ten bits of the base plus the derived tile offset.
+lit_oam_attr2_charname_clear_7938:
+    .word  OAM_ATTR2_CHARNAME_CLEAR       @ 080f7938 00fcffff  Clear attr2 bits 9:0 before inserting the tile number.
 LAB_080f793c:
     movs r0,#0x80    @ 080f793c 8020
     lsls r0,r0,#0x8    @ 080f793e 0002
@@ -7770,26 +7696,8 @@ LAB_080f799e:
     bx r0                                    @ 080f79ac 0047
     .zero  0x2
 
-@ Advances animation state by one frame and writes the current frame's sprite position/attributes to the gPrng OAM shadow buffer. Structurally symmetric with tick_anim_frame_to_oam_by_flag (0x080f77fc). r0=x_offset, r1=y_offset, r2=anim_state_ptr, r3=frame_data_ptr (pointer to frame read cursor, not advance_flag scalar). First checks frame cursor [state+0xc] >= [state+0xa] (out of bounds triggers seek reset); otherwise reads sprite count from cursor at r3, writes to [state+0x10], translates by x_offset/y_offset, writes to gPrng sprite table. If [sp+0x8] param (advance_flag, stored at entry via str r3,[sp,#8]) is nonzero, saves new cursor to [state+4] and increments [state+0xc]. indeg=0.
-@ 
-@ Constants:
-@ - DISPCNT = 0x4000000, FORCED_BLANK = 0x40
-@ - gPrng = 0x03000040
-@ - SPRITE_TABLE_OFFSET = 0xde*2 = 0x1bc (0xde<<1)
-@ - X_COORD_MASK = 0x000001ff (attr1 X 9 bits)
-@ - X_MASK_INV = 0xfffffe00
-@ - WIDTH_MASK = 0x000003ff
-@ - WIDTH_MASK_INV = 0xfffffc00
-@ 
-@ Inputs: r0=x_offset [0..511], r1=y_offset [0..255], r2=anim_state_ptr, r3=frame_data_ptr (frame read cursor pointer)
-@ Returns: void (pop{r0};bx r0 Sub-case E)
-@ 
-@ Side effects:
-@ - [DISPCNT]: |= 0x40 (forced blank)
-@ - [gPrng sprite table slots]: multiple sprite attr0/1/2 overwritten (count from frame data)
-@ - [anim_state+0xc]: if advance_flag != 0, +1
-@ - [anim_state+4]: if advance_flag != 0, updated to new cursor position
-tick_anim_frame_to_oam_by_ptr:
+@ Read an ANO frame from state r2. Rewind and return if the frame index has reached the count. Enable 1D OBJ mapping and read one ID halfword per sprite. Write consecutive OBJ shadow slots from slot zero at the common X and Y in r0 and r1. Select square 4bpp objects, palette 15 and priority zero. Derive the tile and size from each ID. Commit the next cursor and increment the frame index only when r3 is nonzero.
+tick_ano_frame_at_xy:
     push {r4,r5,r6,r7,lr}                    @ 080f79b0 f0b5
     .hword 0x4657    @ 080f79b2 5746
     .hword 0x464e    @ 080f79b4 4e46
@@ -7830,7 +7738,7 @@ LAB_080f79e0:
     blt LAB_080f79fe                         @ 080f79fa 00db
     b LAB_080f7b44                           @ 080f79fc a2e0
 LAB_080f79fe:
-    ldr r0, DWORD_080f7adc                   @ 080f79fe 3748
+    ldr r0, lit_gprng_7adc                   @ 080f79fe 3748
     movs r1,#0xde    @ 080f7a00 de21
     lsls r1,r1,#0x1    @ 080f7a02 4900
     adds r0,r0,r1    @ 080f7a04 4018
@@ -7855,9 +7763,9 @@ LAB_080f7a08:
     ldr r5,[sp,#0x0]                         @ 080f7a28 009d
     lsls r1,r5,#0x10    @ 080f7a2a 2904
     asrs r1,r1,#0x10    @ 080f7a2c 0914
-    ldr r0, DWORD_080f7ae0                   @ 080f7a2e 2c48
+    ldr r0, lit_oam_attr1_x_mask_7ae0        @ 080f7a2e 2c48
     ands r1,r0    @ 080f7a30 0140
-    ldr r0, DWORD_080f7ae4                   @ 080f7a32 2c48
+    ldr r0, lit_oam_attr1_x_clear_7ae4       @ 080f7a32 2c48
     ldrh r5,[r2,#0x2]                        @ 080f7a34 5588
     ands r0,r5    @ 080f7a36 2840
     orrs r0,r1    @ 080f7a38 0843
@@ -7889,7 +7797,7 @@ LAB_080f7a5c:
     rsbs r5,r5,#0    @ 080f7a6a 6d42
     cmp r2,r5                                @ 080f7a6c aa42
     bne LAB_080f7a5c                         @ 080f7a6e f5d1
-    ldr r0, DWORD_080f7adc                   @ 080f7a70 1a48
+    ldr r0, lit_gprng_7adc                   @ 080f7a70 1a48
     movs r1,#0xde    @ 080f7a72 de21
     lsls r1,r1,#0x1    @ 080f7a74 4900
     adds r5,r0,r1    @ 080f7a76 4518
@@ -7900,10 +7808,10 @@ LAB_080f7a5c:
     muls r1,r3    @ 080f7a80 5943
     ldrh r3,[r6,#0x8]                        @ 080f7a82 3389
     adds r1,r3,r1    @ 080f7a84 5918
-    ldr r3, DWORD_080f7ae8                   @ 080f7a86 184b
+    ldr r3, lit_oam_attr2_charname_mask_7ae8 @ 080f7a86 184b
     adds r0,r3,#0x0    @ 080f7a88 181c
     ands r1,r0    @ 080f7a8a 0140
-    ldr r0, DWORD_080f7aec                   @ 080f7a8c 1748
+    ldr r0, lit_oam_attr2_charname_clear_7aec @ 080f7a8c 1748
     ldrh r3,[r2,#0x4]                        @ 080f7a8e 9388
     ands r0,r3    @ 080f7a90 1840
     orrs r0,r1    @ 080f7a92 0843
@@ -7943,16 +7851,16 @@ LAB_080f7a5c:
     cmp r1,#0x0                              @ 080f7ad6 0029
     beq LAB_080f7b02                         @ 080f7ad8 13d0
     b LAB_080f7b3a                           @ 080f7ada 2ee0
-DWORD_080f7adc:
-    .word  gPrng                          @ 080f7adc 40000003
-DWORD_080f7ae0:
-    .word  0x000001ff                     @ 080f7ae0 ff010000
-DWORD_080f7ae4:
-    .word  0xfffffe00                     @ 080f7ae4 00feffff
-DWORD_080f7ae8:
-    .word  0x000003ff                     @ 080f7ae8 ff030000
-DWORD_080f7aec:
-    .word  0xfffffc00                     @ 080f7aec 00fcffff
+lit_gprng_7adc:
+    .word  gPrng                          @ 080f7adc 40000003  Shared IWRAM base. Load the OBJ shadow pointer at offset 0x1bc.
+lit_oam_attr1_x_mask_7ae0:
+    .word  OAM_ATTR1_X_MASK               @ 080f7ae0 ff010000  Keep the low nine bits of the OBJ X coordinate.
+lit_oam_attr1_x_clear_7ae4:
+    .word  OAM_ATTR1_X_CLEAR              @ 080f7ae4 00feffff  Clear attr1 bits 8:0 before inserting X.
+lit_oam_attr2_charname_mask_7ae8:
+    .word  OAM_ATTR2_CHARNAME_MASK        @ 080f7ae8 ff030000  Keep the low ten bits of the base plus the derived tile offset.
+lit_oam_attr2_charname_clear_7aec:
+    .word  OAM_ATTR2_CHARNAME_CLEAR       @ 080f7aec 00fcffff  Clear attr2 bits 9:0 before inserting the tile number.
 LAB_080f7af0:
     movs r0,#0x80    @ 080f7af0 8020
     lsls r0,r0,#0x8    @ 080f7af2 0002
@@ -8022,26 +7930,7 @@ LAB_080f7b54:
     pop {r0}                                 @ 080f7b60 01bc
     bx r0                                    @ 080f7b62 0047
 
-@ Advances animation state by one frame and writes to gPrng OAM shadow buffer; third variant in the tick_anim_frame_to_oam cluster. r0=packed parameter (low 16=x_offset, high 16=y_offset), r1=anim_state_ptr, r2=advance_flag, r3=frame_data_ptr (stored on stack at entry). First checks frame cursor out of bounds ([state+0xc] >= [state+0xa]); out-of-bounds triggers seek reset. Otherwise DISPCNT |= 0x40 (forced blank); reads frame sprite count from r3 into [state+0x10]; translates by x_offset/y_offset, writes to gPrng sprite table. If advance_flag ([sp+0x0]) is nonzero, updates cursor and increments [state+0xc]. indeg=0.
-@ 
-@ Constants:
-@ - DISPCNT = 0x4000000, FORCED_BLANK = 0x40
-@ - gPrng = 0x03000040
-@ - SPRITE_TABLE_OFFSET = 0xde*2 = 0x1bc
-@ - X_COORD_MASK = 0x000001ff
-@ - X_MASK_INV = 0xfffffe00
-@ - WIDTH_MASK = 0x000003ff
-@ - WIDTH_MASK_INV = 0xfffffc00
-@ - DWORD_080f7cac = 0x030001fc (gPrng sprite list ptr slot)
-@ 
-@ Inputs: r0=packed_xy (low16=x_offset [0..511], high16=y_offset [0..255]), r1=anim_state_ptr, r2=advance_flag [0..1] (nonzero=advance frame counter), r3=frame_data_ptr (frame read cursor pointer)
-@ Returns: void (pop{r0};bx r0 Sub-case E)
-@ 
-@ Side effects:
-@ - [DISPCNT]: |= 0x40 (forced blank)
-@ - [gPrng sprite table slots]: multiple sprite attr0/1/2 overwritten
-@ - [anim_state+0xc]: if advance_flag != 0, +1
-@ - [anim_state+4]: if advance_flag != 0, updated to new cursor
+@ Read an ANO frame from state r1. Rewind and return if the frame index has reached the count. Enable 1D OBJ mapping and read one ID halfword per sprite. Write consecutive OBJ shadow slots at the common packed XY in r0, starting at slot zero. Select square 4bpp objects, palette 15 and priority zero. Put r3 bit 0 in attr1 bit 12. Commit the next cursor and increment the frame index only when r2 is nonzero.
 tick_anim_frame_to_oam_packed:
     push {r4,r5,r6,r7,lr}                    @ 080f7b64 f0b5
     .hword 0x4657    @ 080f7b66 5746
@@ -8082,7 +7971,7 @@ LAB_080f7b92:
     blt LAB_080f7bb0                         @ 080f7bac 00db
     b LAB_080f7d14                           @ 080f7bae b1e0
 LAB_080f7bb0:
-    ldr r1, DWORD_080f7ca8                   @ 080f7bb0 3d49
+    ldr r1, lit_oam_attr1_x_mask_7ca8        @ 080f7bb0 3d49
     adds r0,r1,#0x0    @ 080f7bb2 081c
     .hword 0x46a2    @ 080f7bb4 a246
     .hword 0x4652    @ 080f7bb6 5246
@@ -8094,7 +7983,7 @@ LAB_080f7bbc:
     movs r7,#0x2    @ 080f7bc0 0227
     add r12,r7                               @ 080f7bc2 bc44
     str r0,[sp,#0xc]                         @ 080f7bc4 0390
-    ldr r0, DWORD_080f7cac                   @ 080f7bc6 3948
+    ldr r0, lit_goamwritebufferptr_7cac      @ 080f7bc6 3948
     ldr r1,[r0,#0x0]                         @ 080f7bc8 0168
     lsls r2,r5,#0x3    @ 080f7bca ea00
     adds r1,r1,r2    @ 080f7bcc 8918
@@ -8103,16 +7992,16 @@ LAB_080f7bbc:
     ldrb r3,[r1,#0x1]                        @ 080f7bd2 4b78
     ands r0,r3    @ 080f7bd4 1840
     strb r0,[r1,#0x1]                        @ 080f7bd6 4870
-    ldr r7, DWORD_080f7cac                   @ 080f7bd8 344f
+    ldr r7, lit_goamwritebufferptr_7cac      @ 080f7bd8 344f
     ldr r1,[r7,#0x0]                         @ 080f7bda 3968
     adds r1,r1,r2    @ 080f7bdc 8918
-    ldr r0, DWORD_080f7cb0                   @ 080f7bde 3448
+    ldr r0, lit_oam_attr1_x_clear_7cb0       @ 080f7bde 3448
     ldrh r3,[r1,#0x2]                        @ 080f7be0 4b88
     ands r0,r3    @ 080f7be2 1840
     .hword 0x4657    @ 080f7be4 5746
     orrs r0,r7    @ 080f7be6 3843
     strh r0,[r1,#0x2]                        @ 080f7be8 4880
-    ldr r1, DWORD_080f7cac                   @ 080f7bea 3049
+    ldr r1, lit_goamwritebufferptr_7cac      @ 080f7bea 3049
     ldr r0,[r1,#0x0]                         @ 080f7bec 0868
     adds r0,r0,r2    @ 080f7bee 8018
     .hword 0x466b    @ 080f7bf0 6b46
@@ -8139,7 +8028,7 @@ LAB_080f7c0a:
     rsbs r7,r7,#0    @ 080f7c18 7f42
     cmp r4,r7                                @ 080f7c1a bc42
     bne LAB_080f7c0a                         @ 080f7c1c f5d1
-    ldr r0, DWORD_080f7cb4                   @ 080f7c1e 2548
+    ldr r0, lit_gprng_7cb4                   @ 080f7c1e 2548
     movs r1,#0xde    @ 080f7c20 de21
     lsls r1,r1,#0x1    @ 080f7c22 4900
     adds r5,r0,r1    @ 080f7c24 4518
@@ -8151,10 +8040,10 @@ LAB_080f7c0a:
     muls r1,r3    @ 080f7c30 5943
     ldrh r0,[r6,#0x8]                        @ 080f7c32 3089
     adds r1,r0,r1    @ 080f7c34 4118
-    ldr r3, DWORD_080f7cb8                   @ 080f7c36 204b
+    ldr r3, lit_oam_attr2_charname_mask_7cb8 @ 080f7c36 204b
     adds r0,r3,#0x0    @ 080f7c38 181c
     ands r1,r0    @ 080f7c3a 0140
-    ldr r0, DWORD_080f7cbc                   @ 080f7c3c 1f48
+    ldr r0, lit_oam_attr2_charname_clear_7cbc @ 080f7c3c 1f48
     ldrh r7,[r2,#0x4]                        @ 080f7c3e 9788
     ands r0,r7    @ 080f7c40 3840
     orrs r0,r1    @ 080f7c42 0843
@@ -8208,18 +8097,18 @@ LAB_080f7c0a:
     beq LAB_080f7cd2                         @ 080f7ca2 16d0
     b LAB_080f7d0a                           @ 080f7ca4 31e0
     .zero  0x2
-DWORD_080f7ca8:
-    .word  0x000001ff                     @ 080f7ca8 ff010000
-DWORD_080f7cac:
-    .word  0x030001fc                     @ 080f7cac fc010003
-DWORD_080f7cb0:
-    .word  0xfffffe00                     @ 080f7cb0 00feffff
-DWORD_080f7cb4:
-    .word  gPrng                          @ 080f7cb4 40000003
-DWORD_080f7cb8:
-    .word  0x000003ff                     @ 080f7cb8 ff030000
-DWORD_080f7cbc:
-    .word  0xfffffc00                     @ 080f7cbc 00fcffff
+lit_oam_attr1_x_mask_7ca8:
+    .word  OAM_ATTR1_X_MASK               @ 080f7ca8 ff010000  Keep the low nine bits of the OBJ X coordinate.
+lit_goamwritebufferptr_7cac:
+    .word  gOamWriteBufferPtr             @ 080f7cac fc010003  IWRAM slot holding the current OBJ shadow pointer.
+lit_oam_attr1_x_clear_7cb0:
+    .word  OAM_ATTR1_X_CLEAR              @ 080f7cb0 00feffff  Clear attr1 bits 8:0 before inserting X.
+lit_gprng_7cb4:
+    .word  gPrng                          @ 080f7cb4 40000003  Shared IWRAM base. Load the OBJ shadow pointer at offset 0x1bc.
+lit_oam_attr2_charname_mask_7cb8:
+    .word  OAM_ATTR2_CHARNAME_MASK        @ 080f7cb8 ff030000  Keep the low ten bits of the base plus the derived tile offset.
+lit_oam_attr2_charname_clear_7cbc:
+    .word  OAM_ATTR2_CHARNAME_CLEAR       @ 080f7cbc 00fcffff  Clear attr2 bits 9:0 before inserting the tile number.
 LAB_080f7cc0:
     movs r0,#0x80    @ 080f7cc0 8020
     lsls r0,r0,#0x8    @ 080f7cc2 0002
@@ -8289,26 +8178,14 @@ LAB_080f7d24:
     pop {r0}                                 @ 080f7d30 01bc
     bx r0                                    @ 080f7d32 0047
 
-@ Reads from animation state struct current frame cursor position, copies frame data (frame_size*32 bytes) to BG VRAM at the specified tile slot. r0=anim_state_ptr, r1=tile_index. Computes dst address: BG_VRAM_BASE(0x06010000) + tile_index*32 (lsls/lsrs via <<16>>11). Frame data start address: [state+0xc] is sub_offset, state+sub_offset+0x4 is data pointer. Reads frame size [state+0x0] (halfword), multiplied by 32 for byte count; calls copy_bytes_by_halfword. Leaf function. indeg=0.
-@ 
-@ Constants:
-@ - BG_VRAM_BASE = 0x06010000
-@ - TILE_SIZE = 0x20 (32 bytes)
-@ - TILE_SHIFT = 0xb (<<16 >>0xb = *32)
-@ - FRAME_DATA_OFFSET = 0x4 (state+sub_offset+4)
-@ 
-@ Inputs: r0=anim_state_ptr, r1=tile_index [0..0x3ff]
-@ Returns: void (pop{r0};bx r0 Sub-case E)
-@ 
-@ Side effects:
-@ - [BG_VRAM_BASE + tile_index*32 .. +frame_size*32): overwritten with animation frame data
-copy_anim_frame_to_bg_vram_slot:
+@ Add the word at resource r0+0x0c to r0 to locate the tile section. Use its first halfword as a count of 32-byte units and copy from section+4 to OBJ VRAM at tile u16(r1).
+copy_tile_section_to_obj_vram:
     push {lr}                                @ 080f7d34 00b5
     lsls r1,r1,#0x10    @ 080f7d36 0904
     ldr r2,[r0,#0xc]                         @ 080f7d38 c268
     adds r0,r0,r2    @ 080f7d3a 8018
     lsrs r1,r1,#0xb    @ 080f7d3c c90a
-    ldr r2, DWORD_080f7d54                   @ 080f7d3e 054a
+    ldr r2, lit_obj_tile_vram_base_7d54      @ 080f7d3e 054a
     adds r1,r1,r2    @ 080f7d40 8918
     adds r3,r0,#0x4    @ 080f7d42 031d
     ldrh r0,[r0,#0x0]                        @ 080f7d44 0088
@@ -8318,24 +8195,11 @@ copy_anim_frame_to_bg_vram_slot:
     bl copy_bytes_by_halfword                @ 080f7d4c fdf7aaf8
     pop {r0}                                 @ 080f7d50 01bc
     bx r0                                    @ 080f7d52 0047
-DWORD_080f7d54:
-    .word  0x06010000                     @ 080f7d54 00000106
+lit_obj_tile_vram_base_7d54:
+    .word  OBJ_TILE_VRAM_BASE             @ 080f7d54 00000106  Add the destination slot times 32 for the tile section upload.
 
-@ Copies a row of tile data from a source buffer to a BG VRAM tile slot. r0=src_ptr, r1=tile_index, r2=packed_dims (high 8 bits=tile_count, next 8 bits=row_height). tile_index multiplied by 32 plus BG_VRAM_BASE(0x06010000) gives dst address; packed_dims split into row_height (bits[23:16]) and tile_count (bits[31:24]); calls tile_2d_row_copy for row-by-row copy. Leaf function. indeg=0.
-@ 
-@ Constants:
-@ - BG_VRAM_BASE = 0x06010000
-@ - TILE_SIZE = 0x20 (32 bytes)
-@ - TILE_SHIFT = 0xb (<<16 >>0xb = *32)
-@ - PACKED_ROW_SHIFT = 0x8 (bits[23:16] = row_height, <<8>>24)
-@ - PACKED_CNT_SHIFT = 0x18 (bits[31:24] = tile_count, >>24)
-@ 
-@ Inputs: r0=src_ptr (source tile row data pointer), r1=tile_index [0..0x3ff], r2=packed_dims (high8=tile_count, next8=row_height)
-@ Returns: void (pop{r0};bx r0 Sub-case E)
-@ 
-@ Side effects:
-@ - [BG_VRAM_BASE + tile_index*32 .. ): overwritten with tile row data from src_ptr (row_height*tile_count rows)
-copy_tile_row_to_bg_vram:
+@ Copy tile rows from r0 to OBJ VRAM at tile u16(r1). Use bits 7:0 of r2 as the width in 32-byte units and bits 15:8 as the row count. Delegate to tile_2d_row_copy with a 0x400-byte destination stride. A null source clears the rows.
+copy_tile_rows_to_obj_vram:
     push {r4,lr}                             @ 080f7d58 10b5
     adds r4,r0,#0x0    @ 080f7d5a 041c
     adds r0,r1,#0x0    @ 080f7d5c 081c
@@ -8343,7 +8207,7 @@ copy_tile_row_to_bg_vram:
     lsls r0,r0,#0x10    @ 080f7d60 0004
     lsls r3,r3,#0x10    @ 080f7d62 1b04
     lsrs r0,r0,#0xb    @ 080f7d64 c00a
-    ldr r1, DWORD_080f7d7c                   @ 080f7d66 0549
+    ldr r1, lit_obj_tile_vram_base_7d7c      @ 080f7d66 0549
     adds r0,r0,r1    @ 080f7d68 4018
     lsls r2,r3,#0x8    @ 080f7d6a 1a02
     lsrs r2,r2,#0x18    @ 080f7d6c 120e
@@ -8353,30 +8217,17 @@ copy_tile_row_to_bg_vram:
     pop {r4}                                 @ 080f7d76 10bc
     pop {r0}                                 @ 080f7d78 01bc
     bx r0                                    @ 080f7d7a 0047
-DWORD_080f7d7c:
-    .word  0x06010000                     @ 080f7d7c 00000106
+lit_obj_tile_vram_base_7d7c:
+    .word  OBJ_TILE_VRAM_BASE             @ 080f7d7c 00000106  Add the destination slot times 32 before the row copy or clear.
 
-@ Reads palette sub-offset [state+0x8] from the animation state struct, then copies palette data to the specified OBJ palette area slot. r0=anim_state_ptr, r1=pal_slot_index. [state+0x8] is sub_offset; state+sub_offset+0x4 is palette data source pointer; [state+sub_offset+0x0] is palette color count (halfword). pal_slot_index multiplied by 32 bytes (lsls #0x18 >> 0x13 = *32) plus OBJ_PAL_BASE (0x05000200) gives dst address; copies color_count*2 bytes. Calls copy_bytes_by_halfword. Leaf function. indeg=0.
-@ 
-@ Constants:
-@ - OBJ_PAL_BASE = 0x05000200 (OBJ palette VRAM)
-@ - PAL_ENTRY_SIZE = 2 (bytes per color)
-@ - PAL_SLOT_SIZE = 0x20 (32 bytes = 16 colors * 2; slot_index<<5)
-@ - PAL_SLOT_SHIFT = 0x18 (<<0x18 >> 0x13 = <<5 = *32)
-@ - PALETTE_SUB_OFFSET = state+0x8 (sub offset field)
-@ 
-@ Inputs: r0=anim_state_ptr, r1=pal_slot_index [0..15] (target OBJ palette slot, 16-color palette)
-@ Returns: void (pop{r0};bx r0 Sub-case E)
-@ 
-@ Side effects:
-@ - [OBJ_PAL_BASE + pal_slot_index*32 .. +color_count*2): overwritten with animation palette data
+@ Add the word at resource r0+8 to r0 to locate the palette section. Copy the number of colors in its first halfword from section+4 to OBJ palette RAM at 0x05000200 plus 32 times the low byte of r1.
 copy_anim_palette_to_obj_pal_slot:
     push {lr}                                @ 080f7d80 00b5
     lsls r1,r1,#0x18    @ 080f7d82 0906
     ldr r2,[r0,#0x8]                         @ 080f7d84 8268
     adds r0,r0,r2    @ 080f7d86 8018
     lsrs r1,r1,#0x13    @ 080f7d88 c90c
-    ldr r2, DWORD_080f7da0                   @ 080f7d8a 054a
+    ldr r2, lit_obj_palram_base_7da0         @ 080f7d8a 054a
     adds r1,r1,r2    @ 080f7d8c 8918
     adds r3,r0,#0x4    @ 080f7d8e 031d
     ldrh r0,[r0,#0x0]                        @ 080f7d90 0088
@@ -8386,11 +8237,11 @@ copy_anim_palette_to_obj_pal_slot:
     bl copy_bytes_by_halfword                @ 080f7d98 fdf784f8
     pop {r0}                                 @ 080f7d9c 01bc
     bx r0                                    @ 080f7d9e 0047
-DWORD_080f7da0:
-    .word  0x05000200                     @ 080f7da0 00020005
+lit_obj_palram_base_7da0:
+    .word  OBJ_PALRAM_BASE                @ 080f7da0 00020005  Add the OBJ palette bank index times 32 for the color upload.
 
-@ Initialize the0x14-byte AOB context r0 from the pattern section r1. r2 high16 supplies the tile base at ctx+0x10; its low4 supplies the palette index in ctx+0x12 bits3:0. Set ctx+0x12 bit7 when u16(r1+u32(r1+8)) exceeds16; render_aob_frame_to_oam maps it to attr0 bit13. Copy r3 bit0 into bit6, set ctx+0xe to1, then resolve pattern0.
-init_aob_ctx_from_ptnsect:
+@ Clear the 0x14-byte AOB context in r0 and store resource base r1. Use the high half of r2 for the tile base and its low nibble for the palette. Set context byte 0x12 bit 7 when the halfword at r1 plus the relative offset stored at r1+8 exceeds 16. Copy r3 bit 0 to bit 6 of that byte. Set the timing byte at +0x0e to 1 and resolve pattern zero.
+init_aob_ctx_from_resource:
     push {r4,r5,r6,r7,lr}                    @ 080f7da4 f0b5
     .hword 0x4647    @ 080f7da6 4746
     push {r7}                                @ 080f7da8 80b4
@@ -8443,7 +8294,7 @@ LAB_080f7ddc:
     pop {r0}                                 @ 080f7e08 01bc
     bx r0                                    @ 080f7e0a 0047
 
-@ 来自 system/s_opdobj.c line 188. 给定 AOB 上下文指针 (r0) 和图案编号 (r1, u16), 验证图案编号 < AOB_PTNSECT_HEADER->PtnNum (越界触发 suppress_assert_report), 计算对应图案数据指针并写入 [ctx+0x4]. 由 init_aob_ctx_from_ptnsect / init_aob_ctx_with_anm_entry / FUN_080f7f08 调用. Constants: ASSERT_FILE=system/s_opdobj.c, ASSERT_LINE=0xbc(188), AOB_ENTRY_SIZE=4.
+@ Locate the pattern section through the first relative offset of the resource in context r0. Report a pattern index u16(r1) outside the count at system/s_opdobj.c line 188. Continue through the section-relative offset table at +4 and store the pattern address at context+4.
 resolve_aob_pattern_entry_ptr:
     push {r4,r5,r6,r7,lr}                    @ 080f7e0c f0b5
     adds r7,r0,#0x0    @ 080f7e0e 071c
@@ -8476,7 +8327,7 @@ resolve_aob_pattern_entry_ptr_s_opdobj_c_filename:
 resolve_aob_pattern_entry_ptr_assert_ptnno_aob_ptnsect_header_p_ptn:
     .word  assert_ptnno_aob_ptnsect_header_p_ptn @ 080f7e44 ccf4e409  PtnNo < ((AOB_PTNSECT_HEADER*)p_ptnsect)->PtnNum
 
-@ 来自 system/s_opdobj.c line 207. 给定 AOB ctx (r0), 动画编号 (r1, u16), 初始化标志 (r2, u8), 验证动画编号 < AOB_ANMSECT_HEADER->AnmNum, 写动画入口地址到 [ctx+0x8], 根据 [ctx+0x13] bit3/bit4 决定是否调用 resolve_aob_pattern_entry_ptr 初始化图案指针, 并设置帧步进量 [ctx+0xc/0xd/0xe]. 被 14 个调用方共享 (duel field LP / UI effect 3b/38 / palette vram 路径). Constants: AOB_FLAG_HAS_PATTERN=0x8, AOB_FLAG_HAS_FRAME_DIV=0x10, ASSERT_LINE=0xcf(207).
+@ Select animation u16(r1) from the resource section referenced at offset 4. Report an out-of-range index at system/s_opdobj.c line 207 and continue. Store the entry at context r0+8. Start on the last frame when byte 0x13 bit 3 is set, otherwise on the first. Set the wait to at least one tick, copy r2 bit 0 to the loop flag in byte 0x12 bit 4, clear the finished flag and resolve the selected pattern.
 init_aob_ctx_with_anm_entry:
     push {r4,r5,r6,r7,lr}                    @ 080f7e48 f0b5
     .hword 0x464f    @ 080f7e4a 4f46
@@ -8580,7 +8431,7 @@ LAB_080f7eda:
     pop {r0}                                 @ 080f7f04 01bc
     bx r0                                    @ 080f7f06 0047
 
-@ Advance AOB frame counter (aob+0xc/0xd/0x12/0x13), resolve new ptn entry on frame change. Returns 0 if uninitialized (bit5 of aob+0x12), 1 on normal tick. Shared by same 11 callers as render_aob_frame_to_oam.
+@ Return zero if context r0 is finished. Decrement the frame wait and return one while it remains nonzero. On expiry, step the frame index in the direction selected by byte 0x13 bit 3. Loop when byte 0x12 bit 4 is set, otherwise mark completion and return zero at the boundary. Reload a wait of at least one, resolve the next pattern and return one. The wait and index checks report at system/s_opdobj.c lines 241 and 245.
 tick_aob_frame_counter:
     push {r4,r5,r6,r7,lr}                    @ 080f7f08 f0b5
     .hword 0x4647    @ 080f7f0a 4746
@@ -8716,7 +8567,7 @@ LAB_080f7ff4:
     bx r1                                    @ 080f7ffc 0847
     .zero  0x2
 
-@ Renders the current AOB frame into the OAM buffer and copies frame tiles to OBJ VRAM0x06010000. Its shape/color dispatch emits entries through push_oam_entry_to_aob_slot. Used by play_correct_miss_result_effect, play_windowed_aob_slide_effect, and other AOB effects.
+@ Visit eight-byte records of the current AOB pattern in reverse order. Add the packed XY in r1, XOR the low two bits of r2 with the record flip bits and use r3 for the priority contribution. When context r0 byte 0x12 bit 6 is set, use resident tiles and return zero. Otherwise copy tiles to OBJ VRAM contiguously or by 0x400-byte rows according to byte 0x13 bit 0 and return the total in 32-byte units. Bit 7 of byte 0x12 selects 8bpp addressing. Send each entry to push_oam_entry_to_aob_slot.
 render_aob_frame_to_oam:
     push {r4,r5,r6,r7,lr}                    @ 080f8000 f0b5
     .hword 0x4657    @ 080f8002 5746
@@ -8905,7 +8756,7 @@ LAB_080f8140:
     ldr r0, render_aob_frame_to_oam_s_opdobj_c_filename @ 080f8140 2748
     movs r1,#0xa6    @ 080f8142 a621
     lsls r1,r1,#0x1    @ 080f8144 4900
-    ldr r2, DAT_080f81e4                     @ 080f8146 274a
+    ldr r2, lit_aob_invalid_shape_assert_zero_81e4 @ 080f8146 274a
     movs r3,#0x1    @ 080f8148 0123
     bl suppress_assert_report                @ 080f814a 02f0c7f9
 LAB_080f814e:
@@ -8959,7 +8810,7 @@ LAB_080f81a2:
     bne LAB_080f81ec                         @ 080f81a8 20d1
     ldr r1,[sp,#0x2c]                        @ 080f81aa 0b99
     lsls r0,r1,#0x5    @ 080f81ac 4801
-    ldr r2, DAT_080f81e8                     @ 080f81ae 0e4a
+    ldr r2, lit_obj_tile_vram_base_81e8      @ 080f81ae 0e4a
     adds r0,r0,r2    @ 080f81b0 8018
     .hword 0x464b    @ 080f81b2 4b46
     ldrh r3,[r3,#0x0]                        @ 080f81b4 1b88
@@ -8985,10 +8836,10 @@ LAB_080f81a2:
     .zero  0x2
 render_aob_frame_to_oam_s_opdobj_c_filename:
     .word  s_opdobj_c_filename            @ 080f81e0 b8f4e409  system/s_opdobj.c
-DAT_080f81e4:
-    .word  0x09e4f564                     @ 080f81e4 64f5e409
-DAT_080f81e8:
-    .word  0x06010000                     @ 080f81e8 00000106
+lit_aob_invalid_shape_assert_zero_81e4:
+    .word  aob_invalid_shape_assert_zero  @ 080f81e4 64f5e409  Assertion expression for an unsupported AOB shape and size code.
+lit_obj_tile_vram_base_81e8:
+    .word  OBJ_TILE_VRAM_BASE             @ 080f81e8 00000106  Destination base for contiguous AOB tile copies.
 LAB_080f81ec:
     .hword 0x464c    @ 080f81ec 4c46
     ldrh r4,[r4,#0x0]                        @ 080f81ee 2488
@@ -8997,7 +8848,7 @@ LAB_080f81ec:
     adds r7,r1,r0    @ 080f81f4 0f18
     ldr r2,[sp,#0x2c]                        @ 080f81f6 0b9a
     lsls r0,r2,#0x5    @ 080f81f8 5001
-    ldr r3, DAT_080f829c                     @ 080f81fa 284b
+    ldr r3, lit_obj_tile_vram_base_829c      @ 080f81fa 284b
     adds r6,r0,r3    @ 080f81fc c618
     ldr r4,[sp,#0x24]                        @ 080f81fe 099c
     .hword 0x46a0    @ 080f8200 a046
@@ -9058,7 +8909,7 @@ LAB_080f8234:
     orrs r1,r0    @ 080f826c 0143
     ldr r7,[sp,#0x18]                        @ 080f826e 069f
     adds r4,r4,r7    @ 080f8270 e419
-    ldr r2, DAT_080f82a0                     @ 080f8272 0b4a
+    ldr r2, lit_oam_attr1_x_mask_82a0        @ 080f8272 0b4a
     adds r0,r2,#0x0    @ 080f8274 101c
     ands r4,r0    @ 080f8276 0440
     orrs r1,r4    @ 080f8278 2143
@@ -9078,10 +8929,10 @@ LAB_080f8234:
     ldr r1,[sp,#0x34]                        @ 080f8296 0d99
     adds r0,r7,r1    @ 080f8298 7818
     b LAB_080f82a8                           @ 080f829a 05e0
-DAT_080f829c:
-    .word  0x06010000                     @ 080f829c 00000106
-DAT_080f82a0:
-    .word  0x000001ff                     @ 080f82a0 ff010000
+lit_obj_tile_vram_base_829c:
+    .word  OBJ_TILE_VRAM_BASE             @ 080f829c 00000106  Destination base for AOB tile rows spaced 0x400 bytes apart.
+lit_oam_attr1_x_mask_82a0:
+    .word  OAM_ATTR1_X_MASK               @ 080f82a0 ff010000  Keep the low nine bits of the OBJ X coordinate.
 LAB_080f82a4:
     ldr r0,[sp,#0x2c]                        @ 080f82a4 0b98
     add r0,r10                               @ 080f82a6 5044
@@ -9187,7 +9038,7 @@ LAB_080f8338:
     orrs r2,r0    @ 080f8362 0243
     ldr r1,[sp,#0x18]                        @ 080f8364 0699
     adds r0,r6,r1    @ 080f8366 7018
-    ldr r3, DAT_080f83a0                     @ 080f8368 0d4b
+    ldr r3, lit_oam_attr1_x_mask_83a0        @ 080f8368 0d4b
     adds r1,r3,#0x0    @ 080f836a 191c
     ands r0,r1    @ 080f836c 0840
     orrs r2,r0    @ 080f836e 0243
@@ -9216,8 +9067,8 @@ LAB_080f8390:
     pop {r4,r5,r6,r7}                        @ 080f839a f0bc
     pop {r1}                                 @ 080f839c 02bc
     bx r1                                    @ 080f839e 0847
-DAT_080f83a0:
-    .word  0x000001ff                     @ 080f83a0 ff010000
+lit_oam_attr1_x_mask_83a0:
+    .word  OAM_ATTR1_X_MASK               @ 080f83a0 ff010000  Keep the low nine bits of the OBJ X coordinate.
 
 @ Renders an AOB (Animation Object Block) sprite in rotate/scale/flip mode to OAM shadow buffer. Source: system/s_opdobj.c (assert "PtnNo < ((AOB_PTNSECT_HEADER*)p_ptnsect)->PtnNum"). r0=aob_obj_ptr, r1=packed_xy (low16=x, high16=y), r2=flip_flags, r3=affine_mode, sp[0x94]=packed_extra. Main flow: (1) read affine index, call write_obj_affine_rot_scale; (2) check [struct+0x12]&0x40 for flip path; (3) iterate frame_count patterns, 15 shape branches, bios_div(offset<<8,scale) for rotated coords; (4) copy_bytes_by_halfword from 0x06010000; (5) assemble attr0/1/2, call push_oam_entry_to_aob_slot. Stack frame 0x74 bytes (5th stack param at sp+0x94). Returns r0=0 (movs r0,#0; pop{r1};bx r1, Sub-case E).
 @ 
@@ -14130,7 +13981,7 @@ return_void_handler:
     bx lr                                    @ 080fa4d4 7047
     .zero  0x2
 
-@ Release-build zero-argument no-op. Executes only bx lr. Four call sites invoke it immediately after suppress_display_output: play_attack_flip_card_display_effect, tick_sio_deck_sync_session, init_system_hardware_and_drivers, and init_anim_state_with_ptnsect. Unlike suppress_assert_report, it has no prepared arguments.
+@ Release-build zero-argument no-op. Executes only bx lr. Four call sites invoke it immediately after suppress_display_output: play_attack_flip_card_display_effect, tick_sio_deck_sync_session, init_system_hardware_and_drivers, and load_ano_into_obj_state. Unlike suppress_assert_report, it has no prepared arguments.
 return_void_noop:
     bx lr                                    @ 080fa4d8 7047
     .zero  0x2
@@ -14374,22 +14225,7 @@ return_pack_state_ready:
     movs r0,#0x1    @ 080fa688 0120
     bx lr                                    @ 080fa68a 7047
 
-@ Pack state machine B (table 0x09e5fa24) case 1 handler. Manages three sub-phases of the pack scene initialization sequence.
-@ Sub-phase is determined by bits[13:6] of gPrng+0x206 (r4):
-@   r4=0: full scene init (reset_affine_bg + store_ewram_ctx + reset_display_and_obj_vram + upload_pack_vram + reset_bg_scroll + disable_blend + apply_blend_fadeout);
-@   r4=1: tile_2d_row_copy + render pack label text to VRAM;
-@   r4>=2: set DISPCNT and call tick_blend_step_by_delta.
-@ Each sub-phase completion increments r4 and writes it back to the state field. Returns 0 (waiting) or 1 (done).
-@ 
-@ Constants:
-@ - STATE_FIELD_OFFSET = 0x206 (gPrng+0x206)
-@ - STATE_BITS = bits[13:6] (lsls#0x12; lsrs#0x18)
-@ - DISPCNT = 0x4000000 (0x80<<0x13)
-@ - DISPCNT_BG_ENABLE = 0x1100 (0x88<<5, BG enable bits)
-@ - BLEND_DELTA = 4 (tick_blend_step_by_delta parameter)
-@ - BG0CNT = 0x4000008 (BG0 control register, written 5)
-@ - PACK_TILE_SRC = 0x06010000 (tile_2d_row_copy source)
-@ - TILE_COLS = 0x10; TILE_ROWS = 0x8 (tile_2d_row_copy parameters)
+@ Run the pack scene setup phase selected by bits 13:6 of gPrng+0x206. Phase 0 resets the affine backgrounds, installs the shared context, calls reset_obj_palette_vram_and_list, uploads the common graphics, resets scroll and starts the fade with DISPCNT zero and BG0CNT set to 5. Phase 1 copies eight rows of 16 tiles from 0x09ccd2b0 to 0x06010000 with tile_2d_row_copy and renders the label text. These phases advance the field and return zero. Later phases OR 0x1100 into DISPCNT and return the result of tick_blend_step_by_delta with delta 4.
 tick_pack_scene_init_sequence:
     push {r4,r5,r6,lr}                       @ 080fa68c 70b5
     ldr r6, DWORD_080fa6bc                   @ 080fa68e 0b4e
@@ -14423,7 +14259,7 @@ LAB_080fa6c4:
     ldr r0, DWORD_080fa714                   @ 080fa6c8 1248
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080fa6ca f9f7e9fd
     ldr r0, DWORD_080fa718                   @ 080fa6ce 1248
-    bl reset_display_and_obj_vram            @ 080fa6d0 fcf7d0ff
+    bl reset_obj_palette_vram_and_list       @ 080fa6d0 fcf7d0ff
     bl upload_pack_vram_and_palette          @ 080fa6d4 fbf7e0f9
     bl reset_all_bg_scroll_regs_and_shadows  @ 080fa6d8 fbf7d6f9
     bl disable_blend_and_clear_step          @ 080fa6dc faf77aff
@@ -15854,7 +15690,7 @@ LAB_080fb150:
     ldr r0, DAT_080fb2e0                     @ 080fb188 5548
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080fb18a f9f789f8
     ldr r0, DAT_080fb2e4                     @ 080fb18e 5548
-    bl reset_display_and_obj_vram            @ 080fb190 fcf770fa
+    bl reset_obj_palette_vram_and_list       @ 080fb190 fcf770fa
     bl upload_pack_vram_and_palette          @ 080fb194 faf780fc
     ldr r0, DAT_080fb2e8                     @ 080fb198 5348
     ldr r1, DAT_080fb2ec                     @ 080fb19a 5449
@@ -17226,16 +17062,7 @@ DWORD_080fbe24:
 DWORD_080fbe28:
     .word  0x0060001c                     @ 080fbe28 1c006000
 
-@ Puzzle scene initialization function. Writes [gPrng+0x174]=1 (marks scene active), clears [0x020297e4] bits0/1, calls verify_puzzle_ewram_integrity to verify EWRAM integrity (result written to [0x020297e4] bit0; if verification fails sets bit1 as error flag), then sequentially calls reset_affine_bg_matrix_and_scroll, store_ewram_ctx_ptr_and_clear_mode_flags(0x02029eb0), reset_display_and_obj_vram(0x02039eb0), reset_all_bg_scroll_regs_and_shadows, apply_blend_fadeout_flat, finally writes BG2CNT=1. Called by FUN_080fdd3c (tags: [puzzle_scene, page_handler]; role: puzzle scene page handler frame driver, routes to this function after verify_puzzle_ewram_integrity succeeds).
-@ 
-@ Constants:
-@ GPRNG_STEP_FLAG=0x174 (gPrng step activation flag field, :=1)
-@ PUZZLE_FLAGS_ADDR=0x020297e4 (puzzle EWRAM flags byte)
-@ PUZZLE_EWRAM_OK_BIT=0x1 (bit0: verify success flag)
-@ PUZZLE_EWRAM_ERR_BIT=0x2 (bit1: verify failure error flag)
-@ PACK_CTX_A=0x02029eb0 (pack A/puzzle EWRAM context base address)
-@ PACK_CTX_B=0x02039eb0 (pack B EWRAM context base address)
-@ BG2CNT=0x0400000c (GBA BG2 control register, :=1)
+@ Initialize the puzzle display. The caller init_puzzle_scene_or_pack_by_ewram_flag invokes this routine after a successful integrity check. Set the halfword at gPrng+0x174 to 1. Clear only bit 1 of the byte at 0x020297e4 with the mask -3, then replace bit 0 with the low bit returned by verify_puzzle_ewram_integrity. If that bit is zero, set bit 1. Call reset_affine_bg_matrix_and_scroll, store_ewram_ctx_ptr_and_clear_mode_flags(0x02029eb0), reset_obj_palette_vram_and_list(0x02039eb0), reset_all_bg_scroll_regs_and_shadows and apply_blend_fadeout_flat. Write 1 to BG2CNT.
 init_puzzle_scene:
     push {r4,r5,lr}                          @ 080fbe2c 30b5
     ldr r0, PTR_gPrng_080fbe8c               @ 080fbe2e 1748
@@ -17271,7 +17098,7 @@ LAB_080fbe68:
     ldr r0, DAT_080fbe94                     @ 080fbe6c 0948
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080fbe6e f8f717fa
     ldr r0, DAT_080fbe98                     @ 080fbe72 0948
-    bl reset_display_and_obj_vram            @ 080fbe74 fbf7fefb
+    bl reset_obj_palette_vram_and_list       @ 080fbe74 fbf7fefb
     bl reset_all_bg_scroll_regs_and_shadows  @ 080fbe78 f9f706fe
     bl apply_blend_fadeout_flat              @ 080fbe7c f9f7a8fc
     ldr r0, PTR_BG2CNT_080fbe9c              @ 080fbe80 0648
@@ -17353,15 +17180,7 @@ DAT_080fbf10:
 DAT_080fbf14:
     .word  0x09e1270c                     @ 080fbf14 0c27e109
 
-@ init_pack_scene_vram_full
-@ Pack scene full VRAM/hardware/font init. Initializes EWRAM ctx A/B (store_ewram_ctx_ptr_and_clear_mode_flags + reset_display_and_obj_vram); configures DISPCNT=0 and BG0-3 CNT registers; sets pack state active; reset_all_bg_scroll_regs_and_shadows + upload_pack_vram_and_palette; clears three VRAM blocks + copies BG screen map + palette; load_bg_tiles_palette_and_tilemap_4bpp; selects ROM font data by charset (5-way branch), renders two title text lines and commit_font_tiles_to_vram; icon tile init double loop (20 rows x 5 cols). indeg>=8, called by multiple pack scene entry points.
-@ Constants:
-@   BG0CNT_VAL = 0x4, BG1CNT_VAL = 0x105, BG2CNT_VAL = 0x206, BG3CNT_VAL = 0x307
-@   PACK_STATE_ACTIVE = 0x21 (gPrng+0x174)
-@   CHARSET_FONT_0 = 0x09dbefe0 (charset 0 font data)
-@   CHARSET_FONT_1 = 0x09dbefe0+0x3aa50 (charset 1 offset)
-@   CHARSET_FONT_2 = 0x09dd564e, CHARSET_FONT_3 = 0x09de1976
-@   CHARSET_FONT_4 = 0x09dede3e, CHARSET_FONT_5 = 0x09dc9f24
+@ Initialize the icon selection display. Call store_ewram_ctx_ptr_and_clear_mode_flags(0x02029eb0) and reset_obj_palette_vram_and_list(0x02039eb0). Clear DISPCNT and set BG0CNT, BG1CNT and BG2CNT to 0x0004, 0x0105 and 0x0206 respectively. Set gPrng+0x174 to 0x21, reset scroll, upload the shared graphics and clear three VRAM regions. Copy a 3x3 block of OBJ tiles to 0x06010080, copy the palette to 0x05000220 and load the 4bpp background. Use the low three bits at 0x02006c2c to select a title string. Values 1 through 5 select 0x09dc9f24, 0x09dd564e, 0x09de1976, 0x09dede3e and 0x09df9a30 respectively. The default is 0x09dbefe0. For title length n in bytes, render the same title at (121 - 3*n, 20) with style 2 and (120 - 3*n, 19) with style 7. Call commit_font_tiles_to_vram(0x06004200, 0). Write 20 rows of 30 tilemap entries starting at 0x06000000, with tile numbers starting at 0x10. Load two groups of five icons, copying 0x20 palette bytes and 0x120 tile bytes per icon and writing a 3x3 tilemap for each.
 init_pack_scene_vram_full:
     push {r4,r5,r6,r7,lr}                    @ 080fbf18 f0b5
     .hword 0x4657    @ 080fbf1a 5746
@@ -17372,7 +17191,7 @@ init_pack_scene_vram_full:
     ldr r0, DAT_080fc00c                     @ 080fbf24 3948
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080fbf26 f8f7bbf9
     ldr r0, DAT_080fc010                     @ 080fbf2a 3948
-    bl reset_display_and_obj_vram            @ 080fbf2c fbf7a2fb
+    bl reset_obj_palette_vram_and_list       @ 080fbf2c fbf7a2fb
     movs r1,#0x80    @ 080fbf30 8021
     lsls r1,r1,#0x13    @ 080fbf32 c904
     movs r0,#0x0    @ 080fbf34 0020

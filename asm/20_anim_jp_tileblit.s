@@ -5535,7 +5535,7 @@ init_lang_select_vram_and_regs:
     lsls r0,r0,#0x13    @ 080ebb4a c004
     strh r2,[r0,#0x0]                        @ 080ebb4c 0280
     ldr r0, display_init_vija_state_ptr_bbc4 @ 080ebb4e 1d48
-    bl reset_display_and_obj_vram            @ 080ebb50 0bf090fd
+    bl reset_obj_palette_vram_and_list       @ 080ebb50 0bf090fd
     ldr r0, display_init_text_tile_buffer_ptr_bbc8 @ 080ebb54 1c48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080ebb56 08f0a3fb
     ldr r2, lang_select_page_state_ptr_bbcc  @ 080ebb5a 1c4a
@@ -5587,7 +5587,7 @@ init_lang_select_vram_and_regs:
 display_init_frame_state_ptr_bbc0:
     .word  gPrng                          @ 080ebbc0 40000003  Base of the display mode halfword at gPrng+0x174.
 display_init_vija_state_ptr_bbc4:
-    .word  gVijaState                     @ 080ebbc4 b09e0202  State argument to reset_display_and_obj_vram.
+    .word  gVijaState                     @ 080ebbc4 b09e0202  State argument to reset_obj_palette_vram_and_list.
 display_init_text_tile_buffer_ptr_bbc8:
     .word  gMenuTextTileBuffer            @ 080ebbc8 c0a20202  Menu tile-buffer pointer installed in gFontJpCtx by the display initializer.
 lang_select_page_state_ptr_bbcc:
@@ -6403,7 +6403,7 @@ init_display_vram_for_mode_11:
     lsls r0,r0,#0x13    @ 080ec212 c004
     strh r2,[r0,#0x0]                        @ 080ec214 0280
     ldr r0, display_init_vija_state_ptr_c274 @ 080ec216 1748
-    bl reset_display_and_obj_vram            @ 080ec218 0bf02cfa
+    bl reset_obj_palette_vram_and_list       @ 080ec218 0bf02cfa
     ldr r0, display_init_text_tile_buffer_ptr_c278 @ 080ec21c 1648
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080ec21e 08f03ff8
     ldr r1, display_init_bg_control_regs_c27c @ 080ec222 1649
@@ -6443,7 +6443,7 @@ init_display_vram_for_mode_11:
 display_init_frame_state_ptr_c270:
     .word  gPrng                          @ 080ec270 40000003  Base of the display mode halfword at gPrng+0x174.
 display_init_vija_state_ptr_c274:
-    .word  gVijaState                     @ 080ec274 b09e0202  State argument to reset_display_and_obj_vram.
+    .word  gVijaState                     @ 080ec274 b09e0202  State argument to reset_obj_palette_vram_and_list.
 display_init_text_tile_buffer_ptr_c278:
     .word  gMenuTextTileBuffer            @ 080ec278 c0a20202  Menu tile-buffer pointer installed in gFontJpCtx by the display initializer.
 display_init_bg_control_regs_c27c:

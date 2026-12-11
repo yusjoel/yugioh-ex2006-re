@@ -1,14 +1,1 @@
-Duel field initialization entry: writes control word to gPrng+0x174, clears DISPCNT,
-calls reset_display_and_obj_vram + store_ewram_ctx_ptr_and_clear_mode_flags, then
-configures BG0-BG3 BGCNT registers, calls reset_all_bg_scroll_regs_and_shadows,
-uploads pack VRAM+palette, zero-fills BG tilemap/OBJ VRAM/EWRAM regions, copies palette,
-loads pack tiles+map, uploads two tile+palette structs, loads another pack tile/map segment,
-then iterates over player icon rows (gPlayerIcon array, up to 0x19 entries) calling
-copy_icon_tile_to_vram_row to write icon data to OBJ VRAM and BG palette.
-Called by three scene-switch functions (FUN_08025d58 / FUN_0802727c / FUN_08027a0c)
-on entering the duel main field.
-
-Constants:
-- gPrng+0x174 = duel field control word (0x464f/0x4646 decode: write at 0xba*2=0x174 offset)
-- BG0CNT = 0x04000008, set to 0x0004 (char base=1)
-- 0xc000000 = OBJ VRAM base (OBJ tile clear target)
+Initialize duel field icons and background VRAM. Set gPrng+0x174 to 0x0601 and clear DISPCNT. Call reset_obj_palette_vram_and_list with gDuelDispCtx and install gVijaState through store_ewram_ctx_ptr_and_clear_mode_flags. Set BG0 through BG3, reset scroll and upload the common graphics. Clear 0x8000 bytes at 0x06004000, 0x2000 at 0x06000000 and 0x8000 at 0x06010000. Copy 32 palette bytes to 0x05000200 and four 16-tile rows to 0x06010200. Upload the background tiles, palettes and maps. Use copy_icon_tile_to_vram_row for the icon list, selecting gPlayerIcon for index 0x19.

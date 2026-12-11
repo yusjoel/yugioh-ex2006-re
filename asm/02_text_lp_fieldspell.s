@@ -1315,7 +1315,7 @@ commit_glyph_linebuf_tile_idx_vram:
 commit_glyph_linebuf_sprite_vram:
     .word  PUZZLE_NAME_SPRITE_VRAM        @ 0802cc64 20800006
 
-@ Fully initialize the card-name result screen: validate card_id range, configure VRAM/BG registers, upload tiles and palette, init font buffer, render card name. r0=card_id [0x2711..0x2744]; validated as r0-0x2711 in [0..0x33], else return 0. Steps: clear DISPCNT, reset_display_and_obj_vram, store_ewram_ctx_ptr_and_clear_mode_flags, set BG0-3CNT, reset_all_bg_scroll_regs_and_shadows, upload_pack_vram_and_palette, zero_fill_by_halfword (VRAM regions), copy_bytes_by_halfword (tiles/palette), load_bg_tiles_palette_and_tilemap_4bpp, setup_line_buf_pos_and_font, init_jp_font_linebuf_for_render, render_card_name_escape_to_line, commit_glyph_linebuf_to_sprite_vram_with_index. Returns 1 on success, 0 if card_id out of range. Side effects: DISPCNT=0, BG0CNT=0x5, BG1CNT=0x104, BG2CNT=0x8208, BG3CNT=0x407, VRAM/PAL. Constants: DISPCNT=0x04000000, card_id_adjust=-0x2711, max_adjusted=0x33, gPrng_slot_offset=0x174, VRAM_BG=0x06004000, PAL_BASE=0x05000220.
+@ Fully initialize the card-name result screen: validate card_id range, configure VRAM/BG registers, upload tiles and palette, init font buffer, render card name. r0=card_id [0x2711..0x2744]; validated as r0-0x2711 in [0..0x33], else return 0. Steps: clear DISPCNT, reset_obj_palette_vram_and_list, store_ewram_ctx_ptr_and_clear_mode_flags, set BG0-3CNT, reset_all_bg_scroll_regs_and_shadows, upload_pack_vram_and_palette, zero_fill_by_halfword (VRAM regions), copy_bytes_by_halfword (tiles/palette), load_bg_tiles_palette_and_tilemap_4bpp, setup_line_buf_pos_and_font, init_jp_font_linebuf_for_render, render_card_name_escape_to_line, commit_glyph_linebuf_to_sprite_vram_with_index. Returns 1 on success, 0 if card_id out of range. Side effects: DISPCNT=0, BG0CNT=0x5, BG1CNT=0x104, BG2CNT=0x8208, BG3CNT=0x407, VRAM/PAL. Constants: DISPCNT=0x04000000, card_id_adjust=-0x2711, max_adjusted=0x33, gPrng_slot_offset=0x174, VRAM_BG=0x06004000, PAL_BASE=0x05000220.
 init_card_name_result_screen:
     push {r4,r5,r6,lr}                       @ 0802cc68 70b5
     adds r6,r0,#0x0    @ 0802cc6a 061c
@@ -1339,7 +1339,7 @@ LAB_0802cc7c:
     lsls r0,r0,#0x13    @ 0802cc8c c004
     strh r2,[r0,#0x0]                        @ 0802cc8e 0280
     ldr r0, init_card_name_result_screen_disp_ctx @ 0802cc90 3d48
-    bl reset_display_and_obj_vram            @ 0802cc92 caf0effc
+    bl reset_obj_palette_vram_and_list       @ 0802cc92 caf0effc
     ldr r0, init_card_name_result_screen_ctx @ 0802cc96 3d48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 0802cc98 c7f002fb
     ldr r1, PTR_BG0CNT_0802cd90              @ 0802cc9c 3c49
@@ -1852,17 +1852,7 @@ LAB_0802d06c:
     bx r1                                    @ 0802d070 0847
     .zero  0x2
 
-@ campaign_scene_handler step 20 VRAM init entry, called by run_campaign_step20_card_display_init (0x08026c88) before entering opponent card display screen. Sequence: reset DISPCNT and clear OBJ VRAM, call reset_display_and_obj_vram to clear OBJ tile region, call store_ewram_ctx_ptr_and_clear_mode_flags to set context pointer, write BG0-BG3 control regs (BG0CNT..BG3CNT), call reset_all_bg_scroll_regs_and_shadows, upload pack image and palette (upload_pack_vram_and_palette), zero_fill three BG tile regions (0x06004000/0x06010000 each 0x8000 bytes), copy palette rows, upload BG palette rows (9 rows), upload OBJ 4bpp tile rows (2 rows), upload tilemap rows, finally write 64 sequential tilemap index entries.
-@ 
-@ Constants:
-@ - BG0CNT = 0x04000008; written: [BG0CNT]=0x0005, [BG1CNT]=0x0107, [BG2CNT]=0x0207, [BG3CNT]=0x0307
-@ - DISPCNT shadow = gPrng+0x174; write 0x0601
-@ - OBJ tile VRAM = 0x06004000 (zero_fill 0x8000 halfwords)
-@ - BG palette src = 0x05000220; 9 rows of 32 bytes
-@ - OBJ tile src = 0x0994f83c; 2 rows
-@ - Tilemap src = 0x0995383c; r=0, c=2, w=0x1e rows
-@ - palette copy src = 0x09ccd290; 0x20 halfwords to 0x050001e0
-@ - tilemap sequential: base=0x06001800, 64 entries starting at 0x0000f210
+@ Initialize the campaign opponent display in step 20. Set gPrng+0x174 to 0x0601 and clear DISPCNT. Call reset_obj_palette_vram_and_list with gDuelDispCtx and install gVijaState through store_ewram_ctx_ptr_and_clear_mode_flags. Set BG0CNT through BG3CNT to 0x0005, 0x0107, 0x0207 and 0x0304. Reset scroll and upload the common graphics. Clear 0x8000 bytes at 0x06004000, 0x2000 at 0x06000000 and 0x8000 at 0x06010000. Copy 32 OBJ palette bytes to 0x05000220 and 0x2000 bytes of OBJ tiles to 0x06010000. Upload nine BG palette banks, a 4bpp BG tile block and tilemap rows. Copy 32 palette bytes to 0x050001e0 and write 64 sequential halfwords starting at 0xf210 to 0x06001800.
 init_campaign_bg_and_obj_vram:
     push {r4,r5,r6,lr}                       @ 0802d074 70b5
     .hword 0x4646    @ 0802d076 4646
@@ -1881,7 +1871,7 @@ init_campaign_bg_and_obj_vram:
     .hword 0x4641    @ 0802d090 4146
     strh r1,[r0,#0x0]                        @ 0802d092 0180
     ldr r0, init_campaign_bg_and_obj_vram_disp_ctx @ 0802d094 3148
-    bl reset_display_and_obj_vram            @ 0802d096 caf0edfa
+    bl reset_obj_palette_vram_and_list       @ 0802d096 caf0edfa
     ldr r0, init_campaign_bg_and_obj_vram_ctx @ 0802d09a 3148
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 0802d09c c7f000f9
     ldr r1, DWORD_0802d164                   @ 0802d0a0 3049
@@ -3713,7 +3703,7 @@ dispatch_oam_default_pool_e:
     ldr r2, init_opp_card_display_vram_init_mode @ 0802de38 2a4a
     adds r0,r5,#0x0    @ 0802de3a 281c
     movs r3,#0x1    @ 0802de3c 0123
-    bl init_aob_ctx_from_ptnsect             @ 0802de3e c9f0b1ff
+    bl init_aob_ctx_from_resource            @ 0802de3e c9f0b1ff
     movs r6,#0x1    @ 0802de42 0126
     ldrb r0,[r5,#0x13]                       @ 0802de44 e87c
     orrs r0,r6    @ 0802de46 3043
@@ -3792,7 +3782,7 @@ init_opp_card_display_vram_pal_src:
 init_opp_card_display_vram_aob_ctx_sub:
     .word  0x020233ac                     @ 0802dedc ac330202  aob ctx sub-struct: gDuelSceneBase+0x4c
 init_opp_card_display_vram_ptnsect_src:
-    .word  aob_ptnsect_src                @ 0802dee0 38988909  ptnsect data src for init_aob_ctx_from_ptnsect
+    .word  aob_ptnsect_src                @ 0802dee0 38988909  AOB resource header passed to init_aob_ctx_from_resource.
 init_opp_card_display_vram_init_mode:
     .word  AOB_INIT_MODE                  @ 0802dee4 07000002  AOB init mode: EWRAM_BASE|7 = 0x02000007
 init_opp_card_display_vram_font_ctx:

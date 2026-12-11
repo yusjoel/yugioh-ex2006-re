@@ -16290,7 +16290,7 @@ LAB_080bc9bc:
     .hword 0x4641    @ 080bc9c8 4146
     .hword 0x464a    @ 080bc9ca 4a46
     movs r3,#0x1    @ 080bc9cc 0123
-    bl init_aob_ctx_from_ptnsect             @ 080bc9ce 3bf0e9f9
+    bl init_aob_ctx_from_resource            @ 080bc9ce 3bf0e9f9
     movs r5,#0x1    @ 080bc9d2 0125
     ldrb r0,[r6,#0x13]                       @ 080bc9d4 f07c
     orrs r0,r5    @ 080bc9d6 2843
@@ -16305,7 +16305,7 @@ LAB_080bc9bc:
     .hword 0x4641    @ 080bc9ea 4146
     .hword 0x464a    @ 080bc9ec 4a46
     movs r3,#0x1    @ 080bc9ee 0123
-    bl init_aob_ctx_from_ptnsect             @ 080bc9f0 3bf0d8f9
+    bl init_aob_ctx_from_resource            @ 080bc9f0 3bf0d8f9
     ldrb r0,[r4,#0x13]                       @ 080bc9f4 e07c
     orrs r5,r0    @ 080bc9f6 0543
     strb r5,[r4,#0x13]                       @ 080bc9f8 e574
@@ -20507,7 +20507,7 @@ LAB_080bea3c:
     adds r0,r4,#0x0    @ 080bea54 201c
     adds r1,r5,#0x0    @ 080bea56 291c
     movs r3,#0x1    @ 080bea58 0123
-    bl init_aob_ctx_from_ptnsect             @ 080bea5a 39f0a3f9
+    bl init_aob_ctx_from_resource            @ 080bea5a 39f0a3f9
     movs r0,#0x1    @ 080bea5e 0120
     ldrb r1,[r4,#0x13]                       @ 080bea60 e17c
     orrs r0,r1    @ 080bea62 0843
@@ -20851,7 +20851,7 @@ LAB_080bec86:
     lsls r0,r5,#0x10    @ 080becf6 2804
     orrs r3,r0    @ 080becf8 0343
     .hword 0x4648    @ 080becfa 4846
-    bl write_oam_sprite_entry_by_flip_mode   @ 080becfc 38f0f4fa
+    bl append_centered_8bpp_obj_affine_matrix @ 080becfc 38f0f4fa
     ldrb r0,[r7,#0x11]                       @ 080bed00 787c
     adds r1,r0,#0x1    @ 080bed02 411c
     strb r1,[r7,#0x11]                       @ 080bed04 7974
@@ -21036,7 +21036,7 @@ LAB_080bee44:
     ldr r2, aob_mode_tile_base_512_pal5_lit_eee8 @ 080bee60 214a
     adds r0,r4,#0x0    @ 080bee62 201c
     movs r3,#0x1    @ 080bee64 0123
-    bl init_aob_ctx_from_ptnsect             @ 080bee66 38f09dff
+    bl init_aob_ctx_from_resource            @ 080bee66 38f09dff
     movs r0,#0x1    @ 080bee6a 0120
     ldrb r1,[r4,#0x13]                       @ 080bee6c e17c
     orrs r0,r1    @ 080bee6e 0843
@@ -22066,7 +22066,7 @@ LAB_080bf634:
     ldr r2, aob_mode_tile_base_512_pal3_lit_f6bc @ 080bf642 1e4a
     adds r0,r4,#0x0    @ 080bf644 201c
     movs r3,#0x1    @ 080bf646 0123
-    bl init_aob_ctx_from_ptnsect             @ 080bf648 38f0acfb
+    bl init_aob_ctx_from_resource            @ 080bf648 38f0acfb
     movs r0,#0x1    @ 080bf64c 0120
     ldrb r2,[r4,#0x13]                       @ 080bf64e e27c
     orrs r0,r2    @ 080bf650 1043
@@ -22348,7 +22348,7 @@ LAB_080bf866:
     ldr r1, aob_ptnsect_src_ptr_f8ac         @ 080bf86c 0f49
     ldr r2, aob_init_mode_lit_f8b0           @ 080bf86e 104a
     movs r3,#0x1    @ 080bf870 0123
-    bl init_aob_ctx_from_ptnsect             @ 080bf872 38f097fa
+    bl init_aob_ctx_from_resource            @ 080bf872 38f097fa
     movs r0,#0x1    @ 080bf876 0120
     ldrb r1,[r4,#0x13]                       @ 080bf878 e17c
     orrs r0,r1    @ 080bf87a 0843
@@ -23163,7 +23163,7 @@ LAB_080bfe60:
     ldr r2, aob_mode_tile_base_512_pal2_lit_feb4 @ 080bfe72 104a
     adds r0,r4,#0x0    @ 080bfe74 201c
     movs r3,#0x1    @ 080bfe76 0123
-    bl init_aob_ctx_from_ptnsect             @ 080bfe78 37f094ff
+    bl init_aob_ctx_from_resource            @ 080bfe78 37f094ff
     movs r0,#0x1    @ 080bfe7c 0120
     ldrb r1,[r4,#0x13]                       @ 080bfe7e e17c
     orrs r0,r1    @ 080bfe80 0843
@@ -25082,7 +25082,7 @@ switchD_080c0cb8__caseD_0:
     lsls r2,r2,#0x12    @ 080c0d00 9204
     adds r0,r4,#0x0    @ 080c0d02 201c
     movs r3,#0x1    @ 080c0d04 0123
-    bl init_aob_ctx_from_ptnsect             @ 080c0d06 37f04df8
+    bl init_aob_ctx_from_resource            @ 080c0d06 37f04df8
     movs r0,#0x1    @ 080c0d0a 0120
     ldrb r3,[r4,#0x13]                       @ 080c0d0c e37c
     orrs r0,r3    @ 080c0d0e 1843
