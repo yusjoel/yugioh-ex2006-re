@@ -6093,7 +6093,7 @@ lang_select_cursor_lower_xy_add_bfb0:
 lang_select_cursor_lower_obj_attr2_bfb4:
     .word  LANG_SELECT_CURSOR_LOWER_OBJ_ATTR2 @ 080ebfb4 c8140000  Attr2 for the third cursor OBJ, tile 0xc8, priority 1, palette 1.
 
-@ Run the Language Selection subpage from options_rows[1]. Read the current stage from bits 6..13 of gPrng+0x204. Initialize display and text at stage 0. Enable the display, animate the blend, and show the cursor in stage 1. In stage 2, update the selection from lang_select_navigation_table on d-pad input. B exits without applying the choice. A saves the selected language with write_puzzle_charset_flag and updates the associated WRAM state when required. On exit run the blend stage, disable display and clear the per-frame callback once complete.
+@ Run the Language Selection subpage from options_rows[1]. Read the current stage from bits 6..13 of gPrng+0x204. Initialize display and text at stage 0. Enable the display, animate the blend, and show the cursor in stage 1. In stage 2, update the selection from lang_select_navigation_table on d-pad input. B exits without applying the choice. A saves the selected language with set_save_language_index and updates the associated WRAM state when required. On exit run the blend stage, disable display and clear the per-frame callback once complete.
 enter_language_selection_page:
     push {r4,r5,r6,r7,lr}                    @ 080ebfb8 f0b5
     ldr r7, lang_select_page_frame_state_ptr_bfd8 @ 080ebfba 074f
@@ -6195,7 +6195,7 @@ LAB_080ec068:
     cmp r0,#0x0                              @ 080ec078 0028
     beq LAB_080ec0a2                         @ 080ec07a 12d0
     movs r0,#0x0    @ 080ec07c 0020
-    bl sync_state_and_init_sprite            @ 080ec07e 0df019fd
+    bl request_sound_on_state_change         @ 080ec07e 0df019fd
     ldr r2, lang_select_page_state_ptr_c154  @ 080ec082 344a
     ldr r1, lang_select_navigation_table_ptr_c158 @ 080ec084 3449
     ldr r0,[r2,#0x0]                         @ 080ec086 1068
@@ -6219,7 +6219,7 @@ LAB_080ec0a2:
     cmp r0,#0x0                              @ 080ec0a8 0028
     beq LAB_080ec0d4                         @ 080ec0aa 13d0
     movs r0,#0x0    @ 080ec0ac 0020
-    bl sync_state_and_init_sprite            @ 080ec0ae 0df001fd
+    bl request_sound_on_state_change         @ 080ec0ae 0df001fd
     ldr r2, lang_select_page_state_ptr_c154  @ 080ec0b2 284a
     ldr r1, lang_select_navigation_table_ptr_c158 @ 080ec0b4 2849
     ldr r0,[r2,#0x0]                         @ 080ec0b6 1068
@@ -6244,7 +6244,7 @@ LAB_080ec0d4:
     cmp r0,#0x0                              @ 080ec0da 0028
     beq LAB_080ec106                         @ 080ec0dc 13d0
     movs r0,#0x0    @ 080ec0de 0020
-    bl sync_state_and_init_sprite            @ 080ec0e0 0df0e8fc
+    bl request_sound_on_state_change         @ 080ec0e0 0df0e8fc
     ldr r2, lang_select_page_state_ptr_c154  @ 080ec0e4 1b4a
     ldr r1, lang_select_navigation_table_ptr_c158 @ 080ec0e6 1c49
     ldr r0,[r2,#0x0]                         @ 080ec0e8 1068
@@ -6269,7 +6269,7 @@ LAB_080ec106:
     cmp r0,#0x0                              @ 080ec10c 0028
     beq LAB_080ec138                         @ 080ec10e 13d0
     movs r0,#0x0    @ 080ec110 0020
-    bl sync_state_and_init_sprite            @ 080ec112 0df0cffc
+    bl request_sound_on_state_change         @ 080ec112 0df0cffc
     ldr r2, lang_select_page_state_ptr_c154  @ 080ec116 0f4a
     ldr r1, lang_select_navigation_table_ptr_c158 @ 080ec118 0f49
     ldr r0,[r2,#0x0]                         @ 080ec11a 1068
@@ -6293,7 +6293,7 @@ LAB_080ec138:
     cmp r4,#0x0                              @ 080ec13c 002c
     beq LAB_080ec160                         @ 080ec13e 0fd0
     movs r0,#0x1    @ 080ec140 0120
-    bl sync_state_and_init_sprite            @ 080ec142 0df0b7fc
+    bl request_sound_on_state_change         @ 080ec142 0df0b7fc
     ldr r1, lang_select_page_state_ptr_c154  @ 080ec146 0349
     movs r0,#0x41    @ 080ec148 4120
     rsbs r0,r0,#0    @ 080ec14a 4042
@@ -6313,16 +6313,16 @@ LAB_080ec160:
     cmp r0,#0x0                              @ 080ec164 0028
     beq LAB_080ec1ac                         @ 080ec166 21d0
     movs r0,#0x24    @ 080ec168 2420
-    bl sync_state_and_init_sprite            @ 080ec16a 0df0a3fc
+    bl request_sound_on_state_change         @ 080ec16a 0df0a3fc
     ldr r4, lang_select_page_state_ptr_c1b0  @ 080ec16e 104c
     ldr r0,[r4,#0x0]                         @ 080ec170 2068
     lsls r0,r0,#0x17    @ 080ec172 c005
     lsrs r0,r0,#0x1c    @ 080ec174 000f
-    bl write_puzzle_charset_flag             @ 080ec176 0df035fd
-    bl verify_puzzle_ewram_integrity         @ 080ec17a 0df00dfd
+    bl set_save_language_index               @ 080ec176 0df035fd
+    bl verify_save_image_integrity           @ 080ec17a 0df00dfd
     cmp r0,#0x0                              @ 080ec17e 0028
     beq LAB_080ec186                         @ 080ec180 01d0
-    bl init_puzzle_wram_then_copy            @ 080ec182 0df081fd
+    bl write_save_image_to_sram              @ 080ec182 0df081fd
 LAB_080ec186:
     movs r0,#0x41    @ 080ec186 4120
     rsbs r0,r0,#0    @ 080ec188 4042
@@ -8146,7 +8146,7 @@ your_status_stage_2:
     cmp r0,#0x0                              @ 080ecf8a 0028
     bne LAB_080ecf9c                         @ 080ecf8c 06d1
     movs r0,#0x0    @ 080ecf8e 0020
-    bl sync_state_and_init_sprite            @ 080ecf90 0cf090fd
+    bl request_sound_on_state_change         @ 080ecf90 0cf090fd
     movs r0,#0x40    @ 080ecf94 4020
     ldrb r1,[r4,#0x1]                        @ 080ecf96 6178
     orrs r0,r1    @ 080ecf98 0843
@@ -8168,7 +8168,7 @@ LAB_080ecf9c:
     cmp r0,#0x0                              @ 080ecfb6 0028
     beq LAB_080ecfca                         @ 080ecfb8 07d0
     movs r0,#0x0    @ 080ecfba 0020
-    bl sync_state_and_init_sprite            @ 080ecfbc 0cf07afd
+    bl request_sound_on_state_change         @ 080ecfbc 0cf07afd
     movs r0,#0x41    @ 080ecfc0 4120
     rsbs r0,r0,#0    @ 080ecfc2 4042
     ldrb r1,[r4,#0x1]                        @ 080ecfc4 6178
@@ -8185,7 +8185,7 @@ LAB_080ecfca:
     cmp r0,#0x0                              @ 080ecfd8 0028
     beq LAB_080ed000                         @ 080ecfda 11d0
     movs r0,#0x1    @ 080ecfdc 0120
-    bl sync_state_and_init_sprite            @ 080ecfde 0cf069fd
+    bl request_sound_on_state_change         @ 080ecfde 0cf069fd
     movs r3,#0x81    @ 080ecfe2 8123
     lsls r3,r3,#0x2    @ 080ecfe4 9b00
     adds r0,r4,r3    @ 080ecfe6 e018
@@ -8209,7 +8209,7 @@ LAB_080ed000:
     b LAB_080ecf0e                           @ 080ed008 81e7
 LAB_080ed00a:
     movs r0,#0x24    @ 080ed00a 2420
-    bl sync_state_and_init_sprite            @ 080ed00c 0cf052fd
+    bl request_sound_on_state_change         @ 080ed00c 0cf052fd
     ldr r3, your_status_packed_submenu_state_ptr_d05c @ 080ed010 124b
     ldrb r2,[r3,#0x1]                        @ 080ed012 5a78
     movs r0,#0x40    @ 080ed014 4020
@@ -8378,7 +8378,7 @@ your_status_stage_12:
     cmp r0,#0x0                              @ 080ed152 0028
     beq LAB_080ed180                         @ 080ed154 14d0
     movs r0,#0x0    @ 080ed156 0020
-    bl sync_state_and_init_sprite            @ 080ed158 0cf0acfc
+    bl request_sound_on_state_change         @ 080ed158 0cf0acfc
     movs r5,#0x1    @ 080ed15c 0125
     ldr r4, your_status_packed_submenu_state_ptr_d284 @ 080ed15e 494c
     ldr r0,[r4,#0x0]                         @ 080ed160 2068
@@ -8403,7 +8403,7 @@ LAB_080ed180:
     cmp r0,#0x0                              @ 080ed186 0028
     beq LAB_080ed1b4                         @ 080ed188 14d0
     movs r0,#0x0    @ 080ed18a 0020
-    bl sync_state_and_init_sprite            @ 080ed18c 0cf092fc
+    bl request_sound_on_state_change         @ 080ed18c 0cf092fc
     movs r5,#0x1    @ 080ed190 0125
     ldr r4, your_status_packed_submenu_state_ptr_d284 @ 080ed192 3c4c
     ldr r0,[r4,#0x0]                         @ 080ed194 2068
@@ -8428,7 +8428,7 @@ LAB_080ed1b4:
     cmp r0,#0x0                              @ 080ed1ba 0028
     beq LAB_080ed1e8                         @ 080ed1bc 14d0
     movs r0,#0x0    @ 080ed1be 0020
-    bl sync_state_and_init_sprite            @ 080ed1c0 0cf078fc
+    bl request_sound_on_state_change         @ 080ed1c0 0cf078fc
     movs r5,#0x1    @ 080ed1c4 0125
     ldr r4, your_status_packed_submenu_state_ptr_d284 @ 080ed1c6 2f4c
     ldr r0,[r4,#0x0]                         @ 080ed1c8 2068
@@ -8461,7 +8461,7 @@ LAB_080ed1f8:
     cmp r0,#0x0                              @ 080ed1fe 0028
     beq LAB_080ed22e                         @ 080ed200 15d0
     movs r0,#0x1    @ 080ed202 0120
-    bl sync_state_and_init_sprite            @ 080ed204 0cf056fc
+    bl request_sound_on_state_change         @ 080ed204 0cf056fc
     ldr r0, your_status_save_ewram_base_d288 @ 080ed208 1f48
     ldr r1, your_status_player_icon_record_offset_d28c @ 080ed20a 2049
     adds r0,r0,r1    @ 080ed20c 4018
@@ -8489,7 +8489,7 @@ LAB_080ed22e:
     b LAB_080ecf0e                           @ 080ed238 69e6
 LAB_080ed23a:
     movs r0,#0x24    @ 080ed23a 2420
-    bl sync_state_and_init_sprite            @ 080ed23c 0cf03afc
+    bl request_sound_on_state_change         @ 080ed23c 0cf03afc
     ldr r2, your_status_save_ewram_base_d288 @ 080ed240 114a
     ldr r0, your_status_packed_submenu_state_ptr_d284 @ 080ed242 1048
     ldr r1,[r0,#0x0]                         @ 080ed244 0168
@@ -8504,7 +8504,7 @@ LAB_080ed23a:
     ands r0,r3    @ 080ed256 1840
     orrs r0,r1    @ 080ed258 0843
     strb r0,[r2,#0x0]                        @ 080ed25a 1070
-    bl init_puzzle_wram_then_copy            @ 080ed25c 0cf014fd
+    bl write_save_image_to_sram              @ 080ed25c 0cf014fd
     movs r0,#0x81    @ 080ed260 8120
     lsls r0,r0,#0x2    @ 080ed262 8000
     adds r2,r6,r0    @ 080ed264 3218
@@ -8748,7 +8748,7 @@ LAB_080ed400:
     ands r0,r3    @ 080ed432 1840
     orrs r0,r1    @ 080ed434 0843
     strb r0,[r2,#0x0]                        @ 080ed436 1070
-    bl init_puzzle_wram_then_copy            @ 080ed438 0cf026fc
+    bl write_save_image_to_sram              @ 080ed438 0cf026fc
 LAB_080ed43c:
     movs r0,#0x81    @ 080ed43c 8120
     lsls r0,r0,#0x2    @ 080ed43e 8000

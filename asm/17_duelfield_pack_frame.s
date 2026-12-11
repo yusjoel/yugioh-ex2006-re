@@ -1639,7 +1639,7 @@ LAB_080ccb3e:
     cmp r0,#0x0                              @ 080ccb46 0028
     bne LAB_080ccb6c                         @ 080ccb48 10d1
     movs r0,#0x2    @ 080ccb4a 0220
-    bl sync_state_and_init_sprite            @ 080ccb4c 2cf0b2ff
+    bl request_sound_on_state_change         @ 080ccb4c 2cf0b2ff
     movs r0,#0x2    @ 080ccb50 0220
     rsbs r0,r0,#0    @ 080ccb52 4042
     ldrb r3,[r4,#0x0]                        @ 080ccb54 2378
@@ -1659,7 +1659,7 @@ LAB_080ccb6c:
     movs r0,#0x1    @ 080ccb6e 0120
     strb r0,[r1,#0x0]                        @ 080ccb70 0870
     movs r0,#0x24    @ 080ccb72 2420
-    bl sync_state_and_init_sprite            @ 080ccb74 2cf09eff
+    bl request_sound_on_state_change         @ 080ccb74 2cf09eff
     b switchD_080ccab0__default              @ 080ccb78 38e1
     .zero  0x2
 tick_duel_field_input_state_ptr_g_duel_field_state_080ccb7c:
@@ -2473,7 +2473,7 @@ LAB_080cd178:
     subs r0,r0,r2    @ 080cd192 801a
     strh r0,[r1,#0x0]                        @ 080cd194 0880
     movs r0,#0x0    @ 080cd196 0020
-    bl sync_state_and_init_sprite            @ 080cd198 2cf08cfc
+    bl request_sound_on_state_change         @ 080cd198 2cf08cfc
     b LAB_080cd244                           @ 080cd19c 52e0
     .zero  0x2
 tick_coin_side_choice_dialog_ptr_g_prng_080cd1a0:
@@ -2502,7 +2502,7 @@ LAB_080cd1a8:
     orrs r0,r1    @ 080cd1cc 0843
     str r0,[r5,#0x0]                         @ 080cd1ce 2860
     movs r0,#0x24    @ 080cd1d0 2420
-    bl sync_state_and_init_sprite            @ 080cd1d2 2cf06ffc
+    bl request_sound_on_state_change         @ 080cd1d2 2cf06ffc
     b LAB_080cd244                           @ 080cd1d6 35e0
 tick_coin_side_choice_dialog_ptr_g_p1_life_points_080cd1d8:
     .word  gP1LifePoints                  @ 080cd1d8 e0c40102  Duel player-state base; +0x1d40 receives the dialog result and+0x1cf4 supplies the current phase.
@@ -2516,7 +2516,7 @@ LAB_080cd1e4:
     cmp r0,#0x0                              @ 080cd1e8 0028
     beq LAB_080cd244                         @ 080cd1ea 2bd0
     movs r0,#0x2    @ 080cd1ec 0220
-    bl sync_state_and_init_sprite            @ 080cd1ee 2cf061fc
+    bl request_sound_on_state_change         @ 080cd1ee 2cf061fc
     b LAB_080cd244                           @ 080cd1f2 27e0
 LAB_080cd1f4:
     ldr r0, tick_coin_side_choice_dialog_font_state_display_frame_step_lo_off_080cd23c @ 080cd1f4 1148
@@ -3119,7 +3119,7 @@ LAB_080cd686:
 LAB_080cd688:
     strh r0,[r1,#0x0]                        @ 080cd688 0880
     movs r0,#0x0    @ 080cd68a 0020
-    bl sync_state_and_init_sprite            @ 080cd68c 2cf012fa
+    bl request_sound_on_state_change         @ 080cd68c 2cf012fa
     b LAB_080cd864                           @ 080cd690 e8e0
     .zero  0x2
 tick_dice_face_choice_dialog_ptr_g_prng_080cd694:
@@ -3203,7 +3203,7 @@ LAB_080cd704:
     strh r0,[r1,#0x0]                        @ 080cd728 0880
 LAB_080cd72a:
     movs r0,#0x1    @ 080cd72a 0120
-    bl sync_state_and_init_sprite            @ 080cd72c 2cf0c2f9
+    bl request_sound_on_state_change         @ 080cd72c 2cf0c2f9
     b LAB_080cd864                           @ 080cd730 98e0
     .zero  0x2
 tick_dice_face_choice_dialog_font_state_first_dice_choice_off_080cd734:
@@ -3297,7 +3297,7 @@ LAB_080cd7d4:
     strh r5,[r0,#0x0]                        @ 080cd7d8 0580
 LAB_080cd7da:
     movs r0,#0x24    @ 080cd7da 2420
-    bl sync_state_and_init_sprite            @ 080cd7dc 2cf06af9
+    bl request_sound_on_state_change         @ 080cd7dc 2cf06af9
     b LAB_080cd864                           @ 080cd7e0 40e0
     .zero  0x2
 tick_dice_face_choice_dialog_font_state_first_dice_choice_off_080cd7e4:
@@ -3323,7 +3323,7 @@ tick_dice_face_choice_dialog_font_state_completed_dice_choices_off_080cd808:
     .word  FONT_STATE_COMPLETED_DICE_CHOICES_OFF @ 080cd808 080a0000  gFontState-relative u16 number of dice choices already recorded.
 LAB_080cd80c:
     movs r0,#0x2    @ 080cd80c 0220
-    bl sync_state_and_init_sprite            @ 080cd80e 2cf051f9
+    bl request_sound_on_state_change         @ 080cd80e 2cf051f9
     b LAB_080cd864                           @ 080cd812 27e0
 LAB_080cd814:
     ldr r0, tick_dice_face_choice_dialog_font_state_display_frame_step_lo_off_080cd85c @ 080cd814 1148
@@ -3488,7 +3488,7 @@ render_message_dialog_text_tiles_font_text_master_packed_hi_off_080cd944:
 render_message_dialog_text_tiles_font_text_row_count_off_080cd948:
     .word  FONT_TEXT_ROW_COUNT_OFF        @ 080cd948 020a0000  Text-buffer-relative+0xa02 is actual gFontState+0xa03 rendered row-count byte.
 
-@ Draw the centered message frame from the global row count. Read key bits A/B at gPrng+0x148; if either is pressed, call sync_state_and_init_sprite(0x24) and return1. Otherwise return0. No inputs; no selection result is written.
+@ Draw the centered message frame from the global row count. Read key bits A/B at gPrng+0x148; if either is pressed, call request_sound_on_state_change(0x24) and return1. Otherwise return0. No inputs; no selection result is written.
 tick_message_dialog_acknowledgement:
     push {lr}                                @ 080cd94c 00b5
     ldr r0, tick_message_dialog_acknowledgement_ptr_g_font_state_080cd98c @ 080cd94e 0f48
@@ -3518,7 +3518,7 @@ tick_message_dialog_acknowledgement:
     beq LAB_080cd998                         @ 080cd980 0ad0
 LAB_080cd982:
     movs r0,#0x24    @ 080cd982 2420
-    bl sync_state_and_init_sprite            @ 080cd984 2cf096f8
+    bl request_sound_on_state_change         @ 080cd984 2cf096f8
     movs r0,#0x1    @ 080cd988 0120
     b LAB_080cd99a                           @ 080cd98a 06e0
 tick_message_dialog_acknowledgement_ptr_g_font_state_080cd98c:
@@ -4110,7 +4110,7 @@ LAB_080cde0a:
 LAB_080cde0c:
     strh r0,[r1,#0x0]                        @ 080cde0c 0880
     movs r0,#0x0    @ 080cde0e 0020
-    bl sync_state_and_init_sprite            @ 080cde10 2bf050fe
+    bl request_sound_on_state_change         @ 080cde10 2bf050fe
     b LAB_080cdf60                           @ 080cde14 a4e0
     .zero  0x2
 tick_duel_phase_choice_dialog_ptr_g_prng_080cde18:
@@ -4198,7 +4198,7 @@ LAB_080cde88:
     orrs r0,r1    @ 080cdeb4 0843
     str r0,[r6,#0x0]                         @ 080cdeb6 3060
     movs r0,#0x24    @ 080cdeb8 2420
-    bl sync_state_and_init_sprite            @ 080cdeba 2bf0fbfd
+    bl request_sound_on_state_change         @ 080cdeba 2bf0fbfd
     b LAB_080cdf60                           @ 080cdebe 4fe0
 tick_duel_phase_choice_dialog_ptr_g_p1_life_points_080cdec0:
     .word  gP1LifePoints                  @ 080cdec0 e0c40102  Duel player-state base; +0x1d40 receives the dialog result and+0x1cf4 supplies the current phase.
@@ -4227,7 +4227,7 @@ LAB_080cdecc:
     adds r0,r3,r5    @ 080cdeee 5819
     str r2,[r0,#0x0]                         @ 080cdef0 0260
     movs r0,#0x1    @ 080cdef2 0120
-    bl sync_state_and_init_sprite            @ 080cdef4 2bf0defd
+    bl request_sound_on_state_change         @ 080cdef4 2bf0defd
     movs r0,#0x1    @ 080cdef8 0120
     b LAB_080cdf62                           @ 080cdefa 32e0
 tick_duel_phase_choice_dialog_font_state_choice_enable_bits_off_080cdefc:
@@ -4238,7 +4238,7 @@ tick_duel_phase_choice_dialog_duel_field_cursor_state_off_080cdf04:
     .word  DUEL_FIELD_CURSOR_STATE_OFF    @ 080cdf04 f41c0000  gP1LifePoints-relative current duel-phase halfword read by the phase-choice B path.
 LAB_080cdf08:
     movs r0,#0x2    @ 080cdf08 0220
-    bl sync_state_and_init_sprite            @ 080cdf0a 2bf0d3fd
+    bl request_sound_on_state_change         @ 080cdf0a 2bf0d3fd
     b LAB_080cdf60                           @ 080cdf0e 27e0
 LAB_080cdf10:
     ldr r0, tick_duel_phase_choice_dialog_font_state_display_frame_step_lo_off_080cdf58 @ 080cdf10 1148
@@ -5017,7 +5017,7 @@ LAB_080ce4d2:
     orrs r0,r1    @ 080ce4dc 0843
     str r0,[r4,#0x0]                         @ 080ce4de 2060
     movs r0,#0x0    @ 080ce4e0 0020
-    bl sync_state_and_init_sprite            @ 080ce4e2 2bf0e7fa
+    bl request_sound_on_state_change         @ 080ce4e2 2bf0e7fa
     b LAB_080ce7e4                           @ 080ce4e6 7de1
 tick_attribute_choice_dialog_ptr_g_prng_080ce4e8:
     .word  gPrng                          @ 080ce4e8 40000003  Input-state base; repeated/new button halfword at+0x148 drives attribute navigation and confirmation.
@@ -5123,7 +5123,7 @@ LAB_080ce5a8:
     lsls r0,r3,#0x1    @ 080ce5ae 5800
     str r0,[r1,#0x0]                         @ 080ce5b0 0860
     movs r0,#0x24    @ 080ce5b2 2420
-    bl sync_state_and_init_sprite            @ 080ce5b4 2bf07efa
+    bl request_sound_on_state_change         @ 080ce5b4 2bf07efa
     ldr r2, tick_attribute_choice_dialog_ptr_g_font_state_080ce5cc @ 080ce5b8 044a
     ldr r1, tick_attribute_choice_dialog_font_state_display_phases_packed_off_080ce5f4 @ 080ce5ba 0e49
     adds r2,r2,r1    @ 080ce5bc 5218
@@ -5205,7 +5205,7 @@ LAB_080ce62a:
     strh r1,[r3,#0x0]                        @ 080ce64e 1980
 LAB_080ce650:
     movs r0,#0x2    @ 080ce650 0220
-    bl sync_state_and_init_sprite            @ 080ce652 2bf02ffa
+    bl request_sound_on_state_change         @ 080ce652 2bf02ffa
     b LAB_080ce7e4                           @ 080ce656 c5e0
 tick_attribute_choice_dialog_ptr_g_font_state_080ce658:
     .word  gFontState                     @ 080ce658 40f40102  Font/dialog state base; its fields are mode-specific overlays documented per literal.
@@ -6292,7 +6292,7 @@ LAB_080cee5a:
     ldrh r1,[r1,#0x0]                        @ 080cee98 0988
     str r1,[r0,#0x0]                         @ 080cee9a 0160
     movs r0,#0x24    @ 080cee9c 2420
-    bl sync_state_and_init_sprite            @ 080cee9e 2af009fe
+    bl request_sound_on_state_change         @ 080cee9e 2af009fe
     ldr r0,[r7,#0x0]                         @ 080ceea2 3868
     ldr r1, tick_effect_option_dialog_demo_clear_bits_16_9_080ceec8 @ 080ceea4 0849
     ands r0,r1    @ 080ceea6 0840
@@ -6605,7 +6605,7 @@ LAB_080cf0d4:
     ldrh r1,[r1,#0x0]                        @ 080cf0f2 0988
     str r1,[r0,#0x0]                         @ 080cf0f4 0160
     movs r0,#0x24    @ 080cf0f6 2420
-    bl sync_state_and_init_sprite            @ 080cf0f8 2af0dcfc
+    bl request_sound_on_state_change         @ 080cf0f8 2af0dcfc
     ldr r0,[r5,#0x0]                         @ 080cf0fc 2868
     ldr r1, tick_effect_option_dialog_demo_clear_bits_16_9_080cf118 @ 080cf0fe 0649
     ands r0,r1    @ 080cf100 0840
@@ -6691,7 +6691,7 @@ LAB_080cf188:
     cmp r0,#0x0                              @ 080cf192 0028
     bge LAB_080cf178                         @ 080cf194 f0da
     movs r0,#0x0    @ 080cf196 0020
-    bl sync_state_and_init_sprite            @ 080cf198 2af08cfc
+    bl request_sound_on_state_change         @ 080cf198 2af08cfc
     b LAB_080cf238                           @ 080cf19c 4ce0
     .zero  0x2
 tick_effect_option_dialog_font_state_choice_ordinal_off_080cf1a0:
@@ -6775,7 +6775,7 @@ LAB_080cf218:
 LAB_080cf232:
     movs r0,#0x0    @ 080cf232 0020
 LAB_080cf234:
-    bl sync_state_and_init_sprite            @ 080cf234 2af03efc
+    bl request_sound_on_state_change         @ 080cf234 2af03efc
 LAB_080cf238:
     movs r0,#0x0    @ 080cf238 0020
 LAB_080cf23a:
@@ -7264,7 +7264,7 @@ LAB_080cf5b8:
 LAB_080cf5ee:
     bl render_number_choice_value_tiles      @ 080cf5ee fff735fe
     movs r0,#0x0    @ 080cf5f2 0020
-    bl sync_state_and_init_sprite            @ 080cf5f4 2af05efa
+    bl request_sound_on_state_change         @ 080cf5f4 2af05efa
     b LAB_080cf6c4                           @ 080cf5f8 64e0
     .zero  0x2
 tick_number_choice_dialog_font_state_selection_index_off_080cf5fc:
@@ -7279,7 +7279,7 @@ LAB_080cf608:
     cmp r0,#0x0                              @ 080cf60c 0028
     beq LAB_080cf618                         @ 080cf60e 03d0
     movs r0,#0x2    @ 080cf610 0220
-    bl sync_state_and_init_sprite            @ 080cf612 2af04ffa
+    bl request_sound_on_state_change         @ 080cf612 2af04ffa
     b LAB_080cf6c4                           @ 080cf616 55e0
 LAB_080cf618:
     movs r0,#0x1    @ 080cf618 0120
@@ -7311,7 +7311,7 @@ LAB_080cf618:
     .hword 0x4661    @ 080cf64c 6146
     str r0,[r1,#0x0]                         @ 080cf64e 0860
     movs r0,#0x24    @ 080cf650 2420
-    bl sync_state_and_init_sprite            @ 080cf652 2af02ffa
+    bl request_sound_on_state_change         @ 080cf652 2af02ffa
     b LAB_080cf6c4                           @ 080cf656 35e0
 tick_number_choice_dialog_ptr_g_p1_life_points_080cf658:
     .word  gP1LifePoints                  @ 080cf658 e0c40102  Duel player-state base; +0x1d40 receives minimum plus the packed numeric offset.
@@ -8158,7 +8158,7 @@ LAB_080cfc9a:
     orrs r0,r1    @ 080cfca4 0843
     str r0,[r2,#0x0]                         @ 080cfca6 1060
     movs r0,#0x0    @ 080cfca8 0020
-    bl sync_state_and_init_sprite            @ 080cfcaa 29f003ff
+    bl request_sound_on_state_change         @ 080cfcaa 29f003ff
     b LAB_080cff44                           @ 080cfcae 49e1
 tick_monster_race_choice_dialog_ptr_g_prng_080cfcb0:
     .word  gPrng                          @ 080cfcb0 40000003  Input/animation state base; +0x148 is the button halfword and+0x20c low4 bits animate number-choice arrows.
@@ -8271,7 +8271,7 @@ LAB_080cfd68:
     adds r0,#0x1    @ 080cfd84 0130
     str r0,[r1,#0x0]                         @ 080cfd86 0860
     movs r0,#0x24    @ 080cfd88 2420
-    bl sync_state_and_init_sprite            @ 080cfd8a 29f093fe
+    bl request_sound_on_state_change         @ 080cfd8a 29f093fe
     ldr r3, tick_monster_race_choice_dialog_font_state_display_phases_packed_off_080cfdb0 @ 080cfd8e 084b
     adds r4,r4,r3    @ 080cfd90 e418
     ldr r0,[r4,#0x0]                         @ 080cfd92 2068
@@ -8302,7 +8302,7 @@ LAB_080cfdb8:
     b LAB_080cff44                           @ 080cfdc0 c0e0
 LAB_080cfdc2:
     movs r0,#0x2    @ 080cfdc2 0220
-    bl sync_state_and_init_sprite            @ 080cfdc4 29f076fe
+    bl request_sound_on_state_change         @ 080cfdc4 29f076fe
     b LAB_080cff44                           @ 080cfdc8 bce0
 LAB_080cfdca:
     movs r0,#0x17    @ 080cfdca 1720
@@ -8974,7 +8974,7 @@ LAB_080d02dc:
     subs r0,r0,r2    @ 080d02f6 801a
     strh r0,[r1,#0x0]                        @ 080d02f8 0880
     movs r0,#0x0    @ 080d02fa 0020
-    bl sync_state_and_init_sprite            @ 080d02fc 29f0dafb
+    bl request_sound_on_state_change         @ 080d02fc 29f0dafb
     b LAB_080d03a4                           @ 080d0300 50e0
     .zero  0x2
 tick_zone_card_detail_dialog_ptr_g_prng_080d0304:
@@ -9001,7 +9001,7 @@ LAB_080d030c:
     orrs r0,r1    @ 080d032c 0843
     str r0,[r3,#0x0]                         @ 080d032e 1860
     movs r0,#0x24    @ 080d0330 2420
-    bl sync_state_and_init_sprite            @ 080d0332 29f0bffb
+    bl request_sound_on_state_change         @ 080d0332 29f0bffb
     b LAB_080d03a4                           @ 080d0336 35e0
 tick_zone_card_detail_dialog_ptr_g_p1_life_points_080d0338:
     .word  gP1LifePoints                  @ 080d0338 e0c40102  Player-data base; dialog results are written to+0x1d40.
@@ -9015,7 +9015,7 @@ LAB_080d0344:
     cmp r0,#0x0                              @ 080d0348 0028
     beq LAB_080d03a4                         @ 080d034a 2bd0
     movs r0,#0x2    @ 080d034c 0220
-    bl sync_state_and_init_sprite            @ 080d034e 29f0b1fb
+    bl request_sound_on_state_change         @ 080d034e 29f0b1fb
     b LAB_080d03a4                           @ 080d0352 27e0
 LAB_080d0354:
     ldr r0, tick_zone_card_detail_dialog_font_state_display_frame_step_lo_off_080d039c @ 080d0354 1148
@@ -9461,7 +9461,7 @@ LAB_080d0680:
     subs r0,r0,r2    @ 080d069a 801a
     strh r0,[r1,#0x0]                        @ 080d069c 0880
     movs r0,#0x0    @ 080d069e 0020
-    bl sync_state_and_init_sprite            @ 080d06a0 29f008fa
+    bl request_sound_on_state_change         @ 080d06a0 29f008fa
     b LAB_080d0778                           @ 080d06a4 68e0
     .zero  0x2
 tick_yes_no_choice_dialog_ptr_g_prng_080d06a8:
@@ -9490,7 +9490,7 @@ LAB_080d06b0:
     orrs r0,r1    @ 080d06d4 0843
     str r0,[r5,#0x0]                         @ 080d06d6 2860
     movs r0,#0x24    @ 080d06d8 2420
-    bl sync_state_and_init_sprite            @ 080d06da 29f0ebf9
+    bl request_sound_on_state_change         @ 080d06da 29f0ebf9
     b LAB_080d0778                           @ 080d06de 4be0
 tick_yes_no_choice_dialog_ptr_g_p1_life_points_080d06e0:
     .word  gP1LifePoints                  @ 080d06e0 e0c40102  Player-data base; dialog results are written to+0x1d40.
@@ -9518,7 +9518,7 @@ LAB_080d06ec:
     orrs r0,r1    @ 080d070c 0843
     str r0,[r5,#0x0]                         @ 080d070e 2860
     movs r0,#0x1    @ 080d0710 0120
-    bl sync_state_and_init_sprite            @ 080d0712 29f0cff9
+    bl request_sound_on_state_change         @ 080d0712 29f0cff9
     movs r0,#0x1    @ 080d0716 0120
     b LAB_080d077a                           @ 080d0718 2fe0
     .zero  0x2
@@ -13404,7 +13404,7 @@ LAB_080d24b2:
     strb r0,[r1,#0x0]                        @ 080d24c6 0870
 LAB_080d24c8:
     movs r0,#0x0    @ 080d24c8 0020
-    bl sync_state_and_init_sprite            @ 080d24ca 27f0f3fa
+    bl request_sound_on_state_change         @ 080d24ca 27f0f3fa
     b LAB_080d25c4                           @ 080d24ce 79e0
 tick_zone_card_list_filter_input_duel_ctx_zone_state_off_080d24d0:
     .word  DUEL_CTX_ZONE_STATE_OFF        @ 080d24d0 512f0000  DuelCtx state flags byte+0x2f51; filter-input/rebuild logic sets or clears bit1.
@@ -13510,7 +13510,7 @@ LAB_080d2580:
     b LAB_080d2434                           @ 080d2598 4ce7
 LAB_080d259a:
     movs r0,#0x2    @ 080d259a 0220
-    bl sync_state_and_init_sprite            @ 080d259c 27f08afa
+    bl request_sound_on_state_change         @ 080d259c 27f08afa
     b LAB_080d25c4                           @ 080d25a0 10e0
     .zero  0x2
 tick_zone_card_list_filter_input_duel_ctx_list_entry_count_hi_off_080d25a4:
@@ -15002,7 +15002,7 @@ LAB_080d30ae:
     strh r0,[r3,#0x0]                        @ 080d30ae 1880
 LAB_080d30b0:
     movs r0,#0x0    @ 080d30b0 0020
-    bl sync_state_and_init_sprite            @ 080d30b2 26f0fffc
+    bl request_sound_on_state_change         @ 080d30b2 26f0fffc
     b signal_zone_tick_done                  @ 080d30b6 b6e3
 tick_zone_card_list_view_ptr_g_prng_080d30b8:
     .word  gPrng                          @ 080d30b8 40000003  Shared system-state base; current list consumers read key event/repeat bits at+0x148.
@@ -15893,7 +15893,7 @@ LAB_080d375c:
     beq LAB_080d3778                         @ 080d376a 05d0
 LAB_080d376c:
     movs r0,#0x1    @ 080d376c 0120
-    bl sync_state_and_init_sprite            @ 080d376e 26f0a1f9
+    bl request_sound_on_state_change         @ 080d376e 26f0a1f9
     b signal_zone_tick_done                  @ 080d3772 58e0
 tick_zone_card_list_view_duel_ctx_list_visible_selection_packed_off_080d3774:
     .word  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF @ 080d3774 562f0000  DUEL_CTX_LIST_VISIBLE_SELECTION_PACKED_OFF=0x00002f56. DuelCtx u16+0x2f56 bits12:5 hold the visible selected row. Add it to the current list window start.
@@ -15948,7 +15948,7 @@ LAB_080d37c4:
 LAB_080d37d4:
     movs r0,#0x1    @ 080d37d4 0120
 LAB_080d37d6:
-    bl sync_state_and_init_sprite            @ 080d37d6 26f06df9
+    bl request_sound_on_state_change         @ 080d37d6 26f06df9
     b LAB_080d3048                           @ 080d37da 35e4
 tick_zone_card_list_view_ptr_g_equip_effect_zone_base_080d37dc:
     .word  gEquipEffectZoneBase           @ 080d37dc f0e40102  Shared effect-selection context; its word+4 selects auxiliary-list confirmation/cancellation policy.
@@ -15977,7 +15977,7 @@ tick_zone_card_list_view_ptr_g_duel_ctx_080d3808:
     .word  gDuelCtx                       @ 080d3808 60010202  Shared duel context:40-byte card records, original/filtered index arrays, packed modes/windows and auxiliary selections.
 LAB_080d380c:
     movs r0,#0x2    @ 080d380c 0220
-    bl sync_state_and_init_sprite            @ 080d380e 26f051f9
+    bl request_sound_on_state_change         @ 080d380e 26f051f9
     b signal_zone_tick_done                  @ 080d3812 08e0
 LAB_080d3814:
     cmp r0,#0x4c                             @ 080d3814 4c28
@@ -17756,7 +17756,7 @@ LAB_080d454e:
     orrs r0,r2    @ 080d4552 1043
     strb r0,[r1,#0x0]                        @ 080d4554 0870
     movs r0,#0x0    @ 080d4556 0020
-    bl sync_state_and_init_sprite            @ 080d4558 25f0acfa
+    bl request_sound_on_state_change         @ 080d4558 25f0acfa
     b LAB_080d45ee                           @ 080d455c 47e0
     .zero  0x2
 tick_zone_card_list_state_machine_duel_ctx_list_count_field_clear_mask_4560:
@@ -20565,7 +20565,7 @@ tick_pack_card_scroll_input:
     cmp r0,#0x0                              @ 080d5a52 0028
     bne LAB_080d5a80                         @ 080d5a54 14d1
     movs r0,#0x24    @ 080d5a56 2420
-    bl sync_state_and_init_sprite            @ 080d5a58 24f02cf8
+    bl request_sound_on_state_change         @ 080d5a58 24f02cf8
     movs r0,#0x21    @ 080d5a5c 2120
     rsbs r0,r0,#0    @ 080d5a5e 4042
     ldrb r2,[r4,#0x0]                        @ 080d5a60 2278
@@ -20634,7 +20634,7 @@ LAB_080d5a80:
     movs r0,#0x10    @ 080d5adc 1020
     strh r0,[r5,#0x6]                        @ 080d5ade e880
     movs r0,#0x1    @ 080d5ae0 0120
-    bl sync_state_and_init_sprite            @ 080d5ae2 23f0e7ff
+    bl request_sound_on_state_change         @ 080d5ae2 23f0e7ff
     movs r0,#0x21    @ 080d5ae6 2120
     rsbs r0,r0,#0    @ 080d5ae8 4042
     ldrb r1,[r4,#0x0]                        @ 080d5aea 2178
@@ -20691,7 +20691,7 @@ LAB_080d5b42:
     .hword 0x4691    @ 080d5b48 9146
     movs r7,#0x0    @ 080d5b4a 0027
     movs r0,#0x0    @ 080d5b4c 0020
-    bl sync_state_and_init_sprite            @ 080d5b4e 23f0b1ff
+    bl request_sound_on_state_change         @ 080d5b4e 23f0b1ff
     ldr r0, tick_pack_card_scroll_input_pack_scene_flags_off_5b6c @ 080d5b52 0648
     adds r2,r4,r0    @ 080d5b54 2218
     movs r0,#0x21    @ 080d5b56 2120
@@ -20726,7 +20726,7 @@ LAB_080d5b70:
     movs r0,#0x0    @ 080d5b90 0020
     .hword 0x4681    @ 080d5b92 8146
     movs r7,#0x0    @ 080d5b94 0027
-    bl sync_state_and_init_sprite            @ 080d5b96 23f08dff
+    bl request_sound_on_state_change         @ 080d5b96 23f08dff
     ldr r1, tick_pack_card_scroll_input_pack_scene_flags_off_5bb4 @ 080d5b9a 0649
     adds r2,r4,r1    @ 080d5b9c 6218
     movs r0,#0x21    @ 080d5b9e 2120
@@ -20761,7 +20761,7 @@ LAB_080d5bc4:
     movs r0,#0x0    @ 080d5bd6 0020
     .hword 0x4681    @ 080d5bd8 8146
     movs r7,#0x0    @ 080d5bda 0027
-    bl sync_state_and_init_sprite            @ 080d5bdc 23f06aff
+    bl request_sound_on_state_change         @ 080d5bdc 23f06aff
     ldr r1, tick_pack_card_scroll_input_pack_scene_flags_off_5bf8 @ 080d5be0 0549
     adds r2,r4,r1    @ 080d5be2 6218
     movs r0,#0x21    @ 080d5be4 2120
@@ -20798,7 +20798,7 @@ LAB_080d5c08:
     beq LAB_080d5c44                         @ 080d5c1e 11d0
     bl init_pack_scroll_blend_and_window_regs @ 080d5c20 fff7a4fe
     movs r0,#0x24    @ 080d5c24 2420
-    bl sync_state_and_init_sprite            @ 080d5c26 23f045ff
+    bl request_sound_on_state_change         @ 080d5c26 23f045ff
     ldr r2, tick_pack_card_scroll_input_pack_scene_flags_off_5c40 @ 080d5c2a 054a
     adds r0,r4,r2    @ 080d5c2c a018
     movs r1,#0x21    @ 080d5c2e 2121
@@ -20824,7 +20824,7 @@ LAB_080d5c4a:
     cmp r0,#0x0                              @ 080d5c50 0028
     bne LAB_080d5c62                         @ 080d5c52 06d1
     movs r0,#0x2    @ 080d5c54 0220
-    bl sync_state_and_init_sprite            @ 080d5c56 23f02dff
+    bl request_sound_on_state_change         @ 080d5c56 23f02dff
     movs r0,#0x20    @ 080d5c5a 2020
     ldrb r2,[r4,#0x0]                        @ 080d5c5c 2278
     orrs r0,r2    @ 080d5c5e 1043

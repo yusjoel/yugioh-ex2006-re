@@ -3207,14 +3207,7 @@ LAB_0801e362:
 tick_blend_fadein_and_poll_done_dispcnt_mask:
     .word  DISPCNT_BG_OBJ_CLEAR_MASK      @ 0801e368 ffe00000  DISPCNT AND mask: clear bits[12:8] (BG0-BG3+OBJ enable)
 
-@ @ Per-frame state update for the card info page scene.
-@ @ Reads gPrng+0x148 (0x03000188) bits[1:0]; if nonzero: calls sync_state_and_init_sprite(1).
-@ @ Reads gCardInfoPageState+0x6 countdown; if nonzero: decrements and returns 1 when zero.
-@ @ Reads gPrng+0x146 display flags bit7/bit6 to adjust gCardInfoPageState+0x20 scroll offset.
-@ @ If gPrng+0x148 bit2 set and gSettings bits[2:0]==0:
-@ @   toggles gCardInfoPageState+0x0 bit0, then calls render_card_name_to_desc_page_vram.
-@ @ Returns 0 (continue) or 1 (trigger scene transition).
-@ @ indeg=1; caller: tick_card_info_page_by_state (0x0801e714).
+@ If A or B is pressed in gPrng+0x148, call request_sound_on_state_change(1) and immediately return 1. Otherwise decrement the nonzero countdown at gCardInfoPageState+6 and return 1 if it expires. The remaining path uses Up and Down at gPrng+0x146 to adjust the scroll offset at +0x20. With the low three gSettings bits clear, SELECT toggles bit 0 of gCardInfoPageState and calls render_card_name_to_desc_page_vram. Return 0 to continue.
 update_card_info_page_state:
     push {lr}                                @ 0801e36c 00b5
     ldr r2, PTR_gPrng_0801e38c               @ 0801e36e 074a
@@ -3228,7 +3221,7 @@ update_card_info_page_state:
     cmp r0,#0x0                              @ 0801e37e 0028
     beq LAB_0801e390                         @ 0801e380 06d0
     movs r0,#0x1    @ 0801e382 0120
-    bl sync_state_and_init_sprite            @ 0801e384 dbf096fb
+    bl request_sound_on_state_change         @ 0801e384 dbf096fb
     movs r0,#0x1    @ 0801e388 0120
     b LAB_0801e434                           @ 0801e38a 53e0
 PTR_gPrng_0801e38c:
@@ -6137,7 +6130,7 @@ DWORD_0801f994:
     .word  0x00000202                     @ 0801f994 02020000
 LAB_0801f998:
     movs r0,#0x2    @ 0801f998 0220
-    bl sync_state_and_init_sprite            @ 0801f99a daf08bf8
+    bl request_sound_on_state_change         @ 0801f99a daf08bf8
     ldr r0, DWORD_0801f9b8                   @ 0801f99e 0648
     ldr r2, DWORD_0801f9bc                   @ 0801f9a0 064a
     adds r0,r0,r2    @ 0801f9a2 8018
@@ -6746,7 +6739,7 @@ LAB_0801fe54:
     ldr r0, DWORD_0801fe74                   @ 0801fe5c 0548
     ldr r0,[r0,#0x68]                        @ 0801fe5e 806e
     bl accrue_money_with_cap                 @ 0801fe60 d9f05cf8
-    bl init_puzzle_wram_then_copy            @ 0801fe64 d9f010ff
+    bl write_save_image_to_sram              @ 0801fe64 d9f010ff
     ldr r0, DWORD_0801fe78                   @ 0801fe68 0348
     movs r1,#0x89    @ 0801fe6a 8921
     lsls r1,r1,#0x2    @ 0801fe6c 8900
@@ -7312,7 +7305,7 @@ switchD_0801fee8__caseD_8:
     ldr r0, run_duel_puzzle_case8_duel_scene @ 080202b4 0548
     ldr r0,[r0,#0x68]                        @ 080202b6 806e
     bl accrue_money_with_cap                 @ 080202b8 d8f030fe
-    bl init_puzzle_wram_then_copy            @ 080202bc d9f0e4fc
+    bl write_save_image_to_sram              @ 080202bc d9f0e4fc
     ldr r0, run_duel_puzzle_case8_duel_card_ctx @ 080202c0 0348
     movs r1,#0x89    @ 080202c2 8921
     lsls r1,r1,#0x2    @ 080202c4 8900
@@ -8718,7 +8711,7 @@ LAB_08020d4c:
     ldr r0, DWORD_08020d84                   @ 08020d54 0b48
     ldr r0,[r0,#0x68]                        @ 08020d56 806e
     bl accrue_money_with_cap                 @ 08020d58 d8f0e0f8
-    bl init_puzzle_wram_then_copy            @ 08020d5c d8f094ff
+    bl write_save_image_to_sram              @ 08020d5c d8f094ff
     ldr r2, DWORD_08020d88                   @ 08020d60 094a
 SUB_08020d62:
     ldr r7, DWORD_08020d8c                   @ 08020d62 0a4f
@@ -13739,7 +13732,7 @@ FUN_08023810:
 DWORD_0802381c:
     .word  0x6ea04c07                     @ 0802381c 074ca06e
     bl accrue_money_with_cap                 @ 08023820 d5f07cfb
-    bl init_puzzle_wram_then_copy            @ 08023824 d6f030fa
+    bl write_save_image_to_sram              @ 08023824 d6f030fa
     adds r4,#0x6d    @ 08023828 6d34
     movs r0,#0x20    @ 0802382a 2020
     ldrb r4,[r4,#0x0]                        @ 0802382c 2478
@@ -15992,20 +15985,7 @@ gtccc_ewram_base:
 gtccc_gprng_challenge_entry_off:
     .word  GPRNG_CHALLENGE_ENTRY_OFF      @ 080248f0 3c6c0000
 
-@ Iterates all 27 field slots (r4 from 0 to 0x1a=26), checks each slot state via jump
-@ table (PTR_PTR_0802490c, 27 entries): if the handler returns nonzero (r1 != 0), sets
-@ the corresponding bit in r5 (movs r0,#0x1; lsls r0,r4; orrs r5,r0). After the loop,
-@ writes r5 to gPrng+0x6e5c (field slot activation bitmap), writes halfword 1 to
-@ 0x02023360, then iterates active bits 0..0x1a writing each slot index into the deck
-@ slot count table (0x02023360+2*n). Finally calls init_puzzle_wram_then_copy to sync
-@ field state. Called by three scene-switch functions (FUN_08025d58 / FUN_0802727c /
-@ FUN_08027a0c) at duel start.
-@ 
-@ Constants:
-@ - 0x1a = 26 (max slot index, 27 slots total)
-@ - PTR_PTR_0802490c jump table: 27 entries, indices 0..4 -> default path LAB_080249f8
-@ - gPrng+0x6e5c = 0x02000000+0x6e5c (field slot activation bitmap storage)
-@ - 0x02023360 = deck slot state table base
+@ Dispatch 27 slot checks at 0x08024908 through the even addresses starting at 0x08024910. OR the resulting mask into the word at 0x02006e5c. Initialize the halfword at 0x02023360 to 1 and scan bits 0 through 26 of the combined mask, writing each set bit's index plus one to that same halfword. This gives the highest active index plus one, or 1 for an empty mask. Store the low three bits of ceil(count / 5) in bits 4:2 of byte +3 and call write_save_image_to_sram.
 build_field_slot_bitmask:
     push {r4,r5,r6,lr}                       @ 080248f4 70b5
     movs r5,#0x0    @ 080248f6 0025
@@ -16172,7 +16152,7 @@ LAB_08024a2e:
     ands r1,r2    @ 08024a4a 1140
     orrs r1,r0    @ 08024a4c 0143
     strb r1,[r5,#0x3]                        @ 08024a4e e970
-    bl init_puzzle_wram_then_copy            @ 08024a50 d5f01af9
+    bl write_save_image_to_sram              @ 08024a50 d5f01af9
     pop {r4,r5,r6}                           @ 08024a54 70bc
     pop {r0}                                 @ 08024a56 01bc
     bx r0                                    @ 08024a58 0047
@@ -19017,16 +18997,7 @@ step1_gprng_step_idx_off:
 step1_gprng_step_ctr_mask:
     .word  GPRNG_STEP_CTR_MASK            @ 08025f10 3fc0ffff
 
-@ campaign_scene_handler dispatch table entry index 2, handles scroll state update for pack selection screen. Clears [scene_ctx+0x8] bit1 (0x02 mask). Reads [scene_ctx+0x3] bits[4:3] as scroll_dir [0..3]: if ==1 jump to LAB_08025fca (scroll right path), if ==2 enter scroll left logic. Left path: check gPrng+0x148 bit6, if set and slot_type > 4 call sync_state_and_init_sprite(0) to init new sprite, update slot_type = (slot_type-5) & 0x1f, set [scene_ctx+0x8] bit0. Right path: check gPrng+0x148 bit7, if set call sync_state_and_init_sprite(0), update slot_type = (slot_type+5) & 0x1f (cyclic clamp to slot_count-1), set bit0.
-@ 
-@ Constants:
-@ - scene_ctx = 0x02023360
-@ - gPrng scroll register = gPrng+0xa4*2 = gPrng+0x148
-@ - bit6 = 0x40 (pack scroll left trigger)
-@ - bit7 = 0x80 (pack scroll right trigger)
-@ - scroll_dir = [scene_ctx+0x3] bits[4:3]
-@ - slot stride = 5 (scroll 5 slots per step)
-@ - slot_type mask = 0x1f [0..31]
+@ Clear bit 0 at 0x02023360+8 and read the row count from bits 4:2 of byte +3. With two rows, Up and Down move the selection in the low five bits of byte +2 by five entries between rows. Clamp Down to the last available entry. With one or two rows, Left and Right move by one entry with wraparound. A move calls request_sound_on_state_change(0) and sets bit 0 at +8.
 run_campaign_step2_pack_scroll_state:
     ldr r6, step2_ptr_gduelscenebase         @ 08025f14 3b4e
     movs r4,#0x2    @ 08025f16 0224
@@ -19058,7 +19029,7 @@ LAB_08025f30:
     cmp r0,#0x4                              @ 08025f48 0428
     bls LAB_08025f70                         @ 08025f4a 11d9
     movs r0,#0x0    @ 08025f4c 0020
-    bl sync_state_and_init_sprite            @ 08025f4e d3f0b1fd
+    bl request_sound_on_state_change         @ 08025f4e d3f0b1fd
     ldrb r2,[r6,#0x2]                        @ 08025f52 b278
     lsls r1,r2,#0x1b    @ 08025f54 d106
     lsrs r1,r1,#0x1b    @ 08025f56 c90e
@@ -19092,7 +19063,7 @@ LAB_08025f70:
     cmp r0,#0x4                              @ 08025f8c 0428
     bhi LAB_08025fca                         @ 08025f8e 1cd8
     movs r0,#0x0    @ 08025f90 0020
-    bl sync_state_and_init_sprite            @ 08025f92 d3f08ffd
+    bl request_sound_on_state_change         @ 08025f92 d3f08ffd
     ldrb r0,[r4,#0x2]                        @ 08025f96 a078
     lsls r1,r0,#0x1b    @ 08025f98 c106
     lsrs r1,r1,#0x1b    @ 08025f9a c90e
@@ -19130,7 +19101,7 @@ LAB_08025fca:
     cmp r0,#0x0                              @ 08025fd6 0028
     beq LAB_0802602a                         @ 08025fd8 27d0
     movs r0,#0x0    @ 08025fda 0020
-    bl sync_state_and_init_sprite            @ 08025fdc d3f06afd
+    bl request_sound_on_state_change         @ 08025fdc d3f06afd
     ldr r3, step2_ptr_gduelscenebase         @ 08025fe0 084b
     ldrb r2,[r3,#0x2]                        @ 08025fe2 9a78
     movs r4,#0x1f    @ 08025fe4 1f24
@@ -19182,7 +19153,7 @@ LAB_0802602a:
     b LAB_080265c2                           @ 0802603a c2e2
 LAB_0802603c:
     movs r0,#0x0    @ 0802603c 0020
-    bl sync_state_and_init_sprite            @ 0802603e d3f039fd
+    bl request_sound_on_state_change         @ 0802603e d3f039fd
     ldr r4, step2_ptr_gduelscenebase_1       @ 08026042 094c
     ldrb r2,[r4,#0x2]                        @ 08026044 a278
     lsls r3,r2,#0x1b    @ 08026046 d306
@@ -19352,7 +19323,7 @@ LAB_08026154:
     b LAB_080262e4                           @ 08026182 afe0
 LAB_08026184:
     movs r0,#0x0    @ 08026184 0020
-    bl sync_state_and_init_sprite            @ 08026186 d3f095fc
+    bl request_sound_on_state_change         @ 08026186 d3f095fc
     ldrh r2,[r6,#0x2]                        @ 0802618a 7288
     lsls r0,r2,#0x16    @ 0802618c 9005
     lsrs r0,r0,#0x1b    @ 0802618e c00e
@@ -19397,7 +19368,7 @@ LAB_080261bc:
     b LAB_080262e4                           @ 080261d8 84e0
 LAB_080261da:
     movs r0,#0x0    @ 080261da 0020
-    bl sync_state_and_init_sprite            @ 080261dc d3f06afc
+    bl request_sound_on_state_change         @ 080261dc d3f06afc
     ldrh r0,[r6,#0x2]                        @ 080261e0 7088
     lsls r1,r0,#0x16    @ 080261e2 8105
     lsrs r1,r1,#0x1b    @ 080261e4 c90e
@@ -19441,7 +19412,7 @@ LAB_08026228:
     cmp r0,#0x0                              @ 0802622c 0028
     beq LAB_08026278                         @ 0802622e 23d0
     movs r0,#0x0    @ 08026230 0020
-    bl sync_state_and_init_sprite            @ 08026232 d3f03ffc
+    bl request_sound_on_state_change         @ 08026232 d3f03ffc
     ldrh r2,[r6,#0x2]                        @ 08026236 7288
     movs r0,#0xf8    @ 08026238 f820
     lsls r0,r0,#0x2    @ 0802623a 8000
@@ -19530,7 +19501,7 @@ LAB_080262d2:
     cmp r9,r0                                @ 080262da 8145
     beq LAB_080262e4                         @ 080262dc 02d0
     movs r0,#0x0    @ 080262de 0020
-    bl sync_state_and_init_sprite            @ 080262e0 d3f0e8fb
+    bl request_sound_on_state_change         @ 080262e0 d3f0e8fb
 LAB_080262e4:
     ldr r1,[sp,#0xc]                         @ 080262e4 0399
     cmp r1,#0x0                              @ 080262e6 0029
@@ -19941,7 +19912,7 @@ LAB_080265fe:
     cmp r0,#0x0                              @ 0802660c 0028
     beq LAB_08026638                         @ 0802660e 13d0
     movs r0,#0x1    @ 08026610 0120
-    bl sync_state_and_init_sprite            @ 08026612 d3f04ffa
+    bl request_sound_on_state_change         @ 08026612 d3f04ffa
     ldr r2, step2_gprng_step_idx_off         @ 08026616 064a
     adds r0,r5,r2    @ 08026618 a818
     ldr r1, step2_gprng_step_ctr_mask        @ 0802661a 0649
@@ -19977,7 +19948,7 @@ LAB_08026638:
     cmp r0,#0x0                              @ 08026654 0028
     beq SUB_08026714                         @ 08026656 5dd0
     movs r0,#0x24    @ 08026658 2420
-    bl sync_state_and_init_sprite            @ 0802665a d3f02bfa
+    bl request_sound_on_state_change         @ 0802665a d3f02bfa
     ldr r2, step2_gprng_frame_ctrl_off_203   @ 0802665e 144a
     adds r1,r5,r2    @ 08026660 a918
     movs r0,#0x3f    @ 08026662 3f20
@@ -20256,14 +20227,7 @@ step6_gprng_step_idx_off_1:
 step6_gprng_step_ctr_mask_1:
     .word  GPRNG_STEP_CTR_MASK            @ 08026854 3fc0ffff
 
-@ campaign_scene_handler dispatch table index 7. Trigger: gPrng+0x202 bits[13:6] == 0x07. Sequence: (1) bl render_opp_wins_display_oam; (2) checks gPrng+0x148 bit6 (0x40): if set, reads scene_ctx+0xc halfword, extracts row offset index, if at limit decrements by 1 and bl render_text_with_font_type_select; (3) bl sync_state_and_init_sprite(0); (4) checks bit7 (0x80) path for opposite scroll direction, if row index <= 0x3a then adds 6 and renders; (5) checks bit1 (0x2): if set clears scene_ctx+0xb/+0xc scroll fields; (6) if gPrng+0x148 bit0 == 0 waits via SUB_08026714, else bl sync_state_and_init_sprite(0x24) and advances step.
-@ 
-@ Constants:
-@ - scene_ctx = 0x02023360
-@ - gPrng_scroll_reg = gPrng+0xa4*2 = gPrng+0x148
-@ - bit6 = 0x40 (scroll up trigger), bit7 = 0x80 (scroll down trigger)
-@ - bit1 = 0x2 (reset path), bit0 = 0x1 (advance scene)
-@ - row_max_threshold = 0x3a (58), row_advance_step = 6
+@ Call render_opp_wins_display_oam. Up and Down scroll by one row. The value 6 is used for the window boundary and drawing offset. A valid scroll calls request_sound_on_state_change(0). Advancing with request_sound_on_state_change(0x24) requires both A and the selected bit in the bitmap at 0x020053f0.
 run_campaign_step7_scroll_text_tick:
     bl render_opp_wins_display_oam           @ 08026858 fdf75cfc
     ldr r1, step7_ptr_gprng                  @ 0802685c 6c49
@@ -20321,7 +20285,7 @@ run_campaign_step7_scroll_text_tick:
     bl render_text_with_font_type_select     @ 080268c4 fef7d0f8
 LAB_080268c8:
     movs r0,#0x0    @ 080268c8 0020
-    bl sync_state_and_init_sprite            @ 080268ca d3f0f3f8
+    bl request_sound_on_state_change         @ 080268ca d3f0f3f8
     ldrh r2,[r4,#0xc]                        @ 080268ce a289
     lsls r1,r2,#0x11    @ 080268d0 5104
     lsrs r1,r1,#0x18    @ 080268d2 090e
@@ -20389,7 +20353,7 @@ LAB_080268e4:
     bl render_text_with_font_type_select     @ 0802694c fef78cf8
 LAB_08026950:
     movs r0,#0x0    @ 08026950 0020
-    bl sync_state_and_init_sprite            @ 08026952 d3f0aff8
+    bl request_sound_on_state_change         @ 08026952 d3f0aff8
     ldrh r2,[r4,#0xc]                        @ 08026956 a289
     lsls r1,r2,#0x11    @ 08026958 5104
     lsrs r1,r1,#0x18    @ 0802695a 090e
@@ -20476,7 +20440,7 @@ LAB_080269d2:
     b SUB_08026714                           @ 080269f6 8de6
 LAB_080269f8:
     movs r0,#0x24    @ 080269f8 2420
-    bl sync_state_and_init_sprite            @ 080269fa d3f05bf8
+    bl request_sound_on_state_change         @ 080269fa d3f05bf8
     ldr r1, step7_gprng_step_idx_off         @ 080269fe 0749
     adds r0,r4,r1    @ 08026a00 6018
     ldr r1, step7_gprng_step_ctr_mask        @ 08026a02 0749
@@ -20501,20 +20465,10 @@ step7_ewram_base:
 step7_gsettings_font_table_off:
     .word  GSETTINGS_FONT_TABLE_OFF       @ 08026a28 f0530000
 
-@ Per-frame handler for campaign_scene_handler dispatch table index 10. Trigger: gPrng+0x202 bits[13:6] == 0x0a. Sequence: (1) call sync_state_and_init_sprite(1) to reset sprite state; (2) call game_str_id_to_row(0x0be4) and render_centered_text_to_bg_vram to render opponent card name row 1; (3) call write_bg_tilemap_bundle_entries for separator tile row; (4) call game_str_id_to_row(0x0be5) and render_centered_text_to_bg_vram for row 2; (5) call write_bg_tilemap_bundle_entries for second separator; (6) zero_fill_by_halfword(0x06000d80, 0x80) and zero_fill_by_halfword(0x06000900, 0x80); (7) clear scene_ctx+8 high bits with 0xff807fff mask; (8) increment gPrng+0x202 frame counter bits[13:6].
-@ 
-@ Constants:
-@ - scene_ctx=0x02023360
-@ - game_str_id_opponent_name_1=0x0be4
-@ - game_str_id_opponent_name_2=0x0be5
-@ - VRAM_clear_1=0x06000d80 (0x80 halfwords)
-@ - VRAM_clear_2=0x06000900 (0x80 halfwords)
-@ - gPrng_frame_ctr=gPrng+0x202 bits[13:6]
-@ - mask_clear=0xff807fff (clears bits[14:15])
-@ - frame_ctr_mask=0xffffc03f
+@ Call request_sound_on_state_change(1), center strings 0x0be4 and 0x0be5 and write the corresponding BG tilemap entries. Clear 0x80 bytes each at 0x06000d80 and 0x06000900 using zero_fill_by_halfword. Mask the word at 0x02023360+8 with 0xff807fff to clear bits 22:15. Advance the step in bits 13:6 at gPrng+0x202.
 run_campaign_step10_render_opponent_card_names:
     movs r0,#0x1    @ 08026a2c 0120
-    bl sync_state_and_init_sprite            @ 08026a2e d3f041f8
+    bl request_sound_on_state_change         @ 08026a2e d3f041f8
     ldr r0, step11_campaign_bg_tile_param_f  @ 08026a32 4048
     bl game_str_id_to_row                    @ 08026a34 cef0f0f9
     ldr r4, step11_game_str_tbl_ptr          @ 08026a38 3f4c
@@ -23628,13 +23582,7 @@ run_campaign_card_select_handler_3:
 run_campaign_card_select_handler_3_scene_base:
     .word  gDuelSceneBase                 @ 080280cc 60330202
 
-@ At index 5 of PTR_run_campaign_card_select_handler_0_08027ec0 jump table (0x08027ed4). Inline exit fragment, no push prologue. Reads parent frame r0 (.hword 0x4668=mov r0,sp), loads current sprite state byte from 0x02023360+0x39, updates bit3 from [r0+2] halfword bit0 (lsls r1,#3) and bit2 from [sp+4] bit0, then ORs 0x10 (bit4 fixed set), writes back to 0x02023360+0x39; calls sync_state_and_init_sprite(r0=0x24) to init sprite; reads 0x02023360+0x3b then falls through to LAB_0802814a (shared convergence path with run_campaign_card_select_handler_6 for animation step processing).
-@ 
-@ Constants:
-@ DISPLAY_CTX_BASE = 0x02023360
-@ SPRITE_STATE_OFFSET = 0x39 (sprite state byte)
-@ SPRITE_OAM_FLAG = 0x10 (bit4, fixed set)
-@ SPRITE_ID = 0x24 (sprite slot passed to sync_state_and_init_sprite)
+@ Campaign card-select case 5. Copy bit 0 of the halfword at sp+2 and bit 0 of the byte at sp+4 to bits 3 and 2 respectively of 0x02023360+0x39. Set bit 4 and call request_sound_on_state_change(0x24). The branch at 0x08028110 goes to 0x0802814a, shared with case 6. Increment the packed counter in bits 7:1 of byte +0x3b and bit 0 of +0x3c, then mask the halfword at +0x3a with 0xfe03 and finalize the frame.
 run_campaign_card_select_handler_5:
     ldr r7, run_campaign_card_select_handler_5_scene_base @ 080280d0 104f
     .hword 0x4668    @ 080280d2 6846
@@ -23662,7 +23610,7 @@ run_campaign_card_select_handler_5:
     orrs r0,r1    @ 080280fe 0843
     strb r0,[r3,#0x0]                        @ 08028100 1870
     movs r0,#0x24    @ 08028102 2420
-    bl sync_state_and_init_sprite            @ 08028104 d1f0d6fc
+    bl request_sound_on_state_change         @ 08028104 d1f0d6fc
     movs r3,#0x3b    @ 08028108 3b23
     adds r3,r3,r7    @ 0802810a db19
     .hword 0x4698    @ 0802810c 9846
@@ -23672,14 +23620,7 @@ run_campaign_card_select_handler_5:
 run_campaign_card_select_handler_5_scene_base:
     .word  gDuelSceneBase                 @ 08028114 60330202
 
-@ At index 6 of PTR_run_campaign_card_select_handler_0_08027ec0 jump table (0x08027ed8). Inline exit fragment, no push prologue. Symmetric with handler index 5 (0x080280d0): reads parent frame r0 (.hword 0x4668=mov r0,sp), takes bit0 from [r0+2] halfword and eors 1 (flips it, unlike op5 which uses ands directly), updates 0x02023360+0x39 bit3 with flipped value (no bit2 update step); ORs 0x10 (bit4 fixed set), writes back; calls sync_state_and_init_sprite(r0=0x24); converges at LAB_0802814a (shared with op5 for animation step counter processing at 0x02023360+0x3a and 0x3c).
-@ 
-@ Constants:
-@ DISPLAY_CTX_BASE = 0x02023360
-@ SPRITE_STATE_OFFSET = 0x39
-@ SPRITE_OAM_FLAG = 0x10 (bit4 fixed set)
-@ SPRITE_ID = 0x24 (sync_state_and_init_sprite param)
-@ BIT_FLIP_MASK = 0x1 (eors 1 => flips [r0+2] bit0, differs from op5 ands)
+@ Campaign card-select case 6. Write the inverse of bit 0 of the halfword at sp+2 into bit 3 at 0x02023360+0x39, preserve bit 2 and set bit 4. Call request_sound_on_state_change(0x24). Fall through to 0x0802814a, shared with case 5. Increment the packed counter in bits 7:1 of byte +0x3b and bit 0 of +0x3c, then mask the halfword at +0x3a with 0xfe03 and finalize the frame.
 run_campaign_card_select_handler_6:
     ldr r7, run_campaign_card_select_handler_6_scene_base @ 08028118 1c4f
     .hword 0x4668    @ 0802811a 6846
@@ -23700,7 +23641,7 @@ run_campaign_card_select_handler_6:
     orrs r0,r1    @ 08028138 0843
     strb r0,[r2,#0x0]                        @ 0802813a 1070
     movs r0,#0x24    @ 0802813c 2420
-    bl sync_state_and_init_sprite            @ 0802813e d1f0b9fc
+    bl request_sound_on_state_change         @ 0802813e d1f0b9fc
     movs r5,#0x3b    @ 08028142 3b25
     adds r5,r5,r7    @ 08028144 ed19
     .hword 0x46a8    @ 08028146 a846
@@ -23896,7 +23837,7 @@ run_campaign_card_select_handler_10_oam_hidden:
 run_campaign_card_select_handler_10_proto_row_slot:
     .word  run_campaign_card_select_handler_10_proto_row @ 0802829c 38110002
 
-@ Campaign card-select dispatch case 11. Read the parent frame halfword at sp+2 as the catalog card ID and call add_player_card_quantity with an increment of 1. Continue to the shared tail at 080282b6 for init_puzzle_wram_then_copy, sprite row type 8 and frame finalization.
+@ Campaign card-select dispatch case 11. Read the parent frame halfword at sp+2 as the catalog card ID and call add_player_card_quantity with an increment of 1. Continue to the shared tail at 080282b6 for write_save_image_to_sram, sprite row type 8 and frame finalization.
 run_campaign_card_select_handler_11:
     .hword 0x4668    @ 080282a0 6846
     ldrh r0,[r0,#0x2]                        @ 080282a2 4088
@@ -23904,14 +23845,14 @@ run_campaign_card_select_handler_11:
     bl add_player_card_quantity              @ 080282a6 d0f0d5fe
     b LAB_080282b6                           @ 080282aa 04e0
 
-@ Campaign card-select dispatch case 12. Read the parent frame halfword at sp+2 as the catalog card ID and call subtract_player_card_quantity with a deduction of 1. Continue to the shared tail at 080282b6 for init_puzzle_wram_then_copy, sprite row type 8 and frame finalization.
+@ Campaign card-select dispatch case 12. Read the parent frame halfword at sp+2 as the catalog card ID and call subtract_player_card_quantity with a deduction of 1. Continue to the shared tail at 080282b6 for write_save_image_to_sram, sprite row type 8 and frame finalization.
 run_campaign_card_select_handler_12:
     .hword 0x4668    @ 080282ac 6846
     ldrh r0,[r0,#0x2]                        @ 080282ae 4088
     movs r1,#0x1    @ 080282b0 0121
     bl subtract_player_card_quantity           @ 080282b2 d0f0f9fe
 LAB_080282b6:
-    bl init_puzzle_wram_then_copy            @ 080282b6 d1f0e7fc
+    bl write_save_image_to_sram              @ 080282b6 d1f0e7fc
     movs r0,#0x8    @ 080282ba 0820
     bl build_campaign_sprite_row_by_type     @ 080282bc fff7ecfc
     b finalize_campaign_card_select_frame    @ 080282c0 9fe0
@@ -23942,22 +23883,7 @@ LAB_080282d6:
 run_campaign_card_select_handler_13_hand_array:
     .word  0x095b7cca                     @ 080282ec ca7c5b09  Existing catalog last-ID halfword used as this loop bound.
 
-@ Function: PTR_run_campaign_card_select_handler_0_08027ec0 jump table index 14 handler for campaign card select. Calls build_campaign_sprite_row_by_type(0x8) to refresh sprite row; then iterates 0x7d (125) challenge records (r5 in [0..0x7c]) in three segments: expert [0..0x22], standard [0x23..0x4b], duel_puzzle [0x4c..0x7c]. For each challenge record reads completion status halfword[+8]; if 0x7 (completed), modifies ROM flag byte [r4+0] bits[1:0] via bit operations (also computes y-sprite scale offset written back to [r4+0]); if 0x4 (special state, only duel_puzzle segment), clears that field. Each iteration advances r10/r9/r8/r4 by 0xc bytes. After loop calls init_puzzle_wram_then_copy, then b finalize_campaign_card_select_frame.
-@ 
-@ Side effects: ROM flag table [r4+0] challenge completion status bits modified; init_puzzle_wram_then_copy side effects.
-@ 
-@ Constants:
-@ - SPRITE_TYPE = 0x8
-@ - CHALLENGE_COUNT = 0x7d // 125 entries total
-@ - EXPERT_RANGE = [0..0x22] (35 entries)
-@ - STANDARD_RANGE = [0x23..0x4b] (41 entries)
-@ - PUZZLE_RANGE = [0x4c..0x7c] (49 entries)
-@ - COMPLETED_STATUS = 0x7 // halfword[+8] value meaning completed
-@ - SPECIAL_STATUS = 0x4 // puzzle special clear state
-@ - ENTRY_STRIDE = 0xc // r10/r9/r8/r4 step per iteration
-@ - EXPERT_BASE = 0x09e5e80c // challenge record array base (expert)
-@ - STANDARD_BASE = 0x09e5e620
-@ - PUZZLE_BASE = 0x09e5e9cc
+@ Campaign card-select case 14. Call build_campaign_sprite_row_by_type(8) and process 126 records, covering expert indices 0-34, standard 35-75 and theme 76-125. Advance each ROM source by 12 bytes per iteration and read the applicable status halfword at offset 8. Advance the EWRAM destination from 0x02006c3c by four bytes per record. Set zero low pairs to 3. Status 7 replaces the upper bits of the destination word while preserving the low two bits. Theme status 4 keeps only those two bits. Call write_save_image_to_sram and finalize the frame.
 run_campaign_card_select_handler_14:
     movs r0,#0x8    @ 080282f0 0820
     bl build_campaign_sprite_row_by_type     @ 080282f2 fff7d1fc
@@ -24084,15 +24010,10 @@ LAB_080283d2:
     adds r5,#0x1    @ 080283dc 0135
     cmp r5,#0x7d                             @ 080283de 7d2d
     ble LAB_0802830c                         @ 080283e0 94dd
-    bl init_puzzle_wram_then_copy            @ 080283e2 d1f051fc
+    bl write_save_image_to_sram              @ 080283e2 d1f051fc
     b finalize_campaign_card_select_frame    @ 080283e6 0ce0
 
-@ Function: PTR_run_campaign_card_select_handler_0_08027ec0 jump table index 15 handler for campaign card select. No own push prologue (inline exit fragment). .hword 0x4668 = mov r0,sp gets parent frame sp; ldrh r0,[r0,#2] reads sp+2 halfword as money_delta low 16 bits; .hword 0x4669=mov r1,sp; ldrh r1,[r1,#4] reads sp+4 halfword as money_delta high 16 bits; orrs r0,r1<<16 combines to 32-bit money value; bl accrue_money_with_cap accumulates money (with cap). Then bl init_puzzle_wram_then_copy, movs r0,#8, bl build_campaign_sprite_row_by_type(8) refreshes sprite row, then enters parent frame epilogue.
-@ 
-@ Side effects: player money state updated via accrue_money_with_cap; init_puzzle_wram_then_copy side effects; VRAM OBJ via build_campaign_sprite_row_by_type.
-@ 
-@ Constants:
-@ - SPRITE_TYPE = 0x8
+@ Campaign card-select case 15. Combine the halfwords at sp+2 and sp+4 as the low and high halves of the amount passed to accrue_money_with_cap. Call write_save_image_to_sram and build_campaign_sprite_row_by_type(8), then enter the shared frame epilogue.
 run_campaign_card_select_handler_15:
     .hword 0x4668    @ 080283e8 6846
     ldrh r0,[r0,#0x2]                        @ 080283ea 4088
@@ -24101,7 +24022,7 @@ run_campaign_card_select_handler_15:
     lsls r1,r1,#0x10    @ 080283f0 0904
     orrs r0,r1    @ 080283f2 0843
     bl accrue_money_with_cap                 @ 080283f4 d0f092fd
-    bl init_puzzle_wram_then_copy            @ 080283f8 d1f046fc
+    bl write_save_image_to_sram              @ 080283f8 d1f046fc
     movs r0,#0x8    @ 080283fc 0820
     bl build_campaign_sprite_row_by_type     @ 080283fe fff74bfc
 
@@ -27133,7 +27054,7 @@ LAB_08029c1e:
     b LAB_08029d60                           @ 08029c30 96e0
 LAB_08029c32:
     movs r0,#0x0    @ 08029c32 0020
-    bl sync_state_and_init_sprite            @ 08029c34 cff03eff
+    bl request_sound_on_state_change         @ 08029c34 cff03eff
     adds r3,r4,#0x0    @ 08029c38 231c
     adds r3,#0x37    @ 08029c3a 3733
     ldrb r2,[r3,#0x0]                        @ 08029c3c 1a78
@@ -27167,7 +27088,7 @@ LAB_08029c58:
     cmp r0,#0xb                              @ 08029c72 0b28
     bhi LAB_08029ca0                         @ 08029c74 14d8
     movs r0,#0x0    @ 08029c76 0020
-    bl sync_state_and_init_sprite            @ 08029c78 cff01cff
+    bl request_sound_on_state_change         @ 08029c78 cff01cff
     ldrb r2,[r4,#0x0]                        @ 08029c7c 2278
     lsls r1,r2,#0x19    @ 08029c7e 5106
     lsrs r1,r1,#0x1b    @ 08029c80 c90e
@@ -27187,7 +27108,7 @@ DWORD_08029c9c:
     .word  0x03000040                     @ 08029c9c 40000003
 LAB_08029ca0:
     movs r0,#0x0    @ 08029ca0 0020
-    bl sync_state_and_init_sprite            @ 08029ca2 cff007ff
+    bl request_sound_on_state_change         @ 08029ca2 cff007ff
 LAB_08029ca6:
     ldr r1, DWORD_08029cf0                   @ 08029ca6 1249
     movs r2,#0xa4    @ 08029ca8 a422
@@ -27207,7 +27128,7 @@ LAB_08029ca6:
     cmp r0,#0x0                              @ 08029cc4 0028
     beq LAB_08029cf8                         @ 08029cc6 17d0
     movs r0,#0x0    @ 08029cc8 0020
-    bl sync_state_and_init_sprite            @ 08029cca cff0f3fe
+    bl request_sound_on_state_change         @ 08029cca cff0f3fe
     ldrb r2,[r4,#0x0]                        @ 08029cce 2278
     lsls r1,r2,#0x19    @ 08029cd0 5106
     lsrs r1,r1,#0x1b    @ 08029cd2 c90e
@@ -27231,7 +27152,7 @@ DWORD_08029cf4:
     .word  0x02023360                     @ 08029cf4 60330202
 LAB_08029cf8:
     movs r0,#0x0    @ 08029cf8 0020
-    bl sync_state_and_init_sprite            @ 08029cfa cff0dbfe
+    bl request_sound_on_state_change         @ 08029cfa cff0dbfe
     b LAB_08029d60                           @ 08029cfe 2fe0
 LAB_08029d00:
     ldr r5, LAB_08029d54                     @ 08029d00 144d
@@ -27301,7 +27222,7 @@ LAB_08029d60:
     cmp r0,#0x0                              @ 08029d7c 0028
     beq LAB_08029db0                         @ 08029d7e 17d0
     movs r0,#0x0    @ 08029d80 0020
-    bl sync_state_and_init_sprite            @ 08029d82 cff097fe
+    bl request_sound_on_state_change         @ 08029d82 cff097fe
     ldrh r2,[r4,#0x36]                       @ 08029d86 e28e
     lsls r1,r2,#0x17    @ 08029d88 d105
     lsrs r1,r1,#0x1e    @ 08029d8a 890f
@@ -27324,7 +27245,7 @@ DWORD_08029dac:
     .word  0xfffffe7f                     @ 08029dac 7ffeffff
 LAB_08029db0:
     movs r0,#0x2    @ 08029db0 0220
-    bl sync_state_and_init_sprite            @ 08029db2 cff07ffe
+    bl request_sound_on_state_change         @ 08029db2 cff07ffe
 LAB_08029db6:
     ldr r1, DWORD_08029df8                   @ 08029db6 1049
     movs r0,#0xa4    @ 08029db8 a420
@@ -27342,7 +27263,7 @@ LAB_08029db6:
     cmp r0,#0x1                              @ 08029dd0 0128
     bhi LAB_08029e04                         @ 08029dd2 17d8
     movs r0,#0x0    @ 08029dd4 0020
-    bl sync_state_and_init_sprite            @ 08029dd6 cff06dfe
+    bl request_sound_on_state_change         @ 08029dd6 cff06dfe
     ldrh r2,[r4,#0x36]                       @ 08029dda e28e
     lsls r1,r2,#0x17    @ 08029ddc d105
     lsrs r1,r1,#0x1e    @ 08029dde 890f
@@ -27365,7 +27286,7 @@ DWORD_08029e00:
     .word  0xfffffe7f                     @ 08029e00 7ffeffff
 LAB_08029e04:
     movs r0,#0x2    @ 08029e04 0220
-    bl sync_state_and_init_sprite            @ 08029e06 cff055fe
+    bl request_sound_on_state_change         @ 08029e06 cff055fe
 LAB_08029e0a:
     bl tick_campaign_card_select_display_state__08027e50 @ 08029e0a fef721f8
     cmp r0,#0x0                              @ 08029e0e 0028
@@ -30076,7 +29997,7 @@ LAB_0802b1e4:
     ldr r0, LAB_0802b210                     @ 0802b1e4 0a48
     ldr r0,[r0,#0x68]                        @ 0802b1e6 806e
     bl accrue_money_with_cap                 @ 0802b1e8 cdf098fe
-    bl init_puzzle_wram_then_copy            @ 0802b1ec cef04cfd
+    bl write_save_image_to_sram              @ 0802b1ec cef04cfd
     ldr r2, LAB_0802b214                     @ 0802b1f0 084a
     ldr r6, LAB_0802b218                     @ 0802b1f2 094e
     adds r2,r2,r6    @ 0802b1f4 9219
@@ -32098,7 +32019,7 @@ LAB_0802c0a8:
     b LAB_0802c15a                           @ 0802c0b0 53e0
 LAB_0802c0b2:
     movs r0,#0x0    @ 0802c0b2 0020
-    bl sync_state_and_init_sprite            @ 0802c0b4 cdf0fefc
+    bl request_sound_on_state_change         @ 0802c0b4 cdf0fefc
     .hword 0x4644    @ 0802c0b8 4446
     ldr r1,[r4,#0x74]                        @ 0802c0ba 616f
     ldr r0, dispatch_puzzle_display_mode_lp_max @ 0802c0bc 0548

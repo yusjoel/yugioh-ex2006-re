@@ -11351,7 +11351,7 @@ LAB_08018878:
 delete_banlist_name_last_char_ptr_char_group_36:
     .word  name_char_group_36             @ 08018880 b0b0e309
 
-@ banlist/settings 字符输入键盘按键分派函数. 每帧由 FUN_08018938 (banlist 主输入帧驱动) 调用. 读 gState+0x314 bits[9:6](输入模式字段, halfword lsls#22/lsrs#28, 期望 0xb=JP 模式) 和 gState+0x315 bits[5:2](按键类型字段, byte lsls#26/lsrs#28): 0=返回 0; 1=提交输入(write_name_input_mode_flag+signal_name_input_exit); 2=delete_banlist_name_last_char; 3=直接写 gState+0x314 (080188ee strb); 4=设 gState+0x316 bits[7:6]. 所有有效路径调用 sync_state_and_init_sprite, 返回 1.
+@ Require bits 9:6 of u16(gState+0x314) to equal 11 and A to be pressed in gPrng+0x148. Dispatch on bits 5:2 of byte +0x315. Type 0 requires bits 5:3 at +0x314 to equal 3, changes them to 2 and calls init_banlist_name_input_page_layout(2). Type 1 calls write_name_input_mode_flag(1) and signal_name_input_exit. Type 2 calls delete_banlist_name_last_char. These three successful paths call request_sound_on_state_change(1). Type 4 writes (old & 0x3f) | 0x40 to byte +0x316 and calls request_sound_on_state_change(0x24). Return 1 on success and 0 on failed checks or other types, including type 3.
 dispatch_name_input_key_by_state:
     push {lr}                                @ 08018884 00b5
     ldr r2, dispatch_name_input_key_by_state_ptr_gstate @ 08018886 0f4a
@@ -11435,7 +11435,7 @@ LAB_08018912:
     strb r1,[r0,#0x0]                        @ 08018920 0170
     movs r0,#0x24    @ 08018922 2420
 LAB_08018924:
-    bl sync_state_and_init_sprite            @ 08018924 e1f0c6f8
+    bl request_sound_on_state_change         @ 08018924 e1f0c6f8
     movs r0,#0x1    @ 08018928 0120
     b LAB_08018932                           @ 0801892a 02e0
 tick_name_input_frame_input_mode_flag_offset_a:
@@ -11639,7 +11639,7 @@ LAB_08018a78:
     bl init_banlist_name_input_page_layout   @ 08018a9c fff762f9
 LAB_08018aa0:
     movs r0,#0x0    @ 08018aa0 0020
-    bl sync_state_and_init_sprite            @ 08018aa2 e1f007f8
+    bl request_sound_on_state_change         @ 08018aa2 e1f007f8
     b LAB_08018ac6                           @ 08018aa6 0ee0
 LAB_08018aa8:
     movs r0,#0x80    @ 08018aa8 8020
@@ -11653,7 +11653,7 @@ LAB_08018aa8:
     lsrs r0,r0,#0x1d    @ 08018aba 400f
     bl init_banlist_name_input_page_layout   @ 08018abc fff752f9
     movs r0,#0x0    @ 08018ac0 0020
-    bl sync_state_and_init_sprite            @ 08018ac2 e0f0f7ff
+    bl request_sound_on_state_change         @ 08018ac2 e0f0f7ff
 LAB_08018ac6:
     bl dispatch_name_input_key_by_state      @ 08018ac6 fff7ddfe
     cmp r0,#0x0                              @ 08018aca 0028
@@ -11832,7 +11832,7 @@ LAB_08018bcc:
     strb r0,[r2,#0x0]                        @ 08018c22 1070
 LAB_08018c24:
     movs r0,#0x24    @ 08018c24 2420
-    bl sync_state_and_init_sprite            @ 08018c26 e0f045ff
+    bl request_sound_on_state_change         @ 08018c26 e0f045ff
     b LAB_08018caa                           @ 08018c2a 3ee0
 tick_name_input_frame_ptr_gprng_d:
     .word  gPrng                          @ 08018c2c 40000003
@@ -11880,7 +11880,7 @@ LAB_08018c3c:
     strb r0,[r2,#0x0]                        @ 08018c82 1070
 LAB_08018c84:
     movs r0,#0x1    @ 08018c84 0120
-    bl sync_state_and_init_sprite            @ 08018c86 e0f015ff
+    bl request_sound_on_state_change         @ 08018c86 e0f015ff
     b LAB_08018caa                           @ 08018c8a 0ee0
 DAT_08018c8c:
     .word  0xfffffc3f                     @ 08018c8c 3ffcffff
@@ -11895,7 +11895,7 @@ LAB_08018c98:
     beq LAB_08018caa                         @ 08018c9e 04d0
     bl delete_banlist_name_last_char         @ 08018ca0 fff7cafd
     movs r0,#0x1    @ 08018ca4 0120
-    bl sync_state_and_init_sprite            @ 08018ca6 e0f005ff
+    bl request_sound_on_state_change         @ 08018ca6 e0f005ff
 LAB_08018caa:
     ldr r1, tick_name_input_frame_ptr_gprng_e @ 08018caa 1f49
     movs r0,#0xa4    @ 08018cac a420
@@ -11934,7 +11934,7 @@ LAB_08018caa:
     orrs r0,r1    @ 08018cee 0843
     strb r0,[r2,#0x0]                        @ 08018cf0 1070
     movs r0,#0x2    @ 08018cf2 0220
-    bl sync_state_and_init_sprite            @ 08018cf4 e0f0defe
+    bl request_sound_on_state_change         @ 08018cf4 e0f0defe
 LAB_08018cf8:
     ldr r1, tick_name_input_frame_ptr_gprng_e @ 08018cf8 0b49
     movs r2,#0xa4    @ 08018cfa a422
@@ -11954,7 +11954,7 @@ LAB_08018cf8:
     orrs r1,r2    @ 08018d16 1143
     strb r1,[r0,#0x0]                        @ 08018d18 0170
     movs r0,#0x24    @ 08018d1a 2420
-    bl sync_state_and_init_sprite            @ 08018d1c e0f0cafe
+    bl request_sound_on_state_change         @ 08018d1c e0f0cafe
 LAB_08018d20:
     add sp,#0x4                              @ 08018d20 01b0
     pop {r4,r5,r6,r7}                        @ 08018d22 f0bc
@@ -12684,7 +12684,7 @@ switchD_08018fa0__caseD_3:
     orrs r0,r1    @ 08019296 0843
     strb r0,[r5,#0x0]                        @ 08019298 2870
     movs r0,#0x0    @ 0801929a 0020
-    bl sync_state_and_init_sprite            @ 0801929c e0f00afc
+    bl request_sound_on_state_change         @ 0801929c e0f00afc
     b switchD_08018fa0__caseD_4              @ 080192a0 c9e0
     .zero  0x2
 tick_name_input_render_by_state_ptr_render_param:
@@ -12730,7 +12730,7 @@ LAB_080192e6:
     strb r0,[r3,#0x0]                        @ 080192ee 1870
 LAB_080192f0:
     movs r0,#0x24    @ 080192f0 2420
-    bl sync_state_and_init_sprite            @ 080192f2 e0f0dffb
+    bl request_sound_on_state_change         @ 080192f2 e0f0dffb
     b switchD_08018fa0__caseD_4              @ 080192f6 9ee0
 DAT_080192f8:
     .word  0x00000319                     @ 080192f8 19030000
@@ -12742,7 +12742,7 @@ LAB_080192fc:
     b switchD_08018fa0__caseD_4              @ 08019304 97e0
 LAB_08019306:
     movs r0,#0x1    @ 08019306 0120
-    bl sync_state_and_init_sprite            @ 08019308 e0f0d4fb
+    bl request_sound_on_state_change         @ 08019308 e0f0d4fb
     ldr r2, DAT_08019318                     @ 0801930c 024a
     adds r3,r6,r2    @ 0801930e b318
     ldrb r2,[r3,#0x0]                        @ 08019310 1a78
@@ -16253,11 +16253,7 @@ LAB_0801abde:
     bx r1                                    @ 0801abe8 0847
     .zero  0x2
 
-@ @ tick_banlist_password_backspace_input: Per-frame handler for banlist backspace key.
-@ @ Reads gBanlistPasswordBuffer+0x66c (entry count); if 0 calls sync_state_and_init_sprite(2)
-@ @ and returns. Otherwise calls retreat_banlist_password_char_and_render; if status==3
-@ @ (page-boundary) calls tick_banlist_scroll_input_handler(1) for scroll. Other non-zero
-@ @ status: sync_state_and_init_sprite(1). Called by tick_banlist_password_frame.
+@ If u16(gBanlistPasswordBuffer+0x66c) is zero, call request_sound_on_state_change(2) and return. Otherwise call retreat_banlist_password_char_and_render. Only result 3 calls tick_banlist_scroll_input_handler(1). Every other result, including zero, calls request_sound_on_state_change(1).
 tick_banlist_password_backspace_input:
     push {lr}                                @ 0801abec 00b5
     ldr r0, tick_banlist_password_backspace_input_ptr_gbanlistpasswordbuffer @ 0801abee 0748
@@ -16279,11 +16275,11 @@ tick_banlist_password_backspace_input_limit_offset:
     .word  0x0000066c                     @ 0801ac10 6c060000  entry count halfword
 LAB_0801ac14:
     movs r0,#0x1    @ 0801ac14 0120
-    bl sync_state_and_init_sprite            @ 0801ac16 def04dff
+    bl request_sound_on_state_change         @ 0801ac16 def04dff
     b LAB_0801ac22                           @ 0801ac1a 02e0
 LAB_0801ac1c:
     movs r0,#0x2    @ 0801ac1c 0220
-    bl sync_state_and_init_sprite            @ 0801ac1e def049ff
+    bl request_sound_on_state_change         @ 0801ac1e def049ff
 LAB_0801ac22:
     pop {r0}                                 @ 0801ac22 01bc
     bx r0                                    @ 0801ac24 0047
@@ -16437,14 +16433,14 @@ LAB_0801ad20:
     bl tick_banlist_scroll_input_handler     @ 0801ad2e fff759f9
     bl advance_banlist_scroll_pos_step       @ 0801ad32 fff779ff
     movs r0,#0x24    @ 0801ad36 2420
-    bl sync_state_and_init_sprite            @ 0801ad38 def0bcfe
+    bl request_sound_on_state_change         @ 0801ad38 def0bcfe
     b LAB_0801ad1c                           @ 0801ad3c eee7
     .zero  0x2
 dispatch_banlist_cursor_action_scroll_cursor_hw_off_a:
     .word  0x0000064c                     @ 0801ad40 4c060000  cursor halfword offset in gBanlistPasswordBuffer (0x64c)
 LAB_0801ad44:
     movs r0,#0x2    @ 0801ad44 0220
-    bl sync_state_and_init_sprite            @ 0801ad46 def0b5fe
+    bl request_sound_on_state_change         @ 0801ad46 def0b5fe
     b LAB_0801ad1c                           @ 0801ad4a e7e7
 LAB_0801ad4c:
     ldr r1, DAT_0801ad7c                     @ 0801ad4c 0b49
@@ -16464,7 +16460,7 @@ LAB_0801ad4c:
     bl tick_banlist_scroll_input_handler     @ 0801ad6c fff73af9
     bl advance_banlist_scroll_pos_step       @ 0801ad70 fff75aff
     movs r0,#0x24    @ 0801ad74 2420
-    bl sync_state_and_init_sprite            @ 0801ad76 def09dfe
+    bl request_sound_on_state_change         @ 0801ad76 def09dfe
     b LAB_0801ad1c                           @ 0801ad7a cfe7
 DAT_0801ad7c:
     .byte  0x6c, 0x06, 0x00, 0x00
@@ -16472,11 +16468,11 @@ dispatch_banlist_cursor_action_scroll_cursor_hw_off_b:
     .word  0x0000064c                     @ 0801ad80 4c060000  cursor halfword offset in gBanlistPasswordBuffer (0x64c)
 LAB_0801ad84:
     movs r0,#0x2    @ 0801ad84 0220
-    bl sync_state_and_init_sprite            @ 0801ad86 def095fe
+    bl request_sound_on_state_change         @ 0801ad86 def095fe
     b LAB_0801ad1c                           @ 0801ad8a c7e7
 LAB_0801ad8c:
     movs r0,#0x2    @ 0801ad8c 0220
-    bl sync_state_and_init_sprite            @ 0801ad8e def091fe
+    bl request_sound_on_state_change         @ 0801ad8e def091fe
     b LAB_0801ad1c                           @ 0801ad92 c3e7
 LAB_0801ad94:
     adds r0,r5,#0x0    @ 0801ad94 281c
@@ -16493,7 +16489,7 @@ LAB_0801ad94:
     cmp r0,r1                                @ 0801adae 8842
     beq LAB_0801adc4                         @ 0801adb0 08d0
     movs r0,#0x24    @ 0801adb2 2420
-    bl sync_state_and_init_sprite            @ 0801adb4 def07efe
+    bl request_sound_on_state_change         @ 0801adb4 def07efe
     bl trigger_banlist_fade_out_exit         @ 0801adb8 00f054fa
     b LAB_0801ad1c                           @ 0801adbc aee7
     .zero  0x2
@@ -16509,7 +16505,7 @@ LAB_0801adc4:
     orrs r1,r2    @ 0801add0 1143
     strb r1,[r0,#0x0]                        @ 0801add2 0170
     movs r0,#0x2    @ 0801add4 0220
-    bl sync_state_and_init_sprite            @ 0801add6 def06dfe
+    bl request_sound_on_state_change         @ 0801add6 def06dfe
     b LAB_0801ad1c                           @ 0801adda 9fe7
 DAT_0801addc:
     .byte  0x62, 0x06, 0x00, 0x00
@@ -16523,7 +16519,7 @@ LAB_0801ade0:
     orrs r0,r2    @ 0801adee 1043
     strb r0,[r1,#0x0]                        @ 0801adf0 0870
     movs r0,#0x24    @ 0801adf2 2420
-    bl sync_state_and_init_sprite            @ 0801adf4 def05efe
+    bl request_sound_on_state_change         @ 0801adf4 def05efe
     b LAB_0801ad1c                           @ 0801adf8 90e7
     .zero  0x2
 dispatch_banlist_cursor_action_ptr_gprng_b:
@@ -16736,7 +16732,7 @@ LAB_0801af66:
 retreat_banlist_scroll_column_and_page_mask_clear_col_c:
     .word  0xfffffe03                     @ 0801af6c 03feffff  mask ~(0x7f<<2): clear scroll column bits
 
-@ 禁卡表密码输入场景每帧驱动. 由 0x0801b284 banlist 帧初始化调用. 先读 get_banlist_scroll_direction; 非零跳过. 读 D-pad 位: 上/下键调整 gBanlistPasswordBuffer+0x661 光标位; 左键 advance_banlist_scroll_column_and_page (返回2触发scroll); 右键 retreat 对称. dispatch_banlist_cursor_action 确认; advance_banlist_password_char_and_render 渲染密码; 上限时更新 +0x660 strh 并 sync_state_and_init_sprite; 退格走 tick_banlist_password_backspace_input.
+@ Return while get_banlist_scroll_direction is nonzero. Up and Down wrap the row in bits 5:2 of gBanlistPasswordBuffer+0x661. Left and Right wrap the column in bits 9:6 of the halfword at +0x660. R (0x100) calls advance_banlist_scroll_column_and_page and scrolls by -1 on result 2. L (0x200) calls retreat_banlist_scroll_column_and_page and scrolls by 1 on result 3. A zero result ends the frame. Successful movement calls request_sound_on_state_change(0). Without movement input, dispatch the cursor action before handling character entry or backspace.
 tick_banlist_password_frame:
     push {r4,r5,lr}                          @ 0801af70 30b5
     ldr r4, tick_banlist_password_frame_ptr_gbanlistpasswordbuffer @ 0801af72 0e4c
@@ -16899,7 +16895,7 @@ LAB_0801b098:
     bl tick_banlist_scroll_input_handler     @ 0801b098 fef7a4ff
 LAB_0801b09c:
     movs r0,#0x0    @ 0801b09c 0020
-    bl sync_state_and_init_sprite            @ 0801b09e def009fd
+    bl request_sound_on_state_change         @ 0801b09e def009fd
     b LAB_0801b168                           @ 0801b0a2 61e0
 LAB_0801b0a4:
     bl dispatch_banlist_cursor_action        @ 0801b0a4 fff702fe
@@ -16916,7 +16912,7 @@ LAB_0801b0a4:
     cmp r0,#0x4                              @ 0801b0be 0428
     bne LAB_0801b0d2                         @ 0801b0c0 07d1
     movs r0,#0x2    @ 0801b0c2 0220
-    bl sync_state_and_init_sprite            @ 0801b0c4 def0f6fc
+    bl request_sound_on_state_change         @ 0801b0c4 def0f6fc
     b LAB_0801b168                           @ 0801b0c8 4ee0
 LAB_0801b0ca:
     movs r0,#0x1    @ 0801b0ca 0120
@@ -16953,7 +16949,7 @@ LAB_0801b0d2:
     strb r0,[r2,#0x0]                        @ 0801b108 1070
 LAB_0801b10a:
     movs r0,#0x24    @ 0801b10a 2420
-    bl sync_state_and_init_sprite            @ 0801b10c def0d2fc
+    bl request_sound_on_state_change         @ 0801b10c def0d2fc
     b LAB_0801b168                           @ 0801b110 2ae0
     .zero  0x2
 tick_banlist_password_frame_limit1_offset:
@@ -16997,7 +16993,7 @@ LAB_0801b132:
     orrs r0,r1    @ 0801b15e 0843
     strb r0,[r2,#0x0]                        @ 0801b160 1070
     movs r0,#0x24    @ 0801b162 2420
-    bl sync_state_and_init_sprite            @ 0801b164 def0a6fc
+    bl request_sound_on_state_change         @ 0801b164 def0a6fc
 LAB_0801b168:
     pop {r4,r5}                              @ 0801b168 30bc
     pop {r0}                                 @ 0801b16a 01bc
@@ -17284,12 +17280,7 @@ tick_banlist_oam_and_card_slots_sprite_y_offset_a:
 tick_banlist_oam_and_card_slots_sprite_y_offset_b:
     .word  0x00000675                     @ 0801b364 75060000  sprite row Y param byte B
 
-@ Banlist password input scroll view frame tick. Reads gBanlistPasswordBuffer+0x665 byte bits[7:4] as view_state [0..2] and dispatches three ways: state==0: calls zero_obj_tile_vram_range+render_banlist_char_obj_row to render character row, writes gBanlistPasswordBuffer+0x672/0x673 and calls gl_set_blend2_level; state==1: calls tick_banlist_card_slot_anim_oam+setup_banlist_sprite_oam_row_batch to drive OAM animation row; state==2: checks gPrng state random bit, if satisfied calls gl_set_blend2_level+sync_state_and_init_sprite(0x24), then tick_banlist_card_slot_anim_oam+setup_banlist_sprite_oam_row_batch. Returns void (Pattern B). Called by 0x0801b5d8 (banlist scene main frame tick) on state==1 branch.
-@ 
-@ Params: r0=(none -- push {r4..r7,lr}; r10 alias of r0 via internal literal 0x14; no APCS input)
-@ Returns: void (Pattern B: pop {r0}; bx r0)
-@ Side effects: state==0: VRAM obj tiles 0x144..0x144+0x90 zeroed; character OBJ row written; [gBanlistPasswordBuffer+0x672]:=0x8; [gBanlistPasswordBuffer+0x673]:=state_mode+1; blend register updated. state==1/2: OAM sprite row attributes batch-written. state==2: sprite state initialized.
-@ Constants: BUF_BASE=gBanlistPasswordBuffer; VIEW_STATE_OFF=0x665 (bits[7:4]=[0..2]); OBJ_TILE_START=0x144 (0xa2<<1); OBJ_TILE_COUNT=0x90; BLEND2_TARGET_REG=0x2f; SYNC_SPRITE_CODE=0x24; PRNG_RNG_MASK=0x30f
+@ Dispatch on the high nibble of gBanlistPasswordBuffer+0x665. State 0 prepares the character row and blend settings. State 1 updates the OAM row. In state 2, test the pressed keys with u16(gPrng+0x148) & 0x30f. On a match, clear the state nibble, call gl_set_blend2_level(0x2f, 0, 8) and call request_sound_on_state_change(0x24).
 tick_banlist_scroll_view_by_state:
     push {r4,r5,r6,r7,lr}                    @ 0801b368 f0b5
     .hword 0x4657    @ 0801b36a 5746
@@ -17551,7 +17542,7 @@ LAB_0801b538:
     movs r2,#0x8    @ 0801b560 0822
     bl gl_set_blend2_level                   @ 0801b562 f9f739f9
     movs r0,#0x24    @ 0801b566 2420
-    bl sync_state_and_init_sprite            @ 0801b568 def0a4fa
+    bl request_sound_on_state_change         @ 0801b568 def0a4fa
 LAB_0801b56c:
     .hword 0x4641    @ 0801b56c 4146
     ldrb r1,[r1,#0x0]                        @ 0801b56e 0978

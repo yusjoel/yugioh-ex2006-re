@@ -16397,7 +16397,7 @@ LAB_080bca9e:
     adds r0,#0x1    @ 080bcaa4 0130
     strb r0,[r1,#0x10]                       @ 080bcaa6 0874
     movs r0,#0xc    @ 080bcaa8 0c20
-    bl sync_state_and_init_sprite            @ 080bcaaa 3df003f8
+    bl request_sound_on_state_change         @ 080bcaaa 3df003f8
     b LAB_080bcb9a                           @ 080bcaae 74e0
 g_vija_intro_aob_ctx_a_ptr_cab0:
     .word  gVijaIntroAobCtxA              @ 080bcab0 dcfe0102  gVijaIntroAobCtxA address (0x0201fedc); literal read at 080bca84.
@@ -17344,7 +17344,7 @@ LAB_080bd1d8:
     movs r0,#0x0    @ 080bd1de 0020
     strb r0,[r7,#0x11]                       @ 080bd1e0 7874
     movs r0,#0x22    @ 080bd1e2 2220
-    bl sync_state_and_init_sprite            @ 080bd1e4 3cf066fc
+    bl request_sound_on_state_change         @ 080bd1e4 3cf066fc
     b LAB_080bd324                           @ 080bd1e8 9ce0
     .zero  0x2
 banner_scene_a_motion_table_ptr_d1ec:
@@ -17762,7 +17762,7 @@ switchD_080bd414__caseD_1:
     movs r0,#0x0    @ 080bd524 0020
     strb r0,[r7,#0x11]                       @ 080bd526 7874
     movs r0,#0x23    @ 080bd528 2320
-    bl sync_state_and_init_sprite            @ 080bd52a 3cf0c3fa
+    bl request_sound_on_state_change         @ 080bd52a 3cf0c3fa
     b LAB_080bd5a8                           @ 080bd52e 3be0
 banner_scene_b_motion_table_ptr_d530:
     .word  banner_scene_b_motion_table    @ 080bd530 d091e409  banner_scene_b_motion_table address (0x09e491d0); literal read at 080bd4c0.
@@ -18054,7 +18054,7 @@ LAB_080bd72e:
     adds r0,#0x1    @ 080bd76a 0130
     strb r0,[r1,#0x10]                       @ 080bd76c 0874
     movs r0,#0x23    @ 080bd76e 2320
-    bl sync_state_and_init_sprite            @ 080bd770 3cf0a0f9
+    bl request_sound_on_state_change         @ 080bd770 3cf0a0f9
     b LAB_080bd7e8                           @ 080bd774 38e0
     .zero  0x2
 g_banner_state_ptr_d778:
@@ -19138,7 +19138,7 @@ g_duel_field_state_ptr_dfa4:
 duel_field_ui_effect_flags_off_lit_dfa8:
     .word  DUEL_FIELD_UI_EFFECT_FLAGS_OFF @ 080bdfa8 15020000  DUEL_FIELD_UI_EFFECT_FLAGS_OFF = 0x00000215; PC literal.
 
-@ Banner animation state machine. Phases0..2 load resources, configure OAM/windows, fade in, and display for exactly64 calls. Phase3 performs an 8-call OAM transition, then calls sync_state_and_init_sprite(8). Phases4..6 complete fade-out and teardown. Every phase0..6 returns1. Phase>6 selects the saved channel, clears gBannerState bit0 and gDuelFieldState+0x215 bit2, and returns0. Palette transitions use blend_palette_block_toward_white.
+@ Banner animation state machine. Phases0..2 load resources, configure OAM/windows, fade in, and display for exactly64 calls. Phase3 performs an 8-call OAM transition, then calls request_sound_on_state_change(8). Phases4..6 complete fade-out and teardown. Every phase0..6 returns1. Phase>6 selects the saved channel, clears gBannerState bit0 and gDuelFieldState+0x215 bit2, and returns0. Palette transitions use blend_palette_block_toward_white.
 banner_anim_state_machine:
     push {r4,r5,r6,r7,lr}                    @ 080bdfac f0b5
     .hword 0x4657    @ 080bdfae 5746
@@ -19486,7 +19486,7 @@ LAB_080be25a:
 g_banner_state_ptr_e268:
     .word  gBannerState                   @ 080be268 c0fe0102  gBannerState = 0x0201fec0; PC literal.
 switchD_080bdfcc__caseD_3:
-    movs r0,#0x1b    @ 080be26c 1b20  -- case 3 FADE_OUT_A (8 帧): 3行x8次 FUN_080f616c (复杂坐标), 末尾 bl FUN_080f9ab4(8)
+    movs r0,#0x1b    @ 080be26c 1b20  -- Case 3 runs the OAM transition, then calls request_sound_on_state_change(8).
     .hword 0x4681    @ 080be26e 8146
     movs r1,#0x0    @ 080be270 0021
     .hword 0x4688    @ 080be272 8846
@@ -19670,7 +19670,7 @@ LAB_080be3d2:
     b LAB_080be5b0                           @ 080be3e2 e5e0
 LAB_080be3e4:
     movs r0,#0x8    @ 080be3e4 0820
-    bl sync_state_and_init_sprite            @ 080be3e6 3bf065fb
+    bl request_sound_on_state_change         @ 080be3e6 3bf065fb
     ldrb r0,[r4,#0x10]                       @ 080be3ea 207c
     adds r0,#0x1    @ 080be3ec 0130
     strb r0,[r4,#0x10]                       @ 080be3ee 2074
@@ -20144,7 +20144,7 @@ LAB_080be72e:
     b LAB_080be96c                           @ 080be794 eae0
 LAB_080be796:
     movs r0,#0x8    @ 080be796 0820
-    bl sync_state_and_init_sprite            @ 080be798 3bf08cf9
+    bl request_sound_on_state_change         @ 080be798 3bf08cf9
     ldrb r0,[r4,#0x10]                       @ 080be79c 207c
     adds r0,#0x1    @ 080be79e 0130
     strb r0,[r4,#0x10]                       @ 080be7a0 2074
@@ -20759,7 +20759,7 @@ LAB_080bec38:
     bl update_field_slot_tile_display        @ 080bec42 04f01dfe
 LAB_080bec46:
     movs r0,#0x3    @ 080bec46 0320
-    bl sync_state_and_init_sprite            @ 080bec48 3af034ff
+    bl request_sound_on_state_change         @ 080bec48 3af034ff
     ldr r1, g_banner_state_ptr_ec58          @ 080bec4c 0249
     ldrb r0,[r1,#0x10]                       @ 080bec4e 087c
     adds r0,#0x1    @ 080bec50 0130
@@ -21049,7 +21049,7 @@ LAB_080bee44:
     adds r0,#0x1    @ 080bee7e 0130
     strb r0,[r5,#0x10]                       @ 080bee80 2874
     movs r0,#0x6    @ 080bee82 0620
-    bl sync_state_and_init_sprite            @ 080bee84 3af016fe
+    bl request_sound_on_state_change         @ 080bee84 3af016fe
     cmp r6,#0xb                              @ 080bee88 0b2e
     beq LAB_080bee8e                         @ 080bee8a 00d0
     b LAB_080befaa                           @ 080bee8c 8de0
@@ -21810,11 +21810,11 @@ LAB_080bf45a:
     cmp r0,#0x0                              @ 080bf45c 0028
     beq LAB_080bf468                         @ 080bf45e 03d0
     movs r0,#0x26    @ 080bf460 2620
-    bl sync_state_and_init_sprite            @ 080bf462 3af027fb
+    bl request_sound_on_state_change         @ 080bf462 3af027fb
     b LAB_080bf46e                           @ 080bf466 02e0
 LAB_080bf468:
     movs r0,#0x25    @ 080bf468 2520
-    bl sync_state_and_init_sprite            @ 080bf46a 3af023fb
+    bl request_sound_on_state_change         @ 080bf46a 3af023fb
 LAB_080bf46e:
     movs r3,#0x1    @ 080bf46e 0123
     ldr r1, g_banner_state_ptr_f49c          @ 080bf470 0a49
@@ -22175,7 +22175,7 @@ switchD_080bf5dc__caseD_2:
     cmp r0,#0x40                             @ 080bf720 4028
     bls LAB_080bf7c2                         @ 080bf722 4ed9
     movs r0,#0x1e    @ 080bf724 1e20
-    bl sync_state_and_init_sprite            @ 080bf726 3af0c5f9
+    bl request_sound_on_state_change         @ 080bf726 3af0c5f9
     movs r0,#0x0    @ 080bf72a 0020
     strb r0,[r4,#0x11]                       @ 080bf72c 6074
     ldrh r0,[r4,#0x12]                       @ 080bf72e 608a
@@ -22866,7 +22866,7 @@ switchD_080bf82a__caseD_1:
     b LAB_080bfd7a                           @ 080bfc42 9ae0
 LAB_080bfc44:
     movs r0,#0x1f    @ 080bfc44 1f20
-    bl sync_state_and_init_sprite            @ 080bfc46 39f035ff
+    bl request_sound_on_state_change         @ 080bfc46 39f035ff
     movs r0,#0x0    @ 080bfc4a 0020
     strh r0,[r4,#0x12]                       @ 080bfc4c 6082
     ldrb r0,[r4,#0x10]                       @ 080bfc4e 207c
@@ -23182,7 +23182,7 @@ LAB_080bfe90:
     adds r0,#0x1    @ 080bfe9a 0130
     strb r0,[r5,#0x10]                       @ 080bfe9c 2874
     movs r0,#0x9    @ 080bfe9e 0920
-    bl sync_state_and_init_sprite            @ 080bfea0 39f008fe
+    bl request_sound_on_state_change         @ 080bfea0 39f008fe
 LAB_080bfea4:
     movs r0,#0x1    @ 080bfea4 0120
     b LAB_080bff1e                           @ 080bfea6 3ae0
@@ -24628,7 +24628,7 @@ switchD_080c0808__caseD_2:
     adds r0,#0x1    @ 080c0984 0130
     strb r0,[r1,#0x10]                       @ 080c0986 0874
     movs r0,#0x21    @ 080c0988 2120
-    bl sync_state_and_init_sprite            @ 080c098a 39f093f8
+    bl request_sound_on_state_change         @ 080c098a 39f093f8
 LAB_080c098e:
     movs r0,#0x0    @ 080c098e 0020
     b LAB_080c0a04                           @ 080c0990 38e0
@@ -24884,7 +24884,7 @@ switchD_080c0a9c__caseD_2:
     adds r0,#0x1    @ 080c0b7c 0130
     strb r0,[r1,#0x10]                       @ 080c0b7e 0874
     movs r0,#0x21    @ 080c0b80 2120
-    bl sync_state_and_init_sprite            @ 080c0b82 38f097ff
+    bl request_sound_on_state_change         @ 080c0b82 38f097ff
 LAB_080c0b86:
     movs r0,#0x0    @ 080c0b86 0020
     b LAB_080c0bfc                           @ 080c0b88 38e0
@@ -25216,7 +25216,7 @@ switchD_080c0cb8__caseD_2:
     adds r0,#0x1    @ 080c0e10 0130
     strb r0,[r1,#0x10]                       @ 080c0e12 0874
     movs r0,#0xa    @ 080c0e14 0a20
-    bl sync_state_and_init_sprite            @ 080c0e16 38f04dfe
+    bl request_sound_on_state_change         @ 080c0e16 38f04dfe
     b LAB_080c0ef8                           @ 080c0e1a 6de0
 play_card_display_window_effect_gbannerstate_0e1c:
     .word  gBannerState                   @ 080c0e1c c0fe0102  gBannerState = 0x0201fec0; PC literal.
@@ -25585,7 +25585,7 @@ switchD_080c0f92__caseD_2:
     adds r0,#0x1    @ 080c10f0 0130
     strb r0,[r1,#0x10]                       @ 080c10f2 0874
     movs r0,#0xf    @ 080c10f4 0f20
-    bl sync_state_and_init_sprite            @ 080c10f6 38f0ddfc
+    bl request_sound_on_state_change         @ 080c10f6 38f0ddfc
     b LAB_080c106c                           @ 080c10fa b7e7
 play_zone_card_display_window_effect_gbannerstate_10fc:
     .word  gBannerState                   @ 080c10fc c0fe0102  gBannerState = 0x0201fec0; PC literal.

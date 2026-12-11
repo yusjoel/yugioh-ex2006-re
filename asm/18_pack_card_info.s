@@ -249,7 +249,7 @@ LAB_080d6062:
     cmp r7,#0x0                              @ 080d6062 002f
     bne LAB_080d608c                         @ 080d6064 12d1
     movs r0,#0x3    @ 080d6066 0320
-    bl sync_state_and_init_sprite            @ 080d6068 23f024fd
+    bl request_sound_on_state_change         @ 080d6068 23f024fd
     movs r0,#0x7    @ 080d606c 0720
     .hword 0x4645    @ 080d606e 4546
     ldrb r5,[r5,#0x0]                        @ 080d6070 2d78
@@ -1212,7 +1212,7 @@ tick_pack_card_scroll_by_nav_input:
     beq LAB_080d680a                         @ 080d67e8 0fd0
     bl init_pack_card_overview_return_scroll @ 080d67ea fff7c3ff
     movs r0,#0x1    @ 080d67ee 0120
-    bl sync_state_and_init_sprite            @ 080d67f0 23f060f9
+    bl request_sound_on_state_change         @ 080d67f0 23f060f9
     ldr r3, tick_pack_card_scroll_by_nav_input_scene_flags_off_683c @ 080d67f4 114b
     adds r0,r4,r3    @ 080d67f6 e018
     movs r1,#0x21    @ 080d67f8 2121
@@ -1231,7 +1231,7 @@ LAB_080d680a:
     cmp r0,#0x0                              @ 080d6810 0028
     beq LAB_080d6840                         @ 080d6812 15d0
     movs r0,#0x24    @ 080d6814 2420
-    bl sync_state_and_init_sprite            @ 080d6816 23f04df9
+    bl request_sound_on_state_change         @ 080d6816 23f04df9
     ldr r1, tick_pack_card_scroll_by_nav_input_scene_flags_off_683c @ 080d681a 0849
     adds r0,r4,r1    @ 080d681c 6018
     movs r1,#0x21    @ 080d681e 2121
@@ -1319,7 +1319,7 @@ LAB_080d689e:
     .hword 0x4698    @ 080d68c0 9846
 LAB_080d68c2:
     movs r0,#0x0    @ 080d68c2 0020
-    bl sync_state_and_init_sprite            @ 080d68c4 23f0f6f8
+    bl request_sound_on_state_change         @ 080d68c4 23f0f6f8
     ldr r0, tick_pack_card_scroll_by_nav_input_scene_flags_off_68d8 @ 080d68c8 0348
     adds r1,r4,r0    @ 080d68ca 2118
     movs r0,#0x21    @ 080d68cc 2120
@@ -1333,7 +1333,7 @@ tick_pack_card_scroll_by_nav_input_scene_flags_off_68d8:
 LAB_080d68dc:
     bl init_pack_card_overview_return_scroll @ 080d68dc fff74aff
     movs r0,#0x1    @ 080d68e0 0120
-    bl sync_state_and_init_sprite            @ 080d68e2 23f0e7f8
+    bl request_sound_on_state_change         @ 080d68e2 23f0e7f8
     ldr r3, tick_pack_card_scroll_by_nav_input_scene_flags_off_6900 @ 080d68e6 064b
     adds r0,r4,r3    @ 080d68e8 e018
     movs r1,#0x21    @ 080d68ea 2121
@@ -1392,7 +1392,7 @@ LAB_080d6944:
     cmp r0,#0x0                              @ 080d6950 0028
     bne LAB_080d69fe                         @ 080d6952 54d1
     movs r0,#0x2    @ 080d6954 0220
-    bl sync_state_and_init_sprite            @ 080d6956 23f0adf8
+    bl request_sound_on_state_change         @ 080d6956 23f0adf8
     movs r0,#0x20    @ 080d695a 2020
     ldrb r3,[r4,#0x0]                        @ 080d695c 2378
     orrs r0,r3    @ 080d695e 1843
@@ -1428,7 +1428,7 @@ LAB_080d6962:
     bl tick_pack_card_image_scroll_back      @ 080d6998 fef75ef9
 LAB_080d699c:
     movs r0,#0x0    @ 080d699c 0020
-    bl sync_state_and_init_sprite            @ 080d699e 23f089f8
+    bl request_sound_on_state_change         @ 080d699e 23f089f8
     ldr r1, tick_pack_card_scroll_by_nav_input_scene_flags_off_69c0 @ 080d69a2 0749
     adds r2,r4,r1    @ 080d69a4 6218
     movs r0,#0x21    @ 080d69a6 2120
@@ -1456,7 +1456,7 @@ LAB_080d69c4:
     cmp r0,#0x0                              @ 080d69d0 0028
     bne LAB_080d69fe                         @ 080d69d2 14d1
     movs r0,#0x2    @ 080d69d4 0220
-    bl sync_state_and_init_sprite            @ 080d69d6 23f06df8
+    bl request_sound_on_state_change         @ 080d69d6 23f06df8
     movs r0,#0x20    @ 080d69da 2020
     ldrb r3,[r4,#0x0]                        @ 080d69dc 2378
     orrs r0,r3    @ 080d69de 1843
@@ -1471,7 +1471,7 @@ LAB_080d69e8:
     cmp r0,#0x0                              @ 080d69ec 0028
     bne LAB_080d69fe                         @ 080d69ee 06d1
     movs r0,#0x2    @ 080d69f0 0220
-    bl sync_state_and_init_sprite            @ 080d69f2 23f05ff8
+    bl request_sound_on_state_change         @ 080d69f2 23f05ff8
     movs r0,#0x20    @ 080d69f6 2020
     ldrb r2,[r4,#0x0]                        @ 080d69f8 2278
     orrs r0,r2    @ 080d69fa 1043
@@ -2903,7 +2903,7 @@ LAB_080d752c:
     cmp r6,#0xa                              @ 080d752c 0a2e
     bne LAB_080d7536                         @ 080d752e 02d1
     movs r0,#0x4    @ 080d7530 0420
-    bl sync_state_and_init_sprite            @ 080d7532 22f0bffa
+    bl request_sound_on_state_change         @ 080d7532 22f0bffa
 LAB_080d7536:
     subs r7,#0x1    @ 080d7536 013f
     cmp r7,#0x0                              @ 080d7538 002f
@@ -3267,7 +3267,7 @@ tick_pack_info_card_scroll_input:
     movs r2,#0x4    @ 080d77fa 0422
     bl init_pack_scroll_animation            @ 080d77fc fdf7c4f8
     movs r0,#0x1    @ 080d7800 0120
-    bl sync_state_and_init_sprite            @ 080d7802 22f057f9
+    bl request_sound_on_state_change         @ 080d7802 22f057f9
     ldr r2, tick_pack_info_card_scroll_input_scene_flags_off_7824 @ 080d7806 074a
     adds r1,r4,r2    @ 080d7808 a118
     movs r0,#0x21    @ 080d780a 2120
@@ -3303,7 +3303,7 @@ LAB_080d7844:
     strh r0,[r6,#0x4]                        @ 080d7844 b080
     movs r5,#0x1    @ 080d7846 0125
     movs r0,#0x1    @ 080d7848 0120
-    bl sync_state_and_init_sprite            @ 080d784a 22f033f9
+    bl request_sound_on_state_change         @ 080d784a 22f033f9
     movs r0,#0xe3    @ 080d784e e320
     lsls r0,r0,#0x3    @ 080d7850 c000
     adds r1,r6,r0    @ 080d7852 3118
@@ -3327,7 +3327,7 @@ LAB_080d785e:
     cmp r0,#0x1                              @ 080d7874 0128
     bhi LAB_080d789c                         @ 080d7876 11d8
     movs r0,#0x3    @ 080d7878 0320
-    bl sync_state_and_init_sprite            @ 080d787a 22f01bf9
+    bl request_sound_on_state_change         @ 080d787a 22f01bf9
     movs r2,#0xe3    @ 080d787e e322
     lsls r2,r2,#0x3    @ 080d7880 d200
     adds r1,r6,r2    @ 080d7882 b118
@@ -3352,7 +3352,7 @@ LAB_080d78a2:
     cmp r0,#0x0                              @ 080d78a4 0028
     bne LAB_080d78c8                         @ 080d78a6 0fd1
     movs r0,#0x1    @ 080d78a8 0120
-    bl sync_state_and_init_sprite            @ 080d78aa 22f003f9
+    bl request_sound_on_state_change         @ 080d78aa 22f003f9
     movs r0,#0xe3    @ 080d78ae e320
     lsls r0,r0,#0x3    @ 080d78b0 c000
     adds r1,r6,r0    @ 080d78b2 3118
@@ -3368,7 +3368,7 @@ tick_pack_info_card_scroll_input_pack_ui_state_78c4:
     .word  pack_ui_state                  @ 080d78c4 50580003  Pack UI state base; pack_scene_state is this base+0xc.
 LAB_080d78c8:
     movs r0,#0x24    @ 080d78c8 2420
-    bl sync_state_and_init_sprite            @ 080d78ca 22f0f3f8
+    bl request_sound_on_state_change         @ 080d78ca 22f0f3f8
     movs r0,#0xe3    @ 080d78ce e320
     lsls r0,r0,#0x3    @ 080d78d0 c000
     adds r1,r6,r0    @ 080d78d2 3118
@@ -3422,7 +3422,7 @@ LAB_080d78e8:
     movs r2,#0x8    @ 080d7934 0822
     bl init_pack_scroll_animation            @ 080d7936 fdf727f8
     movs r0,#0x0    @ 080d793a 0020
-    bl sync_state_and_init_sprite            @ 080d793c 22f0baf8
+    bl request_sound_on_state_change         @ 080d793c 22f0baf8
     movs r0,#0xe3    @ 080d7940 e320
     lsls r0,r0,#0x3    @ 080d7942 c000
     adds r1,r6,r0    @ 080d7944 3118
@@ -3459,7 +3459,7 @@ LAB_080d796c:
     movs r2,#0x8    @ 080d797e 0822
     bl init_pack_scroll_animation            @ 080d7980 fdf702f8
     movs r0,#0x0    @ 080d7984 0020
-    bl sync_state_and_init_sprite            @ 080d7986 22f095f8
+    bl request_sound_on_state_change         @ 080d7986 22f095f8
     movs r0,#0xe3    @ 080d798a e320
     lsls r0,r0,#0x3    @ 080d798c c000
     adds r1,r6,r0    @ 080d798e 3118
@@ -3522,7 +3522,7 @@ LAB_080d79c6:
     movs r2,#0x8    @ 080d79fe 0822
     bl init_pack_scroll_animation            @ 080d7a00 fcf7c2ff
     movs r0,#0x0    @ 080d7a04 0020
-    bl sync_state_and_init_sprite            @ 080d7a06 22f055f8
+    bl request_sound_on_state_change         @ 080d7a06 22f055f8
     movs r0,#0xe3    @ 080d7a0a e320
     lsls r0,r0,#0x3    @ 080d7a0c c000
     adds r1,r6,r0    @ 080d7a0e 3118
@@ -3554,7 +3554,7 @@ LAB_080d7a32:
     movs r2,#0x8    @ 080d7a3e 0822
     bl init_pack_scroll_animation            @ 080d7a40 fcf7a2ff
     movs r0,#0x0    @ 080d7a44 0020
-    bl sync_state_and_init_sprite            @ 080d7a46 22f035f8
+    bl request_sound_on_state_change         @ 080d7a46 22f035f8
     movs r0,#0xe3    @ 080d7a4a e320
     lsls r0,r0,#0x3    @ 080d7a4c c000
     adds r1,r6,r0    @ 080d7a4e 3118
@@ -3610,7 +3610,7 @@ LAB_080d7a7a:
     movs r2,#0x8    @ 080d7ab2 0822
     bl init_pack_scroll_animation            @ 080d7ab4 fcf768ff
     movs r0,#0x0    @ 080d7ab8 0020
-    bl sync_state_and_init_sprite            @ 080d7aba 21f0fbff
+    bl request_sound_on_state_change         @ 080d7aba 21f0fbff
     movs r0,#0xe3    @ 080d7abe e320
     lsls r0,r0,#0x3    @ 080d7ac0 c000
     adds r1,r6,r0    @ 080d7ac2 3118
@@ -3633,7 +3633,7 @@ LAB_080d7ade:
     subs r0,#0x1    @ 080d7ae0 0138
     strh r0,[r6,#0x1a]                       @ 080d7ae2 7083
     movs r0,#0x0    @ 080d7ae4 0020
-    bl sync_state_and_init_sprite            @ 080d7ae6 21f0e5ff
+    bl request_sound_on_state_change         @ 080d7ae6 21f0e5ff
     movs r0,#0xe3    @ 080d7aea e320
     lsls r0,r0,#0x3    @ 080d7aec c000
     adds r1,r6,r0    @ 080d7aee 3118
@@ -3714,7 +3714,7 @@ LAB_080d7b40:
     movs r2,#0x8    @ 080d7b8c 0822
     bl init_pack_scroll_animation            @ 080d7b8e fcf7fbfe
     movs r0,#0x0    @ 080d7b92 0020
-    bl sync_state_and_init_sprite            @ 080d7b94 21f08eff
+    bl request_sound_on_state_change         @ 080d7b94 21f08eff
     movs r0,#0xe3    @ 080d7b98 e320
     lsls r0,r0,#0x3    @ 080d7b9a c000
     adds r1,r6,r0    @ 080d7b9c 3118
@@ -3741,7 +3741,7 @@ LAB_080d7bb4:
     movs r2,#0x8    @ 080d7bc8 0822
     bl init_pack_scroll_animation            @ 080d7bca fcf7ddfe
     movs r0,#0x0    @ 080d7bce 0020
-    bl sync_state_and_init_sprite            @ 080d7bd0 21f070ff
+    bl request_sound_on_state_change         @ 080d7bd0 21f070ff
     movs r0,#0xe3    @ 080d7bd4 e320
     lsls r0,r0,#0x3    @ 080d7bd6 c000
     adds r1,r6,r0    @ 080d7bd8 3118
@@ -3767,7 +3767,7 @@ LAB_080d7bf8:
     cmp r0,#0x0                              @ 080d7bfc 0028
     bne LAB_080d7c3e                         @ 080d7bfe 1ed1
     movs r0,#0x2    @ 080d7c00 0220
-    bl sync_state_and_init_sprite            @ 080d7c02 21f057ff
+    bl request_sound_on_state_change         @ 080d7c02 21f057ff
     movs r0,#0x20    @ 080d7c06 2020
     ldrb r2,[r4,#0x0]                        @ 080d7c08 2278
     orrs r0,r2    @ 080d7c0a 1043
@@ -3783,7 +3783,7 @@ LAB_080d7c10:
     cmp r0,#0x1                              @ 080d7c1c 0128
     bhi LAB_080d7c3e                         @ 080d7c1e 0ed8
     movs r0,#0x3    @ 080d7c20 0320
-    bl sync_state_and_init_sprite            @ 080d7c22 21f047ff
+    bl request_sound_on_state_change         @ 080d7c22 21f047ff
     movs r2,#0xe3    @ 080d7c26 e322
     lsls r2,r2,#0x3    @ 080d7c28 d200
     adds r1,r6,r2    @ 080d7c2a b118
@@ -4232,7 +4232,7 @@ LAB_080d7f90:
 LAB_080d7f9c:
     movs r6,#0x1    @ 080d7f9c 0126
     movs r0,#0x1    @ 080d7f9e 0120
-    bl sync_state_and_init_sprite            @ 080d7fa0 21f088fd
+    bl request_sound_on_state_change         @ 080d7fa0 21f088fd
     movs r2,#0xe3    @ 080d7fa4 e322
     lsls r2,r2,#0x3    @ 080d7fa6 d200
     adds r1,r5,r2    @ 080d7fa8 a918
@@ -4256,7 +4256,7 @@ LAB_080d7fb6:
     strh r1,[r5,#0x18]                       @ 080d7fca 2983
     bl render_pack_info_label_sprites_and_palette @ 080d7fcc fff7b6f8
     movs r0,#0x1    @ 080d7fd0 0120
-    bl sync_state_and_init_sprite            @ 080d7fd2 21f06ffd
+    bl request_sound_on_state_change         @ 080d7fd2 21f06ffd
     ldr r0, tick_pack_card_info_input_with_scroll_scene_flags_off_7fe8 @ 080d7fd6 0448
     adds r1,r4,r0    @ 080d7fd8 2118
     movs r0,#0x21    @ 080d7fda 2120
@@ -4272,7 +4272,7 @@ LAB_080d7fec:
     cmp r0,#0x1                              @ 080d7fec 0128
     bne LAB_080d808c                         @ 080d7fee 4dd1
     movs r0,#0x24    @ 080d7ff0 2420
-    bl sync_state_and_init_sprite            @ 080d7ff2 21f05ffd
+    bl request_sound_on_state_change         @ 080d7ff2 21f05ffd
     ldr r3, tick_pack_card_info_input_with_scroll_scene_flags_off_8008 @ 080d7ff6 044b
     adds r0,r4,r3    @ 080d7ff8 e018
     movs r1,#0x21    @ 080d7ffa 2121
@@ -4320,7 +4320,7 @@ LAB_080d803e:
     movs r2,#0x8    @ 080d8048 0822
     bl init_pack_scroll_animation            @ 080d804a fcf79dfc
     movs r0,#0x0    @ 080d804e 0020
-    bl sync_state_and_init_sprite            @ 080d8050 21f030fd
+    bl request_sound_on_state_change         @ 080d8050 21f030fd
     ldr r3, tick_pack_card_info_input_with_scroll_scene_flags_off_806c @ 080d8054 054b
     adds r1,r4,r3    @ 080d8056 e118
     movs r0,#0x21    @ 080d8058 2120
@@ -4346,7 +4346,7 @@ LAB_080d8076:
     cmp r0,#0x0                              @ 080d807a 0028
     bne LAB_080d808c                         @ 080d807c 06d1
     movs r0,#0x2    @ 080d807e 0220
-    bl sync_state_and_init_sprite            @ 080d8080 21f018fd
+    bl request_sound_on_state_change         @ 080d8080 21f018fd
     movs r0,#0x20    @ 080d8084 2020
     ldrb r2,[r4,#0x0]                        @ 080d8086 2278
     orrs r0,r2    @ 080d8088 1043
@@ -4444,7 +4444,7 @@ tick_pack_card_info_confirm_input:
     cmp r0,#0x0                              @ 080d813c 0028
     beq LAB_080d814e                         @ 080d813e 06d0
     movs r0,#0x24    @ 080d8140 2420
-    bl sync_state_and_init_sprite            @ 080d8142 21f0b7fc
+    bl request_sound_on_state_change         @ 080d8142 21f0b7fc
     ldr r1, tick_pack_card_info_confirm_input_pack_ui_state_8174 @ 080d8146 0b49
     movs r0,#0xc    @ 080d8148 0c20
     strh r0,[r1,#0x10]                       @ 080d814a 0882
@@ -5431,7 +5431,7 @@ tick_pack_card_flip_wait_ui_prng_context_88a0:
 tick_pack_card_flip_wait_pack_ui_state_88a4:
     .word  pack_ui_state                  @ 080d88a4 50580003  Pack UI state base; pack_scene_state is this base+0xc.
 
-@ Build a rarity-request stream in gVijaState for selected bits0..9 of records with nonzero selected count. Construct a ten-tier profile, perform100 unequal-index random swaps, and emit4-byte-stride entries containing packID low7, cards_per low4 and tier high4. Call set_card_flag_bit with the packID. Store stream base/end at UI+0x6fc/+0x700, initialize sampled-card output write cursor UI+0x704 to the end, and clear UI+0x6fa. Tick the overlay, set display step3 and return1.
+@ Build a rarity-request stream in gVijaState for selected bits0..9 of records with nonzero selected count. Construct a ten-tier profile, perform100 unequal-index random swaps, and emit4-byte-stride entries containing packID low7, cards_per low4 and tier high4. Call set_pack_unlock_flag with the packID. Store stream base/end at UI+0x6fc/+0x700, initialize sampled-card output write cursor UI+0x704 to the end, and clear UI+0x6fa. Tick the overlay, set display step3 and return1.
 tick_pack_card_reveal_slot_loop:
     push {r4,r5,r6,r7,lr}                    @ 080d88a8 f0b5
     .hword 0x4657    @ 080d88aa 5746
@@ -5637,7 +5637,7 @@ LAB_080d8a28:
     cmp r5,#0x9                              @ 080d8a2e 092d
     bls LAB_080d89ea                         @ 080d8a30 dbd9
     ldrh r0,[r6,#0x0]                        @ 080d8a32 3088
-    bl set_card_flag_bit                     @ 080d8a34 21f02cf8  -- Pass the record packID to set_card_flag_bit once for this selected pack record, not once per drawn card.
+    bl set_pack_unlock_flag                  @ 080d8a34 21f02cf8  -- Pass the record pack ID to set_pack_unlock_flag once for this selected pack record.
 LAB_080d8a38:
     .hword 0x4647    @ 080d8a38 4746
     .hword 0x4652    @ 080d8a3a 5246
@@ -5931,8 +5931,8 @@ LAB_080d8c6c:
     .hword 0x4652    @ 080d8c6c 5246
     ldr r0,[r2,#0xc]                         @ 080d8c6e d068
     bl deduct_money_clamped                  @ 080d8c70 20f06ef9
-    bl init_puzzle_wram_and_checksum         @ 080d8c74 20f0f8ff
-    bl init_puzzle_wram_then_copy            @ 080d8c78 21f006f8
+    bl refresh_save_signature_and_checksum   @ 080d8c74 20f0f8ff
+    bl write_save_image_to_sram              @ 080d8c78 21f006f8
     ldr r1, pack_scene_record_index_rel_off_080d8cbc @ 080d8c7c 0f49
     add r1,r10                               @ 080d8c7e 5144
     movs r0,#0x0    @ 080d8c80 0020
@@ -7686,7 +7686,7 @@ LAB_080d99b6:
     cmp r0,#0x0                              @ 080d99b8 0028
     bne LAB_080d99c2                         @ 080d99ba 02d1
     movs r0,#0x4    @ 080d99bc 0420
-    bl sync_state_and_init_sprite            @ 080d99be 20f079f8
+    bl request_sound_on_state_change         @ 080d99be 20f079f8
 LAB_080d99c2:
     adds r4,#0x20    @ 080d99c2 2034
     adds r5,#0x1    @ 080d99c4 0135
@@ -8031,7 +8031,7 @@ tick_pack_list_navigation:
     movs r2,#0x4    @ 080d9c72 0422
     bl init_pack_scroll_animation            @ 080d9c74 faf788fe
     movs r0,#0x1    @ 080d9c78 0120
-    bl sync_state_and_init_sprite            @ 080d9c7a 1ff01bff
+    bl request_sound_on_state_change         @ 080d9c7a 1ff01bff
     ldr r2, pack_scene_flags_off_080d9c98    @ 080d9c7e 064a
     adds r1,r4,r2    @ 080d9c80 a118
     movs r0,#0x21    @ 080d9c82 2120
@@ -8058,7 +8058,7 @@ LAB_080d9c9c:
     movs r2,#0x8    @ 080d9cac 0822
     bl init_pack_scroll_animation            @ 080d9cae faf76bfe
     movs r0,#0x1    @ 080d9cb2 0120
-    bl sync_state_and_init_sprite            @ 080d9cb4 1ff0fefe
+    bl request_sound_on_state_change         @ 080d9cb4 1ff0fefe
     ldr r0, pack_scene_flags_off_080d9ccc    @ 080d9cb8 0448
     adds r1,r4,r0    @ 080d9cba 2118
     movs r0,#0x21    @ 080d9cbc 2120
@@ -8073,7 +8073,7 @@ pack_scene_flags_off_080d9ccc:
     .word  PACK_SCENE_FLAGS_OFF           @ 080d9ccc 24070000  Pack-list scene flags at pack_ui_state+0x724; transition bit1, page direction bit2 and input latch bit5.
 LAB_080d9cd0:
     movs r0,#0x1    @ 080d9cd0 0120
-    bl sync_state_and_init_sprite            @ 080d9cd2 1ff0effe
+    bl request_sound_on_state_change         @ 080d9cd2 1ff0effe
     ldr r1, pack_scene_flags_off_080d9ce8    @ 080d9cd6 0449
     adds r0,r4,r1    @ 080d9cd8 6018
     movs r1,#0x21    @ 080d9cda 2121
@@ -8094,7 +8094,7 @@ LAB_080d9cec:
     cmp r0,#0x0                              @ 080d9cf6 0028
     bne LAB_080d9d18                         @ 080d9cf8 0ed1
     movs r0,#0x24    @ 080d9cfa 2420
-    bl sync_state_and_init_sprite            @ 080d9cfc 1ff0dafe
+    bl request_sound_on_state_change         @ 080d9cfc 1ff0dafe
     ldr r1, pack_scene_flags_off_080d9d14    @ 080d9d00 0449
     adds r0,r4,r1    @ 080d9d02 6018
     movs r1,#0x21    @ 080d9d04 2121
@@ -8116,7 +8116,7 @@ LAB_080d9d18:
     b LAB_080d9f8a                           @ 080d9d22 32e1
 LAB_080d9d24:
     movs r0,#0x24    @ 080d9d24 2420
-    bl sync_state_and_init_sprite            @ 080d9d26 1ff0c5fe
+    bl request_sound_on_state_change         @ 080d9d26 1ff0c5fe
     ldr r1, pack_scene_flags_off_080d9d3c    @ 080d9d2a 0449
     adds r0,r4,r1    @ 080d9d2c 6018
     movs r1,#0x21    @ 080d9d2e 2121
@@ -8130,7 +8130,7 @@ pack_scene_flags_off_080d9d3c:
     .word  PACK_SCENE_FLAGS_OFF           @ 080d9d3c 24070000  Pack-list scene flags at pack_ui_state+0x724; transition bit1, page direction bit2 and input latch bit5.
 LAB_080d9d40:
     movs r0,#0x1    @ 080d9d40 0120
-    bl sync_state_and_init_sprite            @ 080d9d42 1ff0b7fe
+    bl request_sound_on_state_change         @ 080d9d42 1ff0b7fe
     ldr r1, pack_scene_flags_off_080d9d58    @ 080d9d46 0449
     adds r0,r4,r1    @ 080d9d48 6018
     movs r1,#0x21    @ 080d9d4a 2121
@@ -8162,7 +8162,7 @@ LAB_080d9d5c:
     movs r2,#0x8    @ 080d9d7e 0822
     bl init_pack_scroll_animation            @ 080d9d80 faf702fe
     movs r0,#0x0    @ 080d9d84 0020
-    bl sync_state_and_init_sprite            @ 080d9d86 1ff095fe
+    bl request_sound_on_state_change         @ 080d9d86 1ff095fe
     ldr r0, pack_scene_flags_off_080d9d9c    @ 080d9d8a 0448
     adds r1,r4,r0    @ 080d9d8c 2118
     movs r0,#0x21    @ 080d9d8e 2120
@@ -8188,7 +8188,7 @@ LAB_080d9da0:
     orrs r0,r1    @ 080d9db4 0843
     strb r0,[r4,#0x0]                        @ 080d9db6 2070
     movs r0,#0x0    @ 080d9db8 0020
-    bl sync_state_and_init_sprite            @ 080d9dba 1ff07bfe
+    bl request_sound_on_state_change         @ 080d9dba 1ff07bfe
     movs r0,#0x21    @ 080d9dbe 2120
     rsbs r0,r0,#0    @ 080d9dc0 4042
     ldrb r2,[r4,#0x0]                        @ 080d9dc2 2278
@@ -8221,7 +8221,7 @@ LAB_080d9de2:
     movs r2,#0x8    @ 080d9df4 0822
     bl init_pack_scroll_animation            @ 080d9df6 faf7c7fd
     movs r0,#0x0    @ 080d9dfa 0020
-    bl sync_state_and_init_sprite            @ 080d9dfc 1ff05afe
+    bl request_sound_on_state_change         @ 080d9dfc 1ff05afe
     ldr r0, pack_scene_flags_off_080d9e14    @ 080d9e00 0448
     adds r1,r4,r0    @ 080d9e02 2118
     movs r0,#0x21    @ 080d9e04 2120
@@ -8261,7 +8261,7 @@ LAB_080d9e24:
     movs r2,#0x8    @ 080d9e46 0822
     bl init_pack_scroll_animation            @ 080d9e48 faf79efd
     movs r0,#0x0    @ 080d9e4c 0020
-    bl sync_state_and_init_sprite            @ 080d9e4e 1ff031fe
+    bl request_sound_on_state_change         @ 080d9e4e 1ff031fe
     ldr r0, pack_scene_flags_off_080d9e64    @ 080d9e52 0448
     adds r1,r4,r0    @ 080d9e54 2118
     movs r0,#0x21    @ 080d9e56 2120
@@ -8285,7 +8285,7 @@ LAB_080d9e68:
     ands r0,r2    @ 080d9e78 1040
     strb r0,[r4,#0x0]                        @ 080d9e7a 2070
     movs r0,#0x0    @ 080d9e7c 0020
-    bl sync_state_and_init_sprite            @ 080d9e7e 1ff019fe
+    bl request_sound_on_state_change         @ 080d9e7e 1ff019fe
     movs r0,#0x21    @ 080d9e82 2120
     rsbs r0,r0,#0    @ 080d9e84 4042
     ldrb r1,[r4,#0x0]                        @ 080d9e86 2178
@@ -8309,7 +8309,7 @@ LAB_080d9e94:
     movs r2,#0x8    @ 080d9eaa 0822
     bl init_pack_scroll_animation            @ 080d9eac faf76cfd
     movs r0,#0x0    @ 080d9eb0 0020
-    bl sync_state_and_init_sprite            @ 080d9eb2 1ff0fffd
+    bl request_sound_on_state_change         @ 080d9eb2 1ff0fffd
     ldr r0, pack_scene_flags_off_080d9ec8    @ 080d9eb6 0448
     adds r1,r4,r0    @ 080d9eb8 2118
     movs r0,#0x21    @ 080d9eba 2120
@@ -8330,7 +8330,7 @@ LAB_080d9ecc:
     cmp r0,#0x0                              @ 080d9ed6 0028
     bne LAB_080d9f3c                         @ 080d9ed8 30d1
     movs r0,#0x0    @ 080d9eda 0020
-    bl sync_state_and_init_sprite            @ 080d9edc 1ff0eafd
+    bl request_sound_on_state_change         @ 080d9edc 1ff0eafd
     ldr r1, pack_scene_flags_off_080d9ef8    @ 080d9ee0 0549
     adds r0,r4,r1    @ 080d9ee2 6018
     movs r1,#0x21    @ 080d9ee4 2121
@@ -8361,7 +8361,7 @@ LAB_080d9efc:
     movs r2,#0x4    @ 080d9f18 0422
     bl init_pack_scroll_animation            @ 080d9f1a faf735fd
     movs r0,#0x0    @ 080d9f1e 0020
-    bl sync_state_and_init_sprite            @ 080d9f20 1ff0c8fd
+    bl request_sound_on_state_change         @ 080d9f20 1ff0c8fd
     ldr r2, pack_scene_flags_off_080d9f38    @ 080d9f24 044a
     adds r1,r4,r2    @ 080d9f26 a118
     movs r0,#0x21    @ 080d9f28 2120
@@ -8384,7 +8384,7 @@ LAB_080d9f42:
     cmp r0,#0x0                              @ 080d9f46 0028
     bne LAB_080d9f8a                         @ 080d9f48 1fd1
     movs r0,#0x2    @ 080d9f4a 0220
-    bl sync_state_and_init_sprite            @ 080d9f4c 1ff0b2fd
+    bl request_sound_on_state_change         @ 080d9f4c 1ff0b2fd
     movs r0,#0x20    @ 080d9f50 2020
     ldrb r2,[r4,#0x0]                        @ 080d9f52 2278
     orrs r0,r2    @ 080d9f54 1043
@@ -8868,7 +8868,7 @@ LAB_080da2f4:
     cmp r0,#0x0                              @ 080da2f8 0028
     bne LAB_080da30e                         @ 080da2fa 08d1
     movs r0,#0x4    @ 080da2fc 0420
-    bl sync_state_and_init_sprite            @ 080da2fe 1ff0d9fb
+    bl request_sound_on_state_change         @ 080da2fe 1ff0d9fb
     movs r2,#0x21    @ 080da302 2122
     rsbs r2,r2,#0    @ 080da304 5242
     adds r0,r2,#0x0    @ 080da306 101c
@@ -9739,7 +9739,7 @@ LAB_080da996:
     movs r2,#0x8    @ 080da9b4 0822
     bl init_pack_scroll_animation            @ 080da9b6 f9f7e7ff
     movs r0,#0x1    @ 080da9ba 0120
-    bl sync_state_and_init_sprite            @ 080da9bc 1ff07af8
+    bl request_sound_on_state_change         @ 080da9bc 1ff07af8
     ldr r2, pack_scene_flags_off_080da9d8    @ 080da9c0 054a
     adds r1,r4,r2    @ 080da9c2 a118
     movs r0,#0x21    @ 080da9c4 2120
@@ -9761,7 +9761,7 @@ LAB_080da9dc:
     strh r0,[r5,#0x18]                       @ 080da9e2 2883
     bl render_pack_list_label_sprites_and_palette @ 080da9e4 fef7fcfb
     movs r0,#0x1    @ 080da9e8 0120
-    bl sync_state_and_init_sprite            @ 080da9ea 1ff063f8
+    bl request_sound_on_state_change         @ 080da9ea 1ff063f8
     ldr r0, pack_scene_flags_off_080da9f4    @ 080da9ee 0148
     adds r1,r4,r0    @ 080da9f0 2118
     b LAB_080daa1c                           @ 080da9f2 13e0
@@ -9781,7 +9781,7 @@ LAB_080da9f8:
     strh r1,[r5,#0x18]                       @ 080daa0c 2983
     bl render_pack_list_label_sprites_and_palette @ 080daa0e fef7e7fb
     movs r0,#0x1    @ 080daa12 0120
-    bl sync_state_and_init_sprite            @ 080daa14 1ff04ef8
+    bl request_sound_on_state_change         @ 080daa14 1ff04ef8
     ldr r3, pack_scene_flags_off_080daa2c    @ 080daa18 044b
     adds r1,r4,r3    @ 080daa1a e118
 LAB_080daa1c:
@@ -9799,7 +9799,7 @@ LAB_080daa30:
     cmp r0,#0x1                              @ 080daa30 0128
     bne LAB_080daad0                         @ 080daa32 4dd1
     movs r0,#0x24    @ 080daa34 2420
-    bl sync_state_and_init_sprite            @ 080daa36 1ff03df8
+    bl request_sound_on_state_change         @ 080daa36 1ff03df8
     ldr r3, pack_scene_flags_off_080daa4c    @ 080daa3a 044b
     adds r0,r4,r3    @ 080daa3c e018
     movs r1,#0x21    @ 080daa3e 2121
@@ -9847,7 +9847,7 @@ LAB_080daa82:
     movs r2,#0x8    @ 080daa8c 0822
     bl init_pack_scroll_animation            @ 080daa8e f9f77bff
     movs r0,#0x0    @ 080daa92 0020
-    bl sync_state_and_init_sprite            @ 080daa94 1ff00ef8
+    bl request_sound_on_state_change         @ 080daa94 1ff00ef8
     ldr r3, pack_scene_flags_off_080daab0    @ 080daa98 054b
     adds r1,r4,r3    @ 080daa9a e118
     movs r0,#0x21    @ 080daa9c 2120
@@ -9874,7 +9874,7 @@ LAB_080daaba:
     cmp r0,#0x0                              @ 080daabe 0028
     bne LAB_080daad0                         @ 080daac0 06d1
     movs r0,#0x2    @ 080daac2 0220
-    bl sync_state_and_init_sprite            @ 080daac4 1ef0f6ff
+    bl request_sound_on_state_change         @ 080daac4 1ef0f6ff
     movs r0,#0x20    @ 080daac8 2020
     ldrb r2,[r4,#0x0]                        @ 080daaca 2278
     orrs r0,r2    @ 080daacc 1043
@@ -9941,7 +9941,7 @@ tick_pack_list_confirm_input:
     cmp r0,#0x0                              @ 080dab44 0028
     beq LAB_080dab56                         @ 080dab46 06d0
     movs r0,#0x24    @ 080dab48 2420
-    bl sync_state_and_init_sprite            @ 080dab4a 1ef0b3ff
+    bl request_sound_on_state_change         @ 080dab4a 1ef0b3ff
     ldr r1, pack_ui_state_080dab88           @ 080dab4e 0e49
     movs r0,#0x10    @ 080dab50 1020
     strh r0,[r1,#0x10]                       @ 080dab52 0882
@@ -10990,7 +10990,7 @@ switchD_080db1ca__caseD_0:
     movs r4,#0x1    @ 080db352 0124
 switchD_080db1ca__default:
     adds r0,r3,#0x0    @ 080db354 181c
-    bl test_card_flag_bit__080f9a60          @ 080db356 1ef083fb
+    bl test_pack_unlock_flag                 @ 080db356 1ef083fb
     cmp r0,#0x1                              @ 080db35a 0128
     bne LAB_080db360                         @ 080db35c 00d1
     movs r4,#0x1    @ 080db35e 0124
@@ -11311,7 +11311,7 @@ LAB_080db570:
     str r0,[r4,#0x14]                        @ 080db58c 6061
     strh r0,[r4,#0x18]                       @ 080db58e 2083
     adds r0,r5,#0x0    @ 080db590 281c
-    bl test_card_flag_bit__080f9a60          @ 080db592 1ef065fa
+    bl test_pack_unlock_flag                 @ 080db592 1ef065fa
     movs r1,#0x0    @ 080db596 0021
     cmp r0,#0x0                              @ 080db598 0028
     bne LAB_080db59e                         @ 080db59a 00d1

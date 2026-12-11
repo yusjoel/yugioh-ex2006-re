@@ -2204,7 +2204,12 @@ assert_pwork_canmcrntfrm_frmnum:
 aob_invalid_shape_assert_zero:
     .asciz "0"
     .zero 2
-    .incbin "roms/2343.gba", 0x1E4F568, 0x11BC
+save_image_signature:
+    .ascii "YWCT2006"
+card_browser_select_prompt:
+    .asciz "[PUSH SELECT BUTTON]"
+    .zero 3
+    .incbin "roms/2343.gba", 0x1E4F588, 0x119C
 titleex_main_c_filename:
 	.asciz "titleEx/TitleEx_main.c"
 	.incbin "roms/2343.gba", 0x1E5073B, 0x1
@@ -2546,7 +2551,13 @@ rom_sin_table_q8:
 	.hword -236, -231, -225, -219, -212, -205, -197, -189  @ [104..111]
 	.hword -181, -171, -162, -152, -142, -131, -120, -109  @ [112..119]
 	.hword -97, -86, -74, -62, -49, -37, -25, -12  @ [120..127]
-	.incbin "roms/2343.gba", 0x1E5F9F0, 0x68
+card_browser_page_handlers:
+    .word init_card_browser_context+1
+    .word tick_card_browser_display_init+1
+    .word tick_card_browser_input_and_info+1
+    .word tick_pack_state_fadein_done+1
+    .word 0
+    .incbin "roms/2343.gba", 0x1E5FA04, 0x54
 
 @ 预组数据（ROM偏移 0x1E5FA58 - 0x1E5FD83）
 @ 包含 6 个预组及其指针表，共 0x32C 字节

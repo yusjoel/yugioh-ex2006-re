@@ -1243,7 +1243,7 @@ tick_password_keypad_input:
     cmp r3,#0x2                              @ 080dfcf8 022b
     bne LAB_080dfd14                         @ 080dfcfa 0bd1
     movs r0,#0x1    @ 080dfcfc 0120
-    bl sync_state_and_init_sprite            @ 080dfcfe 19f0d9fe
+    bl request_sound_on_state_change         @ 080dfcfe 19f0d9fe
     movs r0,#0x7    @ 080dfd02 0720
     strh r0,[r6,#0x4]                        @ 080dfd04 b080
     movs r6,#0x1    @ 080dfd06 0126
@@ -1255,7 +1255,7 @@ password_input_global_state_base_080dfd10:
     .word  gPrng                          @ 080dfd10 40000003  Reuse existing gPrng target; preserve its identity/type/reference core.
 LAB_080dfd14:
     movs r0,#0x1    @ 080dfd14 0120
-    bl sync_state_and_init_sprite            @ 080dfd16 19f0cdfe
+    bl request_sound_on_state_change         @ 080dfd16 19f0cdfe
     movs r0,#0x5    @ 080dfd1a 0520
     movs r1,#0x2    @ 080dfd1c 0221
     bl init_pack_selection_cursor_motion     @ 080dfd1e fef721fa
@@ -1312,7 +1312,7 @@ LAB_080dfd32:
     strh r0,[r5,#0xc]                        @ 080dfd8a a881
     strh r0,[r5,#0xe]                        @ 080dfd8c e881
     movs r0,#0x24    @ 080dfd8e 2420
-    bl sync_state_and_init_sprite            @ 080dfd90 19f090fe
+    bl request_sound_on_state_change         @ 080dfd90 19f090fe
     movs r0,#0x5    @ 080dfd94 0520
     strh r0,[r6,#0x4]                        @ 080dfd96 b080
     b LAB_080dfe4e                           @ 080dfd98 59e0
@@ -1381,7 +1381,7 @@ LAB_080dfdae:
     adds r6,#0x1    @ 080dfe18 0136
     cmp r6,#0x7                              @ 080dfe1a 072e
     bls LAB_080dfdae                         @ 080dfe1c c7d9
-    bl sync_state_and_init_sprite            @ 080dfe1e 19f049fe
+    bl request_sound_on_state_change         @ 080dfe1e 19f049fe
     b LAB_080dfe52                           @ 080dfe22 16e0
 password_ui_state_base_080dfe24:
     .word  pack_ui_state                  @ 080dfe24 50580003  Reuse existing pack_ui_state target; preserve its identity/type/reference core.
@@ -1400,7 +1400,7 @@ LAB_080dfe28:
     movs r0,#0x3c    @ 080dfe3e 3c20
     strh r0,[r1,#0x0]                        @ 080dfe40 0880
     movs r0,#0x24    @ 080dfe42 2420
-    bl sync_state_and_init_sprite            @ 080dfe44 19f036fe
+    bl request_sound_on_state_change         @ 080dfe44 19f036fe
     ldr r1, password_ui_state_base_080dfe74                     @ 080dfe48 0a49
     movs r0,#0x8    @ 080dfe4a 0820
     strh r0,[r1,#0x4]                        @ 080dfe4c 8880
@@ -1415,7 +1415,7 @@ LAB_080dfe52:
     b LAB_080dffb2                           @ 080dfe5a aae0
 LAB_080dfe5c:
     movs r0,#0x1    @ 080dfe5c 0120
-    bl sync_state_and_init_sprite            @ 080dfe5e 19f029fe
+    bl request_sound_on_state_change         @ 080dfe5e 19f029fe
     ldr r1, password_ui_state_base_080dfe74                     @ 080dfe62 0449
     movs r0,#0x7    @ 080dfe64 0720
     strh r0,[r1,#0x4]                        @ 080dfe66 8880
@@ -1532,7 +1532,7 @@ LAB_080dff36:
     adds r1,r4,#0x0    @ 080dff3c 211c
     bl init_pack_selection_cursor_motion     @ 080dff3e fef711f9
     movs r0,#0x0    @ 080dff42 0020
-    bl sync_state_and_init_sprite            @ 080dff44 19f0b6fd
+    bl request_sound_on_state_change         @ 080dff44 19f0b6fd
     ldr r1, password_ui_state_base_080dff54                     @ 080dff48 0249
     movs r0,#0x4    @ 080dff4a 0420
     strh r0,[r1,#0x4]                        @ 080dff4c 8880
@@ -1584,7 +1584,7 @@ LAB_080dff9c:
     ldrsh r1,[r3,r2]                         @ 080dff9e 995e
     bl init_pack_row_cursor_motion           @ 080dffa0 fef744f9
     movs r0,#0x0    @ 080dffa4 0020
-    bl sync_state_and_init_sprite            @ 080dffa6 19f085fd
+    bl request_sound_on_state_change         @ 080dffa6 19f085fd
     movs r0,#0x3    @ 080dffaa 0320
     strh r0,[r6,#0x4]                        @ 080dffac b080
     movs r3,#0x1    @ 080dffae 0123
@@ -2465,7 +2465,7 @@ LAB_080e062a:
 password_ui_state_base_080e0638:
     .word  pack_ui_state                  @ 080e0638 50580003  Reuse existing target pack_ui_state; preserve its identity/type and reference cores.
 
-@ Enable DISPCNT BG2, decrement UI+10C and recompute the BG2 affine origin/matrix from remaining and UI+10E. Call render_password_digits_and_side_overlays(2). At zero, set both counts to60, call sync_state_and_init_sprite(13), select substep17 and return1; otherwise return0. Caller inputs are ignored.
+@ Enable DISPCNT BG2, decrement UI+10C and recompute the BG2 affine origin/matrix from remaining and UI+10E. Call render_password_digits_and_side_overlays(2). At zero, set both counts to60, call request_sound_on_state_change(13), select substep17 and return1; otherwise return0. Caller inputs are ignored.
 tick_password_card_preview_scale_restore:
     push {r4,r5,r6,r7,lr}                    @ 080e063c f0b5
     .hword 0x4647    @ 080e063e 4746
@@ -2527,7 +2527,7 @@ tick_password_card_preview_scale_restore:
     strh r0,[r2,#0x0]                        @ 080e06b2 1080
     strh r0,[r6,#0x0]                        @ 080e06b4 3080
     movs r0,#0xd    @ 080e06b6 0d20
-    bl sync_state_and_init_sprite            @ 080e06b8 19f0fcf9
+    bl request_sound_on_state_change         @ 080e06b8 19f0fcf9
     movs r0,#0x11    @ 080e06bc 1120
     strh r0,[r5,#0x4]                        @ 080e06be a880
     movs r7,#0x1    @ 080e06c0 0127
@@ -2915,7 +2915,7 @@ tick_password_purchase_choice_input:
     cmp r5,#0x1                              @ 080e09a6 012d
     bne LAB_080e09c0                         @ 080e09a8 0ad1
     movs r0,#0x1    @ 080e09aa 0120
-    bl sync_state_and_init_sprite            @ 080e09ac 19f082f8
+    bl request_sound_on_state_change         @ 080e09ac 19f082f8
     movs r2,#0x1    @ 080e09b0 0122
     .hword 0x4692    @ 080e09b2 9246
     movs r0,#0x19    @ 080e09b4 1920
@@ -2926,7 +2926,7 @@ password_input_context_ptr_080e09bc:
     .word  gPrng                          @ 080e09bc 40000003  Reuse existing target gPrng; preserve its identity/type and reference cores.
 LAB_080e09c0:
     movs r0,#0x1    @ 080e09c0 0120
-    bl sync_state_and_init_sprite            @ 080e09c2 19f077f8
+    bl request_sound_on_state_change         @ 080e09c2 19f077f8
     movs r0,#0x1    @ 080e09c6 0120
     movs r1,#0x3    @ 080e09c8 0321
     bl init_pack_selection_cursor_motion     @ 080e09ca fdf7cbfb
@@ -2950,19 +2950,19 @@ LAB_080e09ec:
     cmp r0,#0x2                              @ 080e09ec 0228
     bne LAB_080e0ac2                         @ 080e09ee 68d1
     movs r0,#0x24    @ 080e09f0 2420
-    bl sync_state_and_init_sprite            @ 080e09f2 19f05ff8
+    bl request_sound_on_state_change         @ 080e09f2 19f05ff8
     movs r0,#0x18    @ 080e09f6 1820
     b LAB_080e0a34                           @ 080e09f8 1ce0
 LAB_080e09fa:
     movs r0,#0x1    @ 080e09fa 0120
-    bl sync_state_and_init_sprite            @ 080e09fc 19f05af8
+    bl request_sound_on_state_change         @ 080e09fc 19f05af8
     movs r2,#0x1    @ 080e0a00 0122
     .hword 0x4692    @ 080e0a02 9246
     movs r0,#0x19    @ 080e0a04 1920
     b LAB_080e0a34                           @ 080e0a06 15e0
 LAB_080e0a08:
     movs r0,#0x24    @ 080e0a08 2420
-    bl sync_state_and_init_sprite            @ 080e0a0a 19f053f8
+    bl request_sound_on_state_change         @ 080e0a0a 19f053f8
     movs r0,#0x1    @ 080e0a0e 0120
     .hword 0x4682    @ 080e0a10 8246
     movs r2,#0xa0    @ 080e0a12 a022
@@ -3038,7 +3038,7 @@ LAB_080e0a98:
     cmp r7,#0x1                              @ 080e0a98 012f
     bne LAB_080e0abc                         @ 080e0a9a 0fd1
     movs r0,#0x0    @ 080e0a9c 0020
-    bl sync_state_and_init_sprite            @ 080e0a9e 19f009f8
+    bl request_sound_on_state_change         @ 080e0a9e 19f009f8
     adds r0,r4,#0x0    @ 080e0aa2 201c
     .hword 0x4641    @ 080e0aa4 4146
     bl init_pack_selection_cursor_motion     @ 080e0aa6 fdf75dfb
@@ -3492,7 +3492,7 @@ LAB_080e0dd4:
     ldr r1,[r3,#0x1c]                        @ 080e0e34 d969
     subs r0,r0,r1    @ 080e0e36 401a
     str r0,[r2,#0x0]                         @ 080e0e38 1060
-    bl init_puzzle_wram_and_checksum         @ 080e0e3a 18f015ff
+    bl refresh_save_signature_and_checksum   @ 080e0e3a 18f015ff
     bl render_pack_dp_balance_bg             @ 080e0e3e fdf73dfa
     ldr r5, password_message_buffer_080e0ef0                     @ 080e0e42 2b4d
     ldr r0, password_acquired_card_string_id_080e0ef4                     @ 080e0e44 2b48
@@ -4317,7 +4317,7 @@ LAB_080e14b8:
     b LAB_080e1780                           @ 080e14ba 61e1
 LAB_080e14bc:
     movs r0,#0x1    @ 080e14bc 0120
-    bl sync_state_and_init_sprite            @ 080e14be 18f0f9fa
+    bl request_sound_on_state_change         @ 080e14be 18f0f9fa
     ldr r2, tick_limited_duel_page_gprng_slot_080e14e0               @ 080e14c2 074a
     movs r3,#0x80    @ 080e14c4 8023
     lsls r3,r3,#0x2    @ 080e14c6 9b00
@@ -4576,7 +4576,7 @@ LAB_080e1698:
     orrs r0,r1    @ 080e16bc 0843
     strb r0,[r4,#0x0]                        @ 080e16be 2070
 LAB_080e16c0:
-    bl init_puzzle_wram_then_copy            @ 080e16c0 18f0e2fa
+    bl write_save_image_to_sram              @ 080e16c0 18f0e2fa
 LAB_080e16c4:
     ldr r1, tick_limited_duel_page_gmenustate_slot_080e1724                     @ 080e16c4 1749
     adds r2,r1,#0x0    @ 080e16c6 0a1c
@@ -5182,7 +5182,7 @@ LAB_080e1b78:
     b LAB_080e1e04                           @ 080e1b7a 43e1
 LAB_080e1b7c:
     movs r0,#0x1    @ 080e1b7c 0120
-    bl sync_state_and_init_sprite            @ 080e1b7e 17f099ff
+    bl request_sound_on_state_change         @ 080e1b7e 17f099ff
     ldr r2, tick_duel_puzzle_page_gprng_slot_080e1ba0               @ 080e1b82 074a
     movs r4,#0x80    @ 080e1b84 8024
     lsls r4,r4,#0x2    @ 080e1b86 a400
@@ -5420,7 +5420,7 @@ LAB_080e1d30:
     orrs r0,r1    @ 080e1d52 0843
     strb r0,[r2,#0x0]                        @ 080e1d54 1070
 LAB_080e1d56:
-    bl init_puzzle_wram_then_copy            @ 080e1d56 17f097ff
+    bl write_save_image_to_sram              @ 080e1d56 17f097ff
     ldr r2, tick_duel_puzzle_page_gmenustate_slot_080e1dc0                     @ 080e1d5a 194a
     adds r1,r2,#0x0    @ 080e1d5c 111c
     adds r1,#0x24    @ 080e1d5e 2431
@@ -7041,7 +7041,7 @@ survival_opponent_case_cycle_icons:
     bls LAB_080e29d8                         @ 080e29b4 10d9
 LAB_080e29b6:
     movs r0,#0x24    @ 080e29b6 2420
-    bl sync_state_and_init_sprite            @ 080e29b8 17f07cf8
+    bl request_sound_on_state_change         @ 080e29b8 17f07cf8
     movs r3,#0x90    @ 080e29bc 9023
     lsls r3,r3,#0x2    @ 080e29be 9b00
     add r3,r8                                @ 080e29c0 4344
@@ -7494,7 +7494,7 @@ survival_page_case_wait_menu_choice:
     cmp r0,#0x0                              @ 080e2d58 0028
     beq LAB_080e2d82                         @ 080e2d5a 12d0
     movs r0,#0x0    @ 080e2d5c 0020
-    bl sync_state_and_init_sprite            @ 080e2d5e 16f0a9fe
+    bl request_sound_on_state_change         @ 080e2d5e 16f0a9fe
     ldr r2, survival_page_g_menu_state_e2db4 @ 080e2d62 144a
     movs r3,#0x90    @ 080e2d64 9023
     lsls r3,r3,#0x2    @ 080e2d66 9b00
@@ -7518,7 +7518,7 @@ LAB_080e2d82:
     cmp r0,#0x0                              @ 080e2d88 0028
     beq LAB_080e2dbc                         @ 080e2d8a 17d0
     movs r0,#0x1    @ 080e2d8c 0120
-    bl sync_state_and_init_sprite            @ 080e2d8e 16f091fe
+    bl request_sound_on_state_change         @ 080e2d8e 16f091fe
     movs r0,#0x80    @ 080e2d92 8020
     lsls r0,r0,#0x2    @ 080e2d94 8000
     adds r3,r6,r0    @ 080e2d96 3318
@@ -7548,7 +7548,7 @@ LAB_080e2dbc:
     cmp r0,#0x0                              @ 080e2dc2 0028
     beq LAB_080e2e18                         @ 080e2dc4 28d0
     movs r0,#0x24    @ 080e2dc6 2420
-    bl sync_state_and_init_sprite            @ 080e2dc8 16f074fe
+    bl request_sound_on_state_change         @ 080e2dc8 16f074fe
     ldr r1, survival_page_g_menu_state_e2df4 @ 080e2dcc 0949
     movs r2,#0x90    @ 080e2dce 9022
     lsls r2,r2,#0x2    @ 080e2dd0 9200
@@ -7862,7 +7862,7 @@ LAB_080e2fdc:
     b LAB_080e2dae                           @ 080e3036 bae6
 LAB_080e3038:
     strh r4,[r1,#0x0]                        @ 080e3038 0c80
-    bl init_puzzle_wram_then_copy            @ 080e303a 16f025fe
+    bl write_save_image_to_sram              @ 080e303a 16f025fe
     b LAB_080e2dae                           @ 080e303e b6e6
 survival_page_g_menu_state_e3040:
     .word  gMenuState                     @ 080e3040 90950202  Address of gMenuState; keep its type/value and use only the approved target intent or existing USER identity.
@@ -8124,7 +8124,7 @@ LAB_080e3216:
     bls LAB_080e3234                         @ 080e3230 00d9
     strh r0,[r1,#0x0]                        @ 080e3232 0880
 LAB_080e3234:
-    bl init_puzzle_wram_then_copy            @ 080e3234 16f028fd
+    bl write_save_image_to_sram              @ 080e3234 16f028fd
 survival_page_case_return_complete:
     movs r0,#0x1    @ 080e3238 0120
 LAB_080e323a:
@@ -9144,7 +9144,7 @@ LAB_080e3a2c:
     b LAB_080e3db0                           @ 080e3a2e bfe1
 LAB_080e3a30:
     movs r0,#0x1    @ 080e3a30 0120
-    bl sync_state_and_init_sprite            @ 080e3a32 16f03ff8
+    bl request_sound_on_state_change         @ 080e3a32 16f03ff8
     ldr r2, theme_page_gprng_080e3a54               @ 080e3a36 074a
     movs r3,#0x80    @ 080e3a38 8023
     lsls r3,r3,#0x2    @ 080e3a3a 9b00
@@ -9516,7 +9516,7 @@ LAB_080e3d04:
     orrs r1,r2    @ 080e3d04 1143
     strb r1,[r0,#0x0]                        @ 080e3d06 0170
 LAB_080e3d08:
-    bl init_puzzle_wram_then_copy            @ 080e3d08 15f0beff
+    bl write_save_image_to_sram              @ 080e3d08 15f0beff
 LAB_080e3d0c:
     ldr r1, theme_page_gmenustate_080e3d54                     @ 080e3d0c 1149
     adds r2,r1,#0x0    @ 080e3d0e 0a1c
@@ -16514,7 +16514,7 @@ tick_pack_scroll_cursor_input:
     strb r0,[r5,#0x0]                        @ 080e71f2 2870
 LAB_080e71f4:
     movs r0,#0x0    @ 080e71f4 0020
-    bl sync_state_and_init_sprite            @ 080e71f6 12f05dfc
+    bl request_sound_on_state_change         @ 080e71f6 12f05dfc
 LAB_080e71fa:
     ldr r1, gprng_source_728c                @ 080e71fa 2449
     movs r0,#0xa4    @ 080e71fc a420
@@ -16568,7 +16568,7 @@ LAB_080e71fa:
     strb r0,[r4,#0x0]                        @ 080e725e 2070
 LAB_080e7260:
     movs r0,#0x0    @ 080e7260 0020
-    bl sync_state_and_init_sprite            @ 080e7262 12f027fc
+    bl request_sound_on_state_change         @ 080e7262 12f027fc
 LAB_080e7266:
     ldr r0, gmenustate_source_7288           @ 080e7266 0848
     adds r2,r0,#0x0    @ 080e7268 021c
@@ -16960,7 +16960,7 @@ LAB_080e74fa:
     orrs r1,r0    @ 080e7552 0143
     strb r1,[r7,#0x0]                        @ 080e7554 3970
     movs r0,#0x24    @ 080e7556 2420
-    bl sync_state_and_init_sprite            @ 080e7558 12f0acfa
+    bl request_sound_on_state_change         @ 080e7558 12f0acfa
     movs r0,#0x20    @ 080e755c 2020
     ldrb r1,[r7,#0x0]                        @ 080e755e 3978
     ands r0,r1    @ 080e7560 0840
@@ -17008,7 +17008,7 @@ challenge_list_mode_clear_mask_source_75b4:
     .word  CHALLENGE_LIST_MODE_CLEAR_MASK @ 080e75b4 3ffcffff  Clear bits9:6 of u16(gMenuState+2A) to reset the confirmation slide position.
 LAB_080e75b8:
     movs r0,#0x2    @ 080e75b8 0220
-    bl sync_state_and_init_sprite            @ 080e75ba 12f07bfa
+    bl request_sound_on_state_change         @ 080e75ba 12f07bfa
     b LAB_080e78fc                           @ 080e75be 9de1
 LAB_080e75c0:
     bl sync_menu_bg_vertical_scroll_shadows        @ 080e75c0 fff7b0fa
@@ -17115,7 +17115,7 @@ switchD_080e7634__caseD_9:
     cmp r0,#0x0                              @ 080e76a2 0028
     beq LAB_080e75f6                         @ 080e76a4 a7d0
     movs r0,#0x1    @ 080e76a6 0120
-    bl sync_state_and_init_sprite            @ 080e76a8 12f004fa
+    bl request_sound_on_state_change         @ 080e76a8 12f004fa
     ldr r0, gmenustate_source_76bc           @ 080e76ac 0348
     adds r0,#0x2e    @ 080e76ae 2e30
     ldrb r1,[r0,#0x0]                        @ 080e76b0 0178
@@ -17150,7 +17150,7 @@ switchD_080e7634__default:
     cmp r0,#0x0                              @ 080e76e4 0028
     beq LAB_080e76f8                         @ 080e76e6 07d0
     movs r0,#0x0    @ 080e76e8 0020
-    bl sync_state_and_init_sprite            @ 080e76ea 12f0e3f9
+    bl request_sound_on_state_change         @ 080e76ea 12f0e3f9
     movs r0,#0x9    @ 080e76ee 0920
     rsbs r0,r0,#0    @ 080e76f0 4042
     ldrb r1,[r4,#0x0]                        @ 080e76f2 2178
@@ -17175,7 +17175,7 @@ LAB_080e76f8:
     cmp r0,#0x0                              @ 080e7716 0028
     bne LAB_080e7728                         @ 080e7718 06d1
     movs r0,#0x0    @ 080e771a 0020
-    bl sync_state_and_init_sprite            @ 080e771c 12f0caf9
+    bl request_sound_on_state_change         @ 080e771c 12f0caf9
     movs r0,#0x8    @ 080e7720 0820
     ldrb r1,[r4,#0x0]                        @ 080e7722 2178
     orrs r0,r1    @ 080e7724 0843
@@ -17191,7 +17191,7 @@ LAB_080e7728:
     cmp r0,#0x0                              @ 080e7736 0028
     beq LAB_080e7752                         @ 080e7738 0bd0
     movs r0,#0x1    @ 080e773a 0120
-    bl sync_state_and_init_sprite            @ 080e773c 12f0baf9
+    bl request_sound_on_state_change         @ 080e773c 12f0baf9
     ldr r0, gmenustate_source_7788           @ 080e7740 1148
     adds r2,r0,#0x0    @ 080e7742 021c
     adds r2,#0x2a    @ 080e7744 2a32
@@ -17224,7 +17224,7 @@ LAB_080e7770:
     cmp r0,#0x0                              @ 080e7774 0028
     beq LAB_080e7790                         @ 080e7776 0bd0
     movs r0,#0x24    @ 080e7778 2420
-    bl sync_state_and_init_sprite            @ 080e777a 12f09bf9
+    bl request_sound_on_state_change         @ 080e777a 12f09bf9
     movs r0,#0x2    @ 080e777e 0220
     b LAB_080e7912                           @ 080e7780 c7e0
     .zero  0x2
@@ -17417,7 +17417,7 @@ LAB_080e78d0:
     movs r1,#0x1    @ 080e78d4 0121
     strb r1,[r0,#0x0]                        @ 080e78d6 0170
     movs r0,#0x2    @ 080e78d8 0220
-    bl sync_state_and_init_sprite            @ 080e78da 12f0ebf8
+    bl request_sound_on_state_change         @ 080e78da 12f0ebf8
     b LAB_080e75f6                           @ 080e78de 8ae6
 game_str_en_0881_source_78e0:
     .word  game_str_en_0881               @ 080e78e0 3aaedc09  English unable-to-challenge notice, master string row 0881.
@@ -17427,7 +17427,7 @@ gmenustate_source_78e8:
     .word  gMenuState                     @ 080e78e8 90950202  Store confirmation substate 1 at gMenuState+2E after showing the notice.
 LAB_080e78ec:
     movs r0,#0x1    @ 080e78ec 0120
-    bl sync_state_and_init_sprite            @ 080e78ee 12f0e1f8
+    bl request_sound_on_state_change         @ 080e78ee 12f0e1f8
     ldr r0, menu_signed_step_minus_one_u16_source_78f8 @ 080e78f2 0148
     strh r0,[r4,#0x2c]                       @ 080e78f4 a085
     b LAB_080e75f6                           @ 080e78f6 7ee6
@@ -17695,7 +17695,7 @@ tick_pack_scroll_page_transition:
     ands r0,r1    @ 080e7ada 0840
     strb r0,[r3,#0xe]                        @ 080e7adc 9873
     movs r0,#0x0    @ 080e7ade 0020
-    bl sync_state_and_init_sprite            @ 080e7ae0 11f0e8ff
+    bl request_sound_on_state_change         @ 080e7ae0 11f0e8ff
 LAB_080e7ae4:
     ldr r1, gprng_source_7b88                @ 080e7ae4 2849
     movs r0,#0xa4    @ 080e7ae6 a420
@@ -17727,7 +17727,7 @@ LAB_080e7ae4:
     ands r0,r1    @ 080e7b1a 0840
     strb r0,[r2,#0xe]                        @ 080e7b1c 9073
     movs r0,#0x0    @ 080e7b1e 0020
-    bl sync_state_and_init_sprite            @ 080e7b20 11f0c8ff
+    bl request_sound_on_state_change         @ 080e7b20 11f0c8ff
 LAB_080e7b24:
     ldr r4, gmenustate_source_7b84           @ 080e7b24 174c
     ldrb r3,[r4,#0xb]                        @ 080e7b26 e37a
@@ -17838,7 +17838,7 @@ tick_pack_scroll_input:
     orrs r0,r1    @ 080e7bec 0843
     strb r0,[r2,#0x10]                       @ 080e7bee 1074
     movs r0,#0x0    @ 080e7bf0 0020
-    bl sync_state_and_init_sprite            @ 080e7bf2 11f05fff
+    bl request_sound_on_state_change         @ 080e7bf2 11f05fff
 LAB_080e7bf6:
     ldr r1, gprng_source_7cc0                @ 080e7bf6 3249
     movs r2,#0xa4    @ 080e7bf8 a422
@@ -17874,7 +17874,7 @@ LAB_080e7bf6:
     orrs r0,r1    @ 080e7c34 0843
     strb r0,[r4,#0x10]                       @ 080e7c36 2074
     movs r0,#0x0    @ 080e7c38 0020
-    bl sync_state_and_init_sprite            @ 080e7c3a 11f03bff
+    bl request_sound_on_state_change         @ 080e7c3a 11f03bff
 LAB_080e7c3e:
     ldr r5, gmenustate_source_7cbc           @ 080e7c3e 1f4d
     ldrb r6,[r5,#0x10]                       @ 080e7c40 2e7c
@@ -18300,7 +18300,7 @@ switchD_080e7e30__caseD_3:
     cmp r0,#0x0                              @ 080e7f78 0028
     beq LAB_080e7fbc                         @ 080e7f7a 1fd0
     movs r0,#0x24    @ 080e7f7c 2420
-    bl sync_state_and_init_sprite            @ 080e7f7e 11f099fd
+    bl request_sound_on_state_change         @ 080e7f7e 11f099fd
     ldr r1, gmenustate_source_7fc4           @ 080e7f82 1049
     ldr r0, menu_child_row_index_clear_mask_source_7fc8 @ 080e7f84 1048
     ldrh r2,[r1,#0x10]                       @ 080e7f86 0a8a
@@ -18760,7 +18760,7 @@ LAB_080e8302:
     cmp r0,#0x0                              @ 080e8310 0028
     beq LAB_080e8330                         @ 080e8312 0dd0
     movs r0,#0x24    @ 080e8314 2420
-    bl sync_state_and_init_sprite            @ 080e8316 11f0cdfb
+    bl request_sound_on_state_change         @ 080e8316 11f0cdfb
     movs r3,#0x80    @ 080e831a 8023
     lsls r3,r3,#0x2    @ 080e831c 9b00
     adds r0,r4,r3    @ 080e831e e018
@@ -18781,7 +18781,7 @@ LAB_080e8330:
     b LAB_080e7fbc                           @ 080e833a 3fe6
 LAB_080e833c:
     movs r0,#0x1    @ 080e833c 0120
-    bl sync_state_and_init_sprite            @ 080e833e 11f0b9fb
+    bl request_sound_on_state_change         @ 080e833e 11f0b9fb
     movs r5,#0x80    @ 080e8342 8025
     lsls r5,r5,#0x2    @ 080e8344 ad00
     adds r2,r4,r5    @ 080e8346 6219

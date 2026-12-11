@@ -772,7 +772,7 @@ init_puzzle_scene_state:
     cmp r0,#0x4a                             @ 080f46ec 4a28
     bne LAB_080f4704                         @ 080f46ee 09d1
     movs r0,#0x0    @ 080f46f0 0020
-    bl write_puzzle_charset_flag             @ 080f46f2 05f077fa
+    bl set_save_language_index               @ 080f46f2 05f077fa
     b LAB_080f470a                           @ 080f46f6 08e0
 lit_ewram_base_46f8:
     .word  EWRAM_BASE                     @ 080f46f8 00000002  Base of external work RAM.
@@ -782,7 +782,7 @@ lit_rom_region_code_addr_4700:
     .word  ROM_REGION_CODE_ADDR           @ 080f4700 ae000008  Cartridge header halfword whose high byte is the region code.
 LAB_080f4704:
     movs r0,#0x1    @ 080f4704 0120
-    bl write_puzzle_charset_flag             @ 080f4706 05f06dfa
+    bl set_save_language_index               @ 080f4706 05f06dfa
 LAB_080f470a:
     bl init_starter_deck_display_state       @ 080f470a fff7adfe
     bl rebuild_all_challenge_unlock_flags    @ 080f470e fff729ff
@@ -807,7 +807,7 @@ lit_puzzle_starting_duel_points_4734:
 lit_gunlocked_duelists_offset_4738:
     .word  GUNLOCKED_DUELISTS_OFFSET      @ 080f4738 5c6e0000  EWRAM offset of the unlocked-duelist field initialized to 7.
 
-@ Save the low three language bits from gSettings. Initialize the puzzle scene state and then restore the saved value through write_puzzle_charset_flag.
+@ Save the low three language bits from gSettings. Initialize the puzzle scene state and then restore the saved value through set_save_language_index.
 init_puzzle_scene_with_charset:
     push {r4,lr}                             @ 080f473c 10b5
     ldr r0, lit_ewram_base_475c              @ 080f473e 0748
@@ -818,7 +818,7 @@ init_puzzle_scene_with_charset:
     lsrs r4,r4,#0x1d    @ 080f4748 640f
     bl init_puzzle_scene_state               @ 080f474a fff7c7ff
     adds r0,r4,#0x0    @ 080f474e 201c
-    bl write_puzzle_charset_flag             @ 080f4750 05f048fa
+    bl set_save_language_index               @ 080f4750 05f048fa
     pop {r4}                                 @ 080f4754 10bc
     pop {r0}                                 @ 080f4756 01bc
     bx r0                                    @ 080f4758 0047
@@ -1617,7 +1617,7 @@ run_game_main:
     ldr r3,[r1,#0x0]                         @ 080f4da8 0b68
     adds r1,r4,#0x0    @ 080f4daa 211c
     bl invoke_r3                             @ 080f4dac 19f012fc
-    bl verify_puzzle_checksum                @ 080f4db0 04f046ff
+    bl verify_save_checksum                  @ 080f4db0 04f046ff
     cmp r0,#0x0                              @ 080f4db4 0028
     bne LAB_080f4dfa                         @ 080f4db6 20d1
     adds r1,r4,#0x0    @ 080f4db8 211c
@@ -1635,7 +1635,7 @@ LAB_080f4dbe:
     cmp r0,#0x4a                             @ 080f4dce 4a28
     bne LAB_080f4df4                         @ 080f4dd0 10d1
     movs r0,#0x0    @ 080f4dd2 0020
-    bl write_puzzle_charset_flag             @ 080f4dd4 04f006ff
+    bl set_save_language_index               @ 080f4dd4 04f006ff
     b LAB_080f4dfa                           @ 080f4dd8 0fe0
     .zero  0x2
 lit_gactivesoundchannelid_4ddc:
@@ -1652,7 +1652,7 @@ lit_rom_region_code_addr_4df0:
     .word  ROM_REGION_CODE_ADDR           @ 080f4df0 ae000008  Cartridge header halfword whose high byte is the region code.
 LAB_080f4df4:
     movs r0,#0x1    @ 080f4df4 0120
-    bl write_puzzle_charset_flag             @ 080f4df6 04f0f5fe
+    bl set_save_language_index               @ 080f4df6 04f0f5fe
 LAB_080f4dfa:
     ldr r0, lit_dispatch_game_text_scene_frame_handler_4e0c @ 080f4dfa 0448
     bl set_active_page_handler               @ 080f4dfc fff77cfd
@@ -10667,7 +10667,7 @@ lit_lcg_mul_343fd_8f14:
 lit_lcg_inc_269ec3_8f18:
     .word  LCG_INC_269EC3                 @ 080f8f18 c39e2600  Increment applied to the LCG product before the halfword exchange.
 
-@ Add r0 to the saved Duel Points balance at EWRAM_BASE + MONEY_DP_EWRAM_OFFSET using 32-bit arithmetic. Store the unsigned sum if it is at most 99999998, or store 99999999 if it is higher. Call init_puzzle_wram_and_checksum afterward. Existing reward consumers include tick_theme_duel_page. No separate status is returned.
+@ Add r0 to the saved Duel Points balance at EWRAM_BASE + MONEY_DP_EWRAM_OFFSET using 32-bit arithmetic. Store the unsigned sum if it is at most 99999998, or store 99999999 if it is higher. Call refresh_save_signature_and_checksum afterward. Existing reward consumers include tick_theme_duel_page. No separate status is returned.
 accrue_money_with_cap:
     push {lr}                                @ 080f8f1c 00b5
     ldr r1, lit_ewram_base_8f34              @ 080f8f1e 0549
@@ -10691,13 +10691,13 @@ LAB_080f8f40:
     ldr r0, lit_pack_dp_display_max_8f4c     @ 080f8f40 0248
     str r0,[r2,#0x0]                         @ 080f8f42 1060
 LAB_080f8f44:
-    bl init_puzzle_wram_and_checksum         @ 080f8f44 00f090fe
+    bl refresh_save_signature_and_checksum   @ 080f8f44 00f090fe
     pop {r0}                                 @ 080f8f48 01bc
     bx r0                                    @ 080f8f4a 0047
 lit_pack_dp_display_max_8f4c:
     .word  PACK_DP_DISPLAY_MAX            @ 080f8f4c ffe0f505  Maximum stored DP value of 99999999, also used by DP display.
 
-@ Deduct the unsigned amount in r0 from the saved Duel Points balance at EWRAM_BASE + MONEY_DP_EWRAM_OFFSET. Write zero if the original balance is at most the deduction. Otherwise store their difference. Call init_puzzle_wram_and_checksum. The pack purchase finalization path uses this operation.
+@ Deduct the unsigned amount in r0 from the saved Duel Points balance at EWRAM_BASE + MONEY_DP_EWRAM_OFFSET. Write zero if the original balance is at most the deduction. Otherwise store their difference. Call refresh_save_signature_and_checksum. The pack purchase finalization path uses this operation.
 deduct_money_clamped:
     push {lr}                                @ 080f8f50 00b5
     adds r2,r0,#0x0    @ 080f8f52 021c
@@ -10717,18 +10717,18 @@ LAB_080f8f6c:
     movs r0,#0x0    @ 080f8f6c 0020
 LAB_080f8f6e:
     str r0,[r1,#0x0]                         @ 080f8f6e 0860
-    bl init_puzzle_wram_and_checksum         @ 080f8f70 00f07afe
+    bl refresh_save_signature_and_checksum   @ 080f8f70 00f07afe
     pop {r0}                                 @ 080f8f74 01bc
     bx r0                                    @ 080f8f76 0047
 
-@ Store r0 directly into the u32 Duel Points balance at EWRAM_BASE + MONEY_DP_EWRAM_OFFSET and call init_puzzle_wram_and_checksum. There is no range check or separate status result.
+@ Store r0 directly into the u32 Duel Points balance at EWRAM_BASE + MONEY_DP_EWRAM_OFFSET and call refresh_save_signature_and_checksum. There is no range check or separate status result.
 set_money_direct:
     push {lr}                                @ 080f8f78 00b5
     ldr r1, lit_ewram_base_8f8c              @ 080f8f7a 0449
     ldr r2, lit_money_dp_ewram_offset_8f90   @ 080f8f7c 044a
     adds r1,r1,r2    @ 080f8f7e 8918
     str r0,[r1,#0x0]                         @ 080f8f80 0860
-    bl init_puzzle_wram_and_checksum         @ 080f8f82 00f071fe
+    bl refresh_save_signature_and_checksum   @ 080f8f82 00f071fe
     pop {r0}                                 @ 080f8f86 01bc
     bx r0                                    @ 080f8f88 0047
     .zero  0x2
@@ -10773,7 +10773,7 @@ lit_card_catalog_last_id_u16_8fc8:
 lit_player_card_inventory_base_8fcc:
     .word  player_card_inventory_base     @ 080f8fcc 06000002  Two-byte per-card inventory records indexed by card ID.
 
-@ For each catalog card ID from 1 through card_catalog_last_id_u16, add r0 to the low nibble of its inventory record. If the previous quantity was zero, first set bit 4 of that record's high byte. Store 9 if the signed sum exceeds 8, or store its low four bits otherwise. Preserve the high nibble of the low byte. Call init_puzzle_wram_and_checksum after the loop, including when the catalog bound is zero.
+@ For each catalog card ID from 1 through card_catalog_last_id_u16, add r0 to the low nibble of its inventory record. If the previous quantity was zero, first set bit 4 of that record's high byte. Store 9 if the signed sum exceeds 8, or store its low four bits otherwise. Preserve the high nibble of the low byte. Call refresh_save_signature_and_checksum after the loop, including when the catalog bound is zero.
 add_all_player_card_quantities:
     push {r4,r5,r6,r7,lr}                    @ 080f8fd0 f0b5
     .hword 0x4647    @ 080f8fd2 4746
@@ -10838,7 +10838,7 @@ LAB_080f9034:
     cmp r3,r7                                @ 080f9040 bb42
     bls LAB_080f8ff0                         @ 080f9042 d5d9
 LAB_080f9044:
-    bl init_puzzle_wram_and_checksum         @ 080f9044 00f010fe
+    bl refresh_save_signature_and_checksum   @ 080f9044 00f010fe
     pop {r3}                                 @ 080f9048 08bc
     .hword 0x4698    @ 080f904a 9846
     pop {r4,r5,r6,r7}                        @ 080f904c f0bc
@@ -11170,7 +11170,7 @@ lit_deck_rule_list_b_count_offset_9280:
 lit_deck_rule_list_b_icids_offset_9284:
     .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080f9284 12120000  Extra-deck list of u16 internal-card indexes.
 
-@ Use EWRAM_BASE plus slot index times 280 for r0's destination slot and r1's source slot. Copy count bytes at offsets 0x1268, 0x1269 and 0x126a. Each of 80 iterations copies one halfword from each of the three streams starting at 0x126c, 0x130c and 0x132a. Preserve this exact interleaved order. The last two copied ranges overlap and the third extends beyond the 280-byte distance between slot starts. Call init_puzzle_wram_and_checksum after copying.
+@ Use EWRAM_BASE plus slot index times 280 for r0's destination slot and r1's source slot. Copy count bytes at offsets 0x1268, 0x1269 and 0x126a. Each of 80 iterations copies one halfword from each of the three streams starting at 0x126c, 0x130c and 0x132a. Preserve this exact interleaved order. The last two copied ranges overlap and the third extends beyond the 280-byte distance between slot starts. Call refresh_save_signature_and_checksum after copying.
 copy_deck_slot_data:
     push {r4,r5,r6,r7,lr}                    @ 080f9288 f0b5
     ldr r6, lit_ewram_base_92fc              @ 080f928a 1c4e
@@ -11226,7 +11226,7 @@ LAB_080f92d8:
     adds r7,#0x1    @ 080f92ec 0137
     cmp r7,#0x4f                             @ 080f92ee 4f2f
     ble LAB_080f92d8                         @ 080f92f0 f2dd
-    bl init_puzzle_wram_and_checksum         @ 080f92f2 00f0b9fc
+    bl refresh_save_signature_and_checksum   @ 080f92f2 00f0b9fc
     pop {r4,r5,r6,r7}                        @ 080f92f6 f0bc
     pop {r0}                                 @ 080f92f8 01bc
     bx r0                                    @ 080f92fa 0047
@@ -11241,7 +11241,7 @@ lit_puzzle_deck_zone_c_count_offset_9308:
 lit_puzzle_deck_zone_b_card_ids_offset_930c:
     .word  PUZZLE_DECK_ZONE_B_CARD_IDS_OFFSET @ 080f930c 0c130000  Zone B u16 card ID list. The copy loop also transfers a third stream 0x1e bytes later.
 
-@ Use EWRAM_BASE plus r0 times 280 as the indexed slot base. Zero the three deck-zone count bytes at offsets 0x1268, 0x1269 and 0x126a. Leave the card arrays in place and call init_puzzle_wram_and_checksum.
+@ Use EWRAM_BASE plus r0 times 280 as the indexed slot base. Zero the three deck-zone count bytes at offsets 0x1268, 0x1269 and 0x126a. Leave the card arrays in place and call refresh_save_signature_and_checksum.
 clear_deck_slot_counts:
     push {lr}                                @ 080f9310 00b5
     ldr r2, lit_ewram_base_933c              @ 080f9312 0a4a
@@ -11261,7 +11261,7 @@ clear_deck_slot_counts:
     ldr r0, lit_puzzle_deck_zone_c_count_offset_9348 @ 080f932e 0648
     adds r1,r1,r0    @ 080f9330 0918
     strb r2,[r1,#0x0]                        @ 080f9332 0a70
-    bl init_puzzle_wram_and_checksum         @ 080f9334 00f098fc
+    bl refresh_save_signature_and_checksum   @ 080f9334 00f098fc
     pop {r0}                                 @ 080f9338 01bc
     bx r0                                    @ 080f933a 0047
 lit_ewram_base_933c:
@@ -11339,7 +11339,7 @@ LAB_080f93b6:
     pop {r1}                                 @ 080f93bc 02bc
     bx r1                                    @ 080f93be 0847
 
-@ Count matching card IDs in deck zone A of the indexed puzzle slot. For an unsigned slot index r0 in 0..59, use 0x02000000 + r0 * 280 as the slot base. Read the u8 count at offset 0x1268 and compare each u16 entry of the array at offset 0x126c with the low 16 bits of r1. For r0 greater than 59, call count_card_in_slot_deck_zone_c with that same slot index and the truncated card ID. The zone C counter returns 0 for that slot.
+@ Compare the low 16 bits of r1 with the zone A card IDs for saved slot r0. At EWRAM_BASE + 280*r0, read the count byte at +0x1268 and scan that many halfwords at +0x126c. Return the number of matches. For an unsigned slot index above 59, forward the same index and card ID to count_card_in_slot_deck_zone_c, whose range check returns zero.
 count_card_in_slot_deck_zone_a:
     push {r4,r5,r6,r7,lr}                    @ 080f93c0 f0b5
     .hword 0x4647    @ 080f93c2 4746
@@ -11351,19 +11351,19 @@ count_card_in_slot_deck_zone_a:
     bhi LAB_080f9428                         @ 080f93ce 2bd8
     movs r6,#0x0    @ 080f93d0 0026
     movs r4,#0x0    @ 080f93d2 0024
-    ldr r7, DAT_080f941c                     @ 080f93d4 114f
+    ldr r7, lit_ewram_base_941c              @ 080f93d4 114f
     lsls r3,r2,#0x3    @ 080f93d6 d300
     adds r0,r3,r2    @ 080f93d8 9818
     lsls r0,r0,#0x2    @ 080f93da 8000
     subs r0,r0,r2    @ 080f93dc 801a
     lsls r0,r0,#0x3    @ 080f93de c000
     adds r0,r0,r7    @ 080f93e0 c019
-    ldr r1, DAT_080f9420                     @ 080f93e2 0f49
+    ldr r1, lit_puzzle_deck_zone_a_count_offset_9420 @ 080f93e2 0f49
     adds r0,r0,r1    @ 080f93e4 4018
     ldrb r0,[r0,#0x0]                        @ 080f93e6 0078
     cmp r6,r0                                @ 080f93e8 8642
     bge LAB_080f9416                         @ 080f93ea 14da
-    ldr r0, DAT_080f9424                     @ 080f93ec 0d48
+    ldr r0, lit_puzzle_deck_zone_a_card_ids_offset_9424 @ 080f93ec 0d48
     adds r0,r0,r7    @ 080f93ee c019
     .hword 0x4680    @ 080f93f0 8046
     .hword 0x468c    @ 080f93f2 8c46
@@ -11390,12 +11390,12 @@ LAB_080f9416:
     adds r0,r6,#0x0    @ 080f9416 301c
     b LAB_080f9430                           @ 080f9418 0ae0
     .zero  0x2
-DAT_080f941c:
-    .word  0x02000000                     @ 080f941c 00000002
-DAT_080f9420:
-    .word  0x00001268                     @ 080f9420 68120000
-DAT_080f9424:
-    .word  0x0000126c                     @ 080f9424 6c120000
+lit_ewram_base_941c:
+    .word  EWRAM_BASE                     @ 080f941c 00000002  Add the separately encoded saved-deck field offset and slot index times 280 to EWRAM_BASE.
+lit_puzzle_deck_zone_a_count_offset_9420:
+    .word  PUZZLE_DECK_ZONE_A_COUNT_OFFSET @ 080f9420 68120000  Offset of the saved slot zone A count byte.
+lit_puzzle_deck_zone_a_card_ids_offset_9424:
+    .word  PUZZLE_DECK_ZONE_A_CARD_IDS_OFFSET @ 080f9424 6c120000  Offset of the saved slot zone A u16 card ID list.
 LAB_080f9428:
     adds r0,r2,#0x0    @ 080f9428 101c
     adds r1,r5,#0x0    @ 080f942a 291c
@@ -11408,7 +11408,7 @@ LAB_080f9430:
     bx r1                                    @ 080f9438 0847
     .zero  0x2
 
-@ Count matching card IDs in deck zone B of the indexed puzzle slot. For an unsigned slot index r0 in 0..59, use 0x02000000 + r0 * 280 as the slot base. Read the u8 count at offset 0x1269 and compare each u16 entry of the array at offset 0x130c with the low 16 bits of r1. For r0 greater than 59, call count_card_in_slot_deck_zone_c with that same slot index and the truncated card ID. The zone C counter returns 0 for that slot.
+@ Compare the low 16 bits of r1 with the zone B card IDs for saved slot r0. At EWRAM_BASE + 280*r0, read the count byte at +0x1269 and scan that many halfwords at +0x130c. Return the number of matches. For an unsigned slot index above 59, forward the same index and card ID to count_card_in_slot_deck_zone_c, whose range check returns zero.
 count_card_in_slot_deck_zone_b:
     push {r4,r5,r6,r7,lr}                    @ 080f943c f0b5
     .hword 0x4647    @ 080f943e 4746
@@ -11420,19 +11420,19 @@ count_card_in_slot_deck_zone_b:
     bhi LAB_080f94a4                         @ 080f944a 2bd8
     movs r6,#0x0    @ 080f944c 0026
     movs r4,#0x0    @ 080f944e 0024
-    ldr r7, DWORD_080f9498                   @ 080f9450 114f
+    ldr r7, lit_ewram_base_9498              @ 080f9450 114f
     lsls r3,r2,#0x3    @ 080f9452 d300
     adds r0,r3,r2    @ 080f9454 9818
     lsls r0,r0,#0x2    @ 080f9456 8000
     subs r0,r0,r2    @ 080f9458 801a
     lsls r0,r0,#0x3    @ 080f945a c000
     adds r0,r0,r7    @ 080f945c c019
-    ldr r1, DWORD_080f949c                   @ 080f945e 0f49
+    ldr r1, lit_puzzle_deck_zone_b_count_offset_949c @ 080f945e 0f49
     adds r0,r0,r1    @ 080f9460 4018
     ldrb r0,[r0,#0x0]                        @ 080f9462 0078
     cmp r6,r0                                @ 080f9464 8642
     bge LAB_080f9492                         @ 080f9466 14da
-    ldr r0, DWORD_080f94a0                   @ 080f9468 0d48
+    ldr r0, lit_puzzle_deck_zone_b_card_ids_offset_94a0 @ 080f9468 0d48
     adds r0,r0,r7    @ 080f946a c019
     .hword 0x4680    @ 080f946c 8046
     .hword 0x468c    @ 080f946e 8c46
@@ -11459,12 +11459,12 @@ LAB_080f9492:
     adds r0,r6,#0x0    @ 080f9492 301c
     b LAB_080f94ac                           @ 080f9494 0ae0
     .zero  0x2
-DWORD_080f9498:
-    .word  0x02000000                     @ 080f9498 00000002
-DWORD_080f949c:
-    .word  0x00001269                     @ 080f949c 69120000
-DWORD_080f94a0:
-    .word  0x0000130c                     @ 080f94a0 0c130000
+lit_ewram_base_9498:
+    .word  EWRAM_BASE                     @ 080f9498 00000002  Add the separately encoded saved-deck field offset and slot index times 280 to EWRAM_BASE.
+lit_puzzle_deck_zone_b_count_offset_949c:
+    .word  PUZZLE_DECK_ZONE_B_COUNT_OFFSET @ 080f949c 69120000  Offset of the saved slot zone B count byte.
+lit_puzzle_deck_zone_b_card_ids_offset_94a0:
+    .word  PUZZLE_DECK_ZONE_B_CARD_IDS_OFFSET @ 080f94a0 0c130000  Offset of the saved slot zone B u16 card ID list.
 LAB_080f94a4:
     adds r0,r2,#0x0    @ 080f94a4 101c
     adds r1,r5,#0x0    @ 080f94a6 291c
@@ -11477,23 +11477,8 @@ LAB_080f94ac:
     bx r1                                    @ 080f94b4 0847
     .zero  0x2
 
-@ Inserts a card (card_id) into the deck of the specified puzzle slot, stored by card type in the appropriate zone. r0=slot_index, r1=card_id. Returns 0 immediately if card_id==0. Calls check_card_type_is_spell: if spell/trap, checks Zone A+C combined capacity <= 0x4f, appends card_id to [base+0x132a] array, increments [base+0x126a] Zone C count. Otherwise (monster etc.), checks Zone A+B combined capacity <= 0x4f, appends card_id to [base+0x126c] array, increments [base+0x1268] Zone A count. Returns r0=1 on success, 0 on full or invalid card. No checksum update (distinguishes from insert_card_to_slot_deck_with_checksum, 0x080f9564).
-@ 
-@ Constants:
-@ - SLOT_BASE = 0x02000000 (EWRAM)
-@ - SLOT_STRIDE = 280
-@ - ZONE_A_COUNT = 0x1268, ZONE_A_DATA = 0x126c
-@ - ZONE_C_COUNT = 0x126a, ZONE_C_DATA = 0x132a
-@ - DECK_CAP = 0x4f (79, maximum capacity limit)
-@ - CARD_ENTRY_STRIDE = 2 (halfword)
-@ 
-@ Inputs: r0=slot_index [0..0x3b], r1=card_id [1..0x1431] (0=invalid, immediate fail; max index 0x1431)
-@ Returns: r0=1 (insert success) or 0 (fail: full/card_id==0) (Sub-case E: movs r0,#1/#0 then pass-through)
-@ 
-@ Side effects:
-@ - spell/trap path: [SLOT_BASE+slot*280+0x126a] += 1; [SLOT_BASE+slot*280+0x132a + old_count_c*2] := card_id
-@ - monster path: [SLOT_BASE+slot*280+0x1268] += 1; [SLOT_BASE+slot*280+0x126c + old_count_a*2] := card_id
-insert_card_to_slot_deck:
+@ Insert the low 16 bits of r1 into saved deck slot r0 at a stride of 280 bytes. Return zero for card ID zero or if the combined A+C count already reaches 80. A true result from check_card_type_is_spell appends the ID to zone C. Otherwise append it to zone A. Increment the selected count byte and return 1. This routine does not refresh the save signature or checksum.
+insert_card_into_slot_zones_ac:
     push {r4,r5,r6,lr}                       @ 080f94b8 70b5
     adds r4,r0,#0x0    @ 080f94ba 041c
     lsls r1,r1,#0x10    @ 080f94bc 0904
@@ -11505,14 +11490,14 @@ insert_card_to_slot_deck:
     bl check_card_type_is_spell              @ 080f94c8 51f77efc
     cmp r0,#0x0                              @ 080f94cc 0028
     beq LAB_080f9514                         @ 080f94ce 21d0
-    ldr r6, DWORD_080f9508                   @ 080f94d0 0d4e
+    ldr r6, lit_ewram_base_9508              @ 080f94d0 0d4e
     lsls r0,r4,#0x3    @ 080f94d2 e000
     adds r0,r0,r4    @ 080f94d4 0019
     lsls r0,r0,#0x2    @ 080f94d6 8000
     subs r0,r0,r4    @ 080f94d8 001b
     lsls r4,r0,#0x3    @ 080f94da c400
     adds r0,r4,r6    @ 080f94dc a019
-    ldr r2, DWORD_080f950c                   @ 080f94de 0b4a
+    ldr r2, lit_puzzle_deck_zone_a_count_offset_950c @ 080f94de 0b4a
     adds r1,r0,r2    @ 080f94e0 8118
     adds r2,#0x2    @ 080f94e2 0232
     adds r3,r0,r2    @ 080f94e4 8318
@@ -11523,7 +11508,7 @@ insert_card_to_slot_deck:
     bgt LAB_080f955c                         @ 080f94ee 35dc
     lsls r0,r2,#0x1    @ 080f94f0 5000
     adds r0,r0,r4    @ 080f94f2 0019
-    ldr r2, DWORD_080f9510                   @ 080f94f4 064a
+    ldr r2, lit_puzzle_deck_zone_c_card_ids_offset_9510 @ 080f94f4 064a
     adds r1,r6,r2    @ 080f94f6 b118
     adds r0,r0,r1    @ 080f94f8 4018
     strh r5,[r0,#0x0]                        @ 080f94fa 0580
@@ -11533,24 +11518,24 @@ insert_card_to_slot_deck:
     movs r0,#0x1    @ 080f9502 0120
     b LAB_080f955e                           @ 080f9504 2be0
     .zero  0x2
-DWORD_080f9508:
-    .word  0x02000000                     @ 080f9508 00000002
-DWORD_080f950c:
-    .word  0x00001268                     @ 080f950c 68120000
-DWORD_080f9510:
-    .word  0x0000132a                     @ 080f9510 2a130000
+lit_ewram_base_9508:
+    .word  EWRAM_BASE                     @ 080f9508 00000002  Add the separately encoded saved-deck field offset and slot index times 280 to EWRAM_BASE.
+lit_puzzle_deck_zone_a_count_offset_950c:
+    .word  PUZZLE_DECK_ZONE_A_COUNT_OFFSET @ 080f950c 68120000  Offset of the saved slot zone A count byte.
+lit_puzzle_deck_zone_c_card_ids_offset_9510:
+    .word  PUZZLE_DECK_ZONE_C_CARD_IDS_OFFSET @ 080f9510 2a130000  Offset of the saved slot zone C u16 card ID list.
 LAB_080f9514:
-    ldr r1, DWORD_080f954c                   @ 080f9514 0d49
+    ldr r1, lit_ewram_base_954c              @ 080f9514 0d49
     lsls r0,r4,#0x3    @ 080f9516 e000
     adds r0,r0,r4    @ 080f9518 0019
     lsls r0,r0,#0x2    @ 080f951a 8000
     subs r0,r0,r4    @ 080f951c 001b
     lsls r4,r0,#0x3    @ 080f951e c400
     adds r0,r4,r1    @ 080f9520 6018
-    ldr r3, DWORD_080f9550                   @ 080f9522 0b4b
+    ldr r3, lit_puzzle_deck_zone_a_count_offset_9550 @ 080f9522 0b4b
     adds r2,r0,r3    @ 080f9524 c218
     ldrb r3,[r2,#0x0]                        @ 080f9526 1378
-    ldr r5, DWORD_080f9554                   @ 080f9528 0a4d
+    ldr r5, lit_puzzle_deck_zone_c_count_offset_9554 @ 080f9528 0a4d
     adds r0,r0,r5    @ 080f952a 4019
     ldrb r0,[r0,#0x0]                        @ 080f952c 0078
     adds r0,r0,r3    @ 080f952e c018
@@ -11558,7 +11543,7 @@ LAB_080f9514:
     bgt LAB_080f955c                         @ 080f9532 13dc
     lsls r0,r3,#0x1    @ 080f9534 5800
     adds r0,r0,r4    @ 080f9536 0019
-    ldr r3, DWORD_080f9558                   @ 080f9538 074b
+    ldr r3, lit_puzzle_deck_zone_a_card_ids_offset_9558 @ 080f9538 074b
     adds r1,r1,r3    @ 080f953a c918
     adds r0,r0,r1    @ 080f953c 4018
     strh r6,[r0,#0x0]                        @ 080f953e 0680
@@ -11568,14 +11553,14 @@ LAB_080f9514:
     movs r0,#0x1    @ 080f9546 0120
     b LAB_080f955e                           @ 080f9548 09e0
     .zero  0x2
-DWORD_080f954c:
-    .word  0x02000000                     @ 080f954c 00000002
-DWORD_080f9550:
-    .word  0x00001268                     @ 080f9550 68120000
-DWORD_080f9554:
-    .word  0x0000126a                     @ 080f9554 6a120000
-DWORD_080f9558:
-    .word  0x0000126c                     @ 080f9558 6c120000
+lit_ewram_base_954c:
+    .word  EWRAM_BASE                     @ 080f954c 00000002  Add the separately encoded saved-deck field offset and slot index times 280 to EWRAM_BASE.
+lit_puzzle_deck_zone_a_count_offset_9550:
+    .word  PUZZLE_DECK_ZONE_A_COUNT_OFFSET @ 080f9550 68120000  Offset of the saved slot zone A count byte.
+lit_puzzle_deck_zone_c_count_offset_9554:
+    .word  PUZZLE_DECK_ZONE_C_COUNT_OFFSET @ 080f9554 6a120000  Offset of the saved slot zone C count byte.
+lit_puzzle_deck_zone_a_card_ids_offset_9558:
+    .word  PUZZLE_DECK_ZONE_A_CARD_IDS_OFFSET @ 080f9558 6c120000  Offset of the saved slot zone A u16 card ID list.
 LAB_080f955c:
     movs r0,#0x0    @ 080f955c 0020
 LAB_080f955e:
@@ -11583,25 +11568,8 @@ LAB_080f955e:
     pop {r1}                                 @ 080f9560 02bc
     bx r1                                    @ 080f9562 0847
 
-@ Inserts a card into the deck of the specified puzzle slot, then calls init_puzzle_wram_and_checksum to update the checksum on successful insert. Logic identical to insert_card_to_slot_deck (0x080f94b8): card_id==0 returns 0; check_card_type_is_spell partitions by type; spell/trap appended to Zone C (0x126a/0x132a), monster appended to Zone A (0x1268/0x126c); capacity limit 0x4f. Only difference is the additional init_puzzle_wram_and_checksum call at the end of the success path. Returns 1 on success, 0 on failure.
-@ 
-@ Constants:
-@ - SLOT_BASE = 0x02000000 (EWRAM)
-@ - SLOT_STRIDE = 280
-@ - ZONE_A_COUNT = 0x1268, ZONE_A_DATA = 0x126c
-@ - ZONE_C_COUNT = 0x126a, ZONE_C_DATA = 0x132a
-@ - ZONE_B_COUNT = 0x1269, ZONE_B_DATA = 0x130c
-@ - DECK_CAP = 0x4f (79)
-@ - CARD_ENTRY_STRIDE = 2
-@ 
-@ Inputs: r0=slot_index [0..0x3b], r1=card_id [1..0x1431] (0=invalid; max index 0x1431)
-@ Returns: r0=1 (insert success) or 0 (fail) (Sub-case E: movs r0,#1/#0 then pass-through)
-@ 
-@ Side effects:
-@ - spell/trap path: [SLOT_BASE+slot*280+0x126a] += 1; [+0x132a + old_count*2] := card_id
-@ - monster path: [SLOT_BASE+slot*280+0x1268] += 1; [+0x126c + old_count*2] := card_id
-@ - on success: init_puzzle_wram_and_checksum global update
-insert_card_to_slot_deck_with_checksum:
+@ Insert the low 16 bits of r1 into saved deck slot r0 at a stride of 280 bytes. Reject card ID zero. A true result from check_card_type_is_spell selects zone C and requires A+C below 80. Otherwise select zone B and require its count below 15. Return zero on rejection. On success append the ID, increment that zone count, call refresh_save_signature_and_checksum and return 1.
+insert_card_into_slot_zones_bc_with_checksum:
     push {r4,r5,r6,lr}                       @ 080f9564 70b5
     adds r4,r0,#0x0    @ 080f9566 041c
     lsls r1,r1,#0x10    @ 080f9568 0904
@@ -11613,14 +11581,14 @@ insert_card_to_slot_deck_with_checksum:
     bl check_card_type_is_spell              @ 080f9574 51f728fc
     cmp r0,#0x0                              @ 080f9578 0028
     beq LAB_080f95bc                         @ 080f957a 1fd0
-    ldr r6, DWORD_080f95b0                   @ 080f957c 0c4e
+    ldr r6, lit_ewram_base_95b0              @ 080f957c 0c4e
     lsls r0,r4,#0x3    @ 080f957e e000
     adds r0,r0,r4    @ 080f9580 0019
     lsls r0,r0,#0x2    @ 080f9582 8000
     subs r0,r0,r4    @ 080f9584 001b
     lsls r4,r0,#0x3    @ 080f9586 c400
     adds r0,r4,r6    @ 080f9588 a019
-    ldr r2, DWORD_080f95b4                   @ 080f958a 0a4a
+    ldr r2, lit_puzzle_deck_zone_a_count_offset_95b4 @ 080f958a 0a4a
     adds r1,r0,r2    @ 080f958c 8118
     adds r2,#0x2    @ 080f958e 0232
     adds r3,r0,r2    @ 080f9590 8318
@@ -11631,7 +11599,7 @@ insert_card_to_slot_deck_with_checksum:
     bgt LAB_080f95fc                         @ 080f959a 2fdc
     lsls r0,r2,#0x1    @ 080f959c 5000
     adds r0,r0,r4    @ 080f959e 0019
-    ldr r4, DWORD_080f95b8                   @ 080f95a0 054c
+    ldr r4, lit_puzzle_deck_zone_c_card_ids_offset_95b8 @ 080f95a0 054c
     adds r1,r6,r4    @ 080f95a2 3119
     adds r0,r0,r1    @ 080f95a4 4018
     strh r5,[r0,#0x0]                        @ 080f95a6 0580
@@ -11639,28 +11607,28 @@ insert_card_to_slot_deck_with_checksum:
     adds r0,#0x1    @ 080f95aa 0130
     strb r0,[r3,#0x0]                        @ 080f95ac 1870
     b LAB_080f95e6                           @ 080f95ae 1ae0
-DWORD_080f95b0:
-    .word  0x02000000                     @ 080f95b0 00000002
-DWORD_080f95b4:
-    .word  0x00001268                     @ 080f95b4 68120000
-DWORD_080f95b8:
-    .word  0x0000132a                     @ 080f95b8 2a130000
+lit_ewram_base_95b0:
+    .word  EWRAM_BASE                     @ 080f95b0 00000002  Add the separately encoded saved-deck field offset and slot index times 280 to EWRAM_BASE.
+lit_puzzle_deck_zone_a_count_offset_95b4:
+    .word  PUZZLE_DECK_ZONE_A_COUNT_OFFSET @ 080f95b4 68120000  Offset of the saved slot zone A count byte.
+lit_puzzle_deck_zone_c_card_ids_offset_95b8:
+    .word  PUZZLE_DECK_ZONE_C_CARD_IDS_OFFSET @ 080f95b8 2a130000  Offset of the saved slot zone C u16 card ID list.
 LAB_080f95bc:
-    ldr r1, DWORD_080f95f0                   @ 080f95bc 0c49
+    ldr r1, lit_ewram_base_95f0              @ 080f95bc 0c49
     lsls r0,r4,#0x3    @ 080f95be e000
     adds r0,r0,r4    @ 080f95c0 0019
     lsls r0,r0,#0x2    @ 080f95c2 8000
     subs r0,r0,r4    @ 080f95c4 001b
     lsls r3,r0,#0x3    @ 080f95c6 c300
     adds r0,r3,r1    @ 080f95c8 5818
-    ldr r4, DWORD_080f95f4                   @ 080f95ca 0a4c
+    ldr r4, lit_puzzle_deck_zone_b_count_offset_95f4 @ 080f95ca 0a4c
     adds r2,r0,r4    @ 080f95cc 0219
     ldrb r0,[r2,#0x0]                        @ 080f95ce 1078
     cmp r0,#0xe                              @ 080f95d0 0e28
     bhi LAB_080f95fc                         @ 080f95d2 13d8
     lsls r0,r0,#0x1    @ 080f95d4 4000
     adds r0,r0,r3    @ 080f95d6 c018
-    ldr r3, DWORD_080f95f8                   @ 080f95d8 074b
+    ldr r3, lit_puzzle_deck_zone_b_card_ids_offset_95f8 @ 080f95d8 074b
     adds r1,r1,r3    @ 080f95da c918
     adds r0,r0,r1    @ 080f95dc 4018
     strh r6,[r0,#0x0]                        @ 080f95de 0680
@@ -11668,16 +11636,16 @@ LAB_080f95bc:
     adds r0,#0x1    @ 080f95e2 0130
     strb r0,[r2,#0x0]                        @ 080f95e4 1070
 LAB_080f95e6:
-    bl init_puzzle_wram_and_checksum         @ 080f95e6 00f03ffb
+    bl refresh_save_signature_and_checksum   @ 080f95e6 00f03ffb
     movs r0,#0x1    @ 080f95ea 0120
     b LAB_080f95fe                           @ 080f95ec 07e0
     .zero  0x2
-DWORD_080f95f0:
-    .word  0x02000000                     @ 080f95f0 00000002
-DWORD_080f95f4:
-    .word  0x00001269                     @ 080f95f4 69120000
-DWORD_080f95f8:
-    .word  0x0000130c                     @ 080f95f8 0c130000
+lit_ewram_base_95f0:
+    .word  EWRAM_BASE                     @ 080f95f0 00000002  Add the separately encoded saved-deck field offset and slot index times 280 to EWRAM_BASE.
+lit_puzzle_deck_zone_b_count_offset_95f4:
+    .word  PUZZLE_DECK_ZONE_B_COUNT_OFFSET @ 080f95f4 69120000  Offset of the saved slot zone B count byte.
+lit_puzzle_deck_zone_b_card_ids_offset_95f8:
+    .word  PUZZLE_DECK_ZONE_B_CARD_IDS_OFFSET @ 080f95f8 0c130000  Offset of the saved slot zone B u16 card ID list.
 LAB_080f95fc:
     movs r0,#0x0    @ 080f95fc 0020
 LAB_080f95fe:
@@ -11685,23 +11653,7 @@ LAB_080f95fe:
     pop {r1}                                 @ 080f9600 02bc
     bx r1                                    @ 080f9602 0847
 
-@ Removes the first occurrence of card_id from deck Zone A (0x1268/0x126c) and Zone C (0x126a/0x132a) of the specified puzzle slot, then calls init_puzzle_wram_and_checksum to update the checksum. r0=slot_index, r1=card_id. Returns 0 immediately if card_id==0. Computes slot base (0x02000000+slot*280); first scan loop over Zone A array: on match, shifts subsequent elements forward by one and decrements count, calls checksum update, returns 1. If not found in Zone A, scans Zone C array the same way. Returns 0 if not found in either zone.
-@ 
-@ Constants:
-@ - SLOT_BASE = 0x02000000 (EWRAM)
-@ - SLOT_STRIDE = 280
-@ - ZONE_A_COUNT = 0x1268, ZONE_A_DATA = 0x126c
-@ - ZONE_C_COUNT = 0x126a, ZONE_C_DATA = 0x132a
-@ - SHIFT_OFFSET_A = 0xffffed94 (= -0x126c, data base negative offset for shift loop)
-@ - SHIFT_OFFSET_C = 0xffffecd6 (= -0x132a, data base negative offset for shift loop)
-@ 
-@ Inputs: r0=slot_index [0..0x3b], r1=card_id [1..0x1431] (0=invalid; max index 0x1431)
-@ Returns: r0=1 (removed and checksum updated) or 0 (not found) (Sub-case E: movs r0,#1/#0 then pass-through)
-@ 
-@ Side effects:
-@ - Zone A remove path: [+0x1268] -= 1; [+0x126c] array compacted forward
-@ - Zone C remove path: [+0x126a] -= 1; [+0x132a] array compacted forward
-@ - on success: init_puzzle_wram_and_checksum global update
+@ Remove the first matching u16 card ID from saved slot r0, looking in zone A and then zone C. Index slots with a 280-byte stride. Return zero when the low 16 bits of r1 are zero or the ID is absent. On a match, decrement that zone's count byte, shift the remaining halfwords left, call refresh_save_signature_and_checksum and return 1.
 remove_card_from_slot_zones_ac:
     push {r4,r5,r6,r7,lr}                    @ 080f9604 f0b5
     .hword 0x4657    @ 080f9606 5746
@@ -11717,14 +11669,14 @@ remove_card_from_slot_zones_ac:
     b LAB_080f9754                           @ 080f961a 9be0
 LAB_080f961c:
     movs r6,#0x0    @ 080f961c 0026
-    ldr r1, DWORD_080f9694                   @ 080f961e 1d49
+    ldr r1, lit_ewram_base_9694              @ 080f961e 1d49
     lsls r2,r7,#0x3    @ 080f9620 fa00
     adds r0,r2,r7    @ 080f9622 d019
     lsls r0,r0,#0x2    @ 080f9624 8000
     subs r0,r0,r7    @ 080f9626 c01b
     lsls r3,r0,#0x3    @ 080f9628 c300
     adds r0,r3,r1    @ 080f962a 5818
-    ldr r4, DWORD_080f9698                   @ 080f962c 1a4c
+    ldr r4, lit_puzzle_deck_zone_a_count_offset_9698 @ 080f962c 1a4c
     adds r0,r0,r4    @ 080f962e 0019
     .hword 0x468c    @ 080f9630 8c46
     ldrb r0,[r0,#0x0]                        @ 080f9632 0078
@@ -11735,14 +11687,14 @@ LAB_080f961c:
     .hword 0x46b1    @ 080f963c b146
 LAB_080f963e:
     .hword 0x4655    @ 080f963e 5546
-    ldr r4, DWORD_080f969c                   @ 080f9640 164c
+    ldr r4, lit_puzzle_deck_zone_a_card_ids_offset_969c @ 080f9640 164c
     add r4,r12                               @ 080f9642 6444
     adds r0,r3,r4    @ 080f9644 1819
     ldrh r0,[r0,#0x0]                        @ 080f9646 0088
     cmp r0,r8                                @ 080f9648 4045
     bne LAB_080f96a4                         @ 080f964a 2bd1
     add r1,r12                               @ 080f964c 6144
-    ldr r0, DWORD_080f9698                   @ 080f964e 1248
+    ldr r0, lit_puzzle_deck_zone_a_count_offset_9698 @ 080f964e 1248
     .hword 0x4680    @ 080f9650 8046
     add r1,r8                                @ 080f9652 4144
     ldrb r0,[r1,#0x0]                        @ 080f9654 0878
@@ -11751,7 +11703,7 @@ LAB_080f963e:
     adds r3,r6,#0x0    @ 080f965a 331c
     cmp r3,r0                                @ 080f965c 8342
     bge LAB_080f9728                         @ 080f965e 63da
-    ldr r0, DWORD_080f96a0                   @ 080f9660 0f48
+    ldr r0, lit_puzzle_deck_zone_a_card_ids_neg_offset_96a0 @ 080f9660 0f48
     adds r0,r0,r4    @ 080f9662 0019
     .hword 0x4684    @ 080f9664 8446
     adds r6,r4,#0x0    @ 080f9666 261c
@@ -11778,14 +11730,14 @@ LAB_080f966c:
     blt LAB_080f966c                         @ 080f968e eddb
     b LAB_080f9728                           @ 080f9690 4ae0
     .zero  0x2
-DWORD_080f9694:
-    .word  0x02000000                     @ 080f9694 00000002
-DWORD_080f9698:
-    .word  0x00001268                     @ 080f9698 68120000
-DWORD_080f969c:
-    .word  0x0000126c                     @ 080f969c 6c120000
-DWORD_080f96a0:
-    .word  0xffffed94                     @ 080f96a0 94edffff
+lit_ewram_base_9694:
+    .word  EWRAM_BASE                     @ 080f9694 00000002  Add the separately encoded saved-deck field offset and slot index times 280 to EWRAM_BASE.
+lit_puzzle_deck_zone_a_count_offset_9698:
+    .word  PUZZLE_DECK_ZONE_A_COUNT_OFFSET @ 080f9698 68120000  Offset of the saved slot zone A count byte.
+lit_puzzle_deck_zone_a_card_ids_offset_969c:
+    .word  PUZZLE_DECK_ZONE_A_CARD_IDS_OFFSET @ 080f969c 6c120000  Offset of the saved slot zone A u16 card ID list.
+lit_puzzle_deck_zone_a_card_ids_neg_offset_96a0:
+    .word  PUZZLE_DECK_ZONE_A_CARD_IDS_NEG_OFFSET @ 080f96a0 94edffff  Subtract the zone A list offset to recover EWRAM_BASE for the count check during compaction.
 LAB_080f96a4:
     movs r4,#0x2    @ 080f96a4 0224
     add r9,r4                                @ 080f96a6 a144
@@ -11793,7 +11745,7 @@ LAB_080f96a4:
     adds r6,#0x1    @ 080f96aa 0136
     .hword 0x4664    @ 080f96ac 6446
     adds r0,r1,r4    @ 080f96ae 0819
-    ldr r4, DWORD_080f9730                   @ 080f96b0 1f4c
+    ldr r4, lit_puzzle_deck_zone_a_count_offset_9730 @ 080f96b0 1f4c
     adds r0,r0,r4    @ 080f96b2 0019
     ldrb r0,[r0,#0x0]                        @ 080f96b4 0078
     cmp r6,r0                                @ 080f96b6 8642
@@ -11806,7 +11758,7 @@ LAB_080f96ba:
     lsls r1,r0,#0x3    @ 080f96c2 c100
     .hword 0x4663    @ 080f96c4 6346
     adds r0,r1,r3    @ 080f96c6 c818
-    ldr r4, DWORD_080f9734                   @ 080f96c8 1a4c
+    ldr r4, lit_puzzle_deck_zone_c_count_offset_9734 @ 080f96c8 1a4c
     adds r0,r0,r4    @ 080f96ca 0019
     ldrb r0,[r0,#0x0]                        @ 080f96cc 0078
     cmp r6,r0                                @ 080f96ce 8642
@@ -11816,14 +11768,14 @@ LAB_080f96ba:
     adds r3,r1,#0x0    @ 080f96d6 0b1c
 LAB_080f96d8:
     .hword 0x464d    @ 080f96d8 4d46
-    ldr r4, DWORD_080f9738                   @ 080f96da 174c
+    ldr r4, lit_puzzle_deck_zone_c_card_ids_offset_9738 @ 080f96da 174c
     add r4,r12                               @ 080f96dc 6444
     adds r0,r3,r4    @ 080f96de 1819
     ldrh r0,[r0,#0x0]                        @ 080f96e0 0088
     cmp r0,r8                                @ 080f96e2 4045
     bne LAB_080f9740                         @ 080f96e4 2cd1
     add r1,r12                               @ 080f96e6 6144
-    ldr r0, DWORD_080f9734                   @ 080f96e8 1248
+    ldr r0, lit_puzzle_deck_zone_c_count_offset_9734 @ 080f96e8 1248
     .hword 0x4680    @ 080f96ea 8046
     add r1,r8                                @ 080f96ec 4144
     ldrb r0,[r1,#0x0]                        @ 080f96ee 0878
@@ -11832,7 +11784,7 @@ LAB_080f96d8:
     adds r3,r6,#0x0    @ 080f96f4 331c
     cmp r3,r0                                @ 080f96f6 8342
     bge LAB_080f9728                         @ 080f96f8 16da
-    ldr r0, DWORD_080f973c                   @ 080f96fa 1048
+    ldr r0, lit_puzzle_deck_zone_c_card_ids_neg_offset_973c @ 080f96fa 1048
     adds r0,r0,r4    @ 080f96fc 0019
     .hword 0x4684    @ 080f96fe 8446
     adds r6,r4,#0x0    @ 080f9700 261c
@@ -11857,24 +11809,24 @@ LAB_080f9704:
     cmp r3,r1                                @ 080f9724 8b42
     blt LAB_080f9704                         @ 080f9726 eddb
 LAB_080f9728:
-    bl init_puzzle_wram_and_checksum         @ 080f9728 00f09efa
+    bl refresh_save_signature_and_checksum   @ 080f9728 00f09efa
     movs r0,#0x1    @ 080f972c 0120
     b LAB_080f9756                           @ 080f972e 12e0
-DWORD_080f9730:
-    .word  0x00001268                     @ 080f9730 68120000
-DWORD_080f9734:
-    .word  0x0000126a                     @ 080f9734 6a120000
-DWORD_080f9738:
-    .word  0x0000132a                     @ 080f9738 2a130000
-DWORD_080f973c:
-    .word  0xffffecd6                     @ 080f973c d6ecffff
+lit_puzzle_deck_zone_a_count_offset_9730:
+    .word  PUZZLE_DECK_ZONE_A_COUNT_OFFSET @ 080f9730 68120000  Offset of the saved slot zone A count byte.
+lit_puzzle_deck_zone_c_count_offset_9734:
+    .word  PUZZLE_DECK_ZONE_C_COUNT_OFFSET @ 080f9734 6a120000  Offset of the saved slot zone C count byte.
+lit_puzzle_deck_zone_c_card_ids_offset_9738:
+    .word  PUZZLE_DECK_ZONE_C_CARD_IDS_OFFSET @ 080f9738 2a130000  Offset of the saved slot zone C u16 card ID list.
+lit_puzzle_deck_zone_c_card_ids_neg_offset_973c:
+    .word  PUZZLE_DECK_ZONE_C_CARD_IDS_NEG_OFFSET @ 080f973c d6ecffff  Subtract the zone C list offset to recover EWRAM_BASE for the count check during compaction.
 LAB_080f9740:
     adds r2,#0x2    @ 080f9740 0232
     adds r3,#0x2    @ 080f9742 0233
     adds r6,#0x1    @ 080f9744 0136
     .hword 0x4664    @ 080f9746 6446
     adds r0,r1,r4    @ 080f9748 0819
-    ldr r4, DWORD_080f9764                   @ 080f974a 064c
+    ldr r4, lit_puzzle_deck_zone_c_count_offset_9764 @ 080f974a 064c
     adds r0,r0,r4    @ 080f974c 0019
     ldrb r0,[r0,#0x0]                        @ 080f974e 0078
     cmp r6,r0                                @ 080f9750 8642
@@ -11889,26 +11841,10 @@ LAB_080f9756:
     pop {r4,r5,r6,r7}                        @ 080f975e f0bc
     pop {r1}                                 @ 080f9760 02bc
     bx r1                                    @ 080f9762 0847
-DWORD_080f9764:
-    .word  0x0000126a                     @ 080f9764 6a120000
+lit_puzzle_deck_zone_c_count_offset_9764:
+    .word  PUZZLE_DECK_ZONE_C_COUNT_OFFSET @ 080f9764 6a120000  Offset of the saved slot zone C count byte.
 
-@ Removes the first occurrence of card_id from deck Zone B (0x1269/0x130c) and Zone C (0x126a/0x132a) of the specified puzzle slot, then calls init_puzzle_wram_and_checksum to update the checksum. r0=slot_index, r1=card_id. Returns 0 immediately if card_id==0. Computes slot base (0x02000000+slot*280); first scan loop over Zone B array: on match, shifts subsequent elements forward and decrements count, calls checksum update, returns 1. If not found, scans Zone C array the same way. Returns 0 if not found in either zone. Symmetric with remove_card_from_slot_zones_ac (0x080f9604); only difference is Zone B instead of Zone A as first scan target.
-@ 
-@ Constants:
-@ - SLOT_BASE = 0x02000000 (EWRAM)
-@ - SLOT_STRIDE = 280
-@ - ZONE_B_COUNT = 0x1269, ZONE_B_DATA = 0x130c
-@ - ZONE_C_COUNT = 0x126a, ZONE_C_DATA = 0x132a
-@ - SHIFT_OFFSET_B = 0xffffecf4 (= -0x130c, data base negative offset for shift loop)
-@ - SHIFT_OFFSET_C = 0xffffecd6 (= -0x132a)
-@ 
-@ Inputs: r0=slot_index [0..0x3b], r1=card_id [1..0x1431] (0=invalid; max index 0x1431)
-@ Returns: r0=1 (removed and checksum updated) or 0 (not found) (Sub-case E: movs r0,#1/#0 then pass-through)
-@ 
-@ Side effects:
-@ - Zone B remove path: [+0x1269] -= 1; [+0x130c] array compacted forward
-@ - Zone C remove path: [+0x126a] -= 1; [+0x132a] array compacted forward
-@ - on success: init_puzzle_wram_and_checksum global update
+@ Remove the first matching u16 card ID from saved slot r0, looking in zone B and then zone C. Index slots with a 280-byte stride. Return zero when the low 16 bits of r1 are zero or the ID is absent. On a match, decrement that zone's count byte, shift the remaining halfwords left, call refresh_save_signature_and_checksum and return 1.
 remove_card_from_slot_zones_bc:
     push {r4,r5,r6,r7,lr}                    @ 080f9768 f0b5
     .hword 0x4657    @ 080f976a 5746
@@ -11924,14 +11860,14 @@ remove_card_from_slot_zones_bc:
     b LAB_080f98b8                           @ 080f977e 9be0
 LAB_080f9780:
     movs r6,#0x0    @ 080f9780 0026
-    ldr r1, DWORD_080f97f8                   @ 080f9782 1d49
+    ldr r1, lit_ewram_base_97f8              @ 080f9782 1d49
     lsls r2,r7,#0x3    @ 080f9784 fa00
     adds r0,r2,r7    @ 080f9786 d019
     lsls r0,r0,#0x2    @ 080f9788 8000
     subs r0,r0,r7    @ 080f978a c01b
     lsls r3,r0,#0x3    @ 080f978c c300
     adds r0,r3,r1    @ 080f978e 5818
-    ldr r4, DWORD_080f97fc                   @ 080f9790 1a4c
+    ldr r4, lit_puzzle_deck_zone_b_count_offset_97fc @ 080f9790 1a4c
     adds r0,r0,r4    @ 080f9792 0019
     .hword 0x468c    @ 080f9794 8c46
     ldrb r0,[r0,#0x0]                        @ 080f9796 0078
@@ -11942,14 +11878,14 @@ LAB_080f9780:
     .hword 0x46b1    @ 080f97a0 b146
 LAB_080f97a2:
     .hword 0x4655    @ 080f97a2 5546
-    ldr r4, DWORD_080f9800                   @ 080f97a4 164c
+    ldr r4, lit_puzzle_deck_zone_b_card_ids_offset_9800 @ 080f97a4 164c
     add r4,r12                               @ 080f97a6 6444
     adds r0,r3,r4    @ 080f97a8 1819
     ldrh r0,[r0,#0x0]                        @ 080f97aa 0088
     cmp r0,r8                                @ 080f97ac 4045
     bne LAB_080f9808                         @ 080f97ae 2bd1
     add r1,r12                               @ 080f97b0 6144
-    ldr r0, DWORD_080f97fc                   @ 080f97b2 1248
+    ldr r0, lit_puzzle_deck_zone_b_count_offset_97fc @ 080f97b2 1248
     .hword 0x4680    @ 080f97b4 8046
     add r1,r8                                @ 080f97b6 4144
     ldrb r0,[r1,#0x0]                        @ 080f97b8 0878
@@ -11958,7 +11894,7 @@ LAB_080f97a2:
     adds r3,r6,#0x0    @ 080f97be 331c
     cmp r3,r0                                @ 080f97c0 8342
     bge LAB_080f988c                         @ 080f97c2 63da
-    ldr r0, DWORD_080f9804                   @ 080f97c4 0f48
+    ldr r0, lit_puzzle_deck_zone_b_card_ids_neg_offset_9804 @ 080f97c4 0f48
     adds r0,r0,r4    @ 080f97c6 0019
     .hword 0x4684    @ 080f97c8 8446
     adds r6,r4,#0x0    @ 080f97ca 261c
@@ -11985,14 +11921,14 @@ LAB_080f97d0:
     blt LAB_080f97d0                         @ 080f97f2 eddb
     b LAB_080f988c                           @ 080f97f4 4ae0
     .zero  0x2
-DWORD_080f97f8:
-    .word  0x02000000                     @ 080f97f8 00000002
-DWORD_080f97fc:
-    .word  0x00001269                     @ 080f97fc 69120000
-DWORD_080f9800:
-    .word  0x0000130c                     @ 080f9800 0c130000
-DWORD_080f9804:
-    .word  0xffffecf4                     @ 080f9804 f4ecffff
+lit_ewram_base_97f8:
+    .word  EWRAM_BASE                     @ 080f97f8 00000002  Add the separately encoded saved-deck field offset and slot index times 280 to EWRAM_BASE.
+lit_puzzle_deck_zone_b_count_offset_97fc:
+    .word  PUZZLE_DECK_ZONE_B_COUNT_OFFSET @ 080f97fc 69120000  Offset of the saved slot zone B count byte.
+lit_puzzle_deck_zone_b_card_ids_offset_9800:
+    .word  PUZZLE_DECK_ZONE_B_CARD_IDS_OFFSET @ 080f9800 0c130000  Offset of the saved slot zone B u16 card ID list.
+lit_puzzle_deck_zone_b_card_ids_neg_offset_9804:
+    .word  PUZZLE_DECK_ZONE_B_CARD_IDS_NEG_OFFSET @ 080f9804 f4ecffff  Subtract the zone B list offset to recover EWRAM_BASE for the count check during compaction.
 LAB_080f9808:
     movs r4,#0x2    @ 080f9808 0224
     add r9,r4                                @ 080f980a a144
@@ -12000,7 +11936,7 @@ LAB_080f9808:
     adds r6,#0x1    @ 080f980e 0136
     .hword 0x4664    @ 080f9810 6446
     adds r0,r1,r4    @ 080f9812 0819
-    ldr r4, DWORD_080f9894                   @ 080f9814 1f4c
+    ldr r4, lit_puzzle_deck_zone_b_count_offset_9894 @ 080f9814 1f4c
     adds r0,r0,r4    @ 080f9816 0019
     ldrb r0,[r0,#0x0]                        @ 080f9818 0078
     cmp r6,r0                                @ 080f981a 8642
@@ -12013,7 +11949,7 @@ LAB_080f981e:
     lsls r1,r0,#0x3    @ 080f9826 c100
     .hword 0x4663    @ 080f9828 6346
     adds r0,r1,r3    @ 080f982a c818
-    ldr r4, DWORD_080f9898                   @ 080f982c 1a4c
+    ldr r4, lit_puzzle_deck_zone_c_count_offset_9898 @ 080f982c 1a4c
     adds r0,r0,r4    @ 080f982e 0019
     ldrb r0,[r0,#0x0]                        @ 080f9830 0078
     cmp r6,r0                                @ 080f9832 8642
@@ -12023,14 +11959,14 @@ LAB_080f981e:
     adds r3,r1,#0x0    @ 080f983a 0b1c
 LAB_080f983c:
     .hword 0x464d    @ 080f983c 4d46
-    ldr r4, DWORD_080f989c                   @ 080f983e 174c
+    ldr r4, lit_puzzle_deck_zone_c_card_ids_offset_989c @ 080f983e 174c
     add r4,r12                               @ 080f9840 6444
     adds r0,r3,r4    @ 080f9842 1819
     ldrh r0,[r0,#0x0]                        @ 080f9844 0088
     cmp r0,r8                                @ 080f9846 4045
     bne LAB_080f98a4                         @ 080f9848 2cd1
     add r1,r12                               @ 080f984a 6144
-    ldr r0, DWORD_080f9898                   @ 080f984c 1248
+    ldr r0, lit_puzzle_deck_zone_c_count_offset_9898 @ 080f984c 1248
     .hword 0x4680    @ 080f984e 8046
     add r1,r8                                @ 080f9850 4144
     ldrb r0,[r1,#0x0]                        @ 080f9852 0878
@@ -12039,7 +11975,7 @@ LAB_080f983c:
     adds r3,r6,#0x0    @ 080f9858 331c
     cmp r3,r0                                @ 080f985a 8342
     bge LAB_080f988c                         @ 080f985c 16da
-    ldr r0, DWORD_080f98a0                   @ 080f985e 1048
+    ldr r0, lit_puzzle_deck_zone_c_card_ids_neg_offset_98a0 @ 080f985e 1048
     adds r0,r0,r4    @ 080f9860 0019
     .hword 0x4684    @ 080f9862 8446
     adds r6,r4,#0x0    @ 080f9864 261c
@@ -12064,24 +12000,24 @@ LAB_080f9868:
     cmp r3,r1                                @ 080f9888 8b42
     blt LAB_080f9868                         @ 080f988a eddb
 LAB_080f988c:
-    bl init_puzzle_wram_and_checksum         @ 080f988c 00f0ecf9
+    bl refresh_save_signature_and_checksum   @ 080f988c 00f0ecf9
     movs r0,#0x1    @ 080f9890 0120
     b LAB_080f98ba                           @ 080f9892 12e0
-DWORD_080f9894:
-    .word  0x00001269                     @ 080f9894 69120000
-DWORD_080f9898:
-    .word  0x0000126a                     @ 080f9898 6a120000
-DWORD_080f989c:
-    .word  0x0000132a                     @ 080f989c 2a130000
-DWORD_080f98a0:
-    .word  0xffffecd6                     @ 080f98a0 d6ecffff
+lit_puzzle_deck_zone_b_count_offset_9894:
+    .word  PUZZLE_DECK_ZONE_B_COUNT_OFFSET @ 080f9894 69120000  Offset of the saved slot zone B count byte.
+lit_puzzle_deck_zone_c_count_offset_9898:
+    .word  PUZZLE_DECK_ZONE_C_COUNT_OFFSET @ 080f9898 6a120000  Offset of the saved slot zone C count byte.
+lit_puzzle_deck_zone_c_card_ids_offset_989c:
+    .word  PUZZLE_DECK_ZONE_C_CARD_IDS_OFFSET @ 080f989c 2a130000  Offset of the saved slot zone C u16 card ID list.
+lit_puzzle_deck_zone_c_card_ids_neg_offset_98a0:
+    .word  PUZZLE_DECK_ZONE_C_CARD_IDS_NEG_OFFSET @ 080f98a0 d6ecffff  Subtract the zone C list offset to recover EWRAM_BASE for the count check during compaction.
 LAB_080f98a4:
     adds r2,#0x2    @ 080f98a4 0232
     adds r3,#0x2    @ 080f98a6 0233
     adds r6,#0x1    @ 080f98a8 0136
     .hword 0x4664    @ 080f98aa 6446
     adds r0,r1,r4    @ 080f98ac 0819
-    ldr r4, DWORD_080f98c8                   @ 080f98ae 064c
+    ldr r4, lit_puzzle_deck_zone_c_count_offset_98c8 @ 080f98ae 064c
     adds r0,r0,r4    @ 080f98b0 0019
     ldrb r0,[r0,#0x0]                        @ 080f98b2 0078
     cmp r6,r0                                @ 080f98b4 8642
@@ -12096,19 +12032,15 @@ LAB_080f98ba:
     pop {r4,r5,r6,r7}                        @ 080f98c2 f0bc
     pop {r1}                                 @ 080f98c4 02bc
     bx r1                                    @ 080f98c6 0847
-DWORD_080f98c8:
-    .word  0x0000126a                     @ 080f98c8 6a120000
+lit_puzzle_deck_zone_c_count_offset_98c8:
+    .word  PUZZLE_DECK_ZONE_C_COUNT_OFFSET @ 080f98c8 6a120000  Offset of the saved slot zone C count byte.
 
-@ Iterates over bits[0..25] of gUnlockedDuelists and counts the number of set bits, returning the total count of unlocked duelists.
-@ Callers use this count to evaluate unlock progress or compute completion ratios. No external write side-effects; reads only the first word of gUnlockedDuelists.
-@ 
-@ Constants:
-@ - DUELIST_COUNT = 26 (0x1a+1, bits[0..25], 26 duelist slots)
+@ Return the number of set bits among bits 0 through 26 of the saved word at gUnlockedDuelists. Read the bitmap once and test each of the 27 positions.
 count_unlocked_duelists:
     push {r4,lr}                             @ 080f98cc 10b5
     movs r2,#0x0    @ 080f98ce 0022
     movs r1,#0x0    @ 080f98d0 0021
-    ldr r0, DWORD_080f98f4                   @ 080f98d2 0848
+    ldr r0, lit_gunlockedduelists_98f4       @ 080f98d2 0848
     movs r4,#0x1    @ 080f98d4 0124
     ldr r3,[r0,#0x0]                         @ 080f98d6 0368
 LAB_080f98d8:
@@ -12127,16 +12059,11 @@ LAB_080f98e4:
     pop {r1}                                 @ 080f98ee 02bc
     bx r1                                    @ 080f98f0 0847
     .zero  0x2
-DWORD_080f98f4:
-    .word  gUnlockedDuelists              @ 080f98f4 5c6e0002
+lit_gunlockedduelists_98f4:
+    .word  gUnlockedDuelists              @ 080f98f4 5c6e0002  Read the low 27 duelist unlock bits from this saved word.
 
-@ Iterates over a struct array at r0, counting entries whose bits[1:0] equal 1, and returns the count.
-@ Entry stride is r1 bytes; total entries is r2. Caller (0x080f9944) uses this to count activated-flag entries in a pack scene context.
-@ 
-@ Constants:
-@ - FLAG_MASK = 0x3 (bits[1:0])
-@ - FLAG_VALUE = 0x1 (target flag value)
-count_entries_with_flag_set:
+@ Count records whose low two status bits equal 1. r0 points to four-byte records, r1 gives the first record index and r2 gives the signed count. For a nonpositive count return zero. The player rank calculation passes groups starting at indexes 0, 35 and 76.
+count_records_with_status_one:
     push {r4,lr}                             @ 080f98f8 10b5
     adds r4,r0,#0x0    @ 080f98fa 041c
     movs r3,#0x0    @ 080f98fc 0023
@@ -12169,12 +12096,7 @@ LAB_080f9924:
     bx r1                                    @ 080f9928 0847
     .zero  0x2
 
-@ Computes r0*1000/r1 as an integer (promille / per-mille ratio), used to convert an unlock count to per-mille progress.
-@ Multiplication by 1000 is implemented via shifts: r0*32-r0=r0*31, r0*31*4=r0*124, r0*124+r0=r0*125, r0*125*8=r0*1000.
-@ Then calls __divsi3 for integer division. No external write side-effects.
-@ 
-@ Constants:
-@ - PROMILLE_FACTOR = 1000 (0x3e8, multiplier applied to numerator)
+@ Return the signed quotient of r0 times 1000 divided by r1 through __divsi3. The shift and add sequence forms the numerator with 32-bit arithmetic.
 compute_promille_ratio:
     push {lr}                                @ 080f992c 00b5
     adds r2,r0,#0x0    @ 080f992e 021c
@@ -12188,7 +12110,7 @@ compute_promille_ratio:
     bx r1                                    @ 080f9940 0847
     .zero  0x2
 
-@ Compute player rank0..11. Count completion records in the caller-supplied save base at group offsets0,35 and76 using Expert, Limited and Theme counts; form the integer completion percentage. Read the separate u16 at EWRAM+6E34. Test completion/percentage/extra-record thresholds, then use sum_duelist_result_counters(1) thresholds for lower ranks. Preserve the existing Function name and native ABI.
+@ Compute the player rank from four-byte records at r0. Count status 1 in the expert, standard and theme groups of 35, 41 and 50 entries and take their integer completion percentage. With all three groups complete and the saved counter at EWRAM+0x6e34 at least 30, return 11. For ranks 10 and 9 require at least 90 and 85 percent with counters of at least 20 and 10 respectively. Thresholds of 80, 70 and 60 percent give ranks 8, 7 and 6. Otherwise return 5 or 4 when sum_duelist_result_counters(1) reaches 130 or 100, then 3, 2 or 1 when sum_duelist_result_counters(0) reaches 90, 60 or 30. Return zero below all thresholds.
 compute_player_rank_from_records:
     push {r4,r5,r6,r7,lr}                    @ 080f9944 f0b5
     .hword 0x4657    @ 080f9946 5746
@@ -12200,22 +12122,22 @@ compute_player_rank_from_records:
     adds r2,r0,#0x0    @ 080f9954 021c
     adds r0,r4,#0x0    @ 080f9956 201c
     movs r1,#0x0    @ 080f9958 0021
-    bl count_entries_with_flag_set           @ 080f995a fff7cdff
+    bl count_records_with_status_one         @ 080f995a fff7cdff
     .hword 0x4680    @ 080f995e 8046
     bl get_standard_challenge_count          @ 080f9960 e7f744fb
     adds r2,r0,#0x0    @ 080f9964 021c
     adds r0,r4,#0x0    @ 080f9966 201c
     movs r1,#0x23    @ 080f9968 2321
-    bl count_entries_with_flag_set           @ 080f996a fff7c5ff
+    bl count_records_with_status_one         @ 080f996a fff7c5ff
     .hword 0x4682    @ 080f996e 8246
     bl get_theme_duel_count                 @ 080f9970 e9f772fc
     adds r2,r0,#0x0    @ 080f9974 021c
     adds r0,r4,#0x0    @ 080f9976 201c
     movs r1,#0x4c    @ 080f9978 4c21
-    bl count_entries_with_flag_set           @ 080f997a fff7bdff
+    bl count_records_with_status_one         @ 080f997a fff7bdff
     .hword 0x4681    @ 080f997e 8146
-    ldr r0, DWORD_080f99d0                   @ 080f9980 1348
-    ldr r1, DWORD_080f99d4                   @ 080f9982 1449
+    ldr r0, lit_ewram_base_99d0              @ 080f9980 1348
+    ldr r1, lit_pack_unlock_counter_ewram_off_99d4 @ 080f9982 1449
     adds r0,r0,r1    @ 080f9984 4018
     ldrh r7,[r0,#0x0]                        @ 080f9986 0788
     .hword 0x4645    @ 080f9988 4546
@@ -12247,10 +12169,10 @@ compute_player_rank_from_records:
     movs r0,#0xb    @ 080f99ca 0b20
     b LAB_080f9a50                           @ 080f99cc 40e0
     .zero  0x2
-DWORD_080f99d0:
-    .word  0x02000000                     @ 080f99d0 00000002
-DWORD_080f99d4:
-    .word  0x00006e34                     @ 080f99d4 346e0000
+lit_ewram_base_99d0:
+    .word  EWRAM_BASE                     @ 080f99d0 00000002  Save image base for the u16 progression counter at offset 0x6e34.
+lit_pack_unlock_counter_ewram_off_99d4:
+    .word  PACK_UNLOCK_COUNTER_EWRAM_OFF  @ 080f99d4 346e0000  Offset of the saved u16 progress counter used by the upper rank thresholds.
 LAB_080f99d8:
     cmp r4,#0x59                             @ 080f99d8 592c
     ble LAB_080f99e4                         @ 080f99da 03dd
@@ -12327,18 +12249,12 @@ LAB_080f9a50:
     bx r1                                    @ 080f9a5c 0847
     .zero  0x2
 
-@ Tests a bit in the card flag bit array at EWRAM 0x02006e40. Encoding: r0[7:4]=word_index (high nibble), r0[3:0]=bit_position (low nibble). Loads [0x02006e40 + word_index*2] (u16), arithmetic-right-shifts by bit_position, tests bit0: returns 0 if clear, 1 if set. Leaf function. Two callers in scene_pack module (0x080db1b4, 0x080db4f4).
-@ 
-@ Constants:
-@ - FLAG_ARRAY_BASE = 0x02006e40 (0x02000000 + 0x6e40)
-@ - WORD_INDEX_SHIFT = 4 (asrs r2,r0,#4)
-@ - BIT_MASK = 0xf (r0 & 0xf = bit_position)
-@ - WORD_STRIDE = 2 (lsls r2,r2,#1)
-test_card_flag_bit__080f9a60:
-    ldr r1, DAT_080f9a84                     @ 080f9a60 0849
+@ Test the saved unlock flag for pack ID r0. Read the halfword at EWRAM_BASE + 0x6e40 + 2*(r0 ASR 4) and return bit r0&15 as 0 or 1. The pack eligibility check and selection list use this bit.
+test_pack_unlock_flag:
+    ldr r1, lit_ewram_base_9a84              @ 080f9a60 0849
     asrs r2,r0,#0x4    @ 080f9a62 0211
     lsls r2,r2,#0x1    @ 080f9a64 5200
-    ldr r3, DAT_080f9a88                     @ 080f9a66 084b
+    ldr r3, lit_pack_unlock_flags_ewram_offset_9a88 @ 080f9a66 084b
     adds r1,r1,r3    @ 080f9a68 c918
     adds r2,r2,r1    @ 080f9a6a 5218
     movs r1,#0xf    @ 080f9a6c 0f21
@@ -12353,27 +12269,21 @@ test_card_flag_bit__080f9a60:
     movs r0,#0x0    @ 080f9a7e 0020
     b LAB_080f9a8e                           @ 080f9a80 05e0
     .zero  0x2
-DAT_080f9a84:
-    .word  0x02000000                     @ 080f9a84 00000002
-DAT_080f9a88:
-    .word  0x00006e40                     @ 080f9a88 406e0000
+lit_ewram_base_9a84:
+    .word  EWRAM_BASE                     @ 080f9a84 00000002  Save image base for the pack unlock bitset.
+lit_pack_unlock_flags_ewram_offset_9a88:
+    .word  PACK_UNLOCK_FLAGS_EWRAM_OFFSET @ 080f9a88 406e0000  Offset of the saved u16 bitset indexed by pack ID.
 LAB_080f9a8c:
     movs r0,#0x1    @ 080f9a8c 0120
 LAB_080f9a8e:
     bx lr                                    @ 080f9a8e 7047
 
-@ Sets a bit in the card flag bit array at EWRAM 0x02006e40. Same index encoding as test_card_flag_bit (0x080f9a60): r0[7:4]=word_index, r0[3:0]=bit_position. Generates mask (1 << bit_position), ORs into [0x02006e40 + word_index*2] (u16), writes back (strh). Leaf function; no checksum update. Caller: 0x080d88a8 ([scene_duel_puzzle;duel_puzzle;prng]).
-@ 
-@ Constants:
-@ - FLAG_ARRAY_BASE = 0x02006e40 (0x02000000 + 0x6e40)
-@ - WORD_INDEX_SHIFT = 4
-@ - BIT_MASK = 0xf
-@ - WORD_STRIDE = 2
-set_card_flag_bit:
-    ldr r1, DAT_080f9aac                     @ 080f9a90 0649
+@ Set the saved unlock flag for pack ID r0. OR 1 shifted by the low four bits of r0 into the halfword at EWRAM_BASE + 0x6e40 + 2*(r0 ASR 4). The pack reveal loop passes the selected record's pack ID.
+set_pack_unlock_flag:
+    ldr r1, lit_ewram_base_9aac              @ 080f9a90 0649
     asrs r2,r0,#0x4    @ 080f9a92 0211
     lsls r2,r2,#0x1    @ 080f9a94 5200
-    ldr r3, DAT_080f9ab0                     @ 080f9a96 064b
+    ldr r3, lit_pack_unlock_flags_ewram_offset_9ab0 @ 080f9a96 064b
     adds r1,r1,r3    @ 080f9a98 c918
     adds r2,r2,r1    @ 080f9a9a 5218
     movs r1,#0xf    @ 080f9a9c 0f21
@@ -12384,16 +12294,16 @@ set_card_flag_bit:
     orrs r0,r1    @ 080f9aa6 0843
     strh r0,[r2,#0x0]                        @ 080f9aa8 1080
     bx lr                                    @ 080f9aaa 7047
-DAT_080f9aac:
-    .word  0x02000000                     @ 080f9aac 00000002
-DAT_080f9ab0:
-    .word  0x00006e40                     @ 080f9ab0 406e0000
+lit_ewram_base_9aac:
+    .word  EWRAM_BASE                     @ 080f9aac 00000002  Save image base for the pack unlock bitset.
+lit_pack_unlock_flags_ewram_offset_9ab0:
+    .word  PACK_UNLOCK_FLAGS_EWRAM_OFFSET @ 080f9ab0 406e0000  Offset of the saved u16 bitset indexed by pack ID.
 
-@ 高频工具函数 (indeg=77), 负责监测 IWRAM 状态变量并在变化时触发 sprite 初始化. 读取 gPrng+0x20c (0x0300024c, 旧状态快照 halfword) 与 gPrng+0x218 (0x03000258, 当前状态 halfword), 若两者相同则直接返回 (无变化); 若不同则将 0x0300024c 的值同步到 0x03000258, 再以入参 r0 (callback_data) 调用 init_sprite_entry_by_id. 被 banlist/settings/card_info 等多个模块在 UI 状态切换时调用, 实质是状态脏标记+sprite 重建触发器.
-sync_state_and_init_sprite:
+@ Compare the state halfword at gPrng+0x20c with the snapshot at gPrng+0x218. On change copy the current value to the snapshot and pass the original request ID in r0 to the engine entry at 0x0810d150. That entry stages the request in the sound engine structure used by allocate_sound_channel_slot. Equal values return immediately.
+request_sound_on_state_change:
     push {lr}                                @ 080f9ab4 00b5
     adds r1,r0,#0x0    @ 080f9ab6 011c
-    ldr r0, PTR_gPrng_080f9ad8               @ 080f9ab8 0748
+    ldr r0, lit_gprng_9ad8                   @ 080f9ab8 0748
     movs r3,#0x86    @ 080f9aba 8623
     lsls r3,r3,#0x2    @ 080f9abc 9b00
     adds r2,r0,r3    @ 080f9abe c218
@@ -12409,14 +12319,14 @@ sync_state_and_init_sprite:
 LAB_080f9ad4:
     pop {r0}                                 @ 080f9ad4 01bc
     bx r0                                    @ 080f9ad6 0047
-PTR_gPrng_080f9ad8:
-    .word  gPrng                          @ 080f9ad8 40000003
+lit_gprng_9ad8:
+    .word  gPrng                          @ 080f9ad8 40000003  Compare halfwords at gPrng+0x20c and gPrng+0x218 before forwarding the sound request.
 
-@ set_channel_if_changed: reads EWRAM 0x0200af10 halfword (active channel_id), compares with r0; if equal returns immediately (lazy update, no-op). If different: writes r0 to [0x0200af10], calls reset_sound_channel_entry (0x0810cf54). Standard lazy-update pattern. indeg=15, called by demo_shuen_state_machine, banner_anim_state_machine, and display/palette/demo/fs scene functions.
+@ Compare r0 with the u16 channel ID at gActiveSoundChannelId. On change store its low halfword and call reset_sound_channel_entry with the original value. Equal values return immediately.
 set_channel_if_changed:
     push {lr}                                @ 080f9adc 00b5
     adds r1,r0,#0x0    @ 080f9ade 011c
-    ldr r2, DAT_080f9af4                     @ 080f9ae0 044a
+    ldr r2, lit_gactivesoundchannelid_9af4   @ 080f9ae0 044a
     ldrh r0,[r2,#0x0]                        @ 080f9ae2 1088
     cmp r0,r1                                @ 080f9ae4 8842
     beq LAB_080f9af0                         @ 080f9ae6 03d0
@@ -12426,10 +12336,10 @@ set_channel_if_changed:
 LAB_080f9af0:
     pop {r0}                                 @ 080f9af0 01bc
     bx r0                                    @ 080f9af2 0047
-DAT_080f9af4:
-    .word  0x0200af10                     @ 080f9af4 10af0002
+lit_gactivesoundchannelid_9af4:
+    .word  gActiveSoundChannelId          @ 080f9af4 10af0002  Cached u16 sound channel ID.
 
-@ Forwards the channel ID in r0 unchanged to set_channel_if_changed. Unconditional trampoline wrapper; indeg=0, no known direct callers.
+@ Forward the incoming channel ID in r0 to set_channel_if_changed, then return to the caller.
 forward_channel_id_to_sound:
     push {lr}                                @ 080f9af8 00b5
     bl set_channel_if_changed                @ 080f9afa fff7efff
@@ -12437,8 +12347,7 @@ forward_channel_id_to_sound:
     bx r0                                    @ 080f9b00 0047
     .zero  0x2
 
-@ Second channel ID forwarding wrapper, fully symmetric with forward_channel_id_to_sound (0x080f9af8). Passes r0 unchanged to set_channel_if_changed.
-@ Adjacent sibling pair (offset 0xc bytes apart); indeg=0.
+@ Forward the incoming channel ID in r0 to set_channel_if_changed. This second callable wrapper ends at the BX at 0x080f9b0c.
 forward_channel_id_alt:
     push {lr}                                @ 080f9b04 00b5
     bl set_channel_if_changed                @ 080f9b06 fff7e9ff
@@ -12446,28 +12355,23 @@ forward_channel_id_alt:
     bx r0                                    @ 080f9b0c 0047
     ROM_INCBIN 0xf9b0e, 0x16
 
-@ Writes 0xffff (invalid value) to the active channel_id field at EWRAM 0x0200af10, then calls set_sound_engine_bit0_flag to trigger a sound engine reset signal.
-@ Caller 0x080fd2f0 uses this at scene exit or reset to clear the channel binding and reset the sound engine state.
-@ 
-@ Constants:
-@ - ACTIVE_CHANNEL_ADDR = 0x0200af10 (EWRAM active channel field)
-@ - INVALID_CHANNEL_ID = 0xffff (invalid channel marker)
+@ Store SOUND_CHANNEL_INVALID_ID in the cached active channel halfword and call set_sound_engine_bit0_flag.
 invalidate_active_channel_id:
     push {lr}                                @ 080f9b24 00b5
-    ldr r1, DAT_080f9b38                     @ 080f9b26 0449
-    ldr r2, DAT_080f9b3c                     @ 080f9b28 044a
+    ldr r1, lit_gactivesoundchannelid_9b38   @ 080f9b26 0449
+    ldr r2, lit_sound_channel_invalid_id_9b3c @ 080f9b28 044a
     adds r0,r2,#0x0    @ 080f9b2a 101c
     strh r0,[r1,#0x0]                        @ 080f9b2c 0880
     bl set_sound_engine_bit0_flag            @ 080f9b2e 14f0cbf9
     pop {r0}                                 @ 080f9b32 01bc
     bx r0                                    @ 080f9b34 0047
     .zero  0x2
-DAT_080f9b38:
-    .word  0x0200af10                     @ 080f9b38 10af0002
-DAT_080f9b3c:
-    .word  0x0000ffff                     @ 080f9b3c ffff0000
+lit_gactivesoundchannelid_9b38:
+    .word  gActiveSoundChannelId          @ 080f9b38 10af0002  Cached u16 sound channel ID.
+lit_sound_channel_invalid_id_9b3c:
+    .word  SOUND_CHANNEL_INVALID_ID       @ 080f9b3c ffff0000  Mark the cached sound channel ID as invalid.
 
-@ Specialized wrapper for write_sound_engine_request (FUN_0810d0a4) with fixed request_code=0x10. No parameters. Returns void. Called by scene_duel_puzzle state machine branches (0x080bd06c, 0x080bd334, 0x080bd5fe, 0x080bd812, 0x080cc884, 0x0801ea08 -- 6 callsites), all at blend-fade transition completion nodes. Body: movs r0,#0x10; bl write_sound_engine_request. Semantic: trigger sound engine opcode 0x10 at scene-transition checkpoint.
+@ Call write_sound_engine_request with request code 0x10. Scene transition paths invoke this wrapper.
 request_sound_engine_code10:
     push {lr}                                @ 080f9b40 00b5
     movs r0,#0x10    @ 080f9b42 1020
@@ -12475,7 +12379,7 @@ request_sound_engine_code10:
     pop {r0}                                 @ 080f9b48 01bc
     bx r0                                    @ 080f9b4a 0047
 
-@ Forwards the request value in r0 unchanged to write_sound_engine_request. Single trampoline wrapper; indeg=0, no additional logic.
+@ Forward the incoming r0 value directly to write_sound_engine_request.
 forward_sound_engine_request:
     push {lr}                                @ 080f9b4c 00b5
     bl write_sound_engine_request            @ 080f9b4e 13f0a9fa
@@ -12483,27 +12387,20 @@ forward_sound_engine_request:
     bx r0                                    @ 080f9b54 0047
     .zero  0x2
 
-@ Resets the sound engine to fixed channel slot 0x17. No parameters. Steps: (1) call set_sound_engine_bit0_flag to set engine request bit 0; (2) call set_sound_engine_bit2_flag to set request bit 2; (3) write 0x17 to EWRAM 0x0200af10 (active channel_id field). Combined effect: sends dual reset signal (bit0+bit2) to sound engine and forces channel switch to slot 17. indeg=0; grep ".word 0x080f9b59" => 0 hits; no fn-ptr references. Returns void (Pattern B).
-@ 
-@ Constants:
-@ - ACTIVE_CHANNEL_ADDR = 0x0200af10 (EWRAM active channel_id halfword)
-@ - CHANNEL_SLOT_17 = 0x17 (forced target channel number)
-@ 
-@ Params: void. Returns: void (Pattern B).
+@ Call set_sound_engine_bit0_flag and set_sound_engine_bit2_flag, then write 0x17 to the active channel ID halfword at 0x0200af10.
 reset_sound_channel_to_slot17:
     push {lr}                                @ 080f9b58 00b5
     bl set_sound_engine_bit0_flag            @ 080f9b5a 14f0b5f9
     bl set_sound_engine_bit2_flag            @ 080f9b5e 14f0a7f9
-    ldr r1, DWORD_080f9b6c                   @ 080f9b62 0249
+    ldr r1, lit_gactivesoundchannelid_9b6c   @ 080f9b62 0249
     movs r0,#0x17    @ 080f9b64 1720
     strh r0,[r1,#0x0]                        @ 080f9b66 0880
     pop {r0}                                 @ 080f9b68 01bc
     bx r0                                    @ 080f9b6a 0047
-DWORD_080f9b6c:
-    .word  0x0200af10                     @ 080f9b6c 10af0002
+lit_gactivesoundchannelid_9b6c:
+    .word  gActiveSoundChannelId          @ 080f9b6c 10af0002  Cached u16 sound channel ID.
 
-@ compare_bytes_exact
-@ Compares two memory regions byte-by-byte. Returns 0 if all bytes equal, returns 1 on first mismatch (short-circuit). Equivalent to a simplified boolean memcmp. Called by FUN_080f9b98 (0x080f9b98) in puzzle init flow with fixed args r0=0x09e4f568 (ROM puzzle seed), r1=0x02000000 (EWRAM workspace), r2=8 for 8-byte integrity check; on pass jumps to FUN_080f9c40 for checksum second verification. Pure comparison leaf, no external write side effects.
+@ Compare r2 bytes starting at r0 and r1. Return 1 on the first difference, or 0 when the regions match or the length is zero. The save integrity check passes eight bytes.
 compare_bytes_exact:
     push {r4,lr}                             @ 080f9b70 10b5
     adds r4,r0,#0x0    @ 080f9b72 041c
@@ -12530,30 +12427,24 @@ LAB_080f9b92:
     pop {r1}                                 @ 080f9b94 02bc
     bx r1                                    @ 080f9b96 0847
 
-@ Verifies puzzle EWRAM integrity: first calls compare_bytes_exact to compare the ROM seed (DAT 0x09e4f568) against 8 bytes at EWRAM 0x02000000, then calls verify_puzzle_checksum to validate the checksum.
-@ Returns 1 if both checks pass, 0 if either fails. Multiple scenes (language-select, puzzle load, puzzle verify) call this function as a precondition gate.
-@ 
-@ Constants:
-@ - PUZZLE_SEED_ADDR = 0x09e4f568 (ROM puzzle seed address)
-@ - EWRAM_BASE = 0x02000000 (EWRAM start address)
-@ - SEED_LEN = 8 (number of bytes compared)
-verify_puzzle_ewram_integrity:
+@ Compare the first eight bytes of the low EWRAM save image with the ROM signature YWCT2006. If they differ, return zero immediately. Otherwise call verify_save_checksum and return 1 on success or 0 on failure.
+verify_save_image_integrity:
     push {lr}                                @ 080f9b98 00b5
-    ldr r0, DAT_080f9bb4                     @ 080f9b9a 0648
-    ldr r1, DAT_080f9bb8                     @ 080f9b9c 0649
+    ldr r0, lit_save_image_signature_9bb4    @ 080f9b9a 0648
+    ldr r1, lit_ewram_base_9bb8              @ 080f9b9c 0649
     movs r2,#0x8    @ 080f9b9e 0822
     bl compare_bytes_exact                   @ 080f9ba0 fff7e6ff
     cmp r0,#0x0                              @ 080f9ba4 0028
     bne LAB_080f9bbc                         @ 080f9ba6 09d1
-    bl verify_puzzle_checksum                @ 080f9ba8 00f04af8
+    bl verify_save_checksum                  @ 080f9ba8 00f04af8
     cmp r0,#0x0                              @ 080f9bac 0028
     beq LAB_080f9bbc                         @ 080f9bae 05d0
     movs r0,#0x1    @ 080f9bb0 0120
     b LAB_080f9bbe                           @ 080f9bb2 04e0
-DAT_080f9bb4:
-    .word  0x09e4f568                     @ 080f9bb4 68f5e409
-DAT_080f9bb8:
-    .word  0x02000000                     @ 080f9bb8 00000002
+lit_save_image_signature_9bb4:
+    .word  save_image_signature           @ 080f9bb4 68f5e409  Eight-byte save signature at the start of the existing combined string unit.
+lit_ewram_base_9bb8:
+    .word  EWRAM_BASE                     @ 080f9bb8 00000002  Compare the first eight bytes of the saved image against its ROM signature.
 LAB_080f9bbc:
     movs r0,#0x0    @ 080f9bbc 0020
 LAB_080f9bbe:
@@ -12561,10 +12452,10 @@ LAB_080f9bbe:
     bx r1                                    @ 080f9bc0 0847
     .zero  0x2
 
-@ copy_puzzle_seed_to_wram: copies 8 bytes from ROM 0x09e4f568 (puzzle seed data) to EWRAM 0x02000000 via fixed-count ldrb/strb loop (r1=7, countdown to 0). No args, no return value. Called by init_puzzle_wram_and_checksum (0x080f9c68) during puzzle state init to load the ROM-stored initial seed into working memory.
-copy_puzzle_seed_to_wram:
-    ldr r3, DAT_080f9bdc                     @ 080f9bc4 054b
-    ldr r2, DAT_080f9be0                     @ 080f9bc6 064a
+@ Copy exactly eight bytes of the signature YWCT2006 from save_image_signature to EWRAM_BASE. The counter runs from 7 through 0 inclusive.
+write_save_signature:
+    ldr r3, lit_save_image_signature_9bdc    @ 080f9bc4 054b
+    ldr r2, lit_ewram_base_9be0              @ 080f9bc6 064a
     movs r1,#0x7    @ 080f9bc8 0721
 LAB_080f9bca:
     ldrb r0,[r3,#0x0]                        @ 080f9bca 1878
@@ -12576,18 +12467,17 @@ LAB_080f9bca:
     bge LAB_080f9bca                         @ 080f9bd6 f8da
     bx lr                                    @ 080f9bd8 7047
     .zero  0x2
-DAT_080f9bdc:
-    .word  0x09e4f568                     @ 080f9bdc 68f5e409
-DAT_080f9be0:
-    .word  0x02000000                     @ 080f9be0 00000002
+lit_save_image_signature_9bdc:
+    .word  save_image_signature           @ 080f9bdc 68f5e409  Eight-byte save signature at the start of the existing combined string unit.
+lit_ewram_base_9be0:
+    .word  EWRAM_BASE                     @ 080f9be0 00000002  Destination for the eight-byte save signature.
 
-@ write_puzzle_charset_flag
-@ Writes the low 3 bits of r0 into the low 3 bits of EWRAM [0x02000000+0x6c2c], updating the puzzle workspace charset/encoding flag byte. bit[1:0]=charset_id (0=OCG, other=non-OCG), bit2=auxiliary flag. Clears low 3 bits first using 0x8 (NOT mask), then ORs in new value. Called by scene init functions such as FUN_080f46dc (0x080f46dc, tags: [dma;sys;display]), FUN_080f4d90 (0x080f4d90, tags: [frame_counter;prng;settings]) during puzzle/settings load with r0=0 or r0=1, and FUN_080fb134 (0x080fb134) before rendering to refresh charset. Side effect: [0x02000000+0x6c2c] bits[2:0] := r0&7.
-write_puzzle_charset_flag:
+@ Write the low three bits of r0 into bits 2:0 of the saved settings byte at EWRAM_BASE+0x6c2c. Preserve bits 7:3. The card browser cycles the language index modulo six before calling this routine.
+set_save_language_index:
     lsls r0,r0,#0x10    @ 080f9be4 0004
     lsrs r0,r0,#0x10    @ 080f9be6 000c
-    ldr r2, DAT_080f9c00                     @ 080f9be8 054a
-    ldr r1, DAT_080f9c04                     @ 080f9bea 0649
+    ldr r2, lit_ewram_base_9c00              @ 080f9be8 054a
+    ldr r1, lit_gsettings_offset_9c04        @ 080f9bea 0649
     adds r2,r2,r1    @ 080f9bec 5218
     movs r1,#0x7    @ 080f9bee 0721
     ands r0,r1    @ 080f9bf0 0840
@@ -12598,17 +12488,17 @@ write_puzzle_charset_flag:
     orrs r1,r0    @ 080f9bfa 0143
     strb r1,[r2,#0x0]                        @ 080f9bfc 1170
     bx lr                                    @ 080f9bfe 7047
-DAT_080f9c00:
-    .word  0x02000000                     @ 080f9c00 00000002
-DAT_080f9c04:
-    .word  0x00006c2c                     @ 080f9c04 2c6c0000
+lit_ewram_base_9c00:
+    .word  EWRAM_BASE                     @ 080f9c00 00000002  Save image base for the selected language setting.
+lit_gsettings_offset_9c04:
+    .word  GSETTINGS_OFFSET               @ 080f9c04 2c6c0000  Offset of the settings byte whose low three bits select the language.
 
-@ compute_puzzle_checksum: computes 16-bit rolling checksum over EWRAM 0x02000000, length 0x6ecc halfwords. Init value 0x5847 (magic). Per-halfword: acc = (acc + halfword) << 16, XOR 0xffff0000, >> 16. No args; returns r0=u16 checksum. No external writes (pure compute). Called by init_puzzle_wram_and_checksum (stores result) and FUN_080f9c40 (verifies).
-compute_puzzle_checksum:
+@ Compute the save checksum over 0x6ecc bytes of low EWRAM, ending just before the stored checksum halfword. Start with 0x5847. For each of 0x3766 little-endian halfwords add it to the accumulator and replace the result by its 16-bit complement. Return the final u16 accumulator.
+compute_save_checksum:
     push {r4,lr}                             @ 080f9c08 10b5
-    ldr r0, DAT_080f9c30                     @ 080f9c0a 0948
-    ldr r2, DAT_080f9c34                     @ 080f9c0c 094a
-    ldr r3, DAT_080f9c38                     @ 080f9c0e 0a4b
+    ldr r0, lit_save_checksum_initial_value_9c30 @ 080f9c0a 0948
+    ldr r2, lit_ewram_base_9c34              @ 080f9c0c 094a
+    ldr r3, lit_save_checksum_ewram_offset_9c38 @ 080f9c0e 0a4b
     adds r1,r2,r3    @ 080f9c10 d118
     cmp r2,r1                                @ 080f9c12 8a42
     beq LAB_080f9c2a                         @ 080f9c14 09d0
@@ -12618,7 +12508,7 @@ LAB_080f9c18:
     adds r1,r4,r0    @ 080f9c1a 2118
     lsls r1,r1,#0x10    @ 080f9c1c 0904
     adds r2,#0x2    @ 080f9c1e 0232
-    ldr r0, DAT_080f9c3c                     @ 080f9c20 0648
+    ldr r0, lit_save_checksum_invert_high_half_9c3c @ 080f9c20 0648
     eors r1,r0    @ 080f9c22 4140
     lsrs r0,r1,#0x10    @ 080f9c24 080c
     cmp r2,r3                                @ 080f9c26 9a42
@@ -12627,24 +12517,23 @@ LAB_080f9c2a:
     pop {r4}                                 @ 080f9c2a 10bc
     pop {r1}                                 @ 080f9c2c 02bc
     bx r1                                    @ 080f9c2e 0847
-DAT_080f9c30:
-    .word  0x00005847                     @ 080f9c30 47580000
-DAT_080f9c34:
-    .word  0x02000000                     @ 080f9c34 00000002
-DAT_080f9c38:
-    .word  0x00006ecc                     @ 080f9c38 cc6e0000
-DAT_080f9c3c:
-    .word  0xffff0000                     @ 080f9c3c 0000ffff
+lit_save_checksum_initial_value_9c30:
+    .word  SAVE_CHECKSUM_INITIAL_VALUE    @ 080f9c30 47580000  Initial u16 accumulator for the saved-image checksum.
+lit_ewram_base_9c34:
+    .word  EWRAM_BASE                     @ 080f9c34 00000002  First byte included in the saved-image checksum.
+lit_save_checksum_ewram_offset_9c38:
+    .word  SAVE_CHECKSUM_EWRAM_OFFSET     @ 080f9c38 cc6e0000  Byte offset of the checksum halfword, also the exclusive end of the covered save bytes.
+lit_save_checksum_invert_high_half_9c3c:
+    .word  SAVE_CHECKSUM_INVERT_HIGH_HALF @ 080f9c3c 0000ffff  Invert the shifted 16-bit sum before shifting it back down.
 
-@ verify_puzzle_checksum
-@ Calls compute_puzzle_checksum (0x080f9c08) to compute a rolling checksum of EWRAM 0x02000000 over 0x6ecc halfwords, then compares with the stored u16 at [0x02000000+0x6ecc]. Returns 1 if equal (checksum valid), 0 if different (data corrupted). Called by FUN_080f9b98 (0x080f9b98) as the second step in puzzle EWRAM integrity verification after compare_bytes_exact passes, and by FUN_080f4d90 (0x080f4d90, tags: [frame_counter;prng;settings]) after puzzle data load. Pure read verification, no external write side effects.
-verify_puzzle_checksum:
+@ Compare the u16 result of compute_save_checksum with the stored halfword at EWRAM_BASE+0x6ecc. Return 1 on a match and 0 on a mismatch.
+verify_save_checksum:
     push {lr}                                @ 080f9c40 00b5
-    bl compute_puzzle_checksum               @ 080f9c42 fff7e1ff
+    bl compute_save_checksum                 @ 080f9c42 fff7e1ff
     lsls r0,r0,#0x10    @ 080f9c46 0004
     lsrs r0,r0,#0x10    @ 080f9c48 000c
-    ldr r1, DAT_080f9c60                     @ 080f9c4a 0549
-    ldr r2, DAT_080f9c64                     @ 080f9c4c 054a
+    ldr r1, lit_ewram_base_9c60              @ 080f9c4a 0549
+    ldr r2, lit_save_checksum_ewram_offset_9c64 @ 080f9c4c 054a
     adds r1,r1,r2    @ 080f9c4e 8918
     movs r2,#0x0    @ 080f9c50 0022
     ldrh r1,[r1,#0x0]                        @ 080f9c52 0988
@@ -12655,46 +12544,46 @@ LAB_080f9c5a:
     adds r0,r2,#0x0    @ 080f9c5a 101c
     pop {r1}                                 @ 080f9c5c 02bc
     bx r1                                    @ 080f9c5e 0847
-DAT_080f9c60:
-    .word  0x02000000                     @ 080f9c60 00000002
-DAT_080f9c64:
-    .word  0x00006ecc                     @ 080f9c64 cc6e0000
+lit_ewram_base_9c60:
+    .word  EWRAM_BASE                     @ 080f9c60 00000002  Save image base for the stored checksum comparison.
+lit_save_checksum_ewram_offset_9c64:
+    .word  SAVE_CHECKSUM_EWRAM_OFFSET     @ 080f9c64 cc6e0000  Byte offset of the checksum halfword, also the exclusive end of the covered save bytes.
 
-@ init_puzzle_wram_and_checksum: scene_duel_puzzle EWRAM init entry. Calls copy_puzzle_seed_to_wram (0x080f9bc4) to load ROM seed to EWRAM 0x02000000, then compute_puzzle_checksum (0x080f9c08) for the data block, then writes checksum to EWRAM [0x02000000+0x6ecc] halfword. Called by 12 callers covering scene_duel_puzzle/money/pack on init or reward update nodes.
-init_puzzle_wram_and_checksum:
+@ Install the eight-byte save signature at EWRAM_BASE, compute the checksum covering bytes 0 through 0x6ecb, and store the result at EWRAM_BASE+0x6ecc.
+refresh_save_signature_and_checksum:
     push {lr}                                @ 080f9c68 00b5
-    bl copy_puzzle_seed_to_wram              @ 080f9c6a fff7abff
-    bl compute_puzzle_checksum               @ 080f9c6e fff7cbff
-    ldr r1, DAT_080f9c80                     @ 080f9c72 0349
-    ldr r2, DAT_080f9c84                     @ 080f9c74 034a
+    bl write_save_signature                  @ 080f9c6a fff7abff
+    bl compute_save_checksum                 @ 080f9c6e fff7cbff
+    ldr r1, lit_ewram_base_9c80              @ 080f9c72 0349
+    ldr r2, lit_save_checksum_ewram_offset_9c84 @ 080f9c74 034a
     adds r1,r1,r2    @ 080f9c76 8918
     strh r0,[r1,#0x0]                        @ 080f9c78 0880
     pop {r0}                                 @ 080f9c7a 01bc
     bx r0                                    @ 080f9c7c 0047
     .zero  0x2
-DAT_080f9c80:
-    .word  0x02000000                     @ 080f9c80 00000002
-DAT_080f9c84:
-    .word  0x00006ecc                     @ 080f9c84 cc6e0000
+lit_ewram_base_9c80:
+    .word  EWRAM_BASE                     @ 080f9c80 00000002  Save image base for writing the stored checksum.
+lit_save_checksum_ewram_offset_9c84:
+    .word  SAVE_CHECKSUM_EWRAM_OFFSET     @ 080f9c84 cc6e0000  Byte offset of the checksum halfword, also the exclusive end of the covered save bytes.
 
-@ Call init_puzzle_wram_and_checksum, then copy_with_waitcnt_and_verify_loop with source02000000, destination0E000000 and byte count0x6ED0. Used by tick_duel_puzzle_page, tick_limited_duel_page and tick_theme_duel_page. Preserve its existing save-memory transfer and return behavior.
-init_puzzle_wram_then_copy:
+@ Call refresh_save_signature_and_checksum and then copy_with_waitcnt_and_verify_loop with source EWRAM_BASE, destination 0x0e000000 and byte count 0x6ed0. The wrapper restores its caller's return address through r0 after the transfer.
+write_save_image_to_sram:
     push {lr}                                @ 080f9c88 00b5
-    bl init_puzzle_wram_and_checksum         @ 080f9c8a fff7edff
-    ldr r0, DAT_080f9ca0                     @ 080f9c8e 0448
+    bl refresh_save_signature_and_checksum   @ 080f9c8a fff7edff
+    ldr r0, lit_ewram_base_9ca0              @ 080f9c8e 0448
     movs r1,#0xe0    @ 080f9c90 e021
     lsls r1,r1,#0x14    @ 080f9c92 0905
-    ldr r2, DAT_080f9ca4                     @ 080f9c94 034a
+    ldr r2, lit_puzzle_low_ewram_state_size_9ca4 @ 080f9c94 034a
     bl copy_with_waitcnt_and_verify_loop     @ 080f9c96 14f077fc
     pop {r0}                                 @ 080f9c9a 01bc
     bx r0                                    @ 080f9c9c 0047
     .zero  0x2
-DAT_080f9ca0:
-    .word  0x02000000                     @ 080f9ca0 00000002
-DAT_080f9ca4:
-    .word  0x00006ed0                     @ 080f9ca4 d06e0000
+lit_ewram_base_9ca0:
+    .word  EWRAM_BASE                     @ 080f9ca0 00000002  Source of the save image transferred to address 0x0e000000.
+lit_puzzle_low_ewram_state_size_9ca4:
+    .word  PUZZLE_LOW_EWRAM_STATE_SIZE    @ 080f9ca4 d06e0000  Byte length of the complete save image transferred to save memory.
 
-@ Render the card name and ATK and DEF values for the card detail panel. Select the font with the language setting, draw the card name and any additional line selected by that setting, then draw the stat values. Submit the text to BG character VRAM at 0x06004200 with commit_font_tiles_to_vram. Copy the medium and mini frame tiles to BG character VRAM at 0x06008400 and 0x06008a00, then copy the second card medium and mini frame tiles to 0x06008e80 and 0x06009480. Called by the pack scene and pack animation state machines.
+@ Render the selected u16 card index from r0. Draw the language-zero name, then a second localized name when the saved language is nonzero. Display the selected index and the first halfword of its 22-byte card-stat row as decimal numbers. Commit the text to BG tile memory at 0x06004200. Read both u16 image indexes in the same four-byte card_image_index row. For each, copy 0x600 bytes of medium frame tiles and 0x480 bytes of mini frame tiles to the paired BG destinations.
 render_card_detail_panel_to_vram:
     push {r4,r5,r6,r7,lr}                    @ 080f9ca8 f0b5
     .hword 0x4657    @ 080f9caa 5746
@@ -12707,7 +12596,7 @@ render_card_detail_panel_to_vram:
     movs r0,#0x20    @ 080f9cb8 2020
     movs r1,#0x6    @ 080f9cba 0621
     bl setup_line_buf_pos_and_font           @ 080f9cbc f6f77aff
-    ldr r5, DAT_080f9dec                     @ 080f9cc0 4a4d
+    ldr r5, lit_gfontjpctx_9dec              @ 080f9cc0 4a4d
     movs r0,#0x2    @ 080f9cc2 0220
     rsbs r0,r0,#0    @ 080f9cc4 4042
     .hword 0x4681    @ 080f9cc6 8146
@@ -12716,7 +12605,7 @@ render_card_detail_panel_to_vram:
     movs r7,#0x2    @ 080f9ccc 0227
     orrs r0,r7    @ 080f9cce 3843
     strb r0,[r5,#0x8]                        @ 080f9cd0 2872
-    ldr r2, PTR_font_jp_base_table_080f9df0  @ 080f9cd2 474a
+    ldr r2, lit_font_jp_base_table_9df0      @ 080f9cd2 474a
     .hword 0x4690    @ 080f9cd4 9046
     lsls r0,r0,#0x1e    @ 080f9cd6 8007
     lsrs r0,r0,#0x1f    @ 080f9cd8 c00f
@@ -12732,8 +12621,8 @@ render_card_detail_panel_to_vram:
     movs r1,#0x1    @ 080f9cee 0121
     movs r2,#0x7    @ 080f9cf0 0722
     bl text_render_wrapper                   @ 080f9cf2 f8f7c3fe
-    ldr r0, DAT_080f9df4                     @ 080f9cf6 3f48
-    ldr r1, DAT_080f9df8                     @ 080f9cf8 3f49
+    ldr r0, lit_ewram_base_9df4              @ 080f9cf6 3f48
+    ldr r1, lit_gsettings_offset_9df8        @ 080f9cf8 3f49
     adds r0,r0,r1    @ 080f9cfa 4018
     ldrb r2,[r0,#0x0]                        @ 080f9cfc 0278
     movs r0,#0x7    @ 080f9cfe 0720
@@ -12781,7 +12670,7 @@ LAB_080f9d3a:
     movs r2,#0x7    @ 080f9d54 0722
     adds r3,r4,#0x0    @ 080f9d56 231c
     bl render_decimal_digits_jp_signed       @ 080f9d58 f8f778ff
-    ldr r1, PTR_card_stats_table_080f9dfc    @ 080f9d5c 2749
+    ldr r1, lit_card_stats_table_9dfc        @ 080f9d5c 2749
     movs r0,#0x16    @ 080f9d5e 1620
     muls r0,r4    @ 080f9d60 6043
     adds r0,r0,r1    @ 080f9d62 4018
@@ -12790,11 +12679,11 @@ LAB_080f9d3a:
     movs r1,#0x20    @ 080f9d68 2021
     movs r2,#0x7    @ 080f9d6a 0722
     bl render_decimal_digits_jp_signed       @ 080f9d6c f8f76eff
-    ldr r0, DAT_080f9e00                     @ 080f9d70 2348
+    ldr r0, lit_card_browser_detail_bg_tiles_9e00 @ 080f9d70 2348
     movs r1,#0x9    @ 080f9d72 0921
     bl commit_font_tiles_to_vram             @ 080f9d74 f9f76af8
-    ldr r0, DAT_080f9e04                     @ 080f9d78 2248
-    ldr r1, PTR_card_image_index_080f9e08    @ 080f9d7a 2349
+    ldr r0, lit_card_browser_first_medium_bg_tiles_9e04 @ 080f9d78 2248
+    ldr r1, lit_card_image_index_9e08        @ 080f9d7a 2349
     .hword 0x468a    @ 080f9d7c 8a46
     lsls r5,r4,#0x1    @ 080f9d7e 6500
     lsls r4,r4,#0x2    @ 080f9d80 a400
@@ -12803,25 +12692,25 @@ LAB_080f9d3a:
     lsls r1,r2,#0x1    @ 080f9d86 5100
     adds r1,r1,r2    @ 080f9d88 8918
     lsls r1,r1,#0x9    @ 080f9d8a 4902
-    ldr r2, PTR_card_medium_frame_tile_data_080f9e0c @ 080f9d8c 1f4a
+    ldr r2, lit_card_medium_frame_tile_data_9e0c     @ 080f9d8c 1f4a
     .hword 0x4690    @ 080f9d8e 9046
     add r1,r8                                @ 080f9d90 4144
     movs r2,#0xc0    @ 080f9d92 c022
     lsls r2,r2,#0x3    @ 080f9d94 d200
     .hword 0x4691    @ 080f9d96 9146
     bl copy_bytes_by_halfword                @ 080f9d98 fbf784f8
-    ldr r0, DAT_080f9e10                     @ 080f9d9c 1c48
+    ldr r0, lit_card_browser_first_mini_bg_tiles_9e10 @ 080f9d9c 1c48
     ldrh r2,[r4,#0x0]                        @ 080f9d9e 2288
     lsls r1,r2,#0x3    @ 080f9da0 d100
     adds r1,r1,r2    @ 080f9da2 8918
     lsls r1,r1,#0x7    @ 080f9da4 c901
-    ldr r4, PTR_card_mini_frame_tile_data_080f9e14 @ 080f9da6 1b4c
+    ldr r4, lit_card_mini_frame_tile_data_9e14     @ 080f9da6 1b4c
     adds r1,r1,r4    @ 080f9da8 0919
     movs r6,#0x90    @ 080f9daa 9026
     lsls r6,r6,#0x3    @ 080f9dac f600
     adds r2,r6,#0x0    @ 080f9dae 321c
     bl copy_bytes_by_halfword                @ 080f9db0 fbf778f8
-    ldr r0, DAT_080f9e18                     @ 080f9db4 1848
+    ldr r0, lit_card_browser_second_medium_bg_tiles_9e18 @ 080f9db4 1848
     adds r5,#0x1    @ 080f9db6 0135
     lsls r5,r5,#0x1    @ 080f9db8 6d00
     add r5,r10                               @ 080f9dba 5544
@@ -12832,7 +12721,7 @@ LAB_080f9d3a:
     add r1,r8                                @ 080f9dc4 4144
     .hword 0x464a    @ 080f9dc6 4a46
     bl copy_bytes_by_halfword                @ 080f9dc8 fbf76cf8
-    ldr r0, DAT_080f9e1c                     @ 080f9dcc 1348
+    ldr r0, lit_card_browser_second_mini_bg_tiles_9e1c @ 080f9dcc 1348
     ldrh r2,[r5,#0x0]                        @ 080f9dce 2a88
     lsls r1,r2,#0x3    @ 080f9dd0 d100
     adds r1,r1,r2    @ 080f9dd2 8918
@@ -12847,40 +12736,40 @@ LAB_080f9d3a:
     pop {r4,r5,r6,r7}                        @ 080f9de6 f0bc
     pop {r0}                                 @ 080f9de8 01bc
     bx r0                                    @ 080f9dea 0047
-DAT_080f9dec:
-    .word  0x02006ed0                     @ 080f9dec d06e0002
-PTR_font_jp_base_table_080f9df0:
-    .word  font_jp_base_table             @ 080f9df0 54f8e509
-DAT_080f9df4:
-    .word  0x02000000                     @ 080f9df4 00000002
-DAT_080f9df8:
-    .word  0x00006c2c                     @ 080f9df8 2c6c0000
-PTR_card_stats_table_080f9dfc:
-    .word  card_stats_table               @ 080f9dfc b8698109
-DAT_080f9e00:
-    .word  0x06004200                     @ 080f9e00 00420006
-DAT_080f9e04:
-    .word  0x06008400                     @ 080f9e04 00840006
-PTR_card_image_index_080f9e08:
-    .word  card_image_index               @ 080f9e08 005c5b09
-PTR_card_medium_frame_tile_data_080f9e0c:
-    .word  card_medium_frame_tile_data    @ 080f9e0c 80c0fb08
-DAT_080f9e10:
-    .word  0x06008a00                     @ 080f9e10 008a0006
-PTR_card_mini_frame_tile_data_080f9e14:
-    .word  card_mini_frame_tile_data      @ 080f9e14 80623209
-DAT_080f9e18:
-    .word  0x06008e80                     @ 080f9e18 808e0006
-DAT_080f9e1c:
-    .word  0x06009480                     @ 080f9e1c 80940006
+lit_gfontjpctx_9dec:
+    .word  gFontJpCtx                     @ 080f9dec d06e0002  Font rendering context used for the card browser text.
+lit_font_jp_base_table_9df0:
+    .word  font_jp_base_table             @ 080f9df0 54f8e509  Font base table indexed by the two low style bits of the rendering context.
+lit_ewram_base_9df4:
+    .word  EWRAM_BASE                     @ 080f9df4 00000002  Save image base for the current card-name language setting.
+lit_gsettings_offset_9df8:
+    .word  GSETTINGS_OFFSET               @ 080f9df8 2c6c0000  Offset of the settings byte whose low three bits select the language.
+lit_card_stats_table_9dfc:
+    .word  card_stats_table               @ 080f9dfc b8698109  Use the first u16 of the selected 22-byte card-stat row as the second displayed number.
+lit_card_browser_detail_bg_tiles_9e00:
+    .word  CARD_BROWSER_DETAIL_BG_TILES   @ 080f9e00 00420006  Destination of the card browser detail text in BG character VRAM.
+lit_card_browser_first_medium_bg_tiles_9e04:
+    .word  CARD_BROWSER_FIRST_MEDIUM_BG_TILES @ 080f9e04 00840006  Destination of the first 0x600-byte medium card frame in BG character VRAM.
+lit_card_image_index_9e08:
+    .word  card_image_index               @ 080f9e08 005c5b09  Two u16 frame indexes per catalog entry. Each index selects a medium and a mini tile block.
+lit_card_medium_frame_tile_data_9e0c:
+    .word  card_medium_frame_tile_data    @ 080f9e0c 80c0fb08  Each selected medium frame occupies 0x600 bytes.
+lit_card_browser_first_mini_bg_tiles_9e10:
+    .word  CARD_BROWSER_FIRST_MINI_BG_TILES @ 080f9e10 008a0006  Destination of the first 0x480-byte mini card frame in BG character VRAM.
+lit_card_mini_frame_tile_data_9e14:
+    .word  card_mini_frame_tile_data      @ 080f9e14 80623209  Each selected mini frame occupies 0x480 bytes.
+lit_card_browser_second_medium_bg_tiles_9e18:
+    .word  CARD_BROWSER_SECOND_MEDIUM_BG_TILES @ 080f9e18 808e0006  Destination of the second 0x600-byte medium card frame in BG character VRAM.
+lit_card_browser_second_mini_bg_tiles_9e1c:
+    .word  CARD_BROWSER_SECOND_MINI_BG_TILES @ 080f9e1c 80940006  Destination of the second 0x480-byte mini card frame in BG character VRAM.
 
-@ Initialize a 0x20 by 2 tile buffer with setup_line_buf_pos_and_font. Resolve the string ID 0x0fa0 (4000) + (gSettings & 7) through game_str_id_to_row and game_str_pointer_table, whose address comes from the literal at 0x080f9ec4. Add the resulting offset to game_str_ja and pass that string in r3 to render_text_with_packed_glyph_style_a with X=1, Y=1 and style=0x87. Reselect the font and draw the second text resource at X=0x50, Y=1 with style=0x15 through render_text_with_packed_glyph_style. Commit the line buffer to BG character VRAM at 0x06005a00.
-render_pack_title_text_to_vram:
+@ Set up a 32 by 2 tile text buffer. Resolve string ID 4000 plus the saved language index through game_str_id_to_row and the first offset in its 24-byte game_str_pointer_table row. Add that offset to game_str_ja, draw the language label at (1,1), switch the font and draw the SELECT button prompt at (80,1). Commit the text to BG character VRAM at 0x06005a00.
+render_card_browser_language_prompt:
     push {r4,r5,r6,lr}                       @ 080f9e20 70b5
     movs r0,#0x20    @ 080f9e22 2020
     movs r1,#0x2    @ 080f9e24 0221
     bl setup_line_buf_pos_and_font           @ 080f9e26 f6f7c5fe
-    ldr r4, DWORD_080f9eb4                   @ 080f9e2a 224c
+    ldr r4, lit_gfontjpctx_9eb4              @ 080f9e2a 224c
     movs r0,#0x2    @ 080f9e2c 0220
     rsbs r0,r0,#0    @ 080f9e2e 4042
     ldrb r1,[r4,#0x8]                        @ 080f9e30 217a
@@ -12888,15 +12777,15 @@ render_pack_title_text_to_vram:
     movs r5,#0x2    @ 080f9e34 0225
     orrs r0,r5    @ 080f9e36 2843
     strb r0,[r4,#0x8]                        @ 080f9e38 2072
-    ldr r6, DWORD_080f9eb8                   @ 080f9e3a 1f4e
+    ldr r6, lit_font_jp_base_table_9eb8      @ 080f9e3a 1f4e
     lsls r0,r0,#0x1e    @ 080f9e3c 8007
     lsrs r0,r0,#0x1f    @ 080f9e3e c00f
     lsls r0,r0,#0x2    @ 080f9e40 8000
     adds r0,r0,r6    @ 080f9e42 8019
     ldr r0,[r0,#0x0]                         @ 080f9e44 0068
     str r0,[r4,#0x4]                         @ 080f9e46 6060
-    ldr r0, DWORD_080f9ebc                   @ 080f9e48 1c48
-    ldr r1, DWORD_080f9ec0                   @ 080f9e4a 1d49
+    ldr r0, lit_ewram_base_9ebc              @ 080f9e48 1c48
+    ldr r1, lit_gsettings_offset_9ec0        @ 080f9e4a 1d49
     adds r0,r0,r1    @ 080f9e4c 4018
     ldrb r0,[r0,#0x0]                        @ 080f9e4e 0078
     lsls r0,r0,#0x1d    @ 080f9e50 4007
@@ -12905,7 +12794,7 @@ render_pack_title_text_to_vram:
     lsls r1,r1,#0x4    @ 080f9e56 0901
     adds r0,r0,r1    @ 080f9e58 4018
     bl game_str_id_to_row                    @ 080f9e5a faf7ddff
-    ldr r2, DWORD_080f9ec4                   @ 080f9e5e 194a
+    ldr r2, lit_game_str_pointer_table_9ec4  @ 080f9e5e 194a
     lsls r0,r0,#0x10    @ 080f9e60 0004
     lsrs r0,r0,#0x10    @ 080f9e62 000c
     lsls r1,r0,#0x1    @ 080f9e64 4100
@@ -12913,7 +12802,7 @@ render_pack_title_text_to_vram:
     lsls r1,r1,#0x3    @ 080f9e68 c900
     adds r1,r1,r2    @ 080f9e6a 8918
     ldr r3,[r1,#0x0]                         @ 080f9e6c 0b68
-    ldr r0, DWORD_080f9ec8                   @ 080f9e6e 1648
+    ldr r0, lit_game_str_ja_9ec8             @ 080f9e6e 1648
     adds r3,r3,r0    @ 080f9e70 1b18
     movs r0,#0x1    @ 080f9e72 0120
     movs r1,#0x1    @ 080f9e74 0121
@@ -12934,51 +12823,36 @@ render_pack_title_text_to_vram:
     adds r1,r1,r6    @ 080f9e94 8919
     ldr r0,[r1,#0x0]                         @ 080f9e96 0868
     str r0,[r4,#0x4]                         @ 080f9e98 6060
-    ldr r3, DWORD_080f9ecc                   @ 080f9e9a 0c4b
+    ldr r3, lit_card_browser_select_prompt_9ecc @ 080f9e9a 0c4b
     movs r0,#0x50    @ 080f9e9c 5020
     movs r1,#0x1    @ 080f9e9e 0121
     movs r2,#0x15    @ 080f9ea0 1522
     bl render_text_with_packed_glyph_style   @ 080f9ea2 f8f7c3fe
-    ldr r0, DWORD_080f9ed0                   @ 080f9ea6 0a48
+    ldr r0, lit_card_browser_title_bg_tiles_9ed0 @ 080f9ea6 0a48
     movs r1,#0xc    @ 080f9ea8 0c21
     bl commit_font_tiles_to_vram             @ 080f9eaa f8f7cfff
     pop {r4,r5,r6}                           @ 080f9eae 70bc
     pop {r0}                                 @ 080f9eb0 01bc
     bx r0                                    @ 080f9eb2 0047
-DWORD_080f9eb4:
-    .word  0x02006ed0                     @ 080f9eb4 d06e0002
-DWORD_080f9eb8:
-    .word  font_jp_base_table             @ 080f9eb8 54f8e509
-DWORD_080f9ebc:
-    .word  0x02000000                     @ 080f9ebc 00000002
-DWORD_080f9ec0:
-    .word  0x00006c2c                     @ 080f9ec0 2c6c0000
-DWORD_080f9ec4:
-    .word  game_str_pointer_table         @ 080f9ec4 400f0008
-DWORD_080f9ec8:
-    .word  game_str_ja                    @ 080f9ec8 109cdb09
-DWORD_080f9ecc:
-    .word  0x09e4f570                     @ 080f9ecc 70f5e409
-DWORD_080f9ed0:
-    .word  0x06005a00                     @ 080f9ed0 005a0006
+lit_gfontjpctx_9eb4:
+    .word  gFontJpCtx                     @ 080f9eb4 d06e0002  Font rendering context used for the card browser text.
+lit_font_jp_base_table_9eb8:
+    .word  font_jp_base_table             @ 080f9eb8 54f8e509  Font base table indexed by the two low style bits of the rendering context.
+lit_ewram_base_9ebc:
+    .word  EWRAM_BASE                     @ 080f9ebc 00000002  Save image base for the language label selector.
+lit_gsettings_offset_9ec0:
+    .word  GSETTINGS_OFFSET               @ 080f9ec0 2c6c0000  Offset of the settings byte whose low three bits select the language.
+lit_game_str_pointer_table_9ec4:
+    .word  game_str_pointer_table         @ 080f9ec4 400f0008  Use a 24-byte row with the Japanese offset in its first word.
+lit_game_str_ja_9ec8:
+    .word  game_str_ja                    @ 080f9ec8 109cdb09  Add the offset from the first word of the selected localized text row.
+lit_card_browser_select_prompt_9ecc:
+    .word  card_browser_select_prompt     @ 080f9ecc 70f5e409  ASCII SELECT button prompt stored immediately after the save signature.
+lit_card_browser_title_bg_tiles_9ed0:
+    .word  CARD_BROWSER_TITLE_BG_TILES    @ 080f9ed0 005a0006  Destination of the language label and SELECT prompt in BG character VRAM.
 
-@ Clears pack scene OBJ VRAM (base 0x06000000) then fills multiple sprite regions with sequentially incrementing tile indices.
-@ Pipeline:
-@ (1) zero_fill_by_halfword(0x06000000, 0x800) clears the first 0x1000 bytes of OBJ VRAM;
-@ (2) segment A: writes 0x40 sequential halfwords from r4=0x06000000 (start value 0xd0);
-@ (3) segment B: writes 0xc0 sequential halfwords from 0x06000080 (start value 0x10);
-@ (4) segments C-G: uses r12 (DWORD base addresses) and r6 (row offset driven by 0xa0/0xac<<0xe) to compute write addresses, covering three sprite region bases 0x06000008, 0x0600000e, 0x06000016.
-@ Called only by 0x080fa07c during pack scene case1 initialization.
-@ 
-@ Constants:
-@ - OBJ_VRAM_BASE = 0x06000000 (0xc0<<0x13, OBJ VRAM start)
-@ - OBJ_VRAM_ZERO_LEN = 0x800 (0x80<<4, halfword count for zero_fill)
-@ - OBJ_VRAM_SEG_B = 0x06000080 (DWORD_080fa04c, segment B base)
-@ - OBJ_VRAM_SEG_C = 0x06000008 (DWORD_080fa050, segment C/D base)
-@ - OBJ_VRAM_SEG_E = 0x0600000e (DWORD_080fa054, segment E base)
-@ - OBJ_VRAM_SEG_F = 0x06000016 (DWORD_080fa058, segment F/G base)
-@ - ROW_STRIDE = 0x10000 (0x80<<9, row increment per outer-loop step)
-init_pack_obj_vram_tile_seq:
+@ Initialize the BG tilemap used by the card browser. Clear 0x800 bytes starting at 0x06000000. Write 64 sequential halfwords from 0xd0 at the base, then 192 from 0x10 at byte offset 0x80. At a 64-byte map row stride write paired medium and mini frame tile numbers in columns 0, 4, 7 and 11, covering rows 40 through 45. The two 4-by-6 blocks and two 3-by-6 regions use the tile numbers starting at 0x110, 0x128, 0x13a and 0x152.
+init_card_browser_bg_tilemap:
     push {r4,r5,r6,r7,lr}                    @ 080f9ed4 f0b5
     movs r4,#0xc0    @ 080f9ed6 c024
     lsls r4,r4,#0x13    @ 080f9ed8 e404
@@ -12998,7 +12872,7 @@ LAB_080f9ee8:
     subs r3,#0x1    @ 080f9ef4 013b
     cmp r3,#0x0                              @ 080f9ef6 002b
     bge LAB_080f9ee8                         @ 080f9ef8 f6da
-    ldr r4, DWORD_080fa04c                   @ 080f9efa 544c
+    ldr r4, lit_card_browser_bg_map_row_2_a04c @ 080f9efa 544c
     movs r5,#0x10    @ 080f9efc 1025
     movs r3,#0xbf    @ 080f9efe bf23
 LAB_080f9f00:
@@ -13044,7 +12918,7 @@ LAB_080f9f30:
     movs r5,#0x94    @ 080f9f4a 9425
     lsls r5,r5,#0x1    @ 080f9f4c 6d00
     movs r3,#0x0    @ 080f9f4e 0023
-    ldr r0, DWORD_080fa050                   @ 080f9f50 3f48
+    ldr r0, lit_card_browser_bg_map_column_4_a050 @ 080f9f50 3f48
     .hword 0x4684    @ 080f9f52 8446
     movs r6,#0xa0    @ 080f9f54 a026
     lsls r6,r6,#0xe    @ 080f9f56 b603
@@ -13071,7 +12945,7 @@ LAB_080f9f66:
     cmp r3,#0x2                              @ 080f9f7c 022b
     ble LAB_080f9f5c                         @ 080f9f7e eddd
     movs r3,#0x0    @ 080f9f80 0023
-    ldr r0, DWORD_080fa050                   @ 080f9f82 3348
+    ldr r0, lit_card_browser_bg_map_column_4_a050 @ 080f9f82 3348
     .hword 0x4684    @ 080f9f84 8446
     movs r6,#0xac    @ 080f9f86 ac26
     lsls r6,r6,#0xe    @ 080f9f88 b603
@@ -13100,7 +12974,7 @@ LAB_080f9f98:
     movs r5,#0x9d    @ 080f9fb2 9d25
     lsls r5,r5,#0x1    @ 080f9fb4 6d00
     movs r3,#0x0    @ 080f9fb6 0023
-    ldr r0, DWORD_080fa054                   @ 080f9fb8 2648
+    ldr r0, lit_card_browser_bg_map_column_7_a054 @ 080f9fb8 2648
     .hword 0x4684    @ 080f9fba 8446
     movs r6,#0xa0    @ 080f9fbc a026
     lsls r6,r6,#0xe    @ 080f9fbe b603
@@ -13129,7 +13003,7 @@ LAB_080f9fce:
     movs r5,#0xa9    @ 080f9fe8 a925
     lsls r5,r5,#0x1    @ 080f9fea 6d00
     movs r3,#0x0    @ 080f9fec 0023
-    ldr r0, DWORD_080fa058                   @ 080f9fee 1a48
+    ldr r0, lit_card_browser_bg_map_column_11_a058 @ 080f9fee 1a48
     .hword 0x4684    @ 080f9ff0 8446
     movs r6,#0xa0    @ 080f9ff2 a026
     lsls r6,r6,#0xe    @ 080f9ff4 b603
@@ -13156,7 +13030,7 @@ LAB_080fa004:
     cmp r3,#0x2                              @ 080fa01a 022b
     ble LAB_080f9ffa                         @ 080fa01c eddd
     movs r3,#0x0    @ 080fa01e 0023
-    ldr r6, DWORD_080fa058                   @ 080fa020 0d4e
+    ldr r6, lit_card_browser_bg_map_column_11_a058 @ 080fa020 0d4e
 LAB_080fa022:
     adds r0,r3,#0x0    @ 080fa022 181c
     adds r0,#0x2b    @ 080fa024 2b30
@@ -13180,27 +13054,21 @@ LAB_080fa030:
     pop {r4,r5,r6,r7}                        @ 080fa046 f0bc
     pop {r0}                                 @ 080fa048 01bc
     bx r0                                    @ 080fa04a 0047
-DWORD_080fa04c:
-    .word  0x06000080                     @ 080fa04c 80000006
-DWORD_080fa050:
-    .word  0x06000008                     @ 080fa050 08000006
-DWORD_080fa054:
-    .word  0x0600000e                     @ 080fa054 0e000006
-DWORD_080fa058:
-    .word  0x06000016                     @ 080fa058 16000006
+lit_card_browser_bg_map_row_2_a04c:
+    .word  CARD_BROWSER_BG_MAP_ROW_2      @ 080fa04c 80000006  Start the 192-entry text block at tilemap row 2.
+lit_card_browser_bg_map_column_4_a050:
+    .word  CARD_BROWSER_BG_MAP_COLUMN_4   @ 080fa050 08000006  Tilemap column 4 anchor before applying the computed row displacement.
+lit_card_browser_bg_map_column_7_a054:
+    .word  CARD_BROWSER_BG_MAP_COLUMN_7   @ 080fa054 0e000006  Tilemap column 7 anchor before applying the computed row displacement.
+lit_card_browser_bg_map_column_11_a058:
+    .word  CARD_BROWSER_BG_MAP_COLUMN_11  @ 080fa058 16000006  Tilemap column 11 anchor before applying the computed row displacement.
 
-@ Pack state machine A (table 0x09e5f9f0) case 0 handler. Calls write_puzzle_charset_flag(0) to clear the charset flag; calls zero_fill_by_halfword on pack display context (0x02029eb0, 4 halfwords) to zero it; then writes [0x02029eb0] := 1 to set the initial state value.
-@ Dispatched by dispatch_pack_state_handler_a (0x080fa438) when state=0.
-@ 
-@ Constants:
-@ - PACK_CTX_BASE = 0x02029eb0 (pack display context EWRAM)
-@ - CTX_CLEAR_LEN = 4 (halfword count for zero_fill_by_halfword)
-@ - INIT_STATE = 1 (initial value written to ctx first halfword)
-init_pack_display_ctx_and_state:
+@ First callback in card_browser_page_handlers. Set the saved language index to zero. Clear four bytes of the shared scene workspace at gVijaState and set its first halfword to card index 1. Return 1.
+init_card_browser_context:
     push {r4,lr}                             @ 080fa05c 10b5
     movs r0,#0x0    @ 080fa05e 0020
-    bl write_puzzle_charset_flag             @ 080fa060 fff7c0fd
-    ldr r4, DWORD_080fa078                   @ 080fa064 044c
+    bl set_save_language_index               @ 080fa060 fff7c0fd
+    ldr r4, lit_gvijastate_a078              @ 080fa064 044c
     adds r0,r4,#0x0    @ 080fa066 201c
     movs r1,#0x4    @ 080fa068 0421
     bl zero_fill_by_halfword                 @ 080fa06a faf703ff
@@ -13209,30 +13077,14 @@ init_pack_display_ctx_and_state:
     pop {r4}                                 @ 080fa072 10bc
     pop {r1}                                 @ 080fa074 02bc
     bx r1                                    @ 080fa076 0847
-DWORD_080fa078:
-    .word  0x02029eb0                     @ 080fa078 b09e0202
+lit_gvijastate_a078:
+    .word  gVijaState                     @ 080fa078 b09e0202  Shared scene storage. The card browser keeps the selected u16 index at offset zero.
 
-@ Single-step driver for the pack scene display initialization state machine. No APCS parameters. Reads gPrng+0x206 halfword bits[13:6] (lsls #0x12; lsrs #0x18) as state index. State 0: clear gPrng+0x174 (0xba*2) + set DISPCNT (0x04000000) to 0; set blend step start value 0x40. State 1: call reset_affine_bg_matrix_and_scroll; write BG1CNT (0x0400000a) = 0x184 (0xc2<<1); call upload_pack_vram_and_palette, copy_bytes_by_halfword (palette copy 0x80 halfwords from 0x08510460 to 0x05000020), reset_all_bg_scroll_regs_and_shadows, disable_blend_and_clear_step, store_ewram_ctx_ptr_and_clear_mode_flags (gDemoState), render_pack_title_text_to_vram, render_card_detail_panel_to_vram, init_pack_obj_vram_tile_seq. State 2+: OR DISPCNT with 0x300 (blend mode enable), call tick_blend_step_by_delta(4) fadein. Each state end writes state+1 back to gPrng+0x206 bits[13:6] (mask 0xffffc03f). Returns 0 always. indeg=0; no fn-ptr references.
-@ 
-@ Constants:
-@ - STATE_FIELD_ADDR = gPrng + 0x206 (bits[13:6] = state index)
-@ - STATE_MASK = 0xffffc03f (DWORD_080fa134)
-@ - STATE_SHIFT_LO = 6
-@ - BG1CNT = 0x0400000a
-@ - BG1CNT_INIT = 0x184 = 0xc2<<1
-@ - PALETTE_COPY_SRC = 0x08510460
-@ - PALETTE_DST = 0x05000020
-@ - PALETTE_HALFWORDS = 0x80
-@ - DISPCNT = 0x04000000
-@ - BLEND_ENABLE_BITS = 0x300 = 0xc0<<2
-@ - BLEND_DELTA = 4
-@ - SCROLL_FIELD_OFF = 0x174 = 0xba*2
-@ 
-@ Params: void. Returns: r0=u32 0 fixed (Sub-case E).
-tick_pack_display_init_state:
+@ Second callback in card_browser_page_handlers. Read bits 13:6 of the halfword at gPrng+0x206. Step 0 clears the display halfword at gPrng+0x174 and DISPCNT, selects step 1 and returns zero. Step 1 sets up BG1, uploads the shared graphics, copies 0x100 palette bytes to 0x05000020, resets scroll and blend, binds the workspace, and draws the prompt, selected card and BG map. Advance the step and return zero. Later steps enable BG0 and BG1 and return the result of tick_blend_step_by_delta(4).
+tick_card_browser_display_init:
     push {r4,r5,lr}                          @ 080fa07c 30b5
-    ldr r3, DWORD_080fa0ac                   @ 080fa07e 0b4b
-    ldr r0, DWORD_080fa0b0                   @ 080fa080 0b48
+    ldr r3, lit_gprng_a0ac                   @ 080fa07e 0b4b
+    ldr r0, lit_gprng_pack_page_high_u16_offset_a0b0 @ 080fa080 0b48
     adds r4,r3,r0    @ 080fa082 1c18
     ldrh r2,[r4,#0x0]                        @ 080fa084 2288
     lsls r0,r2,#0x12    @ 080fa086 9004
@@ -13253,10 +13105,10 @@ tick_pack_display_init_state:
     bl tick_blend_step_by_delta              @ 080fa0a4 fbf708fc
     b LAB_080fa11a                           @ 080fa0a8 37e0
     .zero  0x2
-DWORD_080fa0ac:
-    .word  gPrng                          @ 080fa0ac 40000003
-DWORD_080fa0b0:
-    .word  0x00000206                     @ 080fa0b0 06020000
+lit_gprng_a0ac:
+    .word  gPrng                          @ 080fa0ac 40000003  Shared IWRAM base for the card browser setup step and display halfword at offset 0x174.
+lit_gprng_pack_page_high_u16_offset_a0b0:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fa0b0 06020000  Halfword offset of the nested page step in the shared gPrng state.
 LAB_080fa0b4:
     movs r5,#0xba    @ 080fa0b4 ba25
     lsls r5,r5,#0x1    @ 080fa0b6 6d00
@@ -13269,26 +13121,26 @@ LAB_080fa0b4:
     b LAB_080fa110                           @ 080fa0c4 24e0
 LAB_080fa0c6:
     bl reset_affine_bg_matrix_and_scroll     @ 080fa0c6 f3f7c9fe
-    ldr r1, DWORD_080fa120                   @ 080fa0ca 1549
+    ldr r1, lit_bg1cnt_a120                  @ 080fa0ca 1549
     movs r2,#0xc2    @ 080fa0cc c222
     lsls r2,r2,#0x1    @ 080fa0ce 5200
     adds r0,r2,#0x0    @ 080fa0d0 101c
     strh r0,[r1,#0x0]                        @ 080fa0d2 0880
     bl upload_pack_vram_and_palette          @ 080fa0d4 fbf7e0fc
-    ldr r0, DWORD_080fa124                   @ 080fa0d8 1248
-    ldr r1, DWORD_080fa128                   @ 080fa0da 1349
+    ldr r0, lit_bg_palram_slot_1_a124        @ 080fa0d8 1248
+    ldr r1, lit_shared_ui_palette_256_a128   @ 080fa0da 1349
     movs r2,#0x80    @ 080fa0dc 8022
     lsls r2,r2,#0x1    @ 080fa0de 5200
     bl copy_bytes_by_halfword                @ 080fa0e0 faf7e0fe
     bl reset_all_bg_scroll_regs_and_shadows  @ 080fa0e4 fbf7d0fc
     bl disable_blend_and_clear_step          @ 080fa0e8 fbf774fa
-    ldr r0, DWORD_080fa12c                   @ 080fa0ec 0f48
+    ldr r0, lit_gdemostate_a12c              @ 080fa0ec 0f48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080fa0ee faf7d7f8
-    bl render_pack_title_text_to_vram        @ 080fa0f2 fff795fe
-    ldr r0, DWORD_080fa130                   @ 080fa0f6 0e48
+    bl render_card_browser_language_prompt   @ 080fa0f2 fff795fe
+    ldr r0, lit_gvijastate_a130              @ 080fa0f6 0e48
     ldrh r0,[r0,#0x0]                        @ 080fa0f8 0088
     bl render_card_detail_panel_to_vram      @ 080fa0fa fff7d5fd
-    bl init_pack_obj_vram_tile_seq           @ 080fa0fe fff7e9fe
+    bl init_card_browser_bg_tilemap          @ 080fa0fe fff7e9fe
     ldrh r2,[r4,#0x0]                        @ 080fa102 2288
     lsls r1,r2,#0x12    @ 080fa104 9104
     lsrs r1,r1,#0x18    @ 080fa106 090e
@@ -13297,7 +13149,7 @@ LAB_080fa0c6:
     ands r1,r0    @ 080fa10c 0140
     lsls r1,r1,#0x6    @ 080fa10e 8901
 LAB_080fa110:
-    ldr r0, DWORD_080fa134                   @ 080fa110 0848
+    ldr r0, lit_gprng_step_ctr_mask_a134     @ 080fa110 0848
     ands r0,r2    @ 080fa112 1040
     orrs r0,r1    @ 080fa114 0843
     strh r0,[r4,#0x0]                        @ 080fa116 2080
@@ -13306,29 +13158,24 @@ LAB_080fa11a:
     pop {r4,r5}                              @ 080fa11a 30bc
     pop {r1}                                 @ 080fa11c 02bc
     bx r1                                    @ 080fa11e 0847
-DWORD_080fa120:
-    .word  BG1CNT                         @ 080fa120 0a000004
-DWORD_080fa124:
-    .word  0x05000020                     @ 080fa124 20000005
-DWORD_080fa128:
-    .word  0x08510460                     @ 080fa128 60045108
-DWORD_080fa12c:
-    .word  gDemoState                     @ 080fa12c c09e0202
-DWORD_080fa130:
-    .word  0x02029eb0                     @ 080fa130 b09e0202
-DWORD_080fa134:
-    .word  0xffffc03f                     @ 080fa134 3fc0ffff
+lit_bg1cnt_a120:
+    .word  BG1CNT                         @ 080fa120 0a000004  Configure BG1 with control value 0x0184.
+lit_bg_palram_slot_1_a124:
+    .word  BG_PALRAM_SLOT_1               @ 080fa124 20000005  Destination of the 0x100-byte BG palette copy starting in bank 1.
+lit_shared_ui_palette_256_a128:
+    .word  shared_ui_palette_256          @ 080fa128 60045108  Source of the 0x100 bytes transferred from the shared palette.
+lit_gdemostate_a12c:
+    .word  gDemoState                     @ 080fa12c c09e0202  Shared scene workspace provided to the display helper.
+lit_gvijastate_a130:
+    .word  gVijaState                     @ 080fa130 b09e0202  Shared scene storage. The card browser keeps the selected u16 index at offset zero.
+lit_gprng_step_ctr_mask_a134:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fa134 3fc0ffff  Clear bits 13:6 of the page step halfword at gPrng+0x206.
 
-@ Pack scene card display animation state machine dispatcher. Reads gPrng+0x206 bits[21:14] to get current animation state field (lsls/lsrs extracts 8 bits), routes to three branches: state 1 calls start_blend_fadein_to_card_list_page + registers on_select handler; state 2 calls tick_card_info_page_by_state to drive card detail page; state 3 advances gPrng state and writes flag; other states call render_card_detail_panel_to_vram and handle key input check. This function is an independent scene tick entry with no callgraph in-edges, called indirectly by the frame driver via fn-ptr table slot.
-@ 
-@ Constants:
-@ STATE_FIELD_SHIFT_LO=0xe (lsrs bits[21:14] = 14 -> shift)
-@ STATE_FIELD_SHIFT_HI=0x15 (lsls 32-21=0xb -> shift, then lsrs 0x18)
-@ GPRNG_AUX_OFF=0x206 (gPrng auxiliary animation state halfword)
-dispatch_pack_anim_state:
+@ Third callback in card_browser_page_handlers. On the input path read gPrng+0x148 and move the selected ID within 1 through 2097 by one, ten or one hundred using the direction and shoulder buttons. SELECT cycles the language modulo six and redraws the prompt and panel. B returns 1. A selects step 1. Step 1 darkens the scene and opens the selected card information page when ready. Step 2 waits for that page to finish. Step 3 resets the nested step at gPrng+0x206 and decrements the parent index at gPrng+0x204 modulo 256. Other paths return zero.
+tick_card_browser_input_and_info:
     push {r4,r5,lr}                          @ 080fa138 30b5
-    ldr r3, DWORD_080fa154                   @ 080fa13a 064b
-    ldr r0, DWORD_080fa158                   @ 080fa13c 0648
+    ldr r3, lit_gprng_a154                   @ 080fa13a 064b
+    ldr r0, lit_gprng_pack_page_high_u16_offset_a158 @ 080fa13c 0648
     adds r4,r3,r0    @ 080fa13e 1c18
     ldrh r1,[r4,#0x0]                        @ 080fa140 2188
     lsls r0,r1,#0x12    @ 080fa142 8804
@@ -13340,10 +13187,10 @@ dispatch_pack_anim_state:
     cmp r0,#0x1                              @ 080fa14e 0128
     beq LAB_080fa162                         @ 080fa150 07d0
     b LAB_080fa1e0                           @ 080fa152 45e0
-DWORD_080fa154:
-    .word  gPrng                          @ 080fa154 40000003
-DWORD_080fa158:
-    .word  0x00000206                     @ 080fa158 06020000
+lit_gprng_a154:
+    .word  gPrng                          @ 080fa154 40000003  Shared IWRAM base for the nested step at +0x206 and parent page at +0x204.
+lit_gprng_pack_page_high_u16_offset_a158:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fa158 06020000  Halfword offset of the nested page step in the shared gPrng state.
 LAB_080fa15c:
     cmp r0,#0x3                              @ 080fa15c 0328
     beq LAB_080fa1b4                         @ 080fa15e 29d0
@@ -13355,20 +13202,20 @@ LAB_080fa162:
     bne LAB_080fa16e                         @ 080fa16a 00d1
     b LAB_080fa398                           @ 080fa16c 14e1
 LAB_080fa16e:
-    ldr r0, DWORD_080fa180                   @ 080fa16e 0448
+    ldr r0, lit_gvijastate_a180              @ 080fa16e 0448
     ldrh r0,[r0,#0x0]                        @ 080fa170 0088
-    ldr r2, DWORD_080fa184                   @ 080fa172 044a
-    ldr r3, DWORD_080fa188                   @ 080fa174 044b
+    ldr r2, lit_pack_ui_state_a184           @ 080fa172 044a
+    ldr r3, lit_gdemostate_a188              @ 080fa174 044b
     movs r1,#0x0    @ 080fa176 0021
     bl card_list_on_select_to_info_page      @ 080fa178 24f762fa
     b LAB_080fa196                           @ 080fa17c 0be0
     .zero  0x2
-DWORD_080fa180:
-    .word  0x02029eb0                     @ 080fa180 b09e0202
-DWORD_080fa184:
-    .word  pack_ui_state                  @ 080fa184 50580003
-DWORD_080fa188:
-    .word  gDemoState                     @ 080fa188 c09e0202
+lit_gvijastate_a180:
+    .word  gVijaState                     @ 080fa180 b09e0202  Shared scene storage. The card browser keeps the selected u16 index at offset zero.
+lit_pack_ui_state_a184:
+    .word  pack_ui_state                  @ 080fa184 50580003  Existing UI workspace passed to the card information page as r2.
+lit_gdemostate_a188:
+    .word  gDemoState                     @ 080fa188 c09e0202  Shared scene workspace provided to the display helper.
 LAB_080fa18c:
     bl tick_card_info_page_by_state          @ 080fa18c 24f7c2fa
     cmp r0,#0x0                              @ 080fa190 0028
@@ -13382,16 +13229,16 @@ LAB_080fa196:
     movs r0,#0xff    @ 080fa19e ff20
     ands r1,r0    @ 080fa1a0 0140
     lsls r1,r1,#0x6    @ 080fa1a2 8901
-    ldr r0, DWORD_080fa1b0                   @ 080fa1a4 0248
+    ldr r0, lit_gprng_step_ctr_mask_a1b0     @ 080fa1a4 0248
     ands r0,r2    @ 080fa1a6 1040
     orrs r0,r1    @ 080fa1a8 0843
     strh r0,[r4,#0x0]                        @ 080fa1aa 2080
     b LAB_080fa398                           @ 080fa1ac f4e0
     .zero  0x2
-DWORD_080fa1b0:
-    .word  0xffffc03f                     @ 080fa1b0 3fc0ffff
+lit_gprng_step_ctr_mask_a1b0:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fa1b0 3fc0ffff  Clear bits 13:6 of the page step halfword at gPrng+0x206.
 LAB_080fa1b4:
-    ldr r0, DWORD_080fa1d8                   @ 080fa1b4 0848
+    ldr r0, lit_gprng_step_ctr_mask_a1d8     @ 080fa1b4 0848
     ands r0,r1    @ 080fa1b6 0840
     strh r0,[r4,#0x0]                        @ 080fa1b8 2080
     movs r1,#0x81    @ 080fa1ba 8121
@@ -13404,17 +13251,17 @@ LAB_080fa1b4:
     movs r0,#0xff    @ 080fa1c8 ff20
     ands r1,r0    @ 080fa1ca 0140
     lsls r1,r1,#0xe    @ 080fa1cc 8903
-    ldr r0, DWORD_080fa1dc                   @ 080fa1ce 0348
+    ldr r0, lit_name_input_page_state_clear_a1dc @ 080fa1ce 0348
     ands r0,r2    @ 080fa1d0 1040
     orrs r0,r1    @ 080fa1d2 0843
     str r0,[r3,#0x0]                         @ 080fa1d4 1860
     b LAB_080fa398                           @ 080fa1d6 dfe0
-DWORD_080fa1d8:
-    .word  0xffffc03f                     @ 080fa1d8 3fc0ffff
-DWORD_080fa1dc:
-    .word  0xffc03fff                     @ 080fa1dc ff3fc0ff
+lit_gprng_step_ctr_mask_a1d8:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fa1d8 3fc0ffff  Clear bits 13:6 of the page step halfword at gPrng+0x206.
+lit_name_input_page_state_clear_a1dc:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080fa1dc ff3fc0ff  Clear bits 21:14 of the parent state word at gPrng+0x204 before inserting the decremented page index.
 LAB_080fa1e0:
-    ldr r1, DWORD_080fa254                   @ 080fa1e0 1c49
+    ldr r1, lit_gprng_a254                   @ 080fa1e0 1c49
     movs r2,#0xa4    @ 080fa1e2 a422
     lsls r2,r2,#0x1    @ 080fa1e4 5200
     adds r1,r1,r2    @ 080fa1e6 8918
@@ -13423,7 +13270,7 @@ LAB_080fa1e0:
     ands r0,r1    @ 080fa1ec 0840
     cmp r0,#0x0                              @ 080fa1ee 0028
     beq LAB_080fa204                         @ 080fa1f0 08d0
-    ldr r1, DWORD_080fa258                   @ 080fa1f2 1949
+    ldr r1, lit_gvijastate_a258              @ 080fa1f2 1949
     ldrh r0,[r1,#0x0]                        @ 080fa1f4 0888
     cmp r0,#0x1                              @ 080fa1f6 0128
     bls LAB_080fa204                         @ 080fa1f8 04d9
@@ -13432,7 +13279,7 @@ LAB_080fa1e0:
     ldrh r0,[r1,#0x0]                        @ 080fa1fe 0888
     bl render_card_detail_panel_to_vram      @ 080fa200 fff752fd
 LAB_080fa204:
-    ldr r1, DWORD_080fa254                   @ 080fa204 1349
+    ldr r1, lit_gprng_a254                   @ 080fa204 1349
     movs r0,#0xa4    @ 080fa206 a420
     lsls r0,r0,#0x1    @ 080fa208 4000
     adds r1,r1,r0    @ 080fa20a 0918
@@ -13441,8 +13288,8 @@ LAB_080fa204:
     ands r0,r1    @ 080fa210 0840
     cmp r0,#0x0                              @ 080fa212 0028
     beq LAB_080fa22c                         @ 080fa214 0ad0
-    ldr r2, DWORD_080fa258                   @ 080fa216 104a
-    ldr r0, DWORD_080fa25c                   @ 080fa218 1048
+    ldr r2, lit_gvijastate_a258              @ 080fa216 104a
+    ldr r0, lit_card_browser_last_index_u16_a25c @ 080fa218 1048
     ldrh r1,[r2,#0x0]                        @ 080fa21a 1188
     ldrh r0,[r0,#0x0]                        @ 080fa21c 0088
     cmp r1,r0                                @ 080fa21e 8142
@@ -13452,7 +13299,7 @@ LAB_080fa204:
     ldrh r0,[r2,#0x0]                        @ 080fa226 1088
     bl render_card_detail_panel_to_vram      @ 080fa228 fff73efd
 LAB_080fa22c:
-    ldr r1, DWORD_080fa254                   @ 080fa22c 0949
+    ldr r1, lit_gprng_a254                   @ 080fa22c 0949
     movs r2,#0xa4    @ 080fa22e a422
     lsls r2,r2,#0x1    @ 080fa230 5200
     adds r1,r1,r2    @ 080fa232 8918
@@ -13461,7 +13308,7 @@ LAB_080fa22c:
     ands r0,r1    @ 080fa238 0840
     cmp r0,#0x0                              @ 080fa23a 0028
     beq LAB_080fa268                         @ 080fa23c 14d0
-    ldr r1, DWORD_080fa258                   @ 080fa23e 0649
+    ldr r1, lit_gvijastate_a258              @ 080fa23e 0649
     ldrh r0,[r1,#0x0]                        @ 080fa240 0888
     cmp r0,#0xa                              @ 080fa242 0a28
     bls LAB_080fa260                         @ 080fa244 0cd9
@@ -13471,18 +13318,18 @@ LAB_080fa22c:
     bl render_card_detail_panel_to_vram      @ 080fa24c fff72cfd
     b LAB_080fa268                           @ 080fa250 0ae0
     .zero  0x2
-DWORD_080fa254:
-    .word  gPrng                          @ 080fa254 40000003
-DWORD_080fa258:
-    .word  0x02029eb0                     @ 080fa258 b09e0202
-DWORD_080fa25c:
-    .word  0x095b7cc8                     @ 080fa25c c87c5b09
+lit_gprng_a254:
+    .word  gPrng                          @ 080fa254 40000003  Read the input halfword at gPrng+0x148 for up, down and left.
+lit_gvijastate_a258:
+    .word  gVijaState                     @ 080fa258 b09e0202  Shared scene storage. The card browser keeps the selected u16 index at offset zero.
+lit_card_browser_last_index_u16_a25c:
+    .word  card_browser_last_index_u16    @ 080fa25c c87c5b09  Final image-index row, first u16. The card browser uses its value 2097 as the upper bound.
 LAB_080fa260:
     movs r0,#0x1    @ 080fa260 0120
     strh r0,[r1,#0x0]                        @ 080fa262 0880
     bl render_card_detail_panel_to_vram      @ 080fa264 fff720fd
 LAB_080fa268:
-    ldr r1, DWORD_080fa298                   @ 080fa268 0b49
+    ldr r1, lit_gprng_a298                   @ 080fa268 0b49
     movs r0,#0xa4    @ 080fa26a a420
     lsls r0,r0,#0x1    @ 080fa26c 4000
     adds r1,r1,r0    @ 080fa26e 0918
@@ -13491,9 +13338,9 @@ LAB_080fa268:
     ands r0,r1    @ 080fa274 0840
     cmp r0,#0x0                              @ 080fa276 0028
     beq LAB_080fa2ac                         @ 080fa278 18d0
-    ldr r2, DWORD_080fa29c                   @ 080fa27a 084a
+    ldr r2, lit_gvijastate_a29c              @ 080fa27a 084a
     ldrh r3,[r2,#0x0]                        @ 080fa27c 1388
-    ldr r0, DWORD_080fa2a0                   @ 080fa27e 0848
+    ldr r0, lit_card_browser_last_index_u16_a2a0 @ 080fa27e 0848
     ldrh r1,[r0,#0x0]                        @ 080fa280 0188
     adds r0,r1,#0x0    @ 080fa282 081c
     subs r0,#0xa    @ 080fa284 0a38
@@ -13505,18 +13352,18 @@ LAB_080fa268:
     ldrh r0,[r2,#0x0]                        @ 080fa290 1088
     bl render_card_detail_panel_to_vram      @ 080fa292 fff709fd
     b LAB_080fa2ac                           @ 080fa296 09e0
-DWORD_080fa298:
-    .word  gPrng                          @ 080fa298 40000003
-DWORD_080fa29c:
-    .word  0x02029eb0                     @ 080fa29c b09e0202
-DWORD_080fa2a0:
-    .word  0x095b7cc8                     @ 080fa2a0 c87c5b09
+lit_gprng_a298:
+    .word  gPrng                          @ 080fa298 40000003  Read the input halfword at gPrng+0x148 for right.
+lit_gvijastate_a29c:
+    .word  gVijaState                     @ 080fa29c b09e0202  Shared scene storage. The card browser keeps the selected u16 index at offset zero.
+lit_card_browser_last_index_u16_a2a0:
+    .word  card_browser_last_index_u16    @ 080fa2a0 c87c5b09  Final image-index row, first u16. The card browser uses its value 2097 as the upper bound.
 LAB_080fa2a4:
     strh r1,[r2,#0x0]                        @ 080fa2a4 1180
     ldrh r0,[r2,#0x0]                        @ 080fa2a6 1088
     bl render_card_detail_panel_to_vram      @ 080fa2a8 fff7fefc
 LAB_080fa2ac:
-    ldr r1, DWORD_080fa2d4                   @ 080fa2ac 0949
+    ldr r1, lit_gprng_a2d4                   @ 080fa2ac 0949
     movs r2,#0xa4    @ 080fa2ae a422
     lsls r2,r2,#0x1    @ 080fa2b0 5200
     adds r1,r1,r2    @ 080fa2b2 8918
@@ -13526,7 +13373,7 @@ LAB_080fa2ac:
     ands r0,r1    @ 080fa2ba 0840
     cmp r0,#0x0                              @ 080fa2bc 0028
     beq LAB_080fa2e4                         @ 080fa2be 11d0
-    ldr r1, DWORD_080fa2d8                   @ 080fa2c0 0549
+    ldr r1, lit_gvijastate_a2d8              @ 080fa2c0 0549
     ldrh r0,[r1,#0x0]                        @ 080fa2c2 0888
     cmp r0,#0x64                             @ 080fa2c4 6428
     bls LAB_080fa2dc                         @ 080fa2c6 09d9
@@ -13535,16 +13382,16 @@ LAB_080fa2ac:
     ldrh r0,[r1,#0x0]                        @ 080fa2cc 0888
     bl render_card_detail_panel_to_vram      @ 080fa2ce fff7ebfc
     b LAB_080fa2e4                           @ 080fa2d2 07e0
-DWORD_080fa2d4:
-    .word  gPrng                          @ 080fa2d4 40000003
-DWORD_080fa2d8:
-    .word  0x02029eb0                     @ 080fa2d8 b09e0202
+lit_gprng_a2d4:
+    .word  gPrng                          @ 080fa2d4 40000003  Read the input halfword at gPrng+0x148 for the left shoulder button.
+lit_gvijastate_a2d8:
+    .word  gVijaState                     @ 080fa2d8 b09e0202  Shared scene storage. The card browser keeps the selected u16 index at offset zero.
 LAB_080fa2dc:
     movs r0,#0x1    @ 080fa2dc 0120
     strh r0,[r1,#0x0]                        @ 080fa2de 0880
     bl render_card_detail_panel_to_vram      @ 080fa2e0 fff7e2fc
 LAB_080fa2e4:
-    ldr r1, DWORD_080fa314                   @ 080fa2e4 0b49
+    ldr r1, lit_gprng_a314                   @ 080fa2e4 0b49
     movs r0,#0xa4    @ 080fa2e6 a420
     lsls r0,r0,#0x1    @ 080fa2e8 4000
     adds r1,r1,r0    @ 080fa2ea 0918
@@ -13553,9 +13400,9 @@ LAB_080fa2e4:
     ands r0,r1    @ 080fa2f0 0840
     cmp r0,#0x0                              @ 080fa2f2 0028
     beq LAB_080fa328                         @ 080fa2f4 18d0
-    ldr r2, DWORD_080fa318                   @ 080fa2f6 084a
+    ldr r2, lit_gvijastate_a318              @ 080fa2f6 084a
     ldrh r3,[r2,#0x0]                        @ 080fa2f8 1388
-    ldr r0, DWORD_080fa31c                   @ 080fa2fa 0848
+    ldr r0, lit_card_browser_last_index_u16_a31c @ 080fa2fa 0848
     ldrh r1,[r0,#0x0]                        @ 080fa2fc 0188
     adds r0,r1,#0x0    @ 080fa2fe 081c
     subs r0,#0x64    @ 080fa300 6438
@@ -13567,18 +13414,18 @@ LAB_080fa2e4:
     ldrh r0,[r2,#0x0]                        @ 080fa30c 1088
     bl render_card_detail_panel_to_vram      @ 080fa30e fff7cbfc
     b LAB_080fa328                           @ 080fa312 09e0
-DWORD_080fa314:
-    .word  gPrng                          @ 080fa314 40000003
-DWORD_080fa318:
-    .word  0x02029eb0                     @ 080fa318 b09e0202
-DWORD_080fa31c:
-    .word  0x095b7cc8                     @ 080fa31c c87c5b09
+lit_gprng_a314:
+    .word  gPrng                          @ 080fa314 40000003  Read the input halfword at gPrng+0x148 for the right shoulder button.
+lit_gvijastate_a318:
+    .word  gVijaState                     @ 080fa318 b09e0202  Shared scene storage. The card browser keeps the selected u16 index at offset zero.
+lit_card_browser_last_index_u16_a31c:
+    .word  card_browser_last_index_u16    @ 080fa31c c87c5b09  Final image-index row, first u16. The card browser uses its value 2097 as the upper bound.
 LAB_080fa320:
     strh r1,[r2,#0x0]                        @ 080fa320 1180
     ldrh r0,[r2,#0x0]                        @ 080fa322 1088
     bl render_card_detail_panel_to_vram      @ 080fa324 fff7c0fc
 LAB_080fa328:
-    ldr r5, DWORD_080fa370                   @ 080fa328 114d
+    ldr r5, lit_gprng_a370                   @ 080fa328 114d
     movs r1,#0xa4    @ 080fa32a a421
     lsls r1,r1,#0x1    @ 080fa32c 4900
     adds r4,r5,r1    @ 080fa32e 6c18
@@ -13587,8 +13434,8 @@ LAB_080fa328:
     ands r0,r2    @ 080fa334 1040
     cmp r0,#0x0                              @ 080fa336 0028
     beq LAB_080fa362                         @ 080fa338 13d0
-    ldr r0, DWORD_080fa374                   @ 080fa33a 0e48
-    ldr r1, DWORD_080fa378                   @ 080fa33c 0e49
+    ldr r0, lit_ewram_base_a374              @ 080fa33a 0e48
+    ldr r1, lit_gsettings_offset_a378        @ 080fa33c 0e49
     adds r0,r0,r1    @ 080fa33e 4018
     ldrb r0,[r0,#0x0]                        @ 080fa340 0078
     lsls r0,r0,#0x1d    @ 080fa342 4007
@@ -13598,9 +13445,9 @@ LAB_080fa328:
     bl __modsi3                              @ 080fa34a 14f0a7f9
     lsls r0,r0,#0x10    @ 080fa34e 0004
     lsrs r0,r0,#0x10    @ 080fa350 000c
-    bl write_puzzle_charset_flag             @ 080fa352 fff747fc
-    bl render_pack_title_text_to_vram        @ 080fa356 fff763fd
-    ldr r0, DWORD_080fa37c                   @ 080fa35a 0848
+    bl set_save_language_index               @ 080fa352 fff747fc
+    bl render_card_browser_language_prompt   @ 080fa356 fff763fd
+    ldr r0, lit_gvijastate_a37c              @ 080fa35a 0848
     ldrh r0,[r0,#0x0]                        @ 080fa35c 0088
     bl render_card_detail_panel_to_vram      @ 080fa35e fff7a3fc
 LAB_080fa362:
@@ -13611,22 +13458,22 @@ LAB_080fa362:
     beq LAB_080fa380                         @ 080fa36a 09d0
     movs r0,#0x1    @ 080fa36c 0120
     b LAB_080fa39a                           @ 080fa36e 14e0
-DWORD_080fa370:
-    .word  gPrng                          @ 080fa370 40000003
-DWORD_080fa374:
-    .word  0x02000000                     @ 080fa374 00000002
-DWORD_080fa378:
-    .word  0x00006c2c                     @ 080fa378 2c6c0000
-DWORD_080fa37c:
-    .word  0x02029eb0                     @ 080fa37c b09e0202
+lit_gprng_a370:
+    .word  gPrng                          @ 080fa370 40000003  Shared IWRAM base for SELECT, B and A input and page step updates.
+lit_ewram_base_a374:
+    .word  EWRAM_BASE                     @ 080fa374 00000002  Save image base for cycling the language index modulo six.
+lit_gsettings_offset_a378:
+    .word  GSETTINGS_OFFSET               @ 080fa378 2c6c0000  Offset of the settings byte whose low three bits select the language.
+lit_gvijastate_a37c:
+    .word  gVijaState                     @ 080fa37c b09e0202  Shared scene storage. The card browser keeps the selected u16 index at offset zero.
 LAB_080fa380:
     movs r0,#0x1    @ 080fa380 0120
     ands r0,r1    @ 080fa382 0840
     cmp r0,#0x0                              @ 080fa384 0028
     beq LAB_080fa398                         @ 080fa386 07d0
-    ldr r2, DWORD_080fa3a0                   @ 080fa388 054a
+    ldr r2, lit_gprng_pack_page_high_u16_offset_a3a0 @ 080fa388 054a
     adds r0,r5,r2    @ 080fa38a a818
-    ldr r1, DWORD_080fa3a4                   @ 080fa38c 0549
+    ldr r1, lit_gprng_step_ctr_mask_a3a4     @ 080fa38c 0549
     ldrh r2,[r0,#0x0]                        @ 080fa38e 0288
     ands r1,r2    @ 080fa390 1140
     movs r2,#0x40    @ 080fa392 4022
@@ -13638,10 +13485,10 @@ LAB_080fa39a:
     pop {r4,r5}                              @ 080fa39a 30bc
     pop {r1}                                 @ 080fa39c 02bc
     bx r1                                    @ 080fa39e 0847
-DWORD_080fa3a0:
-    .word  0x00000206                     @ 080fa3a0 06020000
-DWORD_080fa3a4:
-    .word  0xffffc03f                     @ 080fa3a4 3fc0ffff
+lit_gprng_pack_page_high_u16_offset_a3a0:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fa3a0 06020000  Halfword offset of the nested page step in the shared gPrng state.
+lit_gprng_step_ctr_mask_a3a4:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fa3a4 3fc0ffff  Clear bits 13:6 of the page step halfword at gPrng+0x206.
 
 @ Advances the pack scene fade-in animation; when fade-in completes, performs the card-info page transition and clears DISPCNT.
 @ Calls tick_blend_fadein_and_poll_done; if not yet done (r0=0) returns immediately. On completion: (1) calls card_list_on_select_to_info_page to navigate to the pack info page; (2) writes 0 to DISPCNT (0x4000000); (3) updates two bit-fields in gPrng+0x204 state word.
@@ -13798,7 +13645,7 @@ LAB_080fa49a:
     b LAB_080fa4ba                           @ 080fa49c 0de0
     .zero  0x2
 DWORD_080fa4a0:
-    .word  0x09e5f9f0                     @ 080fa4a0 f0f9e509
+    .word  card_browser_page_handlers     @ 080fa4a0 f0f9e509
 DWORD_080fa4a4:
     .word  gPrng                          @ 080fa4a4 40000003
 DWORD_080fa4a8:
@@ -15517,7 +15364,7 @@ init_pack_card_info_page:
     b LAB_080fb328                           @ 080fb14e ebe0
 LAB_080fb150:
     movs r0,#0x0    @ 080fb150 0020
-    bl write_puzzle_charset_flag             @ 080fb152 fef747fd
+    bl set_save_language_index               @ 080fb152 fef747fd
     ldr r0, DAT_080fb2d0                     @ 080fb156 5e48
     ldr r1, DAT_080fb2d4                     @ 080fb158 5e49
     bl zero_fill_by_halfword                 @ 080fb15a f9f78bfe
@@ -16898,7 +16745,7 @@ DWORD_080fbe24:
 DWORD_080fbe28:
     .word  0x0060001c                     @ 080fbe28 1c006000
 
-@ Initialize the puzzle display. The caller init_puzzle_scene_or_pack_by_ewram_flag invokes this routine after a successful integrity check. Set the halfword at gPrng+0x174 to 1. Clear only bit 1 of the byte at 0x020297e4 with the mask -3, then replace bit 0 with the low bit returned by verify_puzzle_ewram_integrity. If that bit is zero, set bit 1. Call reset_affine_bg_matrix_and_scroll, store_ewram_ctx_ptr_and_clear_mode_flags(0x02029eb0), reset_obj_palette_vram_and_list(0x02039eb0), reset_all_bg_scroll_regs_and_shadows and apply_blend_fadeout_flat. Write 1 to BG2CNT.
+@ Initialize the puzzle display. The caller init_puzzle_scene_or_pack_by_ewram_flag invokes this routine after a successful integrity check. Set the halfword at gPrng+0x174 to 1. Clear only bit 1 of the byte at 0x020297e4 with the mask -3, then replace bit 0 with the low bit returned by verify_save_image_integrity. If that bit is zero, set bit 1. Call reset_affine_bg_matrix_and_scroll, store_ewram_ctx_ptr_and_clear_mode_flags(0x02029eb0), reset_obj_palette_vram_and_list(0x02039eb0), reset_all_bg_scroll_regs_and_shadows and apply_blend_fadeout_flat. Write 1 to BG2CNT.
 init_puzzle_scene:
     push {r4,r5,lr}                          @ 080fbe2c 30b5
     ldr r0, PTR_gPrng_080fbe8c               @ 080fbe2e 1748
@@ -16913,7 +16760,7 @@ init_puzzle_scene:
     ldrb r2,[r4,#0x0]                        @ 080fbe40 2278
     ands r0,r2    @ 080fbe42 1040
     strb r0,[r4,#0x0]                        @ 080fbe44 2070
-    bl verify_puzzle_ewram_integrity         @ 080fbe46 fdf7a7fe
+    bl verify_save_image_integrity           @ 080fbe46 fdf7a7fe
     movs r1,#0x1    @ 080fbe4a 0121
     ands r0,r1    @ 080fbe4c 0840
     movs r1,#0x2    @ 080fbe4e 0221
@@ -17669,17 +17516,7 @@ exit_pack_init_with_failure:
     bx r1                                    @ 080fd2ea 0847
     .byte  0x0d, 0x7e, 0x0e, 0x08
 
-@ GL scene hardware initialization function. Calls bios_cpu_set to zero 0x02029eb0 (EWRAM GL context, control word 0x050000e7), calls gl_clear_vram_palram_scroll to clear VRAM/palette/scroll, writes DISPCNT=0x40 (force blank), BG0CNT=0x1e01, BG1CNT=0x1f02, BG3CNT=0x9b0b (configures each BG layer), calls gl_set_brightness(-0x10, 0x3f) to set initial brightness, gl_state_init to initialize GL state, reset_ig2d_load_counters to reset IG2D load counters, verify_puzzle_ewram_integrity to verify EWRAM integrity, invalidate_active_channel_id to invalidate audio channel ID. Returns 1. indeg=0.
-@ 
-@ Constants:
-@ GL_CTX_EWRAM=0x02029eb0 (GL scene EWRAM context base address)
-@ BIOS_CPUSET_CTRL=0x050000e7 (bios_cpu_set control word: word-fill, len=0xe7)
-@ DISPCNT=0x04000000 (GBA display control register, :=0x40)
-@ BG0CNT=0x04000008 (BG0 control register, :=0x1e01)
-@ BG1CNT=0x0400000a (BG1 control register, :=0x1f02)
-@ BG3CNT=0x0400000e (BG3 control register, :=0x9b0b)
-@ GL_BRIGHTNESS_START=-0x10 (initial brightness offset, fade-in start point)
-@ GL_BRIGHTNESS_MAX=0x3f (maximum brightness parameter)
+@ Clear the scene context at 0x02029eb0 and call gl_clear_vram_palram_scroll. Set DISPCNT to 0x40 and BG0CNT through BG3CNT to 0x1d00, 0x1e01, 0x1f02 and 0x9b0b respectively. Call gl_set_brightness(0x3f, -0x10), gl_state_init and reset_ig2d_load_counters. Store bit 0 of the verify_save_image_integrity result in bit 1 of context byte +0x390 and set bit 2 if bit 1 is set. Clear bit 0 at gPrng+0x23a, call invalidate_active_channel_id and return 1.
 init_gl_scene_hardware:
     push {r4,lr}                             @ 080fd2f0 10b5
     sub sp,#0x4                              @ 080fd2f2 81b0
@@ -17714,7 +17551,7 @@ init_gl_scene_hardware:
     bl gl_set_brightness                     @ 080fd330 17f7e4f9
     bl gl_state_init                         @ 080fd334 17f700ff
     bl reset_ig2d_load_counters              @ 080fd338 18f7b8f9
-    bl verify_puzzle_ewram_integrity         @ 080fd33c fcf72cfc
+    bl verify_save_image_integrity           @ 080fd33c fcf72cfc
     movs r1,#0xe4    @ 080fd340 e421
     lsls r1,r1,#0x2    @ 080fd342 8900
     adds r4,r4,r1    @ 080fd344 6418
@@ -18387,18 +18224,7 @@ set_bg1_scroll_from_frame_counter:
     bx r0                                    @ 080fd7f0 0047
     .zero  0x2
 
-@ title_ex scene jump trigger tick function. Reads [0x02029eb0+0xe4*4] bit31 to check jump ready flag; if set and gPrng+0xa4*2 has bits 0x30: toggles that byte's bit2, calls sync_state_and_init_sprite(0x24). Then checks gPrng+0xa4*2 bits 0x9: if set writes [0x02029eb0+0x38d]=3, calls sync_state_and_init_sprite(0x24), writes [+0x38e]=0, sets [+0xe4*4] bit3, calls set_bg1_scroll_from_frame_counter(0), init_blend_transition_params(2,0x18,8,8). Pattern B void return. Called by FUN_080fda04 (title_ex scene main driver, tags: [title_ex]) as state machine case.
-@ 
-@ Constants:
-@ TITLE_CTX=0x02029eb0 (title_ex EWRAM context base address)
-@ CTX_JUMP_FLAG=0xe4*4 (jump ready flag field offset = 0x390)
-@ CTX_JUMP_READY_BIT=0x80000000 (bit31: jump ready)
-@ CTX_JUMP_TRIG_BIT=0x8 (bit3: trigger bit)
-@ CTX_STEP_OFF=0x38d (scene step byte offset)
-@ CTX_SUBSTEP_OFF=0x38e (sub-step byte offset)
-@ GPRNG_ANIM_OFF=0xa4*2 (gPrng animation state byte offset = 0x148)
-@ SPRITE_ID=0x24 (sync_state_and_init_sprite sprite ID parameter)
-@ BLEND_PARAMS=(2,0x18,8,8) (blend transition parameters: mode=2, target=0x18, step=8, max=8)
+@ Called by tick_title_ex_scene_state_machine. Read the flags byte at 0x02029eb0+0x390 and keys at gPrng+0x148. If flag bit 1 is set and the keys match 0x30, toggle flag bit 2, call request_sound_on_state_change(0) and return. Otherwise a key match with 0x09 writes 3 to +0x38d, calls request_sound_on_state_change(0x24), clears +0x38e and sets bit 3 at +0x390. Start the transition with set_bg1_scroll_from_frame_counter(0) and init_blend_transition_params(2, 0x18, 8, 8).
 tick_title_ex_jump_trigger:
     push {r4,r5,lr}                          @ 080fd7f4 30b5
     ldr r5, DAT_080fd834                     @ 080fd7f6 0f4d
@@ -18428,7 +18254,7 @@ tick_title_ex_jump_trigger:
     orrs r1,r0    @ 080fd826 0143
     strb r1,[r4,#0x0]                        @ 080fd828 2170
     movs r0,#0x0    @ 080fd82a 0020
-    bl sync_state_and_init_sprite            @ 080fd82c fcf742f9
+    bl request_sound_on_state_change         @ 080fd82c fcf742f9
     b LAB_080fd882                           @ 080fd830 27e0
     .zero  0x2
 DAT_080fd834:
@@ -18450,7 +18276,7 @@ LAB_080fd83c:
     movs r0,#0x3    @ 080fd852 0320
     strb r0,[r1,#0x0]                        @ 080fd854 0870
     movs r0,#0x24    @ 080fd856 2420
-    bl sync_state_and_init_sprite            @ 080fd858 fcf72cf9
+    bl request_sound_on_state_change         @ 080fd858 fcf72cf9
     ldr r1, DAT_080fd88c                     @ 080fd85c 0b49
     adds r0,r5,r1    @ 080fd85e 6818
     strb r4,[r0,#0x0]                        @ 080fd860 0470

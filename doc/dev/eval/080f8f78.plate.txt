@@ -1,1 +1,1 @@
-Store r0 directly into the u32 Duel Points balance at EWRAM_BASE + MONEY_DP_EWRAM_OFFSET and call init_puzzle_wram_and_checksum. There is no range check or separate status result.
+Store r0 directly into the u32 Duel Points balance at EWRAM_BASE + MONEY_DP_EWRAM_OFFSET and call refresh_save_signature_and_checksum. There is no range check or separate status result.

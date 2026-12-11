@@ -1,1 +1,8 @@
-名称输入场景的每帧驱动函数. 由 0x08018e50 banlist/name-input 帧驱动调用. 每帧先读 get_name_scroll_step; 非零则跳过按键. 读 gPrng+0x314 D-pad 位并分派: 上/下键调 advance/retreat_scrollbar_pos_one + render_name_input_scroll_row + set_name_scroll_step; 左/右键调 retreat/advance_name_input_cursor_slot 并刷新字符表. 调 dispatch_name_input_key_by_state 处理字符 append/delete/submit; 各路径调 sync_state_and_init_sprite 同步 OAM. 字符计数达上限时置 gPrng+0x316 bit6 触发场景转换.
+tick_name_input_frame(void) @ 0x08018938
+Main per-frame tick for name-input page. Reads gPrng+0x314 (mode halfword).
+gState+0x314: mode halfword bits[9:6]=input_mode; NAME_INPUT_MODE_CLEAR=0xfffffc3f.
+gState+0x315: cursor pos/type field bits[5:2]=key_type.
+gState+0x316: input mode flag byte; NAME_INPUT_STATE_FIELD_CLEAR=0xfffc3fff.
+Validates SJIS range [0x815b, 0x8160] for JP mode char input.
+Dispatches to append/delete/mode-switch handlers based on key type.
+Callers: name_input_page_tick (0x08019494).

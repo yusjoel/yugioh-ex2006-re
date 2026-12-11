@@ -1,1 +1,1 @@
-Use EWRAM_BASE plus r0 times 280 as the indexed slot base. Zero the three deck-zone count bytes at offsets 0x1268, 0x1269 and 0x126a. Leave the card arrays in place and call init_puzzle_wram_and_checksum.
+Use EWRAM_BASE plus r0 times 280 as the indexed slot base. Zero the three deck-zone count bytes at offsets 0x1268, 0x1269 and 0x126a. Leave the card arrays in place and call refresh_save_signature_and_checksum.

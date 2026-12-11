@@ -2495,7 +2495,7 @@ LAB_0802d4e0:
     b LAB_0802d580                           @ 0802d4e4 4ce0
 LAB_0802d4e6:
     movs r0,#0x20    @ 0802d4e6 2020
-    bl sync_state_and_init_sprite            @ 0802d4e8 ccf0e4fa
+    bl request_sound_on_state_change         @ 0802d4e8 ccf0e4fa
     movs r0,#0x7    @ 0802d4ec 0720
     bl set_channel_if_changed                @ 0802d4ee ccf0f5fa
 LAB_0802d4f2:
@@ -4291,7 +4291,7 @@ LAB_0802e288:
     b LAB_0802e3c8                           @ 0802e292 99e0
 LAB_0802e294:
     movs r0,#0x0    @ 0802e294 0020
-    bl sync_state_and_init_sprite            @ 0802e296 cbf00dfc
+    bl request_sound_on_state_change         @ 0802e296 cbf00dfc
     ldr r2, DWORD_0802e2c0                   @ 0802e29a 094a
     adds r2,#0x39    @ 0802e29c 3932
     ldrb r3,[r2,#0x0]                        @ 0802e29e 1378
@@ -4331,7 +4331,7 @@ LAB_0802e2c4:
     cmp r0,#0x0                              @ 0802e2e0 0028
     beq LAB_0802e3c8                         @ 0802e2e2 71d0
     movs r0,#0x0    @ 0802e2e4 0020
-    bl sync_state_and_init_sprite            @ 0802e2e6 cbf0e5fb
+    bl request_sound_on_state_change         @ 0802e2e6 cbf0e5fb
     ldrb r2,[r4,#0x0]                        @ 0802e2ea 2278
     lsls r0,r2,#0x1c    @ 0802e2ec 1007
     lsrs r0,r0,#0x1f    @ 0802e2ee c00f
@@ -4391,11 +4391,11 @@ LAB_0802e324:
     b LAB_0802e636                           @ 0802e356 6ee1
 LAB_0802e358:
     movs r0,#0x0    @ 0802e358 0020
-    bl sync_state_and_init_sprite            @ 0802e35a cbf0abfb
+    bl request_sound_on_state_change         @ 0802e35a cbf0abfb
     b LAB_0802e636                           @ 0802e35e 6ae1
 LAB_0802e360:
     movs r0,#0x24    @ 0802e360 2420
-    bl sync_state_and_init_sprite            @ 0802e362 cbf0a7fb
+    bl request_sound_on_state_change         @ 0802e362 cbf0a7fb
     bl tick_prng_lcg_rand15                  @ 0802e366 caf0c5fd
     movs r4,#0x1    @ 0802e36a 0124
     adds r1,r4,#0x0    @ 0802e36c 211c
@@ -4463,7 +4463,7 @@ LAB_0802e3c8:
     orrs r0,r1    @ 0802e3e6 0843
     strb r0,[r5,#0x0]                        @ 0802e3e8 2870
     movs r0,#0x24    @ 0802e3ea 2420
-    bl sync_state_and_init_sprite            @ 0802e3ec cbf062fb
+    bl request_sound_on_state_change         @ 0802e3ec cbf062fb
     movs r2,#0xe0    @ 0802e3f0 e022
     lsls r2,r2,#0x2    @ 0802e3f2 9200
     adds r1,r2,#0x0    @ 0802e3f4 111c
@@ -4562,7 +4562,7 @@ LAB_0802e49e:
     orrs r0,r3    @ 0802e4a6 1843
     strb r0,[r1,#0x0]                        @ 0802e4a8 0870
     movs r0,#0x1    @ 0802e4aa 0120
-    bl sync_state_and_init_sprite            @ 0802e4ac cbf002fb
+    bl request_sound_on_state_change         @ 0802e4ac cbf002fb
     movs r4,#0x3b    @ 0802e4b0 3b24
     adds r4,r4,r5    @ 0802e4b2 6419
     .hword 0x46a4    @ 0802e4b4 a446
@@ -4576,7 +4576,7 @@ LAB_0802e4ba:
     b LAB_0802e1a2                           @ 0802e4c2 6ee6
 LAB_0802e4c4:
     movs r0,#0x2    @ 0802e4c4 0220
-    bl sync_state_and_init_sprite            @ 0802e4c6 cbf0f5fa
+    bl request_sound_on_state_change         @ 0802e4c6 cbf0f5fa
     b LAB_0802e1a2                           @ 0802e4ca 6ae6
 LAB_0802e4cc:
     movs r0,#0x2    @ 0802e4cc 0220
@@ -4586,7 +4586,7 @@ LAB_0802e4cc:
     b LAB_0802e1a2                           @ 0802e4d4 65e6
 LAB_0802e4d6:
     movs r0,#0x1    @ 0802e4d6 0120
-    bl sync_state_and_init_sprite            @ 0802e4d8 cbf0ecfa
+    bl request_sound_on_state_change         @ 0802e4d8 cbf0ecfa
     movs r0,#0x3b    @ 0802e4dc 3b20
     adds r0,r0,r5    @ 0802e4de 4019
     .hword 0x4684    @ 0802e4e0 8446
@@ -4917,7 +4917,7 @@ LAB_0802e6e2:
     orrs r3,r1    @ 0802e750 0b43
     strb r3,[r5,#0x0]                        @ 0802e752 2b70
     movs r0,#0x1f    @ 0802e754 1f20
-    bl sync_state_and_init_sprite            @ 0802e756 cbf0adf9
+    bl request_sound_on_state_change         @ 0802e756 cbf0adf9
 LAB_0802e75a:
     ldr r4, tick_campaign_scene_ctx_f        @ 0802e75a 114c
     adds r3,r4,#0x0    @ 0802e75c 231c

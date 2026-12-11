@@ -1,7 +1,1 @@
-At index 5 of PTR_FUN_08027ec0 jump table (0x08027ed4). Inline exit fragment, no push prologue. Reads parent frame r0 (.hword 0x4668=mov r0,sp), loads current sprite state byte from 0x02023360+0x39, updates bit3 from [r0+2] halfword bit0 (lsls r1,#3) and bit2 from [sp+4] bit0, then ORs 0x10 (bit4 fixed set), writes back to 0x02023360+0x39; calls sync_state_and_init_sprite(r0=0x24) to init sprite; reads 0x02023360+0x3b then falls through to LAB_0802814a (shared convergence path with run_campaign_card_select_handler_6 for animation step processing).
-
-Constants:
-DISPLAY_CTX_BASE = 0x02023360
-SPRITE_STATE_OFFSET = 0x39 (sprite state byte)
-SPRITE_OAM_FLAG = 0x10 (bit4, fixed set)
-SPRITE_ID = 0x24 (sprite slot passed to sync_state_and_init_sprite)
+Campaign card-select case 5. Copy bit 0 of the halfword at sp+2 and bit 0 of the byte at sp+4 to bits 3 and 2 respectively of 0x02023360+0x39. Set bit 4 and call request_sound_on_state_change(0x24). The branch at 0x08028110 goes to 0x0802814a, shared with case 6. Increment the packed counter in bits 7:1 of byte +0x3b and bit 0 of +0x3c, then mask the halfword at +0x3a with 0xfe03 and finalize the frame.

@@ -294,14 +294,14 @@ LAB_080c1684:
     cmp r5,#0x0                              @ 080c1692 002d
     ble LAB_080c16a4                         @ 080c1694 06dd
     movs r0,#0x26    @ 080c1696 2620
-    bl sync_state_and_init_sprite            @ 080c1698 38f00cfa
+    bl request_sound_on_state_change         @ 080c1698 38f00cfa
     b LAB_080c16aa                           @ 080c169c 05e0
     .zero  0x2
 ptr_g_banner_state_080c16a0:
     .word  gBannerState                   @ 080c16a0 c0fe0102  gBannerState: preserve existing operand-0 DATA reference.
 LAB_080c16a4:
     movs r0,#0x25    @ 080c16a4 2520
-    bl sync_state_and_init_sprite            @ 080c16a6 38f005fa
+    bl request_sound_on_state_change         @ 080c16a6 38f005fa
 LAB_080c16aa:
     cmp r5,#0x0                              @ 080c16aa 002d
     ble LAB_080c16bc                         @ 080c16ac 06dd
@@ -701,7 +701,7 @@ switchD_080c180a__caseD_3:
     cmp r0,#0x0                              @ 080c19be 0028
     bne LAB_080c19c8                         @ 080c19c0 02d1
     movs r0,#0x26    @ 080c19c2 2620
-    bl sync_state_and_init_sprite            @ 080c19c4 38f076f8
+    bl request_sound_on_state_change         @ 080c19c4 38f076f8
 LAB_080c19c8:
     subs r3,r7,#0x1    @ 080c19c8 7b1e
     lsls r3,r3,#0x10    @ 080c19ca 1b04
@@ -967,7 +967,7 @@ LAB_080c1bc2:
     movs r2,#0x0    @ 080c1bc4 0022
     bl init_aob_ctx_with_anm_entry           @ 080c1bc6 36f03ff9
     movs r0,#0x4    @ 080c1bca 0420
-    bl sync_state_and_init_sprite            @ 080c1bcc 37f072ff
+    bl request_sound_on_state_change         @ 080c1bcc 37f072ff
     ldrb r0,[r5,#0x11]                       @ 080c1bd0 687c
     adds r0,#0x1    @ 080c1bd2 0130
     strb r0,[r5,#0x11]                       @ 080c1bd4 6874
@@ -1177,7 +1177,7 @@ LAB_080c1d20:
     movs r0,#0x0    @ 080c1d5c 0020
     strb r0,[r1,#0x11]                       @ 080c1d5e 4874
     movs r0,#0x12    @ 080c1d60 1220
-    bl sync_state_and_init_sprite            @ 080c1d62 37f0a7fe
+    bl request_sound_on_state_change         @ 080c1d62 37f0a7fe
     b LAB_080c1ce0                           @ 080c1d66 bbe7
 ptr_bldalpha_080c1d68:
     .word  BLDALPHA                       @ 080c1d68 52000004  BLDALPHA: preserve existing operand-0 DATA reference.
@@ -3726,7 +3726,7 @@ render_dual_card_number_oam_columns:
     bx r0                                    @ 080c307c 0047
     .zero  0x2
 
-@ UI effect0x0c card-pair number window using gZoneDisplayState. Phase0 uploads two medium card images, digits/panel palette/tiles, initializes two AOBs, and enables WIN0. Phase1 writes BLDY8. Phase2 renders both columns while subphases hold8/24/16 calls; the middle hold triggers sync_state_and_init_sprite(7). Phase3 writes BLDY0. Phase4 disables WIN0 and blending. Active phases return1; default rebuilds the activation mask, clears state bits0..2 and field bit2, and returns0.
+@ UI effect0x0c card-pair number window using gZoneDisplayState. Phase0 uploads two medium card images, digits/panel palette/tiles, initializes two AOBs, and enables WIN0. Phase1 writes BLDY8. Phase2 renders both columns while subphases hold8/24/16 calls; the middle hold triggers request_sound_on_state_change(7). Phase3 writes BLDY0. Phase4 disables WIN0 and blending. Active phases return1; default rebuilds the activation mask, clears state bits0..2 and field bit2, and returns0.
 play_card_pair_number_window_effect:
     push {r4,r5,r6,r7,lr}                    @ 080c3080 f0b5
     .hword 0x4647    @ 080c3082 4746
@@ -3990,7 +3990,7 @@ LAB_080c3284:
     cmp r0,#0x0                              @ 080c328c 0028
     bne LAB_080c3296                         @ 080c328e 02d1
     movs r0,#0x7    @ 080c3290 0720
-    bl sync_state_and_init_sprite            @ 080c3292 36f00ffc
+    bl request_sound_on_state_change         @ 080c3292 36f00ffc
 LAB_080c3296:
     ldrh r2,[r4,#0x2]                        @ 080c3296 6288
     lsls r0,r2,#0x15    @ 080c3298 5005
@@ -5643,7 +5643,7 @@ LAB_080c3ea4:
     b LAB_080c40bc                           @ 080c3ebc fee0
 LAB_080c3ebe:
     movs r0,#0x3    @ 080c3ebe 0320
-    bl sync_state_and_init_sprite            @ 080c3ec0 35f0f8fd  -- Call sync_state_and_init_sprite with event argument3.
+    bl request_sound_on_state_change         @ 080c3ec0 35f0f8fd  -- Call request_sound_on_state_change with request ID 3.
     b LAB_080c40bc                           @ 080c3ec4 fae0
     .zero  0x2
 ptr_g_duel_card_ctx_base_080c3ec8:
@@ -6900,15 +6900,15 @@ ui_card_render_check_feedback_modes:
     b ui_card_render_advance_phase           @ 080c4888 dee1
 ui_card_render_emit_feedback_six:
     movs r0,#0x6    @ 080c488a 0620
-    bl sync_state_and_init_sprite            @ 080c488c 35f012f9
+    bl request_sound_on_state_change         @ 080c488c 35f012f9
     b ui_card_render_advance_phase           @ 080c4890 dae1
 ui_card_render_emit_feedback_five:
     movs r0,#0x5    @ 080c4892 0520
-    bl sync_state_and_init_sprite            @ 080c4894 35f00ef9
+    bl request_sound_on_state_change         @ 080c4894 35f00ef9
     b ui_card_render_advance_phase           @ 080c4898 d6e1
 ui_card_render_emit_feedback_four:
     movs r0,#0x4    @ 080c489a 0420
-    bl sync_state_and_init_sprite            @ 080c489c 35f00af9
+    bl request_sound_on_state_change         @ 080c489c 35f00af9
     b ui_card_render_advance_phase           @ 080c48a0 d2e1
 ui_card_render_phase2_interpolate:
     ldr r4, ptr_g_ui_effect_state_080c4910   @ 080c48a2 1b4c
@@ -7976,7 +7976,7 @@ LAB_080c50c0:
     lsrs r2,r2,#0x18    @ 080c50e2 120e
     bl update_field_slot_tile_display        @ 080c50e4 fef7ccfb
     movs r0,#0x4    @ 080c50e8 0420
-    bl sync_state_and_init_sprite            @ 080c50ea 34f0e3fc
+    bl request_sound_on_state_change         @ 080c50ea 34f0e3fc
     ldrh r0,[r5,#0x0]                        @ 080c50ee 2888
     adds r0,#0x1    @ 080c50f0 0130
     strh r0,[r5,#0x0]                        @ 080c50f2 2880
@@ -8618,7 +8618,7 @@ oam_attr2_tile_fc_pal7_080c55d4:
 oam_attr2_tile_fd_pal7_080c55d8:
     .word  OAM_ATTR2_TILE_FD_PAL7         @ 080c55d8 fd700000  OAM_ATTR2_TILE_FD_PAL7: named scalar literal.
 
-@ Initialize the zone OAM context at gCardCtxSlotData. Zero44 bytes, set header valid bit0 and decode u16[field+0x210] into player/zone/index. Zone cases set conditional flag1 from record availability, current player, record+8 and gDuelFieldSlots+0x1cd0. Activation checks update context data. Flagged zone11 clears activation+0x30/+0x34, stores context+0x28=4 and invokes sync_state_and_init_sprite with code24. The zero helper takes bytes.
+@ Initialize the zone OAM context at gCardCtxSlotData. Zero44 bytes, set header valid bit0 and decode u16[field+0x210] into player/zone/index. Zone cases set conditional flag1 from record availability, current player, record+8 and gDuelFieldSlots+0x1cd0. Activation checks update context data. Flagged zone11 clears activation+0x30/+0x34, stores context+0x28=4 and invokes request_sound_on_state_change with request ID 0x24. The zero helper takes bytes.
 init_zone_oam_ctx_by_type:
     push {r4,r5,r6,r7,lr}                    @ 080c55dc f0b5
     .hword 0x464f    @ 080c55de 4f46
@@ -8822,7 +8822,7 @@ LAB_080c5772:
     movs r1,#0x4    @ 080c577e 0421
     strb r1,[r0,#0x0]                        @ 080c5780 0170
     movs r0,#0x24    @ 080c5782 2420
-    bl sync_state_and_init_sprite            @ 080c5784 34f096f9
+    bl request_sound_on_state_change         @ 080c5784 34f096f9
     b LAB_080c57b4                           @ 080c5788 14e0
     .zero  0x2
 ptr_g_duel_card_ctx_base_080c578c:
@@ -10594,7 +10594,7 @@ LAB_080c6456:
 LAB_080c646a:
     movs r0,#0x24    @ 080c646a 2420
 LAB_080c646c:
-    bl sync_state_and_init_sprite            @ 080c646c 33f022fb
+    bl request_sound_on_state_change         @ 080c646c 33f022fb
     movs r0,#0x1    @ 080c6470 0120
     b LAB_080c647e                           @ 080c6472 04e0
 ptr_g_card_ctx_slot_data_080c6474:

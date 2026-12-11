@@ -1,1 +1,1 @@
-Save the low three language bits from gSettings. Initialize the puzzle scene state and then restore the saved value through write_puzzle_charset_flag.
+Save the low three language bits from gSettings. Initialize the puzzle scene state and then restore the saved value through set_save_language_index.

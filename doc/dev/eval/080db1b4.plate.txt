@@ -1,6 +1,1 @@
-Checks whether the player meets the purchase prerequisites for a given pack slot. r0=pack_id [0..50], r1=ptr to player stats struct. Uses a switch table (0x50 entries at 0x080db1d0) indexed by pack_id: early packs (case 0..0xa) are always purchasable (r4=1); specific packs check player stats fields (win count, card count, etc.) against thresholds. Finally calls test_card_flag_bit__080f9a60 for card-flag check. Returns 1 if eligible, 0 otherwise.
-
-Constants:
-- PACK_ID_MAX=0x32 // maximum valid pack ID (50)
-- THRESHOLD_B=0x2 // case_b: player_stats[+6] > 2
-- THRESHOLD_C=0 // case_c: player_stats[+8] > 0
+Test whether pack identifier r0 is eligible for the selection list. For IDs0..50, use the existing51-entry even-address MOV-PC table to test the progress summary at r1; IDs0..10 are unconditional. Then also accept an already-set bit in the flag array at EWRAM+0x6e40, indexed by arithmetic r0>>4 and r0&15. Return a boolean. Out-of-range IDs skip the progress dispatch but still test that bit. No DP balance check.

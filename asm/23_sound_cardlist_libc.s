@@ -1889,14 +1889,7 @@ DAT_081086f0:
 DAT_081086f4:
     .word  0xffffc03f                     @ 081086f4 3fc0ffff
 
-@ Called via the indirect jump table of enter_forb_ltd_lists_page (0x08108558); is the initialization entry for the duel puzzle card list scene. Sequentially calls five stub functions to bring the scene ready: return_one_puzzle_card_list_stub / return_one_puzzle_deck_init_stub / return_one_card_list_stub / init_card_list_display_and_objs / return_one_card_list_slot_stub. Then reads display_mode byte from 0x0202a4d0+0x6c30 and reconstructs the mode flag byte in [0x02000000+0x6c30] with a 5-bit rearrangement write. Calls init_puzzle_wram_then_copy to complete puzzle WRAM init; finally writes gPrng[0x81*4] = (existing & 0xffffc03f) | 0x3c to set BG0CNT screen_base field. Returns r0=1.
-@ 
-@ Constants:
-@ - IWRAM 0x0202a4d0 = card_list scene main state struct
-@ - 0x6c30 = scene language/mode byte offset relative to 0x02000000
-@ - gPrng[0x81*4=0x204] = BG0CNT mirror register
-@ - 0xffffc03f = BG0CNT field mask (preserves bits outside screen_base/char_base)
-@ - 0x3c = BG0CNT screen_base new value field (bits[12:8] = 0x3c>>2 = 15)
+@ Initialize the card list with init_card_list_display_and_objs and the surrounding startup calls. Copy bits 4:0 of the EWRAM byte at 0x0202a4d0+0x16 to 0x02000000+0x6c30, preserving the destination's top three bits. Call write_save_image_to_sram. Set step 9 by writing (old & 0xc03f) | 0x240 to the halfword at gPrng+0x204. Return 1.
 init_puzzle_card_list_scene:
     push {r4,lr}                             @ 081086f8 10b5
     bl return_one_puzzle_card_list_stub      @ 081086fa fef7ddfb
@@ -1938,7 +1931,7 @@ init_puzzle_card_list_scene:
     ands r1,r2    @ 0810874c 1140
     orrs r1,r0    @ 0810874e 0143
     strb r1,[r4,#0x0]                        @ 08108750 2170
-    bl init_puzzle_wram_then_copy            @ 08108752 f1f799fa
+    bl write_save_image_to_sram              @ 08108752 f1f799fa
     ldr r2, PTR_gPrng_08108780               @ 08108756 0a4a
     movs r3,#0x81    @ 08108758 8123
     lsls r3,r3,#0x2    @ 0810875a 9b00
@@ -2624,7 +2617,7 @@ DAT_08108c44:
 DAT_08108c48:
     .word  0xffffc03f                     @ 08108c48 3fc0ffff
 
-@ 决斗谜题模式下卡牌列表 (deck_edit) 场景的完整初始化函数. 由 enter_deck_edit_page 在 puzzle 分支调用. 依次调用两个占位存根 (08106eb8/08109038), return_one_card_list_stub 清理旧状态, init_card_list_display_and_objs 初始化显示对象, refresh_card_list_slot_display 刷新槽位. 随后从 [0x0202a4d0+0x16] 读谜题选项字节, 将 bit0-4 重新打包到 IWRAM [0x02000000+0x6c30]. 最后调用 init_puzzle_wram_then_copy 并写 gPrng+0x204 (OR 0xfc) 切换场景. 返回 1.
+@ Initialize the duel puzzle deck editing card list from enter_deck_edit_page. Run the startup stubs at 0x08106eb8 and 0x08109038, return_one_card_list_stub, init_card_list_display_and_objs and refresh_card_list_slot_display. Repack the option bits from 0x0202a4d0+0x16 into EWRAM_BASE+0x6c30. Call write_save_image_to_sram, update the gPrng+0x204 scene field and return 1.
 init_puzzle_deck_edit_card_list:
     push {r4,lr}                             @ 08108c4c 10b5
     bl return_one_puzzle_card_list_stub      @ 08108c4e fef733f9
@@ -2666,7 +2659,7 @@ init_puzzle_deck_edit_card_list:
     ands r1,r2    @ 08108ca0 1140
     orrs r1,r0    @ 08108ca2 0143
     strb r1,[r4,#0x0]                        @ 08108ca4 2170
-    bl init_puzzle_wram_then_copy            @ 08108ca6 f0f7efff
+    bl write_save_image_to_sram              @ 08108ca6 f0f7efff
     ldr r2, PTR_gPrng_08108cd4               @ 08108caa 0a4a
     movs r3,#0x81    @ 08108cac 8123
     lsls r3,r3,#0x2    @ 08108cae 9b00
@@ -3242,7 +3235,7 @@ LAB_081090c0:
     cmp r0,#0x0                              @ 081090ec 0028
     blt LAB_08109110                         @ 081090ee 0fdb
     movs r0,#0x24    @ 081090f0 2420
-    bl sync_state_and_init_sprite            @ 081090f2 f0f7dffc
+    bl request_sound_on_state_change         @ 081090f2 f0f7dffc
     ldr r0,[r7,#0xc]                         @ 081090f6 f868
     adds r0,r4,r0    @ 081090f8 2018
     ldrh r1,[r0,#0x0]                        @ 081090fa 0188
@@ -3258,7 +3251,7 @@ DAT_0810910c:
     .word  0x09e60e44                     @ 0810910c 440ee609
 LAB_08109110:
     movs r0,#0x2    @ 08109110 0220
-    bl sync_state_and_init_sprite            @ 08109112 f0f7cffc
+    bl request_sound_on_state_change         @ 08109112 f0f7cffc
     b LAB_081091e6                           @ 08109116 66e0
 LAB_08109118:
     movs r0,#0x2    @ 08109118 0220
@@ -3266,7 +3259,7 @@ LAB_08109118:
     cmp r2,#0x0                              @ 0810911c 002a
     beq LAB_0810913c                         @ 0810911e 0dd0
     movs r0,#0x1    @ 08109120 0120
-    bl sync_state_and_init_sprite            @ 08109122 f0f7c7fc
+    bl request_sound_on_state_change         @ 08109122 f0f7c7fc
     adds r1,r5,#0x0    @ 08109126 291c
     adds r1,#0x44    @ 08109128 4431
     ldr r0, DAT_08109138                     @ 0810912a 0348
@@ -3291,7 +3284,7 @@ LAB_0810913c:
     cmp r0,#0x1                              @ 0810914e 0128
     bls LAB_08109190                         @ 08109150 1ed9
     movs r0,#0x0    @ 08109152 0020
-    bl sync_state_and_init_sprite            @ 08109154 f0f7aefc
+    bl request_sound_on_state_change         @ 08109154 f0f7aefc
     movs r2,#0x40    @ 08109158 4022
     ands r2,r4    @ 0810915a 2240
     cmp r2,#0x0                              @ 0810915c 002a
@@ -3330,7 +3323,7 @@ LAB_08109190:
     cmp r0,#0x1                              @ 0810919a 0128
     bls LAB_081091e6                         @ 0810919c 23d9
     movs r0,#0x0    @ 0810919e 0020
-    bl sync_state_and_init_sprite            @ 081091a0 f0f788fc
+    bl request_sound_on_state_change         @ 081091a0 f0f788fc
     movs r2,#0x20    @ 081091a4 2022
     ands r2,r4    @ 081091a6 2240
     cmp r2,#0x0                              @ 081091a8 002a
@@ -12291,7 +12284,7 @@ DAT_0810d148:
 DAT_0810d14c:
     .word  0x0000037f                     @ 0810d14c 7f030000
 
-@ IWRAM sprite 管理结构体 (0x030050cc) 的 entry 初始化函数 (indeg=10). 接收 sprite/entity ID (r0). 若 r0 bit15 置位则先在结构体偏移 0x89*4=0x224 处的 0x28-byte entry 数组中线性搜索 [+0x1f] bit7=1 且 [+0xe] signed==r0 的已有 entry; 若找到则复用, 否则在固定槽位写入初始化数据: halfword[0xda*4]:=r0 (entity_id), byte[0x387]:=0x10 (sprite_type), halfword[0x36e/0x370/0x372/0x37a]:=0, halfword[0xde*4]:=0xffff, halfword[0xdf*4]:=0x3f3f. 被 sync_state_and_init_sprite (FUN_080f9ab4, indeg=77) 驱动, 服务于卡片/场景对象的 OBJ/sprite 状态初始化.
+@ Stage the sound request in r0 in the engine structure at 0x030050cc. When bit 15 is set, scan eight 0x28-byte entries starting at +0x224 and return early for an active entry with bit 7 set at +0x1f and a matching signed ID at +0x0e. Otherwise store r0 at +0x368, write 0x10 to +0x387 and clear the control fields at +0x36e, +0x370 and +0x372. Set +0x37a and +0x378 to 0xffff and +0x37c to 0x3f3f. Callers include request_sound_on_state_change. The allocator reads the pending ID from +0x368.
 init_sprite_entry_by_id:
     push {r4,r5,lr}                          @ 0810d150 30b5
     adds r4,r0,#0x0    @ 0810d152 041c

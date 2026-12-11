@@ -1,1 +1,1 @@
-Campaign card-select dispatch case 11. Read the parent frame halfword at sp+2 as the catalog card ID and call add_player_card_quantity with an increment of 1. Continue to the shared tail at 080282b6 for init_puzzle_wram_then_copy, sprite row type 8 and frame finalization.
+Campaign card-select dispatch case 11. Read the parent frame halfword at sp+2 as the catalog card ID and call add_player_card_quantity with an increment of 1. Continue to the shared tail at 080282b6 for write_save_image_to_sram, sprite row type 8 and frame finalization.
