@@ -1,9 +1,1 @@
-Pack scene card sprite OAM writer (square+affine_double+mosaic). Dispatches x/y offsets for 15 direction codes, writes attr0/1/2 to gPrng sprite slot, increments two count bytes, calls write_obj_affine_rot_scale for affine matrix. attr0 = 0x0700 (shape=square, mode=affine_double, mosaic=on). One of four siblings: write_pack_obj_attr_by_dir_sq_mosaic / write_pack_obj_attr_by_dir_tall_mosaic / write_pack_obj_attr_by_dir_tall_diag / write_pack_obj_attr_by_dir_sq_pairs.
-
-Constants:
-- ATTR0_SQ_AFF_MOSAIC = 0x0700 (shape=0b00=square, mode=0b11=affine_double, mosaic=1)
-- MAX_SPRITE_SENTINEL = 0x80 (slot ptr == 0x80 -> skip)
-- SUB_TYPE_SKIP = 0x20 (sub_type == 0x20 -> skip)
-- SLOT_OFFSET = 0x1bc (gPrng sprite slot ptr offset, 0xde*2)
-- STRIDE_OFFSET = 0x401 (count byte offset, DAT_080f644c)
-- X_MASK = 0x1ff (attr1 x coord mask, DAT_080f6448)
+Append a double-size affine OBJ with 0x0700 ORed into attr0 for alpha mode. Take X and Y from the low and high halves of r0. For an exact shape/size code in u16(r1), subtract half the nominal width and height. Store u16(r2) as attr2. Use the high half of r3 for Q8 scale and the low half for the angle modulo 128. Return if the OBJ count is 128 or the matrix count is 32. On success advance both counts.

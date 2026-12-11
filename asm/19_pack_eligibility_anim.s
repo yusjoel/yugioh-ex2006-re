@@ -15581,22 +15581,22 @@ LAB_080e6aae:
     movs r2,#0xc2    @ 080e6abc c222
     lsls r2,r2,#0x4    @ 080e6abe 1201
     movs r1,#0xc0    @ 080e6ac0 c021
-    bl write_oam_entry_with_tile_inc         @ 080e6ac2 0ff0c5fc
+    bl append_8bpp_obj                       @ 080e6ac2 0ff0c5fc
     ldr r0, oam_packed_xy_x160_y108_source_6b10                     @ 080e6ac6 1248
     ldr r2, oam_tile_step_arg_prio3_base028_source_6b14                     @ 080e6ac8 124a
     movs r1,#0xc0    @ 080e6aca c021
-    bl write_oam_entry_with_tile_inc         @ 080e6acc 0ff0c0fc
+    bl append_8bpp_obj                       @ 080e6acc 0ff0c0fc
     ldr r0, oam_packed_xy_x224_y108_source_6b18                     @ 080e6ad0 1148
     ldr r4, oam_packed_tall_16x32_attr_source_6b1c                     @ 080e6ad2 124c
     movs r2,#0xc9    @ 080e6ad4 c922
     lsls r2,r2,#0x4    @ 080e6ad6 1201
     adds r1,r4,#0x0    @ 080e6ad8 211c
-    bl write_oam_entry_with_tile_inc         @ 080e6ada 0ff0b9fc
+    bl append_8bpp_obj                       @ 080e6ada 0ff0b9fc
     ldr r0, oam_packed_xy_x224_y140_source_6b20                     @ 080e6ade 1048
     movs r2,#0xcd    @ 080e6ae0 cd22
     lsls r2,r2,#0x4    @ 080e6ae2 1201
     adds r1,r4,#0x0    @ 080e6ae4 211c
-    bl write_oam_entry_with_tile_inc         @ 080e6ae6 0ff0b3fc
+    bl append_8bpp_obj                       @ 080e6ae6 0ff0b3fc
 LAB_080e6aea:
     pop {r4,r5,r6,r7}                        @ 080e6aea f0bc
     pop {r0}                                 @ 080e6aec 01bc
@@ -15620,7 +15620,7 @@ oam_packed_xy_x96_y108_source_6b0c:
 oam_packed_xy_x160_y108_source_6b10:
     .word  OAM_PACKED_XY_X160_Y108        @ 080e6b10 a0006c00  Packed OAM XY: X=160,Y=108; retain the original32bit value.
 oam_tile_step_arg_prio3_base028_source_6b14:
-    .word  OAM_TILE_STEP_ARG_PRIO3_BASE028 @ 080e6b14 280c0000  Packed attribute2 base0C28 passed to write_oam_entry_with_tile_inc; priority3,base tile028.
+    .word  OAM_TILE_STEP_ARG_PRIO3_BASE028 @ 080e6b14 280c0000  Packed input 0x0c28 for append_8bpp_obj with priority 3 and tile index 0x028.
 oam_packed_xy_x224_y108_source_6b18:
     .word  OAM_PACKED_XY_X224_Y108        @ 080e6b18 e0006c00  Packed OAM XY: X=224,Y=108; retain the original32bit value.
 oam_packed_tall_16x32_attr_source_6b1c:

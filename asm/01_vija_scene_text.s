@@ -3496,7 +3496,7 @@ LAB_0801e568:
     lsrs r2,r2,#0x10    @ 0801e570 120c
     adds r0,r5,#0x0    @ 0801e572 281c
     movs r1,#0x40    @ 0801e574 4021
-    bl write_oam_entry_with_tile_inc         @ 0801e576 d7f06bff
+    bl append_8bpp_obj                       @ 0801e576 d7f06bff
     adds r5,#0x10    @ 0801e57a 1035
     adds r4,#0x1    @ 0801e57c 0134
     ldr r0, draw_card_stat_digits_to_oam_gcardinfopagestate_b @ 0801e57e 0448

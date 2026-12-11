@@ -2362,7 +2362,7 @@ LAB_080c2644:
     movs r2,#0x80    @ 080c2664 8022
     lsls r2,r2,#0x1    @ 080c2666 5200
     lsrs r3,r7,#0x10    @ 080c2668 3b0c
-    bl write_obj_attr_256color_affine        @ 080c266a 33f037ff
+    bl append_8bpp_obj_with_attr1_flags      @ 080c266a 33f037ff
     adds r4,#0x1    @ 080c266e 0134
     cmp r4,r5                                @ 080c2670 ac42
     blt LAB_080c2644                         @ 080c2672 e7db
@@ -2404,7 +2404,7 @@ LAB_080c2694:
     lsls r2,r2,#0x1    @ 080c26b6 5200
     .hword 0x4647    @ 080c26b8 4746
     lsrs r3,r7,#0x10    @ 080c26ba 3b0c
-    bl write_obj_attr_256color_affine        @ 080c26bc 33f00eff
+    bl append_8bpp_obj_with_attr1_flags      @ 080c26bc 33f00eff
     lsls r2,r4,#0x10    @ 080c26c0 2204
     lsrs r2,r2,#0x10    @ 080c26c2 120c
     .hword 0x4651    @ 080c26c4 5146
@@ -2446,7 +2446,7 @@ LAB_080c26ec:
     movs r2,#0x80    @ 080c270c 8022
     lsls r2,r2,#0x1    @ 080c270e 5200
     lsrs r3,r7,#0x10    @ 080c2710 3b0c
-    bl write_obj_attr_256color_affine        @ 080c2712 33f0e3fe
+    bl append_8bpp_obj_with_attr1_flags      @ 080c2712 33f0e3fe
     adds r4,#0x1    @ 080c2716 0134
     cmp r4,r5                                @ 080c2718 ac42
     blt LAB_080c26ec                         @ 080c271a e7db
@@ -2493,7 +2493,7 @@ LAB_080c2748:
     movs r2,#0x80    @ 080c2768 8022
     lsls r2,r2,#0x1    @ 080c276a 5200
     lsrs r3,r7,#0x10    @ 080c276c 3b0c
-    bl write_obj_attr_256color_affine        @ 080c276e 33f0b5fe
+    bl append_8bpp_obj_with_attr1_flags      @ 080c276e 33f0b5fe
     adds r4,#0x1    @ 080c2772 0134
     cmp r4,r5                                @ 080c2774 ac42
     blt LAB_080c2748                         @ 080c2776 e7db
@@ -2539,7 +2539,7 @@ LAB_080c27a2:
     movs r2,#0x80    @ 080c27c2 8022
     lsls r2,r2,#0x1    @ 080c27c4 5200
     lsrs r3,r7,#0x10    @ 080c27c6 3b0c
-    bl write_obj_attr_256color_affine        @ 080c27c8 33f088fe
+    bl append_8bpp_obj_with_attr1_flags      @ 080c27c8 33f088fe
     adds r4,#0x1    @ 080c27cc 0134
     cmp r4,r5                                @ 080c27ce ac42
     blt LAB_080c27a2                         @ 080c27d0 e7db
@@ -3677,7 +3677,7 @@ LAB_080c3016:
     .hword 0x4653    @ 080c301a 5346
     lsrs r2,r3,#0x1    @ 080c301c 5a08
     movs r1,#0x80    @ 080c301e 8021
-    bl write_oam_entry_with_tile_inc         @ 080c3020 33f016fa
+    bl append_8bpp_obj                       @ 080c3020 33f016fa
     .hword 0x4652    @ 080c3024 5246
     adds r2,#0x80    @ 080c3026 8032
     lsls r2,r2,#0x10    @ 080c3028 1204
@@ -3688,7 +3688,7 @@ LAB_080c3016:
     lsls r1,r1,#0x7    @ 080c3032 c901
     lsrs r2,r2,#0x11    @ 080c3034 520c
     adds r0,r6,#0x0    @ 080c3036 301c
-    bl write_oam_entry_with_tile_inc         @ 080c3038 33f00afa
+    bl append_8bpp_obj                       @ 080c3038 33f00afa
 LAB_080c303c:
     pop {r3,r4,r5}                           @ 080c303c 38bc
     .hword 0x4698    @ 080c303e 9846
@@ -5617,7 +5617,7 @@ LAB_080c3e78:
     orrs r6,r1    @ 080c3e88 0e43
     movs r1,#0x80    @ 080c3e8a 8021
     adds r3,r6,#0x0    @ 080c3e8c 331c
-    bl write_pack_obj_attr_by_dir_stacked    @ 080c3e8e 32f01dff  -- Draw via write_pack_obj_attr_by_dir_stacked using saved x/y.
+    bl append_centered_8bpp_obj_rot_scale    @ 080c3e8e 32f01dff  -- Draw via append_centered_8bpp_obj_rot_scale using saved x/y.
     ldr r2,[r7,#0x0]                         @ 080c3e92 3a68
     lsls r1,r2,#0x1a    @ 080c3e94 9106
     lsrs r0,r1,#0x1b    @ 080c3e96 c80e
@@ -5697,7 +5697,7 @@ LAB_080c3f10:
     orrs r6,r1    @ 080c3f20 0e43
     movs r1,#0x80    @ 080c3f22 8021
     adds r3,r6,#0x0    @ 080c3f24 331c
-    bl write_pack_obj_attr_by_dir_stacked    @ 080c3f26 32f0d1fe  -- Draw the sliding sprite using the adjusted orientation.
+    bl append_centered_8bpp_obj_rot_scale    @ 080c3f26 32f0d1fe  -- Draw the sliding sprite using the adjusted orientation.
     b LAB_080c4010                           @ 080c3f2a 71e0  -- Advance the shared transition tick.
 ptr_g_ui_effect_state_080c3f2c:
     .word  gUIEffectState                 @ 080c3f2c 10310202  gUIEffectState: preserve existing operand-0 DATA reference.
@@ -5876,7 +5876,7 @@ LAB_080c4068:
     orrs r6,r1    @ 080c4078 0e43
     movs r1,#0x80    @ 080c407a 8021
     adds r3,r6,#0x0    @ 080c407c 331c
-    bl write_pack_obj_attr_by_dir_stacked    @ 080c407e 32f025fe  -- Draw the final card OAM at the saved x/y.
+    bl append_centered_8bpp_obj_rot_scale    @ 080c407e 32f025fe  -- Draw the final card OAM at the saved x/y.
     ldr r4,[r7,#0x0]                         @ 080c4082 3c68
     lsls r0,r4,#0x1f    @ 080c4084 e007
     lsrs r0,r0,#0x1f    @ 080c4086 c00f
@@ -6684,7 +6684,7 @@ ui_card_render_emit_source_sprite:
     adds r0,r5,#0x0    @ 080c46c0 281c
     movs r1,#0x80    @ 080c46c2 8021
     adds r3,r6,#0x0    @ 080c46c4 331c
-    bl write_pack_obj_attr_by_dir_stacked    @ 080c46c6 32f001fb
+    bl append_centered_8bpp_obj_rot_scale    @ 080c46c6 32f001fb
 ui_card_render_select_source_zone:
     .hword 0x464a    @ 080c46ca 4a46
     ldr r1,[r2,#0x0]                         @ 080c46cc 1168
@@ -7094,7 +7094,7 @@ ui_card_render_emit_interpolated_sprite:
     ands r6,r1    @ 080c49fa 0e40
     orrs r3,r6    @ 080c49fc 3343
     movs r1,#0x80    @ 080c49fe 8021
-    bl write_pack_obj_attr_by_dir_stacked    @ 080c4a00 32f064f9
+    bl append_centered_8bpp_obj_rot_scale    @ 080c4a00 32f064f9
     ldr r2, ptr_g_ui_effect_state_080c4a20   @ 080c4a04 064a
     ldrb r0,[r2,#0x18]                       @ 080c4a06 107e
     adds r1,r0,#0x1    @ 080c4a08 411c
@@ -7166,7 +7166,7 @@ ui_card_render_emit_destination_sprite:
     adds r0,r3,#0x0    @ 080c4a86 181c
     movs r1,#0x80    @ 080c4a88 8021
     adds r3,r6,#0x0    @ 080c4a8a 331c
-    bl write_pack_obj_attr_by_dir_stacked    @ 080c4a8c 32f01ef9
+    bl append_centered_8bpp_obj_rot_scale    @ 080c4a8c 32f01ef9
 ui_card_render_check_card_stats_type:
     ldr r1, ptr_card_stats_table_080c4ad4    @ 080c4a90 1049
     movs r0,#0xb    @ 080c4a92 0b20
@@ -7919,7 +7919,7 @@ LAB_080c5060:
     orrs r3,r7    @ 080c506e 3b43
     adds r0,r4,#0x0    @ 080c5070 201c
     movs r1,#0x80    @ 080c5072 8021
-    bl write_pack_obj_attr_by_dir_stacked    @ 080c5074 31f02afe
+    bl append_centered_8bpp_obj_rot_scale    @ 080c5074 31f02afe
     ldr r3, ptr_g_ui_effect_arg1_080c50fc    @ 080c5078 204b
     ldr r2,[r3,#0x0]                         @ 080c507a 1a68
     lsls r0,r2,#0x1f    @ 080c507c d007
@@ -7965,7 +7965,7 @@ LAB_080c50c0:
     adds r0,r4,#0x0    @ 080c50ca 201c
     movs r1,#0x80    @ 080c50cc 8021
     adds r3,r6,#0x0    @ 080c50ce 331c
-    bl write_pack_obj_attr_by_dir_stacked    @ 080c50d0 31f0fcfd
+    bl append_centered_8bpp_obj_rot_scale    @ 080c50d0 31f0fcfd
     .hword 0x4653    @ 080c50d4 5346
     ldr r2,[r3,#0x0]                         @ 080c50d6 1a68
     lsls r0,r2,#0x1f    @ 080c50d8 d007
@@ -8086,7 +8086,7 @@ LAB_080c519a:
     lsls r3,r7,#0x10    @ 080c51b2 3b04
     orrs r3,r6    @ 080c51b4 3343
     movs r1,#0x80    @ 080c51b6 8021
-    bl write_pack_obj_attr_by_dir_stacked    @ 080c51b8 31f088fd
+    bl append_centered_8bpp_obj_rot_scale    @ 080c51b8 31f088fd
     movs r6,#0x0    @ 080c51bc 0026
     movs r7,#0x80    @ 080c51be 8027
     lsls r7,r7,#0x1    @ 080c51c0 7f00
@@ -8181,7 +8181,7 @@ LAB_080c524e:
     lsls r3,r7,#0x10    @ 080c5266 3b04
     orrs r3,r6    @ 080c5268 3343
     movs r1,#0x80    @ 080c526a 8021
-    bl write_pack_obj_attr_by_dir_stacked    @ 080c526c 31f02efd
+    bl append_centered_8bpp_obj_rot_scale    @ 080c526c 31f02efd
     ldr r2, ptr_g_ui_effect_state_080c528c   @ 080c5270 064a
     ldrb r0,[r2,#0x18]                       @ 080c5272 107e
     adds r1,r0,#0x1    @ 080c5274 411c
@@ -8269,7 +8269,7 @@ LAB_080c5306:
     orrs r3,r0    @ 080c5314 0343
     adds r0,r4,#0x0    @ 080c5316 201c
     movs r1,#0x80    @ 080c5318 8021
-    bl write_pack_obj_attr_by_dir_stacked    @ 080c531a 31f0d7fc
+    bl append_centered_8bpp_obj_rot_scale    @ 080c531a 31f0d7fc
     .hword 0x4651    @ 080c531e 5146
     ldr r4,[r1,#0x0]                         @ 080c5320 0c68
     lsls r0,r4,#0x1f    @ 080c5322 e007
@@ -8353,7 +8353,7 @@ LAB_080c53b2:
     adds r0,r4,#0x0    @ 080c53c0 201c
     movs r1,#0x80    @ 080c53c2 8021
     adds r3,r6,#0x0    @ 080c53c4 331c
-    bl write_pack_obj_attr_by_dir_stacked    @ 080c53c6 31f081fc
+    bl append_centered_8bpp_obj_rot_scale    @ 080c53c6 31f081fc
     ldr r0, ptr_g_ui_effect_arg1_080c53f8    @ 080c53ca 0b48
     ldr r4,[r0,#0x0]                         @ 080c53cc 0468
     lsls r0,r4,#0x1f    @ 080c53ce e007

@@ -8755,7 +8755,7 @@ render_duel_zone_card_detail_to_vram_font_state_display_phases_packed_off_080d01
 render_duel_zone_card_detail_to_vram_font_state_display_row_count_off_080d014c:
     .word  FONT_STATE_DISPLAY_ROW_COUNT_OFF @ 080d014c 030a0000  Atmaster0 storeceil((prompt nextY+52)/8) atfont+0xa03.
 
-@ Draw the two small-card images for the mode7 detail dialog. Derive a Q8 scale from u16[gPrng+0x20c] and the packed phase using signed division and modulo8. The ordinal at font+0xa14 selects which side uses write_pack_obj_attr_by_dir_stacked; the other uses write_oam_entry_with_tile_inc. Place both from the dialog row count and cached Y.
+@ Draw the two small-card images for the mode7 detail dialog. Derive a Q8 scale from u16[gPrng+0x20c] and the packed phase using signed division and modulo8. The ordinal at font+0xa14 selects which side uses append_centered_8bpp_obj_rot_scale; the other uses append_8bpp_obj. Place both from the dialog row count and cached Y.
 render_zone_card_detail_pair_oam:
     push {r4,r5,r6,r7,lr}                    @ 080d0150 f0b5
     .hword 0x464f    @ 080d0152 4f46
@@ -8853,7 +8853,7 @@ LAB_080d01d4:
     movs r2,#0xc6    @ 080d0206 c622
     lsls r2,r2,#0x1    @ 080d0208 5200
     movs r1,#0x80    @ 080d020a 8021
-    bl write_oam_entry_with_tile_inc         @ 080d020c 26f020f9
+    bl append_8bpp_obj                       @ 080d020c 26f020f9
     ldrb r6,[r6,#0x0]                        @ 080d0210 3678
     lsrs r0,r6,#0x1    @ 080d0212 7008
     subs r4,r4,r0    @ 080d0214 241a
@@ -8869,7 +8869,7 @@ LAB_080d01d4:
     lsls r3,r0,#0x10    @ 080d0228 0304
     adds r0,r4,#0x0    @ 080d022a 201c
     movs r1,#0x80    @ 080d022c 8021
-    bl write_pack_obj_attr_by_dir_stacked    @ 080d022e 26f04dfd
+    bl append_centered_8bpp_obj_rot_scale    @ 080d022e 26f04dfd
     b LAB_080d0288                           @ 080d0232 29e0
 render_zone_card_detail_pair_oam_font_state_choice_ordinal_off_080d0234:
     .word  FONT_STATE_CHOICE_ORDINAL_OFF  @ 080d0234 140a0000  Binary choice ordinal atfont+0xa14.
@@ -8897,7 +8897,7 @@ LAB_080d0240:
     .hword 0x4649    @ 080d0260 4946
     lsls r3,r1,#0x10    @ 080d0262 0b04
     movs r1,#0x80    @ 080d0264 8021
-    bl write_pack_obj_attr_by_dir_stacked    @ 080d0266 26f031fd
+    bl append_centered_8bpp_obj_rot_scale    @ 080d0266 26f031fd
     ldrb r6,[r6,#0x0]                        @ 080d026a 3678
     lsrs r0,r6,#0x1    @ 080d026c 7008
     subs r4,r4,r0    @ 080d026e 241a
@@ -8911,7 +8911,7 @@ LAB_080d0240:
     lsls r2,r2,#0x1    @ 080d027e 5200
     adds r0,r4,#0x0    @ 080d0280 201c
     movs r1,#0x80    @ 080d0282 8021
-    bl write_oam_entry_with_tile_inc         @ 080d0284 26f0e4f8
+    bl append_8bpp_obj                       @ 080d0284 26f0e4f8
 LAB_080d0288:
     pop {r3,r4}                              @ 080d0288 18bc
     .hword 0x4698    @ 080d028a 9846
@@ -11562,7 +11562,7 @@ LAB_080d1672:
     adds r0,r7,#0x0    @ 080d16dc 381c
     movs r1,#0x80    @ 080d16de 8021
     adds r2,r4,#0x0    @ 080d16e0 221c
-    bl write_oam_entry_with_tile_inc         @ 080d16e2 24f0b5fe
+    bl append_8bpp_obj                       @ 080d16e2 24f0b5fe
     ldr r0,[sp,#0x28]                        @ 080d16e6 0a98
     bl contains_zone_list_aux_slot           @ 080d16e8 fff770f8
     str r5,[sp,#0x30]                        @ 080d16ec 0c95
@@ -17932,7 +17932,7 @@ load_pack_card_outline_obj_tiles_obj_palram_base_46a0:
 load_pack_card_outline_obj_tiles_pack_ui_obj_palette_resource_ptrs_46a4:
     .word  pack_ui_obj_palette_resource_ptrs @ 080d46a4 4c82ce09  Eight-entry pack UI OBJ palette pointer table; current outline uses entry0, including colors14/15 for pulse.
 
-@ Draw the pack-card outline with OAM priority r0. Layout0 uses one32x64 OBJ; layout1 uses three32x16 OBJs for an80px-wide resource; layout2 combines32x32 and32x16 OBJs. Use stored tile indices, X/Y and palette bank. Scale256 uses the normal writer; other scales use write_pack_obj_attr_by_dir_split. Advance the pulse phase modulo its period and adjust colors14/15 in the selected bank with a triangular factor. No flip-state argument is consumed.
+@ Draw the pack-card outline with OAM priority r0. Layout0 uses one32x64 OBJ; layout1 uses three32x16 OBJs for an80px-wide resource; layout2 combines32x32 and32x16 OBJs. Use stored tile indices, X/Y and palette bank. Scale256 uses the normal writer; other scales use append_centered_obj_rot_scale. Advance the pulse phase modulo its period and adjust colors14/15 in the selected bank with a triangular factor. No flip-state argument is consumed.
 render_pack_card_outline_obj:
     push {r4,r5,r6,r7,lr}                    @ 080d46a8 f0b5
     .hword 0x4657    @ 080d46aa 5746
@@ -18145,7 +18145,7 @@ LAB_080d47ec:
     lsrs r2,r2,#0x10    @ 080d483c 120c
     ldrh r4,[r7,#0xe]                        @ 080d483e fc89
     lsls r3,r4,#0x10    @ 080d4840 2304
-    bl write_pack_obj_attr_by_dir_split      @ 080d4842 22f053f8
+    bl append_centered_obj_rot_scale         @ 080d4842 22f053f8
     adds r0,r6,#0x1    @ 080d4846 701c
     lsls r0,r0,#0x10    @ 080d4848 0004
     lsrs r6,r0,#0x10    @ 080d484a 060c
@@ -19398,7 +19398,7 @@ LAB_080d517e:
     bx r0                                    @ 080d5180 0047
     .zero  0x2
 
-@ Render up to four visible card-slot sprites using pack_ui_state+0xc list/scroll fields. Select an anchor from the current descriptor and count, include the preceding slot(s) required by the signed interpolation direction, and skip negative indices. Derive wrapped Y from the shared scroll value and cycle four tile columns. Clamp priority to3 and pass the packed32x64 shape0x80c0 to write_oam_entry_with_tile_inc.
+@ Render up to four visible card-slot sprites using pack_ui_state+0xc list/scroll fields. Select an anchor from the current descriptor and count, include the preceding slot(s) required by the signed interpolation direction, and skip negative indices. Derive wrapped Y from the shared scroll value and cycle four tile columns. Clamp priority to3 and pass the packed32x64 shape0x80c0 to append_8bpp_obj.
 render_pack_card_slot_oam:
     push {r4,r5,r6,r7,lr}                    @ 080d5184 f0b5
     .hword 0x464f    @ 080d5186 4f46
@@ -19500,7 +19500,7 @@ LAB_080d522a:
     lsls r2,r2,#0x10    @ 080d5236 1204
     lsrs r2,r2,#0x10    @ 080d5238 120c
     ldr r1, render_pack_card_slot_oam_pack_outline_obj_32x64_packed_attr_5260 @ 080d523a 0949
-    bl write_oam_entry_with_tile_inc         @ 080d523c 21f008f9
+    bl append_8bpp_obj                       @ 080d523c 21f008f9
 LAB_080d5240:
     adds r4,#0x1    @ 080d5240 0134
     adds r5,#0x8    @ 080d5242 0835
@@ -19522,7 +19522,7 @@ LAB_080d5252:
 render_pack_card_slot_oam_pack_outline_obj_32x64_packed_attr_5260:
     .word  PACK_OUTLINE_OBJ_32X64_PACKED_ATTR @ 080d5260 c0800000  Packed OAM shape/size flags in r1: vertical shape8000 and sizeC000,32x64. Writer separately forces8bpp.
 
-@ Write two8bpp card sprites for slot, using tile base256+8*(slot&3)+192*(slot>>2) and the next half at+128. Clamp priority to3. Emit nothing for x_scale==0. At x_scale==256 use ordinary OAM writes; otherwise use write_pack_obj_attr_by_dir_tall_diag with independent diagonal scales x=(u16)x_scale and y=256. The third parameter is OAM priority, not a sprite type.
+@ Write two8bpp card sprites for slot, using tile base256+8*(slot&3)+192*(slot>>2) and the next half at+128. Clamp priority to3. Emit nothing for x_scale==0. At x_scale==256 use ordinary OAM writes; otherwise use append_centered_8bpp_obj_scale_diagonal with independent diagonal scales x=(u16)x_scale and y=256. The third parameter is OAM priority, not a sprite type.
 write_pack_obj_card_entry:
     push {r4,r5,r6,r7,lr}                    @ 080d5264 f0b5
     adds r3,r0,#0x0    @ 080d5266 031c
@@ -19567,7 +19567,7 @@ LAB_080d5288:
     orrs r5,r1    @ 080d52b2 0d43
     movs r1,#0x80    @ 080d52b4 8021
     adds r3,r5,#0x0    @ 080d52b6 2b1c
-    bl write_pack_obj_attr_by_dir_tall_diag  @ 080d52b8 21f006fe
+    bl append_centered_8bpp_obj_scale_diagonal @ 080d52b8 21f006fe
     movs r0,#0xb0    @ 080d52bc b020
     lsls r0,r0,#0xf    @ 080d52be c003
     orrs r0,r6    @ 080d52c0 3043
@@ -19581,7 +19581,7 @@ LAB_080d5288:
     lsrs r4,r4,#0x10    @ 080d52d0 240c
     adds r2,r4,#0x0    @ 080d52d2 221c
     adds r3,r5,#0x0    @ 080d52d4 2b1c
-    bl write_pack_obj_attr_by_dir_tall_diag  @ 080d52d6 21f0f7fd
+    bl append_centered_8bpp_obj_scale_diagonal @ 080d52d6 21f0f7fd
     b LAB_080d5312                           @ 080d52da 1ae0
 LAB_080d52dc:
     lsls r5,r0,#0x13    @ 080d52dc c504
@@ -19595,7 +19595,7 @@ LAB_080d52dc:
     lsls r2,r2,#0x10    @ 080d52ec 1204
     lsrs r2,r2,#0x10    @ 080d52ee 120c
     movs r1,#0x80    @ 080d52f0 8021
-    bl write_oam_entry_with_tile_inc         @ 080d52f2 21f0adf8
+    bl append_8bpp_obj                       @ 080d52f2 21f0adf8
     movs r0,#0xb0    @ 080d52f6 b020
     lsls r0,r0,#0xf    @ 080d52f8 c003
     orrs r0,r5    @ 080d52fa 2843
@@ -19608,7 +19608,7 @@ LAB_080d52dc:
     lsls r4,r4,#0x10    @ 080d5308 2404
     lsrs r4,r4,#0x10    @ 080d530a 240c
     adds r2,r4,#0x0    @ 080d530c 221c
-    bl write_oam_entry_with_tile_inc         @ 080d530e 21f09ff8
+    bl append_8bpp_obj                       @ 080d530e 21f09ff8
 LAB_080d5312:
     pop {r4,r5,r6,r7}                        @ 080d5312 f0bc
     pop {r0}                                 @ 080d5314 01bc
@@ -19804,7 +19804,7 @@ LAB_080d545e:
     bx r0                                    @ 080d546c 0047
     .zero  0x2
 
-@ Advance the30-frame Q8 pulse scale between192 and256 and hue-rotate seven resource colors into OBJ palette10 colors9..15. With prefix_count==0, render all bit3-marked badge entries only when descriptor bit7 is set. A nonzero prefix_count enables rendering regardless of that bit and limits indices to below prefix_count. Use write_pack_obj_attr_by_dir_split with scale in r3 high16 and angle low16=0; clamp priority to3.
+@ Advance the30-frame Q8 pulse scale between192 and256 and hue-rotate seven resource colors into OBJ palette10 colors9..15. With prefix_count==0, render all bit3-marked badge entries only when descriptor bit7 is set. A nonzero prefix_count enables rendering regardless of that bit and limits indices to below prefix_count. Use append_centered_obj_rot_scale with scale in r3 high16 and angle low16=0; clamp priority to3.
 render_pack_new_badges_pulse_oam:
     push {r4,r5,r6,r7,lr}                    @ 080d5470 f0b5
     .hword 0x4657    @ 080d5472 5746
@@ -19955,7 +19955,7 @@ LAB_080d5580:
     lsls r1,r1,#0x7    @ 080d5590 c901
     lsrs r2,r6,#0x10    @ 080d5592 320c
     lsls r3,r3,#0x10    @ 080d5594 1b04
-    bl write_pack_obj_attr_by_dir_split      @ 080d5596 21f0a9f9
+    bl append_centered_obj_rot_scale         @ 080d5596 21f0a9f9
 LAB_080d559a:
     adds r7,#0x4    @ 080d559a 0437
     movs r0,#0xa0    @ 080d559c a020

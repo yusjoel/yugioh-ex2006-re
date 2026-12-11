@@ -2512,7 +2512,7 @@ write_pack_card_obj_attr_by_affine_toggle:
     ldr r1, write_pack_card_obj_attr_by_affine_toggle_card_32x64_packed_attr_7224 @ 080d7216 0349
     lsls r2,r4,#0x1a    @ 080d7218 a206
     lsrs r2,r2,#0x10    @ 080d721a 120c
-    bl write_oam_entry_with_tile_inc         @ 080d721c 1ff018f9
+    bl append_8bpp_obj                       @ 080d721c 1ff018f9
     b LAB_080d7238                           @ 080d7220 0ae0
     .zero  0x2
 write_pack_card_obj_attr_by_affine_toggle_card_32x64_packed_attr_7224:
@@ -2524,7 +2524,7 @@ LAB_080d7228:
     lsls r2,r4,#0x1a    @ 080d722e a206
     lsrs r2,r2,#0x10    @ 080d7230 120c
     lsls r3,r3,#0x10    @ 080d7232 1b04
-    bl write_pack_obj_attr_by_dir_stacked    @ 080d7234 1ff04afd
+    bl append_centered_8bpp_obj_rot_scale    @ 080d7234 1ff04afd
 LAB_080d7238:
     pop {r4}                                 @ 080d7238 10bc
     pop {r0}                                 @ 080d723a 01bc
@@ -6719,7 +6719,7 @@ LAB_080d923a:
     lsls r2,r2,#0x10    @ 080d9246 1204
     lsrs r2,r2,#0x10    @ 080d9248 120c
     adds r0,r3,#0x0    @ 080d924a 181c
-    bl write_oam_entry_with_tile_inc         @ 080d924c 1df000f9
+    bl append_8bpp_obj                       @ 080d924c 1df000f9
     pop {r4,r5,r6,r7}                        @ 080d9250 f0bc
     pop {r0}                                 @ 080d9252 01bc
     bx r0                                    @ 080d9254 0047
@@ -6771,7 +6771,7 @@ LAB_080d9292:
     lsrs r2,r2,#0x10    @ 080d92ac 120c
     .hword 0x4644    @ 080d92ae 4446
     lsls r3,r4,#0x10    @ 080d92b0 2304
-    bl write_pack_obj_attr_by_dir_stacked    @ 080d92b2 1df00bfd
+    bl append_centered_8bpp_obj_rot_scale    @ 080d92b2 1df00bfd
 LAB_080d92b6:
     pop {r3}                                 @ 080d92b6 08bc
     .hword 0x4698    @ 080d92b8 9846
@@ -6935,7 +6935,7 @@ LAB_080d93c2:
     .hword 0x4643    @ 080d93e0 4346
     lsrs r2,r3,#0x10    @ 080d93e2 1a0c
     lsls r3,r7,#0x10    @ 080d93e4 3b04
-    bl write_pack_obj_attr_by_dir_split      @ 080d93e6 1df081fa
+    bl append_centered_obj_rot_scale         @ 080d93e6 1df081fa
 LAB_080d93ea:
     adds r4,#0x20    @ 080d93ea 2034
     adds r5,#0x1    @ 080d93ec 0135

@@ -4455,16 +4455,8 @@ lit_gprng_6258:
 lit_oam_attr1_x_mask_625c:
     .word  OAM_ATTR1_X_MASK               @ 080f625c ff010000  Keep the nine-bit OBJ attr1 X coordinate.
 
-@ Pack scene card sprite OAM writer (square+affine_double+mosaic). Dispatches x/y offsets for 15 direction codes, writes attr0/1/2 to gPrng sprite slot, increments two count bytes, calls write_obj_affine_rot_scale for affine matrix. attr0 = 0x0700 (shape=square, mode=affine_double, mosaic=on). One of four siblings: write_pack_obj_attr_by_dir_sq_mosaic / write_pack_obj_attr_by_dir_tall_mosaic / write_pack_obj_attr_by_dir_tall_diag / write_pack_obj_attr_by_dir_sq_pairs.
-@ 
-@ Constants:
-@ - ATTR0_SQ_AFF_MOSAIC = 0x0700 (shape=0b00=square, mode=0b11=affine_double, mosaic=1)
-@ - MAX_SPRITE_SENTINEL = 0x80 (slot ptr == 0x80 -> skip)
-@ - SUB_TYPE_SKIP = 0x20 (sub_type == 0x20 -> skip)
-@ - SLOT_OFFSET = 0x1bc (gPrng sprite slot ptr offset, 0xde*2)
-@ - STRIDE_OFFSET = 0x401 (count byte offset, DAT_080f644c)
-@ - X_MASK = 0x1ff (attr1 x coord mask, DAT_080f6448)
-write_pack_obj_attr_by_dir_sq_mosaic:
+@ Append a double-size affine OBJ with 0x0700 ORed into attr0 for alpha mode. Take X and Y from the low and high halves of r0. For an exact shape/size code in u16(r1), subtract half the nominal width and height. Store u16(r2) as attr2. Use the high half of r3 for Q8 scale and the low half for the angle modulo 128. Return if the OBJ count is 128 or the matrix count is 32. On success advance both counts.
+append_centered_alpha_obj_rot_scale:
     push {r4,r5,r6,r7,lr}                    @ 080f6260 f0b5
     .hword 0x4657    @ 080f6262 5746
     .hword 0x464e    @ 080f6264 4e46
@@ -4487,7 +4479,7 @@ write_pack_obj_attr_by_dir_sq_mosaic:
     ands r1,r4    @ 080f6286 2140
     .hword 0x468c    @ 080f6288 8c46
     lsls r0,r4,#0x8    @ 080f628a 2002
-    ldr r2, DAT_080f62e0                     @ 080f628c 144a
+    ldr r2, lit_oam_attr1_x_clear_62e0       @ 080f628c 144a
     adds r1,r2,#0x0    @ 080f628e 111c
     ands r0,r1    @ 080f6290 0840
     lsls r0,r0,#0x10    @ 080f6292 0004
@@ -4497,7 +4489,7 @@ write_pack_obj_attr_by_dir_sq_mosaic:
     .hword 0x46aa    @ 080f629a aa46
     lsls r3,r3,#0x10    @ 080f629c 1b04
     lsrs r3,r3,#0x10    @ 080f629e 1b0c
-    ldr r1, PTR_gPrng_080f62e4               @ 080f62a0 1049
+    ldr r1, lit_gprng_62e4                   @ 080f62a0 1049
     movs r2,#0xde    @ 080f62a2 de22
     lsls r2,r2,#0x1    @ 080f62a4 5200
     adds r0,r1,r2    @ 080f62a6 8818
@@ -4517,7 +4509,7 @@ LAB_080f62b8:
     bne LAB_080f62c4                         @ 080f62c0 00d1
     b LAB_080f6438                           @ 080f62c2 b9e0
 LAB_080f62c4:
-    ldr r0, DAT_080f62e8                     @ 080f62c4 0848
+    ldr r0, lit_obj_shape_size_32x8_62e8     @ 080f62c4 0848
     cmp r4,r0                                @ 080f62c6 8442
     beq LAB_080f6382                         @ 080f62c8 5bd0
     cmp r4,r0                                @ 080f62ca 8442
@@ -4531,12 +4523,12 @@ LAB_080f62c4:
     cmp r4,#0x40                             @ 080f62da 402c
     beq LAB_080f6366                         @ 080f62dc 43d0
     b LAB_080f63ce                           @ 080f62de 76e0
-DAT_080f62e0:
-    .word  0xfffffe00                     @ 080f62e0 00feffff
-PTR_gPrng_080f62e4:
-    .word  gPrng                          @ 080f62e4 40000003
-DAT_080f62e8:
-    .word  0x00004040                     @ 080f62e8 40400000
+lit_oam_attr1_x_clear_62e0:
+    .word  OAM_ATTR1_X_CLEAR              @ 080f62e0 00feffff  Clear the low nine bits of the shifted packed flags for attr1 X.
+lit_gprng_62e4:
+    .word  gPrng                          @ 080f62e4 40000003  Shared IWRAM base. Load the OBJ shadow pointer at offset 0x1bc.
+lit_obj_shape_size_32x8_62e8:
+    .word  OBJ_SHAPE_SIZE_HORIZONTAL_32X8 @ 080f62e8 40400000  Match the packed 32x8 OBJ code. Subtract 16 from X and 4 from Y.
 LAB_080f62ec:
     cmp r4,#0xc0                             @ 080f62ec c02c
     beq LAB_080f63be                         @ 080f62ee 66d0
@@ -4561,7 +4553,7 @@ LAB_080f62fa:
     beq LAB_080f63b0                         @ 080f6312 4dd0
     b LAB_080f63ce                           @ 080f6314 5be0
 LAB_080f6316:
-    ldr r0, DAT_080f6328                     @ 080f6316 0448
+    ldr r0, lit_obj_shape_size_16x32_6328    @ 080f6316 0448
     cmp r4,r0                                @ 080f6318 8442
     beq LAB_080f6374                         @ 080f631a 2bd0
     cmp r4,r0                                @ 080f631c 8442
@@ -4570,15 +4562,15 @@ LAB_080f6316:
     cmp r4,r0                                @ 080f6322 8442
     beq LAB_080f634e                         @ 080f6324 13d0
     b LAB_080f63ce                           @ 080f6326 52e0
-DAT_080f6328:
-    .word  0x00008080                     @ 080f6328 80800000
+lit_obj_shape_size_16x32_6328:
+    .word  OAM_PACKED_TALL_16X32_ATTR     @ 080f6328 80800000  Match the packed 16x32 OBJ code. Subtract 8 from X and 16 from Y.
 LAB_080f632c:
-    ldr r0, DAT_080f6334                     @ 080f632c 0148
+    ldr r0, lit_obj_shape_size_32x64_6334    @ 080f632c 0148
     cmp r8,r0                                @ 080f632e 8045
     beq LAB_080f63aa                         @ 080f6330 3bd0
     b LAB_080f63ce                           @ 080f6332 4ce0
-DAT_080f6334:
-    .word  0x000080c0                     @ 080f6334 c0800000
+lit_obj_shape_size_32x64_6334:
+    .word  PACK_OUTLINE_OBJ_32X64_PACKED_ATTR @ 080f6334 c0800000  Match the packed 32x64 OBJ code. Subtract 16 from X and 32 from Y.
 LAB_080f6338:
     subs r0,r7,#0x4    @ 080f6338 381f
     lsls r0,r0,#0x10    @ 080f633a 0004
@@ -4691,12 +4683,12 @@ LAB_080f63ce:
     .hword 0x4661    @ 080f63f4 6146
     orrs r1,r0    @ 080f63f6 0143
     strh r1,[r2,#0x0]                        @ 080f63f8 1180
-    ldr r0, DAT_080f6448                     @ 080f63fa 1348
+    ldr r0, lit_oam_attr1_x_mask_6448        @ 080f63fa 1348
     ands r7,r0    @ 080f63fc 0740
     .hword 0x4648    @ 080f63fe 4846
     orrs r7,r0    @ 080f6400 0743
     ldr r0,[r5,#0x0]                         @ 080f6402 2868
-    ldr r4, DAT_080f644c                     @ 080f6404 114c
+    ldr r4, lit_obj_shadow_affine_index_offset_644c @ 080f6404 114c
     adds r0,r0,r4    @ 080f6406 0019
     ldrb r0,[r0,#0x0]                        @ 080f6408 0078
     lsls r0,r0,#0x9    @ 080f640a 4002
@@ -4730,13 +4722,13 @@ LAB_080f6438:
     pop {r4,r5,r6,r7}                        @ 080f6442 f0bc
     pop {r0}                                 @ 080f6444 01bc
     bx r0                                    @ 080f6446 0047
-DAT_080f6448:
-    .word  0x000001ff                     @ 080f6448 ff010000
-DAT_080f644c:
-    .word  0x00000401                     @ 080f644c 01040000
+lit_oam_attr1_x_mask_6448:
+    .word  OAM_ATTR1_X_MASK               @ 080f6448 ff010000  Keep the low nine bits of the OBJ X coordinate.
+lit_obj_shadow_affine_index_offset_644c:
+    .word  OBJ_SHADOW_RESET_MARKER_OFFSET @ 080f644c 01040000  Byte offset of the next affine matrix index in the OBJ shadow buffer.
 
-@ Append one8bpp OAM entry unless the shadow count is0x80. r0 supplies X in low16 and Y in high16, masked to9/8 bits. u16(r1) high byte supplies attr0 flags and bits7:1 supply attr1 bits15:9 (bit0 ignored); attr0 bit13 is always set. u16(r2) bits11:10 supply priority and low9 tile bits are shifted left1 into attr2. Read the shadow pointer through gPrng+0x1bc and increment its count at+0x400. No r3 argument is consumed.
-write_oam_entry_with_tile_inc:
+@ Append an 8bpp OBJ unless the shadow count at offset 0x400 equals 128. Take X and Y from the low and high halves of r0. Use bits 15:8 of r1 for attr0 and bits 7:1 for attr1 bits 15:9. Force attr0 bit 13. Keep priority bits 11:10 of r2 and double its low nine tile bits for attr2. Increment the OBJ count.
+append_8bpp_obj:
     push {r4,r5,r6,r7,lr}                    @ 080f6450 f0b5
     lsls r1,r1,#0x10    @ 080f6452 0904
     lsrs r1,r1,#0x10    @ 080f6454 090c
@@ -4749,12 +4741,12 @@ write_oam_entry_with_tile_inc:
     lsls r3,r3,#0x8    @ 080f6462 1b02
     ands r3,r1    @ 080f6464 0b40
     lsls r1,r1,#0x8    @ 080f6466 0902
-    ldr r2, DAT_080f64d0                     @ 080f6468 194a
+    ldr r2, lit_oam_attr1_x_clear_64d0       @ 080f6468 194a
     adds r0,r2,#0x0    @ 080f646a 101c
     ands r1,r0    @ 080f646c 0140
     lsls r1,r1,#0x10    @ 080f646e 0904
     lsrs r5,r1,#0x10    @ 080f6470 0d0c
-    ldr r0, PTR_gPrng_080f64d4               @ 080f6472 1848
+    ldr r0, lit_gprng_64d4                   @ 080f6472 1848
     movs r1,#0xde    @ 080f6474 de21
     lsls r1,r1,#0x1    @ 080f6476 4900
     adds r1,r1,r0    @ 080f6478 0918
@@ -4776,7 +4768,7 @@ write_oam_entry_with_tile_inc:
     adds r0,r1,#0x0    @ 080f6498 081c
     orrs r3,r0    @ 080f649a 0343
     strh r3,[r2,#0x0]                        @ 080f649c 1380
-    ldr r3, DAT_080f64d8                     @ 080f649e 0e4b
+    ldr r3, lit_oam_attr1_x_mask_64d8        @ 080f649e 0e4b
     adds r0,r7,#0x0    @ 080f64a0 381c
     ands r0,r3    @ 080f64a2 1840
     orrs r0,r5    @ 080f64a4 2843
@@ -4802,15 +4794,15 @@ LAB_080f64c8:
     pop {r0}                                 @ 080f64ca 01bc
     bx r0                                    @ 080f64cc 0047
     .zero  0x2
-DAT_080f64d0:
-    .word  0xfffffe00                     @ 080f64d0 00feffff
-PTR_gPrng_080f64d4:
-    .word  gPrng                          @ 080f64d4 40000003
-DAT_080f64d8:
-    .word  0x000001ff                     @ 080f64d8 ff010000
+lit_oam_attr1_x_clear_64d0:
+    .word  OAM_ATTR1_X_CLEAR              @ 080f64d0 00feffff  Clear the low nine bits of the shifted packed flags for attr1 X.
+lit_gprng_64d4:
+    .word  gPrng                          @ 080f64d4 40000003  Shared IWRAM base. Load the OBJ shadow pointer at offset 0x1bc.
+lit_oam_attr1_x_mask_64d8:
+    .word  OAM_ATTR1_X_MASK               @ 080f64d8 ff010000  Keep nine bits for both attr1 X and the tile index before doubling it.
 
-@ Emit256-color OBJ attributes for play_player_zone_card_refresh_effect. r0 packs x/y; r1 supplies shape/size flags, r2 tile/priority and r3 attr1 flags. Get OAM base through gPrng+0x1bc; exit when its slot byte at+0x400 is0x80. attr0=(y&0xff)|(r1&0xff00)|0x2000; attr1=(x&0x1ff)|((r1<<8)&0xfe00)|u16(r3); attr2=(r2&0xc00)|((r2&0x1ff)<<1). Write the selected8-byte entry and increment the slot byte.
-write_obj_attr_256color_affine:
+@ Append an 8bpp OBJ unless the shadow count at offset 0x400 equals 128. Take X and Y from the low and high halves of r0 and packed flags from u16(r1). Force attr0 bit 13 and OR u16(r3) into attr1. Keep priority bits 11:10 of r2 and double its low nine tile bits for attr2. Increment the OBJ count.
+append_8bpp_obj_with_attr1_flags:
     push {r4,r5,r6,r7,lr}                    @ 080f64dc f0b5
     .hword 0x4647    @ 080f64de 4746
     push {r7}                                @ 080f64e0 80b4
@@ -4828,12 +4820,12 @@ write_obj_attr_256color_affine:
     lsls r3,r3,#0x8    @ 080f64f8 1b02
     ands r3,r1    @ 080f64fa 0b40
     lsls r1,r1,#0x8    @ 080f64fc 0902
-    ldr r2, DAT_080f656c                     @ 080f64fe 1b4a
+    ldr r2, lit_oam_attr1_x_clear_656c       @ 080f64fe 1b4a
     adds r0,r2,#0x0    @ 080f6500 101c
     ands r1,r0    @ 080f6502 0140
     lsls r1,r1,#0x10    @ 080f6504 0904
     lsrs r5,r1,#0x10    @ 080f6506 0d0c
-    ldr r0, PTR_gPrng_080f6570               @ 080f6508 1948
+    ldr r0, lit_gprng_6570                   @ 080f6508 1948
     movs r1,#0xde    @ 080f650a de21
     lsls r1,r1,#0x1    @ 080f650c 4900
     adds r1,r1,r0    @ 080f650e 0918
@@ -4855,7 +4847,7 @@ write_obj_attr_256color_affine:
     adds r0,r1,#0x0    @ 080f652e 081c
     orrs r3,r0    @ 080f6530 0343
     strh r3,[r2,#0x0]                        @ 080f6532 1380
-    ldr r3, DAT_080f6574                     @ 080f6534 0f4b
+    ldr r3, lit_oam_attr1_x_mask_6574        @ 080f6534 0f4b
     adds r0,r7,#0x0    @ 080f6536 381c
     ands r0,r3    @ 080f6538 1840
     orrs r0,r5    @ 080f653a 2843
@@ -4884,15 +4876,15 @@ LAB_080f6562:
     pop {r4,r5,r6,r7}                        @ 080f6566 f0bc
     pop {r0}                                 @ 080f6568 01bc
     bx r0                                    @ 080f656a 0047
-DAT_080f656c:
-    .word  0xfffffe00                     @ 080f656c 00feffff
-PTR_gPrng_080f6570:
-    .word  gPrng                          @ 080f6570 40000003
-DAT_080f6574:
-    .word  0x000001ff                     @ 080f6574 ff010000
+lit_oam_attr1_x_clear_656c:
+    .word  OAM_ATTR1_X_CLEAR              @ 080f656c 00feffff  Clear the low nine bits of the shifted packed flags for attr1 X.
+lit_gprng_6570:
+    .word  gPrng                          @ 080f6570 40000003  Shared IWRAM base. Load the OBJ shadow pointer at offset 0x1bc.
+lit_oam_attr1_x_mask_6574:
+    .word  OAM_ATTR1_X_MASK               @ 080f6574 ff010000  Keep nine bits for both attr1 X and the tile index before doubling it.
 
-@ write_obj_attr_with_priority: priority/affine variant of write_obj_attr_packed (0x080f61e4). Same OBJ shadow buffer at gPrng+0x1bc; same 3-halfword write structure. Key difference: attr0 synthesis ORs 0x2400 (bit10=double-size/R/S, bit13=affine flag). r0 low16=attr0, r0 high16=attr_extra, r1=attr1_x, r2=attr2_tile. Increments use-count byte at [entry+0x400]. Unique caller: FUN_08107b90 (OBJ mode dispatch, priority/affine path).
-write_obj_attr_with_priority:
+@ Append an 8bpp OBJ with 0x2400 ORed into attr0 for alpha mode. Take X and Y from the low and high halves of r0 and packed flags from u16(r1). Keep priority bits 11:10 of r2 and double its low nine tile bits for attr2. Return if the shadow count at offset 0x400 equals 128. Otherwise increment the count after writing.
+append_8bpp_alpha_obj:
     push {r4,r5,r6,r7,lr}                    @ 080f6578 f0b5
     lsls r1,r1,#0x10    @ 080f657a 0904
     lsrs r1,r1,#0x10    @ 080f657c 090c
@@ -4905,12 +4897,12 @@ write_obj_attr_with_priority:
     lsls r3,r3,#0x8    @ 080f658a 1b02
     ands r3,r1    @ 080f658c 0b40
     lsls r1,r1,#0x8    @ 080f658e 0902
-    ldr r2, DAT_080f65f8                     @ 080f6590 194a
+    ldr r2, lit_oam_attr1_x_clear_65f8       @ 080f6590 194a
     adds r0,r2,#0x0    @ 080f6592 101c
     ands r1,r0    @ 080f6594 0140
     lsls r1,r1,#0x10    @ 080f6596 0904
     lsrs r5,r1,#0x10    @ 080f6598 0d0c
-    ldr r0, PTR_gPrng_080f65fc               @ 080f659a 1848
+    ldr r0, lit_gprng_65fc                   @ 080f659a 1848
     movs r1,#0xde    @ 080f659c de21
     lsls r1,r1,#0x1    @ 080f659e 4900
     adds r1,r1,r0    @ 080f65a0 0918
@@ -4932,7 +4924,7 @@ write_obj_attr_with_priority:
     adds r0,r1,#0x0    @ 080f65c0 081c
     orrs r3,r0    @ 080f65c2 0343
     strh r3,[r2,#0x0]                        @ 080f65c4 1380
-    ldr r3, DAT_080f6600                     @ 080f65c6 0e4b
+    ldr r3, lit_oam_attr1_x_mask_6600        @ 080f65c6 0e4b
     adds r0,r7,#0x0    @ 080f65c8 381c
     ands r0,r3    @ 080f65ca 1840
     orrs r0,r5    @ 080f65cc 2843
@@ -4958,22 +4950,15 @@ LAB_080f65f0:
     pop {r0}                                 @ 080f65f2 01bc
     bx r0                                    @ 080f65f4 0047
     .zero  0x2
-DAT_080f65f8:
-    .word  0xfffffe00                     @ 080f65f8 00feffff
-PTR_gPrng_080f65fc:
-    .word  gPrng                          @ 080f65fc 40000003
-DAT_080f6600:
-    .word  0x000001ff                     @ 080f6600 ff010000
+lit_oam_attr1_x_clear_65f8:
+    .word  OAM_ATTR1_X_CLEAR              @ 080f65f8 00feffff  Clear the low nine bits of the shifted packed flags for attr1 X.
+lit_gprng_65fc:
+    .word  gPrng                          @ 080f65fc 40000003  Shared IWRAM base. Load the OBJ shadow pointer at offset 0x1bc.
+lit_oam_attr1_x_mask_6600:
+    .word  OAM_ATTR1_X_MASK               @ 080f6600 ff010000  Keep nine bits for both attr1 X and the tile index before doubling it.
 
-@ Pack scene card sprite OAM writer (tall+affine_double+mosaic). Symmetric with write_pack_obj_attr_by_dir_sq_mosaic (0x080f6260); sole difference is attr0 constant: 0x2700 (shape=tall, mode=affine_double, mosaic=on). Dispatches 15 direction codes, writes attr0/1/2 to gPrng slot, calls write_obj_affine_rot_scale, increments two count bytes. For tall-shape card sprites.
-@ 
-@ Constants:
-@ - ATTR0_TALL_AFF_MOSAIC = 0x2700 (shape=0b10=tall, mode=0b11=affine_double, mosaic=1)
-@ - MAX_SPRITE_SENTINEL = 0x80
-@ - SLOT_OFFSET = 0x1bc (0xde*2)
-@ - STRIDE_OFFSET = 0x401 (DAT_080f67f0)
-@ - X_MASK = 0x1ff (DAT_080f67ec)
-write_pack_obj_attr_by_dir_tall_mosaic:
+@ Append a double-size affine 8bpp OBJ with 0x2700 ORed into attr0 for alpha mode. Take packed XY from r0. For an exact shape/size code in u16(r1), subtract half the nominal width and height. Store the low halfword of r2 shifted left by one as attr2. Use the high half of r3 for Q8 scale and the low half for the angle modulo 128. Return if the OBJ count is 128 or the matrix count is 32. On success advance both counts.
+append_centered_8bpp_alpha_obj_rot_scale:
     push {r4,r5,r6,r7,lr}                    @ 080f6604 f0b5
     .hword 0x4657    @ 080f6606 5746
     .hword 0x464e    @ 080f6608 4e46
@@ -4996,7 +4981,7 @@ write_pack_obj_attr_by_dir_tall_mosaic:
     ands r1,r4    @ 080f662a 2140
     .hword 0x468c    @ 080f662c 8c46
     lsls r0,r4,#0x8    @ 080f662e 2002
-    ldr r2, DAT_080f6684                     @ 080f6630 144a
+    ldr r2, lit_oam_attr1_x_clear_6684       @ 080f6630 144a
     adds r1,r2,#0x0    @ 080f6632 111c
     ands r0,r1    @ 080f6634 0840
     lsls r0,r0,#0x10    @ 080f6636 0004
@@ -5006,7 +4991,7 @@ write_pack_obj_attr_by_dir_tall_mosaic:
     .hword 0x46aa    @ 080f663e aa46
     lsls r3,r3,#0x10    @ 080f6640 1b04
     lsrs r3,r3,#0x10    @ 080f6642 1b0c
-    ldr r1, PTR_gPrng_080f6688               @ 080f6644 1049
+    ldr r1, lit_gprng_6688                   @ 080f6644 1049
     movs r2,#0xde    @ 080f6646 de22
     lsls r2,r2,#0x1    @ 080f6648 5200
     adds r0,r1,r2    @ 080f664a 8818
@@ -5026,7 +5011,7 @@ LAB_080f665c:
     bne LAB_080f6668                         @ 080f6664 00d1
     b LAB_080f67dc                           @ 080f6666 b9e0
 LAB_080f6668:
-    ldr r0, DAT_080f668c                     @ 080f6668 0848
+    ldr r0, lit_obj_shape_size_32x8_668c     @ 080f6668 0848
     cmp r4,r0                                @ 080f666a 8442
     beq LAB_080f6726                         @ 080f666c 5bd0
     cmp r4,r0                                @ 080f666e 8442
@@ -5040,12 +5025,12 @@ LAB_080f6668:
     cmp r4,#0x40                             @ 080f667e 402c
     beq LAB_080f670a                         @ 080f6680 43d0
     b LAB_080f6772                           @ 080f6682 76e0
-DAT_080f6684:
-    .word  0xfffffe00                     @ 080f6684 00feffff
-PTR_gPrng_080f6688:
-    .word  gPrng                          @ 080f6688 40000003
-DAT_080f668c:
-    .word  0x00004040                     @ 080f668c 40400000
+lit_oam_attr1_x_clear_6684:
+    .word  OAM_ATTR1_X_CLEAR              @ 080f6684 00feffff  Clear the low nine bits of the shifted packed flags for attr1 X.
+lit_gprng_6688:
+    .word  gPrng                          @ 080f6688 40000003  Shared IWRAM base. Load the OBJ shadow pointer at offset 0x1bc.
+lit_obj_shape_size_32x8_668c:
+    .word  OBJ_SHAPE_SIZE_HORIZONTAL_32X8 @ 080f668c 40400000  Match the packed 32x8 OBJ code. Subtract 16 from X and 4 from Y.
 LAB_080f6690:
     cmp r4,#0xc0                             @ 080f6690 c02c
     beq LAB_080f6762                         @ 080f6692 66d0
@@ -5070,7 +5055,7 @@ LAB_080f669e:
     beq LAB_080f6754                         @ 080f66b6 4dd0
     b LAB_080f6772                           @ 080f66b8 5be0
 LAB_080f66ba:
-    ldr r0, DAT_080f66cc                     @ 080f66ba 0448
+    ldr r0, lit_obj_shape_size_16x32_66cc    @ 080f66ba 0448
     cmp r4,r0                                @ 080f66bc 8442
     beq LAB_080f6718                         @ 080f66be 2bd0
     cmp r4,r0                                @ 080f66c0 8442
@@ -5079,15 +5064,15 @@ LAB_080f66ba:
     cmp r4,r0                                @ 080f66c6 8442
     beq LAB_080f66f2                         @ 080f66c8 13d0
     b LAB_080f6772                           @ 080f66ca 52e0
-DAT_080f66cc:
-    .word  0x00008080                     @ 080f66cc 80800000
+lit_obj_shape_size_16x32_66cc:
+    .word  OAM_PACKED_TALL_16X32_ATTR     @ 080f66cc 80800000  Match the packed 16x32 OBJ code. Subtract 8 from X and 16 from Y.
 LAB_080f66d0:
-    ldr r0, DAT_080f66d8                     @ 080f66d0 0148
+    ldr r0, lit_obj_shape_size_32x64_66d8    @ 080f66d0 0148
     cmp r8,r0                                @ 080f66d2 8045
     beq LAB_080f674e                         @ 080f66d4 3bd0
     b LAB_080f6772                           @ 080f66d6 4ce0
-DAT_080f66d8:
-    .word  0x000080c0                     @ 080f66d8 c0800000
+lit_obj_shape_size_32x64_66d8:
+    .word  PACK_OUTLINE_OBJ_32X64_PACKED_ATTR @ 080f66d8 c0800000  Match the packed 32x64 OBJ code. Subtract 16 from X and 32 from Y.
 LAB_080f66dc:
     subs r0,r7,#0x4    @ 080f66dc 381f
     lsls r0,r0,#0x10    @ 080f66de 0004
@@ -5200,12 +5185,12 @@ LAB_080f6772:
     .hword 0x4661    @ 080f6798 6146
     orrs r1,r0    @ 080f679a 0143
     strh r1,[r2,#0x0]                        @ 080f679c 1180
-    ldr r0, DAT_080f67ec                     @ 080f679e 1348
+    ldr r0, lit_oam_attr1_x_mask_67ec        @ 080f679e 1348
     ands r7,r0    @ 080f67a0 0740
     .hword 0x4648    @ 080f67a2 4846
     orrs r7,r0    @ 080f67a4 0743
     ldr r0,[r5,#0x0]                         @ 080f67a6 2868
-    ldr r4, DAT_080f67f0                     @ 080f67a8 114c
+    ldr r4, lit_obj_shadow_affine_index_offset_67f0 @ 080f67a8 114c
     adds r0,r0,r4    @ 080f67aa 0019
     ldrb r0,[r0,#0x0]                        @ 080f67ac 0078
     lsls r0,r0,#0x9    @ 080f67ae 4002
@@ -5239,12 +5224,12 @@ LAB_080f67dc:
     pop {r4,r5,r6,r7}                        @ 080f67e6 f0bc
     pop {r0}                                 @ 080f67e8 01bc
     bx r0                                    @ 080f67ea 0047
-DAT_080f67ec:
-    .word  0x000001ff                     @ 080f67ec ff010000
-DAT_080f67f0:
-    .word  0x00000401                     @ 080f67f0 01040000
+lit_oam_attr1_x_mask_67ec:
+    .word  OAM_ATTR1_X_MASK               @ 080f67ec ff010000  Keep the low nine bits of the OBJ X coordinate.
+lit_obj_shadow_affine_index_offset_67f0:
+    .word  OBJ_SHADOW_RESET_MARKER_OFFSET @ 080f67f0 01040000  Byte offset of the next affine matrix index in the OBJ shadow buffer.
 
-@ 向 OAM 写入一个精灵条目, 但仅当 gPrng 指向的 slot 尚未被标记为 '已写' 时才写入. 入口打包参数 r0 low16=sprite_x, r0 hi16=sprite_y, r1=OAM_attr1, r2=OAM_attr0_low8 (颜色模式等), r3=OAM_attr2 (tile/priority). 内部流程: 从 gPrng+0x1bc (=gPrng+0xde*2) 读出 u8 slot_id; 若 slot_id==0x80 则跳过写入 (slot 未激活); 否则以 slot_id*8 为偏移计算 OAM entry 地址, 将 attr0/attr1/attr2 分别 strh 到 [slot+0]/[slot+2]/[slot+4], 再将 slot_id++ 写回 gPrng+slot*8 (即 OAM 写入计数+1). 被 10 个调用者使用, 是区域动画 OAM 写入的核心出口. Constants: gPrng=0x03000040, slot_offset=0xde*2=0x1bc, sentinel=0x80, OAM_entry_size=8, attr0_mask=0xfffffe00, attr1_mask=0x000001ff.
+@ Load the OBJ shadow pointer at gPrng+0x1bc. Return if its byte count at offset 0x400 equals 128. Take X and Y from the low and high halves of r0 and packed flags from u16(r1). OR u16(r3) into attr1 and store u16(r2) as attr2. Increment the OBJ count after writing the three halfwords.
 write_oam_entry_with_slot_check:
     push {r4,r5,r6,r7,lr}                    @ 080f67f4 f0b5
     .hword 0x4647    @ 080f67f6 4746
@@ -5264,12 +5249,12 @@ write_oam_entry_with_slot_check:
     lsls r4,r4,#0x8    @ 080f6812 2402
     ands r4,r1    @ 080f6814 0c40
     lsls r1,r1,#0x8    @ 080f6816 0902
-    ldr r3, DAT_080f686c                     @ 080f6818 144b
+    ldr r3, lit_oam_attr1_x_clear_686c       @ 080f6818 144b
     adds r0,r3,#0x0    @ 080f681a 181c
     ands r1,r0    @ 080f681c 0140
     lsls r1,r1,#0x10    @ 080f681e 0904
     lsrs r5,r1,#0x10    @ 080f6820 0d0c
-    ldr r0, PTR_gPrng_080f6870               @ 080f6822 1348
+    ldr r0, lit_gprng_6870                   @ 080f6822 1348
     movs r1,#0xde    @ 080f6824 de21
     lsls r1,r1,#0x1    @ 080f6826 4900
     adds r6,r0,r1    @ 080f6828 4618
@@ -5286,7 +5271,7 @@ write_oam_entry_with_slot_check:
     ands r2,r0    @ 080f683e 0240
     orrs r4,r2    @ 080f6840 1443
     strh r4,[r1,#0x0]                        @ 080f6842 0c80
-    ldr r0, DAT_080f6874                     @ 080f6844 0b48
+    ldr r0, lit_oam_attr1_x_mask_6874        @ 080f6844 0b48
     ands r0,r7    @ 080f6846 3840
     orrs r0,r5    @ 080f6848 2843
     .hword 0x4662    @ 080f684a 6246
@@ -5307,32 +5292,14 @@ LAB_080f6862:
     pop {r4,r5,r6,r7}                        @ 080f6866 f0bc
     pop {r0}                                 @ 080f6868 01bc
     bx r0                                    @ 080f686a 0047
-DAT_080f686c:
-    .word  0xfffffe00                     @ 080f686c 00feffff
-PTR_gPrng_080f6870:
-    .word  gPrng                          @ 080f6870 40000003
-DAT_080f6874:
-    .word  0x000001ff                     @ 080f6874 ff010000
+lit_oam_attr1_x_clear_686c:
+    .word  OAM_ATTR1_X_CLEAR              @ 080f686c 00feffff  Clear the low nine bits of the shifted packed flags for attr1 X.
+lit_gprng_6870:
+    .word  gPrng                          @ 080f6870 40000003  Shared IWRAM base. Load the OBJ shadow pointer at offset 0x1bc.
+lit_oam_attr1_x_mask_6874:
+    .word  OAM_ATTR1_X_MASK               @ 080f6874 ff010000  Keep the low nine bits of the OBJ X coordinate.
 
-@ Writes a sprite entry to the gPrng OAM shadow buffer after checking slot availability (slot_flag[0] != 0x80). Same structure as write_oam_entry_with_slot_check (0x080f67f4): reads gPrng+0x400 slot flag; if slot is full returns immediately; otherwise computes attr0/attr1/attr2 from parameters, writes to the corresponding slot, and increments the count. r0=x_coord/entry_key, r1=y_coord, r2=color_mask, r3=extra_attr. .hword 0x469c (asm 423131) = mov r12,r3, saves extra_attr to r12 for use when writing attr2.
-@ 
-@ Constants:
-@ - gPrng = 0x03000040
-@ - SPRITE_TABLE_OFFSET = 0xde*2 = 0x1bc
-@ - SLOT_FLAGS_OFFSET = 0x80*8 = 0x400 (slot flag array offset within gPrng struct)
-@ - SLOT_FULL_MARK = 0x80 (slot-full marker value)
-@ - X_MASK = 0xfffffe00 (attr1 X coordinate mask, 9 bits)
-@ 
-@ Inputs: r0=packed_x (low 16=x_coord; >>0x17 & 0x1ff for attr1 X [0..511]), r1=y_coord [0..255], r2=color_mask (color/palette attribute mask), r3=extra_attr (additional OAM attr value)
-@ Returns: void (pop{r0};bx r0 Sub-case E)
-@ 
-@ Side effects:
-@ - [gPrng_sprite_table_ptr + slot*8 + 0]: := attr0 (y + flags)
-@ - [gPrng_sprite_table_ptr + slot*8 + 2]: := attr1 (x + size)
-@ - [gPrng_sprite_table_ptr + slot*8 + 4]: := attr2 (tile + priority)
-@ - [gPrng + 0x400 + 0]: slot count byte +1
-@ 
-@ Confidence: med. No static callers to confirm extra_attr meaning. Upgrade: scan gPrng OAM write hub for fn-ptr table referencing this function; or runtime breakpoint to capture r3.
+@ Load the OBJ shadow pointer at gPrng+0x1bc. Return if its byte count at offset 0x400 equals 128. Use the low nine bits of r0 for X and the low eight bits of r1 for Y. Use bits 15:8 of r2 for attr0 and bits 7:1 for attr1 bits 15:9. Store u16(r3) as attr2 and increment the OBJ count.
 write_oam_entry_with_slot_check_b:
     push {r4,r5,r6,r7,lr}                    @ 080f6878 f0b5
     lsls r0,r0,#0x10    @ 080f687a 0004
@@ -5348,12 +5315,12 @@ write_oam_entry_with_slot_check_b:
     lsls r3,r3,#0x8    @ 080f688e 1b02
     ands r3,r2    @ 080f6890 1340
     lsls r2,r2,#0x8    @ 080f6892 1202
-    ldr r1, DWORD_080f68e4                   @ 080f6894 1349
+    ldr r1, lit_oam_attr1_x_clear_68e4       @ 080f6894 1349
     adds r0,r1,#0x0    @ 080f6896 081c
     ands r2,r0    @ 080f6898 0240
     lsls r2,r2,#0x10    @ 080f689a 1204
     lsrs r4,r2,#0x10    @ 080f689c 140c
-    ldr r0, DWORD_080f68e8                   @ 080f689e 1248
+    ldr r0, lit_gprng_68e8                   @ 080f689e 1248
     movs r2,#0xde    @ 080f68a0 de22
     lsls r2,r2,#0x1    @ 080f68a2 5200
     adds r6,r0,r2    @ 080f68a4 8618
@@ -5389,13 +5356,13 @@ LAB_080f68de:
     pop {r4,r5,r6,r7}                        @ 080f68de f0bc
     pop {r0}                                 @ 080f68e0 01bc
     bx r0                                    @ 080f68e2 0047
-DWORD_080f68e4:
-    .word  0xfffffe00                     @ 080f68e4 00feffff
-DWORD_080f68e8:
-    .word  gPrng                          @ 080f68e8 40000003
+lit_oam_attr1_x_clear_68e4:
+    .word  OAM_ATTR1_X_CLEAR              @ 080f68e4 00feffff  Clear the low nine bits of the shifted packed flags for attr1 X.
+lit_gprng_68e8:
+    .word  gPrng                          @ 080f68e8 40000003  Shared IWRAM base. Load the OBJ shadow pointer at offset 0x1bc.
 
-@ Append an affine double-size OBJ from packed XY r0, shape/size r1 and attr2 r2. The high16 bits of r3 give Q8 scale and low16 give angle modulo128 to write_obj_affine_rot_scale. Apply shape-dependent coordinate offsets, write OAM and the affine matrix, and increment their buffer counts; return without writing when OAM count128 or affine count32 is full. Called by render_pack_card_outline_obj when its scale differs from256.
-write_pack_obj_attr_by_dir_split:
+@ Append a double-size affine OBJ with 0x0300 ORed into attr0. Take packed XY from r0. For an exact shape/size code in u16(r1), subtract half the nominal width and height. Store u16(r2) as attr2. Use the high half of r3 for Q8 scale and the low half for the angle modulo 128. Return if the OBJ count is 128 or the matrix count is 32. On success advance both counts.
+append_centered_obj_rot_scale:
     push {r4,r5,r6,r7,lr}                    @ 080f68ec f0b5
     .hword 0x4657    @ 080f68ee 5746
     .hword 0x464e    @ 080f68f0 4e46
@@ -5418,7 +5385,7 @@ write_pack_obj_attr_by_dir_split:
     ands r1,r4    @ 080f6912 2140
     .hword 0x468c    @ 080f6914 8c46
     lsls r0,r4,#0x8    @ 080f6916 2002
-    ldr r2, DAT_080f696c                     @ 080f6918 144a
+    ldr r2, lit_oam_attr1_x_clear_696c       @ 080f6918 144a
     adds r1,r2,#0x0    @ 080f691a 111c
     ands r0,r1    @ 080f691c 0840
     lsls r0,r0,#0x10    @ 080f691e 0004
@@ -5428,7 +5395,7 @@ write_pack_obj_attr_by_dir_split:
     .hword 0x46aa    @ 080f6926 aa46
     lsls r3,r3,#0x10    @ 080f6928 1b04
     lsrs r3,r3,#0x10    @ 080f692a 1b0c
-    ldr r1, PTR_gPrng_080f6970               @ 080f692c 1049
+    ldr r1, lit_gprng_6970                   @ 080f692c 1049
     movs r2,#0xde    @ 080f692e de22
     lsls r2,r2,#0x1    @ 080f6930 5200
     adds r0,r1,r2    @ 080f6932 8818
@@ -5448,7 +5415,7 @@ LAB_080f6944:
     bne LAB_080f6950                         @ 080f694c 00d1
     b LAB_080f6ac4                           @ 080f694e b9e0
 LAB_080f6950:
-    ldr r0, DAT_080f6974                     @ 080f6950 0848
+    ldr r0, lit_obj_shape_size_32x8_6974     @ 080f6950 0848
     cmp r4,r0                                @ 080f6952 8442
     beq LAB_080f6a0e                         @ 080f6954 5bd0
     cmp r4,r0                                @ 080f6956 8442
@@ -5462,12 +5429,12 @@ LAB_080f6950:
     cmp r4,#0x40                             @ 080f6966 402c
     beq LAB_080f69f2                         @ 080f6968 43d0
     b LAB_080f6a5a                           @ 080f696a 76e0
-DAT_080f696c:
-    .word  0xfffffe00                     @ 080f696c 00feffff
-PTR_gPrng_080f6970:
-    .word  gPrng                          @ 080f6970 40000003
-DAT_080f6974:
-    .word  0x00004040                     @ 080f6974 40400000
+lit_oam_attr1_x_clear_696c:
+    .word  OAM_ATTR1_X_CLEAR              @ 080f696c 00feffff  Clear the low nine bits of the shifted packed flags for attr1 X.
+lit_gprng_6970:
+    .word  gPrng                          @ 080f6970 40000003  Shared IWRAM base. Load the OBJ shadow pointer at offset 0x1bc.
+lit_obj_shape_size_32x8_6974:
+    .word  OBJ_SHAPE_SIZE_HORIZONTAL_32X8 @ 080f6974 40400000  Match the packed 32x8 OBJ code. Subtract 16 from X and 4 from Y.
 LAB_080f6978:
     cmp r4,#0xc0                             @ 080f6978 c02c
     beq LAB_080f6a4a                         @ 080f697a 66d0
@@ -5492,7 +5459,7 @@ LAB_080f6986:
     beq LAB_080f6a3c                         @ 080f699e 4dd0
     b LAB_080f6a5a                           @ 080f69a0 5be0
 LAB_080f69a2:
-    ldr r0, DAT_080f69b4                     @ 080f69a2 0448
+    ldr r0, lit_obj_shape_size_16x32_69b4    @ 080f69a2 0448
     cmp r4,r0                                @ 080f69a4 8442
     beq LAB_080f6a00                         @ 080f69a6 2bd0
     cmp r4,r0                                @ 080f69a8 8442
@@ -5501,15 +5468,15 @@ LAB_080f69a2:
     cmp r4,r0                                @ 080f69ae 8442
     beq LAB_080f69da                         @ 080f69b0 13d0
     b LAB_080f6a5a                           @ 080f69b2 52e0
-DAT_080f69b4:
-    .word  0x00008080                     @ 080f69b4 80800000
+lit_obj_shape_size_16x32_69b4:
+    .word  OAM_PACKED_TALL_16X32_ATTR     @ 080f69b4 80800000  Match the packed 16x32 OBJ code. Subtract 8 from X and 16 from Y.
 LAB_080f69b8:
-    ldr r0, DAT_080f69c0                     @ 080f69b8 0148
+    ldr r0, lit_obj_shape_size_32x64_69c0    @ 080f69b8 0148
     cmp r8,r0                                @ 080f69ba 8045
     beq LAB_080f6a36                         @ 080f69bc 3bd0
     b LAB_080f6a5a                           @ 080f69be 4ce0
-DAT_080f69c0:
-    .word  0x000080c0                     @ 080f69c0 c0800000
+lit_obj_shape_size_32x64_69c0:
+    .word  PACK_OUTLINE_OBJ_32X64_PACKED_ATTR @ 080f69c0 c0800000  Match the packed 32x64 OBJ code. Subtract 16 from X and 32 from Y.
 LAB_080f69c4:
     subs r0,r7,#0x4    @ 080f69c4 381f
     lsls r0,r0,#0x10    @ 080f69c6 0004
@@ -5622,12 +5589,12 @@ LAB_080f6a5a:
     .hword 0x4661    @ 080f6a80 6146
     orrs r1,r0    @ 080f6a82 0143
     strh r1,[r2,#0x0]                        @ 080f6a84 1180
-    ldr r0, DAT_080f6ad4                     @ 080f6a86 1348
+    ldr r0, lit_oam_attr1_x_mask_6ad4        @ 080f6a86 1348
     ands r7,r0    @ 080f6a88 0740
     .hword 0x4648    @ 080f6a8a 4846
     orrs r7,r0    @ 080f6a8c 0743
     ldr r0,[r5,#0x0]                         @ 080f6a8e 2868
-    ldr r4, DAT_080f6ad8                     @ 080f6a90 114c
+    ldr r4, lit_obj_shadow_affine_index_offset_6ad8 @ 080f6a90 114c
     adds r0,r0,r4    @ 080f6a92 0019
     ldrb r0,[r0,#0x0]                        @ 080f6a94 0078
     lsls r0,r0,#0x9    @ 080f6a96 4002
@@ -5661,13 +5628,13 @@ LAB_080f6ac4:
     pop {r4,r5,r6,r7}                        @ 080f6ace f0bc
     pop {r0}                                 @ 080f6ad0 01bc
     bx r0                                    @ 080f6ad2 0047
-DAT_080f6ad4:
-    .word  0x000001ff                     @ 080f6ad4 ff010000
-DAT_080f6ad8:
-    .word  0x00000401                     @ 080f6ad8 01040000
+lit_oam_attr1_x_mask_6ad4:
+    .word  OAM_ATTR1_X_MASK               @ 080f6ad4 ff010000  Keep the low nine bits of the OBJ X coordinate.
+lit_obj_shadow_affine_index_offset_6ad8:
+    .word  OBJ_SHADOW_RESET_MARKER_OFFSET @ 080f6ad8 01040000  Byte offset of the next affine matrix index in the OBJ shadow buffer.
 
-@ 根据方向码调整屏幕坐标并将 OBJ sprite 写入 OAM 影子缓冲区 (pack/puzzle 场景用). r0 = 打包坐标 (高 16 bit = y, 低 16 bit = x); r1 低 16 = dir_code (方向/角度离散码); r2 低 16 = 附加参数 (保存栈上备用); r3 = affine 参数. 函数首先验证 gPrng+0x1bc 对应 slot 的 availability 字节 (0x80 = 满, 直接退出); 若可用则根据 dir_code (0x0/0x40/0x80/0xc0/0x4040/0x8000/0x8080/0x80c0 等离散值) 对 (x, y) 各减 4/8/16/32 像素以居中对齐不同旋转角度下的 sprite. 随后写入 OAM attr0 (y & 0xff | 0x300 affine 双尺寸标志), attr1 (x & 0x1ff | affine_idx<<9), attr2 (从 slot 复制). 调用 write_obj_affine_scale_diagonal (0x080f6074) 写入缩放矩阵. 最后递增两个使用计数字节 (buf_base+r8 和 buf_base+0x401). 唯一 caller: FUN_080bcc6c (blend/window/display/palette, banner 场景 OBJ 状态机). Constants: gPrng+0x1bc (0xde<<1): OBJ 影子缓冲区基址; gPrng+0x400+slot: slot 可用标志 (0x80=满); DAT_080f6b5c = 0xfffffe00: attr1 X 坐标掩码 (~0x1ff); DAT_080f6cc8 = 0x401: slot 使用计数偏移; 0xc0<<2 = 0x300: OBJ affine double-size 标志位.
-write_pack_obj_attr_by_dir:
+@ Append a double-size affine OBJ with 0x0300 ORed into attr0. Take packed XY from r0. For an exact shape/size code in u16(r1), subtract half the nominal width and height. Store u16(r2) as attr2. Write the low and high halves of r3 to PA and PD, with PB and PC zero. Return if the OBJ count is 128 or the matrix count is 32. On success advance both counts.
+append_centered_obj_scale_diagonal:
     push {r4,r5,r6,r7,lr}                    @ 080f6adc f0b5
     .hword 0x4657    @ 080f6ade 5746
     .hword 0x464e    @ 080f6ae0 4e46
@@ -5690,7 +5657,7 @@ write_pack_obj_attr_by_dir:
     ands r1,r4    @ 080f6b02 2140
     .hword 0x468c    @ 080f6b04 8c46
     lsls r0,r4,#0x8    @ 080f6b06 2002
-    ldr r2, DAT_080f6b5c                     @ 080f6b08 144a
+    ldr r2, lit_oam_attr1_x_clear_6b5c       @ 080f6b08 144a
     adds r1,r2,#0x0    @ 080f6b0a 111c
     ands r0,r1    @ 080f6b0c 0840
     lsls r0,r0,#0x10    @ 080f6b0e 0004
@@ -5700,7 +5667,7 @@ write_pack_obj_attr_by_dir:
     lsrs r0,r0,#0x10    @ 080f6b16 000c
     .hword 0x4682    @ 080f6b18 8246
     lsrs r3,r3,#0x10    @ 080f6b1a 1b0c
-    ldr r1, PTR_gPrng_080f6b60               @ 080f6b1c 1049
+    ldr r1, lit_gprng_6b60                   @ 080f6b1c 1049
     movs r5,#0xde    @ 080f6b1e de25
     lsls r5,r5,#0x1    @ 080f6b20 6d00
     adds r0,r1,r5    @ 080f6b22 4819
@@ -5720,7 +5687,7 @@ LAB_080f6b34:
     bne LAB_080f6b40                         @ 080f6b3c 00d1
     b LAB_080f6cb4                           @ 080f6b3e b9e0
 LAB_080f6b40:
-    ldr r0, DAT_080f6b64                     @ 080f6b40 0848
+    ldr r0, lit_obj_shape_size_32x8_6b64     @ 080f6b40 0848
     cmp r4,r0                                @ 080f6b42 8442
     beq LAB_080f6bfe                         @ 080f6b44 5bd0
     cmp r4,r0                                @ 080f6b46 8442
@@ -5734,12 +5701,12 @@ LAB_080f6b40:
     cmp r4,#0x40                             @ 080f6b56 402c
     beq LAB_080f6be2                         @ 080f6b58 43d0
     b LAB_080f6c4a                           @ 080f6b5a 76e0
-DAT_080f6b5c:
-    .word  0xfffffe00                     @ 080f6b5c 00feffff
-PTR_gPrng_080f6b60:
-    .word  gPrng                          @ 080f6b60 40000003
-DAT_080f6b64:
-    .word  0x00004040                     @ 080f6b64 40400000
+lit_oam_attr1_x_clear_6b5c:
+    .word  OAM_ATTR1_X_CLEAR              @ 080f6b5c 00feffff  Clear the low nine bits of the shifted packed flags for attr1 X.
+lit_gprng_6b60:
+    .word  gPrng                          @ 080f6b60 40000003  Shared IWRAM base. Load the OBJ shadow pointer at offset 0x1bc.
+lit_obj_shape_size_32x8_6b64:
+    .word  OBJ_SHAPE_SIZE_HORIZONTAL_32X8 @ 080f6b64 40400000  Match the packed 32x8 OBJ code. Subtract 16 from X and 4 from Y.
 LAB_080f6b68:
     cmp r4,#0xc0                             @ 080f6b68 c02c
     beq LAB_080f6c3a                         @ 080f6b6a 66d0
@@ -5764,7 +5731,7 @@ LAB_080f6b76:
     beq LAB_080f6c2c                         @ 080f6b8e 4dd0
     b LAB_080f6c4a                           @ 080f6b90 5be0
 LAB_080f6b92:
-    ldr r0, DAT_080f6ba4                     @ 080f6b92 0448
+    ldr r0, lit_obj_shape_size_16x32_6ba4    @ 080f6b92 0448
     cmp r4,r0                                @ 080f6b94 8442
     beq LAB_080f6bf0                         @ 080f6b96 2bd0
     cmp r4,r0                                @ 080f6b98 8442
@@ -5773,15 +5740,15 @@ LAB_080f6b92:
     cmp r4,r0                                @ 080f6b9e 8442
     beq LAB_080f6bca                         @ 080f6ba0 13d0
     b LAB_080f6c4a                           @ 080f6ba2 52e0
-DAT_080f6ba4:
-    .word  0x00008080                     @ 080f6ba4 80800000
+lit_obj_shape_size_16x32_6ba4:
+    .word  OAM_PACKED_TALL_16X32_ATTR     @ 080f6ba4 80800000  Match the packed 16x32 OBJ code. Subtract 8 from X and 16 from Y.
 LAB_080f6ba8:
-    ldr r0, DAT_080f6bb0                     @ 080f6ba8 0148
+    ldr r0, lit_obj_shape_size_32x64_6bb0    @ 080f6ba8 0148
     cmp r8,r0                                @ 080f6baa 8045
     beq LAB_080f6c26                         @ 080f6bac 3bd0
     b LAB_080f6c4a                           @ 080f6bae 4ce0
-DAT_080f6bb0:
-    .word  0x000080c0                     @ 080f6bb0 c0800000
+lit_obj_shape_size_32x64_6bb0:
+    .word  PACK_OUTLINE_OBJ_32X64_PACKED_ATTR @ 080f6bb0 c0800000  Match the packed 32x64 OBJ code. Subtract 16 from X and 32 from Y.
 LAB_080f6bb4:
     subs r0,r7,#0x4    @ 080f6bb4 381f
     lsls r0,r0,#0x10    @ 080f6bb6 0004
@@ -5894,12 +5861,12 @@ LAB_080f6c4a:
     .hword 0x4661    @ 080f6c70 6146
     orrs r1,r0    @ 080f6c72 0143
     strh r1,[r2,#0x0]                        @ 080f6c74 1180
-    ldr r0, DAT_080f6cc4                     @ 080f6c76 1348
+    ldr r0, lit_oam_attr1_x_mask_6cc4        @ 080f6c76 1348
     ands r7,r0    @ 080f6c78 0740
     .hword 0x4648    @ 080f6c7a 4846
     orrs r7,r0    @ 080f6c7c 0743
     ldr r0,[r5,#0x0]                         @ 080f6c7e 2868
-    ldr r4, DAT_080f6cc8                     @ 080f6c80 114c
+    ldr r4, lit_obj_shadow_affine_index_offset_6cc8 @ 080f6c80 114c
     adds r0,r0,r4    @ 080f6c82 0019
     ldrb r0,[r0,#0x0]                        @ 080f6c84 0078
     lsls r0,r0,#0x9    @ 080f6c86 4002
@@ -5933,13 +5900,13 @@ LAB_080f6cb4:
     pop {r4,r5,r6,r7}                        @ 080f6cbe f0bc
     pop {r0}                                 @ 080f6cc0 01bc
     bx r0                                    @ 080f6cc2 0047
-DAT_080f6cc4:
-    .word  0x000001ff                     @ 080f6cc4 ff010000
-DAT_080f6cc8:
-    .word  0x00000401                     @ 080f6cc8 01040000
+lit_oam_attr1_x_mask_6cc4:
+    .word  OAM_ATTR1_X_MASK               @ 080f6cc4 ff010000  Keep the low nine bits of the OBJ X coordinate.
+lit_obj_shadow_affine_index_offset_6cc8:
+    .word  OBJ_SHADOW_RESET_MARKER_OFFSET @ 080f6cc8 01040000  Byte offset of the next affine matrix index in the OBJ shadow buffer.
 
-@ Emit one affine OBJ entry from packed X/Y in r0, shape/size attributes in u16(r1), and tile attributes in u16(r2). r1 selects coordinate adjustments; r2 is not a direction code. Split r3 into two halfword affine parameters. Return without writing when the OBJ index is0x80 or affine index0x20; otherwise write the OBJ and affine state and advance both allocation counters.
-write_pack_obj_attr_by_dir_stacked:
+@ Append a double-size affine 8bpp OBJ with 0x2300 ORed into attr0. Take packed XY from r0. For an exact shape/size code in u16(r1), subtract half the nominal width and height. Keep priority bits 11:10 of r2 and double its low nine tile bits for attr2. Use the high half of r3 for Q8 scale and the low half for the angle modulo 128. Return if the OBJ count is 128 or the matrix count is 32. On success advance both counts.
+append_centered_8bpp_obj_rot_scale:
     push {r4,r5,r6,r7,lr}                    @ 080f6ccc f0b5
     .hword 0x4657    @ 080f6cce 5746
     .hword 0x464e    @ 080f6cd0 4e46
@@ -5962,7 +5929,7 @@ write_pack_obj_attr_by_dir_stacked:
     ands r1,r4    @ 080f6cf2 2140
     .hword 0x468c    @ 080f6cf4 8c46
     lsls r0,r4,#0x8    @ 080f6cf6 2002
-    ldr r2, DAT_080f6d50                     @ 080f6cf8 154a
+    ldr r2, lit_oam_attr1_x_clear_6d50       @ 080f6cf8 154a
     adds r1,r2,#0x0    @ 080f6cfa 111c
     ands r0,r1    @ 080f6cfc 0840
     lsls r0,r0,#0x10    @ 080f6cfe 0004
@@ -5973,7 +5940,7 @@ write_pack_obj_attr_by_dir_stacked:
     lsls r3,r3,#0x10    @ 080f6d08 1b04
     lsrs r3,r3,#0x10    @ 080f6d0a 1b0c
     str r3,[sp,#0x4]                         @ 080f6d0c 0193
-    ldr r1, PTR_gPrng_080f6d54               @ 080f6d0e 1149
+    ldr r1, lit_gprng_6d54                   @ 080f6d0e 1149
     movs r2,#0xde    @ 080f6d10 de22
     lsls r2,r2,#0x1    @ 080f6d12 5200
     adds r0,r1,r2    @ 080f6d14 8818
@@ -5993,7 +5960,7 @@ LAB_080f6d26:
     bne LAB_080f6d32                         @ 080f6d2e 00d1
     b LAB_080f6eae                           @ 080f6d30 bde0
 LAB_080f6d32:
-    ldr r0, DAT_080f6d58                     @ 080f6d32 0948
+    ldr r0, lit_obj_shape_size_32x8_6d58     @ 080f6d32 0948
     cmp r4,r0                                @ 080f6d34 8442
     beq LAB_080f6df2                         @ 080f6d36 5cd0
     cmp r4,r0                                @ 080f6d38 8442
@@ -6008,12 +5975,12 @@ LAB_080f6d32:
     beq LAB_080f6dd6                         @ 080f6d4a 44d0
     b LAB_080f6e3e                           @ 080f6d4c 77e0
     .zero  0x2
-DAT_080f6d50:
-    .word  0xfffffe00                     @ 080f6d50 00feffff
-PTR_gPrng_080f6d54:
-    .word  gPrng                          @ 080f6d54 40000003
-DAT_080f6d58:
-    .word  0x00004040                     @ 080f6d58 40400000
+lit_oam_attr1_x_clear_6d50:
+    .word  OAM_ATTR1_X_CLEAR              @ 080f6d50 00feffff  Clear the low nine bits of the shifted packed flags for attr1 X.
+lit_gprng_6d54:
+    .word  gPrng                          @ 080f6d54 40000003  Shared IWRAM base. Load the OBJ shadow pointer at offset 0x1bc.
+lit_obj_shape_size_32x8_6d58:
+    .word  OBJ_SHAPE_SIZE_HORIZONTAL_32X8 @ 080f6d58 40400000  Match the packed 32x8 OBJ code. Subtract 16 from X and 4 from Y.
 LAB_080f6d5c:
     cmp r4,#0xc0                             @ 080f6d5c c02c
     beq LAB_080f6e2e                         @ 080f6d5e 66d0
@@ -6038,7 +6005,7 @@ LAB_080f6d6a:
     beq LAB_080f6e20                         @ 080f6d82 4dd0
     b LAB_080f6e3e                           @ 080f6d84 5be0
 LAB_080f6d86:
-    ldr r0, DAT_080f6d98                     @ 080f6d86 0448
+    ldr r0, lit_obj_shape_size_16x32_6d98    @ 080f6d86 0448
     cmp r4,r0                                @ 080f6d88 8442
     beq LAB_080f6de4                         @ 080f6d8a 2bd0
     cmp r4,r0                                @ 080f6d8c 8442
@@ -6047,15 +6014,15 @@ LAB_080f6d86:
     cmp r4,r0                                @ 080f6d92 8442
     beq LAB_080f6dbe                         @ 080f6d94 13d0
     b LAB_080f6e3e                           @ 080f6d96 52e0
-DAT_080f6d98:
-    .word  0x00008080                     @ 080f6d98 80800000
+lit_obj_shape_size_16x32_6d98:
+    .word  OAM_PACKED_TALL_16X32_ATTR     @ 080f6d98 80800000  Match the packed 16x32 OBJ code. Subtract 8 from X and 16 from Y.
 LAB_080f6d9c:
-    ldr r0, DAT_080f6da4                     @ 080f6d9c 0148
+    ldr r0, lit_obj_shape_size_32x64_6da4    @ 080f6d9c 0148
     cmp r5,r0                                @ 080f6d9e 8542
     beq LAB_080f6e1a                         @ 080f6da0 3bd0
     b LAB_080f6e3e                           @ 080f6da2 4ce0
-DAT_080f6da4:
-    .word  0x000080c0                     @ 080f6da4 c0800000
+lit_obj_shape_size_32x64_6da4:
+    .word  PACK_OUTLINE_OBJ_32X64_PACKED_ATTR @ 080f6da4 c0800000  Match the packed 32x64 OBJ code. Subtract 16 from X and 32 from Y.
 LAB_080f6da8:
     subs r0,r7,#0x4    @ 080f6da8 381f
     lsls r0,r0,#0x10    @ 080f6daa 0004
@@ -6166,12 +6133,12 @@ LAB_080f6e3e:
     adds r0,r1,#0x0    @ 080f6e60 081c
     orrs r3,r0    @ 080f6e62 0343
     strh r3,[r2,#0x0]                        @ 080f6e64 1380
-    ldr r3, DAT_080f6ec0                     @ 080f6e66 164b
+    ldr r3, lit_oam_attr1_x_mask_6ec0        @ 080f6e66 164b
     ands r7,r3    @ 080f6e68 1f40
     .hword 0x4650    @ 080f6e6a 5046
     orrs r7,r0    @ 080f6e6c 0743
     ldr r0,[r5,#0x0]                         @ 080f6e6e 2868
-    ldr r4, DAT_080f6ec4                     @ 080f6e70 144c
+    ldr r4, lit_obj_shadow_affine_index_offset_6ec4 @ 080f6e70 144c
     adds r0,r0,r4    @ 080f6e72 0019
     ldrb r0,[r0,#0x0]                        @ 080f6e74 0078
     lsls r0,r0,#0x9    @ 080f6e76 4002
@@ -6211,20 +6178,13 @@ LAB_080f6eae:
     pop {r0}                                 @ 080f6eba 01bc
     bx r0                                    @ 080f6ebc 0047
     .zero  0x2
-DAT_080f6ec0:
-    .word  0x000001ff                     @ 080f6ec0 ff010000
-DAT_080f6ec4:
-    .word  0x00000401                     @ 080f6ec4 01040000
+lit_oam_attr1_x_mask_6ec0:
+    .word  OAM_ATTR1_X_MASK               @ 080f6ec0 ff010000  Keep nine bits for both attr1 X and the tile index before doubling it.
+lit_obj_shadow_affine_index_offset_6ec4:
+    .word  OBJ_SHADOW_RESET_MARKER_OFFSET @ 080f6ec4 01040000  Byte offset of the next affine matrix index in the OBJ shadow buffer.
 
-@ Pack scene card sprite OAM writer (tall+affine_double, no mosaic, diagonal scale). attr0 = 0x2300 (shape=tall, mode=affine_double, mosaic=off). Differs from write_pack_obj_attr_by_dir_tall_mosaic (0x080f6604): mosaic bit off, affine callee is write_obj_affine_scale_diagonal (0x080f6074). Extracts r3 low16/high16 to sp[0]/sp[4], passes both to write_obj_affine_scale_diagonal. Direct caller: 0x080d5264 (scene_pack).
-@ 
-@ Constants:
-@ - ATTR0_TALL_AFF_NO_MOSAIC = 0x2300 (shape=0b10=tall, mode=0b11=affine_double, mosaic=0)
-@ - MAX_SPRITE_SENTINEL = 0x80
-@ - SLOT_OFFSET = 0x1bc (0xde*2)
-@ - STRIDE_OFFSET = 0x401 (DAT_080f70c0)
-@ - X_MASK = 0x1ff (DAT_080f70bc)
-write_pack_obj_attr_by_dir_tall_diag:
+@ Append a double-size affine 8bpp OBJ with 0x2300 ORed into attr0. Take packed XY from r0. For an exact shape/size code in u16(r1), subtract half the nominal width and height. Keep priority bits 11:10 of r2 and double its low nine tile bits for attr2. Write the low and high halves of r3 to PA and PD, with PB and PC zero. Return if the OBJ count is 128 or the matrix count is 32. On success advance both counts.
+append_centered_8bpp_obj_scale_diagonal:
     push {r4,r5,r6,r7,lr}                    @ 080f6ec8 f0b5
     .hword 0x4657    @ 080f6eca 5746
     .hword 0x464e    @ 080f6ecc 4e46
@@ -6247,7 +6207,7 @@ write_pack_obj_attr_by_dir_tall_diag:
     ands r1,r4    @ 080f6eee 2140
     .hword 0x468c    @ 080f6ef0 8c46
     lsls r0,r4,#0x8    @ 080f6ef2 2002
-    ldr r2, DAT_080f6f4c                     @ 080f6ef4 154a
+    ldr r2, lit_oam_attr1_x_clear_6f4c       @ 080f6ef4 154a
     adds r1,r2,#0x0    @ 080f6ef6 111c
     ands r0,r1    @ 080f6ef8 0840
     lsls r0,r0,#0x10    @ 080f6efa 0004
@@ -6258,7 +6218,7 @@ write_pack_obj_attr_by_dir_tall_diag:
     str r0,[sp,#0x0]                         @ 080f6f04 0090
     lsrs r3,r3,#0x10    @ 080f6f06 1b0c
     str r3,[sp,#0x4]                         @ 080f6f08 0193
-    ldr r1, PTR_gPrng_080f6f50               @ 080f6f0a 1149
+    ldr r1, lit_gprng_6f50                   @ 080f6f0a 1149
     movs r3,#0xde    @ 080f6f0c de23
     lsls r3,r3,#0x1    @ 080f6f0e 5b00
     adds r0,r1,r3    @ 080f6f10 c818
@@ -6278,7 +6238,7 @@ LAB_080f6f22:
     bne LAB_080f6f2e                         @ 080f6f2a 00d1
     b LAB_080f70aa                           @ 080f6f2c bde0
 LAB_080f6f2e:
-    ldr r0, DAT_080f6f54                     @ 080f6f2e 0948
+    ldr r0, lit_obj_shape_size_32x8_6f54     @ 080f6f2e 0948
     cmp r4,r0                                @ 080f6f30 8442
     beq LAB_080f6fee                         @ 080f6f32 5cd0
     cmp r4,r0                                @ 080f6f34 8442
@@ -6293,12 +6253,12 @@ LAB_080f6f2e:
     beq LAB_080f6fd2                         @ 080f6f46 44d0
     b LAB_080f703a                           @ 080f6f48 77e0
     .zero  0x2
-DAT_080f6f4c:
-    .word  0xfffffe00                     @ 080f6f4c 00feffff
-PTR_gPrng_080f6f50:
-    .word  gPrng                          @ 080f6f50 40000003
-DAT_080f6f54:
-    .word  0x00004040                     @ 080f6f54 40400000
+lit_oam_attr1_x_clear_6f4c:
+    .word  OAM_ATTR1_X_CLEAR              @ 080f6f4c 00feffff  Clear the low nine bits of the shifted packed flags for attr1 X.
+lit_gprng_6f50:
+    .word  gPrng                          @ 080f6f50 40000003  Shared IWRAM base. Load the OBJ shadow pointer at offset 0x1bc.
+lit_obj_shape_size_32x8_6f54:
+    .word  OBJ_SHAPE_SIZE_HORIZONTAL_32X8 @ 080f6f54 40400000  Match the packed 32x8 OBJ code. Subtract 16 from X and 4 from Y.
 LAB_080f6f58:
     cmp r4,#0xc0                             @ 080f6f58 c02c
     beq LAB_080f702a                         @ 080f6f5a 66d0
@@ -6323,7 +6283,7 @@ LAB_080f6f66:
     beq LAB_080f701c                         @ 080f6f7e 4dd0
     b LAB_080f703a                           @ 080f6f80 5be0
 LAB_080f6f82:
-    ldr r0, DAT_080f6f94                     @ 080f6f82 0448
+    ldr r0, lit_obj_shape_size_16x32_6f94    @ 080f6f82 0448
     cmp r4,r0                                @ 080f6f84 8442
     beq LAB_080f6fe0                         @ 080f6f86 2bd0
     cmp r4,r0                                @ 080f6f88 8442
@@ -6332,15 +6292,15 @@ LAB_080f6f82:
     cmp r4,r0                                @ 080f6f8e 8442
     beq LAB_080f6fba                         @ 080f6f90 13d0
     b LAB_080f703a                           @ 080f6f92 52e0
-DAT_080f6f94:
-    .word  0x00008080                     @ 080f6f94 80800000
+lit_obj_shape_size_16x32_6f94:
+    .word  OAM_PACKED_TALL_16X32_ATTR     @ 080f6f94 80800000  Match the packed 16x32 OBJ code. Subtract 8 from X and 16 from Y.
 LAB_080f6f98:
-    ldr r0, DAT_080f6fa0                     @ 080f6f98 0148
+    ldr r0, lit_obj_shape_size_32x64_6fa0    @ 080f6f98 0148
     cmp r5,r0                                @ 080f6f9a 8542
     beq LAB_080f7016                         @ 080f6f9c 3bd0
     b LAB_080f703a                           @ 080f6f9e 4ce0
-DAT_080f6fa0:
-    .word  0x000080c0                     @ 080f6fa0 c0800000
+lit_obj_shape_size_32x64_6fa0:
+    .word  PACK_OUTLINE_OBJ_32X64_PACKED_ATTR @ 080f6fa0 c0800000  Match the packed 32x64 OBJ code. Subtract 16 from X and 32 from Y.
 LAB_080f6fa4:
     subs r0,r7,#0x4    @ 080f6fa4 381f
     lsls r0,r0,#0x10    @ 080f6fa6 0004
@@ -6451,12 +6411,12 @@ LAB_080f703a:
     adds r0,r1,#0x0    @ 080f705c 081c
     orrs r3,r0    @ 080f705e 0343
     strh r3,[r2,#0x0]                        @ 080f7060 1380
-    ldr r3, DAT_080f70bc                     @ 080f7062 164b
+    ldr r3, lit_oam_attr1_x_mask_70bc        @ 080f7062 164b
     ands r7,r3    @ 080f7064 1f40
     .hword 0x4650    @ 080f7066 5046
     orrs r7,r0    @ 080f7068 0743
     ldr r0,[r5,#0x0]                         @ 080f706a 2868
-    ldr r4, DAT_080f70c0                     @ 080f706c 144c
+    ldr r4, lit_obj_shadow_affine_index_offset_70c0 @ 080f706c 144c
     adds r0,r0,r4    @ 080f706e 0019
     ldrb r0,[r0,#0x0]                        @ 080f7070 0078
     lsls r0,r0,#0x9    @ 080f7072 4002
@@ -6496,16 +6456,16 @@ LAB_080f70aa:
     pop {r0}                                 @ 080f70b6 01bc
     bx r0                                    @ 080f70b8 0047
     .zero  0x2
-DAT_080f70bc:
-    .word  0x000001ff                     @ 080f70bc ff010000
-DAT_080f70c0:
-    .word  0x00000401                     @ 080f70c0 01040000
+lit_oam_attr1_x_mask_70bc:
+    .word  OAM_ATTR1_X_MASK               @ 080f70bc ff010000  Keep nine bits for both attr1 X and the tile index before doubling it.
+lit_obj_shadow_affine_index_offset_70c0:
+    .word  OBJ_SHADOW_RESET_MARKER_OFFSET @ 080f70c0 01040000  Byte offset of the next affine matrix index in the OBJ shadow buffer.
 
-@ Write OAM attr0/1/2 (from r2 ptr) to AOB slot array at gPrng+0x1bc, then increment slot write ptr. Skips if slot ptr byte==0x80 (full). Slot stride 8 bytes (lsls r1,#3).
+@ Copy attr0, attr1 and attr2 from the three halfwords at r0 into the next eight-byte OBJ shadow entry. Preserve the fourth halfword for affine coefficients. Return when the byte count at shadow offset 0x400 equals 128. Otherwise increment the count after the copy.
 push_oam_entry_to_aob_slot:
     push {r4,lr}                             @ 080f70c4 10b5
     adds r2,r0,#0x0    @ 080f70c6 021c
-    ldr r0, PTR_gPrng_080f7104               @ 080f70c8 0e48
+    ldr r0, lit_gprng_7104                   @ 080f70c8 0e48
     movs r1,#0xde    @ 080f70ca de21
     lsls r1,r1,#0x1    @ 080f70cc 4900
     adds r4,r0,r1    @ 080f70ce 4418
@@ -6536,18 +6496,11 @@ LAB_080f70fe:
     pop {r4}                                 @ 080f70fe 10bc
     pop {r0}                                 @ 080f7100 01bc
     bx r0                                    @ 080f7102 0047
-PTR_gPrng_080f7104:
-    .word  gPrng                          @ 080f7104 40000003
+lit_gprng_7104:
+    .word  gPrng                          @ 080f7104 40000003  Shared IWRAM base. Load the OBJ shadow pointer at offset 0x1bc.
 
-@ Pack scene card sprite OAM writer (square+affine_double, no mosaic, attr-pairs callee). attr0 = 0x0300 (shape=square, mode=affine_double, mosaic=off). Differs from write_pack_obj_attr_by_dir_sq_mosaic (0x080f6260): mosaic bit off, callee is write_oam_entry_attr_pairs (0x080f6144). r2 spilled to r9, r3 to r10 at prologue. 15 direction branches adjust x/y, write attr0/1/2, increment count bytes. indeg=0, runtime function-pointer call.
-@ 
-@ Constants:
-@ - ATTR0_SQ_AFF_NO_MOSAIC = 0x0300 (shape=0b00=square, mode=0b11=affine_double, mosaic=0)
-@ - MAX_SPRITE_SENTINEL = 0x80
-@ - SLOT_OFFSET = 0x1bc (0xde*2)
-@ - STRIDE_OFFSET = 0x401 (DAT_080f72e4)
-@ - X_MASK = 0x1ff (DAT_080f72e0)
-write_pack_obj_attr_by_dir_sq_pairs:
+@ Append a double-size affine OBJ with 0x0300 ORed into attr0. Take packed XY from r0. For an exact shape/size code in the low half of r1, subtract half the nominal width and height. Store the high half of r1 as attr2. Take PA and PB from the high and low halves of r2, then PC and PD from the high and low halves of r3. Return if the OBJ count is 128 or the matrix count is 32. On success advance both counts.
+append_centered_obj_affine_matrix:
     push {r4,r5,r6,r7,lr}                    @ 080f7108 f0b5
     .hword 0x4657    @ 080f710a 5746
     .hword 0x464e    @ 080f710c 4e46
@@ -6568,13 +6521,13 @@ write_pack_obj_attr_by_dir_sq_pairs:
     lsls r7,r7,#0x8    @ 080f712a 3f02
     ands r7,r2    @ 080f712c 1740
     lsls r0,r2,#0x8    @ 080f712e 1002
-    ldr r5, DAT_080f717c                     @ 080f7130 124d
+    ldr r5, lit_oam_attr1_x_clear_717c       @ 080f7130 124d
     adds r1,r5,#0x0    @ 080f7132 291c
     ands r0,r1    @ 080f7134 0840
     lsls r0,r0,#0x10    @ 080f7136 0004
     lsrs r0,r0,#0x10    @ 080f7138 000c
     .hword 0x4684    @ 080f713a 8446
-    ldr r1, PTR_gPrng_080f7180               @ 080f713c 1049
+    ldr r1, lit_gprng_7180                   @ 080f713c 1049
     movs r5,#0xde    @ 080f713e de25
     lsls r5,r5,#0x1    @ 080f7140 6d00
     adds r0,r1,r5    @ 080f7142 4819
@@ -6594,7 +6547,7 @@ LAB_080f7154:
     bne LAB_080f7160                         @ 080f715c 00d1
     b LAB_080f72ce                           @ 080f715e b6e0
 LAB_080f7160:
-    ldr r0, DAT_080f7184                     @ 080f7160 0848
+    ldr r0, lit_obj_shape_size_32x8_7184     @ 080f7160 0848
     cmp r2,r0                                @ 080f7162 8242
     beq LAB_080f7222                         @ 080f7164 5dd0
     cmp r2,r0                                @ 080f7166 8242
@@ -6608,12 +6561,12 @@ LAB_080f7160:
     cmp r2,#0x40                             @ 080f7176 402a
     beq LAB_080f7206                         @ 080f7178 45d0
     b LAB_080f726e                           @ 080f717a 78e0
-DAT_080f717c:
-    .word  0xfffffe00                     @ 080f717c 00feffff
-PTR_gPrng_080f7180:
-    .word  gPrng                          @ 080f7180 40000003
-DAT_080f7184:
-    .word  0x00004040                     @ 080f7184 40400000
+lit_oam_attr1_x_clear_717c:
+    .word  OAM_ATTR1_X_CLEAR              @ 080f717c 00feffff  Clear the low nine bits of the shifted packed flags for attr1 X.
+lit_gprng_7180:
+    .word  gPrng                          @ 080f7180 40000003  Shared IWRAM base. Load the OBJ shadow pointer at offset 0x1bc.
+lit_obj_shape_size_32x8_7184:
+    .word  OBJ_SHAPE_SIZE_HORIZONTAL_32X8 @ 080f7184 40400000  Match the packed 32x8 OBJ code. Subtract 16 from X and 4 from Y.
 LAB_080f7188:
     cmp r2,#0xc0                             @ 080f7188 c02a
     beq LAB_080f725e                         @ 080f718a 68d0
@@ -6638,7 +6591,7 @@ LAB_080f7196:
     beq LAB_080f7250                         @ 080f71ae 4fd0
     b LAB_080f726e                           @ 080f71b0 5de0
 LAB_080f71b2:
-    ldr r0, DAT_080f71c4                     @ 080f71b2 0448
+    ldr r0, lit_obj_shape_size_16x32_71c4    @ 080f71b2 0448
     cmp r2,r0                                @ 080f71b4 8242
     beq LAB_080f7214                         @ 080f71b6 2dd0
     cmp r2,r0                                @ 080f71b8 8242
@@ -6647,17 +6600,17 @@ LAB_080f71b2:
     cmp r2,r0                                @ 080f71be 8242
     beq LAB_080f71ee                         @ 080f71c0 15d0
     b LAB_080f726e                           @ 080f71c2 54e0
-DAT_080f71c4:
-    .word  0x00008080                     @ 080f71c4 80800000
+lit_obj_shape_size_16x32_71c4:
+    .word  OAM_PACKED_TALL_16X32_ATTR     @ 080f71c4 80800000  Match the packed 16x32 OBJ code. Subtract 8 from X and 16 from Y.
 LAB_080f71c8:
-    ldr r0, DAT_080f71d4                     @ 080f71c8 0248
+    ldr r0, lit_obj_shape_size_32x64_71d4    @ 080f71c8 0248
     ldr r2,[sp,#0x0]                         @ 080f71ca 009a
     cmp r2,r0                                @ 080f71cc 8242
     beq LAB_080f724a                         @ 080f71ce 3cd0
     b LAB_080f726e                           @ 080f71d0 4de0
     .zero  0x2
-DAT_080f71d4:
-    .word  0x000080c0                     @ 080f71d4 c0800000
+lit_obj_shape_size_32x64_71d4:
+    .word  PACK_OUTLINE_OBJ_32X64_PACKED_ATTR @ 080f71d4 c0800000  Match the packed 32x64 OBJ code. Subtract 16 from X and 32 from Y.
 LAB_080f71d8:
     subs r0,r3,#0x4    @ 080f71d8 181f
     lsls r0,r0,#0x10    @ 080f71da 0004
@@ -6766,12 +6719,12 @@ LAB_080f726e:
     adds r0,r1,#0x0    @ 080f728c 081c
     orrs r7,r0    @ 080f728e 0743
     strh r7,[r2,#0x0]                        @ 080f7290 1780
-    ldr r0, DAT_080f72e0                     @ 080f7292 1348
+    ldr r0, lit_oam_attr1_x_mask_72e0        @ 080f7292 1348
     ands r3,r0    @ 080f7294 0340
     .hword 0x4660    @ 080f7296 6046
     orrs r3,r0    @ 080f7298 0343
     ldr r0,[r5,#0x0]                         @ 080f729a 2868
-    ldr r4, DAT_080f72e4                     @ 080f729c 114c
+    ldr r4, lit_obj_shadow_affine_index_offset_72e4 @ 080f729c 114c
     adds r0,r0,r4    @ 080f729e 0019
     ldrb r0,[r0,#0x0]                        @ 080f72a0 0078
     lsls r0,r0,#0x9    @ 080f72a2 4002
@@ -6805,10 +6758,10 @@ LAB_080f72ce:
     pop {r0}                                 @ 080f72da 01bc
     bx r0                                    @ 080f72dc 0047
     .zero  0x2
-DAT_080f72e0:
-    .word  0x000001ff                     @ 080f72e0 ff010000
-DAT_080f72e4:
-    .word  0x00000401                     @ 080f72e4 01040000
+lit_oam_attr1_x_mask_72e0:
+    .word  OAM_ATTR1_X_MASK               @ 080f72e0 ff010000  Keep the low nine bits of the OBJ X coordinate.
+lit_obj_shadow_affine_index_offset_72e4:
+    .word  OBJ_SHADOW_RESET_MARKER_OFFSET @ 080f72e4 01040000  Byte offset of the next affine matrix index in the OBJ shadow buffer.
 
 @ Write OAM attr pairs to a gPrng sprite table entry with per-flip-mode x/y offset, then increment entry counters. r0=packed_xy (lo16=x, hi16=y), r1=packed_attr (hi16=attr_hi, lo16=sub_type), r2=attr2_hi_packed (saved r9), r3=attr2_lo_packed/flip_mode (saved r10). Guards: sprite count >= 0x80 or sub_type==0x20 -> early exit. 16-case switchD on flip_mode adjusts x/y by +-4/8/0x10/0x20 pixels per case. Calls write_oam_entry_attr_pairs then strb-increments two count bytes. Side effects: gPrng sprite table attr fields written; two count bytes incremented. Constants: MAX_SPRITE_COUNT=0x80, SPRITE_COUNT_OFFSET=0x400, X_MASK=0x1ff, TILE_STRIDE_OFFSET=0x401.
 write_oam_sprite_entry_by_flip_mode:
@@ -17195,21 +17148,7 @@ DWORD_080fbd90:
 DWORD_080fbd94:
     .word  0x00001804                     @ 080fbd94 04180000
 
-@ Renders the full set of OAM entries for the starter_deck info panel (7+6 entries).
-@ r0 = visible_flag: if non-zero, first writes 1 card icon OAM entry at y=0x60/x=0x1c via write_oam_entry_with_tile_inc
-@ (tile_idx=0x4c=76, 0x4c tiles total; x base determined by [0x020297e4] bits[4:2]*32).
-@ Then loop1 (r5=0..5, 7 iterations including r5=-1 path): computes x=r5*0x20+0x1c (panel row x), y per loop body,
-@ each call to write_oam_entry_with_tile_inc writes 1 row OAM.
-@ loop2 (r5=0..5, 6 iterations): fixed attr 0x88<<0xf=0x440000 + tile offset,
-@ plus [0x020297e4] bits[4:2]<<6 (tile_base by selected deck) plus 0xe2<<7=0x7100 offset,
-@ each write_oam_entry_from_packed_args writes 1 supplemental OAM entry.
-@ Exit: pop{r4,r5}; pop{r0}; bx r0 (Pattern B void).
-@ Constants:
-@   PANEL_STATE_ADDR = 0x020297e4 (starter_deck panel state control byte address)
-@   ICON_Y = 0x60 (card icon OAM y = 96 px)
-@   ICON_TILE_COUNT = 0x4c (card icon tile count = 76)
-@   PANEL_ATTR0_BASE = 0x88<<0xf = 0x440000 (loop2 OAM attr0 type field)
-@   PANEL_TILE_BASE_OFFSET = 0xe2<<7 = 0x7100 (loop2 tile base offset)
+@ Draw the starter deck panel. Set k to bits 4:2 of the word at 0x020297e4. When r0 is nonzero, call append_8bpp_obj at (28 + 32*k, 96) with tile index 0x4c. Call append_8bpp_obj six times at (28 + 32*i, 96) for i = 0..5. Then call write_oam_entry_from_packed_args six times at (24 + 32*i, 68) with packed flags 0x4080 and attr2 = 0x7100 + 64*k + 4*i.
 render_starter_deck_info_panel_oam:
     push {r4,r5,lr}                          @ 080fbd98 30b5
     cmp r0,#0x0                              @ 080fbd9a 0028
@@ -17223,7 +17162,7 @@ render_starter_deck_info_panel_oam:
     orrs r0,r1    @ 080fbdaa 0843
     movs r1,#0x80    @ 080fbdac 8021
     movs r2,#0x4c    @ 080fbdae 4c22
-    bl write_oam_entry_with_tile_inc         @ 080fbdb0 faf74efb
+    bl append_8bpp_obj                       @ 080fbdb0 faf74efb
 LAB_080fbdb4:
     movs r5,#0x0    @ 080fbdb4 0025
 LAB_080fbdb6:
@@ -17249,7 +17188,7 @@ LAB_080fbdc6:
     lsrs r2,r2,#0x10    @ 080fbdda 120c
     adds r0,r1,#0x0    @ 080fbddc 081c
     movs r1,#0x80    @ 080fbdde 8021
-    bl write_oam_entry_with_tile_inc         @ 080fbde0 faf736fb
+    bl append_8bpp_obj                       @ 080fbde0 faf736fb
     adds r5,r4,#0x0    @ 080fbde4 251c
     cmp r5,#0x5                              @ 080fbde6 052d
     ble LAB_080fbdb6                         @ 080fbde8 e5dd

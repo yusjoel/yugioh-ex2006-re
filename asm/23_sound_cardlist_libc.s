@@ -390,7 +390,7 @@ LAB_08107b88:
     pop {r1}                                 @ 08107b8c 02bc
     bx r1                                    @ 08107b8e 0847
 
-@ 被 FUN_08100cc4 / FUN_08101574 (scene_card_list) / FUN_081016a4 / FUN_08107bdc (card_stats/font_jp) / FUN_0810903c (card_stats/font_jp/game_str) 等 6 处共享调用, 是卡牌列表场景的通用 OAM 写入中间层. 读取 [0x0202f3c0+0x1e] 的 bits[13:12] (掩码 0x6000), 与常量 0xC000 比较: 相等且 r3==0 则调用 write_obj_attr_with_priority (覆写 OAM priority 字段), 否则调用 write_oam_entry_with_tile_inc (按 tile 递增方式写 OAM). r0=OAM 参数包, r1=属性 1 (尺寸/形状), r2=属性 0 (坐标), r3=标志 (0 时启用 priority 路径).
+@ Select the 8bpp OBJ writer for the card list and card statistics panels. Pass packed XY in r0, packed flags in u16(r1) and tile and priority in u16(r2). If (u16[0x0202f3de] & 0x6002) == 0x6000 and r3 == 0, call append_8bpp_alpha_obj. Otherwise call append_8bpp_obj. Return 1.
 write_oam_entry_priority_aware:
     push {r4,r5,lr}                          @ 08107b90 30b5
     adds r4,r0,#0x0    @ 08107b92 041c
@@ -412,7 +412,7 @@ write_oam_entry_priority_aware:
 LAB_08107bb2:
     adds r0,r4,#0x0    @ 08107bb2 201c
     adds r1,r3,#0x0    @ 08107bb4 191c
-    bl write_oam_entry_with_tile_inc         @ 08107bb6 eef74bfc
+    bl append_8bpp_obj                       @ 08107bb6 eef74bfc
     b LAB_08107bcc                           @ 08107bba 07e0
 DAT_08107bbc:
     .word  0x0202f3c0                     @ 08107bbc c0f30202
@@ -421,7 +421,7 @@ DAT_08107bc0:
 LAB_08107bc4:
     adds r0,r4,#0x0    @ 08107bc4 201c
     adds r1,r3,#0x0    @ 08107bc6 191c
-    bl write_obj_attr_with_priority          @ 08107bc8 eef7d6fc
+    bl append_8bpp_alpha_obj                 @ 08107bc8 eef7d6fc
 LAB_08107bcc:
     movs r0,#0x1    @ 08107bcc 0120
     pop {r4,r5}                              @ 08107bce 30bc

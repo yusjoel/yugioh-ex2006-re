@@ -17133,7 +17133,7 @@ LAB_080bd008:
     orrs r3,r1    @ 080bd036 0b43
     movs r1,#0xc0    @ 080bd038 c021
     .hword 0x4662    @ 080bd03a 6246
-    bl write_pack_obj_attr_by_dir            @ 080bd03c 39f04efd
+    bl append_centered_obj_scale_diagonal    @ 080bd03c 39f04efd
     adds r5,#0x40    @ 080bd040 4035
     adds r4,#0x1    @ 080bd042 0134
     cmp r4,#0x2                              @ 080bd044 022c
@@ -17310,14 +17310,14 @@ switchD_080bd0c8__caseD_1:
     lsls r4,r4,#0x10    @ 080bd196 2404
     movs r1,#0xc0    @ 080bd198 c021
     adds r3,r4,#0x0    @ 080bd19a 231c
-    bl write_pack_obj_attr_by_dir_split      @ 080bd19c 39f0a6fb
+    bl append_centered_obj_rot_scale         @ 080bd19c 39f0a6fb
     .hword 0x4640    @ 080bd1a0 4046
     adds r0,#0x40    @ 080bd1a2 4030
     orrs r0,r5    @ 080bd1a4 2843
     ldr r2, banner_oam_tile_attr_3208_d1f0   @ 080bd1a6 124a
     movs r1,#0xc0    @ 080bd1a8 c021
     adds r3,r4,#0x0    @ 080bd1aa 231c
-    bl write_pack_obj_attr_by_dir_split      @ 080bd1ac 39f09efb
+    bl append_centered_obj_rot_scale         @ 080bd1ac 39f09efb
     ldrb r3,[r7,#0x11]                       @ 080bd1b0 7b7c
     lsls r0,r3,#0x1    @ 080bd1b2 5800
     adds r0,r0,r6    @ 080bd1b4 8019
@@ -17328,7 +17328,7 @@ switchD_080bd0c8__caseD_1:
     ldr r2, banner_oam_tile_attr_3210_d1f4   @ 080bd1be 0d4a
     movs r1,#0xc0    @ 080bd1c0 c021
     adds r3,r4,#0x0    @ 080bd1c2 231c
-    bl write_pack_obj_attr_by_dir_split      @ 080bd1c4 39f092fb
+    bl append_centered_obj_rot_scale         @ 080bd1c4 39f092fb
     ldrb r0,[r7,#0x11]                       @ 080bd1c8 787c
     adds r0,#0x1    @ 080bd1ca 0130
     strb r0,[r7,#0x11]                       @ 080bd1cc 7874
@@ -17729,14 +17729,14 @@ switchD_080bd414__caseD_1:
     adds r4,r4,r1    @ 080bd4dc 6418
     movs r1,#0xc0    @ 080bd4de c021
     adds r3,r4,#0x0    @ 080bd4e0 231c
-    bl write_pack_obj_attr_by_dir_split      @ 080bd4e2 39f003fa
+    bl append_centered_obj_rot_scale         @ 080bd4e2 39f003fa
     .hword 0x4640    @ 080bd4e6 4046
     adds r0,#0x40    @ 080bd4e8 4030
     orrs r0,r5    @ 080bd4ea 2843
     ldr r2, banner_oam_tile_attr_3208_d534   @ 080bd4ec 114a
     movs r1,#0xc0    @ 080bd4ee c021
     adds r3,r4,#0x0    @ 080bd4f0 231c
-    bl write_pack_obj_attr_by_dir_split      @ 080bd4f2 39f0fbf9
+    bl append_centered_obj_rot_scale         @ 080bd4f2 39f0fbf9
     ldrb r2,[r7,#0x11]                       @ 080bd4f6 7a7c
     lsls r0,r2,#0x1    @ 080bd4f8 5000
     adds r0,r0,r6    @ 080bd4fa 8019
@@ -17748,7 +17748,7 @@ switchD_080bd414__caseD_1:
     ldr r2, banner_oam_tile_attr_3210_d538   @ 080bd506 0c4a
     movs r1,#0xc0    @ 080bd508 c021
     adds r3,r4,#0x0    @ 080bd50a 231c
-    bl write_pack_obj_attr_by_dir_split      @ 080bd50c 39f0eef9
+    bl append_centered_obj_rot_scale         @ 080bd50c 39f0eef9
     ldrb r0,[r7,#0x11]                       @ 080bd510 787c
     adds r0,#0x1    @ 080bd512 0130
     strb r0,[r7,#0x11]                       @ 080bd514 7874
@@ -24349,7 +24349,7 @@ LAB_080c0750:
 render_card_display_with_type_gfx_card_overlay_tile_src_075c:
     .word  CARD_OVERLAY_TILE_SRC          @ 080c075c d0d2cc09  CARD_OVERLAY_TILE_SRC = 0x09ccd2d0; PC literal.
 
-@ Attempt20 OAM writes as a 5-row,4-column card grid. The tile argument is0xe1+0x40*row+4*column; write_oam_entry_with_tile_inc doubles its char-name bits. Nonzero r0 adds packed attribute0x400. The normal row attribute is0x80, bottom row0x4080, right column0x8080, and bottom-right0x40. r1 is overwritten at entry.
+@ Attempt20 OAM writes as a 5-row,4-column card grid. The tile argument is0xe1+0x40*row+4*column; append_8bpp_obj doubles its char-name bits. Nonzero r0 adds packed attribute0x400. The normal row attribute is0x80, bottom row0x4080, right column0x8080, and bottom-right0x40. r1 is overwritten at entry.
 write_card_image_oam_grid:
     push {r4,r5,r6,r7,lr}                    @ 080c0760 f0b5
     .hword 0x4657    @ 080c0762 5746
@@ -24399,7 +24399,7 @@ LAB_080c07a6:
     lsls r2,r4,#0x10    @ 080c07b2 2204
     lsrs r2,r2,#0x10    @ 080c07b4 120c
     str r3,[sp,#0x0]                         @ 080c07b6 0093
-    bl write_oam_entry_with_tile_inc         @ 080c07b8 35f04afe
+    bl append_8bpp_obj                       @ 080c07b8 35f04afe
     adds r4,#0x4    @ 080c07bc 0434
     adds r7,#0x20    @ 080c07be 2037
     adds r6,#0x1    @ 080c07c0 0136
@@ -24547,7 +24547,7 @@ LAB_080c08c2:
     lsls r2,r2,#0x10    @ 080c08d6 1204
     lsrs r2,r2,#0x10    @ 080c08d8 120c
     movs r1,#0x40    @ 080c08da 4021
-    bl write_oam_entry_with_tile_inc         @ 080c08dc 35f0b8fd
+    bl append_8bpp_obj                       @ 080c08dc 35f0b8fd
     adds r0,r6,#0x0    @ 080c08e0 301c
     subs r0,#0x60    @ 080c08e2 6038
     .hword 0x4642    @ 080c08e4 4246
@@ -24558,7 +24558,7 @@ LAB_080c08c2:
     lsls r2,r2,#0x10    @ 080c08ee 1204
     lsrs r2,r2,#0x10    @ 080c08f0 120c
     movs r1,#0x40    @ 080c08f2 4021
-    bl write_oam_entry_with_tile_inc         @ 080c08f4 35f0acfd
+    bl append_8bpp_obj                       @ 080c08f4 35f0acfd
     adds r0,r6,#0x0    @ 080c08f8 301c
     adds r0,#0x10    @ 080c08fa 1030
     add r0,r8                                @ 080c08fc 4044
@@ -24568,7 +24568,7 @@ LAB_080c08c2:
     lsls r2,r2,#0x10    @ 080c0904 1204
     lsrs r2,r2,#0x10    @ 080c0906 120c
     .hword 0x4651    @ 080c0908 5146
-    bl write_oam_entry_with_tile_inc         @ 080c090a 35f0a1fd
+    bl append_8bpp_obj                       @ 080c090a 35f0a1fd
     adds r0,r6,#0x0    @ 080c090e 301c
     subs r0,#0x40    @ 080c0910 4038
     .hword 0x4643    @ 080c0912 4346
@@ -24579,7 +24579,7 @@ LAB_080c08c2:
     lsls r2,r2,#0x10    @ 080c091c 1204
     lsrs r2,r2,#0x10    @ 080c091e 120c
     .hword 0x4651    @ 080c0920 5146
-    bl write_oam_entry_with_tile_inc         @ 080c0922 35f095fd
+    bl append_8bpp_obj                       @ 080c0922 35f095fd
     .hword 0x4640    @ 080c0926 4046
     adds r0,#0x30    @ 080c0928 3030
     orrs r0,r4    @ 080c092a 2043
@@ -24588,7 +24588,7 @@ LAB_080c08c2:
     lsls r2,r2,#0x10    @ 080c0930 1204
     lsrs r2,r2,#0x10    @ 080c0932 120c
     movs r1,#0x40    @ 080c0934 4021
-    bl write_oam_entry_with_tile_inc         @ 080c0936 35f08bfd
+    bl append_8bpp_obj                       @ 080c0936 35f08bfd
     subs r7,#0x1    @ 080c093a 013f
     cmp r7,#0x0                              @ 080c093c 002f
     bge LAB_080c088c                         @ 080c093e a5da
@@ -25191,7 +25191,7 @@ switchD_080c0cb8__caseD_2:
     .hword 0x4643    @ 080c0dda 4346
     lsrs r2,r3,#0x1    @ 080c0ddc 5a08
     movs r1,#0x80    @ 080c0dde 8021
-    bl write_oam_entry_with_tile_inc         @ 080c0de0 35f036fb
+    bl append_8bpp_obj                       @ 080c0de0 35f036fb
     .hword 0x4642    @ 080c0de4 4246
     adds r2,#0x80    @ 080c0de6 8032
     adds r5,#0x20    @ 080c0de8 2035
@@ -25201,7 +25201,7 @@ switchD_080c0cb8__caseD_2:
     movs r1,#0x81    @ 080c0df0 8121
     lsls r1,r1,#0x7    @ 080c0df2 c901
     lsrs r2,r2,#0x1    @ 080c0df4 5208
-    bl write_oam_entry_with_tile_inc         @ 080c0df6 35f02bfb
+    bl append_8bpp_obj                       @ 080c0df6 35f02bfb
     ldr r1, play_card_display_window_effect_gbannerstate_0e1c @ 080c0dfa 0849
     ldrb r0,[r1,#0x11]                       @ 080c0dfc 487c
     adds r0,#0x1    @ 080c0dfe 0130
@@ -25234,7 +25234,7 @@ switchD_080c0cb8__caseD_3:
     lsrs r2,r3,#0x1    @ 080c0e36 5a08
     adds r0,r4,#0x0    @ 080c0e38 201c
     movs r1,#0x80    @ 080c0e3a 8021
-    bl write_oam_entry_with_tile_inc         @ 080c0e3c 35f008fb
+    bl append_8bpp_obj                       @ 080c0e3c 35f008fb
     .hword 0x4642    @ 080c0e40 4246
     adds r2,#0x80    @ 080c0e42 8032
     adds r5,#0x20    @ 080c0e44 2035
@@ -25244,7 +25244,7 @@ switchD_080c0cb8__caseD_3:
     movs r1,#0x81    @ 080c0e4c 8121
     lsls r1,r1,#0x7    @ 080c0e4e c901
     lsrs r2,r2,#0x1    @ 080c0e50 5208
-    bl write_oam_entry_with_tile_inc         @ 080c0e52 35f0fdfa
+    bl append_8bpp_obj                       @ 080c0e52 35f0fdfa
     adds r0,r6,#0x0    @ 080c0e56 301c
     bl tick_aob_frame_counter                @ 080c0e58 37f056f8
     cmp r0,#0x0                              @ 080c0e5c 0028
@@ -25262,7 +25262,7 @@ switchD_080c0cb8__caseD_4:
     .hword 0x4643    @ 080c0e72 4346
     lsrs r2,r3,#0x1    @ 080c0e74 5a08
     movs r1,#0x80    @ 080c0e76 8021
-    bl write_oam_entry_with_tile_inc         @ 080c0e78 35f0eafa
+    bl append_8bpp_obj                       @ 080c0e78 35f0eafa
     .hword 0x4642    @ 080c0e7c 4246
     adds r2,#0x80    @ 080c0e7e 8032
     adds r5,#0x20    @ 080c0e80 2035
@@ -25272,7 +25272,7 @@ switchD_080c0cb8__caseD_4:
     movs r1,#0x81    @ 080c0e88 8121
     lsls r1,r1,#0x7    @ 080c0e8a c901
     lsrs r2,r2,#0x1    @ 080c0e8c 5208
-    bl write_oam_entry_with_tile_inc         @ 080c0e8e 35f0dffa
+    bl append_8bpp_obj                       @ 080c0e8e 35f0dffa
     ldr r1, play_card_display_window_effect_gbannerstate_0ea8 @ 080c0e92 0549
     ldrb r0,[r1,#0x11]                       @ 080c0e94 487c
     adds r0,#0x1    @ 080c0e96 0130
@@ -25561,7 +25561,7 @@ switchD_080c0f92__caseD_2:
     .hword 0x464f    @ 080c10bc 4f46
     lsrs r2,r7,#0x1    @ 080c10be 7a08
     movs r1,#0x80    @ 080c10c0 8021
-    bl write_oam_entry_with_tile_inc         @ 080c10c2 35f0c5f9
+    bl append_8bpp_obj                       @ 080c10c2 35f0c5f9
     .hword 0x464a    @ 080c10c6 4a46
     adds r2,#0x80    @ 080c10c8 8032
     adds r6,#0x20    @ 080c10ca 2036
@@ -25570,7 +25570,7 @@ switchD_080c0f92__caseD_2:
     movs r1,#0x81    @ 080c10d0 8121
     lsls r1,r1,#0x7    @ 080c10d2 c901
     lsrs r2,r2,#0x1    @ 080c10d4 5208
-    bl write_oam_entry_with_tile_inc         @ 080c10d6 35f0bbf9
+    bl append_8bpp_obj                       @ 080c10d6 35f0bbf9
     ldr r1, play_zone_card_display_window_effect_gbannerstate_10fc @ 080c10da 0849
     ldrb r0,[r1,#0x11]                       @ 080c10dc 487c
     adds r0,#0x1    @ 080c10de 0130
@@ -25607,13 +25607,13 @@ switchD_080c0f92__caseD_3:
     adds r3,r3,r7    @ 080c111c db19
     orrs r3,r1    @ 080c111e 0b43
     movs r1,#0x80    @ 080c1120 8021
-    bl write_pack_obj_attr_by_dir_stacked    @ 080c1122 35f0d3fd
+    bl append_centered_8bpp_obj_rot_scale    @ 080c1122 35f0d3fd
     lsls r0,r6,#0x10    @ 080c1126 3004
     orrs r0,r5    @ 080c1128 2843
     .hword 0x4649    @ 080c112a 4946
     lsrs r2,r1,#0x1    @ 080c112c 4a08
     movs r1,#0x80    @ 080c112e 8021
-    bl write_oam_entry_with_tile_inc         @ 080c1130 35f08ef9
+    bl append_8bpp_obj                       @ 080c1130 35f08ef9
     .hword 0x464a    @ 080c1134 4a46
     adds r2,#0x80    @ 080c1136 8032
     adds r6,#0x20    @ 080c1138 2036
@@ -25622,7 +25622,7 @@ switchD_080c0f92__caseD_3:
     movs r1,#0x81    @ 080c113e 8121
     lsls r1,r1,#0x7    @ 080c1140 c901
     lsrs r2,r2,#0x1    @ 080c1142 5208
-    bl write_oam_entry_with_tile_inc         @ 080c1144 35f084f9
+    bl append_8bpp_obj                       @ 080c1144 35f084f9
     ldrb r0,[r4,#0x11]                       @ 080c1148 607c
     adds r0,#0x1    @ 080c114a 0130
     strb r0,[r4,#0x11]                       @ 080c114c 6074
@@ -25647,13 +25647,13 @@ switchD_080c0f92__caseD_4:
     movs r2,#0x82    @ 080c1170 8222
     lsls r2,r2,#0x1    @ 080c1172 5200
     movs r1,#0x80    @ 080c1174 8021
-    bl write_oam_entry_with_tile_inc         @ 080c1176 35f06bf9
+    bl append_8bpp_obj                       @ 080c1176 35f06bf9
     lsls r0,r6,#0x10    @ 080c117a 3004
     orrs r0,r5    @ 080c117c 2843
     .hword 0x464b    @ 080c117e 4b46
     lsrs r2,r3,#0x1    @ 080c1180 5a08
     movs r1,#0x80    @ 080c1182 8021
-    bl write_oam_entry_with_tile_inc         @ 080c1184 35f064f9
+    bl append_8bpp_obj                       @ 080c1184 35f064f9
     .hword 0x464a    @ 080c1188 4a46
     adds r2,#0x80    @ 080c118a 8032
     adds r6,#0x20    @ 080c118c 2036
@@ -25662,7 +25662,7 @@ switchD_080c0f92__caseD_4:
     movs r1,#0x81    @ 080c1192 8121
     lsls r1,r1,#0x7    @ 080c1194 c901
     lsrs r2,r2,#0x1    @ 080c1196 5208
-    bl write_oam_entry_with_tile_inc         @ 080c1198 35f05af9
+    bl append_8bpp_obj                       @ 080c1198 35f05af9
     ldr r1, play_zone_card_display_window_effect_gbannerstate_11bc @ 080c119c 0749
     ldrb r0,[r1,#0x11]                       @ 080c119e 487c
     adds r0,#0x1    @ 080c11a0 0130
@@ -25923,7 +25923,7 @@ LAB_080c1372:
     lsls r2,r2,#0x3    @ 080c1384 d200
     adds r0,r3,#0x0    @ 080c1386 181c
     movs r1,#0x80    @ 080c1388 8021
-    bl write_oam_entry_with_tile_inc         @ 080c138a 35f061f8
+    bl append_8bpp_obj                       @ 080c138a 35f061f8
     ldr r1,[sp,#0x1c]                        @ 080c138e 0799
     lsls r0,r1,#0x10    @ 080c1390 0804
     ldr r2,[sp,#0x14]                        @ 080c1392 059a
@@ -25934,7 +25934,7 @@ LAB_080c1372:
     movs r2,#0xa8    @ 080c139c a822
     lsls r2,r2,#0x3    @ 080c139e d200
     ldr r0,[sp,#0x14]                        @ 080c13a0 0598
-    bl write_oam_entry_with_tile_inc         @ 080c13a2 35f055f8
+    bl append_8bpp_obj                       @ 080c13a2 35f055f8
     ldr r3,[sp,#0x20]                        @ 080c13a6 089b
     lsls r0,r3,#0x10    @ 080c13a8 1804
     ldr r1,[sp,#0x4]                         @ 080c13aa 0199
