@@ -1,0 +1,1 @@
+Measure the NUL-terminated single-byte text at r0 without modifying it. Return zero for an empty string. Otherwise add five pixels plus bit 1 of the flags at gFontJpCtx+8 for each nonzero byte. The non-Japanese splash path uses the result to center its license line.

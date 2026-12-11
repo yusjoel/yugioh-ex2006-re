@@ -15088,7 +15088,32 @@ char_width_wide_10_or_12:
     bx lr                                    @ 080f021a 7047
 wide_width_font_ctx_021c:
     .word  gFontJpCtx                     @ 080f021c d06e0002  Font rendering context, with glyph width mode in the flags at offset 8.
-    ROM_INCBIN 0xf0220, 0x54
+
+@ Measure the NUL-terminated single-byte text at r0 without modifying it. Return zero for an empty string. Otherwise add five pixels plus bit 1 of the flags at gFontJpCtx+8 for each nonzero byte. The non-Japanese splash path uses the result to center its license line.
+measure_single_byte_text_width:
+    adds r2,r0,#0x0    @ 080f0220 021c
+    movs r1,#0x0    @ 080f0222 0021
+    ldrb r0,[r2,#0x0]                        @ 080f0224 1078
+    cmp r0,#0x0                              @ 080f0226 0028
+    beq LAB_080f023e                         @ 080f0228 09d0
+    ldr r0, lit_gfontjpctx_0244              @ 080f022a 0648
+    ldrb r0,[r0,#0x8]                        @ 080f022c 007a
+    lsls r3,r0,#0x1e    @ 080f022e 8307
+LAB_080f0230:
+    adds r0,r1,#0x5    @ 080f0230 481d
+    lsrs r1,r3,#0x1f    @ 080f0232 d90f
+    adds r1,r0,r1    @ 080f0234 4118
+    adds r2,#0x1    @ 080f0236 0132
+    ldrb r0,[r2,#0x0]                        @ 080f0238 1078
+    cmp r0,#0x0                              @ 080f023a 0028
+    bne LAB_080f0230                         @ 080f023c f8d1
+LAB_080f023e:
+    adds r0,r1,#0x0    @ 080f023e 081c
+    bx lr                                    @ 080f0240 7047
+    .zero  0x2
+lit_gfontjpctx_0244:
+    .word  gFontJpCtx                     @ 080f0244 d06e0002  Read font flag bit 1 at offset 8 to select a five- or six-pixel advance.
+    ROM_INCBIN 0xf0248, 0x2c
 
 @ Measure the pixel width of the NUL-terminated text at r0. A byte with bit 7 clear consumes one byte and adds the narrow glyph width. A byte with bit 7 set consumes two bytes and adds the wide glyph width. Return the total.
 measure_string_pixel_width:

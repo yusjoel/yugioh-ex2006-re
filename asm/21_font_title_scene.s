@@ -1509,7 +1509,7 @@ LAB_080f4ca0:
     movs r3,#0xf6    @ 080f4cce f623
     lsls r3,r3,#0x1    @ 080f4cd0 5b00
     adds r1,r4,r3    @ 080f4cd2 e118
-    ldr r0, lit_dispatch_game_text_scene_frame_handler_4d7c @ 080f4cd4 2948
+    ldr r0, lit_dispatch_boot_splash_frame_4d7c             @ 080f4cd4 2948
     str r0,[r1,#0x0]                         @ 080f4cd6 0860
     bl clear_input_circular_buf              @ 080f4cd8 fff700fe
     movs r0,#0xa6    @ 080f4cdc a620
@@ -1590,8 +1590,8 @@ lit_waitcnt_4d74:
     .word  WAITCNT                        @ 080f4d74 04020004  Game Pak and SRAM wait-state control register.
 lit_system_initial_waitcnt_value_4d78:
     .word  SYSTEM_INITIAL_WAITCNT_VALUE   @ 080f4d78 14400000  Startup wait-state configuration with the Game Pak prefetch buffer enabled.
-lit_dispatch_game_text_scene_frame_handler_4d7c:
-    .word  dispatch_game_text_scene_frame_handler+1 @ 080f4d7c d1ba0f08  Thumb page handler registered during initialization.
+lit_dispatch_boot_splash_frame_4d7c:
+    .word  dispatch_boot_splash_frame+1             @ 080f4d7c d1ba0f08  Thumb page handler registered during initialization.
 lit_gprng_field_anim_mask_4d80:
     .word  GPRNG_FIELD_ANIM_MASK          @ 080f4d80 1ffcffff  Clear bits 5 through 9 before installing the initial packed field value.
 lit_iwram_irq_base_bios_parity_offset_4d84:
@@ -1601,7 +1601,7 @@ lit_gsoundenginestateptr_4d88:
 lit_gsoundenginelargefreqbuffer_4d8c:
     .word  gSoundEngineLargeFreqBuffer    @ 080f4d8c 106f0002  EWRAM frequency buffer passed to the large-buffer audio initializer.
 
-@ Initialize system hardware and invalidate the active sound-channel ID. Load the low EWRAM state through the initialized SRAM read routine and verify the puzzle checksum. If verification fails, clear the leading eight bytes and initialize the puzzle language flag from the ROM region byte. Install dispatch_game_text_scene_frame_handler and enter the frame dispatch loop.
+@ Initialize system hardware and invalidate the active sound-channel ID. Read 0x6ed0 bytes from SRAM into low EWRAM and call verify_save_checksum. On failure, clear the leading eight bytes and set the saved language index to zero for region byte 0x4a or one otherwise. Install dispatch_boot_splash_frame and enter the main dispatch loop.
 run_game_main:
     push {r4,lr}                             @ 080f4d90 10b5
     bl init_system_hardware_and_drivers      @ 080f4d92 fff73fff
@@ -1654,15 +1654,15 @@ LAB_080f4df4:
     movs r0,#0x1    @ 080f4df4 0120
     bl set_save_language_index               @ 080f4df6 04f0f5fe
 LAB_080f4dfa:
-    ldr r0, lit_dispatch_game_text_scene_frame_handler_4e0c @ 080f4dfa 0448
+    ldr r0, lit_dispatch_boot_splash_frame_4e0c             @ 080f4dfa 0448
     bl set_active_page_handler               @ 080f4dfc fff77cfd
     bl main_dispatch_loop                    @ 080f4e00 fff7c8fe
     pop {r4}                                 @ 080f4e04 10bc
     pop {r0}                                 @ 080f4e06 01bc
     bx r0                                    @ 080f4e08 0047
     .zero  0x2
-lit_dispatch_game_text_scene_frame_handler_4e0c:
-    .word  dispatch_game_text_scene_frame_handler+1 @ 080f4e0c d1ba0f08  Thumb page handler registered during initialization.
+lit_dispatch_boot_splash_frame_4e0c:
+    .word  dispatch_boot_splash_frame+1             @ 080f4e0c d1ba0f08  Thumb page handler registered during initialization.
     .byte  0x70, 0x47, 0x00, 0x00, 0x70, 0x47, 0x00, 0x00
 
 @ Search the sorted game_str_id_remap_table for the logical string ID in r0 using the length at game_str_id_remap_count. Return the matching table row or zero when no match is found.
@@ -15532,12 +15532,12 @@ LAB_080fb342:
     pop {r1}                                 @ 080fb34c 02bc
     bx r1                                    @ 080fb34e 0847
 
-@ Second callback in user_support_page_handlers. Call render_user_support_oam_panel before testing the step field in bits 13:6 of gPrng+0x206. Step 1 calls tick_sio_link_state. The control path uses the menu selection in the low nibble of gSceneWorkArea and the card parameters at offsets 4 and 6.
-tick_pack_scene_sio_and_controls:
+@ Draw the user support panel. When bits 13:6 of gPrng+0x206 equal 1, tick the SIO link and clear that step on completion. Otherwise handle rows 0 through 6 in the low nibble of gSceneWorkArea. Rows 2 and 3 edit the card parameters at offsets 4 and 6. Row 6 adds 1000 DP if the amount at offset 8 is at most 999999, or subtracts 1000 if it exceeds 1000. B returns one. A clears the local link step and sets the shared step to 1. Other paths return zero.
+tick_user_support_controls:
     push {r4,r5,lr}                          @ 080fb350 30b5
     bl render_user_support_oam_panel         @ 080fb352 fff7ddfc
-    ldr r1, DWORD_080fb37c                   @ 080fb356 0949
-    ldr r0, DWORD_080fb380                   @ 080fb358 0948
+    ldr r1, lit_gprng_b37c                   @ 080fb356 0949
+    ldr r0, lit_gprng_pack_page_high_u16_offset_b380 @ 080fb358 0948
     adds r4,r1,r0    @ 080fb35a 0c18
     ldrh r2,[r4,#0x0]                        @ 080fb35c 2288
     lsls r0,r2,#0x12    @ 080fb35e 9004
@@ -15549,18 +15549,18 @@ tick_pack_scene_sio_and_controls:
     bne LAB_080fb370                         @ 080fb36c 00d1
     b LAB_080fb604                           @ 080fb36e 49e1
 LAB_080fb370:
-    ldr r0, DWORD_080fb384                   @ 080fb370 0448
+    ldr r0, lit_gprng_step_ctr_mask_b384     @ 080fb370 0448
     ldrh r1,[r4,#0x0]                        @ 080fb372 2188
     ands r0,r1    @ 080fb374 0840
     strh r0,[r4,#0x0]                        @ 080fb376 2080
     b LAB_080fb604                           @ 080fb378 44e1
     .zero  0x2
-DWORD_080fb37c:
-    .word  gPrng                          @ 080fb37c 40000003
-DWORD_080fb380:
-    .word  0x00000206                     @ 080fb380 06020000
-DWORD_080fb384:
-    .word  0xffffc03f                     @ 080fb384 3fc0ffff
+lit_gprng_b37c:
+    .word  gPrng                          @ 080fb37c 40000003  Shared IWRAM base for the current page and display state.
+lit_gprng_pack_page_high_u16_offset_b380:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fb380 06020000  Offset of the shared step halfword at gPrng+0x206.
+lit_gprng_step_ctr_mask_b384:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fb384 3fc0ffff  Clear bits 13:6 of the shared step halfword at gPrng+0x206.
 LAB_080fb388:
     movs r2,#0xa4    @ 080fb388 a422
     lsls r2,r2,#0x1    @ 080fb38a 5200
@@ -15568,7 +15568,7 @@ LAB_080fb388:
     movs r0,#0x40    @ 080fb38e 4020
     ldrh r1,[r1,#0x0]                        @ 080fb390 0988
     ands r0,r1    @ 080fb392 0840
-    ldr r4, DWORD_080fb3fc                   @ 080fb394 194c
+    ldr r4, lit_gsceneworkarea_b3fc          @ 080fb394 194c
     cmp r0,#0x0                              @ 080fb396 0028
     beq LAB_080fb3b8                         @ 080fb398 0ed0
     ldrb r2,[r4,#0x0]                        @ 080fb39a 2278
@@ -15587,7 +15587,7 @@ LAB_080fb388:
     orrs r1,r0    @ 080fb3b4 0143
     strb r1,[r4,#0x0]                        @ 080fb3b6 2170
 LAB_080fb3b8:
-    ldr r2, DWORD_080fb400                   @ 080fb3b8 114a
+    ldr r2, lit_gprng_b400                   @ 080fb3b8 114a
     movs r0,#0xa4    @ 080fb3ba a420
     lsls r0,r0,#0x1    @ 080fb3bc 4000
     adds r1,r2,r0    @ 080fb3be 1118
@@ -15622,10 +15622,10 @@ LAB_080fb3e6:
     beq LAB_080fb40c                         @ 080fb3f6 09d0
     b LAB_080fb5c8                           @ 080fb3f8 e6e0
     .zero  0x2
-DWORD_080fb3fc:
-    .word  0x02039eb0                     @ 080fb3fc b09e0302
-DWORD_080fb400:
-    .word  gPrng                          @ 080fb400 40000003
+lit_gsceneworkarea_b3fc:
+    .word  gSceneWorkArea                 @ 080fb3fc b09e0302  User support selection byte, two u16 card parameters and the DP amount.
+lit_gprng_b400:
+    .word  gPrng                          @ 080fb400 40000003  Read directional and button input at gPrng+0x148 and held modifiers at +0x146.
 LAB_080fb404:
     cmp r0,#0x6                              @ 080fb404 0628
     bne LAB_080fb40a                         @ 080fb406 00d1
@@ -15642,7 +15642,7 @@ LAB_080fb40c:
     cmp r0,#0x0                              @ 080fb418 0028
     beq LAB_080fb470                         @ 080fb41a 29d0
     ldrh r2,[r4,#0x4]                        @ 080fb41c a288
-    ldr r0, DWORD_080fb4c8                   @ 080fb41e 2a48
+    ldr r0, lit_card_catalog_last_id_u16_b4c8 @ 080fb41e 2a48
     ldrh r1,[r0,#0x0]                        @ 080fb420 0188
     subs r1,#0x1    @ 080fb422 0139
     adds r5,r0,#0x0    @ 080fb424 051c
@@ -15735,8 +15735,8 @@ LAB_080fb4c2:
     subs r0,#0x63    @ 080fb4c2 6338
     strh r0,[r4,#0x4]                        @ 080fb4c4 a080
     b LAB_080fb5c8                           @ 080fb4c6 7fe0
-DWORD_080fb4c8:
-    .word  0x095b7cca                     @ 080fb4c8 ca7c5b09
+lit_card_catalog_last_id_u16_b4c8:
+    .word  card_catalog_last_id_u16       @ 080fb4c8 ca7c5b09  Read 2080 as the exclusive upper bound for selectable card IDs.
 LAB_080fb4cc:
     movs r2,#0xa4    @ 080fb4cc a422
     lsls r2,r2,#0x1    @ 080fb4ce 5200
@@ -15747,7 +15747,7 @@ LAB_080fb4cc:
     cmp r0,#0x0                              @ 080fb4d8 0028
     beq LAB_080fb530                         @ 080fb4da 29d0
     ldrh r2,[r4,#0x6]                        @ 080fb4dc e288
-    ldr r0, DWORD_080fb584                   @ 080fb4de 2948
+    ldr r0, lit_card_catalog_last_id_u16_b584 @ 080fb4de 2948
     ldrh r1,[r0,#0x0]                        @ 080fb4e0 0188
     subs r1,#0x1    @ 080fb4e2 0139
     adds r5,r0,#0x0    @ 080fb4e4 051c
@@ -15835,8 +15835,8 @@ LAB_080fb566:
     strh r0,[r4,#0x6]                        @ 080fb57e e080
     b LAB_080fb5c8                           @ 080fb580 22e0
     .zero  0x2
-DWORD_080fb584:
-    .word  0x095b7cca                     @ 080fb584 ca7c5b09
+lit_card_catalog_last_id_u16_b584:
+    .word  card_catalog_last_id_u16       @ 080fb584 ca7c5b09  Read 2080 as the exclusive upper bound for selectable card IDs.
 LAB_080fb588:
     movs r2,#0xa4    @ 080fb588 a422
     lsls r2,r2,#0x1    @ 080fb58a 5200
@@ -15847,7 +15847,7 @@ LAB_080fb588:
     cmp r0,#0x0                              @ 080fb594 0028
     beq LAB_080fb5a8                         @ 080fb596 07d0
     ldr r1,[r4,#0x8]                         @ 080fb598 a168
-    ldr r0, DWORD_080fb5dc                   @ 080fb59a 1048
+    ldr r0, lit_user_support_dp_add_limit_b5dc @ 080fb59a 1048
     cmp r1,r0                                @ 080fb59c 8142
     bhi LAB_080fb5a8                         @ 080fb59e 03d8
     movs r2,#0xfa    @ 080fb5a0 fa22
@@ -15868,7 +15868,7 @@ LAB_080fb5a8:
     lsls r0,r0,#0x2    @ 080fb5bc 8000
     cmp r1,r0                                @ 080fb5be 8142
     bls LAB_080fb5c8                         @ 080fb5c0 02d9
-    ldr r2, DWORD_080fb5e0                   @ 080fb5c2 074a
+    ldr r2, lit_user_support_dp_neg_step_b5e0 @ 080fb5c2 074a
     adds r0,r1,r2    @ 080fb5c4 8818
     str r0,[r4,#0x8]                         @ 080fb5c6 a060
 LAB_080fb5c8:
@@ -15882,21 +15882,21 @@ LAB_080fb5c8:
     beq LAB_080fb5e4                         @ 080fb5d6 05d0
     movs r0,#0x1    @ 080fb5d8 0120
     b LAB_080fb606                           @ 080fb5da 14e0
-DWORD_080fb5dc:
-    .word  0x000f423f                     @ 080fb5dc 3f420f00
-DWORD_080fb5e0:
-    .word  0xfffffc18                     @ 080fb5e0 18fcffff
+lit_user_support_dp_add_limit_b5dc:
+    .word  USER_SUPPORT_DP_ADD_LIMIT      @ 080fb5dc 3f420f00  Allow a 1000 DP increase when the current unsigned amount is at most 999999.
+lit_user_support_dp_neg_step_b5e0:
+    .word  USER_SUPPORT_DP_NEG_STEP       @ 080fb5e0 18fcffff  Subtract 1000 DP only when the current unsigned amount exceeds 1000.
 LAB_080fb5e4:
     movs r0,#0x1    @ 080fb5e4 0120
     ands r0,r1    @ 080fb5e6 0840
     cmp r0,#0x0                              @ 080fb5e8 0028
     beq LAB_080fb604                         @ 080fb5ea 0bd0
-    ldr r1, DWORD_080fb60c                   @ 080fb5ec 0749
+    ldr r1, lit_user_support_link_step_clear_mask_b60c @ 080fb5ec 0749
     adds r0,r1,#0x0    @ 080fb5ee 081c
     ldrh r2,[r4,#0x0]                        @ 080fb5f0 2288
     ands r0,r2    @ 080fb5f2 1040
     strh r0,[r4,#0x0]                        @ 080fb5f4 2080
-    ldr r0, DWORD_080fb610                   @ 080fb5f6 0648
+    ldr r0, lit_gprng_pack_page_high_u16_offset_b610 @ 080fb5f6 0648
     adds r2,r3,r0    @ 080fb5f8 1a18
     ldrh r0,[r2,#0x0]                        @ 080fb5fa 1088
     ands r1,r0    @ 080fb5fc 0140
@@ -15909,13 +15909,13 @@ LAB_080fb606:
     pop {r4,r5}                              @ 080fb606 30bc
     pop {r1}                                 @ 080fb608 02bc
     bx r1                                    @ 080fb60a 0847
-DWORD_080fb60c:
-    .word  0xffffc03f                     @ 080fb60c 3fc0ffff
-DWORD_080fb610:
-    .word  0x00000206                     @ 080fb610 06020000
+lit_user_support_link_step_clear_mask_b60c:
+    .word  USER_SUPPORT_LINK_STEP_CLEAR_MASK @ 080fb60c 3fc0ffff  Clear the link step in gSceneWorkArea and reuse this mask before setting gPrng+0x206 to step 1.
+lit_gprng_pack_page_high_u16_offset_b610:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fb610 06020000  Offset of the shared step halfword at gPrng+0x206.
 
-@ Update the user support display with render_user_support_oam_panel and call advance_blend_darken_step with a delta of 8. Return 0 while the step is in progress. When it completes, clear DISPCNT for the subsequent page switch and return 1. Entered through a frame driver table slot.
-tick_pack_fadein_with_stats:
+@ Draw the user support panel and call advance_blend_darken_step with a delta of 8. Return zero while darkening. Clear DISPCNT and return one on completion. This is the third callback in user_support_page_handlers.
+tick_user_support_fade_out:
     push {lr}                                @ 080fb614 00b5
     bl render_user_support_oam_panel         @ 080fb616 fff77bfb
     movs r0,#0x8    @ 080fb61a 0820
@@ -15935,20 +15935,11 @@ LAB_080fb632:
     bx r1                                    @ 080fb634 0847
     .zero  0x2
 
-@ starter_deck/game_str scene third-step sequence dispatcher. Reads current step index from gPrng+0x204 bits[21:14] (8 bits), multiplies by 4 to index ROM dispatch table 0x09e5fa38 and fetches callback pointer, then calls invoke_r0.
-@ If callback returns non-zero (step done): writes (index+1)&0xff back to bits[21:14] (mask 0xffc03fff); also clears [gPrng+0x204+0x2] field (mask 0xffffc03f, offset 0x206) and [gPrng+0x207] low 6 bits (mask 0x3f).
-@ If step pointer is NULL: returns r0=1 (sequence done); normal step returns r0=0.
-@ Exit: pop {r4,r5}; pop {r1}; bx r1 (Sub-case E, r0 is real return value).
-@ Indirectly triggered by a case handler in ROM dispatch table 0x09e5fa48 (FUN_080fbad0 system).
-@ Constants:
-@   PRNG_DISPATCH_OFFSET = 0x81<<2 = 0x204 (gPrng step field offset)
-@   STEP_INDEX_MASK = 0xffc03fff (clear bits[21:14] mask)
-@   AUX_FIELD_MASK = 0xffffc03f (clear bits[13:6] mask)
-@   LOW6_MASK = 0x3f (clear low 6 bits mask)
-dispatch_game_text_scene_step_by_table_fa38:
+@ Index user_support_page_handlers by bits 21:14 of the word at gPrng+0x204 and call the selected Thumb handler. On a nonzero result, increment that field modulo 256 and clear bits 13:6 at +0x206, bits 7:6 at +0x207 and bits 5:0 at +0x208. Return one only for the null table entry.
+dispatch_user_support_page:
     push {r4,r5,lr}                          @ 080fb638 30b5
-    ldr r1, DWORD_080fb6a0                   @ 080fb63a 1949
-    ldr r5, DWORD_080fb6a4                   @ 080fb63c 194d
+    ldr r1, lit_user_support_page_handlers_b6a0 @ 080fb63a 1949
+    ldr r5, lit_gprng_b6a4                   @ 080fb63c 194d
     movs r0,#0x81    @ 080fb63e 8120
     lsls r0,r0,#0x2    @ 080fb640 8000
     adds r4,r5,r0    @ 080fb642 2c18
@@ -15970,17 +15961,17 @@ dispatch_game_text_scene_step_by_table_fa38:
     movs r0,#0xff    @ 080fb664 ff20
     ands r1,r0    @ 080fb666 0140
     lsls r1,r1,#0xe    @ 080fb668 8903
-    ldr r0, DWORD_080fb6a8                   @ 080fb66a 0f48
+    ldr r0, lit_name_input_page_state_clear_b6a8 @ 080fb66a 0f48
     ands r0,r2    @ 080fb66c 1040
     orrs r0,r1    @ 080fb66e 0843
     str r0,[r4,#0x0]                         @ 080fb670 2060
-    ldr r2, DWORD_080fb6ac                   @ 080fb672 0e4a
+    ldr r2, lit_gprng_pack_page_high_u16_offset_b6ac @ 080fb672 0e4a
     adds r1,r5,r2    @ 080fb674 a918
-    ldr r0, DWORD_080fb6b0                   @ 080fb676 0e48
+    ldr r0, lit_gprng_step_ctr_mask_b6b0     @ 080fb676 0e48
     ldrh r2,[r1,#0x0]                        @ 080fb678 0a88
     ands r0,r2    @ 080fb67a 1040
     strh r0,[r1,#0x0]                        @ 080fb67c 0880
-    ldr r0, DWORD_080fb6b4                   @ 080fb67e 0d48
+    ldr r0, lit_gprng_pack_page_high_u8_offset_b6b4 @ 080fb67e 0d48
     adds r1,r5,r0    @ 080fb680 2918
     movs r0,#0x3f    @ 080fb682 3f20
     ldrb r2,[r1,#0x0]                        @ 080fb684 0a78
@@ -15998,18 +15989,18 @@ LAB_080fb69a:
     movs r0,#0x0    @ 080fb69a 0020
     b LAB_080fb6ba                           @ 080fb69c 0de0
     .zero  0x2
-DWORD_080fb6a0:
-    .word  user_support_page_handlers     @ 080fb6a0 38fae509
-DWORD_080fb6a4:
-    .word  gPrng                          @ 080fb6a4 40000003
-DWORD_080fb6a8:
-    .word  0xffc03fff                     @ 080fb6a8 ff3fc0ff
-DWORD_080fb6ac:
-    .word  0x00000206                     @ 080fb6ac 06020000
-DWORD_080fb6b0:
-    .word  0xffffc03f                     @ 080fb6b0 3fc0ffff
-DWORD_080fb6b4:
-    .word  0x00000207                     @ 080fb6b4 07020000
+lit_user_support_page_handlers_b6a0:
+    .word  user_support_page_handlers     @ 080fb6a0 38fae509  Three user support Thumb handlers followed by the null sentinel.
+lit_gprng_b6a4:
+    .word  gPrng                          @ 080fb6a4 40000003  Shared IWRAM base for the current page and display state.
+lit_name_input_page_state_clear_b6a8:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080fb6a8 ff3fc0ff  Clear bits 21:14 of the page word at gPrng+0x204 before inserting the new page.
+lit_gprng_pack_page_high_u16_offset_b6ac:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fb6ac 06020000  Offset of the shared step halfword at gPrng+0x206.
+lit_gprng_step_ctr_mask_b6b0:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fb6b0 3fc0ffff  Clear bits 13:6 of the shared step halfword at gPrng+0x206.
+lit_gprng_pack_page_high_u8_offset_b6b4:
+    .word  GPRNG_PACK_PAGE_HIGH_U8_OFFSET @ 080fb6b4 07020000  Offset of the byte holding the low two counter bits in bits 7:6.
 LAB_080fb6b8:
     movs r0,#0x1    @ 080fb6b8 0120
 LAB_080fb6ba:
@@ -16017,21 +16008,17 @@ LAB_080fb6ba:
     pop {r1}                                 @ 080fb6bc 02bc
     bx r1                                    @ 080fb6be 0847
 
-@ Pack scene step-0 initialization function. Writes [gPrng+0x174]=0 (resets frame driver state flag), calls reset_affine_bg_matrix_and_scroll (clears BG affine transform matrix and scroll offsets), store_ewram_ctx_ptr_and_clear_mode_flags(0x02029eb0) (writes EWRAM pack A context base address and clears mode flags), reset_all_bg_scroll_regs_and_shadows (resets all BG scroll registers and shadows), init_blend_fadein_state (initializes fade-in state machine). Returns 1. indeg=0, called via fn-ptr table slot by frame driver as scene init entry.
-@ 
-@ Constants:
-@ GPRNG_STEP_FLAG=0x174 (gPrng step activation flag field, :=0)
-@ PACK_CTX_A=0x02029eb0 (pack A EWRAM context base address)
-init_pack_scene_step0:
+@ Initialize the boot splash display. Clear the halfword at gPrng+0x174, reset the affine BG transform and scroll state, select gVijaState as the display workspace, reset all BG scroll registers and shadows and initialize the fade. Return one to advance boot_splash_frame_handlers.
+init_boot_splash_display:
     push {lr}                                @ 080fb6c0 00b5
-    ldr r0, DWORD_080fb6e8                   @ 080fb6c2 0948
+    ldr r0, lit_gprng_b6e8                   @ 080fb6c2 0948
     movs r1,#0xba    @ 080fb6c4 ba21
     lsls r1,r1,#0x1    @ 080fb6c6 4900
     adds r0,r0,r1    @ 080fb6c8 4018
     movs r1,#0x0    @ 080fb6ca 0021
     strh r1,[r0,#0x0]                        @ 080fb6cc 0180
     bl reset_affine_bg_matrix_and_scroll     @ 080fb6ce f2f7c5fb
-    ldr r0, DWORD_080fb6ec                   @ 080fb6d2 0648
+    ldr r0, lit_gvijastate_b6ec              @ 080fb6d2 0648
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080fb6d4 f8f7e4fd
     bl reset_all_bg_scroll_regs_and_shadows  @ 080fb6d8 faf7d6f9
     bl init_blend_fadein_state               @ 080fb6dc faf794f8
@@ -16039,15 +16026,15 @@ init_pack_scene_step0:
     pop {r1}                                 @ 080fb6e2 02bc
     bx r1                                    @ 080fb6e4 0847
     .zero  0x2
-DWORD_080fb6e8:
-    .word  gPrng                          @ 080fb6e8 40000003
-DWORD_080fb6ec:
-    .word  0x02029eb0                     @ 080fb6ec b09e0202
+lit_gprng_b6e8:
+    .word  gPrng                          @ 080fb6e8 40000003  Shared IWRAM base for the current page and display state.
+lit_gvijastate_b6ec:
+    .word  gVijaState                     @ 080fb6ec b09e0202  Shared display workspace passed to store_ewram_ctx_ptr_and_clear_mode_flags.
 
-@ Read the game text scene step from gPrng+0x204 bits 14 through 21. For steps 0 through 5, load the entry from the inline table at 0x080fb71c and dispatch with MOV PC. For an out-of-range step, call advance_blend_darken_step with a delta of 2 and return. The frame region dispatcher selects this variant for the JP region marker 0x4a.
-dispatch_game_text_step_handler_jp:
+@ Dispatch Japanese splash steps 0 through 5 through boot_jp_step_targets using MOV PC. Load the logo, reveal it, wait 120 ticks, brighten and load the Japanese title, reveal it and wait up to 120 ticks. A, B or Start can end the title wait. The step occupies bits 21:14 at gPrng+0x204 and the counter occupies bits 13:6 at +0x206. These cases return zero. Other steps return advance_blend_darken_step(2).
+tick_boot_splash_jp:
     push {r4,r5,r6,lr}                       @ 080fb6f0 70b5
-    ldr r1, DWORD_080fb714                   @ 080fb6f2 0849
+    ldr r1, lit_gprng_b714                   @ 080fb6f2 0849
     movs r2,#0x81    @ 080fb6f4 8122
     lsls r2,r2,#0x2    @ 080fb6f6 9200
     adds r0,r1,r2    @ 080fb6f8 8818
@@ -16060,34 +16047,210 @@ dispatch_game_text_step_handler_jp:
     b LAB_080fb884                           @ 080fb706 bde0
 LAB_080fb708:
     lsls r0,r0,#0x2    @ 080fb708 8000
-    ldr r1, DWORD_080fb718                   @ 080fb70a 0349
+    ldr r1, lit_boot_jp_step_targets_b718    @ 080fb70a 0349
     adds r0,r0,r1    @ 080fb70c 4018
     ldr r0,[r0,#0x0]                         @ 080fb70e 0068
     .hword 0x4687    @ 080fb710 8746
     .zero  0x2
-DWORD_080fb714:
-    .word  gPrng                          @ 080fb714 40000003
-DWORD_080fb718:
-    .word  0x080fb71c                     @ 080fb718 1cb70f08
-    .word  0x080fb734                     @ 080fb71c 34b70f08
-    .word  0x080fb75c                     @ 080fb720 5cb70f08
-    .word  0x080fb778                     @ 080fb724 78b70f08
-    .word  0x080fb7b8                     @ 080fb728 b8b70f08
-    .word  0x080fb7dc                     @ 080fb72c dcb70f08
-    .word  0x080fb824                     @ 080fb730 24b80f08
-DAT_080fb734:
-    ROM_INCBIN 0xfb734, 0x150
+lit_gprng_b714:
+    .word  gPrng                          @ 080fb714 40000003  Shared IWRAM base for the current page and display state.
+lit_boot_jp_step_targets_b718:
+    .word  boot_jp_step_targets           @ 080fb718 1cb70f08  Six even MOV PC targets indexed by the Japanese splash step.
+boot_jp_step_targets:
+    .word  boot_jp_load_first_bitmap      @ 080fb71c 34b70f08
+    .word  boot_jp_reveal_logo            @ 080fb720 5cb70f08
+    .word  boot_jp_wait_logo              @ 080fb724 78b70f08
+    .word  boot_jp_load_title             @ 080fb728 b8b70f08
+    .word  boot_jp_reveal_title           @ 080fb72c dcb70f08
+    .word  boot_jp_wait_title             @ 080fb730 24b80f08
+boot_jp_load_first_bitmap:
+    ldr r0, lit_boot_konami_bitmap_b74c      @ 080fb734 0548
+    bl load_boot_bitmap_and_palette          @ 080fb736 00f0a1fa
+    ldr r1, lit_bg2cnt_b750                  @ 080fb73a 0549
+    movs r0,#0x1    @ 080fb73c 0120
+    strh r0,[r1,#0x0]                        @ 080fb73e 0880
+    subs r1,#0xc    @ 080fb740 0c39
+    ldr r3, lit_boot_bitmap_dispcnt_b754     @ 080fb742 044b
+    adds r0,r3,#0x0    @ 080fb744 181c
+    strh r0,[r1,#0x0]                        @ 080fb746 0880
+    ldr r2, lit_gprng_b758                   @ 080fb748 034a
+    b LAB_080fb7f4                           @ 080fb74a 53e0
+lit_boot_konami_bitmap_b74c:
+    .word  boot_konami_bitmap             @ 080fb74c e4f9df09  Indexed 240 by 160 logo bitmap with 15 palette entries.
+lit_bg2cnt_b750:
+    .word  BG2CNT                         @ 080fb750 0c000004  Set BG2CNT to 1 and address DISPCNT by subtracting 12.
+lit_boot_bitmap_dispcnt_b754:
+    .word  BOOT_BITMAP_DISPCNT            @ 080fb754 04040000  Mode 4 with BG2 enabled in DISPCNT.
+lit_gprng_b758:
+    .word  gPrng                          @ 080fb758 40000003  Shared IWRAM base for the current page and display state.
+boot_jp_reveal_logo:
+    movs r0,#0x2    @ 080fb75c 0220
+    bl advance_blend_evy_step                @ 080fb75e faf71ff9
+    cmp r0,#0x0                              @ 080fb762 0028
+    bne LAB_080fb768                         @ 080fb764 00d1
+    b LAB_080fb874                           @ 080fb766 85e0
+LAB_080fb768:
+    ldr r2, lit_gprng_b770                   @ 080fb768 014a
+    ldr r3, lit_gprng_pack_page_high_u16_offset_b774 @ 080fb76a 024b
+    adds r1,r2,r3    @ 080fb76c d118
+    b LAB_080fb7ec                           @ 080fb76e 3de0
+lit_gprng_b770:
+    .word  gPrng                          @ 080fb770 40000003  Shared IWRAM base for the current page and display state.
+lit_gprng_pack_page_high_u16_offset_b774:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fb774 06020000  Offset of the shared step halfword at gPrng+0x206.
+boot_jp_wait_logo:
+    ldr r2, lit_gprng_pack_page_high_u16_offset_b7b0 @ 080fb778 0d4a
+    adds r4,r5,r2    @ 080fb77a ac18
+    ldrh r3,[r4,#0x0]                        @ 080fb77c 2388
+    lsls r2,r3,#0x12    @ 080fb77e 9a04
+    lsrs r2,r2,#0x18    @ 080fb780 120e
+    adds r2,#0x1    @ 080fb782 0132
+    movs r0,#0xff    @ 080fb784 ff20
+    adds r1,r2,#0x0    @ 080fb786 111c
+    ands r1,r0    @ 080fb788 0140
+    lsls r1,r1,#0x6    @ 080fb78a 8901
+    ldr r0, lit_gprng_step_ctr_mask_b7b4     @ 080fb78c 0948
+    ands r0,r3    @ 080fb78e 1840
+    orrs r0,r1    @ 080fb790 0843
+    strh r0,[r4,#0x0]                        @ 080fb792 2080
+    movs r1,#0xff    @ 080fb794 ff21
+    ands r2,r1    @ 080fb796 0a40
+    cmp r2,#0x78                             @ 080fb798 782a
+    bne LAB_080fb874                         @ 080fb79a 6bd1
+    movs r0,#0x81    @ 080fb79c 8120
+    lsls r0,r0,#0x2    @ 080fb79e 8000
+    adds r3,r5,r0    @ 080fb7a0 2b18
+    ldr r2,[r3,#0x0]                         @ 080fb7a2 1a68
+    lsls r0,r2,#0xa    @ 080fb7a4 9002
+    lsrs r0,r0,#0x18    @ 080fb7a6 000e
+    adds r0,#0x1    @ 080fb7a8 0130
+    ands r0,r1    @ 080fb7aa 0840
+    b LAB_080fb86a                           @ 080fb7ac 5de0
+    .zero  0x2
+lit_gprng_pack_page_high_u16_offset_b7b0:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fb7b0 06020000  Offset of the shared step halfword at gPrng+0x206.
+lit_gprng_step_ctr_mask_b7b4:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fb7b4 3fc0ffff  Clear bits 13:6 of the shared step halfword at gPrng+0x206.
+boot_jp_load_title:
+    movs r0,#0x2    @ 080fb7b8 0220
+    bl start_blend_fade_with_evy             @ 080fb7ba faf7b5f8
+    cmp r0,#0x0                              @ 080fb7be 0028
+    beq LAB_080fb874                         @ 080fb7c0 58d0
+    ldr r0, lit_boot_jp_title_bitmap_b7d4    @ 080fb7c2 0448
+    bl load_boot_bitmap_and_palette          @ 080fb7c4 00f05afa
+    ldr r2, lit_gprng_b7d8                   @ 080fb7c8 034a
+    movs r3,#0x81    @ 080fb7ca 8123
+    lsls r3,r3,#0x2    @ 080fb7cc 9b00
+    adds r2,r2,r3    @ 080fb7ce d218
+    b LAB_080fb7fa                           @ 080fb7d0 13e0
+    .zero  0x2
+lit_boot_jp_title_bitmap_b7d4:
+    .word  boot_jp_title_bitmap           @ 080fb7d4 0c90e009  Indexed 240 by 160 Japanese title bitmap with 124 palette entries.
+lit_gprng_b7d8:
+    .word  gPrng                          @ 080fb7d8 40000003  Shared IWRAM base for the current page and display state.
+boot_jp_reveal_title:
+    movs r0,#0x2    @ 080fb7dc 0220
+    bl advance_blend_evy_step                @ 080fb7de faf7dff8
+    cmp r0,#0x0                              @ 080fb7e2 0028
+    beq LAB_080fb874                         @ 080fb7e4 46d0
+    ldr r2, lit_gprng_b814                   @ 080fb7e6 0b4a
+    ldr r0, lit_gprng_pack_page_high_u16_offset_b818 @ 080fb7e8 0b48
+    adds r1,r2,r0    @ 080fb7ea 1118
+LAB_080fb7ec:
+    ldr r0, lit_gprng_step_ctr_mask_b81c     @ 080fb7ec 0b48
+    ldrh r3,[r1,#0x0]                        @ 080fb7ee 0b88
+    ands r0,r3    @ 080fb7f0 1840
+    strh r0,[r1,#0x0]                        @ 080fb7f2 0880
+LAB_080fb7f4:
+    movs r0,#0x81    @ 080fb7f4 8120
+    lsls r0,r0,#0x2    @ 080fb7f6 8000
+    adds r2,r2,r0    @ 080fb7f8 1218
+LAB_080fb7fa:
+    ldr r3,[r2,#0x0]                         @ 080fb7fa 1368
+    lsls r1,r3,#0xa    @ 080fb7fc 9902
+    lsrs r1,r1,#0x18    @ 080fb7fe 090e
+    adds r1,#0x1    @ 080fb800 0131
+    movs r0,#0xff    @ 080fb802 ff20
+    ands r1,r0    @ 080fb804 0140
+    lsls r1,r1,#0xe    @ 080fb806 8903
+    ldr r0, lit_name_input_page_state_clear_b820 @ 080fb808 0548
+    ands r0,r3    @ 080fb80a 1840
+    orrs r0,r1    @ 080fb80c 0843
+    str r0,[r2,#0x0]                         @ 080fb80e 1060
+    b LAB_080fb874                           @ 080fb810 30e0
+    .zero  0x2
+lit_gprng_b814:
+    .word  gPrng                          @ 080fb814 40000003  Shared IWRAM base for the current page and display state.
+lit_gprng_pack_page_high_u16_offset_b818:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fb818 06020000  Offset of the shared step halfword at gPrng+0x206.
+lit_gprng_step_ctr_mask_b81c:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fb81c 3fc0ffff  Clear bits 13:6 of the shared step halfword at gPrng+0x206.
+lit_name_input_page_state_clear_b820:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080fb820 ff3fc0ff  Clear bits 21:14 of the page word at gPrng+0x204 before inserting the new page.
+boot_jp_wait_title:
+    adds r6,r5,#0x0    @ 080fb824 2e1c
+    ldr r2, lit_gprng_pack_page_high_u16_offset_b878 @ 080fb826 144a
+    adds r4,r6,r2    @ 080fb828 b418
+    ldrh r3,[r4,#0x0]                        @ 080fb82a 2388
+    lsls r2,r3,#0x12    @ 080fb82c 9a04
+    lsrs r2,r2,#0x18    @ 080fb82e 120e
+    adds r2,#0x1    @ 080fb830 0132
+    movs r0,#0xff    @ 080fb832 ff20
+    adds r1,r2,#0x0    @ 080fb834 111c
+    ands r1,r0    @ 080fb836 0140
+    lsls r1,r1,#0x6    @ 080fb838 8901
+    ldr r0, lit_gprng_step_ctr_mask_b87c     @ 080fb83a 1048
+    ands r0,r3    @ 080fb83c 1840
+    orrs r0,r1    @ 080fb83e 0843
+    strh r0,[r4,#0x0]                        @ 080fb840 2080
+    movs r4,#0xff    @ 080fb842 ff24
+    ands r2,r4    @ 080fb844 2240
+    cmp r2,#0x78                             @ 080fb846 782a
+    beq LAB_080fb85a                         @ 080fb848 07d0
+    movs r3,#0xa4    @ 080fb84a a423
+    lsls r3,r3,#0x1    @ 080fb84c 5b00
+    adds r1,r6,r3    @ 080fb84e f118
+    movs r0,#0xb    @ 080fb850 0b20
+    ldrh r1,[r1,#0x0]                        @ 080fb852 0988
+    ands r0,r1    @ 080fb854 0840
+    cmp r0,#0x0                              @ 080fb856 0028
+    beq LAB_080fb874                         @ 080fb858 0cd0
+LAB_080fb85a:
+    movs r0,#0x81    @ 080fb85a 8120
+    lsls r0,r0,#0x2    @ 080fb85c 8000
+    adds r3,r5,r0    @ 080fb85e 2b18
+    ldr r2,[r3,#0x0]                         @ 080fb860 1a68
+    lsls r0,r2,#0xa    @ 080fb862 9002
+    lsrs r0,r0,#0x18    @ 080fb864 000e
+    adds r0,#0x1    @ 080fb866 0130
+    ands r0,r4    @ 080fb868 2040
+LAB_080fb86a:
+    lsls r0,r0,#0xe    @ 080fb86a 8003
+    ldr r1, lit_name_input_page_state_clear_b880 @ 080fb86c 0449
+    ands r1,r2    @ 080fb86e 1140
+    orrs r1,r0    @ 080fb870 0143
+    str r1,[r3,#0x0]                         @ 080fb872 1960
+LAB_080fb874:
+    movs r0,#0x0    @ 080fb874 0020
+    b LAB_080fb88a                           @ 080fb876 08e0
+lit_gprng_pack_page_high_u16_offset_b878:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fb878 06020000  Offset of the shared step halfword at gPrng+0x206.
+lit_gprng_step_ctr_mask_b87c:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fb87c 3fc0ffff  Clear bits 13:6 of the shared step halfword at gPrng+0x206.
+lit_name_input_page_state_clear_b880:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080fb880 ff3fc0ff  Clear bits 21:14 of the page word at gPrng+0x204 before inserting the new page.
 LAB_080fb884:
     movs r0,#0x2    @ 080fb884 0220
     bl advance_blend_darken_step             @ 080fb886 f9f7dbff
+LAB_080fb88a:
     pop {r4,r5,r6}                           @ 080fb88a 70bc
     pop {r1}                                 @ 080fb88c 02bc
     bx r1                                    @ 080fb88e 0847
 
-@ Read the game text scene step from gPrng+0x204 bits 14 through 21. For steps 0 through 5, load the entry from the inline table at 0x080fb8bc and dispatch with MOV PC. For an out-of-range step, call advance_blend_darken_step with a delta of 2 and return. The frame region dispatcher selects this variant for the non-JP region markers.
-dispatch_game_text_step_handler_us:
+@ Dispatch non-Japanese splash steps 0 through 5 through boot_non_jp_step_targets using MOV PC. Center the single-byte license line on BG0, reveal it, wait 120 ticks, brighten and load the logo in mode 4, reveal it and wait another 120 ticks. Steps 2 and 5 share the counter update at 0x080fba38. These cases return zero. Other steps return advance_blend_darken_step(2).
+tick_boot_splash_non_jp:
     push {r4,r5,lr}                          @ 080fb890 30b5
-    ldr r1, DWORD_080fb8b4                   @ 080fb892 0849
+    ldr r1, lit_gprng_b8b4                   @ 080fb892 0849
     movs r2,#0x81    @ 080fb894 8122
     lsls r2,r2,#0x2    @ 080fb896 9200
     adds r0,r1,r2    @ 080fb898 8818
@@ -16100,95 +16263,288 @@ dispatch_game_text_step_handler_us:
     b LAB_080fba88                           @ 080fb8a6 efe0
 LAB_080fb8a8:
     lsls r0,r0,#0x2    @ 080fb8a8 8000
-    ldr r1, DWORD_080fb8b8                   @ 080fb8aa 0349
+    ldr r1, lit_boot_non_jp_step_targets_b8b8 @ 080fb8aa 0349
     adds r0,r0,r1    @ 080fb8ac 4018
     ldr r0,[r0,#0x0]                         @ 080fb8ae 0068
     .hword 0x4687    @ 080fb8b0 8746
     .zero  0x2
-DWORD_080fb8b4:
-    .word  gPrng                          @ 080fb8b4 40000003
-DWORD_080fb8b8:
-    .word  0x080fb8bc                     @ 080fb8b8 bcb80f08
-    .word  0x080fb8d4                     @ 080fb8bc d4b80f08
-    .word  0x080fb99c                     @ 080fb8c0 9cb90f08
-    .word  0x080fba38                     @ 080fb8c4 38ba0f08
-    .word  0x080fb9b8                     @ 080fb8c8 b8b90f08
-    .word  0x080fb9f0                     @ 080fb8cc f0b90f08
-    .word  0x080fba38                     @ 080fb8d0 38ba0f08
-DAT_080fb8d4:
-    ROM_INCBIN 0xfb8d4, 0x1b4
+lit_gprng_b8b4:
+    .word  gPrng                          @ 080fb8b4 40000003  Shared IWRAM base for the current page and display state.
+lit_boot_non_jp_step_targets_b8b8:
+    .word  boot_non_jp_step_targets       @ 080fb8b8 bcb80f08  Six even MOV PC targets. Steps 2 and 5 share one timed wait.
+boot_non_jp_step_targets:
+    .word  boot_non_jp_draw_license       @ 080fb8bc d4b80f08
+    .word  boot_non_jp_reveal_license     @ 080fb8c0 9cb90f08
+    .word  boot_non_jp_wait_screen        @ 080fb8c4 38ba0f08
+    .word  boot_non_jp_load_logo          @ 080fb8c8 b8b90f08
+    .word  boot_non_jp_reveal_logo        @ 080fb8cc f0b90f08
+    .word  boot_non_jp_wait_screen        @ 080fb8d0 38ba0f08
+boot_non_jp_draw_license:
+    movs r1,#0x80    @ 080fb8d4 8021
+    lsls r1,r1,#0x13    @ 080fb8d6 c904
+    movs r0,#0x0    @ 080fb8d8 0020
+    strh r0,[r1,#0x0]                        @ 080fb8da 0880
+    adds r1,#0x8    @ 080fb8dc 0831
+    movs r0,#0x5    @ 080fb8de 0520
+    strh r0,[r1,#0x0]                        @ 080fb8e0 0880
+    movs r0,#0xa0    @ 080fb8e2 a020
+    lsls r0,r0,#0x13    @ 080fb8e4 c004
+    ldr r1, lit_name_o_palette_data_b97c     @ 080fb8e6 2549
+    movs r2,#0x20    @ 080fb8e8 2022
+    bl copy_bytes_by_halfword                @ 080fb8ea f9f7dbfa
+    movs r3,#0xc0    @ 080fb8ee c023
+    lsls r3,r3,#0x13    @ 080fb8f0 db04
+    movs r0,#0x20    @ 080fb8f2 2020
+    movs r2,#0x80    @ 080fb8f4 8022
+    lsls r2,r2,#0x3    @ 080fb8f6 d200
+LAB_080fb8f8:
+    adds r1,r0,#0x0    @ 080fb8f8 011c
+    adds r0,r1,#0x1    @ 080fb8fa 481c
+    lsls r0,r0,#0x10    @ 080fb8fc 0004
+    lsrs r0,r0,#0x10    @ 080fb8fe 000c
+    strh r1,[r3,#0x0]                        @ 080fb900 1980
+    adds r3,#0x2    @ 080fb902 0233
+    subs r2,#0x1    @ 080fb904 013a
+    cmp r2,#0x0                              @ 080fb906 002a
+    bne LAB_080fb8f8                         @ 080fb908 f6d1
+    movs r0,#0x20    @ 080fb90a 2020
+    movs r1,#0x14    @ 080fb90c 1421
+    bl setup_line_buf_pos_and_font           @ 080fb90e f5f751f9
+    ldr r2, lit_gfontjpctx_b980              @ 080fb912 1b4a
+    movs r1,#0x1    @ 080fb914 0121
+    ldrb r3,[r2,#0x8]                        @ 080fb916 137a
+    orrs r1,r3    @ 080fb918 1943
+    movs r0,#0x2    @ 080fb91a 0220
+    orrs r1,r0    @ 080fb91c 0143
+    strb r1,[r2,#0x8]                        @ 080fb91e 1172
+    ldr r3, lit_font_jp_base_table_b984      @ 080fb920 184b
+    lsls r0,r1,#0x1e    @ 080fb922 8807
+    lsrs r0,r0,#0x1f    @ 080fb924 c00f
+    lsls r0,r0,#0x2    @ 080fb926 8000
+    lsls r1,r1,#0x1f    @ 080fb928 c907
+    lsrs r1,r1,#0x1f    @ 080fb92a c90f
+    lsls r1,r1,#0x3    @ 080fb92c c900
+    adds r0,r0,r1    @ 080fb92e 4018
+    adds r0,r0,r3    @ 080fb930 c018
+    ldr r0,[r0,#0x0]                         @ 080fb932 0068
+    str r0,[r2,#0x4]                         @ 080fb934 5060
+    ldr r5, lit_boot_license_text_b988       @ 080fb936 144d
+    adds r0,r5,#0x0    @ 080fb938 281c
+    bl measure_single_byte_text_width        @ 080fb93a f4f771fc
+    movs r4,#0xf0    @ 080fb93e f024
+    subs r4,r4,r0    @ 080fb940 241a
+    lsrs r0,r4,#0x1f    @ 080fb942 e00f
+    adds r4,r4,r0    @ 080fb944 2418
+    asrs r4,r4,#0x1    @ 080fb946 6410
+    adds r0,r4,#0x1    @ 080fb948 601c
+    ldr r2, lit_boot_license_shadow_style_b98c @ 080fb94a 104a
+    movs r1,#0x4b    @ 080fb94c 4b21
+    adds r3,r5,#0x0    @ 080fb94e 2b1c
+    bl render_text_with_packed_glyph_style   @ 080fb950 f7f76cf9
+    ldr r2, lit_boot_license_text_style_b990 @ 080fb954 0e4a
+    adds r0,r4,#0x0    @ 080fb956 201c
+    movs r1,#0x4a    @ 080fb958 4a21
+    adds r3,r5,#0x0    @ 080fb95a 2b1c
+    bl render_text_with_packed_glyph_style   @ 080fb95c f7f766f9
+    ldr r0, lit_sio_menu_bg_text_tiles_b994  @ 080fb960 0c48
+    movs r1,#0x7    @ 080fb962 0721
+    bl commit_font_tiles_to_vram             @ 080fb964 f7f772fa
+    movs r2,#0x80    @ 080fb968 8022
+    lsls r2,r2,#0x13    @ 080fb96a d204
+    ldrh r0,[r2,#0x0]                        @ 080fb96c 1088
+    movs r3,#0x80    @ 080fb96e 8023
+    lsls r3,r3,#0x1    @ 080fb970 5b00
+    adds r1,r3,#0x0    @ 080fb972 191c
+    orrs r0,r1    @ 080fb974 0843
+    strh r0,[r2,#0x0]                        @ 080fb976 1080
+    ldr r2, lit_gprng_b998                   @ 080fb978 074a
+    b LAB_080fba08                           @ 080fb97a 45e0
+lit_name_o_palette_data_b97c:
+    .word  name_o_palette_data            @ 080fb97c 90d2cc09  Copy the shared 16-color palette into BG palette RAM for the license line.
+lit_gfontjpctx_b980:
+    .word  gFontJpCtx                     @ 080fb980 d06e0002  Set font context flag bits 0 and 1 for the single-byte license text.
+lit_font_jp_base_table_b984:
+    .word  font_jp_base_table             @ 080fb984 54f8e509  Select font table entry 3 for the license line.
+lit_boot_license_text_b988:
+    .word  boot_license_text              @ 080fb988 78fee409  Null-terminated ASCII line measured and drawn twice on the non-Japanese boot screen.
+lit_boot_license_shadow_style_b98c:
+    .word  BOOT_LICENSE_SHADOW_STYLE      @ 080fb98c 0f0c0000  First glyph style for the license line at the one-pixel offset.
+lit_boot_license_text_style_b990:
+    .word  BOOT_LICENSE_TEXT_STYLE        @ 080fb990 080c0000  Second glyph style for the centered license line.
+lit_sio_menu_bg_text_tiles_b994:
+    .word  SIO_MENU_BG_TEXT_TILES         @ 080fb994 00440006  BG character VRAM at tile 0x20 in block 1 for the license line.
+lit_gprng_b998:
+    .word  gPrng                          @ 080fb998 40000003  Shared IWRAM base for the current page and display state.
+boot_non_jp_reveal_license:
+    movs r0,#0x2    @ 080fb99c 0220
+    bl advance_blend_evy_step                @ 080fb99e f9f7ffff
+    cmp r0,#0x0                              @ 080fb9a2 0028
+    beq LAB_080fba76                         @ 080fb9a4 67d0
+    ldr r2, lit_gprng_b9b0                   @ 080fb9a6 024a
+    ldr r3, lit_gprng_pack_page_high_u16_offset_b9b4 @ 080fb9a8 024b
+    adds r1,r2,r3    @ 080fb9aa d118
+    b LAB_080fba00                           @ 080fb9ac 28e0
+    .zero  0x2
+lit_gprng_b9b0:
+    .word  gPrng                          @ 080fb9b0 40000003  Shared IWRAM base for the current page and display state.
+lit_gprng_pack_page_high_u16_offset_b9b4:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fb9b4 06020000  Offset of the shared step halfword at gPrng+0x206.
+boot_non_jp_load_logo:
+    movs r0,#0x2    @ 080fb9b8 0220
+    bl start_blend_fade_with_evy             @ 080fb9ba f9f7b5ff
+    cmp r0,#0x0                              @ 080fb9be 0028
+    beq LAB_080fba76                         @ 080fb9c0 59d0
+    ldr r0, lit_boot_konami_bitmap_b9e0      @ 080fb9c2 0748
+    bl load_boot_bitmap_and_palette          @ 080fb9c4 00f05af9
+    ldr r1, lit_bg2cnt_b9e4                  @ 080fb9c8 0649
+    movs r0,#0x1    @ 080fb9ca 0120
+    strh r0,[r1,#0x0]                        @ 080fb9cc 0880
+    subs r1,#0xc    @ 080fb9ce 0c39
+    ldr r2, lit_boot_bitmap_dispcnt_b9e8     @ 080fb9d0 054a
+    adds r0,r2,#0x0    @ 080fb9d2 101c
+    strh r0,[r1,#0x0]                        @ 080fb9d4 0880
+    ldr r2, lit_gprng_b9ec                   @ 080fb9d6 054a
+    movs r3,#0x81    @ 080fb9d8 8123
+    lsls r3,r3,#0x2    @ 080fb9da 9b00
+    adds r2,r2,r3    @ 080fb9dc d218
+    b LAB_080fba0e                           @ 080fb9de 16e0
+lit_boot_konami_bitmap_b9e0:
+    .word  boot_konami_bitmap             @ 080fb9e0 e4f9df09  Indexed 240 by 160 logo bitmap with 15 palette entries.
+lit_bg2cnt_b9e4:
+    .word  BG2CNT                         @ 080fb9e4 0c000004  Set BG2CNT to 1 and address DISPCNT by subtracting 12.
+lit_boot_bitmap_dispcnt_b9e8:
+    .word  BOOT_BITMAP_DISPCNT            @ 080fb9e8 04040000  Mode 4 with BG2 enabled in DISPCNT.
+lit_gprng_b9ec:
+    .word  gPrng                          @ 080fb9ec 40000003  Shared IWRAM base for the current page and display state.
+boot_non_jp_reveal_logo:
+    movs r0,#0x2    @ 080fb9f0 0220
+    bl advance_blend_evy_step                @ 080fb9f2 f9f7d5ff
+    cmp r0,#0x0                              @ 080fb9f6 0028
+    beq LAB_080fba76                         @ 080fb9f8 3dd0
+    ldr r2, lit_gprng_ba28                   @ 080fb9fa 0b4a
+    ldr r0, lit_gprng_pack_page_high_u16_offset_ba2c @ 080fb9fc 0b48
+    adds r1,r2,r0    @ 080fb9fe 1118
+LAB_080fba00:
+    ldr r0, lit_gprng_step_ctr_mask_ba30     @ 080fba00 0b48
+    ldrh r3,[r1,#0x0]                        @ 080fba02 0b88
+    ands r0,r3    @ 080fba04 1840
+    strh r0,[r1,#0x0]                        @ 080fba06 0880
+LAB_080fba08:
+    movs r0,#0x81    @ 080fba08 8120
+    lsls r0,r0,#0x2    @ 080fba0a 8000
+    adds r2,r2,r0    @ 080fba0c 1218
+LAB_080fba0e:
+    ldr r3,[r2,#0x0]                         @ 080fba0e 1368
+    lsls r1,r3,#0xa    @ 080fba10 9902
+    lsrs r1,r1,#0x18    @ 080fba12 090e
+    adds r1,#0x1    @ 080fba14 0131
+    movs r0,#0xff    @ 080fba16 ff20
+    ands r1,r0    @ 080fba18 0140
+    lsls r1,r1,#0xe    @ 080fba1a 8903
+    ldr r0, lit_name_input_page_state_clear_ba34 @ 080fba1c 0548
+    ands r0,r3    @ 080fba1e 1840
+    orrs r0,r1    @ 080fba20 0843
+    str r0,[r2,#0x0]                         @ 080fba22 1060
+    b LAB_080fba76                           @ 080fba24 27e0
+    .zero  0x2
+lit_gprng_ba28:
+    .word  gPrng                          @ 080fba28 40000003  Shared IWRAM base for the current page and display state.
+lit_gprng_pack_page_high_u16_offset_ba2c:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fba2c 06020000  Offset of the shared step halfword at gPrng+0x206.
+lit_gprng_step_ctr_mask_ba30:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fba30 3fc0ffff  Clear bits 13:6 of the shared step halfword at gPrng+0x206.
+lit_name_input_page_state_clear_ba34:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080fba34 ff3fc0ff  Clear bits 21:14 of the page word at gPrng+0x204 before inserting the new page.
+boot_non_jp_wait_screen:
+    ldr r2, lit_gprng_pack_page_high_u16_offset_ba7c @ 080fba38 104a
+    adds r4,r5,r2    @ 080fba3a ac18
+    ldrh r3,[r4,#0x0]                        @ 080fba3c 2388
+    lsls r2,r3,#0x12    @ 080fba3e 9a04
+    lsrs r2,r2,#0x18    @ 080fba40 120e
+    adds r2,#0x1    @ 080fba42 0132
+    movs r0,#0xff    @ 080fba44 ff20
+    adds r1,r2,#0x0    @ 080fba46 111c
+    ands r1,r0    @ 080fba48 0140
+    lsls r1,r1,#0x6    @ 080fba4a 8901
+    ldr r0, lit_gprng_step_ctr_mask_ba80     @ 080fba4c 0c48
+    ands r0,r3    @ 080fba4e 1840
+    orrs r0,r1    @ 080fba50 0843
+    strh r0,[r4,#0x0]                        @ 080fba52 2080
+    movs r1,#0xff    @ 080fba54 ff21
+    ands r2,r1    @ 080fba56 0a40
+    cmp r2,#0x78                             @ 080fba58 782a
+    bne LAB_080fba76                         @ 080fba5a 0cd1
+    movs r0,#0x81    @ 080fba5c 8120
+    lsls r0,r0,#0x2    @ 080fba5e 8000
+    adds r3,r5,r0    @ 080fba60 2b18
+    ldr r2,[r3,#0x0]                         @ 080fba62 1a68
+    lsls r0,r2,#0xa    @ 080fba64 9002
+    lsrs r0,r0,#0x18    @ 080fba66 000e
+    adds r0,#0x1    @ 080fba68 0130
+    ands r0,r1    @ 080fba6a 0840
+    lsls r0,r0,#0xe    @ 080fba6c 8003
+    ldr r1, lit_name_input_page_state_clear_ba84 @ 080fba6e 0549
+    ands r1,r2    @ 080fba70 1140
+    orrs r1,r0    @ 080fba72 0143
+    str r1,[r3,#0x0]                         @ 080fba74 1960
+LAB_080fba76:
+    movs r0,#0x0    @ 080fba76 0020
+    b LAB_080fba8e                           @ 080fba78 09e0
+    .zero  0x2
+lit_gprng_pack_page_high_u16_offset_ba7c:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fba7c 06020000  Offset of the shared step halfword at gPrng+0x206.
+lit_gprng_step_ctr_mask_ba80:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fba80 3fc0ffff  Clear bits 13:6 of the shared step halfword at gPrng+0x206.
+lit_name_input_page_state_clear_ba84:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080fba84 ff3fc0ff  Clear bits 21:14 of the page word at gPrng+0x204 before inserting the new page.
 LAB_080fba88:
     movs r0,#0x2    @ 080fba88 0220
     bl advance_blend_darken_step             @ 080fba8a f9f7d9fe
+LAB_080fba8e:
     pop {r4,r5}                              @ 080fba8e 30bc
     pop {r1}                                 @ 080fba90 02bc
     bx r1                                    @ 080fba92 0847
 
-@ Game text step handler dispatch function by ROM region. Reads [0x080000ae] (ROM header region byte) shifted right 8 bits to get region ID; if equal to 0x4a (JP) calls dispatch_game_text_step_handler_jp; otherwise (EN=0x45/PT=0x50) calls dispatch_game_text_step_handler_us. Passes through the return value of the called handler. indeg=0, called via fn-ptr table slot by frame driver.
-@ 
-@ Constants:
-@ ROM_REGION_ADDR=0x080000ae (ROM header region ID byte address)
-@ REGION_JP=0x4a (Japanese version region ID)
-@ REGION_EN=0x45 (English version region ID)
-@ REGION_PT=0x50 (Portuguese version region ID)
-@ REGION_SHIFT=0x8 (halfword high byte extraction shift amount)
-dispatch_game_text_step_by_region:
+@ Read the high byte of the ROM header halfword at 0x080000ae. Return tick_boot_splash_jp() for 0x4a and tick_boot_splash_non_jp() for every other value. This is the second callback in boot_splash_frame_handlers.
+tick_boot_splash_by_region:
     push {lr}                                @ 080fba94 00b5
-    ldr r0, DWORD_080fbaa8                   @ 080fba96 0448
+    ldr r0, lit_rom_region_code_addr_baa8    @ 080fba96 0448
     ldrh r0,[r0,#0x0]                        @ 080fba98 0088
     lsrs r0,r0,#0x8    @ 080fba9a 000a
     cmp r0,#0x4a                             @ 080fba9c 4a28
     beq LAB_080fbaac                         @ 080fba9e 05d0
-    bl dispatch_game_text_step_handler_us    @ 080fbaa0 fff7f6fe
+    bl tick_boot_splash_non_jp               @ 080fbaa0 fff7f6fe
     b LAB_080fbab0                           @ 080fbaa4 04e0
     .zero  0x2
-DWORD_080fbaa8:
-    .word  0x080000ae                     @ 080fbaa8 ae000008
+lit_rom_region_code_addr_baa8:
+    .word  ROM_REGION_CODE_ADDR           @ 080fbaa8 ae000008  The high byte of this halfword is compared with 0x4a.
 LAB_080fbaac:
-    bl dispatch_game_text_step_handler_jp    @ 080fbaac fff720fe
+    bl tick_boot_splash_jp                   @ 080fbaac fff720fe
 LAB_080fbab0:
     pop {r1}                                 @ 080fbab0 02bc
     bx r1                                    @ 080fbab2 0847
 
-@ game_str/starter_deck scene frame handler installation function.
-@ Writes 0 to DISPCNT (0x04000000) to disable display, then calls set_active_page_handler(0x080fde9d),
-@ registering FUN_080fde9c (game_str step sequence dispatcher) as the main-loop frame handler.
-@ Returns r0=0 (state machine continues). Exit: pop {r1}; bx r1 (Sub-case E, r0=0 is real return value).
-@ Called by FUN_080fbad0 (game_str scene frame dispatcher) via indirect table as the init case in the step sequence.
-@ Constants:
-@   DISPCNT = 0x04000000 (GBA display control register)
-@   FUN_080fde9c_THUMB_PTR = 0x080fde9d (game_str step dispatcher THUMB fn-ptr)
-init_game_text_scene_page_handler:
+@ Clear DISPCNT and install dispatch_game_text_scene_step_by_table via the Thumb pointer at 0x080fbacc. Return zero. This is the final non-null callback in boot_splash_frame_handlers.
+install_post_splash_page_handler:
     push {lr}                                @ 080fbab4 00b5
     movs r0,#0x80    @ 080fbab6 8020
     lsls r0,r0,#0x13    @ 080fbab8 c004
     movs r1,#0x0    @ 080fbaba 0021
     strh r1,[r0,#0x0]                        @ 080fbabc 0180
-    ldr r0, DWORD_080fbacc                   @ 080fbabe 0348
+    ldr r0, lit_dispatch_game_text_scene_step_by_table_bacc @ 080fbabe 0348
     bl set_active_page_handler               @ 080fbac0 f8f71aff
     movs r0,#0x0    @ 080fbac4 0020
     pop {r1}                                 @ 080fbac6 02bc
     bx r1                                    @ 080fbac8 0847
     .zero  0x2
-DWORD_080fbacc:
-    .word  0x080fde9d                     @ 080fbacc 9dde0f08
+lit_dispatch_game_text_scene_step_by_table_bacc:
+    .word  dispatch_game_text_scene_step_by_table+1 @ 080fbacc 9dde0f08  Thumb page handler installed after the splash sequence.
 
-@ game_str/starter_deck scene frame-level dispatcher.
-@ Reads current frame handler index from gPrng+0x204 bits[13:6] (8 bits),
-@ multiplies by 4 to index ROM function pointer table 0x09e5fa48, fetches callback pointer, calls invoke_r0.
-@ If callback returns non-zero (frame done): writes (index+1)&0xff back to bits[13:6] (mask 0xffffc03f);
-@ also clears [gPrng+0x206] bits[13:6] (mask 0xffffc03f) and [gPrng+0x207] low 6 bits.
-@ If frame handler pointer is NULL: returns r0=1 (dispatch chain done); normal frame returns r0=0.
-@ Exit: pop {r4,r5}; pop {r1}; bx r1 (Sub-case E, r0 is real return value).
-@ Referenced by ROM data table 0x09e5fa48 series; installed by FUN_080f4d90 (game_str scene init) via set_active_page_handler.
-@ Constants:
-@   FRAME_HANDLER_TABLE = 0x09e5fa48 (game_str frame handler function pointer table)
-@   PRNG_DISPATCH_OFFSET = 0x81<<2 = 0x204 (gPrng step field offset)
-@   FRAME_INDEX_MASK = 0xffffc03f (clear bits[13:6] mask)
-dispatch_game_text_scene_frame_handler:
+@ Index boot_splash_frame_handlers by bits 13:6 of the halfword at gPrng+0x204. A nonzero callback result advances that field modulo 256, clears bits 21:14 of the word at +0x204 and resets bits 13:6 at +0x206, bits 7:6 at +0x207 and bits 5:0 at +0x208. Return one for a null entry and zero after a callback.
+dispatch_boot_splash_frame:
     push {r4,r5,lr}                          @ 080fbad0 30b5
-    ldr r1, DAT_080fbb40                     @ 080fbad2 1b49
-    ldr r5, PTR_gPrng_080fbb44               @ 080fbad4 1b4d
+    ldr r1, lit_boot_splash_frame_handlers_bb40 @ 080fbad2 1b49
+    ldr r5, lit_gprng_bb44                   @ 080fbad4 1b4d
     movs r0,#0x81    @ 080fbad6 8120
     lsls r0,r0,#0x2    @ 080fbad8 8000
     adds r4,r5,r0    @ 080fbada 2c18
@@ -16210,21 +16566,21 @@ dispatch_game_text_scene_frame_handler:
     movs r0,#0xff    @ 080fbafc ff20
     ands r1,r0    @ 080fbafe 0140
     lsls r1,r1,#0x6    @ 080fbb00 8901
-    ldr r2, DAT_080fbb48                     @ 080fbb02 114a
+    ldr r2, lit_lang_select_stage_clear_mask_bb48 @ 080fbb02 114a
     adds r0,r2,#0x0    @ 080fbb04 101c
     ands r0,r3    @ 080fbb06 1840
     orrs r0,r1    @ 080fbb08 0843
     strh r0,[r4,#0x0]                        @ 080fbb0a 2080
     ldr r0,[r4,#0x0]                         @ 080fbb0c 2068
-    ldr r1, DAT_080fbb4c                     @ 080fbb0e 0f49
+    ldr r1, lit_name_input_page_state_clear_bb4c @ 080fbb0e 0f49
     ands r0,r1    @ 080fbb10 0840
     str r0,[r4,#0x0]                         @ 080fbb12 2060
-    ldr r1, DAT_080fbb50                     @ 080fbb14 0e49
+    ldr r1, lit_gprng_pack_page_high_u16_offset_bb50 @ 080fbb14 0e49
     adds r0,r5,r1    @ 080fbb16 6818
     ldrh r1,[r0,#0x0]                        @ 080fbb18 0188
     ands r2,r1    @ 080fbb1a 0a40
     strh r2,[r0,#0x0]                        @ 080fbb1c 0280
-    ldr r2, DAT_080fbb54                     @ 080fbb1e 0d4a
+    ldr r2, lit_gprng_pack_page_high_u8_offset_bb54 @ 080fbb1e 0d4a
     adds r1,r5,r2    @ 080fbb20 a918
     movs r0,#0x3f    @ 080fbb22 3f20
     ldrb r2,[r1,#0x0]                        @ 080fbb24 0a78
@@ -16242,18 +16598,18 @@ LAB_080fbb3a:
     movs r0,#0x0    @ 080fbb3a 0020
     b LAB_080fbb5a                           @ 080fbb3c 0de0
     .zero  0x2
-DAT_080fbb40:
-    .word  0x09e5fa48                     @ 080fbb40 48fae509
-PTR_gPrng_080fbb44:
-    .word  gPrng                          @ 080fbb44 40000003
-DAT_080fbb48:
-    .word  0xffffc03f                     @ 080fbb48 3fc0ffff
-DAT_080fbb4c:
-    .word  0xffc03fff                     @ 080fbb4c ff3fc0ff
-DAT_080fbb50:
-    .word  0x00000206                     @ 080fbb50 06020000
-DAT_080fbb54:
-    .word  0x00000207                     @ 080fbb54 07020000
+lit_boot_splash_frame_handlers_bb40:
+    .word  boot_splash_frame_handlers     @ 080fbb40 48fae509  Three boot Thumb callbacks followed by a null sentinel.
+lit_gprng_bb44:
+    .word  gPrng                          @ 080fbb44 40000003  Shared IWRAM base for the current page and display state.
+lit_lang_select_stage_clear_mask_bb48:
+    .word  LANG_SELECT_STAGE_CLEAR_MASK   @ 080fbb48 3fc0ffff  Clear bits 13:6 for the outer stage at +0x204 and reuse the mask for the step at +0x206.
+lit_name_input_page_state_clear_bb4c:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080fbb4c ff3fc0ff  Clear the nested page in bits 21:14 of gPrng+0x204 after the outer handler advances.
+lit_gprng_pack_page_high_u16_offset_bb50:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fbb50 06020000  Offset of the shared step halfword at gPrng+0x206.
+lit_gprng_pack_page_high_u8_offset_bb54:
+    .word  GPRNG_PACK_PAGE_HIGH_U8_OFFSET @ 080fbb54 07020000  Offset of the byte holding the low two counter bits in bits 7:6.
 LAB_080fbb58:
     movs r0,#0x1    @ 080fbb58 0120
 LAB_080fbb5a:
@@ -16261,7 +16617,7 @@ LAB_080fbb5a:
     pop {r1}                                 @ 080fbb5c 02bc
     bx r1                                    @ 080fbb5e 0847
 
-@ Build a starter deck display row for deck index r0 in 0..5. Read the preset deck pointer and slot count from the eight-byte records at 0x09e5fd54. Clear 0x118 bytes at 0x02001138, copy the selected charset from 0x02006c2c to byte 0x17 and use string ID 0x5e7 plus the deck index for the localized deck name. Copy up to 0x16 bytes of the name. For each packed deck entry, convert its internal ID to a catalog card ID, add the packed two-bit quantity via add_player_card_quantity and write that ID to the display card slots once per copy. Copy 0x118 bytes to 0x02001368 and set bit 1 at destination plus 0x4088.
+@ Build the starter deck row for preset r0 using the pointer and count in struct_deck_table. The table has six records. Clear 0x118 bytes at gCardListDisplayBuf, store the saved language at offset 0x17 and copy up to 0x16 bytes of the localized name for ID 0x5e7 plus the preset. Terminate the name at offset 0x16. Convert each packed internal card ID, add its two-bit quantity to the inventory and append one halfword ID per copy from offset 0x1c. Store the total at offset 0x18, copy the row to gStarterDeckSavedRow and set bit 1 of the word at destination plus 0x4088.
 build_starter_deck_display_entry:
     push {r4,r5,r6,r7,lr}                    @ 080fbb60 f0b5
     .hword 0x4657    @ 080fbb62 5746
@@ -16270,9 +16626,9 @@ build_starter_deck_display_entry:
     push {r5,r6,r7}                          @ 080fbb68 e0b4
     sub sp,#0x4                              @ 080fbb6a 81b0
     adds r4,r0,#0x0    @ 080fbb6c 041c
-    ldr r0, DAT_080fbc5c                     @ 080fbb6e 3b48
+    ldr r0, lit_gcardlistdisplaybuf_bc5c     @ 080fbb6e 3b48
     .hword 0x4681    @ 080fbb70 8146
-    ldr r0, PTR_struct_deck_table_080fbc60   @ 080fbb72 3b48
+    ldr r0, lit_struct_deck_table_bc60       @ 080fbb72 3b48
     lsls r1,r4,#0x3    @ 080fbb74 e100
     adds r2,r1,r0    @ 080fbb76 0a18
     ldr r6,[r2,#0x0]                         @ 080fbb78 1668
@@ -16286,18 +16642,18 @@ build_starter_deck_display_entry:
     lsls r1,r1,#0x1    @ 080fbb88 4900
     .hword 0x4648    @ 080fbb8a 4846
     bl zero_fill_by_halfword                 @ 080fbb8c f9f772f9
-    ldr r5, DAT_080fbc64                     @ 080fbb90 344d
+    ldr r5, lit_current_deck_to_settings_offset_bc64 @ 080fbb90 344d
     add r5,r9                                @ 080fbb92 4d44
     ldrb r2,[r5,#0x0]                        @ 080fbb94 2a78
     lsls r0,r2,#0x1d    @ 080fbb96 5007
     lsrs r0,r0,#0x1d    @ 080fbb98 400f
     .hword 0x4649    @ 080fbb9a 4946
     strb r0,[r1,#0x17]                       @ 080fbb9c c875
-    ldr r2, DAT_080fbc68                     @ 080fbb9e 324a
+    ldr r2, lit_starter_deck_first_preset_text_id_bc68 @ 080fbb9e 324a
     adds r4,r4,r2    @ 080fbba0 a418
     adds r0,r4,#0x0    @ 080fbba2 201c
     bl game_str_id_to_row                    @ 080fbba4 f9f738f9
-    ldr r2, PTR_game_str_pointer_table_080fbc6c @ 080fbba8 304a
+    ldr r2, lit_game_str_pointer_table_bc6c  @ 080fbba8 304a
     lsls r0,r0,#0x10    @ 080fbbaa 0004
     lsrs r0,r0,#0x10    @ 080fbbac 000c
     lsls r1,r0,#0x1    @ 080fbbae 4100
@@ -16310,7 +16666,7 @@ build_starter_deck_display_entry:
     lsls r1,r1,#0x2    @ 080fbbbc 8900
     adds r1,r1,r2    @ 080fbbbe 8918
     ldr r1,[r1,#0x0]                         @ 080fbbc0 0968
-    ldr r0, PTR_game_str_ja_080fbc70         @ 080fbbc2 2b48
+    ldr r0, lit_game_str_ja_bc70             @ 080fbbc2 2b48
     adds r1,r1,r0    @ 080fbbc4 0918
     .hword 0x4648    @ 080fbbc6 4846
     movs r2,#0x16    @ 080fbbc8 1622
@@ -16367,12 +16723,12 @@ LAB_080fbc26:
     strb r2,[r1,#0x18]                       @ 080fbc2c 0a76
     strb r0,[r1,#0x19]                       @ 080fbc2e 4876
     strb r0,[r1,#0x1a]                       @ 080fbc30 8876
-    ldr r4, DAT_080fbc74                     @ 080fbc32 104c
+    ldr r4, lit_gstarterdecksavedrow_bc74    @ 080fbc32 104c
     movs r2,#0x8c    @ 080fbc34 8c22
     lsls r2,r2,#0x1    @ 080fbc36 5200
     adds r0,r4,#0x0    @ 080fbc38 201c
     bl copy_bytes_by_halfword                @ 080fbc3a f9f733f9
-    ldr r0, DAT_080fbc78                     @ 080fbc3e 0e48
+    ldr r0, lit_starter_deck_saved_row_flag_offset_bc78 @ 080fbc3e 0e48
     adds r4,r4,r0    @ 080fbc40 2418
     ldr r0,[r4,#0x0]                         @ 080fbc42 2068
     movs r1,#0x2    @ 080fbc44 0221
@@ -16387,33 +16743,25 @@ LAB_080fbc26:
     pop {r0}                                 @ 080fbc56 01bc
     bx r0                                    @ 080fbc58 0047
     .zero  0x2
-DAT_080fbc5c:
-    .word  0x02001138                     @ 080fbc5c 38110002
-PTR_struct_deck_table_080fbc60:
-    .word  struct_deck_table              @ 080fbc60 54fde509
-DAT_080fbc64:
-    .word  0x00005af4                     @ 080fbc64 f45a0000
-DAT_080fbc68:
-    .word  0x000005e7                     @ 080fbc68 e7050000
-PTR_game_str_pointer_table_080fbc6c:
-    .word  game_str_pointer_table         @ 080fbc6c 400f0008
-PTR_game_str_ja_080fbc70:
-    .word  game_str_ja                    @ 080fbc70 109cdb09
-DAT_080fbc74:
-    .word  0x02001368                     @ 080fbc74 68130002
-DAT_080fbc78:
-    .word  0x00004088                     @ 080fbc78 88400000
+lit_gcardlistdisplaybuf_bc5c:
+    .word  gCardListDisplayBuf                           @ 080fbc5c 38110002  Build the current 0x118-byte starter deck row in this buffer.
+lit_struct_deck_table_bc60:
+    .word  struct_deck_table              @ 080fbc60 54fde509  Six preset rows, each containing a deck pointer and a u32 entry count.
+lit_current_deck_to_settings_offset_bc64:
+    .word  CURRENT_DECK_TO_SETTINGS_OFFSET @ 080fbc64 f45a0000  Offset from the current deck buffer to the saved language byte at 0x02006c2c.
+lit_starter_deck_first_preset_text_id_bc68:
+    .word  STARTER_DECK_FIRST_PRESET_TEXT_ID @ 080fbc68 e7050000  Add the preset index to this first deck name ID before resolving the string row.
+lit_game_str_pointer_table_bc6c:
+    .word  game_str_pointer_table         @ 080fbc6c 400f0008  Select the language column of the localized starter deck name row.
+lit_game_str_ja_bc70:
+    .word  game_str_ja                    @ 080fbc70 109cdb09  Add the language-specific offset to the base of the game string data.
+lit_gstarterdecksavedrow_bc74:
+    .word  gStarterDeckSavedRow           @ 080fbc74 68130002  Destination of the completed 0x118-byte starter deck row.
+lit_starter_deck_saved_row_flag_offset_bc78:
+    .word  STARTER_DECK_SAVED_ROW_FLAG_OFFSET @ 080fbc78 88400000  Offset from the destination deck row to the word whose bit 1 is set at 0x020053f0.
 
-@ Loads background tileset pixels and palette from ROM data block to GBA VRAM.
-@ r0 = data block pointer, format: [count u16][palette_data (count*2 bytes)][width u16][height u16][pixel_data (width*height bytes)].
-@ Calls copy_bytes_by_halfword(dst=0x06000000, src=pixels_ptr, count=width*height) to write BG char VRAM;
-@ then calls copy_bytes_by_halfword(dst=0x05000000, src=palette_ptr, count=count*2) to write BG palette RAM.
-@ Exit: pop{r4,r5,r6,r7}; pop{r0}; bx r0 (Pattern B void, r0 overwritten by lr).
-@ Indirectly triggered by game_str/starter_deck scene step dispatch chain for scene background tileset initialization.
-@ Constants:
-@   BG_CHAR_VRAM = 0xc0<<0x13 = 0x06000000 (GBA BG character VRAM base)
-@   BG_PALETTE_RAM = 0xa0<<0x13 = 0x05000000 (GBA BG palette RAM base)
-load_bg_tileset_and_palette_to_vram:
+@ Load the indexed boot bitmap at r0. Read the palette count as a halfword at offset 0 and take the palette from offset 4. Read the width and height immediately after the palette. Copy width times height bytes from the following pixels to 0x06000000, then copy twice the color count in bytes to 0x05000000. The splash callers use 240 by 160 pixels and enable BG2 in mode 4.
+load_boot_bitmap_and_palette:
     push {r4,r5,r6,r7,lr}                    @ 080fbc7c f0b5
     adds r4,r0,#0x4    @ 080fbc7e 041d
     ldrh r0,[r0,#0x0]                        @ 080fbc80 0088
@@ -16437,23 +16785,10 @@ load_bg_tileset_and_palette_to_vram:
     pop {r0}                                 @ 080fbca8 01bc
     bx r0                                    @ 080fbcaa 0047
 
-@ Renders two cursor OAM entries (left/right indicators) for the starter_deck selection UI.
-@ First checks [0x020297e4] bit0: if 0 enters alternate path (4 fixed-position OAM writes); if 1 executes main path.
-@ Main path: loops slot_idx=0,1 (2 iterations); each time computes x base = slot_idx*15 + 0x200,
-@ reads [0x020297e4] bit1 to decide whether to add 0x40 x offset (when slot_idx != bit1);
-@ inner loop 4 times calls write_oam_entry_from_packed_args with same OAM content, each iteration y += 0x20.
-@ Alternate path (bit0==0): loops slot_idx=0..3, writes 4 placeholder OAMs at fixed y=0x38+slot_idx*0x20 and x=0x020f0000 base + slot_idx*0x40000.
-@ Exit: pop{r4,r5,r6,r7}; pop{r0}; bx r0 (Pattern B void).
-@ Constants:
-@   CURSOR_STATE_ADDR = 0x020297e4 (starter_deck cursor control state byte address)
-@   X_BASE_OFFSCREEN = 0x80<<2 = 0x200 (OAM attr1 x base: offscreen initial position)
-@   X_PLAYER_OFFSET = 0x40 (non-active player cursor x offset)
-@   Y_STEP = 0x20 (OAM entry y spacing)
-@   Y_ALT_BASE = 0x38 (alternate path y start value)
-@   Y_OAM_STEP_PACKED = 0x80<<0xb = 0x40000 (packed OAM y+0x20 step high word)
-render_starter_deck_cursor_oam_pair:
+@ Draw save choice strips using flags at gSaveChoiceState. Each strip contains four OBJs at Y = 128, spaced 32 pixels apart, with packed flags 0x4080 and an attr2 increment of 4. With bit 0 clear, start at X = 56 and attr2 = 0x20f. With bit 0 set, draw strips j = 0 and 1 at X = 120*j and start attr2 at 0x200 + 15*j plus 0x40 when j differs from bit 1.
+render_save_choice_oam_strips:
     push {r4,r5,r6,r7,lr}                    @ 080fbcac f0b5
-    ldr r1, DWORD_080fbd0c                   @ 080fbcae 1749
+    ldr r1, lit_gsavechoicestate_bd0c        @ 080fbcae 1749
     movs r0,#0x1    @ 080fbcb0 0120
     ldrb r1,[r1,#0x0]                        @ 080fbcb2 0978
     ands r0,r1    @ 080fbcb4 0840
@@ -16468,7 +16803,7 @@ LAB_080fbcbc:
     adds r0,r3,r2    @ 080fbcc4 9818
     lsls r0,r0,#0x10    @ 080fbcc6 0004
     lsrs r2,r0,#0x10    @ 080fbcc8 020c
-    ldr r0, DWORD_080fbd0c                   @ 080fbcca 1048
+    ldr r0, lit_gsavechoicestate_bd0c        @ 080fbcca 1048
     ldr r0,[r0,#0x0]                         @ 080fbccc 0068
     lsls r0,r0,#0x1e    @ 080fbcce 8007
     lsrs r0,r0,#0x1f    @ 080fbcd0 c00f
@@ -16502,8 +16837,8 @@ LAB_080fbce6:
     cmp r1,#0x1                              @ 080fbd06 0129
     ble LAB_080fbcbc                         @ 080fbd08 d8dd
     b LAB_080fbd32                           @ 080fbd0a 12e0
-DWORD_080fbd0c:
-    .word  0x020297e4                     @ 080fbd0c e4970202
+lit_gsavechoicestate_bd0c:
+    .word  gSaveChoiceState               @ 080fbd0c e4970202  Save and selection flags. Bit 0 reflects save validity and bit 1 selects a strip.
 LAB_080fbd10:
     movs r4,#0x0    @ 080fbd10 0024
     movs r5,#0x38    @ 080fbd12 3825
@@ -16512,7 +16847,7 @@ LAB_080fbd14:
     lsls r0,r0,#0x10    @ 080fbd16 0004
     orrs r0,r5    @ 080fbd18 2843
     lsls r2,r4,#0x12    @ 080fbd1a a204
-    ldr r1, DWORD_080fbd38                   @ 080fbd1c 0649
+    ldr r1, lit_save_choice_single_attr2_base_shifted_bd38 @ 080fbd1c 0649
     adds r2,r2,r1    @ 080fbd1e 5218
     lsrs r2,r2,#0x10    @ 080fbd20 120c
     movs r1,#0x81    @ 080fbd22 8121
@@ -16526,25 +16861,14 @@ LAB_080fbd32:
     pop {r4,r5,r6,r7}                        @ 080fbd32 f0bc
     pop {r0}                                 @ 080fbd34 01bc
     bx r0                                    @ 080fbd36 0047
-DWORD_080fbd38:
-    .word  0x020f0000                     @ 080fbd38 00000f02
+lit_save_choice_single_attr2_base_shifted_bd38:
+    .word  SAVE_CHOICE_SINGLE_ATTR2_BASE_SHIFTED @ 080fbd38 00000f02  Shifted attr2 base. Extract 0x20f plus four per OBJ after the high-halfword addition.
 
-@ Writes one cursor OAM entry at the current cursor position in the starter_deck 5x3 selection grid.
-@ Reads 1 byte from [0x02000000+0x6e57] = [0x02006e57], extracts bits[6:3] to get 4-bit grid position index [0..14].
-@ Computes: mod 5 -> col [0..4]; div 5 -> row [0..2].
-@ x = col*40 + 0x1c; y encoded to attr0 high word with 0x90<<0xf base.
-@ Calls write_oam_entry_from_packed_args(packed_attr, r1=0x80, r2=DWORD_080fbd94=0x1804).
-@ Exit: pop{r4,r5}; pop{r0}; bx r0 (Pattern B void).
-@ Constants:
-@   CURSOR_STATE_BYTE = 0x02006e57 (starter_deck grid cursor state byte; 0x02000000+0x6e57)
-@   X_START_OFFSET = 0x1c (x coordinate start offset = 28 px)
-@   X_COL_STEP = 40 (column width = col*5*8)
-@   Y_ATTR0_BASE = 0x90<<0xf = 0x480000 (OAM attr0 base y offset packed value)
-@   OAM_CURSOR_ATTRS = 0x1804 (tile_idx=4, palette=1 packed cursor OAM attributes)
-render_deck_cursor_grid_oam:
+@ Read the player icon index from bits 6:3 at 0x02006e57 without clamping. Draw one cursor OBJ at X = 28 + 40*(index mod 5) and Y = 72 + 40*(index div 5). Pass packed flags 0x80 and attr2 = 0x1804 for tile 4, priority 2 and OBJ palette bank 1.
+render_player_icon_cursor_oam:
     push {r4,r5,lr}                          @ 080fbd3c 30b5
-    ldr r0, DWORD_080fbd8c                   @ 080fbd3e 1348
-    ldr r1, DWORD_080fbd90                   @ 080fbd40 1349
+    ldr r0, lit_ewram_base_bd8c              @ 080fbd3e 1348
+    ldr r1, lit_player_icon_name_mode_ewram_offset_bd90 @ 080fbd40 1349
     adds r0,r0,r1    @ 080fbd42 4018
     ldrb r0,[r0,#0x0]                        @ 080fbd44 0078
     lsls r5,r0,#0x19    @ 080fbd46 4506
@@ -16572,31 +16896,31 @@ render_deck_cursor_grid_oam:
     lsls r2,r2,#0xf    @ 080fbd76 d203
     adds r1,r1,r2    @ 080fbd78 8918
     orrs r0,r1    @ 080fbd7a 0843
-    ldr r2, DWORD_080fbd94                   @ 080fbd7c 054a
+    ldr r2, lit_player_icon_cursor_attr2_bd94 @ 080fbd7c 054a
     movs r1,#0x80    @ 080fbd7e 8021
     bl write_oam_entry_from_packed_args      @ 080fbd80 faf7f4f9
     pop {r4,r5}                              @ 080fbd84 30bc
     pop {r0}                                 @ 080fbd86 01bc
     bx r0                                    @ 080fbd88 0047
     .zero  0x2
-DWORD_080fbd8c:
-    .word  0x02000000                     @ 080fbd8c 00000002
-DWORD_080fbd90:
-    .word  0x00006e57                     @ 080fbd90 576e0000
-DWORD_080fbd94:
-    .word  0x00001804                     @ 080fbd94 04180000
+lit_ewram_base_bd8c:
+    .word  EWRAM_BASE                     @ 080fbd8c 00000002  Save image base for the player icon field at offset 0x6e57.
+lit_player_icon_name_mode_ewram_offset_bd90:
+    .word  PLAYER_ICON_NAME_MODE_EWRAM_OFFSET @ 080fbd90 576e0000  Read the four-bit player icon index at EWRAM+0x6e57 bits 6:3.
+lit_player_icon_cursor_attr2_bd94:
+    .word  PLAYER_ICON_CURSOR_ATTR2       @ 080fbd94 04180000  Cursor attr2 with tile 4, priority 2 and palette bank 1.
 
-@ Draw the starter deck panel. Set k to bits 4:2 of the word at 0x020297e4. When r0 is nonzero, call append_8bpp_obj at (28 + 32*k, 96) with tile index 0x4c. Call append_8bpp_obj six times at (28 + 32*i, 96) for i = 0..5. Then call write_oam_entry_from_packed_args six times at (24 + 32*i, 68) with packed flags 0x4080 and attr2 = 0x7100 + 64*k + 4*i.
+@ Draw the starter deck panel. Let k be bits 4:2 at gSaveChoiceState. If r0 is nonzero, call append_8bpp_obj at (28 + 32*k, 96) with tile argument 0x4c. Draw six more 8bpp OBJs at (28 + 32*i, 96) for i = 0 through 5. Draw six entries at (24 + 32*i, 68) with packed flags 0x4080 and attr2 = 0x7100 + 64*k + 4*i.
 render_starter_deck_info_panel_oam:
     push {r4,r5,lr}                          @ 080fbd98 30b5
     cmp r0,#0x0                              @ 080fbd9a 0028
     beq LAB_080fbdb4                         @ 080fbd9c 0ad0
-    ldr r0, DWORD_080fbe24                   @ 080fbd9e 2148
+    ldr r0, lit_gsavechoicestate_be24        @ 080fbd9e 2148
     ldr r0,[r0,#0x0]                         @ 080fbda0 0068
     lsls r0,r0,#0x1b    @ 080fbda2 c006
     lsrs r0,r0,#0x1d    @ 080fbda4 400f
     lsls r0,r0,#0x5    @ 080fbda6 4001
-    ldr r1, DWORD_080fbe28                   @ 080fbda8 1f49
+    ldr r1, lit_starter_deck_marker_xy_be28  @ 080fbda8 1f49
     orrs r0,r1    @ 080fbdaa 0843
     movs r1,#0x80    @ 080fbdac 8021
     movs r2,#0x4c    @ 080fbdae 4c22
@@ -16637,7 +16961,7 @@ LAB_080fbdee:
     lsls r0,r0,#0xf    @ 080fbdf0 c003
     orrs r0,r4    @ 080fbdf2 2043
     lsls r2,r5,#0x2    @ 080fbdf4 aa00
-    ldr r1, DWORD_080fbe24                   @ 080fbdf6 0b49
+    ldr r1, lit_gsavechoicestate_be24        @ 080fbdf6 0b49
     ldr r1,[r1,#0x0]                         @ 080fbdf8 0968
     lsls r1,r1,#0x1b    @ 080fbdfa c906
     lsrs r1,r1,#0x1d    @ 080fbdfc 490f
@@ -16659,21 +16983,21 @@ LAB_080fbdee:
     pop {r0}                                 @ 080fbe1e 01bc
     bx r0                                    @ 080fbe20 0047
     .zero  0x2
-DWORD_080fbe24:
-    .word  0x020297e4                     @ 080fbe24 e4970202
-DWORD_080fbe28:
-    .word  0x0060001c                     @ 080fbe28 1c006000
+lit_gsavechoicestate_be24:
+    .word  gSaveChoiceState               @ 080fbe24 e4970202  Read the selected starter deck index from bits 4:2 of the shared state.
+lit_starter_deck_marker_xy_be28:
+    .word  STARTER_DECK_MARKER_XY         @ 080fbe28 1c006000  Packed base X = 28 and Y = 96 for the selected starter deck marker.
 
-@ Initialize the puzzle display. The caller init_puzzle_scene_or_pack_by_ewram_flag invokes this routine after a successful integrity check. Set the halfword at gPrng+0x174 to 1. Clear only bit 1 of the byte at 0x020297e4 with the mask -3, then replace bit 0 with the low bit returned by verify_save_image_integrity. If that bit is zero, set bit 1. Call reset_affine_bg_matrix_and_scroll, store_ewram_ctx_ptr_and_clear_mode_flags(0x02029eb0), reset_obj_palette_vram_and_list(0x02039eb0), reset_all_bg_scroll_regs_and_shadows and apply_blend_fadeout_flat. Write 1 to BG2CNT.
-init_puzzle_scene:
+@ Set the halfword at gPrng+0x174 to 1. Clear bit 1 at gSaveChoiceState and replace bit 0 with the low bit of verify_save_image_integrity(). If that bit is zero, set bit 1. Reset the affine transform, select gVijaState, reset the OBJ workspace at gSceneWorkArea, reset BG scroll and apply the flat fade state. Write 1 to BG2CNT.
+init_save_choice_display:
     push {r4,r5,lr}                          @ 080fbe2c 30b5
-    ldr r0, PTR_gPrng_080fbe8c               @ 080fbe2e 1748
+    ldr r0, lit_gprng_be8c                   @ 080fbe2e 1748
     movs r1,#0xba    @ 080fbe30 ba21
     lsls r1,r1,#0x1    @ 080fbe32 4900
     adds r0,r0,r1    @ 080fbe34 4018
     movs r5,#0x1    @ 080fbe36 0125
     strh r5,[r0,#0x0]                        @ 080fbe38 0580
-    ldr r4, DAT_080fbe90                     @ 080fbe3a 154c
+    ldr r4, lit_gsavechoicestate_be90        @ 080fbe3a 154c
     movs r0,#0x3    @ 080fbe3c 0320
     rsbs r0,r0,#0    @ 080fbe3e 4042
     ldrb r2,[r4,#0x0]                        @ 080fbe40 2278
@@ -16697,38 +17021,33 @@ init_puzzle_scene:
     strb r1,[r4,#0x0]                        @ 080fbe66 2170
 LAB_080fbe68:
     bl reset_affine_bg_matrix_and_scroll     @ 080fbe68 f1f7f8ff
-    ldr r0, DAT_080fbe94                     @ 080fbe6c 0948
+    ldr r0, lit_gvijastate_be94              @ 080fbe6c 0948
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080fbe6e f8f717fa
-    ldr r0, DAT_080fbe98                     @ 080fbe72 0948
+    ldr r0, lit_gsceneworkarea_be98          @ 080fbe72 0948
     bl reset_obj_palette_vram_and_list       @ 080fbe74 fbf7fefb
     bl reset_all_bg_scroll_regs_and_shadows  @ 080fbe78 f9f706fe
     bl apply_blend_fadeout_flat              @ 080fbe7c f9f7a8fc
-    ldr r0, PTR_BG2CNT_080fbe9c              @ 080fbe80 0648
+    ldr r0, lit_bg2cnt_be9c                  @ 080fbe80 0648
     strh r5,[r0,#0x0]                        @ 080fbe82 0580
     pop {r4,r5}                              @ 080fbe84 30bc
     pop {r0}                                 @ 080fbe86 01bc
     bx r0                                    @ 080fbe88 0047
     .zero  0x2
-PTR_gPrng_080fbe8c:
-    .word  gPrng                          @ 080fbe8c 40000003
-DAT_080fbe90:
-    .word  0x020297e4                     @ 080fbe90 e4970202
-DAT_080fbe94:
-    .word  0x02029eb0                     @ 080fbe94 b09e0202
-DAT_080fbe98:
-    .word  0x02039eb0                     @ 080fbe98 b09e0302
-PTR_BG2CNT_080fbe9c:
-    .word  BG2CNT                         @ 080fbe9c 0c000004
+lit_gprng_be8c:
+    .word  gPrng                          @ 080fbe8c 40000003  Shared IWRAM base for the current page and display state.
+lit_gsavechoicestate_be90:
+    .word  gSaveChoiceState               @ 080fbe90 e4970202  Save and selection flags. Bit 0 reflects save validity and bit 1 selects a strip.
+lit_gvijastate_be94:
+    .word  gVijaState                     @ 080fbe94 b09e0202  Shared display workspace passed to store_ewram_ctx_ptr_and_clear_mode_flags.
+lit_gsceneworkarea_be98:
+    .word  gSceneWorkArea                 @ 080fbe98 b09e0302  Shared scene storage passed to reset_obj_palette_vram_and_list.
+lit_bg2cnt_be9c:
+    .word  BG2CNT                         @ 080fbe9c 0c000004  Write 1 to BG2CNT after resetting the display.
 
-@ init_pack_vram_minimal
-@ Pack scene lightweight VRAM/hardware init. Clears pack state flag, turns off display (DISPCNT=0), configures BG0CNT/BG1CNT; calls reset_all_bg_scroll_regs_and_shadows and upload_pack_vram_and_palette; clears three VRAM blocks (BG tile/OBJ tile/BG screen); finally load_bg_tiles_palette_and_tilemap_4bpp loads pack tiles. Compared to init_pack_scene_vram_full (0x080fbf18), omits font rendering and BG2/BG3 configuration.
-@ Constants:
-@   DISPCNT = 0x04000000
-@   BG0CNT = 0x04000008
-@   BG1CNT_VAL = 0x0105 (screen_base=4, char_base=1)
-init_pack_vram_minimal:
+@ Set up the background used when the save integrity check fails. Clear gPrng+0x174 and DISPCNT. Set BG0CNT to 4 and BG1CNT to 0x0105, reset scroll and upload the shared graphics. Clear 0x8000 bytes at 0x06004000, 0x2000 bytes at 0x06000000 and 0x8000 bytes at 0x06010000. Load no_save_bg_bundle with map cell base 0x400, palette color base 16 and tile base 2.
+init_no_save_background:
     push {r4,lr}                             @ 080fbea0 10b5
-    ldr r0, PTR_gPrng_080fbf00               @ 080fbea2 1748
+    ldr r0, lit_gprng_bf00                   @ 080fbea2 1748
     movs r1,#0xba    @ 080fbea4 ba21
     lsls r1,r1,#0x1    @ 080fbea6 4900
     adds r0,r0,r1    @ 080fbea8 4018
@@ -16737,16 +17056,16 @@ init_pack_vram_minimal:
     movs r0,#0x80    @ 080fbeae 8020
     lsls r0,r0,#0x13    @ 080fbeb0 c004
     strh r1,[r0,#0x0]                        @ 080fbeb2 0180
-    ldr r1, PTR_BG0CNT_080fbf04              @ 080fbeb4 1349
+    ldr r1, lit_bg0cnt_bf04                  @ 080fbeb4 1349
     movs r0,#0x4    @ 080fbeb6 0420
     strh r0,[r1,#0x0]                        @ 080fbeb8 0880
     adds r1,#0x2    @ 080fbeba 0231
-    ldr r2, DAT_080fbf08                     @ 080fbebc 124a
+    ldr r2, lit_display_init_bg1cnt_bf08     @ 080fbebc 124a
     adds r0,r2,#0x0    @ 080fbebe 101c
     strh r0,[r1,#0x0]                        @ 080fbec0 0880
     bl reset_all_bg_scroll_regs_and_shadows  @ 080fbec2 f9f7e1fd
     bl upload_pack_vram_and_palette          @ 080fbec6 f9f7e7fd
-    ldr r0, DAT_080fbf0c                     @ 080fbeca 1048
+    ldr r0, lit_bg_char_vram_cb2_bf0c        @ 080fbeca 1048
     movs r4,#0x80    @ 080fbecc 8024
     lsls r4,r4,#0x8    @ 080fbece 2402
     adds r1,r4,#0x0    @ 080fbed0 211c
@@ -16756,12 +17075,12 @@ init_pack_vram_minimal:
     movs r1,#0x80    @ 080fbeda 8021
     lsls r1,r1,#0x6    @ 080fbedc 8901
     bl zero_fill_by_halfword                 @ 080fbede f8f7c9ff
-    ldr r0, DAT_080fbf10                     @ 080fbee2 0b48
+    ldr r0, lit_obj_tile_vram_base_bf10      @ 080fbee2 0b48
     adds r1,r4,#0x0    @ 080fbee4 211c
     bl zero_fill_by_halfword                 @ 080fbee6 f8f7c5ff
     movs r0,#0x80    @ 080fbeea 8020
     lsls r0,r0,#0x3    @ 080fbeec c000
-    ldr r3, DAT_080fbf14                     @ 080fbeee 094b
+    ldr r3, lit_no_save_bg_bundle_bf14       @ 080fbeee 094b
     movs r1,#0x10    @ 080fbef0 1021
     movs r2,#0x2    @ 080fbef2 0222
     bl load_bg_tiles_palette_and_tilemap_4bpp @ 080fbef4 f2f78cf8
@@ -16769,30 +17088,30 @@ init_pack_vram_minimal:
     pop {r0}                                 @ 080fbefa 01bc
     bx r0                                    @ 080fbefc 0047
     .zero  0x2
-PTR_gPrng_080fbf00:
-    .word  gPrng                          @ 080fbf00 40000003
-PTR_BG0CNT_080fbf04:
-    .word  BG0CNT                         @ 080fbf04 08000004
-DAT_080fbf08:
-    .word  0x00000105                     @ 080fbf08 05010000
-DAT_080fbf0c:
-    .word  0x06004000                     @ 080fbf0c 00400006
-DAT_080fbf10:
-    .word  0x06010000                     @ 080fbf10 00000106
-DAT_080fbf14:
-    .word  0x09e1270c                     @ 080fbf14 0c27e109
+lit_gprng_bf00:
+    .word  gPrng                          @ 080fbf00 40000003  Shared IWRAM base for the current page and display state.
+lit_bg0cnt_bf04:
+    .word  BG0CNT                         @ 080fbf04 08000004  Write 4 to BG0CNT and 0x0105 to the next halfword, BG1CNT.
+lit_display_init_bg1cnt_bf08:
+    .word  DISPLAY_INIT_BG1CNT            @ 080fbf08 05010000  BG1 control with priority 1, character block 1 and screenblock 1.
+lit_bg_char_vram_cb2_bf0c:
+    .word  BG_CHAR_VRAM_CB2               @ 080fbf0c 00400006  Start of the 0x8000-byte BG character VRAM clear at VRAM+0x4000.
+lit_obj_tile_vram_base_bf10:
+    .word  OBJ_TILE_VRAM_BASE             @ 080fbf10 00000106  Start of the 0x8000-byte OBJ character VRAM clear.
+lit_no_save_bg_bundle_bf14:
+    .word  no_save_bg_bundle              @ 080fbf14 0c27e109  Load 16 colors, 31 tiles and 600 entries for the single-frame background.
 
-@ Initialize the icon selection display. Call store_ewram_ctx_ptr_and_clear_mode_flags(0x02029eb0) and reset_obj_palette_vram_and_list(0x02039eb0). Clear DISPCNT and set BG0CNT, BG1CNT and BG2CNT to 0x0004, 0x0105 and 0x0206 respectively. Set gPrng+0x174 to 0x21, reset scroll, upload the shared graphics and clear three VRAM regions. Copy a 3x3 block of OBJ tiles to 0x06010080, copy the palette to 0x05000220 and load the 4bpp background. Use the low three bits at 0x02006c2c to select a title string. Values 1 through 5 select 0x09dc9f24, 0x09dd564e, 0x09de1976, 0x09dede3e and 0x09df9a30 respectively. The default is 0x09dbefe0. For title length n in bytes, render the same title at (121 - 3*n, 20) with style 2 and (120 - 3*n, 19) with style 7. Call commit_font_tiles_to_vram(0x06004200, 0). Write 20 rows of 30 tilemap entries starting at 0x06000000, with tile numbers starting at 0x10. Load two groups of five icons, copying 0x20 palette bytes and 0x120 tile bytes per icon and writing a 3x3 tilemap for each.
-init_pack_scene_vram_full:
+@ Initialize icon selection. Reset the display and OBJ workspaces, set BG0CNT, BG1CNT and BG2CNT to 4, 0x0105 and 0x0206, and write 0x21 to gPrng+0x174. Upload the cursor tiles and OBJ palette, then load icon_selection_bg_bundle. Select the localized icon prompt from the low three settings bits. For byte length n, render it at (121 - 3*n, 20) with style 2 and (120 - 3*n, 19) with style 7. Commit the text tiles at 0x06004200. Fill a 30 by 20 map and draw two rows of five icons using nine tiles and one palette per icon. Set the halfword at gPrng+0x1e2 to 4.
+init_icon_selection_display:
     push {r4,r5,r6,r7,lr}                    @ 080fbf18 f0b5
     .hword 0x4657    @ 080fbf1a 5746
     .hword 0x464e    @ 080fbf1c 4e46
     .hword 0x4645    @ 080fbf1e 4546
     push {r5,r6,r7}                          @ 080fbf20 e0b4
     sub sp,#0xc                              @ 080fbf22 83b0
-    ldr r0, DAT_080fc00c                     @ 080fbf24 3948
+    ldr r0, lit_gvijastate_c00c              @ 080fbf24 3948
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080fbf26 f8f7bbf9
-    ldr r0, DAT_080fc010                     @ 080fbf2a 3948
+    ldr r0, lit_gsceneworkarea_c010          @ 080fbf2a 3948
     bl reset_obj_palette_vram_and_list       @ 080fbf2c fbf7a2fb
     movs r1,#0x80    @ 080fbf30 8021
     lsls r1,r1,#0x13    @ 080fbf32 c904
@@ -16802,14 +17121,14 @@ init_pack_scene_vram_full:
     movs r0,#0x4    @ 080fbf3a 0420
     strh r0,[r1,#0x0]                        @ 080fbf3c 0880
     adds r1,#0x2    @ 080fbf3e 0231
-    ldr r2, DAT_080fc014                     @ 080fbf40 344a
+    ldr r2, lit_display_init_bg1cnt_c014     @ 080fbf40 344a
     adds r0,r2,#0x0    @ 080fbf42 101c
     strh r0,[r1,#0x0]                        @ 080fbf44 0880
     adds r1,#0x2    @ 080fbf46 0231
-    ldr r3, DAT_080fc018                     @ 080fbf48 334b
+    ldr r3, lit_display_init_bg2cnt_c018     @ 080fbf48 334b
     adds r0,r3,#0x0    @ 080fbf4a 181c
     strh r0,[r1,#0x0]                        @ 080fbf4c 0880
-    ldr r0, PTR_gPrng_080fc01c               @ 080fbf4e 3348
+    ldr r0, lit_gprng_c01c                   @ 080fbf4e 3348
     movs r1,#0xba    @ 080fbf50 ba21
     lsls r1,r1,#0x1    @ 080fbf52 4900
     adds r0,r0,r1    @ 080fbf54 4018
@@ -16817,7 +17136,7 @@ init_pack_scene_vram_full:
     strh r1,[r0,#0x0]                        @ 080fbf58 0180
     bl reset_all_bg_scroll_regs_and_shadows  @ 080fbf5a f9f795fd
     bl upload_pack_vram_and_palette          @ 080fbf5e f9f79bfd
-    ldr r0, DAT_080fc020                     @ 080fbf62 2f48
+    ldr r0, lit_bg_char_vram_cb2_c020        @ 080fbf62 2f48
     movs r4,#0x80    @ 080fbf64 8024
     lsls r4,r4,#0x8    @ 080fbf66 2402
     adds r1,r4,#0x0    @ 080fbf68 211c
@@ -16827,30 +17146,30 @@ init_pack_scene_vram_full:
     movs r1,#0x80    @ 080fbf72 8021
     lsls r1,r1,#0x6    @ 080fbf74 8901
     bl zero_fill_by_halfword                 @ 080fbf76 f8f77dff
-    ldr r0, DAT_080fc024                     @ 080fbf7a 2a48
+    ldr r0, lit_obj_tile_vram_base_c024      @ 080fbf7a 2a48
     adds r1,r4,#0x0    @ 080fbf7c 211c
     bl zero_fill_by_halfword                 @ 080fbf7e f8f779ff
-    ldr r0, DAT_080fc028                     @ 080fbf82 2948
-    ldr r1, DAT_080fc02c                     @ 080fbf84 2949
+    ldr r0, lit_icon_cursor_obj_tiles_c028   @ 080fbf82 2948
+    ldr r1, lit_icon_cursor_tiles_c02c       @ 080fbf84 2949
     movs r2,#0x3    @ 080fbf86 0322
     movs r3,#0x3    @ 080fbf88 0323
     bl tile_2d_row_copy                      @ 080fbf8a fbf7a3fa
-    ldr r0, DAT_080fc030                     @ 080fbf8e 2848
-    ldr r1, DAT_080fc034                     @ 080fbf90 2849
+    ldr r0, lit_obj_pal_slot_1_c030          @ 080fbf8e 2848
+    ldr r1, lit_icon_cursor_palette_c034     @ 080fbf90 2849
     movs r2,#0x20    @ 080fbf92 2022
     bl copy_bytes_by_halfword                @ 080fbf94 f8f786ff
     movs r0,#0x80    @ 080fbf98 8020
     lsls r0,r0,#0x4    @ 080fbf9a 0001
-    ldr r3, DAT_080fc038                     @ 080fbf9c 264b
+    ldr r3, lit_icon_selection_bg_bundle_c038 @ 080fbf9c 264b
     movs r1,#0x10    @ 080fbf9e 1021
     movs r2,#0x2    @ 080fbfa0 0222
     bl load_bg_tiles_palette_and_tilemap_4bpp @ 080fbfa2 f2f735f8
     movs r0,#0x1e    @ 080fbfa6 1e20
     movs r1,#0x14    @ 080fbfa8 1421
     bl setup_line_buf_pos_and_font           @ 080fbfaa f4f703fe
-    ldr r2, DAT_080fc03c                     @ 080fbfae 234a
-    ldr r0, DAT_080fc040                     @ 080fbfb0 2348
-    ldr r3, DAT_080fc044                     @ 080fbfb2 244b
+    ldr r2, lit_gfontjpctx_c03c              @ 080fbfae 234a
+    ldr r0, lit_ewram_base_c040              @ 080fbfb0 2348
+    ldr r3, lit_gsettings_offset_c044        @ 080fbfb2 244b
     adds r0,r0,r3    @ 080fbfb4 c018
     movs r4,#0x7    @ 080fbfb6 0724
     ldrb r0,[r0,#0x0]                        @ 080fbfb8 0078
@@ -16865,7 +17184,7 @@ init_pack_scene_vram_full:
     movs r1,#0x2    @ 080fbfca 0221
     orrs r0,r1    @ 080fbfcc 0843
     strb r0,[r2,#0x8]                        @ 080fbfce 1072
-    ldr r3, PTR_font_jp_base_table_080fc048  @ 080fbfd0 1d4b
+    ldr r3, lit_font_jp_base_table_c048      @ 080fbfd0 1d4b
     lsls r1,r0,#0x1e    @ 080fbfd2 8107
     lsrs r1,r1,#0x1f    @ 080fbfd4 c90f
     lsls r1,r1,#0x2    @ 080fbfd6 8900
@@ -16889,73 +17208,73 @@ init_pack_scene_vram_full:
     beq LAB_080fc05c                         @ 080fbffa 2fd0
     cmp r4,#0x4                              @ 080fbffc 042c
     beq LAB_080fc054                         @ 080fbffe 29d0
-    ldr r0, DAT_080fc04c                     @ 080fc000 1248
+    ldr r0, lit_game_str_ja_0653_c04c        @ 080fc000 1248
     cmp r4,#0x5                              @ 080fc002 052c
     bne LAB_080fc06e                         @ 080fc004 33d1
-    ldr r2, DAT_080fc050                     @ 080fc006 124a
+    ldr r2, lit_icon_prompt_ja_to_es_offset_c050 @ 080fc006 124a
     adds r0,r0,r2    @ 080fc008 8018
     b LAB_080fc06e                           @ 080fc00a 30e0
-DAT_080fc00c:
-    .word  0x02029eb0                     @ 080fc00c b09e0202
-DAT_080fc010:
-    .word  0x02039eb0                     @ 080fc010 b09e0302
-DAT_080fc014:
-    .word  0x00000105                     @ 080fc014 05010000
-DAT_080fc018:
-    .word  0x00000206                     @ 080fc018 06020000
-PTR_gPrng_080fc01c:
-    .word  gPrng                          @ 080fc01c 40000003
-DAT_080fc020:
-    .word  0x06004000                     @ 080fc020 00400006
-DAT_080fc024:
-    .word  0x06010000                     @ 080fc024 00000106
-DAT_080fc028:
-    .word  0x06010080                     @ 080fc028 80000106
-DAT_080fc02c:
-    .word  0x09e18cf4                     @ 080fc02c f48ce109
-DAT_080fc030:
-    .word  0x05000220                     @ 080fc030 20020005
-DAT_080fc034:
-    .word  0x09e18cd4                     @ 080fc034 d48ce109
-DAT_080fc038:
-    .word  0x09e13f9c                     @ 080fc038 9c3fe109
-DAT_080fc03c:
-    .word  0x02006ed0                     @ 080fc03c d06e0002
-DAT_080fc040:
-    .word  0x02000000                     @ 080fc040 00000002
-DAT_080fc044:
-    .word  0x00006c2c                     @ 080fc044 2c6c0000
-PTR_font_jp_base_table_080fc048:
-    .word  font_jp_base_table             @ 080fc048 54f8e509
-DAT_080fc04c:
-    .word  0x09dbefe0                     @ 080fc04c e0efdb09
-DAT_080fc050:
-    .word  0x0003aa50                     @ 080fc050 50aa0300
+lit_gvijastate_c00c:
+    .word  gVijaState                     @ 080fc00c b09e0202  Shared display workspace passed to store_ewram_ctx_ptr_and_clear_mode_flags.
+lit_gsceneworkarea_c010:
+    .word  gSceneWorkArea                 @ 080fc010 b09e0302  Shared scene storage passed to reset_obj_palette_vram_and_list.
+lit_display_init_bg1cnt_c014:
+    .word  DISPLAY_INIT_BG1CNT            @ 080fc014 05010000  BG1 control with priority 1, character block 1 and screenblock 1.
+lit_display_init_bg2cnt_c018:
+    .word  DISPLAY_INIT_BG2CNT            @ 080fc018 06020000  BG2 control with priority 2, character block 1 and screenblock 2.
+lit_gprng_c01c:
+    .word  gPrng                          @ 080fc01c 40000003  Shared IWRAM base for the current page and display state.
+lit_bg_char_vram_cb2_c020:
+    .word  BG_CHAR_VRAM_CB2               @ 080fc020 00400006  Start of the 0x8000-byte BG character VRAM clear at VRAM+0x4000.
+lit_obj_tile_vram_base_c024:
+    .word  OBJ_TILE_VRAM_BASE             @ 080fc024 00000106  Start of the 0x8000-byte OBJ character VRAM clear.
+lit_icon_cursor_obj_tiles_c028:
+    .word  ICON_CURSOR_OBJ_TILES          @ 080fc028 80000106  Upload a 3 by 3 block of cursor tiles beginning at OBJ tile 4.
+lit_icon_cursor_tiles_c02c:
+    .word  icon_cursor_tiles              @ 080fc02c f48ce109  Nine 4bpp tiles forming the 24 by 24 cursor graphic.
+lit_obj_pal_slot_1_c030:
+    .word  OBJ_PAL_SLOT_1                 @ 080fc030 20020005  OBJ palette bank 1 for the icon cursor.
+lit_icon_cursor_palette_c034:
+    .word  icon_cursor_palette            @ 080fc034 d48ce109  Sixteen colors for OBJ palette bank 1.
+lit_icon_selection_bg_bundle_c038:
+    .word  icon_selection_bg_bundle       @ 080fc038 9c3fe109  Load 16 colors, 13 tiles and 600 entries for the icon selection background.
+lit_gfontjpctx_c03c:
+    .word  gFontJpCtx                     @ 080fc03c d06e0002  Font renderer context. Select the font through the low two flag bits at offset 8.
+lit_ewram_base_c040:
+    .word  EWRAM_BASE                     @ 080fc040 00000002  Base of the save image containing the selected language at offset 0x6c2c.
+lit_gsettings_offset_c044:
+    .word  GSETTINGS_OFFSET               @ 080fc044 2c6c0000  Offset of the three-bit saved language selector for the icon prompt.
+lit_font_jp_base_table_c048:
+    .word  font_jp_base_table             @ 080fc048 54f8e509  Select a font base using the low two rendering flags.
+lit_game_str_ja_0653_c04c:
+    .word  game_str_ja_0653               @ 080fc04c e0efdb09  Japanese icon prompt and base for the Spanish offset in language 5.
+lit_icon_prompt_ja_to_es_offset_c050:
+    .word  ICON_PROMPT_JA_TO_ES_OFFSET    @ 080fc050 50aa0300  Add this byte offset to game_str_ja_0653 to reach game_str_es_0653.
 LAB_080fc054:
-    ldr r0, DAT_080fc058                     @ 080fc054 0048
+    ldr r0, lit_game_str_it_0653_c058        @ 080fc054 0048
     b LAB_080fc06e                           @ 080fc056 0ae0
-DAT_080fc058:
-    .word  0x09dede3e                     @ 080fc058 3edede09
+lit_game_str_it_0653_c058:
+    .word  game_str_it_0653               @ 080fc058 3edede09  Localized icon selection prompt, IT variant of row 0653.
 LAB_080fc05c:
-    ldr r0, DAT_080fc060                     @ 080fc05c 0048
+    ldr r0, lit_game_str_fr_0653_c060        @ 080fc05c 0048
     b LAB_080fc06e                           @ 080fc05e 06e0
-DAT_080fc060:
-    .word  0x09de1976                     @ 080fc060 7619de09
+lit_game_str_fr_0653_c060:
+    .word  game_str_fr_0653               @ 080fc060 7619de09  Localized icon selection prompt, FR variant of row 0653.
 LAB_080fc064:
-    ldr r0, DAT_080fc068                     @ 080fc064 0048
+    ldr r0, lit_game_str_de_0653_c068        @ 080fc064 0048
     b LAB_080fc06e                           @ 080fc066 02e0
-DAT_080fc068:
-    .word  0x09dd564e                     @ 080fc068 4e56dd09
+lit_game_str_de_0653_c068:
+    .word  game_str_de_0653               @ 080fc068 4e56dd09  Localized icon selection prompt, DE variant of row 0653.
 LAB_080fc06c:
-    ldr r0, DAT_080fc0a4                     @ 080fc06c 0d48
+    ldr r0, lit_game_str_en_0653_c0a4        @ 080fc06c 0d48
 LAB_080fc06e:
     bl count_bytes_until_null                @ 080fc06e f9f737fa
     lsls r1,r0,#0x1    @ 080fc072 4100
     adds r1,r1,r0    @ 080fc074 0918
     movs r0,#0x79    @ 080fc076 7920
     subs r2,r0,r1    @ 080fc078 421a
-    ldr r0, DAT_080fc0a8                     @ 080fc07a 0b48
-    ldr r3, DAT_080fc0ac                     @ 080fc07c 0b4b
+    ldr r0, lit_ewram_base_c0a8              @ 080fc07a 0b48
+    ldr r3, lit_gsettings_offset_c0ac        @ 080fc07c 0b4b
     adds r0,r0,r3    @ 080fc07e c018
     movs r1,#0x7    @ 080fc080 0721
     ldrb r0,[r0,#0x0]                        @ 080fc082 0078
@@ -16968,47 +17287,47 @@ LAB_080fc06e:
     beq LAB_080fc0c0                         @ 080fc090 16d0
     cmp r1,#0x4                              @ 080fc092 0429
     beq LAB_080fc0b8                         @ 080fc094 10d0
-    ldr r3, DAT_080fc0b0                     @ 080fc096 064b
+    ldr r3, lit_game_str_ja_0653_c0b0        @ 080fc096 064b
     cmp r1,#0x5                              @ 080fc098 0529
     bne LAB_080fc0d2                         @ 080fc09a 1ad1
-    ldr r0, DAT_080fc0b4                     @ 080fc09c 0548
+    ldr r0, lit_icon_prompt_ja_to_es_offset_c0b4 @ 080fc09c 0548
     adds r3,r3,r0    @ 080fc09e 1b18
     b LAB_080fc0d2                           @ 080fc0a0 17e0
     .zero  0x2
-DAT_080fc0a4:
-    .word  0x09dc9f24                     @ 080fc0a4 249fdc09
-DAT_080fc0a8:
-    .word  0x02000000                     @ 080fc0a8 00000002
-DAT_080fc0ac:
-    .word  0x00006c2c                     @ 080fc0ac 2c6c0000
-DAT_080fc0b0:
-    .word  0x09dbefe0                     @ 080fc0b0 e0efdb09
-DAT_080fc0b4:
-    .word  0x0003aa50                     @ 080fc0b4 50aa0300
+lit_game_str_en_0653_c0a4:
+    .word  game_str_en_0653               @ 080fc0a4 249fdc09  Localized icon selection prompt, EN variant of row 0653.
+lit_ewram_base_c0a8:
+    .word  EWRAM_BASE                     @ 080fc0a8 00000002  Base of the save image containing the selected language at offset 0x6c2c.
+lit_gsettings_offset_c0ac:
+    .word  GSETTINGS_OFFSET               @ 080fc0ac 2c6c0000  Offset of the three-bit saved language selector for the icon prompt.
+lit_game_str_ja_0653_c0b0:
+    .word  game_str_ja_0653               @ 080fc0b0 e0efdb09  Japanese icon prompt and base for the Spanish offset in language 5.
+lit_icon_prompt_ja_to_es_offset_c0b4:
+    .word  ICON_PROMPT_JA_TO_ES_OFFSET    @ 080fc0b4 50aa0300  Add this byte offset to game_str_ja_0653 to reach game_str_es_0653.
 LAB_080fc0b8:
-    ldr r3, DAT_080fc0bc                     @ 080fc0b8 004b
+    ldr r3, lit_game_str_it_0653_c0bc        @ 080fc0b8 004b
     b LAB_080fc0d2                           @ 080fc0ba 0ae0
-DAT_080fc0bc:
-    .word  0x09dede3e                     @ 080fc0bc 3edede09
+lit_game_str_it_0653_c0bc:
+    .word  game_str_it_0653               @ 080fc0bc 3edede09  Localized icon selection prompt, IT variant of row 0653.
 LAB_080fc0c0:
-    ldr r3, DAT_080fc0c4                     @ 080fc0c0 004b
+    ldr r3, lit_game_str_fr_0653_c0c4        @ 080fc0c0 004b
     b LAB_080fc0d2                           @ 080fc0c2 06e0
-DAT_080fc0c4:
-    .word  0x09de1976                     @ 080fc0c4 7619de09
+lit_game_str_fr_0653_c0c4:
+    .word  game_str_fr_0653               @ 080fc0c4 7619de09  Localized icon selection prompt, FR variant of row 0653.
 LAB_080fc0c8:
-    ldr r3, DAT_080fc0cc                     @ 080fc0c8 004b
+    ldr r3, lit_game_str_de_0653_c0cc        @ 080fc0c8 004b
     b LAB_080fc0d2                           @ 080fc0ca 02e0
-DAT_080fc0cc:
-    .word  0x09dd564e                     @ 080fc0cc 4e56dd09
+lit_game_str_de_0653_c0cc:
+    .word  game_str_de_0653               @ 080fc0cc 4e56dd09  Localized icon selection prompt, DE variant of row 0653.
 LAB_080fc0d0:
-    ldr r3, DAT_080fc104                     @ 080fc0d0 0c4b
+    ldr r3, lit_game_str_en_0653_c104        @ 080fc0d0 0c4b
 LAB_080fc0d2:
     adds r0,r2,#0x0    @ 080fc0d2 101c
     movs r1,#0x14    @ 080fc0d4 1421
     movs r2,#0x2    @ 080fc0d6 0222
     bl text_render_wrapper                   @ 080fc0d8 f6f7d0fc
-    ldr r0, DAT_080fc108                     @ 080fc0dc 0a48
-    ldr r1, DAT_080fc10c                     @ 080fc0de 0b49
+    ldr r0, lit_ewram_base_c108              @ 080fc0dc 0a48
+    ldr r1, lit_gsettings_offset_c10c        @ 080fc0de 0b49
     adds r0,r0,r1    @ 080fc0e0 4018
     movs r1,#0x7    @ 080fc0e2 0721
     ldrb r0,[r0,#0x0]                        @ 080fc0e4 0078
@@ -17021,47 +17340,47 @@ LAB_080fc0d2:
     beq LAB_080fc120                         @ 080fc0f2 15d0
     cmp r1,#0x4                              @ 080fc0f4 0429
     beq LAB_080fc118                         @ 080fc0f6 0fd0
-    ldr r0, DAT_080fc110                     @ 080fc0f8 0548
+    ldr r0, lit_game_str_ja_0653_c110        @ 080fc0f8 0548
     cmp r1,#0x5                              @ 080fc0fa 0529
     bne LAB_080fc132                         @ 080fc0fc 19d1
-    ldr r2, DAT_080fc114                     @ 080fc0fe 054a
+    ldr r2, lit_icon_prompt_ja_to_es_offset_c114 @ 080fc0fe 054a
     adds r0,r0,r2    @ 080fc100 8018
     b LAB_080fc132                           @ 080fc102 16e0
-DAT_080fc104:
-    .word  0x09dc9f24                     @ 080fc104 249fdc09
-DAT_080fc108:
-    .word  0x02000000                     @ 080fc108 00000002
-DAT_080fc10c:
-    .word  0x00006c2c                     @ 080fc10c 2c6c0000
-DAT_080fc110:
-    .word  0x09dbefe0                     @ 080fc110 e0efdb09
-DAT_080fc114:
-    .word  0x0003aa50                     @ 080fc114 50aa0300
+lit_game_str_en_0653_c104:
+    .word  game_str_en_0653               @ 080fc104 249fdc09  Localized icon selection prompt, EN variant of row 0653.
+lit_ewram_base_c108:
+    .word  EWRAM_BASE                     @ 080fc108 00000002  Base of the save image containing the selected language at offset 0x6c2c.
+lit_gsettings_offset_c10c:
+    .word  GSETTINGS_OFFSET               @ 080fc10c 2c6c0000  Offset of the three-bit saved language selector for the icon prompt.
+lit_game_str_ja_0653_c110:
+    .word  game_str_ja_0653               @ 080fc110 e0efdb09  Japanese icon prompt and base for the Spanish offset in language 5.
+lit_icon_prompt_ja_to_es_offset_c114:
+    .word  ICON_PROMPT_JA_TO_ES_OFFSET    @ 080fc114 50aa0300  Add this byte offset to game_str_ja_0653 to reach game_str_es_0653.
 LAB_080fc118:
-    ldr r0, DAT_080fc11c                     @ 080fc118 0048
+    ldr r0, lit_game_str_it_0653_c11c        @ 080fc118 0048
     b LAB_080fc132                           @ 080fc11a 0ae0
-DAT_080fc11c:
-    .word  0x09dede3e                     @ 080fc11c 3edede09
+lit_game_str_it_0653_c11c:
+    .word  game_str_it_0653               @ 080fc11c 3edede09  Localized icon selection prompt, IT variant of row 0653.
 LAB_080fc120:
-    ldr r0, DAT_080fc124                     @ 080fc120 0048
+    ldr r0, lit_game_str_fr_0653_c124        @ 080fc120 0048
     b LAB_080fc132                           @ 080fc122 06e0
-DAT_080fc124:
-    .word  0x09de1976                     @ 080fc124 7619de09
+lit_game_str_fr_0653_c124:
+    .word  game_str_fr_0653               @ 080fc124 7619de09  Localized icon selection prompt, FR variant of row 0653.
 LAB_080fc128:
-    ldr r0, DAT_080fc12c                     @ 080fc128 0048
+    ldr r0, lit_game_str_de_0653_c12c        @ 080fc128 0048
     b LAB_080fc132                           @ 080fc12a 02e0
-DAT_080fc12c:
-    .word  0x09dd564e                     @ 080fc12c 4e56dd09
+lit_game_str_de_0653_c12c:
+    .word  game_str_de_0653               @ 080fc12c 4e56dd09  Localized icon selection prompt, DE variant of row 0653.
 LAB_080fc130:
-    ldr r0, DAT_080fc168                     @ 080fc130 0d48
+    ldr r0, lit_game_str_en_0653_c168        @ 080fc130 0d48
 LAB_080fc132:
     bl count_bytes_until_null                @ 080fc132 f9f7d5f9
     lsls r1,r0,#0x1    @ 080fc136 4100
     adds r1,r1,r0    @ 080fc138 0918
     movs r0,#0x78    @ 080fc13a 7820
     subs r2,r0,r1    @ 080fc13c 421a
-    ldr r0, DAT_080fc16c                     @ 080fc13e 0b48
-    ldr r3, DAT_080fc170                     @ 080fc140 0b4b
+    ldr r0, lit_ewram_base_c16c              @ 080fc13e 0b48
+    ldr r3, lit_gsettings_offset_c170        @ 080fc140 0b4b
     adds r0,r0,r3    @ 080fc142 c018
     movs r1,#0x7    @ 080fc144 0721
     ldrb r0,[r0,#0x0]                        @ 080fc146 0078
@@ -17074,46 +17393,46 @@ LAB_080fc132:
     beq LAB_080fc184                         @ 080fc154 16d0
     cmp r1,#0x4                              @ 080fc156 0429
     beq LAB_080fc17c                         @ 080fc158 10d0
-    ldr r3, DAT_080fc174                     @ 080fc15a 064b
+    ldr r3, lit_game_str_ja_0653_c174        @ 080fc15a 064b
     cmp r1,#0x5                              @ 080fc15c 0529
     bne LAB_080fc196                         @ 080fc15e 1ad1
-    ldr r0, DAT_080fc178                     @ 080fc160 0548
+    ldr r0, lit_icon_prompt_ja_to_es_offset_c178 @ 080fc160 0548
     adds r3,r3,r0    @ 080fc162 1b18
     b LAB_080fc196                           @ 080fc164 17e0
     .zero  0x2
-DAT_080fc168:
-    .word  0x09dc9f24                     @ 080fc168 249fdc09
-DAT_080fc16c:
-    .word  0x02000000                     @ 080fc16c 00000002
-DAT_080fc170:
-    .word  0x00006c2c                     @ 080fc170 2c6c0000
-DAT_080fc174:
-    .word  0x09dbefe0                     @ 080fc174 e0efdb09
-DAT_080fc178:
-    .word  0x0003aa50                     @ 080fc178 50aa0300
+lit_game_str_en_0653_c168:
+    .word  game_str_en_0653               @ 080fc168 249fdc09  Localized icon selection prompt, EN variant of row 0653.
+lit_ewram_base_c16c:
+    .word  EWRAM_BASE                     @ 080fc16c 00000002  Base of the save image containing the selected language at offset 0x6c2c.
+lit_gsettings_offset_c170:
+    .word  GSETTINGS_OFFSET               @ 080fc170 2c6c0000  Offset of the three-bit saved language selector for the icon prompt.
+lit_game_str_ja_0653_c174:
+    .word  game_str_ja_0653               @ 080fc174 e0efdb09  Japanese icon prompt and base for the Spanish offset in language 5.
+lit_icon_prompt_ja_to_es_offset_c178:
+    .word  ICON_PROMPT_JA_TO_ES_OFFSET    @ 080fc178 50aa0300  Add this byte offset to game_str_ja_0653 to reach game_str_es_0653.
 LAB_080fc17c:
-    ldr r3, DAT_080fc180                     @ 080fc17c 004b
+    ldr r3, lit_game_str_it_0653_c180        @ 080fc17c 004b
     b LAB_080fc196                           @ 080fc17e 0ae0
-DAT_080fc180:
-    .word  0x09dede3e                     @ 080fc180 3edede09
+lit_game_str_it_0653_c180:
+    .word  game_str_it_0653               @ 080fc180 3edede09  Localized icon selection prompt, IT variant of row 0653.
 LAB_080fc184:
-    ldr r3, DAT_080fc188                     @ 080fc184 004b
+    ldr r3, lit_game_str_fr_0653_c188        @ 080fc184 004b
     b LAB_080fc196                           @ 080fc186 06e0
-DAT_080fc188:
-    .word  0x09de1976                     @ 080fc188 7619de09
+lit_game_str_fr_0653_c188:
+    .word  game_str_fr_0653               @ 080fc188 7619de09  Localized icon selection prompt, FR variant of row 0653.
 LAB_080fc18c:
-    ldr r3, DAT_080fc190                     @ 080fc18c 004b
+    ldr r3, lit_game_str_de_0653_c190        @ 080fc18c 004b
     b LAB_080fc196                           @ 080fc18e 02e0
-DAT_080fc190:
-    .word  0x09dd564e                     @ 080fc190 4e56dd09
+lit_game_str_de_0653_c190:
+    .word  game_str_de_0653               @ 080fc190 4e56dd09  Localized icon selection prompt, DE variant of row 0653.
 LAB_080fc194:
-    ldr r3, DAT_080fc2c4                     @ 080fc194 4b4b
+    ldr r3, lit_game_str_en_0653_c2c4        @ 080fc194 4b4b
 LAB_080fc196:
     adds r0,r2,#0x0    @ 080fc196 101c
     movs r1,#0x13    @ 080fc198 1321
     movs r2,#0x7    @ 080fc19a 0722
     bl text_render_wrapper                   @ 080fc19c f6f76efc
-    ldr r0, DAT_080fc2c8                     @ 080fc1a0 4948
+    ldr r0, lit_card_browser_detail_bg_tiles_c2c8 @ 080fc1a0 4948
     movs r1,#0x0    @ 080fc1a2 0021
     bl commit_font_tiles_to_vram             @ 080fc1a4 f6f752fe
     movs r5,#0x10    @ 080fc1a8 1025
@@ -17175,28 +17494,28 @@ LAB_080fc200:
     lsls r5,r2,#0x10    @ 080fc210 1504
     lsrs r5,r5,#0x10    @ 080fc212 2d0c
     lsls r1,r1,#0x5    @ 080fc214 4901
-    ldr r0, PTR_icon_palettes_base_080fc2cc  @ 080fc216 2d48
+    ldr r0, lit_icon_palettes_base_c2cc      @ 080fc216 2d48
     adds r1,r1,r0    @ 080fc218 0918
     adds r0,r7,#0x0    @ 080fc21a 381c
     movs r2,#0x20    @ 080fc21c 2022
     str r3,[sp,#0x8]                         @ 080fc21e 0293
     bl copy_bytes_by_halfword                @ 080fc220 f8f740fe
     lsls r0,r4,#0x5    @ 080fc224 6001
-    ldr r1, DAT_080fc2d0                     @ 080fc226 2a49
+    ldr r1, lit_bg_char_vram_cb2_c2d0        @ 080fc226 2a49
     adds r0,r0,r1    @ 080fc228 4018
-    ldr r1, PTR_icon_tiles_base_080fc2d4     @ 080fc22a 2a49
+    ldr r1, lit_icon_tiles_base_c2d4         @ 080fc22a 2a49
     ldr r3,[sp,#0x8]                         @ 080fc22c 029b
     adds r1,r3,r1    @ 080fc22e 5918
     movs r2,#0x90    @ 080fc230 9022
     lsls r2,r2,#0x1    @ 080fc232 5200
     bl copy_bytes_by_halfword                @ 080fc234 f8f736fe
     lsls r5,r5,#0x1    @ 080fc238 6d00
-    ldr r2, DAT_080fc2d8                     @ 080fc23a 274a
+    ldr r2, lit_bg_screenblock_1_base_c2d8   @ 080fc23a 274a
     adds r1,r5,r2    @ 080fc23c a918
     lsls r0,r6,#0xc    @ 080fc23e 3003
     adds r4,r4,r0    @ 080fc240 2418
     strh r4,[r1,#0x0]                        @ 080fc242 0c80
-    ldr r0, PTR_DAT_080fc2dc                 @ 080fc244 2548
+    ldr r0, lit_icon_map_r0_c1_base_c2dc     @ 080fc244 2548
     adds r1,r5,r0    @ 080fc246 2918
     adds r0,r4,#0x1    @ 080fc248 601c
     strh r0,[r1,#0x0]                        @ 080fc24a 0880
@@ -17204,7 +17523,7 @@ LAB_080fc200:
     adds r1,r5,r2    @ 080fc24e a918
     adds r0,r4,#0x2    @ 080fc250 a01c
     strh r0,[r1,#0x0]                        @ 080fc252 0880
-    ldr r0, PTR_DAT_080fc2e0                 @ 080fc254 2248
+    ldr r0, lit_icon_map_r1_c0_base_c2e0     @ 080fc254 2248
     adds r1,r5,r0    @ 080fc256 2918
     adds r0,r4,#0x3    @ 080fc258 e01c
     strh r0,[r1,#0x0]                        @ 080fc25a 0880
@@ -17212,7 +17531,7 @@ LAB_080fc200:
     adds r1,r5,r2    @ 080fc25e a918
     adds r0,r4,#0x4    @ 080fc260 201d
     strh r0,[r1,#0x0]                        @ 080fc262 0880
-    ldr r0, PTR_DAT_080fc2e4                 @ 080fc264 1f48
+    ldr r0, lit_icon_map_r1_c2_base_c2e4     @ 080fc264 1f48
     adds r1,r5,r0    @ 080fc266 2918
     adds r0,r4,#0x5    @ 080fc268 601d
     strh r0,[r1,#0x0]                        @ 080fc26a 0880
@@ -17220,11 +17539,11 @@ LAB_080fc200:
     adds r1,r5,r2    @ 080fc26e a918
     adds r0,r4,#0x6    @ 080fc270 a01d
     strh r0,[r1,#0x0]                        @ 080fc272 0880
-    ldr r0, PTR_DAT_080fc2e8                 @ 080fc274 1c48
+    ldr r0, lit_icon_map_r2_c1_base_c2e8     @ 080fc274 1c48
     adds r1,r5,r0    @ 080fc276 2918
     adds r0,r4,#0x7    @ 080fc278 e01d
     strh r0,[r1,#0x0]                        @ 080fc27a 0880
-    ldr r1, PTR_DAT_080fc2ec                 @ 080fc27c 1b49
+    ldr r1, lit_icon_map_r2_c2_base_c2ec     @ 080fc27c 1b49
     adds r5,r5,r1    @ 080fc27e 6d18
     adds r4,#0x8    @ 080fc280 0834
     strh r4,[r5,#0x0]                        @ 080fc282 2c80
@@ -17246,7 +17565,7 @@ LAB_080fc200:
     ldr r0,[sp,#0x4]                         @ 080fc2a2 0198
     cmp r0,#0x1                              @ 080fc2a4 0128
     ble LAB_080fc1d4                         @ 080fc2a6 95dd
-    ldr r0, PTR_gPrng_080fc2f0               @ 080fc2a8 1148
+    ldr r0, lit_gprng_c2f0                   @ 080fc2a8 1148
     movs r3,#0xf1    @ 080fc2aa f123
     lsls r3,r3,#0x1    @ 080fc2ac 5b00
     adds r1,r0,r3    @ 080fc2ae c118
@@ -17260,30 +17579,30 @@ LAB_080fc200:
     pop {r4,r5,r6,r7}                        @ 080fc2be f0bc
     pop {r0}                                 @ 080fc2c0 01bc
     bx r0                                    @ 080fc2c2 0047
-DAT_080fc2c4:
-    .word  0x09dc9f24                     @ 080fc2c4 249fdc09
-DAT_080fc2c8:
-    .word  0x06004200                     @ 080fc2c8 00420006
-PTR_icon_palettes_base_080fc2cc:
-    .word  icon_palettes_base             @ 080fc2cc 90628909
-DAT_080fc2d0:
-    .word  0x06004000                     @ 080fc2d0 00400006
-PTR_icon_tiles_base_080fc2d4:
-    .word  icon_tiles_base                @ 080fc2d4 30cf8809
-DAT_080fc2d8:
-    .word  0x06000800                     @ 080fc2d8 00080006
-PTR_DAT_080fc2dc:
-    .word  0x06000802                     @ 080fc2dc 02080006
-PTR_DAT_080fc2e0:
-    .word  0x06000840                     @ 080fc2e0 40080006
-PTR_DAT_080fc2e4:
-    .word  0x06000844                     @ 080fc2e4 44080006
-PTR_DAT_080fc2e8:
-    .word  0x06000882                     @ 080fc2e8 82080006
-PTR_DAT_080fc2ec:
-    .word  0x06000884                     @ 080fc2ec 84080006
-PTR_gPrng_080fc2f0:
-    .word  gPrng                          @ 080fc2f0 40000003
+lit_game_str_en_0653_c2c4:
+    .word  game_str_en_0653               @ 080fc2c4 249fdc09  Localized icon selection prompt, EN variant of row 0653.
+lit_card_browser_detail_bg_tiles_c2c8:
+    .word  CARD_BROWSER_DETAIL_BG_TILES   @ 080fc2c8 00420006  BG character VRAM at tile 0x10 in block 1 for the icon selection prompt.
+lit_icon_palettes_base_c2cc:
+    .word  icon_palettes_base             @ 080fc2cc 90628909  One 32-byte palette per icon. Use entries 0 through 9.
+lit_bg_char_vram_cb2_c2d0:
+    .word  BG_CHAR_VRAM_CB2               @ 080fc2d0 00400006  Add the sequential icon tile number times 32 to VRAM+0x4000.
+lit_icon_tiles_base_c2d4:
+    .word  icon_tiles_base                @ 080fc2d4 30cf8809  Nine 4bpp tiles per icon. Use the first ten consecutive 0x120-byte records.
+lit_bg_screenblock_1_base_c2d8:
+    .word  BG_SCREENBLOCK_1_BASE          @ 080fc2d8 00080006  Top-left cell offset within a 3 by 3 icon tilemap in screenblock 1.
+lit_icon_map_r0_c1_base_c2dc:
+    .word  ICON_MAP_R0_C1_BASE            @ 080fc2dc 02080006  Screenblock 1 base plus row 0, column 1 of the 3 by 3 icon tilemap.
+lit_icon_map_r1_c0_base_c2e0:
+    .word  ICON_MAP_R1_C0_BASE            @ 080fc2e0 40080006  Screenblock 1 base plus row 1, column 0 of the 3 by 3 icon tilemap.
+lit_icon_map_r1_c2_base_c2e4:
+    .word  ICON_MAP_R1_C2_BASE            @ 080fc2e4 44080006  Screenblock 1 base plus row 1, column 2 of the 3 by 3 icon tilemap.
+lit_icon_map_r2_c1_base_c2e8:
+    .word  ICON_MAP_R2_C1_BASE            @ 080fc2e8 82080006  Screenblock 1 base plus row 2, column 1 of the 3 by 3 icon tilemap.
+lit_icon_map_r2_c2_base_c2ec:
+    .word  ICON_MAP_R2_C2_BASE            @ 080fc2ec 84080006  Screenblock 1 base plus row 2, column 2 of the 3 by 3 icon tilemap.
+lit_gprng_c2f0:
+    .word  gPrng                          @ 080fc2f0 40000003  Shared IWRAM base for the current page and display state.
 
 @ Pack scene initialization state machine main dispatcher. Reads step state code from gPrng+0x204 bits[13:6],
 @ subtracts offset 0xa to get table index [0..0x5a] (91 slots); if out of range jumps to exit_pack_init_with_failure.

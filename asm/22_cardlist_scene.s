@@ -1,7 +1,7 @@
 @ ==== 22_cardlist_scene.s ====
 @ puzzle/pack 场景初始化 + 卡表类型 + 卡框场景
 .thumb
-@ Copy the EWRAM integrity flag at +0x390 bit1 into gPrng+0x23A bit1. When the bit is set, install tick_main_menu_scene+1 as the default page handler. Otherwise select the puzzle handler, check EWRAM integrity again and initialize the puzzle display or minimal pack display. Return zero.
+@ Copy bit 2 of the byte at gVijaState+0x390 to bit 0 at gPrng+0x23a. If set, install tick_main_menu_scene. Otherwise install the Thumb handler at 0x080fc2f4 and check save image integrity. On success, call init_save_choice_display and set bits 13:6 at gPrng+0x204 to 11. On failure, call init_no_save_background and set that field to 20. Return zero.
 init_puzzle_scene_or_pack_by_ewram_flag:
     push {r4,lr}                             @ 080fdd3c 10b5
     ldr r0, DAT_080fdd88                     @ 080fdd3e 1248
@@ -27,7 +27,7 @@ init_puzzle_scene_or_pack_by_ewram_flag:
     bl verify_save_image_integrity           @ 080fdd68 fbf716ff
     cmp r0,#0x0                              @ 080fdd6c 0028
     beq LAB_080fdd9c                         @ 080fdd6e 15d0
-    bl init_puzzle_scene                     @ 080fdd70 fef75cf8
+    bl init_save_choice_display              @ 080fdd70 fef75cf8
     movs r1,#0x81    @ 080fdd74 8121
     lsls r1,r1,#0x2    @ 080fdd76 8900
     adds r0,r4,r1    @ 080fdd78 6018
@@ -49,7 +49,7 @@ DAT_080fdd94:
 DAT_080fdd98:
     .word  0xffffc03f                     @ 080fdd98 3fc0ffff
 LAB_080fdd9c:
-    bl init_pack_vram_minimal                @ 080fdd9c fef780f8
+    bl init_no_save_background               @ 080fdd9c fef780f8
     movs r1,#0x81    @ 080fdda0 8121
     lsls r1,r1,#0x2    @ 080fdda2 8900
     adds r0,r4,r1    @ 080fdda4 6018
@@ -187,21 +187,7 @@ invoke_language_selection_page:
     bx r1                                    @ 080fde98 0847
     .zero  0x2
 
-@ game_str scene step sequence dispatcher. Reads current step index from gPrng+0x204 bits[21:14],
-@ looks up ROM function pointer table 0x09e5fd84 then calls current step handler via invoke_r0.
-@ Step handler returning 0 means continue (this function then calls return_void_handler and returns 0);
-@ returning non-zero: writes step+1 back to bits[21:14] (using mask 0xffc03fff to clear old value),
-@ then calls return_void_handler. If table entry is NULL (step index beyond table), returns 1 directly (scene done).
-@ Exit: pop{r4}; pop{r1}; bx r1 (Sub-case E, r0 passthrough).
-@ Installed by dispatch_game_text_scene_frame_handler (0x080fbad0) via 0x09e5fa48 frame handler table;
-@ fn-ptr written at 0x080fbacc (.word 0x080fde9d).
-@ Constants:
-@   gPrng = 0x03000040 (IWRAM global PRNG/state struct)
-@   STEP_FIELD_OFFSET = 0x81<<2 = 0x204 (gPrng step field offset)
-@   STEP_FIELD_MASK = 0xffc03fff (clear bits[21:14] mask)
-@   STEP_TABLE = 0x09e5fd84 (game_str step sequence function pointer table)
-@   STEP_DONE = 1 (scene done return value)
-@   STEP_CONTINUE = 0 (continue return value)
+@ Dispatch the step in bits 21:14 of the word at gPrng+0x204 through the Thumb table at 0x09e5fd84. A null entry returns one. Otherwise call the handler through invoke_r0 and increment the field modulo 256 on a nonzero result. Call return_void_handler and return zero. The final boot callback install_post_splash_page_handler installs this dispatcher via the pointer at 0x080fbacc.
 dispatch_game_text_scene_step_by_table:
     push {r4,lr}                             @ 080fde9c 10b5
     ldr r1, DWORD_080fdee0                   @ 080fde9e 1049

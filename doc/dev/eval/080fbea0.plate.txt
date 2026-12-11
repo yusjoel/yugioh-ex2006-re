@@ -1,6 +1,1 @@
-init_pack_vram_minimal
-Pack scene lightweight VRAM/hardware init. Clears pack state flag, turns off display (DISPCNT=0), configures BG0CNT/BG1CNT; calls reset_all_bg_scroll_regs_and_shadows and upload_pack_vram_and_palette; clears three VRAM blocks (BG tile/OBJ tile/BG screen); finally load_bg_tiles_palette_and_tilemap_4bpp loads pack tiles. Compared to init_pack_scene_vram_full (0x080fbf18), omits font rendering and BG2/BG3 configuration.
-Constants:
-  DISPCNT = 0x04000000
-  BG0CNT = 0x04000008
-  BG1CNT_VAL = 0x0105 (screen_base=4, char_base=1)
+Set up the background used when the save integrity check fails. Clear gPrng+0x174 and DISPCNT. Set BG0CNT to 4 and BG1CNT to 0x0105, reset scroll and upload the shared graphics. Clear 0x8000 bytes at 0x06004000, 0x2000 bytes at 0x06000000 and 0x8000 bytes at 0x06010000. Load no_save_bg_bundle with map cell base 0x400, palette color base 16 and tile base 2.
