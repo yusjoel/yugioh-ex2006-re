@@ -1,1 +1,1 @@
-Update the card attribute display with render_card_oam_stats_panel and call advance_blend_darken_step with a delta of 8. Return 0 while the step is in progress. When it completes, clear DISPCNT for the subsequent page switch and return 1. Entered through a frame driver table slot.
+Update the user support display with render_user_support_oam_panel and call advance_blend_darken_step with a delta of 8. Return 0 while the step is in progress. When it completes, clear DISPCNT for the subsequent page switch and return 1. Entered through a frame driver table slot.

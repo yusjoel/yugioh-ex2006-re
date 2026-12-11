@@ -5,9 +5,9 @@
 ## 一、当前状态与下一任务
 
 - **主序进度**：00–20 共 21/25 个模块已完成主序；F05 另有 1 项历史正引用补漏，尚未闭合。
-- **当前模块**：`asm/21_font_title_scene.s`，`[0x080f413c,0x080fdd3c)`，已完成 **6/10 段**。
-- **最近完成**：[F21-Seg-6](refine/F21-Seg-6.review.md) 已验收。清理 124 个数据自动名，订正 18 个函数名，拆出存档签名、卡片浏览提示和回调表。登记一处 22 B 零引用块。
-- **下一任务**：**F21-Seg-7**，`[0x080fa3a8,0x080fb350)`，4,008 B。路线图记录 22 个既有函数、162 个 word、143 个数据自动名，以及 3 个待分类原始块。
+- **当前模块**：`asm/21_font_title_scene.s`，`[0x080f413c,0x080fdd3c)`，已完成 **7/10 段**。
+- **最近完成**：[F21-Seg-7](refine/F21-Seg-7.review.md) 已验收。清理 143 个数据自动名，订正 14 个函数名，核实通信测试与用户支持菜单，登记三处零引用块共 20 B。
+- **下一任务**：**F21-Seg-8**，`[0x080fb350,0x080fc2f4)`，4,004 B。路线图记录 17 个既有函数、126 个 word、116 个数据自动名，以及 2 个待分类原始块。
 - **模块记录**：[F21 进度与路线图](refine/21_font_title_scene.md)。
 - **待办保留**：[历史补漏与语义待证](refine/backlog.md)。正引用补漏计数仍为 1；OAM、R5 命名及 F20 跟进独立登记。
 - **最近 ROM 验证**：逐字节一致；SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。
@@ -37,7 +37,7 @@
 | `18_pack_card_info.s` | 10/10 | [模块记录](refine/18_pack_card_info.md) |
 | `19_pack_eligibility_anim.s` | 10/10 | [模块记录](refine/19_pack_eligibility_anim.md) |
 | `20_anim_jp_tileblit.s` | 10/10 | [模块记录](refine/20_anim_jp_tileblit.md) |
-| `21_font_title_scene.s` | 6/10 | [模块记录](refine/21_font_title_scene.md) |
+| `21_font_title_scene.s` | 7/10 | [模块记录](refine/21_font_title_scene.md) |
 | `22_cardlist_scene.s` | 未开始 | — |
 | `23_sound_cardlist_libc.s` | 未开始 | — |
 | `24_libc_runtime.s` | 未开始 | — |

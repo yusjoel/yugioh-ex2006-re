@@ -1,1 +1,1 @@
-Tick case 3 of pack state machine B, dispatched by dispatch_pack_state_handler_b using the table at 0x09e5fa24. Call advance_blend_darken_step with a delta of 4. Return 0 while the step is in progress. When it completes, clear DISPCNT and return 1 to advance the state machine.
+Final callback in sio_test_page_handlers. Advance display darkening by four per call. Return zero until complete, then clear DISPCNT and return one.

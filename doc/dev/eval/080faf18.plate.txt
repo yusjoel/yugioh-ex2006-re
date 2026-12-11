@@ -1,5 +1,1 @@
-Advance the pack-scene SIO link protocol once per frame. State 0 calls setup_sio_link_session. State 1 checks the local sub-state and SIO work state. State 2 dispatches protocol opcodes and can call queue_sio_send_payload and tick_pack_prng_anim_frame. State 3 calls tick_pack_prng_anim_frame and checks progress. The default path tears down the session. tick_pack_scene_sio_and_controls reaches this routine when 080fb35c through 080fb362 extract bits 6 through 13 of the halfword at gPrng+0x206 and compare the result with 1.
-
-Constants:
-SIO_CTX_BASE=0x02039eb0 (pack B EWRAM context base address)
-SIO_STATE_OFF=0x434 (SIO sub-state field offset)
+Tick the user support SIO protocol using bits 13:6 of the first halfword at gSceneWorkArea. Step 0 opens a session without a callback. Step 1 checks B for cancellation or waits for link poll result 3. Step 2 maps menu rows 0..6 to commands 9..15 and polls receive_user_support_reply. Step 3 waits for failure or completion bit 5. Cancellation, failure or completion selects step 200. The default path clears bit 4, tears down the link and returns one. Other paths return zero.

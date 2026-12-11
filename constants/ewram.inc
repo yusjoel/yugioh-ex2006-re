@@ -779,3 +779,8 @@ gDuelPhaseFlags_criteria_arr_base = 0x0201b850  @ gDuelPhaseFlags+0x5c0: base ad
 .equ gSoundEngineLargeFreqBuffer, 0x02006f10
 .equ gActiveSoundChannelId, 0x0200af10
 .equ gSramReadRoutinePtr, 0x02029ea0
+
+@ F21-Seg-7 字面量
+.equ gSioTestSession, 0x0202a7d0
+.equ gUserSupportReply, 0x02039ebc
+.equ gUserSupportSioSession, 0x0201eb00

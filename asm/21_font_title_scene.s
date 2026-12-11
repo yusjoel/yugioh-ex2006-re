@@ -13490,32 +13490,23 @@ lit_gprng_pack_page_high_u16_offset_a3a0:
 lit_gprng_step_ctr_mask_a3a4:
     .word  GPRNG_STEP_CTR_MASK            @ 080fa3a4 3fc0ffff  Clear bits 13:6 of the page step halfword at gPrng+0x206.
 
-@ Advances the pack scene fade-in animation; when fade-in completes, performs the card-info page transition and clears DISPCNT.
-@ Calls tick_blend_fadein_and_poll_done; if not yet done (r0=0) returns immediately. On completion: (1) calls card_list_on_select_to_info_page to navigate to the pack info page; (2) writes 0 to DISPCNT (0x4000000); (3) updates two bit-fields in gPrng+0x204 state word.
-@ indeg=0 (CALLEE-COLUMN GREP 0 hits, Sub-type A; no direct bl callers in static callgraph).
-@ 
-@ Constants:
-@ - PACK_CTX_BASE = 0x02029eb0 (pack display context EWRAM)
-@ - DISPCNT = 0x4000000 (0x80<<0x13)
-@ - FIELD_MASK_A = 0xffc03fff (gPrng+0x204 upper field mask)
-@ - FIELD_MASK_B = 0xffffc03f (gPrng+0x206 lower field mask)
-@ - STATE_FIELD_OFFSET = 0x204 (0x81<<2, pack state word offset in gPrng)
-advance_pack_fadein_to_card_info:
+@ Wait for tick_blend_fadein_and_poll_done to finish darkening the display. Pass the selected u16 card index at gVijaState, zero, pack_ui_state and gDemoState to card_list_on_select_to_info_page. Clear DISPCNT, subtract two modulo 256 from bits 21:14 of gPrng+0x204 and clear the step at gPrng+0x206 bits 13:6. Return zero on either path.
+open_selected_card_info_after_darken:
     push {r4,lr}                             @ 080fa3a8 10b5
     bl tick_blend_fadein_and_poll_done       @ 080fa3aa 23f7cbff
     cmp r0,#0x0                              @ 080fa3ae 0028
     beq LAB_080fa3f2                         @ 080fa3b0 1fd0
-    ldr r0, DWORD_080fa3fc                   @ 080fa3b2 1248
+    ldr r0, lit_gvijastate_a3fc              @ 080fa3b2 1248
     ldrh r0,[r0,#0x0]                        @ 080fa3b4 0088
-    ldr r2, DWORD_080fa400                   @ 080fa3b6 124a
-    ldr r3, DWORD_080fa404                   @ 080fa3b8 124b
+    ldr r2, lit_pack_ui_state_a400           @ 080fa3b6 124a
+    ldr r3, lit_gdemostate_a404              @ 080fa3b8 124b
     movs r1,#0x0    @ 080fa3ba 0021
     bl card_list_on_select_to_info_page      @ 080fa3bc 24f740f9
     movs r1,#0x80    @ 080fa3c0 8021
     lsls r1,r1,#0x13    @ 080fa3c2 c904
     movs r0,#0x0    @ 080fa3c4 0020
     strh r0,[r1,#0x0]                        @ 080fa3c6 0880
-    ldr r2, DWORD_080fa408                   @ 080fa3c8 0f4a
+    ldr r2, lit_gprng_a408                   @ 080fa3c8 0f4a
     movs r0,#0x81    @ 080fa3ca 8120
     lsls r0,r0,#0x2    @ 080fa3cc 8000
     adds r4,r2,r0    @ 080fa3ce 1418
@@ -13526,13 +13517,13 @@ advance_pack_fadein_to_card_info:
     movs r0,#0xff    @ 080fa3d8 ff20
     ands r1,r0    @ 080fa3da 0140
     lsls r1,r1,#0xe    @ 080fa3dc 8903
-    ldr r0, DWORD_080fa40c                   @ 080fa3de 0b48
+    ldr r0, lit_name_input_page_state_clear_a40c @ 080fa3de 0b48
     ands r0,r3    @ 080fa3e0 1840
     orrs r0,r1    @ 080fa3e2 0843
     str r0,[r4,#0x0]                         @ 080fa3e4 2060
-    ldr r1, DWORD_080fa410                   @ 080fa3e6 0a49
+    ldr r1, lit_gprng_pack_page_high_u16_offset_a410 @ 080fa3e6 0a49
     adds r2,r2,r1    @ 080fa3e8 5218
-    ldr r0, DWORD_080fa414                   @ 080fa3ea 0a48
+    ldr r0, lit_gprng_step_ctr_mask_a414     @ 080fa3ea 0a48
     ldrh r1,[r2,#0x0]                        @ 080fa3ec 1188
     ands r0,r1    @ 080fa3ee 0840
     strh r0,[r2,#0x0]                        @ 080fa3f0 1080
@@ -13542,23 +13533,23 @@ LAB_080fa3f2:
     pop {r1}                                 @ 080fa3f6 02bc
     bx r1                                    @ 080fa3f8 0847
     .zero  0x2
-DWORD_080fa3fc:
-    .word  0x02029eb0                     @ 080fa3fc b09e0202
-DWORD_080fa400:
-    .word  pack_ui_state                  @ 080fa400 50580003
-DWORD_080fa404:
-    .word  gDemoState                     @ 080fa404 c09e0202
-DWORD_080fa408:
-    .word  gPrng                          @ 080fa408 40000003
-DWORD_080fa40c:
-    .word  0xffc03fff                     @ 080fa40c ff3fc0ff
-DWORD_080fa410:
-    .word  0x00000206                     @ 080fa410 06020000
-DWORD_080fa414:
-    .word  0xffffc03f                     @ 080fa414 3fc0ffff
+lit_gvijastate_a3fc:
+    .word  gVijaState                     @ 080fa3fc b09e0202  Take the selected u16 card index from the shared scene area.
+lit_pack_ui_state_a400:
+    .word  pack_ui_state                  @ 080fa400 50580003  Pass the existing UI workspace as argument r2 to the card information page.
+lit_gdemostate_a404:
+    .word  gDemoState                     @ 080fa404 c09e0202  Pass the shared display workspace as argument r3 to the card information page.
+lit_gprng_a408:
+    .word  gPrng                          @ 080fa408 40000003  Shared state base for the parent page and embedded step fields.
+lit_name_input_page_state_clear_a40c:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080fa40c ff3fc0ff  Clear bits 21:14 in the parent page word at gPrng+0x204.
+lit_gprng_pack_page_high_u16_offset_a410:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fa410 06020000  Halfword at gPrng+0x206 holding the page step in bits 13:6.
+lit_gprng_step_ctr_mask_a414:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fa414 3fc0ffff  Clear bits 13:6 in the shared step halfword at gPrng+0x206.
 
-@ Tick case 3 of pack state machine A, dispatched by dispatch_pack_state_handler_a using the table at 0x09e5f9f0. Call advance_blend_darken_step with a delta of 4. Return 0 while the step is in progress. When it completes, clear DISPCNT and return 1 to advance the state machine.
-tick_pack_state_fadein_done:
+@ Final callback in card_browser_page_handlers. Call advance_blend_darken_step with delta 4. Return zero while it is busy. On completion clear DISPCNT and return one.
+tick_card_browser_fade_out:
     push {lr}                                @ 080fa418 00b5
     movs r0,#0x4    @ 080fa41a 0420
     bl advance_blend_darken_step             @ 080fa41c fbf710fa
@@ -13577,24 +13568,11 @@ LAB_080fa432:
     bx r1                                    @ 080fa434 0847
     .zero  0x2
 
-@ Pack scene state machine A dispatcher. Manages fn-ptr table 0x09e5f9f0 (4 case handlers: case0=init, case1=setup, case2=anim, case3=fadein_done).
-@ Extracts bits[21:14] (8-bit state field) from gPrng+0x204, multiplies by 4 to get table offset, loads the function pointer, and calls via invoke_r0.
-@ Returns 1 if handler pointer is NULL; advances state field by +1 and clears gPrng flags when handler returns 1; returns 0 while handler is waiting.
-@ 
-@ Constants:
-@ - FN_TABLE = 0x09e5f9f0 (case handler fn-ptr table, 4 entries)
-@ - STATE_FIELD_OFFSET = 0x204 (0x81<<2, state word offset in gPrng)
-@ - STATE_SHIFT_LO = 0xa (lsls #0xa)
-@ - STATE_SHIFT_HI = 0x18 (lsrs #0x18, extracts bits[21:14])
-@ - STATE_MASK = 0xff (8-bit state)
-@ - FIELD_MASK_A = 0xffc03fff (state field write mask)
-@ - FIELD_MASK_B = 0xffffc03f (+0x206 related field mask)
-@ - BYTE_MASK_3F = 0x3f (gPrng+0x207 byte mask)
-@ - BIT40_NEG = -0x40 (rsbs; gPrng+0x208 bit clear)
-dispatch_pack_state_handler_a:
+@ Index card_browser_page_handlers with bits 21:14 of gPrng+0x204. Return one on the null entry. Otherwise call the selected Thumb handler via invoke_r0. A nonzero result advances the parent page modulo 256 and clears the step and counter fields spanning gPrng+0x206 through +0x208. Return zero after a handler call.
+dispatch_card_browser_page:
     push {r4,r5,lr}                          @ 080fa438 30b5
-    ldr r1, DWORD_080fa4a0                   @ 080fa43a 1949
-    ldr r5, DWORD_080fa4a4                   @ 080fa43c 194d
+    ldr r1, lit_card_browser_page_handlers_a4a0 @ 080fa43a 1949
+    ldr r5, lit_gprng_a4a4                   @ 080fa43c 194d
     movs r0,#0x81    @ 080fa43e 8120
     lsls r0,r0,#0x2    @ 080fa440 8000
     adds r4,r5,r0    @ 080fa442 2c18
@@ -13616,17 +13594,17 @@ dispatch_pack_state_handler_a:
     movs r0,#0xff    @ 080fa464 ff20
     ands r1,r0    @ 080fa466 0140
     lsls r1,r1,#0xe    @ 080fa468 8903
-    ldr r0, DWORD_080fa4a8                   @ 080fa46a 0f48
+    ldr r0, lit_name_input_page_state_clear_a4a8 @ 080fa46a 0f48
     ands r0,r2    @ 080fa46c 1040
     orrs r0,r1    @ 080fa46e 0843
     str r0,[r4,#0x0]                         @ 080fa470 2060
-    ldr r2, DWORD_080fa4ac                   @ 080fa472 0e4a
+    ldr r2, lit_gprng_pack_page_high_u16_offset_a4ac @ 080fa472 0e4a
     adds r1,r5,r2    @ 080fa474 a918
-    ldr r0, DWORD_080fa4b0                   @ 080fa476 0e48
+    ldr r0, lit_gprng_step_ctr_mask_a4b0     @ 080fa476 0e48
     ldrh r2,[r1,#0x0]                        @ 080fa478 0a88
     ands r0,r2    @ 080fa47a 1040
     strh r0,[r1,#0x0]                        @ 080fa47c 0880
-    ldr r0, DWORD_080fa4b4                   @ 080fa47e 0d48
+    ldr r0, lit_gprng_pack_page_high_u8_offset_a4b4 @ 080fa47e 0d48
     adds r1,r5,r0    @ 080fa480 2918
     movs r0,#0x3f    @ 080fa482 3f20
     ldrb r2,[r1,#0x0]                        @ 080fa484 0a78
@@ -13644,18 +13622,18 @@ LAB_080fa49a:
     movs r0,#0x0    @ 080fa49a 0020
     b LAB_080fa4ba                           @ 080fa49c 0de0
     .zero  0x2
-DWORD_080fa4a0:
-    .word  card_browser_page_handlers     @ 080fa4a0 f0f9e509
-DWORD_080fa4a4:
-    .word  gPrng                          @ 080fa4a4 40000003
-DWORD_080fa4a8:
-    .word  0xffc03fff                     @ 080fa4a8 ff3fc0ff
-DWORD_080fa4ac:
-    .word  0x00000206                     @ 080fa4ac 06020000
-DWORD_080fa4b0:
-    .word  0xffffc03f                     @ 080fa4b0 3fc0ffff
-DWORD_080fa4b4:
-    .word  0x00000207                     @ 080fa4b4 07020000
+lit_card_browser_page_handlers_a4a0:
+    .word  card_browser_page_handlers     @ 080fa4a0 f0f9e509  Four card browser Thumb callbacks followed by a null sentinel.
+lit_gprng_a4a4:
+    .word  gPrng                          @ 080fa4a4 40000003  Shared IWRAM base for page state and input.
+lit_name_input_page_state_clear_a4a8:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080fa4a8 ff3fc0ff  Clear bits 21:14 in the parent page word at gPrng+0x204.
+lit_gprng_pack_page_high_u16_offset_a4ac:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fa4ac 06020000  Halfword at gPrng+0x206 holding the page step in bits 13:6.
+lit_gprng_step_ctr_mask_a4b0:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fa4b0 3fc0ffff  Clear bits 13:6 in the shared step halfword at gPrng+0x206.
+lit_gprng_pack_page_high_u8_offset_a4b4:
+    .word  GPRNG_PACK_PAGE_HIGH_U8_OFFSET @ 080fa4b4 07020000  Low two counter bits in byte +0x207 bits 7:6. Byte +0x208 holds the high six.
 LAB_080fa4b8:
     movs r0,#0x1    @ 080fa4b8 0120
 LAB_080fa4ba:
@@ -13663,40 +13641,35 @@ LAB_080fa4ba:
     pop {r1}                                 @ 080fa4bc 02bc
     bx r1                                    @ 080fa4be 0847
 
-@ return_void_stub_a
-@ Single-instruction bx lr immediate return. Accepts no parameters, has no side effects. Called by FUN_080f4c14 (0x080f4c14, tags: [dma;sys;display]) in DMA/display system init sequence, immediately followed by suppress_display_output and return_void_noop calls. These three form a release build no-op stub cluster. Sibling of return_void_handler (0x080fa4d4) and return_void_noop (0x080fa4d8), all zero-parameter empty stubs, distinct from 4-parameter mute stub suppress_assert_report (0x080fa4dc). Type B zero-parameter no-op stub.
+@ Return immediately via BX LR. init_system_hardware_and_drivers calls this no-op before suppress_display_output and return_void_noop.
 return_void_stub_a:
     bx lr                                    @ 080fa4c0 7047
     .byte  0x00, 0x00, 0x70, 0x47, 0x00, 0x00, 0x70, 0x47, 0x00, 0x00
 
-@ Release-build four-argument display-output stub. Pushes r0-r3, immediately restores sp, and returns without output or side effects. Callers include banlist/settings setup, play_attack_flip_card_display_effect, dump_nclr_palette_entries, and tick_sio_deck_sync_round. This is the parameter-taking output-suppression member of the adjacent no-op cluster.
+@ Push r0 through r3, release the 16 bytes of stack space and return via BX LR. The output arguments are unused and no display output is produced.
 suppress_display_output:
     push {r0,r1,r2,r3}                       @ 080fa4cc 0fb4
     add sp,#0x10                             @ 080fa4ce 04b0
     bx lr                                    @ 080fa4d0 7047
     .zero  0x2
 
-@ 空回调函数体, 单指令 bx lr 立即返回. 由 page_state_dispatcher (0x08019574, tags: banlist,font_jp,name_input,settings) 及其他 8 个页面状态机函数注册为 no-op 页面处理器槽位 (init/tick/exit 等). 不接受任何参数, 无任何副作用, 无返回值. 与同簇 0x080fa4c0/0x080fa4d8 均为相同结构的空 handler 占位, 区别于 suppress_assert_report (0x080fa4dc, 4 参数断言 nop).
+@ Return immediately via BX LR. Nine direct calls use this no-op, including the calls at 0x080195ca and 0x080ee74e.
 return_void_handler:
     bx lr                                    @ 080fa4d4 7047
     .zero  0x2
 
-@ Release-build zero-argument no-op. Executes only bx lr. Four call sites invoke it immediately after suppress_display_output: play_attack_flip_card_display_effect, tick_sio_deck_sync_session, init_system_hardware_and_drivers, and load_ano_into_obj_state. Unlike suppress_assert_report, it has no prepared arguments.
+@ Return immediately via BX LR. The four direct calls follow calls to suppress_display_output.
 return_void_noop:
     bx lr                                    @ 080fa4d8 7047
     .zero  0x2
 
-@ 发布版空断言回调 (release build no-op). 由 GL/FS/nnsys/游戏各模块断言宏在条件不满足时调用; 接收 filename/line/expr/assert_type 后立即 bx lr, 不产生任何输出或副作用. 共 137 个调用函数、364 处调用点, 覆盖 GL_Common.c / GL_File.c / nnsys/g2d/*.c 等 26 个源文件模块.
+@ Return immediately via BX LR without reporting the assertion. The 364 direct calls include checks that pass the source file, line number and expression to this release-build stub.
 suppress_assert_report:
     bx lr                                    @ 080fa4dc 7047
     .byte  0x00, 0x00, 0x01, 0x20, 0x70, 0x47
 
-@ render_decimal_oam_digit_pair
-@ Renders a two-digit decimal number (r2) as two OAM sprite entries, writing to OAM slots starting at base+0x18. Loops 2 times (r7 counting down from 2): each iteration gets current digit via r2 mod 10 (tile_id = 0x60+digit), next digit via r2 div 10; calls write_oam_entry_from_packed_args to write OAM. OAM y_coord starts at r1 (saved in r8) and decreases by 8 each iteration (sprite moves up 8px). Called by FUN_080fa7e4 (0x080fa7e4, tags: [font_jp]) during pack scene numeric display init.
-@ Constants:
-@   DIGIT_TILE_BASE = 0x60 (tile 0x60..0x69 = digits 0..9)
-@   OAM_DIGIT_STEP = 8 (y offset per digit, upward)
-render_decimal_oam_digit_pair:
+@ Draw three decimal OAM digits for the nonnegative coordinate in r2. Emit the least significant digit first at X = r0 + 24, then at r0 + 16 and r0 + 8, keeping Y = r1. Use tile 0x60 plus each remainder modulo ten and divide by ten between digits. The loop counter runs through 2, 1 and 0.
+render_three_decimal_oam_digits:
     push {r4,r5,r6,r7,lr}                    @ 080fa4e4 f0b5
     .hword 0x4647    @ 080fa4e6 4746
     push {r7}                                @ 080fa4e8 80b4
@@ -13734,10 +13707,7 @@ LAB_080fa4f4:
     bx r0                                    @ 080fa52c 0047
     .zero  0x2
 
-@ render_nibble_pair_oam_from_table
-@ Extracts two low nibbles from r2, looks up tile_id from ROM table at 0x09e5fa04, and writes two OAM sprite entries. r0=OAM base (+0x10 offset), r1=y_pos, r2=packed nibble field. Loops 2 times: each iteration extracts low 4 bits (AND 0xf), multiplies by 2 to index into ROM table (ldrh), calls write_oam_entry_from_packed_args; then asrs r5,#4 to get next nibble. Called by FUN_080fa7e4 (0x080fa7e4, tags: [font_jp]) alongside render_decimal_oam_digit_pair to render the pack scene numeric panel second row. ROM table at 0x09e5fa04 is a nibble-to-tile mapping table (16 entries). med confidence: table contents unverified.
-@ Constants:
-@   NIBBLE_TILE_TABLE = 0x09e5fa04 (16-entry nibble-to-tile-id ROM lookup)
+@ Render the low byte of r2 as two hexadecimal OBJ digits using the 16 halfwords at sio_test_hex_digit_tiles. Place the low nibble at X = r0 + 16 and the next nibble at X = r0 + 8. Keep Y = r1 for both entries.
 render_nibble_pair_oam_from_table:
     push {r4,r5,r6,r7,lr}                    @ 080fa530 f0b5
     .hword 0x4647    @ 080fa532 4746
@@ -13746,7 +13716,7 @@ render_nibble_pair_oam_from_table:
     adds r7,r1,#0x0    @ 080fa538 0f1c
     adds r5,r2,#0x0    @ 080fa53a 151c
     adds r4,#0x10    @ 080fa53c 1034
-    ldr r0, DAT_080fa56c                     @ 080fa53e 0b48
+    ldr r0, lit_sio_test_hex_digit_tiles_a56c @ 080fa53e 0b48
     .hword 0x4680    @ 080fa540 8046
     movs r6,#0x1    @ 080fa542 0126
 LAB_080fa544:
@@ -13769,13 +13739,13 @@ LAB_080fa544:
     pop {r4,r5,r6,r7}                        @ 080fa566 f0bc
     pop {r0}                                 @ 080fa568 01bc
     bx r0                                    @ 080fa56a 0047
-DAT_080fa56c:
-    .word  0x09e5fa04                     @ 080fa56c 04fae509
+lit_sio_test_hex_digit_tiles_a56c:
+    .word  sio_test_hex_digit_tiles       @ 080fa56c 04fae509  Sixteen halfword tile numbers indexed by each of the two low nibbles.
 
-@ Run the SIO session callback registered by dispatch_pack_scene_frame. Guard against reentry and pass ctx+0x12 as the destination of dequeue_sio_receive_payload. Store the returned byte count in ctx+0x10 and check session status bit 0. Dispatch complete payloads on message types 0x5731 and 0x5733, including the eight-byte copy for type 0x5733.
-tick_puzzle_prng_anim_entry:
+@ Communication test receive callback. Use bit 0 at gVijaState+0xe as a reentry guard. Dequeue into +0x12 and save the byte count at +0x10. Ignore messages if session status bit 0 is set or the saved count is zero. Opcodes 0x5731 and 0x5733 set context bit 0. For 0x5733 copy eight bytes to +0x114 plus eight times the byte at +0x914 and increment that byte. Release the guard on each acquired path.
+receive_sio_test_payload:
     push {r4,r5,r6,r7,lr}                    @ 080fa570 f0b5
-    ldr r5, DAT_080fa5bc                     @ 080fa572 124d
+    ldr r5, lit_gvijastate_a5bc              @ 080fa572 124d
     ldrb r1,[r5,#0xe]                        @ 080fa574 a97b
     movs r4,#0x1    @ 080fa576 0124
     movs r6,#0x1    @ 080fa578 0126
@@ -13792,12 +13762,12 @@ tick_puzzle_prng_anim_entry:
     bl dequeue_sio_receive_payload           @ 080fa58e f3f7b5f8
     adds r2,r0,#0x0    @ 080fa592 021c
     strh r2,[r5,#0x10]                       @ 080fa594 2a82
-    ldr r0, PTR_gPrng_080fa5c0               @ 080fa596 0a48
+    ldr r0, lit_gprng_a5c0                   @ 080fa596 0a48
     movs r1,#0xe0    @ 080fa598 e021
     lsls r1,r1,#0x1    @ 080fa59a 4900
     adds r0,r0,r1    @ 080fa59c 4018
     ldr r1,[r0,#0x0]                         @ 080fa59e 0168
-    ldr r0, DAT_080fa5c4                     @ 080fa5a0 0848
+    ldr r0, lit_sio_queue_status_flags_offset_a5c4 @ 080fa5a0 0848
     adds r1,r1,r0    @ 080fa5a2 0918
     adds r0,r6,#0x0    @ 080fa5a4 301c
     ldrb r1,[r1,#0x0]                        @ 080fa5a6 0978
@@ -13811,12 +13781,12 @@ tick_puzzle_prng_anim_entry:
     strb r0,[r5,#0xe]                        @ 080fa5b6 a873
     b LAB_080fa628                           @ 080fa5b8 36e0
     .zero  0x2
-DAT_080fa5bc:
-    .word  0x02029eb0                     @ 080fa5bc b09e0202
-PTR_gPrng_080fa5c0:
-    .word  gPrng                          @ 080fa5c0 40000003
-DAT_080fa5c4:
-    .word  0x00000584                     @ 080fa5c4 84050000
+lit_gvijastate_a5bc:
+    .word  gVijaState                     @ 080fa5bc b09e0202  Communication test context with the reentry flag at +0xe and the receive buffer at +0x12.
+lit_gprng_a5c0:
+    .word  gPrng                          @ 080fa5c0 40000003  Read the SIO session pointer at gPrng+0x1c0.
+lit_sio_queue_status_flags_offset_a5c4:
+    .word  SIO_QUEUE_STATUS_FLAGS_OFFSET  @ 080fa5c4 84050000  Session status byte offset. Test bit 0 of the link flags.
 LAB_080fa5c8:
     lsls r0,r2,#0x10    @ 080fa5c8 1004
     cmp r0,#0x0                              @ 080fa5ca 0028
@@ -13829,7 +13799,7 @@ LAB_080fa5c8:
     b LAB_080fa628                           @ 080fa5d8 26e0
 LAB_080fa5da:
     ldrh r1,[r5,#0x12]                       @ 080fa5da 698a
-    ldr r0, DAT_080fa5ec                     @ 080fa5dc 0348
+    ldr r0, lit_sio_test_init_message_a5ec   @ 080fa5dc 0348
     cmp r1,r0                                @ 080fa5de 8142
     beq LAB_080fa5f0                         @ 080fa5e0 06d0
     adds r0,#0x2    @ 080fa5e2 0230
@@ -13837,8 +13807,8 @@ LAB_080fa5da:
     beq LAB_080fa5f8                         @ 080fa5e6 07d0
     b LAB_080fa61c                           @ 080fa5e8 18e0
     .zero  0x2
-DAT_080fa5ec:
-    .word  0x00005731                     @ 080fa5ec 31570000
+lit_sio_test_init_message_a5ec:
+    .word  SIO_TEST_INIT_MESSAGE          @ 080fa5ec 31570000  Compare the received opcode with 0x5731 and then with 0x5733.
 LAB_080fa5f0:
     ldrb r0,[r5,#0x0]                        @ 080fa5f0 2878
     orrs r0,r4    @ 080fa5f2 2043
@@ -13848,7 +13818,7 @@ LAB_080fa5f8:
     ldrb r0,[r5,#0x0]                        @ 080fa5f8 2878
     orrs r0,r4    @ 080fa5fa 2043
     strb r0,[r5,#0x0]                        @ 080fa5fc 2870
-    ldr r0, DAT_080fa630                     @ 080fa5fe 0c48
+    ldr r0, lit_sio_test_write_index_offset_a630 @ 080fa5fe 0c48
     adds r4,r5,r0    @ 080fa600 2c18
     ldrb r1,[r4,#0x0]                        @ 080fa602 2178
     lsls r0,r1,#0x3    @ 080fa604 c800
@@ -13863,7 +13833,7 @@ LAB_080fa5f8:
     adds r0,#0x1    @ 080fa618 0130
     strb r0,[r4,#0x0]                        @ 080fa61a 2070
 LAB_080fa61c:
-    ldr r1, DAT_080fa634                     @ 080fa61c 0549
+    ldr r1, lit_gvijastate_a634              @ 080fa61c 0549
     movs r0,#0x2    @ 080fa61e 0220
     rsbs r0,r0,#0    @ 080fa620 4042
     ldrb r2,[r1,#0xe]                        @ 080fa622 8a7b
@@ -13874,19 +13844,19 @@ LAB_080fa628:
     pop {r0}                                 @ 080fa62a 01bc
     bx r0                                    @ 080fa62c 0047
     .zero  0x2
-DAT_080fa630:
-    .word  0x00000914                     @ 080fa630 14090000
-DAT_080fa634:
-    .word  0x02029eb0                     @ 080fa634 b09e0202
+lit_sio_test_write_index_offset_a630:
+    .word  SIO_TEST_WRITE_INDEX_OFFSET    @ 080fa630 14090000  Byte offset of the producer index for 256 eight-byte peer records.
+lit_gvijastate_a634:
+    .word  gVijaState                     @ 080fa634 b09e0202  Clear the reentry bit at communication test context offset 0xe.
 
-@ Initialize a 0x20 by 4 tile buffer with setup_line_buf_pos_and_font. Select the font from font_jp_base_table using bit 1 of the updated gFontJpCtx flags. Pass the input string from r0 in r3 to render_text_with_packed_glyph_style_a with X=8, Y=0 and style=5. Commit the rendered line buffer to BG character VRAM at 0x06005c00.
-render_pack_label_text_to_vram:
+@ Draw the communication test status string from r0 at (8,0) with style 5 in a 32 by 4 tile buffer. Clear font flag bit 0, set bit 1 and select font_jp_base_table entry 1. Commit the result to BG character VRAM at 0x06005c00.
+render_sio_test_status_text:
     push {r4,lr}                             @ 080fa638 10b5
     adds r4,r0,#0x0    @ 080fa63a 041c
     movs r0,#0x20    @ 080fa63c 2020
     movs r1,#0x4    @ 080fa63e 0421
     bl setup_line_buf_pos_and_font           @ 080fa640 f6f7b8fa
-    ldr r2, DAT_080fa67c                     @ 080fa644 0d4a
+    ldr r2, lit_gfontjpctx_a67c              @ 080fa644 0d4a
     movs r0,#0x2    @ 080fa646 0220
     rsbs r0,r0,#0    @ 080fa648 4042
     ldrb r1,[r2,#0x8]                        @ 080fa64a 117a
@@ -13894,7 +13864,7 @@ render_pack_label_text_to_vram:
     movs r1,#0x2    @ 080fa64e 0221
     orrs r0,r1    @ 080fa650 0843
     strb r0,[r2,#0x8]                        @ 080fa652 1072
-    ldr r1, PTR_font_jp_base_table_080fa680  @ 080fa654 0a49
+    ldr r1, lit_font_jp_base_table_a680      @ 080fa654 0a49
     lsls r0,r0,#0x1e    @ 080fa656 8007
     lsrs r0,r0,#0x1f    @ 080fa658 c00f
     lsls r0,r0,#0x2    @ 080fa65a 8000
@@ -13906,30 +13876,29 @@ render_pack_label_text_to_vram:
     movs r2,#0x5    @ 080fa666 0522
     adds r3,r4,#0x0    @ 080fa668 231c
     bl render_text_with_packed_glyph_style_a @ 080fa66a f8f7d7fa
-    ldr r0, DAT_080fa684                     @ 080fa66e 0548
+    ldr r0, lit_sio_test_status_bg_tiles_a684 @ 080fa66e 0548
     movs r1,#0x0    @ 080fa670 0021
     bl commit_font_tiles_to_vram             @ 080fa672 f8f7ebfb
     pop {r4}                                 @ 080fa676 10bc
     pop {r0}                                 @ 080fa678 01bc
     bx r0                                    @ 080fa67a 0047
-DAT_080fa67c:
-    .word  0x02006ed0                     @ 080fa67c d06e0002
-PTR_font_jp_base_table_080fa680:
-    .word  font_jp_base_table             @ 080fa680 54f8e509
-DAT_080fa684:
-    .word  0x06005c00                     @ 080fa684 005c0006
+lit_gfontjpctx_a67c:
+    .word  gFontJpCtx                     @ 080fa67c d06e0002  Font context for drawing the message with font_jp_base_table entry 1.
+lit_font_jp_base_table_a680:
+    .word  font_jp_base_table             @ 080fa680 54f8e509  Select the second font pointer using bit 1 of the updated context flags.
+lit_sio_test_status_bg_tiles_a684:
+    .word  SIO_TEST_STATUS_BG_TILES       @ 080fa684 005c0006  BG character VRAM for the communication test status line buffer.
 
-@ Pack state machine B (table 0x09e5fa24) case 0 handler. Two-instruction body: movs r0,#1; bx lr.
-@ Returns 1 unconditionally, signaling to dispatch_pack_state_handler_b that the current state is ready to advance. No parameters or side-effects.
-return_pack_state_ready:
+@ First callback in sio_test_page_handlers. Return one immediately to advance to the display setup page.
+return_sio_test_page_ready:
     movs r0,#0x1    @ 080fa688 0120
     bx lr                                    @ 080fa68a 7047
 
-@ Run the pack scene setup phase selected by bits 13:6 of gPrng+0x206. Phase 0 resets the affine backgrounds, installs the shared context, calls reset_obj_palette_vram_and_list, uploads the common graphics, resets scroll and starts the fade with DISPCNT zero and BG0CNT set to 5. Phase 1 copies eight rows of 16 tiles from 0x09ccd2b0 to 0x06010000 with tile_2d_row_copy and renders the label text. These phases advance the field and return zero. Later phases OR 0x1100 into DISPCNT and return the result of tick_blend_step_by_delta with delta 4.
-tick_pack_scene_init_sequence:
+@ Initialize the communication test display by the step in gPrng+0x206 bits 13:6. Step 0 resets the display and OBJ state, loads the shared graphics and palette, sets DISPCNT to zero and writes BG0CNT = 5. Step 1 copies eight rows of 16 tiles into OBJ VRAM, writes 1024 BG map entries starting with tile 0x20 and draws the title twice at (64,12). Both steps advance and return zero. Later calls enable BG0 and OBJ and return the blend step result for delta 4.
+init_sio_test_display:
     push {r4,r5,r6,lr}                       @ 080fa68c 70b5
-    ldr r6, DWORD_080fa6bc                   @ 080fa68e 0b4e
-    ldr r0, DWORD_080fa6c0                   @ 080fa690 0b48
+    ldr r6, lit_gprng_a6bc                   @ 080fa68e 0b4e
+    ldr r0, lit_gprng_pack_page_high_u16_offset_a6c0 @ 080fa690 0b48
     adds r5,r6,r0    @ 080fa692 3518
     ldrh r1,[r5,#0x0]                        @ 080fa694 2988
     lsls r0,r1,#0x12    @ 080fa696 8804
@@ -13950,15 +13919,15 @@ tick_pack_scene_init_sequence:
     bl tick_blend_step_by_delta              @ 080fa6b4 fbf700f9
     b LAB_080fa7b2                           @ 080fa6b8 7be0
     .zero  0x2
-DWORD_080fa6bc:
-    .word  gPrng                          @ 080fa6bc 40000003
-DWORD_080fa6c0:
-    .word  0x00000206                     @ 080fa6c0 06020000
+lit_gprng_a6bc:
+    .word  gPrng                          @ 080fa6bc 40000003  Shared IWRAM base for page state and input.
+lit_gprng_pack_page_high_u16_offset_a6c0:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fa6c0 06020000  Halfword at gPrng+0x206 holding the page step in bits 13:6.
 LAB_080fa6c4:
     bl reset_affine_bg_matrix_and_scroll     @ 080fa6c4 f3f7cafb
-    ldr r0, DWORD_080fa714                   @ 080fa6c8 1248
+    ldr r0, lit_gdemostate_a714              @ 080fa6c8 1248
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080fa6ca f9f7e9fd
-    ldr r0, DWORD_080fa718                   @ 080fa6ce 1248
+    ldr r0, lit_pack_ui_state_a718           @ 080fa6ce 1248
     bl reset_obj_palette_vram_and_list       @ 080fa6d0 fcf7d0ff
     bl upload_pack_vram_and_palette          @ 080fa6d4 fbf7e0f9
     bl reset_all_bg_scroll_regs_and_shadows  @ 080fa6d8 fbf7d6f9
@@ -13972,7 +13941,7 @@ LAB_080fa6c4:
     movs r0,#0x80    @ 080fa6ee 8020
     lsls r0,r0,#0x13    @ 080fa6f0 c004
     strh r4,[r0,#0x0]                        @ 080fa6f2 0480
-    ldr r1, DWORD_080fa71c                   @ 080fa6f4 0949
+    ldr r1, lit_bg0cnt_a71c                  @ 080fa6f4 0949
     movs r0,#0x5    @ 080fa6f6 0520
     strh r0,[r1,#0x0]                        @ 080fa6f8 0880
     ldrh r2,[r5,#0x0]                        @ 080fa6fa 2a88
@@ -13982,23 +13951,23 @@ LAB_080fa6c4:
     movs r0,#0xff    @ 080fa702 ff20
     ands r1,r0    @ 080fa704 0140
     lsls r1,r1,#0x6    @ 080fa706 8901
-    ldr r0, DWORD_080fa720                   @ 080fa708 0548
+    ldr r0, lit_gprng_step_ctr_mask_a720     @ 080fa708 0548
     ands r0,r2    @ 080fa70a 1040
     orrs r0,r1    @ 080fa70c 0843
     strh r0,[r5,#0x0]                        @ 080fa70e 2880
     b LAB_080fa7b0                           @ 080fa710 4ee0
     .zero  0x2
-DWORD_080fa714:
-    .word  gDemoState                     @ 080fa714 c09e0202
-DWORD_080fa718:
-    .word  pack_ui_state                  @ 080fa718 50580003
-DWORD_080fa71c:
-    .word  BG0CNT                         @ 080fa71c 08000004
-DWORD_080fa720:
-    .word  0xffffc03f                     @ 080fa720 3fc0ffff
+lit_gdemostate_a714:
+    .word  gDemoState                     @ 080fa714 c09e0202  Shared display workspace passed to the display-context installer.
+lit_pack_ui_state_a718:
+    .word  pack_ui_state                  @ 080fa718 50580003  OBJ shadow workspace passed to reset_obj_palette_vram_and_list.
+lit_bg0cnt_a71c:
+    .word  BG0CNT                         @ 080fa71c 08000004  Write BG0 control value 5 during display setup.
+lit_gprng_step_ctr_mask_a720:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fa720 3fc0ffff  Clear bits 13:6 in the shared step halfword at gPrng+0x206.
 LAB_080fa724:
-    ldr r0, DWORD_080fa7b8                   @ 080fa724 2448
-    ldr r1, DWORD_080fa7bc                   @ 080fa726 2549
+    ldr r0, lit_obj_tile_vram_base_a7b8      @ 080fa724 2448
+    ldr r1, lit_name_o_shared_tiles_a7bc     @ 080fa726 2549
     movs r2,#0x10    @ 080fa728 1022
     movs r3,#0x8    @ 080fa72a 0823
     bl tile_2d_row_copy                      @ 080fa72c fcf7d2fe
@@ -14020,7 +13989,7 @@ LAB_080fa73a:
     movs r0,#0x20    @ 080fa74c 2020
     movs r1,#0x14    @ 080fa74e 1421
     bl setup_line_buf_pos_and_font           @ 080fa750 f6f730fa
-    ldr r2, DWORD_080fa7c0                   @ 080fa754 1a4a
+    ldr r2, lit_gfontjpctx_a7c0              @ 080fa754 1a4a
     movs r0,#0x2    @ 080fa756 0220
     rsbs r0,r0,#0    @ 080fa758 4042
     ldrb r1,[r2,#0x8]                        @ 080fa75a 117a
@@ -14028,29 +13997,29 @@ LAB_080fa73a:
     movs r1,#0x2    @ 080fa75e 0221
     orrs r0,r1    @ 080fa760 0843
     strb r0,[r2,#0x8]                        @ 080fa762 1072
-    ldr r1, DWORD_080fa7c4                   @ 080fa764 1749
+    ldr r1, lit_font_jp_base_table_a7c4      @ 080fa764 1749
     lsls r0,r0,#0x1e    @ 080fa766 8007
     lsrs r0,r0,#0x1f    @ 080fa768 c00f
     lsls r0,r0,#0x2    @ 080fa76a 8000
     adds r0,r0,r1    @ 080fa76c 4018
     ldr r0,[r0,#0x0]                         @ 080fa76e 0068
     str r0,[r2,#0x4]                         @ 080fa770 5060
-    ldr r2, DWORD_080fa7c8                   @ 080fa772 154a
-    ldr r4, DWORD_080fa7cc                   @ 080fa774 154c
+    ldr r2, lit_sio_test_title_style_first_a7c8 @ 080fa772 154a
+    ldr r4, lit_sio_test_title_a7cc          @ 080fa774 154c
     movs r0,#0x40    @ 080fa776 4020
     movs r1,#0xc    @ 080fa778 0c21
     adds r3,r4,#0x0    @ 080fa77a 231c
     bl render_text_with_packed_glyph_style_a @ 080fa77c f8f74efa
-    ldr r2, DWORD_080fa7d0                   @ 080fa780 134a
+    ldr r2, lit_sio_test_title_style_second_a7d0 @ 080fa780 134a
     movs r0,#0x40    @ 080fa782 4020
     movs r1,#0xc    @ 080fa784 0c21
     adds r3,r4,#0x0    @ 080fa786 231c
     bl render_text_with_packed_glyph_style_a @ 080fa788 f8f748fa
-    ldr r0, DWORD_080fa7d4                   @ 080fa78c 1148
+    ldr r0, lit_sio_menu_bg_text_tiles_a7d4  @ 080fa78c 1148
     movs r1,#0x0    @ 080fa78e 0021
     bl commit_font_tiles_to_vram             @ 080fa790 f8f75cfb
-    ldr r2, DWORD_080fa7d8                   @ 080fa794 104a
-    ldr r3, DWORD_080fa7dc                   @ 080fa796 114b
+    ldr r2, lit_gprng_a7d8                   @ 080fa794 104a
+    ldr r3, lit_gprng_pack_page_high_u16_offset_a7dc @ 080fa796 114b
     adds r2,r2,r3    @ 080fa798 d218
     ldrh r3,[r2,#0x0]                        @ 080fa79a 1388
     lsls r1,r3,#0x12    @ 080fa79c 9904
@@ -14059,7 +14028,7 @@ LAB_080fa73a:
     movs r0,#0xff    @ 080fa7a2 ff20
     ands r1,r0    @ 080fa7a4 0140
     lsls r1,r1,#0x6    @ 080fa7a6 8901
-    ldr r0, DWORD_080fa7e0                   @ 080fa7a8 0d48
+    ldr r0, lit_gprng_step_ctr_mask_a7e0     @ 080fa7a8 0d48
     ands r0,r3    @ 080fa7aa 1840
     orrs r0,r1    @ 080fa7ac 0843
     strh r0,[r2,#0x0]                        @ 080fa7ae 1080
@@ -14069,42 +14038,37 @@ LAB_080fa7b2:
     pop {r4,r5,r6}                           @ 080fa7b2 70bc
     pop {r1}                                 @ 080fa7b4 02bc
     bx r1                                    @ 080fa7b6 0847
-DWORD_080fa7b8:
-    .word  0x06010000                     @ 080fa7b8 00000106
-DWORD_080fa7bc:
-    .word  0x09ccd2b0                     @ 080fa7bc b0d2cc09
-DWORD_080fa7c0:
-    .word  0x02006ed0                     @ 080fa7c0 d06e0002
-DWORD_080fa7c4:
-    .word  font_jp_base_table             @ 080fa7c4 54f8e509
-DWORD_080fa7c8:
-    .word  0x00008406                     @ 080fa7c8 06840000
-DWORD_080fa7cc:
-    .word  0x09e4f588                     @ 080fa7cc 88f5e409
-DWORD_080fa7d0:
-    .word  0x00000401                     @ 080fa7d0 01040000
-DWORD_080fa7d4:
-    .word  0x06004400                     @ 080fa7d4 00440006
-DWORD_080fa7d8:
-    .word  gPrng                          @ 080fa7d8 40000003
-DWORD_080fa7dc:
-    .word  0x00000206                     @ 080fa7dc 06020000
-DWORD_080fa7e0:
-    .word  0xffffc03f                     @ 080fa7e0 3fc0ffff
+lit_obj_tile_vram_base_a7b8:
+    .word  OBJ_TILE_VRAM_BASE             @ 080fa7b8 00000106  First OBJ tile row. Each of the eight rows starts 0x400 bytes after the last.
+lit_name_o_shared_tiles_a7bc:
+    .word  name_o_shared_tiles            @ 080fa7bc b0d2cc09  Copy 16 tiles per source row for eight rows into OBJ VRAM.
+lit_gfontjpctx_a7c0:
+    .word  gFontJpCtx                     @ 080fa7c0 d06e0002  Font context for drawing the message with font_jp_base_table entry 1.
+lit_font_jp_base_table_a7c4:
+    .word  font_jp_base_table             @ 080fa7c4 54f8e509  Select the second font pointer using bit 1 of the updated context flags.
+lit_sio_test_title_style_first_a7c8:
+    .word  SIO_TEST_TITLE_STYLE_FIRST     @ 080fa7c8 06840000  First packed glyph style for the communication test heading.
+lit_sio_test_title_a7cc:
+    .word  sio_test_title                 @ 080fa7cc 88f5e409  Communication test heading drawn twice with different packed styles.
+lit_sio_test_title_style_second_a7d0:
+    .word  SIO_TEST_TITLE_STYLE_SECOND    @ 080fa7d0 01040000  Second packed glyph style for the communication test heading.
+lit_sio_menu_bg_text_tiles_a7d4:
+    .word  SIO_MENU_BG_TEXT_TILES         @ 080fa7d4 00440006  BG character VRAM for text mapped from tile 0x20 in character block 1.
+lit_gprng_a7d8:
+    .word  gPrng                          @ 080fa7d8 40000003  Shared IWRAM base for page state and input.
+lit_gprng_pack_page_high_u16_offset_a7dc:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fa7dc 06020000  Halfword at gPrng+0x206 holding the page step in bits 13:6.
+lit_gprng_step_ctr_mask_a7e0:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fa7e0 3fc0ffff  Clear bits 13:6 in the shared step halfword at gPrng+0x206.
 
-@ Dispatch pack-scene frames through a 12-entry switch. The instruction at 080fa808 is 0x4687 (mov pc, r0) and branches to the target loaded from the table. State 0 clears work data, sets up SIO and renders the pack label. States 1 and 2 use queue_sio_send_payload. State 10 tears down the SIO link when the counter reaches 0x3c. State 11 clears the packed stage field at gPrng+0x206. States 3 through 9 use the default sprite and pack-card display path. The frame driver calls this indirectly.
-@ 
-@ Constants:
-@ SIO_COUNTER_MAX=0x3c (SIO frame counter upper limit, case A triggers teardown)
-@ GPRNG_AUX_OFF=0x206 (case B clears gPrng auxiliary field)
-@ CASE_COUNT=0xc (switch branch total count 0..0xb)
-dispatch_pack_scene_frame:
+@ Run a communication test frame using the step at gPrng+0x206 bits 13:6. Step 0 clears 0x918 bytes and sets up SIO with receive_sio_test_payload. Step 1 sends the 0x5731 handshake. Step 2 advances on reception, retries when counter bit 1 is set, or reports a missing peer above 240. The common path consumes peer records, moves the local cursor, sends changed coordinates and keys with opcode 0x5733 and renders both peers. Session status bit 0 starts the timeout path. B tears down the active link and returns one. Step 10 waits for the counter to exceed 60 before teardown. Step 11 clears the step. Other paths return zero.
+tick_sio_test_frame:
     push {r4,r5,r6,r7,lr}                    @ 080fa7e4 f0b5
     .hword 0x4647    @ 080fa7e6 4746
     push {r7}                                @ 080fa7e8 80b4
     sub sp,#0x8                              @ 080fa7ea 82b0
-    ldr r0, PTR_gPrng_080fa80c               @ 080fa7ec 0748
-    ldr r2, DAT_080fa810                     @ 080fa7ee 084a
+    ldr r0, lit_gprng_a80c                   @ 080fa7ec 0748
+    ldr r2, lit_gprng_pack_page_high_u16_offset_a810 @ 080fa7ee 084a
     adds r1,r0,r2    @ 080fa7f0 8118
     ldrh r1,[r1,#0x0]                        @ 080fa7f2 0988
     lsls r1,r1,#0x12    @ 080fa7f4 8904
@@ -14115,42 +14079,42 @@ dispatch_pack_scene_frame:
     b switchD_080fa808__caseD_3              @ 080fa7fe 1fe1
 LAB_080fa800:
     lsls r0,r1,#0x2    @ 080fa800 8800
-    ldr r1, DAT_080fa814                     @ 080fa802 0449
+    ldr r1, lit_switchd_080fa808__switchdatad_080fa818_a814 @ 080fa802 0449
     adds r0,r0,r1    @ 080fa804 4018
     ldr r0,[r0,#0x0]                         @ 080fa806 0068
 switchD_080fa808__switchD:
     .hword 0x4687    @ 080fa808 8746
     .zero  0x2
-PTR_gPrng_080fa80c:
-    .word  gPrng                          @ 080fa80c 40000003
-DAT_080fa810:
-    .word  0x00000206                     @ 080fa810 06020000
-DAT_080fa814:
-    .word  0x080fa818                     @ 080fa814 18a80f08
+lit_gprng_a80c:
+    .word  gPrng                          @ 080fa80c 40000003  Shared IWRAM base for page state and input.
+lit_gprng_pack_page_high_u16_offset_a810:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fa810 06020000  Halfword at gPrng+0x206 holding the page step in bits 13:6.
+lit_switchd_080fa808__switchdatad_080fa818_a814:
+    .word  switchD_080fa808__switchdataD_080fa818 @ 080fa814 18a80f08  Twelve even case targets indexed by the communication test step before MOV PC.
 switchD_080fa808__switchdataD_080fa818:
-    .word  0x080fa848                     @ 080fa818 48a80f08
-    .word  0x080fa8a4                     @ 080fa81c a4a80f08
-    .word  0x080fa8c8                     @ 080fa820 c8a80f08
-    .word  0x080faa40                     @ 080fa824 40aa0f08
-    .word  0x080faa40                     @ 080fa828 40aa0f08
-    .word  0x080faa40                     @ 080fa82c 40aa0f08
-    .word  0x080faa40                     @ 080fa830 40aa0f08
-    .word  0x080faa40                     @ 080fa834 40aa0f08
-    .word  0x080faa40                     @ 080fa838 40aa0f08
-    .word  0x080faa40                     @ 080fa83c 40aa0f08
-    .word  0x080fa9b4                     @ 080fa840 b4a90f08
-    .word  0x080faa28                     @ 080fa844 28aa0f08
+    .word  switchD_080fa808__caseD_0      @ 080fa818 48a80f08
+    .word  switchD_080fa808__caseD_1      @ 080fa81c a4a80f08
+    .word  switchD_080fa808__caseD_2      @ 080fa820 c8a80f08
+    .word  switchD_080fa808__caseD_3      @ 080fa824 40aa0f08
+    .word  switchD_080fa808__caseD_3      @ 080fa828 40aa0f08
+    .word  switchD_080fa808__caseD_3      @ 080fa82c 40aa0f08
+    .word  switchD_080fa808__caseD_3      @ 080fa830 40aa0f08
+    .word  switchD_080fa808__caseD_3      @ 080fa834 40aa0f08
+    .word  switchD_080fa808__caseD_3      @ 080fa838 40aa0f08
+    .word  switchD_080fa808__caseD_3      @ 080fa83c 40aa0f08
+    .word  switchD_080fa808__caseD_a      @ 080fa840 b4a90f08
+    .word  switchD_080fa808__caseD_b      @ 080fa844 28aa0f08
 switchD_080fa808__caseD_0:
-    ldr r0, DAT_080fa884                     @ 080fa848 0e48
-    ldr r1, DAT_080fa888                     @ 080fa84a 0f49
+    ldr r0, lit_gvijastate_a884              @ 080fa848 0e48
+    ldr r1, lit_sio_test_work_bytes_a888     @ 080fa84a 0f49
     bl zero_fill_by_halfword                 @ 080fa84c faf712fb
-    ldr r0, DAT_080fa88c                     @ 080fa850 0e48
-    ldr r1, DAT_080fa890                     @ 080fa852 0f49
+    ldr r0, lit_gsiotestsession_a88c         @ 080fa850 0e48
+    ldr r1, lit_receive_sio_test_payload_a890 @ 080fa852 0f49
     bl setup_sio_link_session                @ 080fa854 f3f79cfa
-    ldr r0, DAT_080fa894                     @ 080fa858 0e48
-    bl render_pack_label_text_to_vram        @ 080fa85a fff7edfe
-    ldr r2, PTR_gPrng_080fa898               @ 080fa85e 0e4a
-    ldr r3, DAT_080fa89c                     @ 080fa860 0e4b
+    ldr r0, lit_sio_test_initializing_a894   @ 080fa858 0e48
+    bl render_sio_test_status_text           @ 080fa85a fff7edfe
+    ldr r2, lit_gprng_a898                   @ 080fa85e 0e4a
+    ldr r3, lit_gprng_pack_page_high_u8_offset_a89c @ 080fa860 0e4b
     adds r1,r2,r3    @ 080fa862 d118
     movs r0,#0x3f    @ 080fa864 3f20
     ldrb r5,[r1,#0x0]                        @ 080fa866 0d78
@@ -14164,55 +14128,55 @@ switchD_080fa808__caseD_0:
     ldrb r3,[r1,#0x0]                        @ 080fa876 0b78
     ands r0,r3    @ 080fa878 1840
     strb r0,[r1,#0x0]                        @ 080fa87a 0870
-    ldr r5, DAT_080fa8a0                     @ 080fa87c 084d
+    ldr r5, lit_gprng_pack_page_high_u16_offset_a8a0 @ 080fa87c 084d
     adds r2,r2,r5    @ 080fa87e 5219
     b LAB_080fa8e0                           @ 080fa880 2ee0
     .zero  0x2
-DAT_080fa884:
-    .word  0x02029eb0                     @ 080fa884 b09e0202
-DAT_080fa888:
-    .word  0x00000918                     @ 080fa888 18090000
-DAT_080fa88c:
-    .word  0x0202a7d0                     @ 080fa88c d0a70202
-DAT_080fa890:
-    .word  0x080fa571                     @ 080fa890 71a50f08
-DAT_080fa894:
-    .word  0x09e4f598                     @ 080fa894 98f5e409
-PTR_gPrng_080fa898:
-    .word  gPrng                          @ 080fa898 40000003
-DAT_080fa89c:
-    .word  0x00000207                     @ 080fa89c 07020000
-DAT_080fa8a0:
-    .word  0x00000206                     @ 080fa8a0 06020000
+lit_gvijastate_a884:
+    .word  gVijaState                     @ 080fa884 b09e0202  Start of the communication test context cleared before link setup.
+lit_sio_test_work_bytes_a888:
+    .word  SIO_TEST_WORK_BYTES            @ 080fa888 18090000  Clear the 0x918-byte communication test area before session setup.
+lit_gsiotestsession_a88c:
+    .word  gSioTestSession                @ 080fa88c d0a70202  Install the communication test session with its receive callback.
+lit_receive_sio_test_payload_a890:
+    .word  receive_sio_test_payload+1     @ 080fa890 71a50f08  Thumb callback passed in r1 to setup_sio_link_session.
+lit_sio_test_initializing_a894:
+    .word  sio_test_initializing          @ 080fa894 98f5e409  Show that link initialization is in progress.
+lit_gprng_a898:
+    .word  gPrng                          @ 080fa898 40000003  Shared IWRAM base for page state and input.
+lit_gprng_pack_page_high_u8_offset_a89c:
+    .word  GPRNG_PACK_PAGE_HIGH_U8_OFFSET @ 080fa89c 07020000  Low two counter bits in byte +0x207 bits 7:6. Byte +0x208 holds the high six.
+lit_gprng_pack_page_high_u16_offset_a8a0:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fa8a0 06020000  Halfword at gPrng+0x206 holding the page step in bits 13:6.
 switchD_080fa808__caseD_1:
     .hword 0x4669    @ 080fa8a4 6946
-    ldr r0, DAT_080fa8bc                     @ 080fa8a6 0548
+    ldr r0, lit_sio_test_init_message_a8bc   @ 080fa8a6 0548
     strh r0,[r1,#0x0]                        @ 080fa8a8 0880
     .hword 0x4668    @ 080fa8aa 6846
     movs r1,#0x8    @ 080fa8ac 0821
     bl queue_sio_send_payload                @ 080fa8ae f2f7d3ff
-    ldr r2, PTR_gPrng_080fa8c0               @ 080fa8b2 034a
-    ldr r0, DAT_080fa8c4                     @ 080fa8b4 0348
+    ldr r2, lit_gprng_a8c0                   @ 080fa8b2 034a
+    ldr r0, lit_gprng_pack_page_high_u16_offset_a8c4 @ 080fa8b4 0348
     adds r2,r2,r0    @ 080fa8b6 1218
     b LAB_080fa8e0                           @ 080fa8b8 12e0
     .zero  0x2
-DAT_080fa8bc:
-    .word  0x00005731                     @ 080fa8bc 31570000
-PTR_gPrng_080fa8c0:
-    .word  gPrng                          @ 080fa8c0 40000003
-DAT_080fa8c4:
-    .word  0x00000206                     @ 080fa8c4 06020000
+lit_sio_test_init_message_a8bc:
+    .word  SIO_TEST_INIT_MESSAGE          @ 080fa8bc 31570000  Communication test handshake opcode.
+lit_gprng_a8c0:
+    .word  gPrng                          @ 080fa8c0 40000003  Shared IWRAM base for page state and input.
+lit_gprng_pack_page_high_u16_offset_a8c4:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fa8c4 06020000  Halfword at gPrng+0x206 holding the page step in bits 13:6.
 switchD_080fa808__caseD_2:
-    ldr r1, DAT_080fa8fc                     @ 080fa8c8 0c49
+    ldr r1, lit_gvijastate_a8fc              @ 080fa8c8 0c49
     movs r0,#0x1    @ 080fa8ca 0120
     ldrb r1,[r1,#0x0]                        @ 080fa8cc 0978
     ands r0,r1    @ 080fa8ce 0840
     cmp r0,#0x0                              @ 080fa8d0 0028
     beq LAB_080fa910                         @ 080fa8d2 1dd0
-    ldr r0, DAT_080fa900                     @ 080fa8d4 0a48
-    bl render_pack_label_text_to_vram        @ 080fa8d6 fff7affe
-    ldr r2, PTR_gPrng_080fa904               @ 080fa8da 0a4a
-    ldr r1, DAT_080fa908                     @ 080fa8dc 0a49
+    ldr r0, lit_sio_test_init_received_a900  @ 080fa8d4 0a48
+    bl render_sio_test_status_text           @ 080fa8d6 fff7affe
+    ldr r2, lit_gprng_a904                   @ 080fa8da 0a4a
+    ldr r1, lit_gprng_pack_page_high_u16_offset_a908 @ 080fa8dc 0a49
     adds r2,r2,r1    @ 080fa8de 5218
 LAB_080fa8e0:
     ldrh r3,[r2,#0x0]                        @ 080fa8e0 1388
@@ -14222,7 +14186,7 @@ LAB_080fa8e0:
     movs r0,#0xff    @ 080fa8e8 ff20
     ands r1,r0    @ 080fa8ea 0140
     lsls r1,r1,#0x6    @ 080fa8ec 8901
-    ldr r0, DAT_080fa90c                     @ 080fa8ee 0748
+    ldr r0, lit_gprng_step_ctr_mask_a90c     @ 080fa8ee 0748
     ands r0,r3    @ 080fa8f0 1840
     orrs r0,r1    @ 080fa8f2 0843
     strh r0,[r2,#0x0]                        @ 080fa8f4 1080
@@ -14230,18 +14194,18 @@ LAB_080fa8f6:
     movs r0,#0x0    @ 080fa8f6 0020
     b LAB_080fac20                           @ 080fa8f8 92e1
     .zero  0x2
-DAT_080fa8fc:
-    .word  0x02029eb0                     @ 080fa8fc b09e0202
-DAT_080fa900:
-    .word  0x09e4f5a8                     @ 080fa900 a8f5e409
-PTR_gPrng_080fa904:
-    .word  gPrng                          @ 080fa904 40000003
-DAT_080fa908:
-    .word  0x00000206                     @ 080fa908 06020000
-DAT_080fa90c:
-    .word  0xffffc03f                     @ 080fa90c 3fc0ffff
+lit_gvijastate_a8fc:
+    .word  gVijaState                     @ 080fa8fc b09e0202  Test bit 0 of the context to detect an initialization or input message.
+lit_sio_test_init_received_a900:
+    .word  sio_test_init_received         @ 080fa900 a8f5e409  Show that initialization data arrived.
+lit_gprng_a904:
+    .word  gPrng                          @ 080fa904 40000003  Shared IWRAM base for page state and input.
+lit_gprng_pack_page_high_u16_offset_a908:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fa908 06020000  Halfword at gPrng+0x206 holding the page step in bits 13:6.
+lit_gprng_step_ctr_mask_a90c:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fa90c 3fc0ffff  Clear bits 13:6 in the shared step halfword at gPrng+0x206.
 LAB_080fa910:
-    ldr r2, DAT_080fa988                     @ 080fa910 1d4a
+    ldr r2, lit_gprng_pack_page_high_u8_offset_a988 @ 080fa910 1d4a
     adds r6,r7,r2    @ 080fa912 be18
     ldrb r3,[r6,#0x0]                        @ 080fa914 3378
     lsrs r0,r3,#0x6    @ 080fa916 9809
@@ -14280,11 +14244,11 @@ LAB_080fa910:
     orrs r1,r2    @ 080fa958 1143
     cmp r1,#0xf0                             @ 080fa95a f029
     ble LAB_080fa998                         @ 080fa95c 1cdd
-    ldr r0, DAT_080fa98c                     @ 080fa95e 0b48
-    bl render_pack_label_text_to_vram        @ 080fa960 fff76afe
-    ldr r3, DAT_080fa990                     @ 080fa964 0a4b
+    ldr r0, lit_sio_test_peer_not_found_a98c @ 080fa95e 0b48
+    bl render_sio_test_status_text           @ 080fa960 fff76afe
+    ldr r3, lit_gprng_pack_page_high_u16_offset_a990 @ 080fa964 0a4b
     adds r2,r7,r3    @ 080fa966 fa18
-    ldr r0, DAT_080fa994                     @ 080fa968 0a48
+    ldr r0, lit_gprng_step_ctr_mask_a994     @ 080fa968 0a48
     ldrh r1,[r2,#0x0]                        @ 080fa96a 1188
     ands r0,r1    @ 080fa96c 0840
     adds r3,#0x7a    @ 080fa96e 7a33
@@ -14300,30 +14264,30 @@ LAB_080fa910:
     ands r0,r1    @ 080fa982 0840
     strb r0,[r4,#0x0]                        @ 080fa984 2070
     b LAB_080fa8f6                           @ 080fa986 b6e7
-DAT_080fa988:
-    .word  0x00000207                     @ 080fa988 07020000
-DAT_080fa98c:
-    .word  0x09e4f5b8                     @ 080fa98c b8f5e409
-DAT_080fa990:
-    .word  0x00000206                     @ 080fa990 06020000
-DAT_080fa994:
-    .word  0xffffc03f                     @ 080fa994 3fc0ffff
+lit_gprng_pack_page_high_u8_offset_a988:
+    .word  GPRNG_PACK_PAGE_HIGH_U8_OFFSET @ 080fa988 07020000  Low two counter bits in byte +0x207 bits 7:6. Byte +0x208 holds the high six.
+lit_sio_test_peer_not_found_a98c:
+    .word  sio_test_peer_not_found        @ 080fa98c b8f5e409  Show that no peer was found after the retry counter exceeded 240.
+lit_gprng_pack_page_high_u16_offset_a990:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fa990 06020000  Halfword at gPrng+0x206 holding the page step in bits 13:6.
+lit_gprng_step_ctr_mask_a994:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fa994 3fc0ffff  Clear bits 13:6 in the shared step halfword at gPrng+0x206.
 LAB_080fa998:
     movs r0,#0x2    @ 080fa998 0220
     ands r1,r0    @ 080fa99a 0140
     cmp r1,#0x0                              @ 080fa99c 0029
     beq LAB_080fa8f6                         @ 080fa99e aad0
     .hword 0x4669    @ 080fa9a0 6946
-    ldr r0, DAT_080fa9b0                     @ 080fa9a2 0348
+    ldr r0, lit_sio_test_init_message_a9b0   @ 080fa9a2 0348
     strh r0,[r1,#0x0]                        @ 080fa9a4 0880
     .hword 0x4668    @ 080fa9a6 6846
     movs r1,#0x8    @ 080fa9a8 0821
     bl queue_sio_send_payload                @ 080fa9aa f2f755ff
     b LAB_080fa8f6                           @ 080fa9ae a2e7
-DAT_080fa9b0:
-    .word  0x00005731                     @ 080fa9b0 31570000
+lit_sio_test_init_message_a9b0:
+    .word  SIO_TEST_INIT_MESSAGE          @ 080fa9b0 31570000  Communication test handshake opcode.
 switchD_080fa808__caseD_a:
-    ldr r2, DAT_080faa1c                     @ 080fa9b4 194a
+    ldr r2, lit_gprng_pack_page_high_u8_offset_aa1c @ 080fa9b4 194a
     adds r6,r7,r2    @ 080fa9b6 be18
     ldrb r5,[r6,#0x0]                        @ 080fa9b8 3578
     lsrs r0,r5,#0x6    @ 080fa9ba a809
@@ -14361,7 +14325,7 @@ switchD_080fa808__caseD_a:
     b LAB_080fa8f6                           @ 080fa9fa 7ce7
 LAB_080fa9fc:
     bl teardown_sio_link_session             @ 080fa9fc f3f714fa
-    ldr r0, DAT_080faa20                     @ 080faa00 0748
+    ldr r0, lit_gprng_pack_page_high_u16_offset_aa20 @ 080faa00 0748
     adds r3,r7,r0    @ 080faa02 3b18
     ldrh r2,[r3,#0x0]                        @ 080faa04 1a88
     lsls r1,r2,#0x12    @ 080faa06 9104
@@ -14370,35 +14334,35 @@ LAB_080fa9fc:
     movs r0,#0xff    @ 080faa0c ff20
     ands r1,r0    @ 080faa0e 0140
     lsls r1,r1,#0x6    @ 080faa10 8901
-    ldr r0, DAT_080faa24                     @ 080faa12 0448
+    ldr r0, lit_gprng_step_ctr_mask_aa24     @ 080faa12 0448
     ands r0,r2    @ 080faa14 1040
     orrs r0,r1    @ 080faa16 0843
     strh r0,[r3,#0x0]                        @ 080faa18 1880
     b LAB_080fa8f6                           @ 080faa1a 6ce7
-DAT_080faa1c:
-    .word  0x00000207                     @ 080faa1c 07020000
-DAT_080faa20:
-    .word  0x00000206                     @ 080faa20 06020000
-DAT_080faa24:
-    .word  0xffffc03f                     @ 080faa24 3fc0ffff
+lit_gprng_pack_page_high_u8_offset_aa1c:
+    .word  GPRNG_PACK_PAGE_HIGH_U8_OFFSET @ 080faa1c 07020000  Low two counter bits in byte +0x207 bits 7:6. Byte +0x208 holds the high six.
+lit_gprng_pack_page_high_u16_offset_aa20:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080faa20 06020000  Halfword at gPrng+0x206 holding the page step in bits 13:6.
+lit_gprng_step_ctr_mask_aa24:
+    .word  GPRNG_STEP_CTR_MASK            @ 080faa24 3fc0ffff  Clear bits 13:6 in the shared step halfword at gPrng+0x206.
 switchD_080fa808__caseD_b:
-    ldr r2, DAT_080faa38                     @ 080faa28 034a
+    ldr r2, lit_gprng_pack_page_high_u16_offset_aa38 @ 080faa28 034a
     adds r1,r7,r2    @ 080faa2a b918
-    ldr r0, DAT_080faa3c                     @ 080faa2c 0348
+    ldr r0, lit_gprng_step_ctr_mask_aa3c     @ 080faa2c 0348
     ldrh r3,[r1,#0x0]                        @ 080faa2e 0b88
     ands r0,r3    @ 080faa30 1840
     strh r0,[r1,#0x0]                        @ 080faa32 0880
     b LAB_080fa8f6                           @ 080faa34 5fe7
     .zero  0x2
-DAT_080faa38:
-    .word  0x00000206                     @ 080faa38 06020000
-DAT_080faa3c:
-    .word  0xffffc03f                     @ 080faa3c 3fc0ffff
+lit_gprng_pack_page_high_u16_offset_aa38:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080faa38 06020000  Halfword at gPrng+0x206 holding the page step in bits 13:6.
+lit_gprng_step_ctr_mask_aa3c:
+    .word  GPRNG_STEP_CTR_MASK            @ 080faa3c 3fc0ffff  Clear bits 13:6 in the shared step halfword at gPrng+0x206.
 switchD_080fa808__caseD_3:
-    ldr r0, DAT_080fabe4                     @ 080faa40 6848
-    ldr r5, DAT_080fabe8                     @ 080faa42 694d
+    ldr r0, lit_gvijastate_abe4              @ 080faa40 6848
+    ldr r5, lit_sio_test_write_index_offset_abe8 @ 080faa42 694d
     adds r1,r0,r5    @ 080faa44 4119
-    ldr r3, DAT_080fabec                     @ 080faa46 694b
+    ldr r3, lit_sio_test_read_index_offset_abec @ 080faa46 694b
     adds r2,r0,r3    @ 080faa48 c218
     ldrb r3,[r1,#0x0]                        @ 080faa4a 0b78
     adds r4,r0,#0x0    @ 080faa4c 041c
@@ -14515,7 +14479,7 @@ LAB_080fab1c:
     cmp r3,#0x0                              @ 080fab1c 002b
     beq LAB_080fab3a                         @ 080fab1e 0cd0
     .hword 0x4669    @ 080fab20 6946
-    ldr r0, DAT_080fabf0                     @ 080fab22 3348
+    ldr r0, lit_sio_test_input_message_abf0  @ 080fab22 3348
     strh r0,[r1,#0x0]                        @ 080fab24 0880
     ldrh r0,[r2,#0x2]                        @ 080fab26 5088
     strh r0,[r1,#0x2]                        @ 080fab28 4880
@@ -14537,11 +14501,11 @@ LAB_080fab3a:
     ldrh r2,[r4,#0x2]                        @ 080fab4a 6288
     movs r0,#0x20    @ 080fab4c 2020
     movs r1,#0x40    @ 080fab4e 4021
-    bl render_decimal_oam_digit_pair         @ 080fab50 fff7c8fc
+    bl render_three_decimal_oam_digits       @ 080fab50 fff7c8fc
     ldrh r2,[r4,#0x4]                        @ 080fab54 a288
     movs r0,#0x40    @ 080fab56 4020
     movs r1,#0x40    @ 080fab58 4021
-    bl render_decimal_oam_digit_pair         @ 080fab5a fff7c3fc
+    bl render_three_decimal_oam_digits       @ 080fab5a fff7c3fc
     ldrh r2,[r4,#0xa]                        @ 080fab5e 6289
     movs r0,#0x60    @ 080fab60 6020
     movs r1,#0x40    @ 080fab62 4021
@@ -14556,11 +14520,11 @@ LAB_080fab3a:
     ldrh r2,[r4,#0x6]                        @ 080fab78 e288
     movs r0,#0x20    @ 080fab7a 2020
     movs r1,#0x60    @ 080fab7c 6021
-    bl render_decimal_oam_digit_pair         @ 080fab7e fff7b1fc
+    bl render_three_decimal_oam_digits       @ 080fab7e fff7b1fc
     ldrh r2,[r4,#0x8]                        @ 080fab82 2289
     movs r0,#0x40    @ 080fab84 4020
     movs r1,#0x60    @ 080fab86 6021
-    bl render_decimal_oam_digit_pair         @ 080fab88 fff7acfc
+    bl render_three_decimal_oam_digits       @ 080fab88 fff7acfc
     ldrh r2,[r4,#0xc]                        @ 080fab8c a289
     movs r0,#0x60    @ 080fab8e 6020
     movs r1,#0x60    @ 080fab90 6021
@@ -14569,18 +14533,18 @@ LAB_080fab3a:
     lsls r3,r3,#0x1    @ 080fab98 5b00
     adds r0,r5,r3    @ 080fab9a e818
     ldr r1,[r0,#0x0]                         @ 080fab9c 0168
-    ldr r0, DAT_080fabf4                     @ 080fab9e 1548
+    ldr r0, lit_sio_queue_status_flags_offset_abf4 @ 080fab9e 1548
     adds r1,r1,r0    @ 080faba0 0918
     movs r0,#0x1    @ 080faba2 0120
     ldrb r1,[r1,#0x0]                        @ 080faba4 0978
     ands r0,r1    @ 080faba6 0840
     cmp r0,#0x0                              @ 080faba8 0028
     beq LAB_080fac08                         @ 080fabaa 2dd0
-    ldr r0, DAT_080fabf8                     @ 080fabac 1248
-    bl render_pack_label_text_to_vram        @ 080fabae fff743fd
-    ldr r1, DAT_080fabfc                     @ 080fabb2 1249
+    ldr r0, lit_sio_test_timeout_abf8        @ 080fabac 1248
+    bl render_sio_test_status_text           @ 080fabae fff743fd
+    ldr r1, lit_gprng_pack_page_high_u16_offset_abfc @ 080fabb2 1249
     adds r2,r5,r1    @ 080fabb4 6a18
-    ldr r0, DAT_080fac00                     @ 080fabb6 1248
+    ldr r0, lit_gprng_step_ctr_mask_ac00     @ 080fabb6 1248
     ldrh r3,[r2,#0x0]                        @ 080fabb8 1388
     ands r0,r3    @ 080fabba 1840
     movs r3,#0xa0    @ 080fabbc a023
@@ -14588,7 +14552,7 @@ LAB_080fab3a:
     adds r1,r3,#0x0    @ 080fabc0 191c
     orrs r0,r1    @ 080fabc2 0843
     strh r0,[r2,#0x0]                        @ 080fabc4 1080
-    ldr r0, DAT_080fac04                     @ 080fabc6 0f48
+    ldr r0, lit_gprng_pack_page_high_u8_offset_ac04 @ 080fabc6 0f48
     adds r1,r5,r0    @ 080fabc8 2918
     movs r0,#0x3f    @ 080fabca 3f20
     ldrb r2,[r1,#0x0]                        @ 080fabcc 0a78
@@ -14603,24 +14567,24 @@ LAB_080fab3a:
     strb r0,[r1,#0x0]                        @ 080fabde 0870
     b LAB_080fa8f6                           @ 080fabe0 89e6
     .zero  0x2
-DAT_080fabe4:
-    .word  0x02029eb0                     @ 080fabe4 b09e0202
-DAT_080fabe8:
-    .word  0x00000914                     @ 080fabe8 14090000
-DAT_080fabec:
-    .word  0x00000915                     @ 080fabec 15090000
-DAT_080fabf0:
-    .word  0x00005733                     @ 080fabf0 33570000
-DAT_080fabf4:
-    .word  0x00000584                     @ 080fabf4 84050000
-DAT_080fabf8:
-    .word  0x09e4f5d0                     @ 080fabf8 d0f5e409
-DAT_080fabfc:
-    .word  0x00000206                     @ 080fabfc 06020000
-DAT_080fac00:
-    .word  0xffffc03f                     @ 080fac00 3fc0ffff
-DAT_080fac04:
-    .word  0x00000207                     @ 080fac04 07020000
+lit_gvijastate_abe4:
+    .word  gVijaState                     @ 080fabe4 b09e0202  Consume queued peer positions and input from the communication test context.
+lit_sio_test_write_index_offset_abe8:
+    .word  SIO_TEST_WRITE_INDEX_OFFSET    @ 080fabe8 14090000  Byte offset of the producer index for 256 eight-byte peer records.
+lit_sio_test_read_index_offset_abec:
+    .word  SIO_TEST_READ_INDEX_OFFSET     @ 080fabec 15090000  Byte offset of the consumer index for 256 eight-byte peer records.
+lit_sio_test_input_message_abf0:
+    .word  SIO_TEST_INPUT_MESSAGE         @ 080fabf0 33570000  Eight-byte input message with X, Y and the key mask after the opcode.
+lit_sio_queue_status_flags_offset_abf4:
+    .word  SIO_QUEUE_STATUS_FLAGS_OFFSET  @ 080fabf4 84050000  Session status byte offset. Test bit 0 of the link flags.
+lit_sio_test_timeout_abf8:
+    .word  sio_test_timeout               @ 080fabf8 d0f5e409  Show the timeout message when session status bit 0 is set.
+lit_gprng_pack_page_high_u16_offset_abfc:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fabfc 06020000  Halfword at gPrng+0x206 holding the page step in bits 13:6.
+lit_gprng_step_ctr_mask_ac00:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fac00 3fc0ffff  Clear bits 13:6 in the shared step halfword at gPrng+0x206.
+lit_gprng_pack_page_high_u8_offset_ac04:
+    .word  GPRNG_PACK_PAGE_HIGH_U8_OFFSET @ 080fac04 07020000  Low two counter bits in byte +0x207 bits 7:6. Byte +0x208 holds the high six.
 LAB_080fac08:
     movs r0,#0xa4    @ 080fac08 a420
     lsls r0,r0,#0x1    @ 080fac0a 4000
@@ -14642,8 +14606,8 @@ LAB_080fac20:
     pop {r1}                                 @ 080fac28 02bc
     bx r1                                    @ 080fac2a 0847
 
-@ Tick case 3 of pack state machine B, dispatched by dispatch_pack_state_handler_b using the table at 0x09e5fa24. Call advance_blend_darken_step with a delta of 4. Return 0 while the step is in progress. When it completes, clear DISPCNT and return 1 to advance the state machine.
-tick_pack_state_fadein_done_b:
+@ Final callback in sio_test_page_handlers. Advance display darkening by four per call. Return zero until complete, then clear DISPCNT and return one.
+tick_sio_test_fade_out:
     push {lr}                                @ 080fac2c 00b5
     movs r0,#0x4    @ 080fac2e 0420
     bl advance_blend_darken_step             @ 080fac30 faf706fe
@@ -14662,22 +14626,11 @@ LAB_080fac46:
     bx r1                                    @ 080fac48 0847
     .zero  0x2
 
-@ Pack scene state machine B dispatcher. Fully symmetric with dispatch_pack_state_handler_a (0x080fa438). Manages fn-ptr table 0x09e5fa24 (4 case handlers).
-@ Extracts bits[21:14] state field from gPrng+0x204, looks up handler in 0x09e5fa24, calls via invoke_r0; NULL handler returns 1; on handler completion, advances state +1 and clears gPrng bit-field flags.
-@ 
-@ Constants:
-@ - FN_TABLE = 0x09e5fa24 (case handler fn-ptr table, 4 entries)
-@ - STATE_FIELD_OFFSET = 0x204 (0x81<<2)
-@ - STATE_SHIFT_LO = 0xa; STATE_SHIFT_HI = 0x18 (extract bits[21:14])
-@ - STATE_MASK = 0xff
-@ - FIELD_MASK_A = 0xffc03fff
-@ - FIELD_MASK_B = 0xffffc03f
-@ - BYTE_MASK_3F = 0x3f (gPrng+0x207)
-@ - BIT40_NEG = -0x40 (gPrng+0x208)
-dispatch_pack_state_handler_b:
+@ Dispatch the communication test page selected by bits 21:14 of gPrng+0x204 through sio_test_page_handlers. Return one on the null sentinel. Call the selected Thumb handler via invoke_r0 and return zero. A nonzero handler result advances the parent page and clears the step and counter fields spanning gPrng+0x206 through +0x208.
+dispatch_sio_test_page:
     push {r4,r5,lr}                          @ 080fac4c 30b5
-    ldr r1, DWORD_080facb4                   @ 080fac4e 1949
-    ldr r5, DWORD_080facb8                   @ 080fac50 194d
+    ldr r1, lit_sio_test_page_handlers_acb4  @ 080fac4e 1949
+    ldr r5, lit_gprng_acb8                   @ 080fac50 194d
     movs r0,#0x81    @ 080fac52 8120
     lsls r0,r0,#0x2    @ 080fac54 8000
     adds r4,r5,r0    @ 080fac56 2c18
@@ -14699,17 +14652,17 @@ dispatch_pack_state_handler_b:
     movs r0,#0xff    @ 080fac78 ff20
     ands r1,r0    @ 080fac7a 0140
     lsls r1,r1,#0xe    @ 080fac7c 8903
-    ldr r0, DWORD_080facbc                   @ 080fac7e 0f48
+    ldr r0, lit_name_input_page_state_clear_acbc @ 080fac7e 0f48
     ands r0,r2    @ 080fac80 1040
     orrs r0,r1    @ 080fac82 0843
     str r0,[r4,#0x0]                         @ 080fac84 2060
-    ldr r2, DWORD_080facc0                   @ 080fac86 0e4a
+    ldr r2, lit_gprng_pack_page_high_u16_offset_acc0 @ 080fac86 0e4a
     adds r1,r5,r2    @ 080fac88 a918
-    ldr r0, DWORD_080facc4                   @ 080fac8a 0e48
+    ldr r0, lit_gprng_step_ctr_mask_acc4     @ 080fac8a 0e48
     ldrh r2,[r1,#0x0]                        @ 080fac8c 0a88
     ands r0,r2    @ 080fac8e 1040
     strh r0,[r1,#0x0]                        @ 080fac90 0880
-    ldr r0, DWORD_080facc8                   @ 080fac92 0d48
+    ldr r0, lit_gprng_pack_page_high_u8_offset_acc8 @ 080fac92 0d48
     adds r1,r5,r0    @ 080fac94 2918
     movs r0,#0x3f    @ 080fac96 3f20
     ldrb r2,[r1,#0x0]                        @ 080fac98 0a78
@@ -14727,18 +14680,18 @@ LAB_080facae:
     movs r0,#0x0    @ 080facae 0020
     b LAB_080facce                           @ 080facb0 0de0
     .zero  0x2
-DWORD_080facb4:
-    .word  0x09e5fa24                     @ 080facb4 24fae509
-DWORD_080facb8:
-    .word  gPrng                          @ 080facb8 40000003
-DWORD_080facbc:
-    .word  0xffc03fff                     @ 080facbc ff3fc0ff
-DWORD_080facc0:
-    .word  0x00000206                     @ 080facc0 06020000
-DWORD_080facc4:
-    .word  0xffffc03f                     @ 080facc4 3fc0ffff
-DWORD_080facc8:
-    .word  0x00000207                     @ 080facc8 07020000
+lit_sio_test_page_handlers_acb4:
+    .word  sio_test_page_handlers         @ 080facb4 24fae509  Four communication test Thumb callbacks followed by a null sentinel.
+lit_gprng_acb8:
+    .word  gPrng                          @ 080facb8 40000003  Shared IWRAM base for page state and input.
+lit_name_input_page_state_clear_acbc:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080facbc ff3fc0ff  Clear bits 21:14 in the parent page word at gPrng+0x204.
+lit_gprng_pack_page_high_u16_offset_acc0:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080facc0 06020000  Halfword at gPrng+0x206 holding the page step in bits 13:6.
+lit_gprng_step_ctr_mask_acc4:
+    .word  GPRNG_STEP_CTR_MASK            @ 080facc4 3fc0ffff  Clear bits 13:6 in the shared step halfword at gPrng+0x206.
+lit_gprng_pack_page_high_u8_offset_acc8:
+    .word  GPRNG_PACK_PAGE_HIGH_U8_OFFSET @ 080facc8 07020000  Low two counter bits in byte +0x207 bits 7:6. Byte +0x208 holds the high six.
 LAB_080faccc:
     movs r0,#0x1    @ 080faccc 0120
 LAB_080facce:
@@ -14747,10 +14700,7 @@ LAB_080facce:
     bx r1                                    @ 080facd2 0847
     .byte  0x01, 0x20, 0x70, 0x47
 
-@ write_decimal_oam_by_digit_count
-@ Decomposes an arbitrary decimal number r2 digit by digit and writes each digit as an OAM sprite entry until quotient reaches 0 (digit count self-adapting). Each iteration: r2 mod 10 gives current lowest digit, converted to tile_id (digit+0x60); r2 div 10 gives higher digits; writes OAM entry. OAM y coordinate starts at r1 decreasing by 8 per digit. Called repeatedly by FUN_080fad10 (0x080fad10, tags: [card_stats]) with different x/y coords and card_stats field values (card_id, ATK, DEF, etc.). Unlike render_decimal_oam_digit_pair (0x080fa4e4, fixed 2 digits), this function loops until quotient is 0, supporting arbitrary digit counts.
-@ Constants:
-@   DIGIT_TILE_BASE = 0x60 (tile 0x60..0x69 = digits 0..9)
+@ Render at least one decimal OBJ digit for the nonnegative value in r2. Add 0x60 to the signed remainder modulo ten to obtain each tile number. Start at X = r0 and Y = r1. Move X left by eight for each digit and stop when the signed quotient reaches zero.
 write_decimal_oam_by_digit_count:
     push {r4,r5,r6,lr}                       @ 080facd8 70b5
     adds r5,r0,#0x0    @ 080facda 051c
@@ -14779,29 +14729,18 @@ LAB_080face0:
     pop {r0}                                 @ 080fad0c 01bc
     bx r0                                    @ 080fad0e 0047
 
-@ Reads card statistics from EWRAM 0x02039eb0 and renders card number, ATK, DEF and other fields as OAM sprites.
-@ Checks [0x02039eb0] bit4 to select dual-OAM path (write_oam_entry_from_packed_args x2) or single path; then calls write_decimal_oam_by_digit_count in sequence to render: card number field ([+0x4] ldrh), ATK type (card_stats_table strided lookup, stride=22*2), DEF type, DEF label, ATK label, ATK value, DEF value, star level ([+0x8]). Saves/restores r8 as callee-save (mov r6,r8 / mov r8,r3).
-@ 
-@ Constants:
-@ - STATS_BUF_BASE = 0x02039eb0 (second OAM stats buffer EWRAM)
-@ - OAM_ENTRY_ARGS = 0x000040c0 (write_oam_entry_from_packed_args first arg: packed attrs)
-@ - OAM_BLEND_FLAG = 0x220000 (0x88<<0xe, OAM attr blend attribute)
-@ - CARD_STATS_TABLE = card_stats_table (card attribute lookup table)
-@ - CARD_STATS_ENTRY_STRIDE_A = 0x2c (ATK type field stride, 22 entries * 2 bytes)
-@ - CARD_STATS_ENTRY_STRIDE_B = 0x18 (DEF type field stride, 11*2+2)
-@ - ATK_OAM_Y = 0x80 (write_decimal_oam_by_digit_count Y parameter for ATK)
-@ - DEF_OAM_Y = 0xa0 (write_decimal_oam_by_digit_count Y parameter for DEF)
-render_card_oam_stats_panel:
+@ Render the user support cursor at X = 4 and Y = 34 + 16 times the low nibble of gSceneWorkArea. When bit 4 is set, also draw the communication notice with tile 0x200 and use an animated cursor. Show the progress byte when the link step is 3 and row zero is selected. Draw the card IDs at +4 and +6 with the first two halfwords of their respective 22-byte card records. Draw the DP amount from +8 at (160,130).
+render_user_support_oam_panel:
     push {r4,r5,r6,lr}                       @ 080fad10 70b5
     .hword 0x4646    @ 080fad12 4646
     push {r6}                                @ 080fad14 40b4
-    ldr r4, DAT_080fad78                     @ 080fad16 184c
+    ldr r4, lit_gsceneworkarea_ad78          @ 080fad16 184c
     ldrb r1,[r4,#0x0]                        @ 080fad18 2178
     movs r0,#0x10    @ 080fad1a 1020
     ands r0,r1    @ 080fad1c 0840
     cmp r0,#0x0                              @ 080fad1e 0028
     beq LAB_080fad84                         @ 080fad20 30d0
-    ldr r1, DAT_080fad7c                     @ 080fad22 1649
+    ldr r1, lit_oam_packed_wide_64x32_attr_ad7c @ 080fad22 1649
     movs r2,#0x80    @ 080fad24 8022
     lsls r2,r2,#0x2    @ 080fad26 9200
     movs r0,#0x78    @ 080fad28 7820
@@ -14814,7 +14753,7 @@ render_card_oam_stats_panel:
     adds r0,r0,r2    @ 080fad38 8018
     movs r1,#0x4    @ 080fad3a 0421
     orrs r0,r1    @ 080fad3c 0843
-    ldr r1, PTR_gPrng_080fad80               @ 080fad3e 1049
+    ldr r1, lit_gprng_ad80                   @ 080fad3e 1049
     movs r2,#0x83    @ 080fad40 8322
     lsls r2,r2,#0x2    @ 080fad42 9200
     adds r1,r1,r2    @ 080fad44 8918
@@ -14841,12 +14780,12 @@ render_card_oam_stats_panel:
     movs r1,#0x22    @ 080fad70 2221
     bl write_decimal_oam_by_digit_count      @ 080fad72 fff7b1ff
     b LAB_080fad9a                           @ 080fad76 10e0
-DAT_080fad78:
-    .word  0x02039eb0                     @ 080fad78 b09e0302
-DAT_080fad7c:
-    .word  0x000040c0                     @ 080fad7c c0400000
-PTR_gPrng_080fad80:
-    .word  gPrng                          @ 080fad80 40000003
+lit_gsceneworkarea_ad78:
+    .word  gSceneWorkArea                 @ 080fad78 b09e0302  User support context containing menu selection, link step, progress and action parameters.
+lit_oam_packed_wide_64x32_attr_ad7c:
+    .word  OAM_PACKED_WIDE_64X32_ATTR     @ 080fad7c c0400000  Packed shape and size passed in r1 for a 64 by 32 OBJ.
+lit_gprng_ad80:
+    .word  gPrng                          @ 080fad80 40000003  Use bits 5:4 of the halfword at gPrng+0x20c to select a cursor tile.
 LAB_080fad84:
     lsls r0,r1,#0x1c    @ 080fad84 0807
     lsrs r0,r0,#0x8    @ 080fad86 000a
@@ -14859,12 +14798,12 @@ LAB_080fad84:
     movs r2,#0x1    @ 080fad94 0122
     bl write_oam_entry_from_packed_args      @ 080fad96 fbf7e9f9
 LAB_080fad9a:
-    ldr r4, DAT_080fae1c                     @ 080fad9a 204c
+    ldr r4, lit_gsceneworkarea_ae1c          @ 080fad9a 204c
     ldrh r2,[r4,#0x4]                        @ 080fad9c a288
     movs r0,#0x80    @ 080fad9e 8020
     movs r1,#0x42    @ 080fada0 4221
     bl write_decimal_oam_by_digit_count      @ 080fada2 fff799ff
-    ldr r5, PTR_card_stats_table_080fae20    @ 080fada6 1e4d
+    ldr r5, lit_card_stats_table_ae20        @ 080fada6 1e4d
     movs r2,#0x16    @ 080fada8 1622
     .hword 0x4690    @ 080fadaa 9046
     ldrh r1,[r4,#0x4]                        @ 080fadac a188
@@ -14917,21 +14856,21 @@ LAB_080fad9a:
     pop {r4,r5,r6}                           @ 080fae16 70bc
     pop {r0}                                 @ 080fae18 01bc
     bx r0                                    @ 080fae1a 0047
-DAT_080fae1c:
-    .word  0x02039eb0                     @ 080fae1c b09e0302
-PTR_card_stats_table_080fae20:
-    .word  card_stats_table               @ 080fae20 b8698109
+lit_gsceneworkarea_ae1c:
+    .word  gSceneWorkArea                 @ 080fae1c b09e0302  User support context containing menu selection, link step, progress and action parameters.
+lit_card_stats_table_ae20:
+    .word  card_stats_table               @ 080fae20 b8698109  Read the first two halfwords of each selected 22-byte card record.
 
-@ Read bit 0 of the byte at +0x584 in the SIO session pointed to by gPrng+0x1c0. If that bit is set, return zero before calling dequeue_sio_receive_payload. A type 8 message sets the scene visibility bit. A type 4 message updates the frame state, can copy a 0x118-byte frame record, and can queue the next frame index with queue_sio_send_payload. Return status to the caller.
-tick_pack_prng_anim_frame:
+@ Return zero for session status bit 0. Otherwise dequeue a user support reply at gSceneWorkArea+0xc. Type 8 sets completion bit 5. Type 4 with a nonzero halfword at +0x10 copies 0x118 bytes from +0x12 to recipe 0..59 or the current deck for index 0xffff. Reject other destination indexes. With a zero halfword, insert the low index byte into progress bits 21:14 instead. Mark completion for index 59 or 0xffff and request the next recipe with opcode 9 for indexes 0..58. Return one on the remaining paths, including an empty queue.
+receive_user_support_reply:
     push {r4,lr}                             @ 080fae24 10b5
     sub sp,#0x4                              @ 080fae26 81b0
-    ldr r0, PTR_gPrng_080fae44               @ 080fae28 0648
+    ldr r0, lit_gprng_ae44                   @ 080fae28 0648
     movs r1,#0xe0    @ 080fae2a e021
     lsls r1,r1,#0x1    @ 080fae2c 4900
     adds r0,r0,r1    @ 080fae2e 4018
     ldr r1,[r0,#0x0]                         @ 080fae30 0168
-    ldr r0, DAT_080fae48                     @ 080fae32 0548
+    ldr r0, lit_sio_queue_status_flags_offset_ae48 @ 080fae32 0548
     adds r1,r1,r0    @ 080fae34 0918
     movs r0,#0x1    @ 080fae36 0120
     ldrb r1,[r1,#0x0]                        @ 080fae38 0978
@@ -14941,12 +14880,12 @@ tick_pack_prng_anim_frame:
 LAB_080fae40:
     movs r0,#0x0    @ 080fae40 0020
     b LAB_080faf0c                           @ 080fae42 63e0
-PTR_gPrng_080fae44:
-    .word  gPrng                          @ 080fae44 40000003
-DAT_080fae48:
-    .word  0x00000584                     @ 080fae48 84050000
+lit_gprng_ae44:
+    .word  gPrng                          @ 080fae44 40000003  Read the SIO session pointer at gPrng+0x1c0 before receiving a reply.
+lit_sio_queue_status_flags_offset_ae48:
+    .word  SIO_QUEUE_STATUS_FLAGS_OFFSET  @ 080fae48 84050000  Session status byte offset. Test bit 0 of the link flags.
 LAB_080fae4c:
-    ldr r4, DAT_080fae70                     @ 080fae4c 084c
+    ldr r4, lit_gusersupportreply_ae70       @ 080fae4c 084c
     adds r0,r4,#0x0    @ 080fae4e 201c
     bl dequeue_sio_receive_payload           @ 080fae50 f2f754fc
     cmp r0,#0x0                              @ 080fae54 0028
@@ -14963,8 +14902,8 @@ LAB_080fae4c:
     orrs r0,r1    @ 080fae6a 0843
     strb r0,[r3,#0x0]                        @ 080fae6c 1870
     b LAB_080faf0a                           @ 080fae6e 4ce0
-DAT_080fae70:
-    .word  0x02039ebc                     @ 080fae70 bc9e0302
+lit_gusersupportreply_ae70:
+    .word  gUserSupportReply              @ 080fae70 bc9e0302  Receive buffer at gSceneWorkArea+0xc. The first u16 is the reply opcode.
 LAB_080fae74:
     ldrh r0,[r3,#0x10]                       @ 080fae74 188a
     cmp r0,#0x0                              @ 080fae76 0028
@@ -14975,26 +14914,26 @@ LAB_080fae74:
     blt LAB_080fae40                         @ 080fae80 dedb
     cmp r1,#0x3b                             @ 080fae82 3b29
     ble LAB_080fae94                         @ 080fae84 06dd
-    ldr r0, DAT_080fae90                     @ 080fae86 0248
+    ldr r0, lit_user_support_current_deck_index_ae90 @ 080fae86 0248
     cmp r1,r0                                @ 080fae88 8142
     beq LAB_080faea8                         @ 080fae8a 0dd0
     b LAB_080fae40                           @ 080fae8c d8e7
     .zero  0x2
-DAT_080fae90:
-    .word  0x0000ffff                     @ 080fae90 ffff0000
+lit_user_support_current_deck_index_ae90:
+    .word  USER_SUPPORT_CURRENT_DECK_INDEX @ 080fae90 ffff0000  Special index for the current deck following a type 4 reply.
 LAB_080fae94:
     lsls r0,r1,#0x3    @ 080fae94 c800
     adds r0,r0,r1    @ 080fae96 4018
     lsls r0,r0,#0x2    @ 080fae98 8000
     subs r0,r0,r1    @ 080fae9a 401a
     lsls r0,r0,#0x3    @ 080fae9c c000
-    ldr r1, DAT_080faea4                     @ 080fae9e 0149
+    ldr r1, lit_gcampaignspritectxbase_aea4  @ 080fae9e 0149
     adds r0,r0,r1    @ 080faea0 4018
     b LAB_080faeaa                           @ 080faea2 02e0
-DAT_080faea4:
-    .word  0x02001250                     @ 080faea4 50120002
+lit_gcampaignspritectxbase_aea4:
+    .word  gCampaignSpriteCtxBase         @ 080faea4 50120002  First saved deck recipe. Add 0x118 times the received index in 0..59.
 LAB_080faea8:
-    ldr r0, DAT_080faeb8                     @ 080faea8 0348
+    ldr r0, lit_gcardlistdisplaybuf_aeb8     @ 080faea8 0348
 LAB_080faeaa:
     movs r2,#0x8c    @ 080faeaa 8c22
     lsls r2,r2,#0x1    @ 080faeac 5200
@@ -15002,18 +14941,18 @@ LAB_080faeaa:
     bl copy_bytes_by_halfword                @ 080faeb0 f9f7f8ff
     b LAB_080faeca                           @ 080faeb4 09e0
     .zero  0x2
-DAT_080faeb8:
-    .word  0x02001138                     @ 080faeb8 38110002
+lit_gcardlistdisplaybuf_aeb8:
+    .word  gCardListDisplayBuf            @ 080faeb8 38110002  Current-deck destination for the special reply index 0xffff.
 LAB_080faebc:
     ldrb r1,[r3,#0xe]                        @ 080faebc 997b
     lsls r0,r1,#0xe    @ 080faebe 8803
     ldr r1,[r3,#0x0]                         @ 080faec0 1968
-    ldr r2, DAT_080faef4                     @ 080faec2 0c4a
+    ldr r2, lit_user_support_recipe_index_clear_mask_aef4 @ 080faec2 0c4a
     ands r1,r2    @ 080faec4 1140
     orrs r1,r0    @ 080faec6 0143
     str r1,[r3,#0x0]                         @ 080faec8 1960
 LAB_080faeca:
-    ldr r0, DAT_080faef8                     @ 080faeca 0b48
+    ldr r0, lit_gsceneworkarea_aef8          @ 080faeca 0b48
     ldrh r1,[r0,#0xe]                        @ 080faecc c189
     adds r2,r0,#0x0    @ 080faece 021c
     cmp r1,#0x3b                             @ 080faed0 3b29
@@ -15033,12 +14972,12 @@ LAB_080faeca:
     bl queue_sio_send_payload                @ 080faeec f2f7b4fc
     b LAB_080faf0a                           @ 080faef0 0be0
     .zero  0x2
-DAT_080faef4:
-    .word  0xffc03fff                     @ 080faef4 ff3fc0ff
-DAT_080faef8:
-    .word  0x02039eb0                     @ 080faef8 b09e0302
+lit_user_support_recipe_index_clear_mask_aef4:
+    .word  USER_SUPPORT_RECIPE_INDEX_CLEAR_MASK @ 080faef4 ff3fc0ff  Replace the progress byte in gSceneWorkArea bits 21:14 with the reply index.
+lit_gsceneworkarea_aef8:
+    .word  gSceneWorkArea                 @ 080faef8 b09e0302  User support context containing menu selection, link step, progress and action parameters.
 LAB_080faefc:
-    ldr r0, DAT_080faf14                     @ 080faefc 0548
+    ldr r0, lit_user_support_current_deck_index_af14 @ 080faefc 0548
     cmp r1,r0                                @ 080faefe 8142
     bne LAB_080faf0a                         @ 080faf00 03d1
 LAB_080faf02:
@@ -15053,18 +14992,14 @@ LAB_080faf0c:
     pop {r4}                                 @ 080faf0e 10bc
     pop {r1}                                 @ 080faf10 02bc
     bx r1                                    @ 080faf12 0847
-DAT_080faf14:
-    .word  0x0000ffff                     @ 080faf14 ffff0000
+lit_user_support_current_deck_index_af14:
+    .word  USER_SUPPORT_CURRENT_DECK_INDEX @ 080faf14 ffff0000  Special index for the current deck following a type 4 reply.
 
-@ Advance the pack-scene SIO link protocol once per frame. State 0 calls setup_sio_link_session. State 1 checks the local sub-state and SIO work state. State 2 dispatches protocol opcodes and can call queue_sio_send_payload and tick_pack_prng_anim_frame. State 3 calls tick_pack_prng_anim_frame and checks progress. The default path tears down the session. tick_pack_scene_sio_and_controls reaches this routine when 080fb35c through 080fb362 extract bits 6 through 13 of the halfword at gPrng+0x206 and compare the result with 1.
-@ 
-@ Constants:
-@ SIO_CTX_BASE=0x02039eb0 (pack B EWRAM context base address)
-@ SIO_STATE_OFF=0x434 (SIO sub-state field offset)
+@ Tick the user support SIO protocol using bits 13:6 of the first halfword at gSceneWorkArea. Step 0 opens a session without a callback. Step 1 checks B for cancellation or waits for link poll result 3. Step 2 maps menu rows 0..6 to commands 9..15 and polls receive_user_support_reply. Step 3 waits for failure or completion bit 5. Cancellation, failure or completion selects step 200. The default path clears bit 4, tears down the link and returns one. Other paths return zero.
 tick_sio_link_state:
     push {r4,r5,lr}                          @ 080faf18 30b5
     sub sp,#0x20                             @ 080faf1a 88b0
-    ldr r0, DAT_080faf34                     @ 080faf1c 0548
+    ldr r0, lit_gsceneworkarea_af34          @ 080faf1c 0548
     ldrh r2,[r0,#0x0]                        @ 080faf1e 0288
     lsls r3,r2,#0x12    @ 080faf20 9304
     lsrs r1,r3,#0x18    @ 080faf22 190e
@@ -15076,8 +15011,8 @@ tick_sio_link_state:
     cmp r1,#0x0                              @ 080faf2e 0029
     beq LAB_080faf44                         @ 080faf30 08d0
     b LAB_080fb11c                           @ 080faf32 f3e0
-DAT_080faf34:
-    .word  0x02039eb0                     @ 080faf34 b09e0302
+lit_gsceneworkarea_af34:
+    .word  gSceneWorkArea                 @ 080faf34 b09e0302  User support context containing menu selection, link step, progress and action parameters.
 LAB_080faf38:
     cmp r1,#0x2                              @ 080faf38 0229
     beq LAB_080faff0                         @ 080faf3a 59d0
@@ -15087,13 +15022,13 @@ LAB_080faf38:
 LAB_080faf42:
     b LAB_080fb11c                           @ 080faf42 ebe0
 LAB_080faf44:
-    ldr r0, DAT_080faf7c                     @ 080faf44 0d48
+    ldr r0, lit_gusersupportsiosession_af7c  @ 080faf44 0d48
     movs r1,#0x0    @ 080faf46 0021
     bl setup_sio_link_session                @ 080faf48 f2f722ff
-    ldr r1, PTR_gPrng_080faf80               @ 080faf4c 0c49
-    ldr r0, DAT_080faf84                     @ 080faf4e 0d48
+    ldr r1, lit_gprng_af80                   @ 080faf4c 0c49
+    ldr r0, lit_gprng_step_idx_off_af84      @ 080faf4e 0d48
     adds r1,r1,r0    @ 080faf50 0918
-    ldr r2, DAT_080faf88                     @ 080faf52 0d4a
+    ldr r2, lit_gprng_step_ctr_mask_af88     @ 080faf52 0d4a
     adds r0,r2,#0x0    @ 080faf54 101c
     ldrh r3,[r1,#0x0]                        @ 080faf56 0b88
     ands r0,r3    @ 080faf58 1840
@@ -15115,16 +15050,16 @@ LAB_080faf44:
 LAB_080faf78:
     movs r0,#0x0    @ 080faf78 0020
     b LAB_080fb12c                           @ 080faf7a d7e0
-DAT_080faf7c:
-    .word  0x0201eb00                     @ 080faf7c 00eb0102
-PTR_gPrng_080faf80:
-    .word  gPrng                          @ 080faf80 40000003
-DAT_080faf84:
-    .word  0x00000202                     @ 080faf84 02020000
-DAT_080faf88:
-    .word  0xffffc03f                     @ 080faf88 3fc0ffff
+lit_gusersupportsiosession_af7c:
+    .word  gUserSupportSioSession         @ 080faf7c 00eb0102  Session workspace for the user support link.
+lit_gprng_af80:
+    .word  gPrng                          @ 080faf80 40000003  Shared IWRAM base for page state and input.
+lit_gprng_step_idx_off_af84:
+    .word  GPRNG_STEP_IDX_OFF             @ 080faf84 02020000  Offset of the shared step halfword reset when starting the link.
+lit_gprng_step_ctr_mask_af88:
+    .word  GPRNG_STEP_CTR_MASK            @ 080faf88 3fc0ffff  Clear step bits 13:6 at gPrng+0x202 and reuse the mask for the user support link step.
 LAB_080faf8c:
-    ldr r1, PTR_gPrng_080fafa8               @ 080faf8c 0649
+    ldr r1, lit_gprng_afa8                   @ 080faf8c 0649
     movs r0,#0xa4    @ 080faf8e a420
     lsls r0,r0,#0x1    @ 080faf90 4000
     adds r1,r1,r0    @ 080faf92 0918
@@ -15135,20 +15070,20 @@ LAB_080faf8c:
     lsrs r1,r0,#0x10    @ 080faf9c 010c
     cmp r1,#0x0                              @ 080faf9e 0029
     beq LAB_080fafb0                         @ 080fafa0 06d0
-    ldr r0, DAT_080fafac                     @ 080fafa2 0248
+    ldr r0, lit_user_support_link_step_clear_mask_afac @ 080fafa2 0248
     ands r0,r2    @ 080fafa4 1040
     b LAB_080fb10a                           @ 080fafa6 b0e0
-PTR_gPrng_080fafa8:
-    .word  gPrng                          @ 080fafa8 40000003
-DAT_080fafac:
-    .word  0xffffc03f                     @ 080fafac 3fc0ffff
+lit_gprng_afa8:
+    .word  gPrng                          @ 080fafa8 40000003  Shared IWRAM base for page state and input.
+lit_user_support_link_step_clear_mask_afac:
+    .word  USER_SUPPORT_LINK_STEP_CLEAR_MASK @ 080fafac 3fc0ffff  Clear bits 13:6 in the user support link step halfword at gSceneWorkArea.
 LAB_080fafb0:
-    ldr r0, DAT_080fafdc                     @ 080fafb0 0a48
-    ldr r5, DAT_080fafe0                     @ 080fafb2 0b4d
+    ldr r0, lit_gusersupportsiosession_afdc  @ 080fafb0 0a48
+    ldr r5, lit_sio_rx_timeout_tick_offset_afe0 @ 080fafb2 0b4d
     adds r0,r0,r5    @ 080fafb4 4019
     strh r1,[r0,#0x0]                        @ 080fafb6 0180
-    ldr r1, DAT_080fafe4                     @ 080fafb8 0a49
-    ldr r0, DAT_080fafe8                     @ 080fafba 0b48
+    ldr r1, lit_gsiolinkwork_afe4            @ 080fafb8 0a49
+    ldr r0, lit_sio_link_poll_result_offset_afe8 @ 080fafba 0b48
     adds r1,r1,r0    @ 080fafbc 0918
     movs r0,#0xf    @ 080fafbe 0f20
     ldrh r1,[r1,#0x0]                        @ 080fafc0 0988
@@ -15160,21 +15095,21 @@ LAB_080fafb0:
     movs r1,#0xff    @ 080fafcc ff21
     ands r0,r1    @ 080fafce 0840
     lsls r0,r0,#0x6    @ 080fafd0 8001
-    ldr r1, DAT_080fafec                     @ 080fafd2 0649
+    ldr r1, lit_user_support_link_step_clear_mask_afec @ 080fafd2 0649
     ands r1,r2    @ 080fafd4 1140
     orrs r1,r0    @ 080fafd6 0143
     strh r1,[r4,#0x0]                        @ 080fafd8 2180
     b LAB_080faf78                           @ 080fafda cde7
-DAT_080fafdc:
-    .word  0x0201eb00                     @ 080fafdc 00eb0102
-DAT_080fafe0:
-    .word  0x00000582                     @ 080fafe0 82050000
-DAT_080fafe4:
-    .word  0x030003a0                     @ 080fafe4 a0030003
-DAT_080fafe8:
-    .word  0x00000434                     @ 080fafe8 34040000
-DAT_080fafec:
-    .word  0xffffc03f                     @ 080fafec 3fc0ffff
+lit_gusersupportsiosession_afdc:
+    .word  gUserSupportSioSession         @ 080fafdc 00eb0102  Base of the user support link session for clearing its receive timeout.
+lit_sio_rx_timeout_tick_offset_afe0:
+    .word  SIO_RX_TIMEOUT_TICK_OFFSET     @ 080fafe0 82050000  Reset the receive timeout halfword while waiting for the link to become ready.
+lit_gsiolinkwork_afe4:
+    .word  gSioLinkWork                   @ 080fafe4 a0030003  Read the low nibble of the link poll result in the existing SIO work area.
+lit_sio_link_poll_result_offset_afe8:
+    .word  SIO_LINK_POLL_RESULT_OFFSET    @ 080fafe8 34040000  Poll result offset in gSioLinkWork. Compare its low nibble with 3.
+lit_user_support_link_step_clear_mask_afec:
+    .word  USER_SUPPORT_LINK_STEP_CLEAR_MASK @ 080fafec 3fc0ffff  Clear bits 13:6 in the user support link step halfword at gSceneWorkArea.
 LAB_080faff0:
     movs r0,#0x21    @ 080faff0 2120
     rsbs r0,r0,#0    @ 080faff2 4042
@@ -15186,21 +15121,21 @@ LAB_080faff0:
     cmp r0,#0x6                              @ 080faffe 0628
     bhi switchD_080fb00a__default            @ 080fb000 57d8
     lsls r0,r0,#0x2    @ 080fb002 8000
-    ldr r1, DAT_080fb00c                     @ 080fb004 0149
+    ldr r1, lit_switchd_080fb00a__switchdatad_080fb010_b00c @ 080fb004 0149
     adds r0,r0,r1    @ 080fb006 4018
     ldr r0,[r0,#0x0]                         @ 080fb008 0068
 switchD_080fb00a__switchD:
     .hword 0x4687    @ 080fb00a 8746
-DAT_080fb00c:
-    .word  0x080fb010                     @ 080fb00c 10b00f08
+lit_switchd_080fb00a__switchdatad_080fb010_b00c:
+    .word  switchD_080fb00a__switchdataD_080fb010 @ 080fb00c 10b00f08  Seven even case targets indexed by the user support menu selection before MOV PC.
 switchD_080fb00a__switchdataD_080fb010:
-    .word  0x080fb02c                     @ 080fb010 2cb00f08
-    .word  0x080fb050                     @ 080fb014 50b00f08
-    .word  0x080fb056                     @ 080fb018 56b00f08
-    .word  0x080fb068                     @ 080fb01c 68b00f08
-    .word  0x080fb07c                     @ 080fb020 7cb00f08
-    .word  0x080fb080                     @ 080fb024 80b00f08
-    .word  0x080fb09c                     @ 080fb028 9cb00f08
+    .word  switchD_080fb00a__caseD_0      @ 080fb010 2cb00f08
+    .word  switchD_080fb00a__caseD_1      @ 080fb014 50b00f08
+    .word  switchD_080fb00a__caseD_2      @ 080fb018 56b00f08
+    .word  switchD_080fb00a__caseD_3      @ 080fb01c 68b00f08
+    .word  switchD_080fb00a__caseD_4      @ 080fb020 7cb00f08
+    .word  switchD_080fb00a__caseD_5      @ 080fb024 80b00f08
+    .word  switchD_080fb00a__caseD_6      @ 080fb028 9cb00f08
 switchD_080fb00a__caseD_0:
     .hword 0x4669    @ 080fb02c 6946
     movs r2,#0x0    @ 080fb02e 0022
@@ -15208,18 +15143,18 @@ switchD_080fb00a__caseD_0:
     strh r0,[r1,#0x0]                        @ 080fb032 0880
     .hword 0x4668    @ 080fb034 6846
     strh r2,[r0,#0x2]                        @ 080fb036 4280
-    ldr r2, DAT_080fb048                     @ 080fb038 034a
+    ldr r2, lit_gsceneworkarea_b048          @ 080fb038 034a
     ldr r0,[r2,#0x0]                         @ 080fb03a 1068
-    ldr r1, DAT_080fb04c                     @ 080fb03c 0349
+    ldr r1, lit_user_support_recipe_index_clear_mask_b04c @ 080fb03c 0349
     ands r0,r1    @ 080fb03e 0840
     str r0,[r2,#0x0]                         @ 080fb040 1060
     .hword 0x4668    @ 080fb042 6846
     b LAB_080fb08e                           @ 080fb044 23e0
     .zero  0x2
-DAT_080fb048:
-    .word  0x02039eb0                     @ 080fb048 b09e0302
-DAT_080fb04c:
-    .word  0xffc03fff                     @ 080fb04c ff3fc0ff
+lit_gsceneworkarea_b048:
+    .word  gSceneWorkArea                 @ 080fb048 b09e0302  User support context containing menu selection, link step, progress and action parameters.
+lit_user_support_recipe_index_clear_mask_b04c:
+    .word  USER_SUPPORT_RECIPE_INDEX_CLEAR_MASK @ 080fb04c ff3fc0ff  Clear the progress byte in gSceneWorkArea bits 21:14 before requesting recipe zero.
 switchD_080fb00a__caseD_1:
     add r0,sp,#0x4                           @ 080fb050 01a8
     movs r1,#0xa    @ 080fb052 0a21
@@ -15228,30 +15163,30 @@ switchD_080fb00a__caseD_2:
     add r0,sp,#0x8                           @ 080fb056 02a8
     movs r1,#0xb    @ 080fb058 0b21
     strh r1,[r0,#0x0]                        @ 080fb05a 0180
-    ldr r1, DAT_080fb064                     @ 080fb05c 0149
+    ldr r1, lit_gsceneworkarea_b064          @ 080fb05c 0149
     ldrh r1,[r1,#0x4]                        @ 080fb05e 8988
     strh r1,[r0,#0x2]                        @ 080fb060 4180
     b LAB_080fb08e                           @ 080fb062 14e0
-DAT_080fb064:
-    .word  0x02039eb0                     @ 080fb064 b09e0302
+lit_gsceneworkarea_b064:
+    .word  gSceneWorkArea                 @ 080fb064 b09e0302  Read the first card ID at offset 4 for the give-card request.
 switchD_080fb00a__caseD_3:
     add r0,sp,#0xc                           @ 080fb068 03a8
     movs r1,#0xc    @ 080fb06a 0c21
     strh r1,[r0,#0x0]                        @ 080fb06c 0180
-    ldr r1, DAT_080fb078                     @ 080fb06e 0249
+    ldr r1, lit_gsceneworkarea_b078          @ 080fb06e 0249
     ldrh r1,[r1,#0x4]                        @ 080fb070 8988
     strh r1,[r0,#0x2]                        @ 080fb072 4180
     b LAB_080fb08e                           @ 080fb074 0be0
     .zero  0x2
-DAT_080fb078:
-    .word  0x02039eb0                     @ 080fb078 b09e0302
+lit_gsceneworkarea_b078:
+    .word  gSceneWorkArea                 @ 080fb078 b09e0302  Read the first card ID at offset 4 for the take-card request.
 switchD_080fb00a__caseD_4:
     add r0,sp,#0x10                          @ 080fb07c 04a8
     b LAB_080fb082                           @ 080fb07e 00e0
 switchD_080fb00a__caseD_5:
     add r0,sp,#0x14                          @ 080fb080 05a8
 LAB_080fb082:
-    ldr r1, DAT_080fb098                     @ 080fb082 0549
+    ldr r1, lit_gsceneworkarea_b098          @ 080fb082 0549
     ldrb r1,[r1,#0x0]                        @ 080fb084 0978
     lsls r1,r1,#0x1c    @ 080fb086 0907
     lsrs r1,r1,#0x1c    @ 080fb088 090f
@@ -15263,13 +15198,13 @@ LAB_080fb08e:
     bl queue_sio_send_payload                @ 080fb090 f2f7e2fb
     b switchD_080fb00a__default              @ 080fb094 0de0
     .zero  0x2
-DAT_080fb098:
-    .word  0x02039eb0                     @ 080fb098 b09e0302
+lit_gsceneworkarea_b098:
+    .word  gSceneWorkArea                 @ 080fb098 b09e0302  Read the selected row from the low nibble to form opcode 13 or 14.
 switchD_080fb00a__caseD_6:
     add r0,sp,#0x18                          @ 080fb09c 06a8
     movs r1,#0xf    @ 080fb09e 0f21
     strh r1,[r0,#0x0]                        @ 080fb0a0 0180
-    ldr r1, DAT_080fb0e8                     @ 080fb0a2 1149
+    ldr r1, lit_gsceneworkarea_b0e8          @ 080fb0a2 1149
     ldr r1,[r1,#0x8]                         @ 080fb0a4 8968
     strh r1,[r0,#0x2]                        @ 080fb0a6 4180
     lsrs r1,r1,#0x10    @ 080fb0a8 090c
@@ -15277,7 +15212,7 @@ switchD_080fb00a__caseD_6:
     movs r1,#0x6    @ 080fb0ac 0621
     bl queue_sio_send_payload                @ 080fb0ae f2f7d3fb
 switchD_080fb00a__default:
-    ldr r4, DAT_080fb0e8                     @ 080fb0b2 0d4c
+    ldr r4, lit_gsceneworkarea_b0e8          @ 080fb0b2 0d4c
     ldrh r2,[r4,#0x0]                        @ 080fb0b4 2288
     lsls r1,r2,#0x12    @ 080fb0b6 9104
     lsrs r1,r1,#0x18    @ 080fb0b8 090e
@@ -15285,12 +15220,12 @@ switchD_080fb00a__default:
     movs r0,#0xff    @ 080fb0bc ff20
     ands r1,r0    @ 080fb0be 0140
     lsls r1,r1,#0x6    @ 080fb0c0 8901
-    ldr r5, DAT_080fb0ec                     @ 080fb0c2 0a4d
+    ldr r5, lit_user_support_link_step_clear_mask_b0ec @ 080fb0c2 0a4d
     adds r0,r5,#0x0    @ 080fb0c4 281c
     ands r0,r2    @ 080fb0c6 1040
     orrs r0,r1    @ 080fb0c8 0843
     strh r0,[r4,#0x0]                        @ 080fb0ca 2080
-    bl tick_pack_prng_anim_frame             @ 080fb0cc fff7aafe
+    bl receive_user_support_reply            @ 080fb0cc fff7aafe
     cmp r0,#0x0                              @ 080fb0d0 0028
     beq LAB_080fb0d6                         @ 080fb0d2 00d0
     b LAB_080faf78                           @ 080fb0d4 50e7
@@ -15304,12 +15239,12 @@ LAB_080fb0d6:
     orrs r0,r1    @ 080fb0e2 0843
     strh r0,[r4,#0x0]                        @ 080fb0e4 2080
     b LAB_080faf78                           @ 080fb0e6 47e7
-DAT_080fb0e8:
-    .word  0x02039eb0                     @ 080fb0e8 b09e0302
-DAT_080fb0ec:
-    .word  0xffffc03f                     @ 080fb0ec 3fc0ffff
+lit_gsceneworkarea_b0e8:
+    .word  gSceneWorkArea                 @ 080fb0e8 b09e0302  Read the DP amount at offset 8 on row 6 and advance the shared link step after dispatch.
+lit_user_support_link_step_clear_mask_b0ec:
+    .word  USER_SUPPORT_LINK_STEP_CLEAR_MASK @ 080fb0ec 3fc0ffff  Clear bits 13:6 in the user support link step halfword at gSceneWorkArea.
 LAB_080fb0f0:
-    bl tick_pack_prng_anim_frame             @ 080fb0f0 fff798fe
+    bl receive_user_support_reply            @ 080fb0f0 fff798fe
     cmp r0,#0x0                              @ 080fb0f4 0028
     beq LAB_080fb104                         @ 080fb0f6 05d0
     movs r0,#0x20    @ 080fb0f8 2020
@@ -15319,7 +15254,7 @@ LAB_080fb0f0:
     bne LAB_080fb104                         @ 080fb100 00d1
     b LAB_080faf78                           @ 080fb102 39e7
 LAB_080fb104:
-    ldr r0, DAT_080fb118                     @ 080fb104 0448
+    ldr r0, lit_user_support_link_step_clear_mask_b118 @ 080fb104 0448
     ldrh r5,[r4,#0x0]                        @ 080fb106 2588
     ands r0,r5    @ 080fb108 2840
 LAB_080fb10a:
@@ -15330,8 +15265,8 @@ LAB_080fb10a:
     strh r0,[r4,#0x0]                        @ 080fb112 2080
     b LAB_080faf78                           @ 080fb114 30e7
     .zero  0x2
-DAT_080fb118:
-    .word  0xffffc03f                     @ 080fb118 3fc0ffff
+lit_user_support_link_step_clear_mask_b118:
+    .word  USER_SUPPORT_LINK_STEP_CLEAR_MASK @ 080fb118 3fc0ffff  Clear bits 13:6 in the user support link step halfword at gSceneWorkArea.
 LAB_080fb11c:
     movs r0,#0x11    @ 080fb11c 1120
     rsbs r0,r0,#0    @ 080fb11e 4042
@@ -15346,15 +15281,15 @@ LAB_080fb12c:
     pop {r1}                                 @ 080fb130 02bc
     bx r1                                    @ 080fb132 0847
 
-@ Initialize the pack scene card information page when bits 6 through 13 of the halfword at gPrng+0x206 are zero. Set the charset flag, clear 0x40c bytes at 0x02039eb0, set the display shadow and BG0 control, reset the display and scroll state, and upload the pack graphics and palette. Draw the text into the font buffer. At 0x080fb264 submit the linear tiles to BG character VRAM at 0x06004400 with commit_font_tiles_to_vram. At 0x080fb296 use blit_font_tile_rectangle_to_vram to write the next text rectangle to OBJ VRAM at 0x06014000. Set context halfwords at offsets 4 and 6 to 1 and the word at offset 8 to 0x3e8. A nonzero phase takes the path that calls render_card_oam_stats_panel and tick_blend_step_by_delta.
-init_pack_card_info_page:
+@ First callback in user_support_page_handlers. On step zero select language index zero, clear 0x40c bytes at gSceneWorkArea and initialize VRAM, BG0 and OBJ state. Draw the user support title and seven menu actions into BG tiles at 0x06004400. Draw the communication notice into OBJ tiles at 0x06014000. Initialize both card IDs to 1 and the DP amount to 1000. Advance the step and return zero. On later calls render_user_support_oam_panel, enable BG0 and OBJ and return the blend step result for delta 8.
+init_user_support_page:
     push {r4,r5,r6,lr}                       @ 080fb134 70b5
     .hword 0x464e    @ 080fb136 4e46
     .hword 0x4645    @ 080fb138 4546
     push {r5,r6}                             @ 080fb13a 60b4
     sub sp,#0x4                              @ 080fb13c 81b0
-    ldr r5, PTR_gPrng_080fb2c8               @ 080fb13e 624d
-    ldr r1, DAT_080fb2cc                     @ 080fb140 6249
+    ldr r5, lit_gprng_b2c8                   @ 080fb13e 624d
+    ldr r1, lit_gprng_pack_page_high_u16_offset_b2cc @ 080fb140 6249
     adds r0,r5,r1    @ 080fb142 6818
     ldrh r0,[r0,#0x0]                        @ 080fb144 0088
     lsls r0,r0,#0x12    @ 080fb146 8004
@@ -15365,8 +15300,8 @@ init_pack_card_info_page:
 LAB_080fb150:
     movs r0,#0x0    @ 080fb150 0020
     bl set_save_language_index               @ 080fb152 fef747fd
-    ldr r0, DAT_080fb2d0                     @ 080fb156 5e48
-    ldr r1, DAT_080fb2d4                     @ 080fb158 5e49
+    ldr r0, lit_gsceneworkarea_b2d0          @ 080fb156 5e48
+    ldr r1, lit_user_support_work_bytes_b2d4 @ 080fb158 5e49
     bl zero_fill_by_halfword                 @ 080fb15a f9f78bfe
     movs r3,#0xba    @ 080fb15e ba23
     lsls r3,r3,#0x1    @ 080fb160 5b00
@@ -15376,24 +15311,24 @@ LAB_080fb150:
     movs r0,#0x80    @ 080fb168 8020
     lsls r0,r0,#0x13    @ 080fb16a c004
     strh r4,[r0,#0x0]                        @ 080fb16c 0480
-    ldr r1, PTR_BG0CNT_080fb2d8              @ 080fb16e 5a49
+    ldr r1, lit_bg0cnt_b2d8                  @ 080fb16e 5a49
     movs r0,#0x5    @ 080fb170 0520
     strh r0,[r1,#0x0]                        @ 080fb172 0880
     str r4,[sp,#0x0]                         @ 080fb174 0094
     movs r4,#0xc0    @ 080fb176 c024
     lsls r4,r4,#0x13    @ 080fb178 e404
-    ldr r2, DAT_080fb2dc                     @ 080fb17a 584a
+    ldr r2, lit_gl_clear_vram_fill_ctrl_b2dc @ 080fb17a 584a
     .hword 0x4668    @ 080fb17c 6846
     adds r1,r4,#0x0    @ 080fb17e 211c
     bl bios_cpu_fast_set                     @ 080fb180 13f038f9
     bl reset_affine_bg_matrix_and_scroll     @ 080fb184 f2f76afe
-    ldr r0, DAT_080fb2e0                     @ 080fb188 5548
+    ldr r0, lit_gvijastate_b2e0              @ 080fb188 5548
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 080fb18a f9f789f8
-    ldr r0, DAT_080fb2e4                     @ 080fb18e 5548
+    ldr r0, lit_pack_ui_state_b2e4           @ 080fb18e 5548
     bl reset_obj_palette_vram_and_list       @ 080fb190 fcf770fa
     bl upload_pack_vram_and_palette          @ 080fb194 faf780fc
-    ldr r0, DAT_080fb2e8                     @ 080fb198 5348
-    ldr r1, DAT_080fb2ec                     @ 080fb19a 5449
+    ldr r0, lit_obj_tile_vram_base_b2e8      @ 080fb198 5348
+    ldr r1, lit_name_o_shared_tiles_b2ec     @ 080fb19a 5449
     movs r2,#0x10    @ 080fb19c 1022
     movs r3,#0x8    @ 080fb19e 0823
     bl tile_2d_row_copy                      @ 080fb1a0 fcf798f9
@@ -15415,7 +15350,7 @@ LAB_080fb1b2:
     movs r0,#0x20    @ 080fb1c4 2020
     movs r1,#0x14    @ 080fb1c6 1421
     bl setup_line_buf_pos_and_font           @ 080fb1c8 f5f7f4fc
-    ldr r6, DAT_080fb2f0                     @ 080fb1cc 484e
+    ldr r6, lit_gfontjpctx_b2f0              @ 080fb1cc 484e
     movs r4,#0x2    @ 080fb1ce 0224
     rsbs r4,r4,#0    @ 080fb1d0 6442
     adds r0,r4,#0x0    @ 080fb1d2 201c
@@ -15426,7 +15361,7 @@ LAB_080fb1b2:
     .hword 0x4641    @ 080fb1dc 4146
     orrs r0,r1    @ 080fb1de 0843
     strb r0,[r6,#0x8]                        @ 080fb1e0 3072
-    ldr r3, PTR_font_jp_base_table_080fb2f4  @ 080fb1e2 444b
+    ldr r3, lit_font_jp_base_table_b2f4      @ 080fb1e2 444b
     .hword 0x4699    @ 080fb1e4 9946
     lsls r0,r0,#0x1e    @ 080fb1e6 8007
     lsrs r0,r0,#0x1f    @ 080fb1e8 c00f
@@ -15434,7 +15369,7 @@ LAB_080fb1b2:
     add r0,r9                                @ 080fb1ec 4844
     ldr r0,[r0,#0x0]                         @ 080fb1ee 0068
     str r0,[r6,#0x4]                         @ 080fb1f0 7060
-    ldr r5, DAT_080fb2f8                     @ 080fb1f2 414d
+    ldr r5, lit_user_support_title_b2f8      @ 080fb1f2 414d
     movs r0,#0x2    @ 080fb1f4 0220
     movs r1,#0x2    @ 080fb1f6 0221
     movs r2,#0x1    @ 080fb1f8 0122
@@ -15445,42 +15380,42 @@ LAB_080fb1b2:
     movs r2,#0x5    @ 080fb204 0522
     adds r3,r5,#0x0    @ 080fb206 2b1c
     bl text_render_wrapper                   @ 080fb208 f7f738fc
-    ldr r3, DAT_080fb2fc                     @ 080fb20c 3b4b
+    ldr r3, lit_user_support_receive_recipes_b2fc @ 080fb20c 3b4b
     movs r0,#0x10    @ 080fb20e 1020
     movs r1,#0x20    @ 080fb210 2021
     movs r2,#0x7    @ 080fb212 0722
     bl text_render_wrapper                   @ 080fb214 f7f732fc
-    ldr r3, DAT_080fb300                     @ 080fb218 394b
+    ldr r3, lit_user_support_receive_current_deck_b300 @ 080fb218 394b
     movs r0,#0x10    @ 080fb21a 1020
     movs r1,#0x30    @ 080fb21c 3021
     movs r2,#0x7    @ 080fb21e 0722
     bl text_render_wrapper                   @ 080fb220 f7f72cfc
-    ldr r3, DAT_080fb304                     @ 080fb224 374b
+    ldr r3, lit_user_support_give_card_b304  @ 080fb224 374b
     movs r0,#0x10    @ 080fb226 1020
     movs r1,#0x40    @ 080fb228 4021
     movs r2,#0x7    @ 080fb22a 0722
     bl text_render_wrapper                   @ 080fb22c f7f726fc
-    ldr r3, DAT_080fb308                     @ 080fb230 354b
+    ldr r3, lit_user_support_take_card_b308  @ 080fb230 354b
     movs r0,#0x10    @ 080fb232 1020
     movs r1,#0x50    @ 080fb234 5021
     movs r2,#0x7    @ 080fb236 0722
     bl text_render_wrapper                   @ 080fb238 f7f720fc
-    ldr r3, DAT_080fb30c                     @ 080fb23c 334b
+    ldr r3, lit_user_support_give_all_cards_b30c @ 080fb23c 334b
     movs r0,#0x10    @ 080fb23e 1020
     movs r1,#0x60    @ 080fb240 6021
     movs r2,#0x7    @ 080fb242 0722
     bl text_render_wrapper                   @ 080fb244 f7f71afc
-    ldr r3, DAT_080fb310                     @ 080fb248 314b
+    ldr r3, lit_user_support_unlock_challenges_b310 @ 080fb248 314b
     movs r0,#0x10    @ 080fb24a 1020
     movs r1,#0x70    @ 080fb24c 7021
     movs r2,#0x7    @ 080fb24e 0722
     bl text_render_wrapper                   @ 080fb250 f7f714fc
-    ldr r3, DAT_080fb314                     @ 080fb254 2f4b
+    ldr r3, lit_user_support_give_dp_b314    @ 080fb254 2f4b
     movs r0,#0x10    @ 080fb256 1020
     movs r1,#0x80    @ 080fb258 8021
     movs r2,#0x7    @ 080fb25a 0722
     bl text_render_wrapper                   @ 080fb25c f7f70efc
-    ldr r0, DAT_080fb318                     @ 080fb260 2d48
+    ldr r0, lit_sio_menu_bg_text_tiles_b318  @ 080fb260 2d48
     movs r1,#0x0    @ 080fb262 0021
     bl commit_font_tiles_to_vram             @ 080fb264 f7f7f2fd
     movs r0,#0x20    @ 080fb268 2020
@@ -15497,23 +15432,23 @@ LAB_080fb1b2:
     add r4,r9                                @ 080fb280 4c44
     ldr r0,[r4,#0x0]                         @ 080fb282 2068
     str r0,[r6,#0x4]                         @ 080fb284 7060
-    ldr r3, DAT_080fb31c                     @ 080fb286 254b
+    ldr r3, lit_user_support_communicating_b31c @ 080fb286 254b
     movs r0,#0x0    @ 080fb288 0020
     movs r1,#0x0    @ 080fb28a 0021
     movs r2,#0x7    @ 080fb28c 0722
     bl text_render_wrapper                   @ 080fb28e f7f7f5fb
-    ldr r0, DAT_080fb320                     @ 080fb292 2348
+    ldr r0, lit_aob_card_tile_vram_b320      @ 080fb292 2348
     movs r1,#0x0    @ 080fb294 0021
     bl blit_font_tile_rectangle_to_vram      @ 080fb296 f8f79dfa
-    ldr r1, DAT_080fb2d0                     @ 080fb29a 0d49
+    ldr r1, lit_gsceneworkarea_b2d0          @ 080fb29a 0d49
     movs r0,#0x1    @ 080fb29c 0120
     strh r0,[r1,#0x4]                        @ 080fb29e 8880
     strh r0,[r1,#0x6]                        @ 080fb2a0 c880
     movs r0,#0xfa    @ 080fb2a2 fa20
     lsls r0,r0,#0x2    @ 080fb2a4 8000
     str r0,[r1,#0x8]                         @ 080fb2a6 8860
-    ldr r2, PTR_gPrng_080fb2c8               @ 080fb2a8 074a
-    ldr r3, DAT_080fb2cc                     @ 080fb2aa 084b
+    ldr r2, lit_gprng_b2c8                   @ 080fb2a8 074a
+    ldr r3, lit_gprng_pack_page_high_u16_offset_b2cc @ 080fb2aa 084b
     adds r2,r2,r3    @ 080fb2ac d218
     ldrh r3,[r2,#0x0]                        @ 080fb2ae 1388
     lsls r1,r3,#0x12    @ 080fb2b0 9904
@@ -15522,62 +15457,62 @@ LAB_080fb1b2:
     movs r0,#0xff    @ 080fb2b6 ff20
     ands r1,r0    @ 080fb2b8 0140
     lsls r1,r1,#0x6    @ 080fb2ba 8901
-    ldr r0, DAT_080fb324                     @ 080fb2bc 1948
+    ldr r0, lit_gprng_step_ctr_mask_b324     @ 080fb2bc 1948
     ands r0,r3    @ 080fb2be 1840
     orrs r0,r1    @ 080fb2c0 0843
     strh r0,[r2,#0x0]                        @ 080fb2c2 1080
     movs r0,#0x0    @ 080fb2c4 0020
     b LAB_080fb342                           @ 080fb2c6 3ce0
-PTR_gPrng_080fb2c8:
-    .word  gPrng                          @ 080fb2c8 40000003
-DAT_080fb2cc:
-    .word  0x00000206                     @ 080fb2cc 06020000
-DAT_080fb2d0:
-    .word  0x02039eb0                     @ 080fb2d0 b09e0302
-DAT_080fb2d4:
-    .word  0x0000040c                     @ 080fb2d4 0c040000
-PTR_BG0CNT_080fb2d8:
-    .word  BG0CNT                         @ 080fb2d8 08000004
-DAT_080fb2dc:
-    .word  0x01006000                     @ 080fb2dc 00600001
-DAT_080fb2e0:
-    .word  0x02029eb0                     @ 080fb2e0 b09e0202
-DAT_080fb2e4:
-    .word  pack_ui_state                  @ 080fb2e4 50580003
-DAT_080fb2e8:
-    .word  0x06010000                     @ 080fb2e8 00000106
-DAT_080fb2ec:
-    .word  0x09ccd2b0                     @ 080fb2ec b0d2cc09
-DAT_080fb2f0:
-    .word  0x02006ed0                     @ 080fb2f0 d06e0002
-PTR_font_jp_base_table_080fb2f4:
-    .word  font_jp_base_table             @ 080fb2f4 54f8e509
-DAT_080fb2f8:
-    .word  0x09e4fde4                     @ 080fb2f8 e4fde409
-DAT_080fb2fc:
-    .word  0x09e4fdfc                     @ 080fb2fc fcfde409
-DAT_080fb300:
-    .word  0x09e4fe0c                     @ 080fb300 0cfee409
-DAT_080fb304:
-    .word  0x09e4fe1c                     @ 080fb304 1cfee409
-DAT_080fb308:
-    .word  0x09e4fe2c                     @ 080fb308 2cfee409
-DAT_080fb30c:
-    .word  0x09e4fe3c                     @ 080fb30c 3cfee409
-DAT_080fb310:
-    .word  0x09e4fe4c                     @ 080fb310 4cfee409
-DAT_080fb314:
-    .word  0x09e4fe60                     @ 080fb314 60fee409
-DAT_080fb318:
-    .word  0x06004400                     @ 080fb318 00440006
-DAT_080fb31c:
-    .word  0x09e4fe6c                     @ 080fb31c 6cfee409
-DAT_080fb320:
-    .word  0x06014000                     @ 080fb320 00400106
-DAT_080fb324:
-    .word  0xffffc03f                     @ 080fb324 3fc0ffff
+lit_gprng_b2c8:
+    .word  gPrng                          @ 080fb2c8 40000003  Shared IWRAM base for page state and input.
+lit_gprng_pack_page_high_u16_offset_b2cc:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 080fb2cc 06020000  Halfword at gPrng+0x206 holding the page step in bits 13:6.
+lit_gsceneworkarea_b2d0:
+    .word  gSceneWorkArea                 @ 080fb2d0 b09e0302  User support context containing menu selection, link step, progress and action parameters.
+lit_user_support_work_bytes_b2d4:
+    .word  USER_SUPPORT_WORK_BYTES        @ 080fb2d4 0c040000  Clear the 0x40c-byte user support area including the receive buffer.
+lit_bg0cnt_b2d8:
+    .word  BG0CNT                         @ 080fb2d8 08000004  Write BG0 control value 5 during display setup.
+lit_gl_clear_vram_fill_ctrl_b2dc:
+    .word  GL_CLEAR_VRAM_FILL_CTRL        @ 080fb2dc 00600001  CpuFastSet fill control for 0x6000 words of VRAM.
+lit_gvijastate_b2e0:
+    .word  gVijaState                     @ 080fb2e0 b09e0202  Reused display workspace passed to store_ewram_ctx_ptr_and_clear_mode_flags.
+lit_pack_ui_state_b2e4:
+    .word  pack_ui_state                  @ 080fb2e4 50580003  OBJ shadow workspace passed to reset_obj_palette_vram_and_list.
+lit_obj_tile_vram_base_b2e8:
+    .word  OBJ_TILE_VRAM_BASE             @ 080fb2e8 00000106  First OBJ tile row. Each of the eight rows starts 0x400 bytes after the last.
+lit_name_o_shared_tiles_b2ec:
+    .word  name_o_shared_tiles            @ 080fb2ec b0d2cc09  Copy 16 tiles per source row for eight rows into OBJ VRAM.
+lit_gfontjpctx_b2f0:
+    .word  gFontJpCtx                     @ 080fb2f0 d06e0002  Font context for drawing the message with font_jp_base_table entry 1.
+lit_font_jp_base_table_b2f4:
+    .word  font_jp_base_table             @ 080fb2f4 54f8e509  Select the second font pointer using bit 1 of the updated context flags.
+lit_user_support_title_b2f8:
+    .word  user_support_title             @ 080fb2f8 e4fde409  User support heading drawn at (2,2) and (1,1).
+lit_user_support_receive_recipes_b2fc:
+    .word  user_support_receive_recipes   @ 080fb2fc fcfde409  Menu row 0 requests all deck recipes.
+lit_user_support_receive_current_deck_b300:
+    .word  user_support_receive_current_deck @ 080fb300 0cfee409  Menu row 1 requests the current deck.
+lit_user_support_give_card_b304:
+    .word  user_support_give_card         @ 080fb304 1cfee409  Menu row 2 offers the specified card.
+lit_user_support_take_card_b308:
+    .word  user_support_take_card         @ 080fb308 2cfee409  Menu row 3 takes the specified card.
+lit_user_support_give_all_cards_b30c:
+    .word  user_support_give_all_cards    @ 080fb30c 3cfee409  Menu row 4 offers all cards.
+lit_user_support_unlock_challenges_b310:
+    .word  user_support_unlock_challenges @ 080fb310 4cfee409  Menu row 5 selects all challenges.
+lit_user_support_give_dp_b314:
+    .word  user_support_give_dp           @ 080fb314 60fee409  Menu row 6 offers the DP amount.
+lit_sio_menu_bg_text_tiles_b318:
+    .word  SIO_MENU_BG_TEXT_TILES         @ 080fb318 00440006  BG character VRAM for text mapped from tile 0x20 in character block 1.
+lit_user_support_communicating_b31c:
+    .word  user_support_communicating     @ 080fb31c 6cfee409  Communication notice drawn into the OBJ text rectangle.
+lit_aob_card_tile_vram_b320:
+    .word  AOB_CARD_TILE_VRAM             @ 080fb320 00400106  OBJ VRAM at tile 0x200 for the user support communication notice.
+lit_gprng_step_ctr_mask_b324:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fb324 3fc0ffff  Clear bits 13:6 in the shared step halfword at gPrng+0x206.
 LAB_080fb328:
-    bl render_card_oam_stats_panel           @ 080fb328 fff7f2fc
+    bl render_user_support_oam_panel         @ 080fb328 fff7f2fc
     movs r2,#0x80    @ 080fb32c 8022
     lsls r2,r2,#0x13    @ 080fb32e d204
     ldrh r0,[r2,#0x0]                        @ 080fb330 1088
@@ -15597,26 +15532,10 @@ LAB_080fb342:
     pop {r1}                                 @ 080fb34c 02bc
     bx r1                                    @ 080fb34e 0847
 
-@ Called by dispatch_game_text_scene_step_by_table_fa38 (0x080fb638, tags: [pack_scene,sio]) via indirect table as the pack scene core per-frame tick function.
-@ First calls render_card_oam_stats_panel to refresh card attribute panel OAM display.
-@ Reads gPrng+0x206 bits[13:6] as current SIO state field: if 1 calls tick_sio_link_state; on failure returns 0, on success clears SIO bit-field and returns 0.
-@ If state != 1 enters pack scene operation branch: by current UI state value (bits[3:0] of [0x02039eb0+0]) handles 6 paths processing gPrng+0x148 key state (A/B/LEFT/RIGHT/UP/DOWN); updates two card compare values ([0x02039eb0+0x4] and +0x6 halfword) with boundary clamp/step. Checks exit condition (gPrng+0x14a bits[1:0]) to return 0 (continue) or 1 (trigger scene switch).
-@ 
-@ Constants:
-@   PACK_STATE_BASE = 0x02039eb0 (DWORD_080fb3fc; pack scene UI state struct base addr)
-@   SIO_FIELD_OFF = 0x206 (gPrng+0x206; SIO state field, bits[13:6])
-@   SIO_MASK_CLEAR = 0xffffc03f (DWORD_080fb384; clear SIO state bits)
-@   KEY_UP_MASK = 0x0040 (gPrng+0x148 bit6 = UP key)
-@   KEY_DOWN_MASK = 0x0080 (gPrng+0x148 bit7 = DOWN key)
-@   KEY_RIGHT_MASK = 0x0100 (bit8 = RIGHT)
-@   KEY_A_MASK = 0x0200 (bit9 = A)
-@   MAX_CARD_COUNT = 0x095b7cca (halfword, total card count upper bound)
-@   STEP_FINE = 0x9 (fine step size)
-@   STEP_COARSE = 0x63 (coarse step size 99)
-@   LP_THRESHOLD = 0x000f423f (DWORD_080fb5dc; LP upper bound 999999)
+@ Second callback in user_support_page_handlers. Call render_user_support_oam_panel before testing the step field in bits 13:6 of gPrng+0x206. Step 1 calls tick_sio_link_state. The control path uses the menu selection in the low nibble of gSceneWorkArea and the card parameters at offsets 4 and 6.
 tick_pack_scene_sio_and_controls:
     push {r4,r5,lr}                          @ 080fb350 30b5
-    bl render_card_oam_stats_panel           @ 080fb352 fff7ddfc
+    bl render_user_support_oam_panel         @ 080fb352 fff7ddfc
     ldr r1, DWORD_080fb37c                   @ 080fb356 0949
     ldr r0, DWORD_080fb380                   @ 080fb358 0948
     adds r4,r1,r0    @ 080fb35a 0c18
@@ -15995,10 +15914,10 @@ DWORD_080fb60c:
 DWORD_080fb610:
     .word  0x00000206                     @ 080fb610 06020000
 
-@ Update the card attribute display with render_card_oam_stats_panel and call advance_blend_darken_step with a delta of 8. Return 0 while the step is in progress. When it completes, clear DISPCNT for the subsequent page switch and return 1. Entered through a frame driver table slot.
+@ Update the user support display with render_user_support_oam_panel and call advance_blend_darken_step with a delta of 8. Return 0 while the step is in progress. When it completes, clear DISPCNT for the subsequent page switch and return 1. Entered through a frame driver table slot.
 tick_pack_fadein_with_stats:
     push {lr}                                @ 080fb614 00b5
-    bl render_card_oam_stats_panel           @ 080fb616 fff77bfb
+    bl render_user_support_oam_panel         @ 080fb616 fff77bfb
     movs r0,#0x8    @ 080fb61a 0820
     bl advance_blend_darken_step             @ 080fb61c faf710f9
     cmp r0,#0x0                              @ 080fb620 0028
@@ -16080,7 +15999,7 @@ LAB_080fb69a:
     b LAB_080fb6ba                           @ 080fb69c 0de0
     .zero  0x2
 DWORD_080fb6a0:
-    .word  0x09e5fa38                     @ 080fb6a0 38fae509
+    .word  user_support_page_handlers     @ 080fb6a0 38fae509
 DWORD_080fb6a4:
     .word  gPrng                          @ 080fb6a4 40000003
 DWORD_080fb6a8:

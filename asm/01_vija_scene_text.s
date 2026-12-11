@@ -3183,7 +3183,7 @@ tick_blend_fadeout_and_set_dispcnt:
     pop {r1}                                 @ 0801e340 02bc
     bx r1                                    @ 0801e342 0847
 
-@ Call advance_blend_darken_step with a delta of 4 each frame. When it returns 1, clear DISPCNT bits 8 through 12 with DISPCNT_BG_OBJ_CLEAR_MASK (0xe0ff) and return 1. Return 0 while the step is in progress. Called by tick_card_info_page_by_state and advance_pack_fadein_to_card_info.
+@ Call advance_blend_darken_step with a delta of 4 each frame. When it returns 1, clear DISPCNT bits 8 through 12 with DISPCNT_BG_OBJ_CLEAR_MASK (0xe0ff) and return 1. Return 0 while the step is in progress. Called by tick_card_info_page_by_state and open_selected_card_info_after_darken.
 tick_blend_fadein_and_poll_done:
     push {lr}                                @ 0801e344 00b5
     movs r0,#0x4    @ 0801e346 0420

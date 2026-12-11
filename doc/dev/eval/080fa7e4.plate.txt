@@ -1,6 +1,1 @@
-Dispatch pack-scene frames through a 12-entry switch. The instruction at 080fa808 is 0x4687 (mov pc, r0) and branches to the target loaded from the table. State 0 clears work data, sets up SIO and renders the pack label. States 1 and 2 use queue_sio_send_payload. State 10 tears down the SIO link when the counter reaches 0x3c. State 11 clears the packed stage field at gPrng+0x206. States 3 through 9 use the default sprite and pack-card display path. The frame driver calls this indirectly.
-
-Constants:
-SIO_COUNTER_MAX=0x3c (SIO frame counter upper limit, case A triggers teardown)
-GPRNG_AUX_OFF=0x206 (case B clears gPrng auxiliary field)
-CASE_COUNT=0xc (switch branch total count 0..0xb)
+Run a communication test frame using the step at gPrng+0x206 bits 13:6. Step 0 clears 0x918 bytes and sets up SIO with receive_sio_test_payload. Step 1 sends the 0x5731 handshake. Step 2 advances on reception, retries when counter bit 1 is set, or reports a missing peer above 240. The common path consumes peer records, moves the local cursor, sends changed coordinates and keys with opcode 0x5733 and renders both peers. Session status bit 0 starts the timeout path. B tears down the active link and returns one. Step 10 waits for the counter to exceed 60 before teardown. Step 11 clears the step. Other paths return zero.
