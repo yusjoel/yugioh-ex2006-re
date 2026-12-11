@@ -1,7 +1,7 @@
 @ ==== 22_cardlist_scene.s ====
 @ puzzle/pack 场景初始化 + 卡表类型 + 卡框场景
 .thumb
-@ Copy bit 2 of the byte at gVijaState+0x390 to bit 0 at gPrng+0x23a. If set, install tick_main_menu_scene. Otherwise install the Thumb handler at 0x080fc2f4 and check save image integrity. On success, call init_save_choice_display and set bits 13:6 at gPrng+0x204 to 11. On failure, call init_no_save_background and set that field to 20. Return zero.
+@ Copy bit 2 of the byte at gVijaState+0x390 to bit 0 at gPrng+0x23a. If set, install tick_main_menu_scene. Otherwise install dispatch_new_game_setup_frame and check save image integrity. On success, call init_save_choice_display and set bits 13:6 at gPrng+0x204 to 11. On failure, call init_no_save_background and set that field to 20. Return zero.
 init_puzzle_scene_or_pack_by_ewram_flag:
     push {r4,lr}                             @ 080fdd3c 10b5
     ldr r0, DAT_080fdd88                     @ 080fdd3e 1248
@@ -45,7 +45,7 @@ PTR_gPrng_080fdd8c:
 DAT_080fdd90:
     .word  0x0000023a                     @ 080fdd90 3a020000
 DAT_080fdd94:
-    .word  0x080fc2f5                     @ 080fdd94 f5c20f08
+    .word  dispatch_new_game_setup_frame+1 @ 080fdd94 f5c20f08
 DAT_080fdd98:
     .word  0xffffc03f                     @ 080fdd98 3fc0ffff
 LAB_080fdd9c:
