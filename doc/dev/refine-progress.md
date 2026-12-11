@@ -4,10 +4,10 @@
 
 ## 一、当前状态与下一任务
 
-- **主序进度**：00–20 共 21/25 个模块已完成主序；F05 另有 1 项历史正引用补漏，尚未闭合。
-- **当前模块**：`asm/21_font_title_scene.s`，`[0x080f413c,0x080fdd3c)`，已完成 **9/10 段**。
-- **最近完成**：[F21-Seg-9](refine/F21-Seg-9.review.md) 已验收。恢复新游戏设置流程的 3,650 B，核实 91 项跳转表，订正分派函数名并清理 4 个数据自动名。
-- **下一任务**：**F21-Seg-10**，`[0x080fd2da,0x080fdd3c)`，2,658 B。现有 19 个函数、70 个 word、56 个数据自动名和 2 个待分类原始块，共 64 B。
+- **主序进度**：00–21 共 22/25 个模块已完成主序；F05 另有 1 项历史正引用补漏，尚未闭合。
+- **当前模块**：`asm/21_font_title_scene.s`，`[0x080f413c,0x080fdd3c)`，已完成 **10/10 段**。
+- **最近完成**：[F21-Seg-10](refine/F21-Seg-10.review.md) 已验收。恢复六个语言返回分支，订正 5 个函数名，清理最后 56 个数据自动名。F21 全模块 39,936 B 已逐址回拼。
+- **下一任务**：为 `asm/22_cardlist_scene.s` 建立地址序分段路线图。F22 尚未开始。
 - **模块记录**：[F21 进度与路线图](refine/21_font_title_scene.md)。
 - **待办保留**：[历史补漏与语义待证](refine/backlog.md)。正引用补漏计数仍为 1；OAM、R5 命名及 F20 跟进独立登记。
 - **最近 ROM 验证**：逐字节一致；SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。
@@ -37,7 +37,7 @@
 | `18_pack_card_info.s` | 10/10 | [模块记录](refine/18_pack_card_info.md) |
 | `19_pack_eligibility_anim.s` | 10/10 | [模块记录](refine/19_pack_eligibility_anim.md) |
 | `20_anim_jp_tileblit.s` | 10/10 | [模块记录](refine/20_anim_jp_tileblit.md) |
-| `21_font_title_scene.s` | 9/10 | [模块记录](refine/21_font_title_scene.md) |
+| `21_font_title_scene.s` | 10/10 | [模块记录](refine/21_font_title_scene.md) |
 | `22_cardlist_scene.s` | 未开始 | — |
 | `23_sound_cardlist_libc.s` | 未开始 | — |
 | `24_libc_runtime.s` | 未开始 | — |

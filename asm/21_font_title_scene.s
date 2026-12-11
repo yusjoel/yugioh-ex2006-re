@@ -17623,7 +17623,7 @@ dispatch_new_game_setup_frame:
     adds r5,r1,#0x0    @ 080fc310 0d1c
     cmp r0,#0x5a                             @ 080fc312 5a28
     bls LAB_080fc31a                         @ 080fc314 01d9
-    bl exit_pack_init_with_failure           @ 080fc316 00f0e0ff
+    bl return_from_new_game_setup            @ 080fc316 00f0e0ff
 LAB_080fc31a:
     lsls r0,r0,#0x2    @ 080fc31a 8000
     ldr r1, lit_new_game_step_targets_c328   @ 080fc31c 0249
@@ -17640,11 +17640,11 @@ new_game_step_targets:
     .word  new_game_reveal_erase_warning  @ 080fc334 c0c70f08
     .word  new_game_poll_erase_warning    @ 080fc338 f0c70f08
     .word  new_game_cancel_erase_warning  @ 080fc33c 3cc80f08
-    .word  exit_pack_init_with_failure    @ 080fc340 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc344 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc348 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc34c dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc350 dad20f08
+    .word  return_from_new_game_setup     @ 080fc340 dad20f08
+    .word  return_from_new_game_setup     @ 080fc344 dad20f08
+    .word  return_from_new_game_setup     @ 080fc348 dad20f08
+    .word  return_from_new_game_setup     @ 080fc34c dad20f08
+    .word  return_from_new_game_setup     @ 080fc350 dad20f08
     .word  new_game_darken_before_name    @ 080fc354 54c80f08
     .word  new_game_draw_name_prompt      @ 080fc358 7cc80f08
     .word  new_game_reveal_name_prompt    @ 080fc35c d0ca0f08
@@ -17659,72 +17659,72 @@ new_game_step_targets:
     .word  new_game_reveal_starter_decks  @ 080fc380 f4d00f08
     .word  new_game_select_starter_deck   @ 080fc384 24d10f08
     .word  new_game_confirm_deck_and_save @ 080fc388 ecd10f08
-    .word  exit_pack_init_with_failure    @ 080fc38c dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc390 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc394 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc398 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc39c dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3a0 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3a4 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3a8 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3ac dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3b0 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3b4 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3b8 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3bc dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3c0 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3c4 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3c8 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3cc dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3d0 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3d4 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3d8 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3dc dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3e0 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3e4 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3e8 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3ec dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3f0 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3f4 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3f8 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc3fc dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc400 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc404 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc408 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc40c dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc410 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc414 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc418 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc41c dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc420 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc424 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc428 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc42c dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc430 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc434 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc438 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc43c dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc440 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc444 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc448 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc44c dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc450 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc454 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc458 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc45c dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc460 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc464 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc468 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc46c dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc470 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc474 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc478 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc47c dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc480 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc484 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc488 dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc48c dad20f08
-    .word  exit_pack_init_with_failure    @ 080fc490 dad20f08
+    .word  return_from_new_game_setup     @ 080fc38c dad20f08
+    .word  return_from_new_game_setup     @ 080fc390 dad20f08
+    .word  return_from_new_game_setup     @ 080fc394 dad20f08
+    .word  return_from_new_game_setup     @ 080fc398 dad20f08
+    .word  return_from_new_game_setup     @ 080fc39c dad20f08
+    .word  return_from_new_game_setup     @ 080fc3a0 dad20f08
+    .word  return_from_new_game_setup     @ 080fc3a4 dad20f08
+    .word  return_from_new_game_setup     @ 080fc3a8 dad20f08
+    .word  return_from_new_game_setup     @ 080fc3ac dad20f08
+    .word  return_from_new_game_setup     @ 080fc3b0 dad20f08
+    .word  return_from_new_game_setup     @ 080fc3b4 dad20f08
+    .word  return_from_new_game_setup     @ 080fc3b8 dad20f08
+    .word  return_from_new_game_setup     @ 080fc3bc dad20f08
+    .word  return_from_new_game_setup     @ 080fc3c0 dad20f08
+    .word  return_from_new_game_setup     @ 080fc3c4 dad20f08
+    .word  return_from_new_game_setup     @ 080fc3c8 dad20f08
+    .word  return_from_new_game_setup     @ 080fc3cc dad20f08
+    .word  return_from_new_game_setup     @ 080fc3d0 dad20f08
+    .word  return_from_new_game_setup     @ 080fc3d4 dad20f08
+    .word  return_from_new_game_setup     @ 080fc3d8 dad20f08
+    .word  return_from_new_game_setup     @ 080fc3dc dad20f08
+    .word  return_from_new_game_setup     @ 080fc3e0 dad20f08
+    .word  return_from_new_game_setup     @ 080fc3e4 dad20f08
+    .word  return_from_new_game_setup     @ 080fc3e8 dad20f08
+    .word  return_from_new_game_setup     @ 080fc3ec dad20f08
+    .word  return_from_new_game_setup     @ 080fc3f0 dad20f08
+    .word  return_from_new_game_setup     @ 080fc3f4 dad20f08
+    .word  return_from_new_game_setup     @ 080fc3f8 dad20f08
+    .word  return_from_new_game_setup     @ 080fc3fc dad20f08
+    .word  return_from_new_game_setup     @ 080fc400 dad20f08
+    .word  return_from_new_game_setup     @ 080fc404 dad20f08
+    .word  return_from_new_game_setup     @ 080fc408 dad20f08
+    .word  return_from_new_game_setup     @ 080fc40c dad20f08
+    .word  return_from_new_game_setup     @ 080fc410 dad20f08
+    .word  return_from_new_game_setup     @ 080fc414 dad20f08
+    .word  return_from_new_game_setup     @ 080fc418 dad20f08
+    .word  return_from_new_game_setup     @ 080fc41c dad20f08
+    .word  return_from_new_game_setup     @ 080fc420 dad20f08
+    .word  return_from_new_game_setup     @ 080fc424 dad20f08
+    .word  return_from_new_game_setup     @ 080fc428 dad20f08
+    .word  return_from_new_game_setup     @ 080fc42c dad20f08
+    .word  return_from_new_game_setup     @ 080fc430 dad20f08
+    .word  return_from_new_game_setup     @ 080fc434 dad20f08
+    .word  return_from_new_game_setup     @ 080fc438 dad20f08
+    .word  return_from_new_game_setup     @ 080fc43c dad20f08
+    .word  return_from_new_game_setup     @ 080fc440 dad20f08
+    .word  return_from_new_game_setup     @ 080fc444 dad20f08
+    .word  return_from_new_game_setup     @ 080fc448 dad20f08
+    .word  return_from_new_game_setup     @ 080fc44c dad20f08
+    .word  return_from_new_game_setup     @ 080fc450 dad20f08
+    .word  return_from_new_game_setup     @ 080fc454 dad20f08
+    .word  return_from_new_game_setup     @ 080fc458 dad20f08
+    .word  return_from_new_game_setup     @ 080fc45c dad20f08
+    .word  return_from_new_game_setup     @ 080fc460 dad20f08
+    .word  return_from_new_game_setup     @ 080fc464 dad20f08
+    .word  return_from_new_game_setup     @ 080fc468 dad20f08
+    .word  return_from_new_game_setup     @ 080fc46c dad20f08
+    .word  return_from_new_game_setup     @ 080fc470 dad20f08
+    .word  return_from_new_game_setup     @ 080fc474 dad20f08
+    .word  return_from_new_game_setup     @ 080fc478 dad20f08
+    .word  return_from_new_game_setup     @ 080fc47c dad20f08
+    .word  return_from_new_game_setup     @ 080fc480 dad20f08
+    .word  return_from_new_game_setup     @ 080fc484 dad20f08
+    .word  return_from_new_game_setup     @ 080fc488 dad20f08
+    .word  return_from_new_game_setup     @ 080fc48c dad20f08
+    .word  return_from_new_game_setup     @ 080fc490 dad20f08
     .word  new_game_apply_save_choice     @ 080fc494 42d20f08
 new_game_reveal_save_choice:
     bl render_save_choice_oam_strips         @ 080fc498 fff708fc
@@ -17732,7 +17732,7 @@ new_game_reveal_save_choice:
     bl tick_blend_step_by_delta              @ 080fc49e f9f70bfa
     cmp r0,#0x0                              @ 080fc4a2 0028
     bne LAB_080fc4aa                         @ 080fc4a4 01d1
-    bl exit_pack_init_with_failure           @ 080fc4a6 00f018ff
+    bl return_from_new_game_setup            @ 080fc4a6 00f018ff
 LAB_080fc4aa:
     ldr r2, lit_gprng_c4b8                   @ 080fc4aa 034a
     movs r3,#0x81    @ 080fc4ac 8123
@@ -18155,7 +18155,7 @@ new_game_reveal_erase_warning:
     bl tick_blend_step_by_delta              @ 080fc7d2 f9f771f8
     cmp r0,#0x0                              @ 080fc7d6 0028
     bne LAB_080fc7de                         @ 080fc7d8 01d1
-    bl exit_pack_init_with_failure           @ 080fc7da 00f07efd
+    bl return_from_new_game_setup            @ 080fc7da 00f07efd
 LAB_080fc7de:
     ldr r2, lit_gprng_c7ec                   @ 080fc7de 034a
     movs r4,#0x81    @ 080fc7e0 8124
@@ -18193,7 +18193,7 @@ LAB_080fc81c:
     ands r0,r4    @ 080fc820 2040
     cmp r0,#0x0                              @ 080fc822 0028
     bne LAB_080fc82a                         @ 080fc824 01d1
-    bl exit_pack_init_with_failure           @ 080fc826 00f058fd
+    bl return_from_new_game_setup            @ 080fc826 00f058fd
 LAB_080fc82a:
     movs r0,#0x1    @ 080fc82a 0120
     bl request_sound_on_state_change         @ 080fc82c fdf742f9
@@ -18208,7 +18208,7 @@ new_game_cancel_erase_warning:
     bl advance_blend_darken_step             @ 080fc83e f8f7ffff
     cmp r0,#0x0                              @ 080fc842 0028
     bne LAB_080fc84a                         @ 080fc844 01d1
-    bl exit_pack_init_with_failure           @ 080fc846 00f048fd
+    bl return_from_new_game_setup            @ 080fc846 00f048fd
 LAB_080fc84a:
     ldr r0, lit_dispatch_game_text_scene_step_by_table_c850 @ 080fc84a 0148
     bl new_game_install_handler              @ 080fc84c 00f043fd
@@ -18219,7 +18219,7 @@ new_game_darken_before_name:
     bl advance_blend_darken_step             @ 080fc856 f8f7f3ff
     cmp r0,#0x0                              @ 080fc85a 0028
     bne LAB_080fc862                         @ 080fc85c 01d1
-    bl exit_pack_init_with_failure           @ 080fc85e 00f03cfd
+    bl return_from_new_game_setup            @ 080fc85e 00f03cfd
 LAB_080fc862:
     movs r1,#0x80    @ 080fc862 8021
     lsls r1,r1,#0x13    @ 080fc864 c904
@@ -18554,7 +18554,7 @@ new_game_reveal_name_prompt:
     bl tick_blend_step_by_delta              @ 080fcae2 f8f7e9fe
     cmp r0,#0x0                              @ 080fcae6 0028
     bne LAB_080fcaee                         @ 080fcae8 01d1
-    bl exit_pack_init_with_failure           @ 080fcaea 00f0f6fb
+    bl return_from_new_game_setup            @ 080fcaea 00f0f6fb
 LAB_080fcaee:
     ldr r2, lit_gprng_caf8                   @ 080fcaee 024a
     movs r4,#0x81    @ 080fcaf0 8124
@@ -18572,7 +18572,7 @@ new_game_poll_name_prompt:
     ands r0,r1    @ 080fcb06 0840
     cmp r0,#0x0                              @ 080fcb08 0028
     bne LAB_080fcb10                         @ 080fcb0a 01d1
-    bl exit_pack_init_with_failure           @ 080fcb0c 00f0e5fb
+    bl return_from_new_game_setup            @ 080fcb0c 00f0e5fb
 LAB_080fcb10:
     movs r1,#0x81    @ 080fcb10 8121
     lsls r1,r1,#0x2    @ 080fcb12 8900
@@ -18589,7 +18589,7 @@ LAB_080fcb16:
     ands r0,r2    @ 080fcb26 1040
     orrs r0,r1    @ 080fcb28 0843
     strh r0,[r3,#0x0]                        @ 080fcb2a 1880
-    bl exit_pack_init_with_failure           @ 080fcb2c 00f0d5fb
+    bl return_from_new_game_setup            @ 080fcb2c 00f0d5fb
 lit_lang_select_stage_clear_mask_cb30:
     .word  LANG_SELECT_STAGE_CLEAR_MASK   @ 080fcb30 3fc0ffff  Clear bits 13:6 at gPrng+0x204 before setting the setup stage.
 new_game_darken_before_editor:
@@ -18597,7 +18597,7 @@ new_game_darken_before_editor:
     bl advance_blend_darken_step             @ 080fcb36 f8f783fe
     cmp r0,#0x0                              @ 080fcb3a 0028
     bne LAB_080fcb40                         @ 080fcb3c 00d1
-    b exit_pack_init_with_failure            @ 080fcb3e cce3
+    b return_from_new_game_setup             @ 080fcb3e cce3
 LAB_080fcb40:
     movs r1,#0x80    @ 080fcb40 8021
     lsls r1,r1,#0x13    @ 080fcb42 c904
@@ -18627,7 +18627,7 @@ LAB_080fcb6c:
     bl page_state_dispatcher                 @ 080fcb6e 1cf701fd
     cmp r0,#0x0                              @ 080fcb72 0028
     bne LAB_080fcb78                         @ 080fcb74 00d1
-    b exit_pack_init_with_failure            @ 080fcb76 b0e3
+    b return_from_new_game_setup             @ 080fcb76 b0e3
 LAB_080fcb78:
     ldr r4, lit_gprng_cbbc                   @ 080fcb78 104c
     ldr r2, lit_gprng_main_menu_layout_flags_offset_cbc0 @ 080fcb7a 114a
@@ -18678,7 +18678,7 @@ LAB_080fcbc8:
     ldr r2, lit_name_input_page_state_clear_cbe0 @ 080fcbd6 024a
     ands r1,r2    @ 080fcbd8 1140
     str r1,[r0,#0x0]                         @ 080fcbda 0160
-    b exit_pack_init_with_failure            @ 080fcbdc 7de3
+    b return_from_new_game_setup             @ 080fcbdc 7de3
     .zero  0x2
 lit_name_input_page_state_clear_cbe0:
     .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080fcbe0 ff3fc0ff  Clear bits 21:14 at gPrng+0x204 for the nested page or blink counter.
@@ -18706,7 +18706,7 @@ new_game_reveal_icons:
     bl tick_blend_step_by_delta              @ 080fcc0e f8f753fe
     cmp r0,#0x0                              @ 080fcc12 0028
     bne LAB_080fcc18                         @ 080fcc14 00d1
-    b exit_pack_init_with_failure            @ 080fcc16 60e3
+    b return_from_new_game_setup             @ 080fcc16 60e3
 LAB_080fcc18:
     ldr r2, lit_gprng_cc24                   @ 080fcc18 024a
     movs r0,#0x81    @ 080fcc1a 8120
@@ -18828,7 +18828,7 @@ LAB_080fcd04:
     ands r0,r7    @ 080fcd08 3840
     cmp r0,#0x0                              @ 080fcd0a 0028
     bne LAB_080fcd10                         @ 080fcd0c 00d1
-    b exit_pack_init_with_failure            @ 080fcd0e e4e2
+    b return_from_new_game_setup             @ 080fcd0e e4e2
 LAB_080fcd10:
     movs r0,#0x1    @ 080fcd10 0120
     bl request_sound_on_state_change         @ 080fcd12 fcf7cffe
@@ -18843,7 +18843,7 @@ LAB_080fcd10:
     adds r2,r3,#0x0    @ 080fcd26 1a1c
     orrs r1,r2    @ 080fcd28 1143
     strh r1,[r0,#0x0]                        @ 080fcd2a 0180
-    b exit_pack_init_with_failure            @ 080fcd2c d5e2
+    b return_from_new_game_setup             @ 080fcd2c d5e2
     .zero  0x2
 lit_gprng_cd30:
     .word  gPrng                          @ 080fcd30 40000003  Read the icon selection buttons and update the stage or blink counter.
@@ -18878,10 +18878,10 @@ new_game_confirm_icon:
     ands r0,r1    @ 080fcd6a 0840
     cmp r0,#0x0                              @ 080fcd6c 0028
     bne LAB_080fcd72                         @ 080fcd6e 00d1
-    b exit_pack_init_with_failure            @ 080fcd70 b3e2
+    b return_from_new_game_setup             @ 080fcd70 b3e2
 LAB_080fcd72:
     bl render_player_icon_cursor_oam         @ 080fcd72 fef7e3ff
-    b exit_pack_init_with_failure            @ 080fcd76 b0e2
+    b return_from_new_game_setup             @ 080fcd76 b0e2
 lit_name_input_page_state_clear_cd78:
     .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080fcd78 ff3fc0ff  Mask bits 21:14 at gPrng+0x204 before inserting the incremented icon blink counter.
 LAB_080fcd7c:
@@ -18890,7 +18890,7 @@ LAB_080fcd7c:
     bl advance_blend_darken_step             @ 080fcd82 f8f75dfd
     cmp r0,#0x0                              @ 080fcd86 0028
     bne LAB_080fcd8c                         @ 080fcd88 00d1
-    b exit_pack_init_with_failure            @ 080fcd8a a6e2
+    b return_from_new_game_setup             @ 080fcd8a a6e2
 LAB_080fcd8c:
     movs r1,#0x80    @ 080fcd8c 8021
     lsls r1,r1,#0x13    @ 080fcd8e c904
@@ -18911,7 +18911,7 @@ LAB_080fcd8c:
     ands r0,r2    @ 080fcdac 1040
     orrs r0,r1    @ 080fcdae 0843
     strh r0,[r4,#0x0]                        @ 080fcdb0 2080
-    b exit_pack_init_with_failure            @ 080fcdb2 92e2
+    b return_from_new_game_setup             @ 080fcdb2 92e2
 lit_name_input_page_state_clear_cdb4:
     .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080fcdb4 ff3fc0ff  Clear bits 21:14 at gPrng+0x204 for the nested page or blink counter.
 lit_lang_select_stage_clear_mask_cdb8:
@@ -19348,7 +19348,7 @@ new_game_reveal_starter_decks:
     bl tick_blend_step_by_delta              @ 080fd10c f8f7d4fb
     cmp r0,#0x0                              @ 080fd110 0028
     bne LAB_080fd116                         @ 080fd112 00d1
-    b exit_pack_init_with_failure            @ 080fd114 e1e0
+    b return_from_new_game_setup             @ 080fd114 e1e0
 LAB_080fd116:
     ldr r2, lit_gprng_d120                   @ 080fd116 024a
     movs r4,#0x81    @ 080fd118 8124
@@ -19417,7 +19417,7 @@ LAB_080fd196:
     ands r0,r5    @ 080fd19a 2840
     cmp r0,#0x0                              @ 080fd19c 0028
     bne LAB_080fd1a2                         @ 080fd19e 00d1
-    b exit_pack_init_with_failure            @ 080fd1a0 9be0
+    b return_from_new_game_setup             @ 080fd1a0 9be0
 LAB_080fd1a2:
     movs r0,#0x24    @ 080fd1a2 2420
     bl request_sound_on_state_change         @ 080fd1a4 fcf786fc
@@ -19447,7 +19447,7 @@ new_game_advance_stage:
 LAB_080fd1d4:
     orrs r0,r1    @ 080fd1d4 0843
     strh r0,[r2,#0x0]                        @ 080fd1d6 1080
-    b exit_pack_init_with_failure            @ 080fd1d8 7fe0
+    b return_from_new_game_setup             @ 080fd1d8 7fe0
     .zero  0x2
 lit_gprng_d1dc:
     .word  gPrng                          @ 080fd1dc 40000003  Read the deck selection buttons, then clear the blink counter on acceptance.
@@ -19479,7 +19479,7 @@ new_game_confirm_deck_and_save:
     movs r1,#0x1    @ 080fd210 0121
     ands r0,r1    @ 080fd212 0840
     bl render_starter_deck_info_panel_oam    @ 080fd214 fef7c0fd
-    b exit_pack_init_with_failure            @ 080fd218 5fe0
+    b return_from_new_game_setup             @ 080fd218 5fe0
     .zero  0x2
 lit_name_input_page_state_clear_d21c:
     .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080fd21c ff3fc0ff  Mask bits 21:14 at gPrng+0x204 before inserting the incremented deck blink counter.
@@ -19489,7 +19489,7 @@ LAB_080fd220:
     movs r0,#0x8    @ 080fd226 0820
     bl advance_blend_darken_step             @ 080fd228 f8f70afb
     cmp r0,#0x0                              @ 080fd22c 0028
-    beq exit_pack_init_with_failure          @ 080fd22e 54d0
+    beq return_from_new_game_setup           @ 080fd22e 54d0
     movs r0,#0x80    @ 080fd230 8020
     lsls r0,r0,#0x13    @ 080fd232 c004
     movs r1,#0x0    @ 080fd234 0021
@@ -19502,7 +19502,7 @@ new_game_apply_save_choice:
     movs r0,#0x8    @ 080fd246 0820
     bl advance_blend_darken_step             @ 080fd248 f8f7fafa
     cmp r0,#0x0                              @ 080fd24c 0028
-    beq exit_pack_init_with_failure          @ 080fd24e 44d0
+    beq return_from_new_game_setup           @ 080fd24e 44d0
     ldr r1, lit_gsavechoicestate_d2b8        @ 080fd250 1949
     movs r0,#0x2    @ 080fd252 0220
     ldrb r1,[r1,#0x0]                        @ 080fd254 0978
@@ -19570,7 +19570,7 @@ new_game_install_handler:
     bl set_active_page_handler               @ 080fd2d6 f7f70ffb
 
 @ Shared zero-return epilogue of dispatch_new_game_setup_frame. Table indices 5 through 9 and 24 through 89, the out-of-range BL at 0x080fc316 and ordinary frame exits all reach this code. Set r0 to zero, discard the local word, restore r8 through r10 via r3 through r5, restore r4 through r7 and branch to the saved return address via r1. This code consumes the dispatcher stack frame. Zero also occurs on normal paths.
-exit_pack_init_with_failure:
+return_from_new_game_setup:
     movs r0,#0x0    @ 080fd2da 0020
     add sp,#0x4                              @ 080fd2dc 01b0
     pop {r3,r4,r5}                           @ 080fd2de 38bc
@@ -19587,10 +19587,10 @@ lit_tick_main_menu_scene_d2ec:
 init_gl_scene_hardware:
     push {r4,lr}                             @ 080fd2f0 10b5
     sub sp,#0x4                              @ 080fd2f2 81b0
-    ldr r4, DAT_080fd384                     @ 080fd2f4 234c
+    ldr r4, lit_gvijastate_d384              @ 080fd2f4 234c
     movs r0,#0x0    @ 080fd2f6 0020
     str r0,[sp,#0x0]                         @ 080fd2f8 0090
-    ldr r2, DAT_080fd388                     @ 080fd2fa 234a
+    ldr r2, lit_cpu_set_fill_231_words_d388  @ 080fd2fa 234a
     .hword 0x4668    @ 080fd2fc 6846
     adds r1,r4,#0x0    @ 080fd2fe 211c
     bl bios_cpu_set                          @ 080fd300 11f07af8
@@ -19604,13 +19604,13 @@ init_gl_scene_hardware:
     lsls r0,r0,#0x5    @ 080fd314 4001
     strh r0,[r1,#0x0]                        @ 080fd316 0880
     adds r1,#0x2    @ 080fd318 0231
-    ldr r0, DAT_080fd38c                     @ 080fd31a 1c48
+    ldr r0, lit_demo_bg1cnt_init_d38c        @ 080fd31a 1c48
     strh r0,[r1,#0x0]                        @ 080fd31c 0880
     adds r1,#0x2    @ 080fd31e 0231
-    ldr r0, DAT_080fd390                     @ 080fd320 1b48
+    ldr r0, lit_demo_bg2cnt_init_d390        @ 080fd320 1b48
     strh r0,[r1,#0x0]                        @ 080fd322 0880
     adds r1,#0x2    @ 080fd324 0231
-    ldr r0, DAT_080fd394                     @ 080fd326 1b48
+    ldr r0, lit_demo_bg3cnt_init_d394        @ 080fd326 1b48
     strh r0,[r1,#0x0]                        @ 080fd328 0880
     movs r1,#0x10    @ 080fd32a 1021
     rsbs r1,r1,#0    @ 080fd32c 4942
@@ -19638,8 +19638,8 @@ init_gl_scene_hardware:
     orrs r1,r0    @ 080fd360 0143
     strb r1,[r4,#0x0]                        @ 080fd362 2170
 LAB_080fd364:
-    ldr r1, PTR_gPrng_080fd398               @ 080fd364 0c49
-    ldr r0, DAT_080fd39c                     @ 080fd366 0d48
+    ldr r1, lit_gprng_d398                   @ 080fd364 0c49
+    ldr r0, lit_gprng_main_menu_layout_flags_offset_d39c @ 080fd366 0d48
     adds r1,r1,r0    @ 080fd368 0918
     movs r0,#0x2    @ 080fd36a 0220
     rsbs r0,r0,#0    @ 080fd36c 4042
@@ -19653,29 +19653,22 @@ LAB_080fd364:
     pop {r1}                                 @ 080fd37e 02bc
     bx r1                                    @ 080fd380 0847
     .zero  0x2
-DAT_080fd384:
-    .word  0x02029eb0                     @ 080fd384 b09e0202
-DAT_080fd388:
-    .word  0x050000e7                     @ 080fd388 e7000005
-DAT_080fd38c:
-    .word  0x00001e01                     @ 080fd38c 011e0000
-DAT_080fd390:
-    .word  0x00001f02                     @ 080fd390 021f0000
-DAT_080fd394:
-    .word  0x00009b0b                     @ 080fd394 0b9b0000
-PTR_gPrng_080fd398:
-    .word  gPrng                          @ 080fd398 40000003
-DAT_080fd39c:
-    .word  0x0000023a                     @ 080fd39c 3a020000
+lit_gvijastate_d384:
+    .word  gVijaState                     @ 080fd384 b09e0202  Clear 0x39c bytes of the shared TitleEx context and initialize its flags at +0x390.
+lit_cpu_set_fill_231_words_d388:
+    .word  CPU_SET_FILL_231_WORDS         @ 080fd388 e7000005  CpuSet fixed-source fill of 231 words from the zero on the stack.
+lit_demo_bg1cnt_init_d38c:
+    .word  DEMO_BG1CNT_INIT               @ 080fd38c 011e0000  Initialize BG1CNT with priority 1 and screen base block 30.
+lit_demo_bg2cnt_init_d390:
+    .word  DEMO_BG2CNT_INIT               @ 080fd390 021f0000  Initialize BG2CNT with priority 2 and screen base block 31.
+lit_demo_bg3cnt_init_d394:
+    .word  DEMO_BG3CNT_INIT               @ 080fd394 0b9b0000  Initialize BG3CNT with priority 3, character base block 2 and screen base block 27.
+lit_gprng_d398:
+    .word  gPrng                          @ 080fd398 40000003  Clear the main menu layout flag after checking save integrity.
+lit_gprng_main_menu_layout_flags_offset_d39c:
+    .word  GPRNG_MAIN_MENU_LAYOUT_FLAGS_OFFSET @ 080fd39c 3a020000  Byte offset of the layout flags at gPrng+0x23a.
 
-@ apply_title_ex_gfx_resource
-@ Applies a GFX resource descriptor set for the title_ex scene. Reads TITLE_EX_CTX+0x388 resource_ptr; memcpys two 8-byte ROM descriptors (TITLE_EX_RES_A/B) to stack; zero_struct_36bytes clears work struct; fills OAM fields (tile_group/tile_base_idx/palette/priority) from parameters; sets visible flag based on tile_shape being 0; finally apply_gfx_resource_list writes the result. Called by 0x080fd49c ([scene_title_ex]) with slot_index=0/1/2/3 etc.
-@ Constants:
-@   TITLE_EX_CTX = 0x02029eb0
-@   TITLE_EX_RES_A = 0x09e50692 (GFX resource descriptor A)
-@   TITLE_EX_RES_B = 0x09e5069a (GFX resource descriptor B)
-@   OAM_PRIORITY_BIT = 0x40
-@   OAM_TILE_IDX_MASK = 0xffffc07f
+@ Build one 36-byte graphics descriptor using the file pointer at gVijaState+0x388. Use r0 to index the four BG character byte offsets and palette byte counts. Set the palette destination offset from r3. Pack the first three stack arguments as the layer and the seven-bit X and Y coordinates. Set bit 6 at +0x17 and use the inverse low bit of r1 for bit 7. Set bits 16:14 at +0x18 when r2 is zero and clear them otherwise. Set the rectangle to (0,0,30,20) and call apply_gfx_resource_list.
 apply_title_ex_gfx_resource:
     push {r4,r5,r6,r7,lr}                    @ 080fd3a0 f0b5
     .hword 0x4657    @ 080fd3a2 5746
@@ -19690,15 +19683,15 @@ apply_title_ex_gfx_resource:
     ldr r6,[sp,#0x60]                        @ 080fd3b4 189e
     ldr r7,[sp,#0x64]                        @ 080fd3b6 199f
     ldr r5,[sp,#0x68]                        @ 080fd3b8 1a9d
-    ldr r4, DAT_080fd484                     @ 080fd3ba 324c
+    ldr r4, lit_gvijastate_d484              @ 080fd3ba 324c
     add r0,sp,#0x24                          @ 080fd3bc 09a8
     .hword 0x4681    @ 080fd3be 8146
-    ldr r1, DAT_080fd488                     @ 080fd3c0 3149
+    ldr r1, lit_title_ex_bg_tile_bases_d488  @ 080fd3c0 3149
     movs r2,#0x8    @ 080fd3c2 0822
     bl memcpy                                @ 080fd3c4 11f0cafa
     add r1,sp,#0x2c                          @ 080fd3c8 0ba9
     .hword 0x468a    @ 080fd3ca 8a46
-    ldr r1, DAT_080fd48c                     @ 080fd3cc 2f49
+    ldr r1, lit_title_ex_bg_palette_sizes_d48c @ 080fd3cc 2f49
     .hword 0x4650    @ 080fd3ce 5046
     movs r2,#0x8    @ 080fd3d0 0822
     bl memcpy                                @ 080fd3d2 11f0c3fa
@@ -19729,7 +19722,7 @@ apply_title_ex_gfx_resource:
     movs r0,#0x7f    @ 080fd408 7f20
     ands r5,r0    @ 080fd40a 0540
     lsls r5,r5,#0x7    @ 080fd40c ed01
-    ldr r0, DAT_080fd490                     @ 080fd40e 2048
+    ldr r0, lit_gfx_attr_clear_bits_13_7_d490 @ 080fd40e 2048
     ldrh r2,[r1,#0x18]                       @ 080fd410 0a8b
     ands r0,r2    @ 080fd412 1040
     orrs r0,r5    @ 080fd414 2843
@@ -19738,7 +19731,7 @@ apply_title_ex_gfx_resource:
     ldrb r2,[r1,#0x17]                       @ 080fd41a ca7d
     orrs r0,r2    @ 080fd41c 1043
     strb r0,[r1,#0x17]                       @ 080fd41e c875
-    ldr r0, DAT_080fd494                     @ 080fd420 1c48
+    ldr r0, lit_demo_extra_resource_desc_d494 @ 080fd420 1c48
     str r0,[sp,#0x20]                        @ 080fd422 0890
     .hword 0x4642    @ 080fd424 4246
     mvns r2,r2    @ 080fd426 d243
@@ -19760,7 +19753,7 @@ LAB_080fd442:
     lsls r0,r0,#0x9    @ 080fd444 4002
     ands r2,r0    @ 080fd446 0240
     ldr r0,[sp,#0x18]                        @ 080fd448 0698
-    ldr r1, DAT_080fd498                     @ 080fd44a 1349
+    ldr r1, lit_demo_clear_bits_16_14_d498   @ 080fd44a 1349
     ands r0,r1    @ 080fd44c 0840
     orrs r0,r2    @ 080fd44e 1043
     str r0,[sp,#0x18]                        @ 080fd450 0690
@@ -19788,30 +19781,20 @@ LAB_080fd442:
     pop {r0}                                 @ 080fd47e 01bc
     bx r0                                    @ 080fd480 0047
     .zero  0x2
-DAT_080fd484:
-    .word  0x02029eb0                     @ 080fd484 b09e0202
-DAT_080fd488:
-    .word  0x09e50692                     @ 080fd488 9206e509
-DAT_080fd48c:
-    .word  0x09e5069a                     @ 080fd48c 9a06e509
-DAT_080fd490:
-    .word  0xffffc07f                     @ 080fd490 7fc0ffff
-DAT_080fd494:
-    .word  0x141e0000                     @ 080fd494 00001e14
-DAT_080fd498:
-    .word  0xfffe3fff                     @ 080fd498 ff3ffeff
+lit_gvijastate_d484:
+    .word  gVijaState                     @ 080fd484 b09e0202  Read the active graphics file pointer at offset 0x388 in the TitleEx context.
+lit_title_ex_bg_tile_bases_d488:
+    .word  title_ex_bg_tile_bases         @ 080fd488 9206e509  Copy four halfword offsets and select the BG character byte offset for descriptor +0x0c.
+lit_title_ex_bg_palette_sizes_d48c:
+    .word  title_ex_bg_palette_sizes      @ 080fd48c 9a06e509  Copy four halfword sizes and select the palette byte count for descriptor +0x1c.
+lit_gfx_attr_clear_bits_13_7_d490:
+    .word  GFX_ATTR_CLEAR_BITS_13_7       @ 080fd490 7fc0ffff  Clear descriptor bits 13:7 at +0x18 before packing the seven-bit Y coordinate.
+lit_demo_extra_resource_desc_d494:
+    .word  DEMO_EXTRA_RESOURCE_DESC       @ 080fd494 00001e14  Set the byte rectangle at +0x20 to (0,0,30,20).
+lit_demo_clear_bits_16_14_d498:
+    .word  DEMO_CLEAR_BITS_16_14          @ 080fd498 ff3ffeff  Clear bits 16:14 at +0x18 before setting all three when the third argument is zero.
 
-@ title_ex scene graphics resource conditional application wrapper.
-@ r0 = slot_gate: if r0 != 0, skips (adjusts stack then returns); if r0 == 0:
-@ reads 3 extra parameters from caller stack frame ([sp+0x14/0x18/0x1c]), combines with r1/r2/r3, then
-@ calls apply_title_ex_gfx_resource(r0=r1, r1=r2, r2=r3, r3=[sp+0x10]).
-@ Used in title_ex scene main driver (FUN_080fda04) to skip non-zero slots when calling in batch by slot index.
-@ Called by FUN_080fda04 (title_ex scene state machine, case 0/init steps) via bl directly.
-@ Constants:
-@   SP_PARAM3_OFFSET = 0x10 (caller stack 4th parameter offset: [sp+0x10])
-@   SP_PARAM4_OFFSET = 0x14 (caller stack 5th parameter offset: [sp+0x14])
-@   SP_PARAM5_OFFSET = 0x18 (caller stack 6th parameter offset: [sp+0x18])
-@   SP_PARAM6_OFFSET = 0x1c (caller stack 7th parameter offset: [sp+0x1c])
+@ If r0 is zero, forward r1, r2, r3 and the four incoming stack arguments to apply_title_ex_gfx_resource. Return without submitting the descriptor for any other r0. The five stage-zero calls in tick_title_ex_scene_state_machine all pass zero as the gate.
 apply_title_ex_gfx_resource_if_slot_zero:
     push {lr}                                @ 080fd49c 00b5
     sub sp,#0xc                              @ 080fd49e 83b0
@@ -19834,22 +19817,8 @@ LAB_080fd4bc:
     bx r0                                    @ 080fd4c0 0047
     .zero  0x2
 
-@ title_ex scene OBJ graphics resource full initialization function.
-@ Calls fs_load(r0=?, r1=0) to load file system resource, saves return pointer to r7.
-@ Calls zero_struct_36bytes twice (each clears 0x24 byte struct) using sp buffer as target,
-@ fills OBJ tile attribute fields each time, then calls apply_gfx_resource_list to submit resource list.
-@ First pass: tile attr bits[7:0]=0x03 (dual-color mode), bit7 cleared (non-mosaic), palette mask 0xffffc07f, slot 0.
-@ Second pass: additionally sets bit7=1 (Horizontal-flip), size field 0xa0<<4=0xa00 written to attr1 high bits,
-@            color depth flag 0xe0<<9=0x1c000, then writes OBJ palette register high halfword.
-@ Exit: pop{r3,r4,r5}; .hword 0x4698/0x46a1/0x46aa (mov r8,r3; mov r9,r4; mov r10,r5); pop{r4,r5,r6,r7}; pop{r0}; bx r0 (Pattern B void).
-@ Constants:
-@   TITLE_EX_CTX = 0x02029eb0
-@   OBJ_ATTR_MODE_MASK = 0x03 (attr0 bits[1:0] OBJ mode)
-@   HFLIP_BIT = 0x80 (attr1 bit7 = horizontal flip)
-@   OBJ_PAL_DEST = 0x05000000 (OBJ palette base via 0xa0<<0x13)
-@   ATTR1_SIZE_FIELD = 0xa0<<4 = 0xa00 (attr1 size field encoding)
-@   COLOR_DEPTH_FLAG = 0xe0<<9 = 0x1c000
-init_title_ex_obj_gfx_resources:
+@ Load the path in r0 with fs_load(path,0) and submit two separate 36-byte descriptors for the same file. Each selects BG3 with character byte offset 0x41 and palette offset zero. The first starts at (0,0). The second starts at (0,20), sets bit 7 at +0x17 to suppress the character copy and sets bits 16:14 at +0x18, including the palette skip bit. Clear BG palette color zero at 0x05000000.
+apply_title_ex_bg3_resource_twice:
     push {r4,r5,r6,r7,lr}                    @ 080fd4c4 f0b5
     .hword 0x4657    @ 080fd4c6 5746
     .hword 0x464e    @ 080fd4c8 4e46
@@ -19879,7 +19848,7 @@ init_title_ex_obj_gfx_resources:
     ldrb r2,[r1,#0x18]                       @ 080fd4fc 0a7e
     ands r0,r2    @ 080fd4fe 1040
     strb r0,[r1,#0x18]                       @ 080fd500 0876
-    ldr r4, DWORD_080fd588                   @ 080fd502 214c
+    ldr r4, lit_gfx_attr_clear_bits_13_7_d588 @ 080fd502 214c
     adds r0,r4,#0x0    @ 080fd504 201c
     ldrh r2,[r1,#0x18]                       @ 080fd506 0a8b
     ands r0,r2    @ 080fd508 1040
@@ -19943,21 +19912,16 @@ init_title_ex_obj_gfx_resources:
     pop {r4,r5,r6,r7}                        @ 080fd582 f0bc
     pop {r0}                                 @ 080fd584 01bc
     bx r0                                    @ 080fd586 0047
-DWORD_080fd588:
-    .word  0xffffc07f                     @ 080fd588 7fc0ffff
+lit_gfx_attr_clear_bits_13_7_d588:
+    .word  GFX_ATTR_CLEAR_BITS_13_7       @ 080fd588 7fc0ffff  Clear bits 13:7 at +0x18 for both BG3 passes, then set Y to 20 in the second pass.
 
-@ load_title_ex_obj_resource_set
-@ Title_ex scene OBJ resource set initialization. Loads 4 words from ROM 0x09e50714 (ldmia 3 + ldr 1) into stack buffer [sp+0x14..+0x20]; sets stack params: [sp+0x0]=0, [sp+0x4]=1, [sp+0x8]=sp+0x14+r0*16 (per-slot resource ptr), [sp+0xc]=0, [sp+0x10]=0x200; calls load_g2d_obj_resource_set with r0=ctx_base (0x02029eb0), r1=ctx_base+4, r2=ctx_base+8, r3=0 to complete OBJ resource binding. r0=slot_index multiplied by 16 bytes selects ROM descriptor entry. Called by FUN_080fd5d4 (0x080fd5d4, tags: [fs]) with r0=0 fixed.
-@ Constants:
-@   TITLE_EX_CTX = 0x02029eb0
-@   TITLE_EX_OBJ_RES_TABLE = 0x09e50714 (ROM OBJ resource descriptor table)
-@   OBJ_ATTR_FLAG = 0x200
+@ Copy a single four-pointer OBJ descriptor to the stack and pass its address plus 16 times r0 as the seventh argument to load_g2d_obj_resource_set. The pointers name the NCER, NANR, NCGR and NCLR files in that order. Pass gVijaState, gVijaState+4, gVijaState+8 and zero in registers, with stack arguments 0, 1, the descriptor pointer, 0 and 0x200. The direct caller passes index zero.
 load_title_ex_obj_resource_set:
     push {r4,r5,r6,lr}                       @ 080fd58c 70b5
     sub sp,#0x24                             @ 080fd58e 89b0
-    ldr r4, DAT_080fd5cc                     @ 080fd590 0e4c
+    ldr r4, lit_gvijastate_d5cc              @ 080fd590 0e4c
     add r2,sp,#0x14                          @ 080fd592 05aa
-    ldr r1, DAT_080fd5d0                     @ 080fd594 0e49
+    ldr r1, lit_title_ex_obj_resource_paths_d5d0 @ 080fd594 0e49
     ldmia r1!,{r3,r5,r6}                     @ 080fd596 68c9
     stmia r2!,{r3,r5,r6}                     @ 080fd598 68c2
     ldr r1,[r1,#0x0]                         @ 080fd59a 0968
@@ -19984,17 +19948,12 @@ load_title_ex_obj_resource_set:
     pop {r4,r5,r6}                           @ 080fd5c6 70bc
     pop {r0}                                 @ 080fd5c8 01bc
     bx r0                                    @ 080fd5ca 0047
-DAT_080fd5cc:
-    .word  0x02029eb0                     @ 080fd5cc b09e0202
-DAT_080fd5d0:
-    .word  0x09e50714                     @ 080fd5d0 1407e509
+lit_gvijastate_d5cc:
+    .word  gVijaState                     @ 080fd5cc b09e0202  Pass the context, context+4 and context+8 to the G2D OBJ loader.
+lit_title_ex_obj_resource_paths_d5d0:
+    .word  title_ex_obj_resource_paths    @ 080fd5d0 1407e509  Copy the four TitleEx OBJ path pointers to the stack.
 
-@ title_ex scene step handler: calls load_title_ex_obj_resource_set with argument 0, then returns 1 indicating step complete.
-@ Function body is only 6 instructions: push{lr}; movs r0,#0; bl load_title_ex_obj_resource_set; movs r0,#1; pop{r1}; bx r1.
-@ Fixed return value 1 (step done). Called by dispatch_game_str_scene_step_by_table (0x080fde9c) via indirect table entry
-@ at game string step sequence table 0x09e5fd84. Single call completes the corresponding step.
-@ Constants:
-@   STEP_DONE = 1 (step handler return value: 1=done, 0=continue)
+@ Call load_title_ex_obj_resource_set with index zero and return one. The Thumb callback is the fourth word in the sequence at 0x09e5fd84.
 load_title_ex_obj_resource_set_step:
     push {lr}                                @ 080fd5d4 00b5
     movs r0,#0x0    @ 080fd5d6 0020
@@ -20004,42 +19963,27 @@ load_title_ex_obj_resource_set_step:
     bx r1                                    @ 080fd5e0 0847
     .zero  0x2
 
-@ set_bg1_scroll_xy
-@ Writes BG1 horizontal/vertical scroll register for title_ex scene. Leaf function, no push/pop frame. Writes r0 & 0x1ff to BG1HOFS (0x04000014), r1 & 0x1ff to BG1VOFS (0x04000016). The 9-bit mask ensures scroll values stay within GBA BG register valid range [0..511]. Called by three title_ex scroll driver functions: FUN_080fd600 (computes EWRAM ctx horizontal period offset then calls with r0=offset, r1=0), FUN_080fd63c (computes vertical period offset and negates, calls with r0=0, r1=neg_offset), FUN_080fd7d4 (computes linear coordinates then calls).
-@ Constants:
-@   BG1HOFS = 0x04000014
-@   BG1VOFS = 0x04000016
-@   BG1_SCROLL_MASK = 0x1ff (GBA BG scroll register 9-bit mask [0..511])
+@ Write r0 masked to nine bits to BG1HOFS and r1 masked to nine bits to BG1VOFS. The two TitleEx scroll cycles use different axes. set_bg1_scroll_from_frame_counter passes the same offset for both.
 set_bg1_scroll_xy:
-    ldr r3, DAT_080fd5f4                     @ 080fd5e4 034b
+    ldr r3, lit_demo_keep_bits_8_0_d5f4      @ 080fd5e4 034b
     ands r0,r3    @ 080fd5e6 1840
-    ldr r2, PTR_BG1HOFS_080fd5f8             @ 080fd5e8 034a
+    ldr r2, lit_bg1hofs_d5f8                 @ 080fd5e8 034a
     strh r0,[r2,#0x0]                        @ 080fd5ea 1080
     ands r1,r3    @ 080fd5ec 1940
-    ldr r0, PTR_BG1VOFS_080fd5fc             @ 080fd5ee 0348
+    ldr r0, lit_bg1vofs_d5fc                 @ 080fd5ee 0348
     strh r1,[r0,#0x0]                        @ 080fd5f0 0180
     bx lr                                    @ 080fd5f2 7047
-DAT_080fd5f4:
-    .word  0x000001ff                     @ 080fd5f4 ff010000
-PTR_BG1HOFS_080fd5f8:
-    .word  BG1HOFS                        @ 080fd5f8 14000004
-PTR_BG1VOFS_080fd5fc:
-    .word  BG1VOFS                        @ 080fd5fc 16000004
+lit_demo_keep_bits_8_0_d5f4:
+    .word  DEMO_KEEP_BITS_8_0             @ 080fd5f4 ff010000  Mask both BG1 scroll offsets to nine bits.
+lit_bg1hofs_d5f8:
+    .word  BG1HOFS                        @ 080fd5f8 14000004  Store the low nine bits of r0 as the BG1 horizontal offset.
+lit_bg1vofs_d5fc:
+    .word  BG1VOFS                        @ 080fd5fc 16000004  Store the low nine bits of r1 as the BG1 vertical offset.
 
-@ title_ex scene BG1 horizontal scroll cycle frame driver.
-@ Reads 1-byte scroll counter from TITLE_EX_CTX+0x38c ([0x02029eb0+0xe3*4]),
-@ takes modulo 0xa0 (160 pixels = GBA screen width) to get horizontal offset, calls set_bg1_scroll_xy(offset, 0).
-@ Then counter +1; if new value > 0xa0, resets to old+0x61 (re-enters cycle from next frame).
-@ Exit: pop{r4}; pop{r0}; bx r0 (Pattern B void).
-@ Called once per frame, cycles BG1 horizontally with period of 160 pixels.
-@ Constants:
-@   TITLE_EX_CTX = 0x02029eb0
-@   HSCROLL_CTR_OFFSET = 0x38c (ctx field: BG1 h-scroll counter)
-@   HSCROLL_PERIOD = 0xa0 (160 pixels = screen width)
-@   HSCROLL_WRAP_BIAS = 0x61 (wrap restart bias: old+0x61 resets phase)
-tick_bg1_hscroll_cycle:
+@ Read byte c at gVijaState+0x38c and call set_bg1_scroll_xy(0,c%160). Store the low byte of c+1. If that stored byte exceeds 160, replace it with the low byte of c+0x61.
+tick_title_ex_bg1_scroll_y:
     push {r4,lr}                             @ 080fd600 10b5
-    ldr r0, DAT_080fd638                     @ 080fd602 0d48
+    ldr r0, lit_gvijastate_d638              @ 080fd602 0d48
     movs r1,#0xe3    @ 080fd604 e321
     lsls r1,r1,#0x2    @ 080fd606 8900
     adds r4,r0,r1    @ 080fd608 4418
@@ -20065,24 +20009,13 @@ LAB_080fd632:
     pop {r4}                                 @ 080fd632 10bc
     pop {r0}                                 @ 080fd634 01bc
     bx r0                                    @ 080fd636 0047
-DAT_080fd638:
-    .word  0x02029eb0                     @ 080fd638 b09e0202
+lit_gvijastate_d638:
+    .word  gVijaState                     @ 080fd638 b09e0202  Use the shared byte at +0x38c to scroll BG1 vertically.
 
-@ title_ex scene BG1 vertical scroll cycle frame driver; symmetric sibling of tick_bg1_hscroll_cycle.
-@ Reads same 1-byte counter from TITLE_EX_CTX+0x38c (shared with horizontal driver),
-@ takes modulo 0xf0 (240 pixels = GBA screen height) then negates (rsbs r0,r0,#0), calls set_bg1_scroll_xy(0, neg_offset).
-@ Counter +2; if new value > 0xf0, resets to old+0x12.
-@ Exit: pop{r4}; pop{r0}; bx r0 (Pattern B void).
-@ Called once per frame, cycles BG1 vertically in reverse direction with period of 240 pixels.
-@ Constants:
-@   TITLE_EX_CTX = 0x02029eb0
-@   VSCROLL_CTR_OFFSET = 0x38c (ctx field: shared counter byte with h-scroll)
-@   VSCROLL_PERIOD = 0xf0 (240 pixels = screen height)
-@   VSCROLL_STEP = 2 (step per frame)
-@   VSCROLL_WRAP_BIAS = 0x12 (wrap restart bias: old+0x12 resets)
-tick_bg1_vscroll_cycle:
+@ Read byte c at gVijaState+0x38c and call set_bg1_scroll_xy(-(c%240),0). Store the low byte of c+2. If that stored byte exceeds 240, replace it with the low byte of c+0x12.
+tick_title_ex_bg1_scroll_x_reverse:
     push {r4,lr}                             @ 080fd63c 10b5
-    ldr r0, DAT_080fd674                     @ 080fd63e 0d48
+    ldr r0, lit_gvijastate_d674              @ 080fd63e 0d48
     movs r1,#0xe3    @ 080fd640 e321
     lsls r1,r1,#0x2    @ 080fd642 8900
     adds r4,r0,r1    @ 080fd644 4418
@@ -20108,21 +20041,16 @@ LAB_080fd66e:
     pop {r4}                                 @ 080fd66e 10bc
     pop {r0}                                 @ 080fd670 01bc
     bx r0                                    @ 080fd672 0047
-DAT_080fd674:
-    .word  0x02029eb0                     @ 080fd674 b09e0202
+lit_gvijastate_d674:
+    .word  gVijaState                     @ 080fd674 b09e0202  Use the shared byte at +0x38c to scroll BG1 horizontally in reverse.
 
-@ tick_title_ex_cell_anim_slot
-@ Drives a single cell animation slot frame for title_ex scene. Fetches cell anim handle from TITLE_EX_CTX+slot_idx*4+8 and validates; if anim_cmd==-1: dispatch_cell_anim_frame_advance advances frame by frame, conditionally dispatch_cell_anim_sequence_step + set_title_ex_obj_field8 on field8; if anim_cmd>=0: dispatch_cell_anim_sequence_step(seq_id) directly. Finally dispatch_isd_cell_anim_oam_setup builds OAM frame unconditionally. x/y coordinates left-shifted by 12 and forwarded. Called by 0x080fd780 (batch slot loop) / 0x080fd970 (single slot) / 0x080fda04 (scene main tick).
-@ Constants:
-@   TITLE_EX_CTX = 0x02029eb0
-@   ANIM_CMD_FRAME_ADVANCE = -1 (r1=-1 triggers dispatch_cell_anim_frame_advance)
-@   CELL_ANIM_ADVANCE_FLAGS = 0x1000 (dispatch_cell_anim_frame_advance r1 param)
+@ Check signed slot r0 against the first halfword of the bank reached through gVijaState+4*slot. Report TitleEx_main.c line 264 if the slot is too large, then continue. Fetch the animation at gVijaState+8+4*slot. For r1 = -1, advance by 0x1000 and, if field +8 is zero, select frame 1 for slots 5 through 15 or frame 2 otherwise and set field +8 to one. For any other r1, select its low 16 bits as the frame index. Submit the cell at animation+0x2c with the coordinates from r2 and r3 shifted left by 12. Pass the two incoming stack arguments in reversed order at outgoing stack offsets 8 and 12.
 tick_title_ex_cell_anim_slot:
     push {r4,r5,r6,r7,lr}                    @ 080fd678 f0b5
     sub sp,#0x28                             @ 080fd67a 8ab0
     adds r5,r0,#0x0    @ 080fd67c 051c
     adds r6,r1,#0x0    @ 080fd67e 0e1c
-    ldr r7, DAT_080fd6e4                     @ 080fd680 184f
+    ldr r7, lit_gvijastate_d6e4              @ 080fd680 184f
     lsls r2,r2,#0xc    @ 080fd682 1203
     str r2,[sp,#0x20]                        @ 080fd684 0892
     lsls r3,r3,#0xc    @ 080fd686 1b03
@@ -20168,8 +20096,8 @@ LAB_080fd6d4:
     movs r1,#0x1    @ 080fd6dc 0121
     bl set_title_ex_obj_field8               @ 080fd6de 17f7f5ff
     b LAB_080fd6fa                           @ 080fd6e2 0ae0
-DAT_080fd6e4:
-    .word  0x02029eb0                     @ 080fd6e4 b09e0202
+lit_gvijastate_d6e4:
+    .word  gVijaState                     @ 080fd6e4 b09e0202  Index the animation bank pointers at +0 and the cell animation pointers at +8.
 tick_title_ex_cell_anim_slot_titleex_main_c_filename:
     .word  titleex_main_c_filename        @ 080fd6e8 2407e509  titleEx/TitleEx_main.c
 tick_title_ex_cell_anim_slot_assert_anmid_ig2d_getanmsequencescoun_73c:
@@ -20201,31 +20129,43 @@ LAB_080fd6fa:
     pop {r0}                                 @ 080fd720 01bc
     bx r0                                    @ 080fd722 0047
     ROM_INCBIN 0xfd724, 0x24
-    .word  0x080fd74c                     @ 080fd748 4cd70f08
-PTR_DAT_080fd74c:
-    .word  0x080fd764                     @ 080fd74c 64d70f08
-    .word  0x080fd778                     @ 080fd750 78d70f08
-    .word  0x080fd768                     @ 080fd754 68d70f08
-    .word  0x080fd76c                     @ 080fd758 6cd70f08
-    .word  0x080fd770                     @ 080fd75c 70d70f08
-    .word  0x080fd774                     @ 080fd760 74d70f08
-DAT_080fd764:
-    ROM_INCBIN 0xfd764, 0x1c
+lit_title_ex_language_targets_d748:
+    .word  title_ex_language_targets      @ 080fd748 4cd70f08  Table of even language return stubs indexed by the raw Thumb sequence at 0x080fd724.
+title_ex_language_targets:
+    .word  title_ex_language_return_0     @ 080fd74c 64d70f08
+    .word  title_ex_language_return_minus_one @ 080fd750 78d70f08
+    .word  title_ex_language_return_1     @ 080fd754 68d70f08
+    .word  title_ex_language_return_2     @ 080fd758 6cd70f08
+    .word  title_ex_language_return_3     @ 080fd75c 70d70f08
+    .word  title_ex_language_return_4     @ 080fd760 74d70f08
+title_ex_language_return_0:
+    movs r0,#0x0    @ 080fd764 0020
+    b LAB_080fd77c                           @ 080fd766 09e0
+title_ex_language_return_1:
+    movs r0,#0x1    @ 080fd768 0120
+    b LAB_080fd77c                           @ 080fd76a 07e0
+title_ex_language_return_2:
+    movs r0,#0x2    @ 080fd76c 0220
+    b LAB_080fd77c                           @ 080fd76e 05e0
+title_ex_language_return_3:
+    movs r0,#0x3    @ 080fd770 0320
+    b LAB_080fd77c                           @ 080fd772 03e0
+title_ex_language_return_4:
+    movs r0,#0x4    @ 080fd774 0420
+    b LAB_080fd77c                           @ 080fd776 01e0
+title_ex_language_return_minus_one:
+    movs r0,#0x1    @ 080fd778 0120
+    rsbs r0,r0,#0    @ 080fd77a 4042
+LAB_080fd77c:
+    bx lr                                    @ 080fd77c 7047
+    .zero  0x2
 
-@ title_ex scene full-batch cell animation slot frame driver.
-@ r0 is raw animation parameter; divides by 0xb=11 to get upper bound r7 = r0 / 11.
-@ Copies 0x28 (40) bytes from ROM 0x09e50777 to stack frame buffer as slot configuration table.
-@ Loops r5=0..19 (20 iterations): if r5 <= r7, calls tick_title_ex_cell_anim_slot with slot_idx=r5, r1=-1, r2/r3 read from table; otherwise skips.
-@ Exit: pop{r4,r5,r6,r7}; pop{r0}; bx r0 (Pattern B void).
-@ Constants:
-@   CELL_ANIM_TABLE = 0x09e50777 (ROM slot configuration table, 0x28 bytes)
-@   BATCH_SIZE = 20 (maximum slot count r5=0..19)
-@   ANIM_DIVISOR = 0xb = 11 (slot upper bound = r0 / 11)
+@ Copy twenty unsigned (X,Y) byte pairs from title_ex_animation_positions. For slot indices 0 through 19 no greater than the signed quotient r0 / 11, call tick_title_ex_cell_anim_slot with the slot, -1, X, Y and two zero stack arguments.
 tick_title_ex_cell_anim_batch:
     push {r4,r5,r6,r7,lr}                    @ 080fd780 f0b5
     sub sp,#0x30                             @ 080fd782 8cb0
     adds r4,r0,#0x0    @ 080fd784 041c
-    ldr r1, DAT_080fd7d0                     @ 080fd786 1249
+    ldr r1, lit_title_ex_animation_positions_d7d0 @ 080fd786 1249
     add r0,sp,#0x8                           @ 080fd788 02a8
     movs r2,#0x28    @ 080fd78a 2822
     bl memcpy                                @ 080fd78c 11f0e6f8
@@ -20261,20 +20201,10 @@ LAB_080fd7be:
     pop {r0}                                 @ 080fd7ca 01bc
     bx r0                                    @ 080fd7cc 0047
     .zero  0x2
-DAT_080fd7d0:
-    .word  0x09e50777                     @ 080fd7d0 7707e509
+lit_title_ex_animation_positions_d7d0:
+    .word  title_ex_animation_positions   @ 080fd7d0 7707e509  Copy twenty unsigned byte pairs for the X and Y coordinates of the animation slots.
 
-@ Utility function that linearly maps frame counter to BG1 scroll coordinates.
-@ Input r0 = time_param (range [0..0x3c=60]); formula:
-@   offset = (0x3c - r0) * 8 / 0x3c = 8*(1 - r0/60)
-@   result = 8 - offset = 8 * r0/60
-@ Final call set_bg1_scroll_xy(result, result): horizontal and vertical scroll set to same distance.
-@ When r0=0: result=0; when r0=0x3c=60: result=8.
-@ Linear animation entry effect: interpolates from (0,0) to (8,8).
-@ Exit: pop{r0}; bx r0 (Pattern B void).
-@ Constants:
-@   FRAME_MAX = 0x3c = 60 (frame counter maximum value)
-@   SCROLL_MAX = 8 (maximum pixel scroll distance)
+@ Call set_bg1_scroll_xy with both offsets equal to 8 minus the signed quotient of (60-r0)*8 divided by 60. Division truncates toward zero. Inputs zero and 60 give offsets zero and eight.
 set_bg1_scroll_from_frame_counter:
     push {lr}                                @ 080fd7d4 00b5
     adds r1,r0,#0x0    @ 080fd7d6 011c
@@ -20294,13 +20224,13 @@ set_bg1_scroll_from_frame_counter:
 @ Called by tick_title_ex_scene_state_machine. Read the flags byte at 0x02029eb0+0x390 and keys at gPrng+0x148. If flag bit 1 is set and the keys match 0x30, toggle flag bit 2, call request_sound_on_state_change(0) and return. Otherwise a key match with 0x09 writes 3 to +0x38d, calls request_sound_on_state_change(0x24), clears +0x38e and sets bit 3 at +0x390. Start the transition with set_bg1_scroll_from_frame_counter(0) and init_blend_transition_params(2, 0x18, 8, 8).
 tick_title_ex_jump_trigger:
     push {r4,r5,lr}                          @ 080fd7f4 30b5
-    ldr r5, DAT_080fd834                     @ 080fd7f6 0f4d
+    ldr r5, lit_gvijastate_d834              @ 080fd7f6 0f4d
     movs r0,#0xe4    @ 080fd7f8 e420
     lsls r0,r0,#0x2    @ 080fd7fa 8000
     adds r4,r5,r0    @ 080fd7fc 2c18
     ldrb r2,[r4,#0x0]                        @ 080fd7fe 2278
     lsls r0,r2,#0x1e    @ 080fd800 9007
-    ldr r3, PTR_gPrng_080fd838               @ 080fd802 0d4b
+    ldr r3, lit_gprng_d838                   @ 080fd802 0d4b
     cmp r0,#0x0                              @ 080fd804 0028
     bge LAB_080fd83c                         @ 080fd806 19da
     movs r0,#0xa4    @ 080fd808 a420
@@ -20324,10 +20254,10 @@ tick_title_ex_jump_trigger:
     bl request_sound_on_state_change         @ 080fd82c fcf742f9
     b LAB_080fd882                           @ 080fd830 27e0
     .zero  0x2
-DAT_080fd834:
-    .word  0x02029eb0                     @ 080fd834 b09e0202
-PTR_gPrng_080fd838:
-    .word  gPrng                          @ 080fd838 40000003
+lit_gvijastate_d834:
+    .word  gVijaState                     @ 080fd834 b09e0202  Read the save flags at +0x390 and update the TitleEx stage and counter.
+lit_gprng_d838:
+    .word  gPrng                          @ 080fd838 40000003  Read the input halfword at gPrng+0x148 for the choice and start buttons.
 LAB_080fd83c:
     movs r2,#0xa4    @ 080fd83c a422
     lsls r2,r2,#0x1    @ 080fd83e 5200
@@ -20337,14 +20267,14 @@ LAB_080fd83c:
     ands r0,r1    @ 080fd846 0840
     cmp r0,#0x0                              @ 080fd848 0028
     beq LAB_080fd882                         @ 080fd84a 1ad0
-    ldr r0, DAT_080fd888                     @ 080fd84c 0e48
+    ldr r0, lit_title_ex_stage_offset_d888   @ 080fd84c 0e48
     adds r1,r5,r0    @ 080fd84e 2918
     movs r4,#0x0    @ 080fd850 0024
     movs r0,#0x3    @ 080fd852 0320
     strb r0,[r1,#0x0]                        @ 080fd854 0870
     movs r0,#0x24    @ 080fd856 2420
     bl request_sound_on_state_change         @ 080fd858 fcf72cf9
-    ldr r1, DAT_080fd88c                     @ 080fd85c 0b49
+    ldr r1, lit_title_ex_transition_counter_offset_d88c @ 080fd85c 0b49
     adds r0,r5,r1    @ 080fd85e 6818
     strb r4,[r0,#0x0]                        @ 080fd860 0470
     movs r2,#0xe4    @ 080fd862 e422
@@ -20365,21 +20295,12 @@ LAB_080fd882:
     pop {r4,r5}                              @ 080fd882 30bc
     pop {r0}                                 @ 080fd884 01bc
     bx r0                                    @ 080fd886 0047
-DAT_080fd888:
-    .word  0x0000038d                     @ 080fd888 8d030000
-DAT_080fd88c:
-    .word  0x0000038e                     @ 080fd88c 8e030000
+lit_title_ex_stage_offset_d888:
+    .word  TITLE_EX_STAGE_OFFSET          @ 080fd888 8d030000  Set the TitleEx stage byte to 3 on A or Start.
+lit_title_ex_transition_counter_offset_d88c:
+    .word  TITLE_EX_TRANSITION_COUNTER_OFFSET @ 080fd88c 8e030000  Clear the stage transition counter on A or Start.
 
-@ apply_title_ex_window_fade_in_step
-@ Single step of title_ex scene window fade-in animation, structurally symmetric with apply_demo_window_fade_in_step (0x08013af4). Computes cur*80/max for vertical offset r6. When cur==max (fade-in complete): configures WININ bits[5:0]=0x3b, clears WINOUT bit5, writes WIN0H/initial WIN0V, modifies BLDCNT, calls gl_set_brightness + gl_set_blend2_level. Finally always writes WIN0V=[(WIN_CENTER+r6):(WIN_CENTER-r6)]. indeg=0, invoked via runtime function pointer.
-@ Constants:
-@   WININ = 0x04000048
-@   WINOUT = 0x0400004a
-@   WIN0H = 0x04000040
-@   WIN0V = 0x04000044
-@   BLDCNT_MASK = 0xffff9fff (clear BLDCNT bits[13:12])
-@   WININ_EFFECT_MASK = 0x3b (WININ bits[5:0]: BG0-3 + OBJ + effect enable)
-@   WIN_CENTER = 0x50 (window center Y coordinate: screen 160 rows / 2 = 0x50)
+@ Compute d = (80*r0)/r1 using signed division. On equality of the inputs, set WININ bits 5:0 to 0x3b, clear WINOUT bits 4:0, write WIN0H = 0x00f0 and WIN0V = 0x00a0, and select window 0 in DISPCNT bits 14:13. Call gl_set_brightness(0x3f,0) and gl_set_blend2_level(0x3f,-16,r0) using the original r0. Always write the low bytes of 80-d and 80+d as the top and bottom edges in WIN0V.
 apply_title_ex_window_fade_in_step:
     push {r4,r5,r6,lr}                       @ 080fd890 70b5
     adds r5,r0,#0x0    @ 080fd892 051c
@@ -20391,7 +20312,7 @@ apply_title_ex_window_fade_in_step:
     adds r6,r0,#0x0    @ 080fd8a0 061c
     cmp r5,r4                                @ 080fd8a2 a542
     bne LAB_080fd8f2                         @ 080fd8a4 25d1
-    ldr r3, PTR_WININ_080fd910               @ 080fd8a6 1a4b
+    ldr r3, lit_winin_d910                   @ 080fd8a6 1a4b
     movs r2,#0x20    @ 080fd8a8 2022
     rsbs r2,r2,#0    @ 080fd8aa 5242
     ldrh r1,[r3,#0x0]                        @ 080fd8ac 1988
@@ -20400,7 +20321,7 @@ apply_title_ex_window_fade_in_step:
     movs r1,#0x3b    @ 080fd8b2 3b21
     orrs r0,r1    @ 080fd8b4 0843
     strh r0,[r3,#0x0]                        @ 080fd8b6 1880
-    ldr r1, PTR_WINOUT_080fd914              @ 080fd8b8 1649
+    ldr r1, lit_winout_d914                  @ 080fd8b8 1649
     ldrh r0,[r1,#0x0]                        @ 080fd8ba 0888
     ands r2,r0    @ 080fd8bc 0240
     strh r2,[r1,#0x0]                        @ 080fd8be 0a80
@@ -20414,7 +20335,7 @@ apply_title_ex_window_fade_in_step:
     lsls r2,r2,#0x13    @ 080fd8ce d204
     movs r3,#0x80    @ 080fd8d0 8023
     lsls r3,r3,#0x6    @ 080fd8d2 9b01
-    ldr r0, DAT_080fd918                     @ 080fd8d4 1048
+    ldr r0, lit_demo_clear_bits_14_13_d918   @ 080fd8d4 1048
     ldrh r1,[r2,#0x0]                        @ 080fd8d6 1188
     ands r0,r1    @ 080fd8d8 0840
     orrs r0,r3    @ 080fd8da 1843
@@ -20437,27 +20358,22 @@ LAB_080fd8f2:
     lsrs r0,r0,#0x8    @ 080fd8fe 000a
     orrs r0,r1    @ 080fd900 0843
     lsrs r0,r0,#0x10    @ 080fd902 000c
-    ldr r1, PTR_WIN0V_080fd91c               @ 080fd904 0549
+    ldr r1, lit_win0v_d91c                   @ 080fd904 0549
     strh r0,[r1,#0x0]                        @ 080fd906 0880
     pop {r4,r5,r6}                           @ 080fd908 70bc
     pop {r0}                                 @ 080fd90a 01bc
     bx r0                                    @ 080fd90c 0047
     .zero  0x2
-PTR_WININ_080fd910:
-    .word  WININ                          @ 080fd910 48000004
-PTR_WINOUT_080fd914:
-    .word  WINOUT                         @ 080fd914 4a000004
-DAT_080fd918:
-    .word  0xffff9fff                     @ 080fd918 ff9fffff
-PTR_WIN0V_080fd91c:
-    .word  WIN0V                          @ 080fd91c 44000004
+lit_winin_d910:
+    .word  WININ                          @ 080fd910 48000004  Enable the selected layers and effects in window 0 while preserving the high byte.
+lit_winout_d914:
+    .word  WINOUT                         @ 080fd914 4a000004  Clear the low five WINOUT bits and derive the WIN0H and WIN0V addresses.
+lit_demo_clear_bits_14_13_d918:
+    .word  DEMO_CLEAR_BITS_14_13          @ 080fd918 ff9fffff  Clear DISPCNT bits 14:13 before enabling window 0.
+lit_win0v_d91c:
+    .word  WIN0V                          @ 080fd91c 44000004  Write window 0 top and bottom edges around scanline 80.
 
-@ apply_title_ex_window_fade_out_step
-@ Single step of title_ex scene window fade-out animation. Structurally symmetric with apply_demo_window_fade_out_step (0x08013b84), title_ex scene variant. Computes (max-cur)*80/max = step vertical offset -> r0, writes WIN0V=[(0x50+r0):(0x50-r0)] (as step decreases, window narrows). When cur==max (fade-out complete): calls gl_set_brightness(0x3f, -16), tick_blend_transition_step, gl_set_blend2_level(0x3f, 0, cur). Paired with apply_title_ex_window_fade_in_step (0x080fd890): fade-in uses r5*80/r4 (window opens), fade-out uses (r4-r5)*80/r4 (window closes). indeg=0, invoked via runtime function pointer.
-@ Constants:
-@   WIN0V = 0x04000044
-@   WIN_CENTER = 0x50 (window center Y=80: screen 160 rows / 2)
-@   WINDOW_SCALE_FACTOR = 80 ((max-cur)*80/max maps to pixel offset)
+@ Compute d = ((r1-r0)*80)/r1 using signed division and write the low bytes of 80-d and 80+d as the top and bottom edges in WIN0V. On equality of the inputs, call gl_set_brightness(0x3f,-16), tick_blend_transition_step and gl_set_blend2_level(0x3f,0,r0) using the original r0.
 apply_title_ex_window_fade_out_step:
     push {r4,r5,lr}                          @ 080fd920 30b5
     adds r5,r0,#0x0    @ 080fd922 051c
@@ -20477,7 +20393,7 @@ apply_title_ex_window_fade_out_step:
     lsrs r1,r1,#0x8    @ 080fd940 090a
     orrs r1,r2    @ 080fd942 1143
     lsrs r1,r1,#0x10    @ 080fd944 090c
-    ldr r0, PTR_WIN0V_080fd96c               @ 080fd946 0948
+    ldr r0, lit_win0v_d96c                   @ 080fd946 0948
     strh r1,[r0,#0x0]                        @ 080fd948 0180
     cmp r5,r4                                @ 080fd94a a542
     bne LAB_080fd966                         @ 080fd94c 0bd1
@@ -20494,25 +20410,14 @@ LAB_080fd966:
     pop {r4,r5}                              @ 080fd966 30bc
     pop {r0}                                 @ 080fd968 01bc
     bx r0                                    @ 080fd96a 0047
-PTR_WIN0V_080fd96c:
-    .word  WIN0V                          @ 080fd96c 44000004
+lit_win0v_d96c:
+    .word  WIN0V                          @ 080fd96c 44000004  Write the shrinking window 0 bounds around scanline 80.
 
-@ title_ex scene single-slot cell animation frame driver; selects animation slot index based on ctx flags.
-@ Reads 1-byte control byte from TITLE_EX_CTX+0x390 ([0x02029eb0+0xe4*4]):
-@   bit1 (r3 = lsls#0x1e / lsrs#0x1f) = main slot select bit; if 0, uses bit3+1 directly as slot index.
-@   if bit1=1: slot_index = (bit1*2 + bit2)*2 + (bit3+1), where bit2 = lsls#0x1d / lsrs#0x1f.
-@ Calls tick_title_ex_cell_anim_slot(slot_idx, -1, 0x78, 0x50) to drive corresponding slot animation.
-@ Exit: pop{r0}; bx r0 (Pattern B void).
-@ Constants:
-@   TITLE_EX_CTX = 0x02029eb0
-@   ANIM_CTX_OFFSET = 0x390 (ctx field: cell anim slot select byte)
-@   ANIM_W = 0x78 = 120 (cell anim width parameter)
-@   ANIM_H = 0x50 = 80 (cell anim height parameter)
-@   R1_FIXED = -1 (tick_title_ex_cell_anim_slot second parameter fixed value)
+@ Read bits b1, b2 and b3 at gVijaState+0x390. Select slot 1+b3 if b1 is clear, or 3+2*b2+b3 if b1 is set. Call tick_title_ex_cell_anim_slot with that slot, -1, X=120, Y=80 and stack arguments 0 and 16.
 tick_title_ex_cell_anim_by_ctx_flags:
     push {lr}                                @ 080fd970 00b5
     sub sp,#0x8                              @ 080fd972 82b0
-    ldr r0, DAT_080fd998                     @ 080fd974 0848
+    ldr r0, lit_gvijastate_d998              @ 080fd974 0848
     movs r1,#0xe4    @ 080fd976 e421
     lsls r1,r1,#0x2    @ 080fd978 8900
     adds r0,r0,r1    @ 080fd97a 4018
@@ -20530,8 +20435,8 @@ tick_title_ex_cell_anim_by_ctx_flags:
     adds r1,#0x1    @ 080fd992 0131
     adds r2,r0,r1    @ 080fd994 4218
     b LAB_080fd99e                           @ 080fd996 02e0
-DAT_080fd998:
-    .word  0x02029eb0                     @ 080fd998 b09e0202
+lit_gvijastate_d998:
+    .word  gVijaState                     @ 080fd998 b09e0202  Decode bits 1 through 3 of the TitleEx flags at +0x390 to select an animation slot.
 LAB_080fd99c:
     adds r2,r1,#0x1    @ 080fd99c 4a1c
 LAB_080fd99e:
@@ -20550,19 +20455,11 @@ LAB_080fd99e:
     bx r0                                    @ 080fd9b8 0047
     .zero  0x2
 
-@ load_title_ex_pack_palette_entry
-@ Loads a single pack palette entry for title_ex scene. r0=pack_idx is located via two division and modulo steps within EWRAM 0x02029eb0: first pack_idx/0xf0 -> r5 (row group), then pack_idx/0x14 mod 0xc -> r1 (column [0..11]). Computes src = EWRAM_base + r5*384 + 0x88 + r1*32 (per-pack palette area in ctx grid layout). Calls bios_cpu_set(src, 0x050001e0, 0x04000008) to copy 8 halfwords (16 bytes) palette data from EWRAM to BG palette RAM tail area (0x050001e0). Called by FUN_080fda04 (title_ex scene main driver, tags: title_ex) with pack_idx.
-@ Constants:
-@   TITLE_EX_CTX = 0x02029eb0
-@   BG_PAL_DEST = 0x050001e0 (BG palette RAM pack entry destination)
-@   BIOS_CPUSET_CTRL = 0x04000008 (copy 8 halfwords = 16 bytes)
-@   PACK_ROW_STRIDE = 384 (r5*384 = row group byte stride in EWRAM)
-@   PACK_COL_STRIDE = 32 (r1*32 = per-column palette byte stride)
-@   PACK_COL_COUNT = 0xc (grid column count [0..11])
-load_title_ex_pack_palette_entry:
+@ For frame t, use signed division to select bank t/240 and row (t/20)%12. Copy eight words with CpuSet from gVijaState+0x88+bank*0x180+row*32 to BG palette bank 15 at 0x050001e0. The TitleEx scene cycles through frames 0 to 479.
+copy_title_ex_bg_palette_frame:
     push {r4,r5,r6,lr}                       @ 080fd9bc 70b5
     adds r4,r0,#0x0    @ 080fd9be 041c
-    ldr r6, DAT_080fd9f8                     @ 080fd9c0 0d4e
+    ldr r6, lit_gvijastate_d9f8              @ 080fd9c0 0d4e
     movs r1,#0xf0    @ 080fd9c2 f021
     bl __divsi3                              @ 080fd9c4 10f01efe
     adds r5,r0,#0x0    @ 080fd9c8 051c
@@ -20579,46 +20476,29 @@ load_title_ex_pack_palette_entry:
     adds r0,r0,r6    @ 080fd9e2 8019
     lsls r1,r1,#0x5    @ 080fd9e4 4901
     adds r0,r0,r1    @ 080fd9e6 4018
-    ldr r1, DAT_080fd9fc                     @ 080fd9e8 0449
-    ldr r2, PTR_BG0CNT_080fda00              @ 080fd9ea 054a
+    ldr r1, lit_bg_palram_slot15_base_d9fc   @ 080fd9e8 0449
+    ldr r2, lit_cpu_set_copy_8_words_da00    @ 080fd9ea 054a
     bl bios_cpu_set                          @ 080fd9ec 10f004fd
     pop {r4,r5,r6}                           @ 080fd9f0 70bc
     pop {r0}                                 @ 080fd9f2 01bc
     bx r0                                    @ 080fd9f4 0047
     .zero  0x2
-DAT_080fd9f8:
-    .word  0x02029eb0                     @ 080fd9f8 b09e0202
-DAT_080fd9fc:
-    .word  0x050001e0                     @ 080fd9fc e0010005
-PTR_BG0CNT_080fda00:
-    .word  BG0CNT                         @ 080fda00 08000004
+lit_gvijastate_d9f8:
+    .word  gVijaState                     @ 080fd9f8 b09e0202  Read a 32-byte palette frame from the two 0x180-byte banks starting at +0x88.
+lit_bg_palram_slot15_base_d9fc:
+    .word  BG_PALRAM_SLOT15_BASE          @ 080fd9fc e0010005  Destination of the animated palette copy in BG palette bank 15.
+lit_cpu_set_copy_8_words_da00:
+    .word  CPU_SET_COPY_8_WORDS           @ 080fda00 08000004  CpuSet copy of eight 32-bit words for one BG palette frame.
 
-@ Called by dispatch_game_text_scene_step_by_table (0x080fde9c) via indirect step table as the title_ex scene main state machine tick function.
-@ Reads [0x02029eb0+0x38d] byte as current state (0..5), 6-way switch:
-@ State0: loads 4 FS resources (fs_load x4), calls apply_title_ex_gfx_resource_if_slot_zero to install GFX resource, bios_cpu_set inits audio region, gl_set_blend2_level sets blend level, set_channel_if_changed(0), advances step counter;
-@ State1: waits for blend transition done (check_blend_transition_done), on complete inits blend params and starts transition animation, advances counter;
-@ State2: BG1 scroll tick, cell anim tick, jump trigger check;
-@ State3: cell anim tick only, no jump trigger check;
-@ State4: init blend params+tick, cell anim tick, advances counter;
-@ State5: waits for blend transition done, on complete sets brightness/blend level, advances counter.
-@ Default path: loads pack palette, copies sprite attr table to OAM, refreshes GL palette slot, checks transition-done+exit-bit -> returns 1 (scene done) or ticks transition then returns 0.
-@ 
-@ Constants:
-@   SCENE_STATE_BASE = 0x02029eb0 (DAT_080fda28; title_ex/pack state struct base addr)
-@   STATE_OFF = 0x38d (state counter byte offset)
-@   BLEND_CTR_OFF = 0x38e (blend counter byte offset)
-@   FS_RESULT_OFF = 0x390 (FS load result pointer offset)
-@   EXIT_FLAG_OFF = 0x388 (blend exit flag byte offset)
-@   DISPCNT = 0x04000000 (GBA display control register)
-@   DISPCNT_ENABLE_MASK = 0x1f00 (enable WIN0/WIN1/WINOBJ/OBJ/forced-blank)
+@ Dispatch stages 0 through 5 via six even MOV PC targets indexed by the byte at gVijaState+0x38d. Stage 0 loads four BG files via the pointer field at +0x388, submits five descriptors and caches two 0x180-byte palette banks. Stage 1 starts a 60-step scroll and blend transition when the blend check returns zero. Stage 2 updates BG1 scroll and polls the title choice. Stage 3 advances the stage when the old counter at +0x38e is 30 and then increments that counter. Stage 4 starts the next blend and advances. Stage 5 sets bit 0 at +0x390 and advances when the blend check returns zero. All paths update the BG palette frame at +0x398, copy sprite attributes to OAM and reset palette slot flags. Return one when the final blend check returns zero and bit 0 at +0x390 is set. Otherwise tick the blend and return zero.
 tick_title_ex_scene_state_machine:
     push {r4,r5,r6,r7,lr}                    @ 080fda04 f0b5
     .hword 0x464f    @ 080fda06 4f46
     .hword 0x4646    @ 080fda08 4646
     push {r6,r7}                             @ 080fda0a c0b4
     sub sp,#0x10                             @ 080fda0c 84b0
-    ldr r7, DAT_080fda28                     @ 080fda0e 064f
-    ldr r1, DAT_080fda2c                     @ 080fda10 0649
+    ldr r7, lit_gvijastate_da28              @ 080fda0e 064f
+    ldr r1, lit_title_ex_stage_offset_da2c   @ 080fda10 0649
     adds r0,r7,r1    @ 080fda12 7818
     ldrb r0,[r0,#0x0]                        @ 080fda14 0078
     cmp r0,#0x5                              @ 080fda16 0528
@@ -20626,27 +20506,27 @@ tick_title_ex_scene_state_machine:
     b switchD_080fda24__default              @ 080fda1a 5de1
 LAB_080fda1c:
     lsls r0,r0,#0x2    @ 080fda1c 8000
-    ldr r1, PTR_switchdataD_080fda34_080fda30 @ 080fda1e 0449
+    ldr r1, lit_title_ex_stage_targets_da30  @ 080fda1e 0449
     adds r0,r0,r1    @ 080fda20 4018
     ldr r0,[r0,#0x0]                         @ 080fda22 0068
 switchD_080fda24__switchD:
     .hword 0x4687    @ 080fda24 8746
     .zero  0x2
-DAT_080fda28:
-    .word  0x02029eb0                     @ 080fda28 b09e0202
-DAT_080fda2c:
-    .word  0x0000038d                     @ 080fda2c 8d030000
-PTR_switchdataD_080fda34_080fda30:
-    .word  0x080fda34                     @ 080fda30 34da0f08
+lit_gvijastate_da28:
+    .word  gVijaState                     @ 080fda28 b09e0202  TitleEx context for the stage, resource pointer, flags and palette animation.
+lit_title_ex_stage_offset_da2c:
+    .word  TITLE_EX_STAGE_OFFSET          @ 080fda2c 8d030000  Read the TitleEx stage byte before dispatching stages 0 through 5.
+lit_title_ex_stage_targets_da30:
+    .word  switchD_080fda24__switchdataD_080fda34 @ 080fda30 34da0f08  Even MOV PC targets for the six TitleEx stages.
 switchD_080fda24__switchdataD_080fda34:
-    .word  0x080fda4c                     @ 080fda34 4cda0f08
-    .word  0x080fdb44                     @ 080fda38 44db0f08
-    .word  0x080fdbb8                     @ 080fda3c b8db0f08
-    .word  0x080fdbf0                     @ 080fda40 f0db0f08
-    .word  0x080fdc2c                     @ 080fda44 2cdc0f08
-    .word  0x080fdc78                     @ 080fda48 78dc0f08
+    .word  switchD_080fda24__caseD_0      @ 080fda34 4cda0f08
+    .word  switchD_080fda24__caseD_1      @ 080fda38 44db0f08
+    .word  switchD_080fda24__caseD_2      @ 080fda3c b8db0f08
+    .word  switchD_080fda24__caseD_3      @ 080fda40 f0db0f08
+    .word  switchD_080fda24__caseD_4      @ 080fda44 2cdc0f08
+    .word  switchD_080fda24__caseD_5      @ 080fda48 78dc0f08
 switchD_080fda24__caseD_0:
-    ldr r0, DAT_080fdb2c                     @ 080fda4c 3748
+    ldr r0, lit_title_ex_bg3_2_path_db2c     @ 080fda4c 3748
     movs r1,#0x0    @ 080fda4e 0021
     bl fs_load                               @ 080fda50 17f7aafa
     movs r2,#0xe2    @ 080fda54 e222
@@ -20669,10 +20549,10 @@ switchD_080fda24__caseD_0:
     .hword 0x4680    @ 080fda78 8046
     adds r1,r7,#0x0    @ 080fda7a 391c
     adds r1,#0x88    @ 080fda7c 8831
-    ldr r2, PTR_SOUND1CNT_L_080fdb30         @ 080fda7e 2c4a
+    ldr r2, lit_cpu_set_copy_96_words_db30   @ 080fda7e 2c4a
     .hword 0x4691    @ 080fda80 9146
     bl bios_cpu_set                          @ 080fda82 10f0b9fc
-    ldr r0, DAT_080fdb34                     @ 080fda86 2b48
+    ldr r0, lit_title_ex_bg3_path_db34       @ 080fda86 2b48
     movs r1,#0x0    @ 080fda88 0021
     bl fs_load                               @ 080fda8a 17f78dfa
     str r0,[r6,#0x0]                         @ 080fda8e 3060
@@ -20702,7 +20582,7 @@ switchD_080fda24__caseD_0:
     movs r2,#0x1    @ 080fdac2 0122
     movs r3,#0x1    @ 080fdac4 0123
     bl apply_title_ex_gfx_resource_if_slot_zero @ 080fdac6 fff7e9fc
-    ldr r0, DAT_080fdb38                     @ 080fdaca 1b48
+    ldr r0, lit_title_ex_bg0_path_db38       @ 080fdaca 1b48
     movs r1,#0x0    @ 080fdacc 0021
     bl fs_load                               @ 080fdace 17f76bfa
     str r0,[r6,#0x0]                         @ 080fdad2 3060
@@ -20715,7 +20595,7 @@ switchD_080fda24__caseD_0:
     movs r2,#0x1    @ 080fdae0 0122
     movs r3,#0x1    @ 080fdae2 0123
     bl apply_title_ex_gfx_resource_if_slot_zero @ 080fdae4 fff7dafc
-    ldr r0, DAT_080fdb3c                     @ 080fdae8 1448
+    ldr r0, lit_title_ex_bg1_path_db3c       @ 080fdae8 1448
     movs r1,#0x0    @ 080fdaea 0021
     bl fs_load                               @ 080fdaec 17f75cfa
     str r0,[r6,#0x0]                         @ 080fdaf0 3060
@@ -20737,7 +20617,7 @@ switchD_080fda24__caseD_0:
     lsls r2,r2,#0x13    @ 080fdb14 d204
     movs r3,#0xc8    @ 080fdb16 c823
     lsls r3,r3,#0x5    @ 080fdb18 5b01
-    ldr r0, DAT_080fdb40                     @ 080fdb1a 0948
+    ldr r0, lit_demo_clear_bits_12_8_db40    @ 080fdb1a 0948
     ldrh r1,[r2,#0x0]                        @ 080fdb1c 1188
     ands r0,r1    @ 080fdb1e 0840
     orrs r0,r3    @ 080fdb20 1843
@@ -20745,24 +20625,24 @@ switchD_080fda24__caseD_0:
     movs r0,#0x0    @ 080fdb24 0020
     bl set_channel_if_changed                @ 080fdb26 fbf7d9ff
     b LAB_080fdc66                           @ 080fdb2a 9ce0
-DAT_080fdb2c:
-    .word  0x09e507a0                     @ 080fdb2c a007e509
-PTR_SOUND1CNT_L_080fdb30:
-    .word  SOUND1CNT_L                    @ 080fdb30 60000004
-DAT_080fdb34:
-    .word  0x09e507b4                     @ 080fdb34 b407e509
-DAT_080fdb38:
-    .word  0x09e507c8                     @ 080fdb38 c807e509
-DAT_080fdb3c:
-    .word  0x09e507dc                     @ 080fdb3c dc07e509
-DAT_080fdb40:
-    .word  0xffffe0ff                     @ 080fdb40 ffe0ffff
+lit_title_ex_bg3_2_path_db2c:
+    .word  title_ex_bg3_2_path            @ 080fdb2c a007e509  Load the first BG3 file for the palette cache at context+0x88.
+lit_cpu_set_copy_96_words_db30:
+    .word  CPU_SET_COPY_96_WORDS          @ 080fdb30 60000004  CpuSet copy of 96 words per palette bank at context+0x88 and context+0x208.
+lit_title_ex_bg3_path_db34:
+    .word  title_ex_bg3_path              @ 080fdb34 b407e509  Load the second BG3 file for the palette cache at context+0x208.
+lit_title_ex_bg0_path_db38:
+    .word  title_ex_bg0_path              @ 080fdb38 c807e509  Load the localized TitleEx BG0 file.
+lit_title_ex_bg1_path_db3c:
+    .word  title_ex_bg1_path              @ 080fdb3c dc07e509  Load the localized TitleEx BG1 file.
+lit_demo_clear_bits_12_8_db40:
+    .word  DEMO_CLEAR_BITS_12_8           @ 080fdb40 ffe0ffff  Clear DISPCNT bits 12:8 before enabling OBJ, BG3 and BG0.
 switchD_080fda24__caseD_1:
     bl check_blend_transition_done           @ 080fdb44 16f7d6fe
     adds r1,r0,#0x0    @ 080fdb48 011c
     cmp r1,#0x0                              @ 080fdb4a 0029
     bne LAB_080fdb92                         @ 080fdb4c 21d1
-    ldr r2, DAT_080fdbb0                     @ 080fdb4e 184a
+    ldr r2, lit_title_ex_transition_counter_offset_dbb0 @ 080fdb4e 184a
     adds r0,r7,r2    @ 080fdb50 b818
     movs r4,#0x3c    @ 080fdb52 3c24
     strb r4,[r0,#0x0]                        @ 080fdb54 0470
@@ -20788,7 +20668,7 @@ switchD_080fda24__caseD_1:
     ldrh r1,[r2,#0x0]                        @ 080fdb82 1188
     orrs r0,r1    @ 080fdb84 0843
     strh r0,[r2,#0x0]                        @ 080fdb86 1080
-    ldr r0, DAT_080fdbb4                     @ 080fdb88 0a48
+    ldr r0, lit_title_ex_stage_offset_dbb4   @ 080fdb88 0a48
     adds r1,r7,r0    @ 080fdb8a 3918
     ldrb r0,[r1,#0x0]                        @ 080fdb8c 0878
     adds r0,#0x1    @ 080fdb8e 0130
@@ -20807,12 +20687,12 @@ LAB_080fdb92:
     bl tick_title_ex_cell_anim_by_ctx_flags  @ 080fdba8 fff7e2fe
     b switchD_080fda24__default              @ 080fdbac 94e0
     .zero  0x2
-DAT_080fdbb0:
-    .word  0x0000038e                     @ 080fdbb0 8e030000
-DAT_080fdbb4:
-    .word  0x0000038d                     @ 080fdbb4 8d030000
+lit_title_ex_transition_counter_offset_dbb0:
+    .word  TITLE_EX_TRANSITION_COUNTER_OFFSET @ 080fdbb0 8e030000  Set the transition counter to 60 and clear the following byte.
+lit_title_ex_stage_offset_dbb4:
+    .word  TITLE_EX_STAGE_OFFSET          @ 080fdbb4 8d030000  Advance the TitleEx stage after starting the extended blend.
 switchD_080fda24__caseD_2:
-    ldr r1, DAT_080fdbec                     @ 080fdbb8 0c49
+    ldr r1, lit_title_ex_transition_counter_offset_dbec @ 080fdbb8 0c49
     adds r4,r7,r1    @ 080fdbba 7c18
     ldrb r0,[r4,#0x0]                        @ 080fdbbc 2078
     bl set_bg1_scroll_from_frame_counter     @ 080fdbbe fff709fe
@@ -20835,10 +20715,10 @@ LAB_080fdbcc:
     bl tick_title_ex_cell_anim_by_ctx_flags  @ 080fdbe2 fff7c5fe
     bl tick_title_ex_jump_trigger            @ 080fdbe6 fff705fe
     b switchD_080fda24__default              @ 080fdbea 75e0
-DAT_080fdbec:
-    .word  0x0000038e                     @ 080fdbec 8e030000
+lit_title_ex_transition_counter_offset_dbec:
+    .word  TITLE_EX_TRANSITION_COUNTER_OFFSET @ 080fdbec 8e030000  Read the BG1 scroll counter and decrement it while nonzero.
 switchD_080fda24__caseD_3:
-    ldr r0, DAT_080fdc28                     @ 080fdbf0 0d48
+    ldr r0, lit_title_ex_transition_counter_offset_dc28 @ 080fdbf0 0d48
     adds r2,r7,r0    @ 080fdbf2 3a18
     ldrb r1,[r2,#0x0]                        @ 080fdbf4 1178
     cmp r1,#0x1e                             @ 080fdbf6 1e29
@@ -20865,8 +20745,8 @@ LAB_080fdc04:
     bl tick_title_ex_cell_anim_slot          @ 080fdc20 fff72afd
     b switchD_080fda24__default              @ 080fdc24 58e0
     .zero  0x2
-DAT_080fdc28:
-    .word  0x0000038e                     @ 080fdc28 8e030000
+lit_title_ex_transition_counter_offset_dc28:
+    .word  TITLE_EX_TRANSITION_COUNTER_OFFSET @ 080fdc28 8e030000  Advance the preceding stage byte when the transition counter reaches 30.
 switchD_080fda24__caseD_4:
     movs r0,#0x2    @ 080fdc2c 0220
     movs r1,#0x18    @ 080fdc2e 1821
@@ -20893,15 +20773,15 @@ switchD_080fda24__caseD_4:
     movs r3,#0x50    @ 080fdc60 5023
     bl tick_title_ex_cell_anim_slot          @ 080fdc62 fff709fd
 LAB_080fdc66:
-    ldr r2, DAT_080fdc74                     @ 080fdc66 034a
+    ldr r2, lit_title_ex_stage_offset_dc74   @ 080fdc66 034a
     adds r1,r7,r2    @ 080fdc68 b918
     ldrb r0,[r1,#0x0]                        @ 080fdc6a 0878
     adds r0,#0x1    @ 080fdc6c 0130
     strb r0,[r1,#0x0]                        @ 080fdc6e 0870
     b switchD_080fda24__default              @ 080fdc70 32e0
     .zero  0x2
-DAT_080fdc74:
-    .word  0x0000038d                     @ 080fdc74 8d030000
+lit_title_ex_stage_offset_dc74:
+    .word  TITLE_EX_STAGE_OFFSET          @ 080fdc74 8d030000  Advance the TitleEx stage after the setup for stage 0 or 4.
 switchD_080fda24__caseD_5:
     bl check_blend_transition_done           @ 080fdc78 16f73cfe
     cmp r0,#0x0                              @ 080fdc7c 0028
@@ -20917,7 +20797,7 @@ switchD_080fda24__caseD_5:
     lsls r2,r2,#0x13    @ 080fdc90 d204
     movs r3,#0xc8    @ 080fdc92 c823
     lsls r3,r3,#0x5    @ 080fdc94 5b01
-    ldr r0, DAT_080fdd18                     @ 080fdc96 2048
+    ldr r0, lit_demo_clear_bits_12_8_dd18    @ 080fdc96 2048
     ldrh r1,[r2,#0x0]                        @ 080fdc98 1188
     ands r0,r1    @ 080fdc9a 0840
     orrs r0,r3    @ 080fdc9c 1843
@@ -20930,7 +20810,7 @@ switchD_080fda24__caseD_5:
     movs r0,#0x3f    @ 080fdcac 3f20
     movs r2,#0x10    @ 080fdcae 1022
     bl gl_set_blend2_level                   @ 080fdcb0 16f792fd
-    ldr r0, DAT_080fdd1c                     @ 080fdcb4 1948
+    ldr r0, lit_title_ex_stage_offset_dd1c   @ 080fdcb4 1948
     adds r1,r7,r0    @ 080fdcb6 3918
     ldrb r0,[r1,#0x0]                        @ 080fdcb8 0878
     adds r0,#0x1    @ 080fdcba 0130
@@ -20952,14 +20832,14 @@ switchD_080fda24__default:
     lsls r1,r1,#0x2    @ 080fdcda 8900
     adds r4,r7,r1    @ 080fdcdc 7c18
     ldr r0,[r4,#0x0]                         @ 080fdcde 2068
-    bl load_title_ex_pack_palette_entry      @ 080fdce0 fff76cfe
+    bl copy_title_ex_bg_palette_frame        @ 080fdce0 fff76cfe
     ldr r2,[r4,#0x0]                         @ 080fdce4 2268
     adds r1,r2,#0x1    @ 080fdce6 511c
     str r1,[r4,#0x0]                         @ 080fdce8 2160
-    ldr r0, DAT_080fdd20                     @ 080fdcea 0d48
+    ldr r0, lit_title_ex_palette_frame_last_dd20 @ 080fdcea 0d48
     cmp r1,r0                                @ 080fdcec 8142
     ble LAB_080fdcf6                         @ 080fdcee 02dd
-    ldr r1, DAT_080fdd24                     @ 080fdcf0 0c49
+    ldr r1, lit_title_ex_palette_frame_wrap_delta_dd24 @ 080fdcf0 0c49
     adds r0,r2,r1    @ 080fdcf2 5018
     str r0,[r4,#0x0]                         @ 080fdcf4 2060
 LAB_080fdcf6:
@@ -20977,14 +20857,14 @@ LAB_080fdcf6:
     beq LAB_080fdd28                         @ 080fdd12 09d0
     movs r0,#0x1    @ 080fdd14 0120
     b LAB_080fdd2e                           @ 080fdd16 0ae0
-DAT_080fdd18:
-    .word  0xffffe0ff                     @ 080fdd18 ffe0ffff
-DAT_080fdd1c:
-    .word  0x0000038d                     @ 080fdd1c 8d030000
-DAT_080fdd20:
-    .word  0x000001df                     @ 080fdd20 df010000
-DAT_080fdd24:
-    .word  0xfffffe21                     @ 080fdd24 21feffff
+lit_demo_clear_bits_12_8_dd18:
+    .word  DEMO_CLEAR_BITS_12_8           @ 080fdd18 ffe0ffff  Clear DISPCNT bits 12:8 before restoring OBJ, BG3 and BG0.
+lit_title_ex_stage_offset_dd1c:
+    .word  TITLE_EX_STAGE_OFFSET          @ 080fdd1c 8d030000  Advance the TitleEx stage after setting the completion flag.
+lit_title_ex_palette_frame_last_dd20:
+    .word  TITLE_EX_PALETTE_FRAME_LAST    @ 080fdd20 df010000  Last frame index before the 480-frame palette cycle wraps.
+lit_title_ex_palette_frame_wrap_delta_dd24:
+    .word  TITLE_EX_PALETTE_FRAME_WRAP_DELTA @ 080fdd24 21feffff  Add -479 to the old frame when its increment exceeds 479.
 LAB_080fdd28:
     bl tick_blend_transition_step            @ 080fdd28 16f7f4fd
     movs r0,#0x0    @ 080fdd2c 0020

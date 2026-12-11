@@ -1306,7 +1306,7 @@ card_status_sprite_sheet:  @ 0x09e2ddb4 (32+1 card status OBJ sprite items, 0x10
 @   - 0x1E31754..0x1E31774 (0x20 B): 动画调色板 (FUN_081058c8)
 @   - 0x1E31774..0x1E31794 (0x20 B): 未知
 @   - 0x1E31794..0x1E317B4 (0x20 B): OBJ 辅助调色板 (FUN_081066fc)
-@   - 0x1E317B4..0x1E58D0B (0x27558 B): 剩余未知
+@   - 0x1E317B4..0x1E58D0B (0x27558 B) 含 demo 资源、SDK 断言、TitleEx 表与路径及后续数据，分界见下
 	.incbin "roms/2343.gba", 0x1E31714, 0x40
 	.incbin "graphics/bin/ui-misc/FUN081058c8_anim_pal_01E31754.bin"
 	.incbin "roms/2343.gba", 0x1E31774, 0x20
@@ -1314,12 +1314,12 @@ card_status_sprite_sheet:  @ 0x09e2ddb4 (32+1 card status OBJ sprite items, 0x10
 	.incbin "roms/2343.gba", 0x1E317B4, 0x7F04      @ 0x1E317B4..0x1E396B8 demo 资源块前 (SDK 调试串等, 未结构化)
 @ demo/exodia 资源块 (0x1E396B8..0x1E398DC, 548B)，生成: tools/rom-export/export_demo_exodia_resources.py
 	.include "data/demo-exodia-resources.s"
-@ NNS/GL SDK 断言串 carve (0x1E398DC..0x1E58D0C; 仅引用串抽 .asciz, 余 .incbin) —
+@ 0x1E398DC..0x1E58D0C 内的 NNS/GL SDK 断言串与已核实的场景资源
 @ 生成: tools/rom-export/export_assert_strings.py -> assert_carve_block.txt
 @ ----------------------------------------------------------------------------
 @ NNS/GL SDK 断言串 (suppress_assert_report file/expr 参数) — carve 自 0x1E317B4 blob 的
-@ after-demo 段; 仅被代码引用的 156 串抽成带 label 的 .asciz, 其余 (未引用串/二进制/指针表)
-@ 仍以 .incbin 原样保留。代码 .word 经 resolve_word_symbol 指向这些 label。byte-identical。
+@ after-demo 段中被代码引用的断言字符串以具名 .asciz 保存。
+@ TitleEx 半字表、文件路径、指针和动画位置另按消费者展开，未拆分部分保留 .incbin。
 @ ----------------------------------------------------------------------------
 gl_common_c_filename:
 	.asciz "GL/GL_Common.c"
@@ -2640,13 +2640,66 @@ user_support_communicating:
 boot_license_text:
     .asciz "LICENSED BY NINTENDO"
     .zero 3
-    .incbin "roms/2343.gba", 0x1E4FE90, 0x894
+    .incbin "roms/2343.gba", 0x1E4FE90, 0x802
+title_ex_bg_tile_bases:
+    .hword 0x0040, 0x3240, 0x4b40, 0x4b40
+title_ex_bg_palette_sizes:
+    .hword 0x0200, 0x0200, 0x0200, 0x0020
+    .zero 2
+title_ex_obj_ncer_path:
+    .asciz "titleEx/title_obj_#.LZncer"
+    .zero 1
+title_ex_obj_nanr_path:
+    .asciz "titleEx/title_obj_#.LZnanr"
+    .zero 1
+title_ex_obj_ncgr_path:
+    .asciz "titleEx/title_obj_#.LZncgr"
+    .zero 1
+title_ex_obj_nclr_path:
+    .asciz "titleEx/title_obj_#.LZnclr"
+    .zero 1
+title_ex_obj_resource_paths:
+    .word title_ex_obj_ncer_path
+    .word title_ex_obj_nanr_path
+    .word title_ex_obj_ncgr_path
+    .word title_ex_obj_nclr_path
 titleex_main_c_filename:
 	.asciz "titleEx/TitleEx_main.c"
 	.incbin "roms/2343.gba", 0x1E5073B, 0x1
 assert_anmid_ig2d_getanmsequencescoun_73c:
 	.asciz "anmID < IG2D_GetAnmSequencesCount(pThis->pAnimBank[anmID])"
-	.incbin "roms/2343.gba", 0x1E50777, 0x805D   @ 0x1E50777..0x1E587D4
+title_ex_animation_positions:
+    .byte 0x68, 0x0e
+    .byte 0x91, 0x12
+    .byte 0xb1, 0x20
+    .byte 0xca, 0x38
+    .byte 0xd2, 0x51
+    .byte 0xc8, 0x64
+    .byte 0xba, 0x70
+    .byte 0xa8, 0x78
+    .byte 0x99, 0x81
+    .byte 0x85, 0x84
+    .byte 0x70, 0x85
+    .byte 0x5b, 0x84
+    .byte 0x47, 0x81
+    .byte 0x30, 0x78
+    .byte 0x1e, 0x70
+    .byte 0x10, 0x64
+    .byte 0x06, 0x51
+    .byte 0x0e, 0x38
+    .byte 0x1f, 0x20
+    .byte 0x3f, 0x12
+    .zero 1
+title_ex_bg3_2_path:
+    .asciz "titleEx/bg3_2.LZ5bg"
+title_ex_bg3_path:
+    .asciz "titleEx/bg3.LZ5bg"
+    .zero 2
+title_ex_bg0_path:
+    .asciz "titleEx/bg0_!.LZ5bg"
+title_ex_bg1_path:
+    .asciz "titleEx/bg1_!.LZ5bg"
+    .incbin "roms/2343.gba", 0x1E507F0, 0x7FE4
 demo_scene_phase_table:                           @ 0x09e587d4 demo 场景阶段分派表 (THUMB fn ptr, addr|1)
 	.word reset_display_and_gl_state + 1          @ phase 0: 复位显示/GL 状态
 	.word load_demo_obj_resource_slot0 + 1        @ phase 1: 加载 demo OBJ 资源 slot0

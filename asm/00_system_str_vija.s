@@ -4748,7 +4748,7 @@ get_title_ex_obj_field8:
     ldr r0,[r0,#0x8]                         @ 080156c8 8068
     bx lr                                    @ 080156ca 7047
 
-@ Called by FUN_0801bb28 (scene_demo) and FUN_080fd678 (scene_title_ex) (indeg=2). Body: str r1,[r0,#0x8]; bx lr -- simple field setter. r0=ptr obj (title_ex scene object), r1=u32 value to write to [obj+0x8]. Getter/setter pair with get_title_ex_obj_field8 (0x080156c8) at adjacent address. Side-effects: [r0+0x8] := r1.
+@ Store r1 in the word at r0+8. This setter is paired with get_title_ex_obj_field8. Both advance_shuen_cell_anim_frame and tick_title_ex_cell_anim_slot call it.
 set_title_ex_obj_field8:
     str r1,[r0,#0x8]                         @ 080156cc 8160
     bx lr                                    @ 080156ce 7047

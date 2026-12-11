@@ -50,3 +50,9 @@
 @ 注: FS 资源区指针 (0x09e396b8 等资源描述符/路径/断言串) 已结构化为 data/demo-exodia-resources.s,
 @ 代码侧 .word 直接引用其 GAS label (demo_sprite_resource_desc / demo_path_exodia* 等),
 @ 经 resolve_word_symbol 导出; 不再用 data-equate 常量 (单一命名源)。
+
+@ F21-Seg-10 字面量
+.equ TITLE_EX_PALETTE_FRAME_LAST, 0x000001df
+.equ TITLE_EX_PALETTE_FRAME_WRAP_DELTA, 0xfffffe21
+.equ TITLE_EX_STAGE_OFFSET, 0x0000038d
+.equ TITLE_EX_TRANSITION_COUNTER_OFFSET, 0x0000038e
