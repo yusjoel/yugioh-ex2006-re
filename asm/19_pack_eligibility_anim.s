@@ -3484,7 +3484,7 @@ LAB_080e0dd4:
     .hword 0x4649    @ 080e0e22 4946
     ldrh r0,[r1,#0x18]                       @ 080e0e24 088b
     movs r1,#0x1    @ 080e0e26 0121
-    bl apply_delta_to_hand_oam_entry         @ 080e0e28 18f014f9
+    bl add_player_card_quantity              @ 080e0e28 18f014f9
     ldr r3, password_card_inventory_dp_balance_off_080e0eec                     @ 080e0e2c 2f4b
     adds r2,r4,r3    @ 080e0e2e e218
     ldr r0,[r2,#0x0]                         @ 080e0e30 1068

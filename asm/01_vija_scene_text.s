@@ -6182,7 +6182,7 @@ LAB_0801f9ea:
     lsls r1,r1,#0x13    @ 0801f9ec c904
     movs r0,#0x0    @ 0801f9ee 0020
     strh r0,[r1,#0x0]                        @ 0801f9f0 0880
-    bl clear_oam_active_flags_in_hand_range  @ 0801f9f2 d9f08ffb
+    bl clear_player_card_inventory_flag_bits @ 0801f9f2 d9f08ffb
     ldr r0, DWORD_0801fae4                   @ 0801f9f6 3b48
     movs r1,#0x10    @ 0801f9f8 1021
     bl zero_fill_by_halfword                 @ 0801f9fa d5f03bfa
@@ -8302,7 +8302,7 @@ LAB_08020a1a:
     lsls r1,r1,#0x13    @ 08020a1c c904
     movs r0,#0x0    @ 08020a1e 0020
     strh r0,[r1,#0x0]                        @ 08020a20 0880
-    bl clear_oam_active_flags_in_hand_range  @ 08020a22 d8f077fb
+    bl clear_player_card_inventory_flag_bits @ 08020a22 d8f077fb
     ldr r0, DWORD_08020b14                   @ 08020a26 3b48
     movs r1,#0x10    @ 08020a28 1021
     bl zero_fill_by_halfword                 @ 08020a2a d4f023fa
@@ -13266,7 +13266,7 @@ DWORD_0802341a:
     .word  0x04c92180                     @ 0802341a 8021c904
     movs r0,#0x0    @ 0802341e 0020
     strh r0,[r1,#0x0]                        @ 08023420 0880
-    bl clear_oam_active_flags_in_hand_range  @ 08023422 d5f077fe
+    bl clear_player_card_inventory_flag_bits @ 08023422 d5f077fe
     ldr r0, DWORD_08023520                   @ 08023426 3e48
     movs r1,#0x10    @ 08023428 1021
     bl zero_fill_by_halfword                 @ 0802342a d1f023fd
@@ -22018,13 +22018,7 @@ step25_gprng_step_idx_off:
 step25_gprng_step_ctr_mask:
     .word  GPRNG_STEP_CTR_MASK            @ 08027528 3fc0ffff
 
-@ Per-frame handler for campaign_scene_handler dispatch table index 26. Trigger: gPrng+0x202 bits[13:6] == 0x1a. Full duel_puzzle initialization sequence: (1) tick_aob_display_with_fadein; if returns 0 calls SUB_08026714 to wait; (2) clear DISPCNT shadow word to 0; (3) clear_oam_active_flags_in_hand_range; (4) zero_fill_by_halfword(0x02029e90, 0x10 halfwords); (5) clear [gPrng+0x23f] bit1 (0x02 mask); (6) zero_duel_scene_display_buffers; (7) clear [0x02023130+0x88*4] OAM cache field with 0xfffc03ff mask; (8) call find_card_index_in_rom_table with current hand card; (9) step_prng_and_get_rand15 then write rand15 to scene_ctx2 as initial seed; (10) fill_card_fs_display_entries_for_card_list; (11) init_duel_puzzle_field_and_hand_display; (12) init_duel_field_vram_layout; (13) compute pack_index (slot_type/5+9) and write OAM attrs; (14) increment gPrng+0x202 frame counter.
-@ 
-@ Constants:
-@ - step_index=26 (0x1a)
-@ - DISPCNT_SHADOW=word at 0x04000400 (cleared to 0)
-@ - gPrng_scene_byte=gPrng+0x23f (bit1 cleared)
-@ - OAM_cache_mask=0xfffc03ff
+@ Run campaign step 26, selected by bits 13:6 of gPrng+0x202. Call tick_aob_display_with_fadein. If it returns zero, the shared tail at 0x08026714 sets r0 to 0x100 and the epilogue at 0x08027c82 restores the dispatcher frame and returns immediately. Otherwise clear DISPCNT, call clear_player_card_inventory_flag_bits, zero 0x10 bytes at 0x02029e90, clear bit 0 of gPrng+0x23f and clear the duel scene display buffers. Mask the word at 0x02023130+0x220 with 0xfffc03ff. Look up the card index and call tick_prng_lcg_rand15. Zero-extend the low halfword of its result and store it as a word at 0x0201e2a0. Populate the display entries and initialize the duel puzzle field, hand and VRAM. Write floor((byte[0x02023362] & 31)/5)+9 to bits 9:2 of the halfword at 0x02023130+0x220. Increment bits 13:6 of gPrng+0x202 and return 0x100 through the shared epilogue.
 run_campaign_step26_init_duel_puzzle_scene:
     bl tick_aob_display_with_fadein          @ 0802752c 07f004fa
     cmp r0,#0x0                              @ 08027530 0028
@@ -22035,7 +22029,7 @@ LAB_08027538:
     lsls r1,r1,#0x13    @ 0802753a c904
     movs r0,#0x0    @ 0802753c 0020
     strh r0,[r1,#0x0]                        @ 0802753e 0880
-    bl clear_oam_active_flags_in_hand_range  @ 08027540 d1f0e8fd
+    bl clear_player_card_inventory_flag_bits @ 08027540 d1f0e8fd
     ldr r0, step26_gcampaigndisplaystate     @ 08027544 2d48
     movs r1,#0x10    @ 08027546 1021
     bl zero_fill_by_halfword                 @ 08027548 cdf094fc
@@ -23902,44 +23896,27 @@ run_campaign_card_select_handler_10_oam_hidden:
 run_campaign_card_select_handler_10_proto_row_slot:
     .word  run_campaign_card_select_handler_10_proto_row @ 0802829c 38110002
 
-@ Function: PTR_run_campaign_card_select_handler_0_08027ec0 jump table index 11 handler for campaign card select. No own push prologue (inline exit fragment). .hword 0x4668 = mov r0,sp to get parent frame stack pointer; ldrh r0,[r0,#2] reads sp+2 halfword as hand_oam_slot_id; movs r1,#1; bl apply_delta_to_hand_oam_entry applies delta=+1 to hand OAM entry (scroll forward). Then b LAB_080282b6 to init_puzzle_wram_then_copy + build_campaign_sprite_row_by_type(0x8) shared tail before entering parent frame epilogue.
-@ 
-@ Side effects: OAM hand entry y-offset modified via apply_delta_to_hand_oam_entry.
-@ 
-@ Constants:
-@ - HAND_OAM_DELTA = 1 // apply_delta_to_hand_oam_entry r1 parameter
+@ Campaign card-select dispatch case 11. Read the parent frame halfword at sp+2 as the catalog card ID and call add_player_card_quantity with an increment of 1. Continue to the shared tail at 080282b6 for init_puzzle_wram_then_copy, sprite row type 8 and frame finalization.
 run_campaign_card_select_handler_11:
     .hword 0x4668    @ 080282a0 6846
     ldrh r0,[r0,#0x2]                        @ 080282a2 4088
     movs r1,#0x1    @ 080282a4 0121
-    bl apply_delta_to_hand_oam_entry         @ 080282a6 d0f0d5fe
+    bl add_player_card_quantity              @ 080282a6 d0f0d5fe
     b LAB_080282b6                           @ 080282aa 04e0
 
-@ Campaign card-select scene dispatch table (PTR_run_campaign_card_select_handler_0_08027ec0) case 12 handler. No independent push prologue (inline exit fragment). .hword 0x4668=mov r0,sp reads parent frame stack; ldrh r0,[r0+2] reads SIO received halfword; movs r1,#1; bl apply_delta_to_hand_oam_entry__080f90a8 applies delta=+1 to hand OAM entry (scroll up). Then jumps to LAB_080282b6 shared tail: init_puzzle_wram_then_copy + build_campaign_sprite_row_by_type(8) + b finalize_campaign_card_select_frame. Only difference from run_campaign_card_select_handler_11 (0x080282a0): calls apply_delta_to_hand_oam_entry__080f90a8 instead of apply_delta_to_hand_oam_entry. Called via PTR_run_campaign_card_select_handler_0_08027ec0 entry index 12 at table addr 0x08027ef0.
-@ 
-@ Params: r0=(none -- inline fragment, no APCS input)
-@ Returns: void (b finalize_campaign_card_select_frame)
-@ Side effects: via apply_delta_to_hand_oam_entry__080f90a8: hand OAM entry y offset +1; via init_puzzle_wram_then_copy: puzzle WRAM initialized; via build_campaign_sprite_row_by_type(8): VRAM sprite row written
-@ Constants: HAND_OAM_DELTA=1; SPRITE_ROW_TYPE=8
+@ Campaign card-select dispatch case 12. Read the parent frame halfword at sp+2 as the catalog card ID and call subtract_player_card_quantity with a deduction of 1. Continue to the shared tail at 080282b6 for init_puzzle_wram_then_copy, sprite row type 8 and frame finalization.
 run_campaign_card_select_handler_12:
     .hword 0x4668    @ 080282ac 6846
     ldrh r0,[r0,#0x2]                        @ 080282ae 4088
     movs r1,#0x1    @ 080282b0 0121
-    bl apply_delta_to_hand_oam_entry__080f90a8 @ 080282b2 d0f0f9fe
+    bl subtract_player_card_quantity           @ 080282b2 d0f0f9fe
 LAB_080282b6:
     bl init_puzzle_wram_then_copy            @ 080282b6 d1f0e7fc
     movs r0,#0x8    @ 080282ba 0820
     bl build_campaign_sprite_row_by_type     @ 080282bc fff7ecfc
     b finalize_campaign_card_select_frame    @ 080282c0 9fe0
 
-@ Function: PTR_run_campaign_card_select_handler_0_08027ec0 jump table index 13 handler for campaign card select. Calls build_campaign_sprite_row_by_type(0x8) to refresh player profile sprite row; then iterates hand OAM entry array (reads hand_count halfword from 0x095b7cca, calls apply_delta_to_hand_oam_entry(idx, delta=1) for each index in [0..hand_count), scrolling all hand OAM entry y-offsets); skips loop if hand_count==0. Finally b finalize_campaign_card_select_frame to parent frame shared epilogue.
-@ 
-@ Side effects: all hand OAM entry y-offsets +1; build_campaign_sprite_row_by_type writes VRAM.
-@ 
-@ Constants:
-@ - SPRITE_TYPE = 0x8 // build_campaign_sprite_row_by_type parameter
-@ - HAND_ARRAY_BASE = 0x095b7cca // ROM hand array head (count halfword at +0)
-@ - HAND_OAM_DELTA = 1
+@ Campaign card-select dispatch case 13. Refresh sprite row type 8. Read the catalog last-ID halfword at 0x095b7cca. If nonzero, visit indexes starting at 0 and strictly below that halfword, calling add_player_card_quantity with an increment of 1 for each. This caller uses an exclusive bound and includes index 0. Branch to finalize_campaign_card_select_frame.
 run_campaign_card_select_handler_13:
     movs r0,#0x8    @ 080282c2 0820
     bl build_campaign_sprite_row_by_type     @ 080282c4 fff7e8fc
@@ -23955,7 +23932,7 @@ LAB_080282d6:
     lsls r0,r4,#0x10    @ 080282d6 2004
     lsrs r0,r0,#0x10    @ 080282d8 000c
     movs r1,#0x1    @ 080282da 0121
-    bl apply_delta_to_hand_oam_entry         @ 080282dc d0f0bafe
+    bl add_player_card_quantity              @ 080282dc d0f0bafe
     adds r4,#0x1    @ 080282e0 0134
     ldrh r0,[r5,#0x0]                        @ 080282e2 2888
     cmp r4,r0                                @ 080282e4 8442
@@ -23963,7 +23940,7 @@ LAB_080282d6:
     b finalize_campaign_card_select_frame    @ 080282e8 8be0
     .zero  0x2
 run_campaign_card_select_handler_13_hand_array:
-    .word  0x095b7cca                     @ 080282ec ca7c5b09  0x095b7cca: campaign hand OAM array; target in card-image-index.s
+    .word  0x095b7cca                     @ 080282ec ca7c5b09  Existing catalog last-ID halfword used as this loop bound.
 
 @ Function: PTR_run_campaign_card_select_handler_0_08027ec0 jump table index 14 handler for campaign card select. Calls build_campaign_sprite_row_by_type(0x8) to refresh sprite row; then iterates 0x7d (125) challenge records (r5 in [0..0x7c]) in three segments: expert [0..0x22], standard [0x23..0x4b], duel_puzzle [0x4c..0x7c]. For each challenge record reads completion status halfword[+8]; if 0x7 (completed), modifies ROM flag byte [r4+0] bits[1:0] via bit operations (also computes y-sprite scale offset written back to [r4+0]); if 0x4 (special state, only duel_puzzle segment), clears that field. Each iteration advances r10/r9/r8/r4 by 0xc bytes. After loop calls init_puzzle_wram_then_copy, then b finalize_campaign_card_select_frame.
 @ 
@@ -28337,7 +28314,7 @@ WORD_0802a4f0:
     .hword 0xc03f                         @ 0802a4f0 3fc0
     .hword 0xffff    @ 0802a4f2 ffff
 campaign_scene_handler_0802a4f4:
-    bl clear_oam_active_flags_in_hand_range  @ 0802a4f4 cef00efe
+    bl clear_player_card_inventory_flag_bits @ 0802a4f4 cef00efe
     ldr r2, DWORD_0802a538                   @ 0802a4f8 0f4a
     ldr r3, DWORD_0802a53c                   @ 0802a4fa 104b
     ldrb r7,[r3,#0x1d]                       @ 0802a4fc 5f7f

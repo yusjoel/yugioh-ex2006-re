@@ -5893,7 +5893,7 @@ LAB_080d8c20:
     lsls r0,r0,#0x10    @ 080d8c22 0004
     lsrs r0,r0,#0x14    @ 080d8c24 000d
     movs r1,#0x1    @ 080d8c26 0121
-    bl apply_delta_to_hand_oam_entry         @ 080d8c28 20f014fa
+    bl add_player_card_quantity              @ 080d8c28 20f014fa
     movs r0,#0x8    @ 080d8c2c 0820
     ldrb r1,[r4,#0x0]                        @ 080d8c2e 2178
     ands r0,r1    @ 080d8c30 0840

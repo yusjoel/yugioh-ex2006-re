@@ -514,7 +514,7 @@ LAB_080f44f2:
     lsrs r4,r4,#0x10    @ 080f4500 240c
     adds r0,r4,#0x0    @ 080f4502 201c
     movs r1,#0x1    @ 080f4504 0121
-    bl apply_delta_to_hand_oam_entry         @ 080f4506 04f0a5fd
+    bl add_player_card_quantity              @ 080f4506 04f0a5fd
     adds r0,r5,#0x0    @ 080f450a 281c
     adds r0,#0x1c    @ 080f450c 1c30
     ldr r1,[sp,#0x0]                         @ 080f450e 0099
@@ -9070,16 +9070,7 @@ LAB_080f8390:
 lit_oam_attr1_x_mask_83a0:
     .word  OAM_ATTR1_X_MASK               @ 080f83a0 ff010000  Keep the low nine bits of the OBJ X coordinate.
 
-@ Renders an AOB (Animation Object Block) sprite in rotate/scale/flip mode to OAM shadow buffer. Source: system/s_opdobj.c (assert "PtnNo < ((AOB_PTNSECT_HEADER*)p_ptnsect)->PtnNum"). r0=aob_obj_ptr, r1=packed_xy (low16=x, high16=y), r2=flip_flags, r3=affine_mode, sp[0x94]=packed_extra. Main flow: (1) read affine index, call write_obj_affine_rot_scale; (2) check [struct+0x12]&0x40 for flip path; (3) iterate frame_count patterns, 15 shape branches, bios_div(offset<<8,scale) for rotated coords; (4) copy_bytes_by_halfword from 0x06010000; (5) assemble attr0/1/2, call push_oam_entry_to_aob_slot. Stack frame 0x74 bytes (5th stack param at sp+0x94). Returns r0=0 (movs r0,#0; pop{r1};bx r1, Sub-case E).
-@ 
-@ Constants:
-@ - OBJ_VRAM_BASE = 0x06010000
-@ - SLOT_OFFSET = 0x1bc (gPrng AOB slot ptr, 0xde*2)
-@ - STRIDE_OFFSET = 0x401 (DAT_080f84e4)
-@ - SKIP_SENTINEL = 0x20 (sub_type == 0x20 -> skip)
-@ - X_MASK = 0x1ff (DAT_080f8798)
-@ - SIN_TABLE = rom_sin_table_q8 (DAT_080f8720)
-@ - ASSERT_FILE = system/s_opdobj.c (DAT_080f862c)
+@ Render an AOB frame into OBJ shadow OAM. r0 is the AOB context, r1 packs X in its low half and Y in its high half, r2 supplies byte-sized flags with flip axes in bits 0 and 1, and the low byte of r3 supplies bits shifted left by 10 into attr2. The fifth argument packs phase in the low half and scale in the high half. Load the OBJ shadow pointer from gPrng+0x1bc. Return 0 if its next affine matrix index is 0x20 or scale is zero. Otherwise advance the index and write the affine matrix. The upload path copies pattern tiles to OBJ VRAM in a contiguous span or with a 0x400-byte destination stride between rows. The other path uses the pattern tile information already in the context. Apply scale, masked Q8 phase lookup and flips to the pattern offsets, form OBJ attributes and append each entry. The invalid shape paths pass the system/s_opdobj.c filename and the zero expression to suppress_assert_report. Return the number of 32-byte tiles accumulated on the upload path or 0 on the already loaded path.
 render_aob_sprite_with_rot_scale:
     push {r4,r5,r6,r7,lr}                    @ 080f83a4 f0b5
     .hword 0x4657    @ 080f83a6 5746
@@ -9141,12 +9132,12 @@ LAB_080f8406:
     orrs r0,r1    @ 080f8412 0843
     lsrs r0,r0,#0x10    @ 080f8414 000c
     str r0,[sp,#0x24]                        @ 080f8416 0990
-    ldr r0, PTR_gPrng_080f84e0               @ 080f8418 3148
+    ldr r0, lit_gprng_84e0                   @ 080f8418 3148
     movs r1,#0xde    @ 080f841a de21
     lsls r1,r1,#0x1    @ 080f841c 4900
     adds r0,r0,r1    @ 080f841e 4018
     ldr r0,[r0,#0x0]                         @ 080f8420 0068
-    ldr r3, DAT_080f84e4                     @ 080f8422 304b
+    ldr r3, lit_obj_shadow_reset_marker_offset_84e4 @ 080f8422 304b
     adds r4,r0,r3    @ 080f8424 c418
     ldrb r1,[r4,#0x0]                        @ 080f8426 2178
     str r1,[sp,#0x28]                        @ 080f8428 0a91
@@ -9248,10 +9239,10 @@ LAB_080f84b6:
     beq LAB_080f8538                         @ 080f84da 2dd0
     b LAB_080f8582                           @ 080f84dc 51e0
     .zero  0x2
-PTR_gPrng_080f84e0:
-    .word  gPrng                          @ 080f84e0 40000003
-DAT_080f84e4:
-    .word  0x00000401                     @ 080f84e4 01040000
+lit_gprng_84e0:
+    .word  gPrng                          @ 080f84e0 40000003  IWRAM base holding the OBJ shadow pointer at offset 0x1bc.
+lit_obj_shadow_reset_marker_offset_84e4:
+    .word  OBJ_SHADOW_RESET_MARKER_OFFSET @ 080f84e4 01040000  Byte offset of the next affine matrix index in the OBJ shadow buffer.
 LAB_080f84e8:
     cmp r0,#0x40                             @ 080f84e8 4028
     beq LAB_080f8520                         @ 080f84ea 19d0
@@ -9350,7 +9341,7 @@ LAB_080f8582:
     ldr r0, render_aob_sprite_with_rot_scale_s_opdobj_c_filename @ 080f8582 2a48
     movs r1,#0xf7    @ 080f8584 f721
     lsls r1,r1,#0x1    @ 080f8586 4900
-    ldr r2, DAT_080f8630                     @ 080f8588 294a
+    ldr r2, lit_aob_invalid_shape_assert_zero_8630 @ 080f8588 294a
     movs r3,#0x1    @ 080f858a 0123
     bl suppress_assert_report                @ 080f858c 01f0a6ff
 LAB_080f8590:
@@ -9405,7 +9396,7 @@ LAB_080f85e6:
     bne LAB_080f8638                         @ 080f85ec 24d1
     ldr r1,[sp,#0x3c]                        @ 080f85ee 0f99
     lsls r0,r1,#0x5    @ 080f85f0 4801
-    ldr r2, DAT_080f8634                     @ 080f85f2 104a
+    ldr r2, lit_obj_tile_vram_base_8634      @ 080f85f2 104a
     adds r0,r0,r2    @ 080f85f4 8018
     .hword 0x464b    @ 080f85f6 4b46
     ldrh r3,[r3,#0x0]                        @ 080f85f8 1b88
@@ -9435,10 +9426,10 @@ LAB_080f85e6:
     b LAB_080f868c                           @ 080f862a 2fe0
 render_aob_sprite_with_rot_scale_s_opdobj_c_filename:
     .word  s_opdobj_c_filename            @ 080f862c b8f4e409  system/s_opdobj.c
-DAT_080f8630:
-    .word  0x09e4f564                     @ 080f8630 64f5e409
-DAT_080f8634:
-    .word  0x06010000                     @ 080f8634 00000106
+lit_aob_invalid_shape_assert_zero_8630:
+    .word  aob_invalid_shape_assert_zero  @ 080f8630 64f5e409  Existing ASCII zero expression for an invalid AOB shape and size code.
+lit_obj_tile_vram_base_8634:
+    .word  OBJ_TILE_VRAM_BASE             @ 080f8634 00000106  Destination VRAM base for OBJ tile uploads in 32-byte tile units.
 LAB_080f8638:
     .hword 0x4649    @ 080f8638 4946
     ldrh r1,[r1,#0x0]                        @ 080f863a 0988
@@ -9447,7 +9438,7 @@ LAB_080f8638:
     adds r7,r2,r0    @ 080f8640 1718
     ldr r3,[sp,#0x3c]                        @ 080f8642 0f9b
     lsls r0,r3,#0x5    @ 080f8644 5801
-    ldr r4, DAT_080f86c0                     @ 080f8646 1e4c
+    ldr r4, lit_obj_tile_vram_base_86c0      @ 080f8646 1e4c
     adds r6,r0,r4    @ 080f8648 0619
     .hword 0x4655    @ 080f864a 5546
     lsls r5,r5,#0x2    @ 080f864c ad00
@@ -9507,15 +9498,15 @@ LAB_080f868c:
     adds r3,r5,#0x0    @ 080f86ba 2b1c
     adds r1,r4,#0x0    @ 080f86bc 211c
     b LAB_080f86f2                           @ 080f86be 18e0
-DAT_080f86c0:
-    .word  0x06010000                     @ 080f86c0 00000106
+lit_obj_tile_vram_base_86c0:
+    .word  OBJ_TILE_VRAM_BASE             @ 080f86c0 00000106  Destination VRAM base for OBJ tile uploads in 32-byte tile units.
 LAB_080f86c4:
     ldr r0,[sp,#0x30]                        @ 080f86c4 0c98
     adds r0,#0x20    @ 080f86c6 2030
     movs r1,#0x7f    @ 080f86c8 7f21
     ands r0,r1    @ 080f86ca 0840
     lsls r0,r0,#0x1    @ 080f86cc 4000
-    ldr r2, DAT_080f8720                     @ 080f86ce 144a
+    ldr r2, lit_rom_sin_table_q8_8720        @ 080f86ce 144a
     adds r0,r0,r2    @ 080f86d0 8018
     ldrh r2,[r0,#0x0]                        @ 080f86d2 0288
     adds r3,r5,#0x0    @ 080f86d4 2b1c
@@ -9523,7 +9514,7 @@ LAB_080f86c4:
     ldr r0,[sp,#0x30]                        @ 080f86d8 0c98
     ands r0,r1    @ 080f86da 0840
     lsls r0,r0,#0x1    @ 080f86dc 4000
-    ldr r1, DAT_080f8720                     @ 080f86de 1049
+    ldr r1, lit_rom_sin_table_q8_8720        @ 080f86de 1049
     adds r0,r0,r1    @ 080f86e0 4018
     ldrh r1,[r0,#0x0]                        @ 080f86e2 0188
     adds r0,r4,#0x0    @ 080f86e4 201c
@@ -9559,8 +9550,8 @@ LAB_080f870a:
     .hword 0x4644    @ 080f871a 4446
     lsls r0,r4,#0x3    @ 080f871c e000
     b LAB_080f872a                           @ 080f871e 04e0
-DAT_080f8720:
-    .word  rom_sin_table_q8               @ 080f8720 f0f8e509
+lit_rom_sin_table_q8_8720:
+    .word  rom_sin_table_q8               @ 080f8720 f0f8e509  Signed Q8 sine samples indexed by phase and phase plus 0x20 modulo 128.
 LAB_080f8724:
     ldr r5,[sp,#0x64]                        @ 080f8724 199d
     subs r3,r3,r5    @ 080f8726 5b1b
@@ -9598,7 +9589,7 @@ LAB_080f872a:
     orrs r2,r1    @ 080f8764 0a43
     ldr r5,[sp,#0x18]                        @ 080f8766 069d
     adds r0,r3,r5    @ 080f8768 5819
-    ldr r3, DAT_080f8798                     @ 080f876a 0b4b
+    ldr r3, lit_oam_attr1_x_mask_8798        @ 080f876a 0b4b
     adds r1,r3,#0x0    @ 080f876c 191c
     ands r0,r1    @ 080f876e 0840
     orrs r2,r0    @ 080f8770 0243
@@ -9620,8 +9611,8 @@ LAB_080f872a:
     adds r0,r2,r3    @ 080f8792 d018
     b LAB_080f87a0                           @ 080f8794 04e0
     .zero  0x2
-DAT_080f8798:
-    .word  0x000001ff                     @ 080f8798 ff010000
+lit_oam_attr1_x_mask_8798:
+    .word  OAM_ATTR1_X_MASK               @ 080f8798 ff010000  Keep the low nine bits of the OBJ attr1 X coordinate.
 LAB_080f879c:
     ldr r0,[sp,#0x3c]                        @ 080f879c 0f98
     add r0,r10                               @ 080f879e 5044
@@ -9787,8 +9778,8 @@ LAB_080f88aa:
     b LAB_080f88c0                           @ 080f88b2 05e0
 LAB_080f88b4:
     ldr r0, render_aob_sprite_with_rot_scale_s_opdobj_c_filename_8f8 @ 080f88b4 1048
-    ldr r1, DAT_080f88fc                     @ 080f88b6 1149
-    ldr r2, DAT_080f8900                     @ 080f88b8 114a
+    ldr r1, lit_aob_rot_scale_shape_assert_line_263_88fc @ 080f88b6 1149
+    ldr r2, lit_aob_invalid_shape_assert_zero_8900 @ 080f88b8 114a
     movs r3,#0x1    @ 080f88ba 0123
     bl suppress_assert_report                @ 080f88bc 01f00efe
 LAB_080f88c0:
@@ -9820,17 +9811,17 @@ LAB_080f88c0:
     b LAB_080f8932                           @ 080f88f6 1ce0
 render_aob_sprite_with_rot_scale_s_opdobj_c_filename_8f8:
     .word  s_opdobj_c_filename            @ 080f88f8 b8f4e409  system/s_opdobj.c
-DAT_080f88fc:
-    .word  0x00000263                     @ 080f88fc 63020000
-DAT_080f8900:
-    .word  0x09e4f564                     @ 080f8900 64f5e409
+lit_aob_rot_scale_shape_assert_line_263_88fc:
+    .word  AOB_ROT_SCALE_SHAPE_ASSERT_LINE_263 @ 080f88fc 63020000  Source line 0x263 passed to suppress_assert_report.
+lit_aob_invalid_shape_assert_zero_8900:
+    .word  aob_invalid_shape_assert_zero  @ 080f8900 64f5e409  Existing ASCII zero expression for an invalid AOB shape and size code.
 LAB_080f8904:
     ldr r0,[sp,#0x30]                        @ 080f8904 0c98
     adds r0,#0x20    @ 080f8906 2030
     movs r1,#0x7f    @ 080f8908 7f21
     ands r0,r1    @ 080f890a 0840
     lsls r0,r0,#0x1    @ 080f890c 4000
-    ldr r2, DAT_080f8960                     @ 080f890e 144a
+    ldr r2, lit_rom_sin_table_q8_8960        @ 080f890e 144a
     adds r0,r0,r2    @ 080f8910 8018
     ldrh r2,[r0,#0x0]                        @ 080f8912 0288
     adds r3,r7,#0x0    @ 080f8914 3b1c
@@ -9838,7 +9829,7 @@ LAB_080f8904:
     ldr r0,[sp,#0x30]                        @ 080f8918 0c98
     ands r0,r1    @ 080f891a 0840
     lsls r0,r0,#0x1    @ 080f891c 4000
-    ldr r4, DAT_080f8960                     @ 080f891e 104c
+    ldr r4, lit_rom_sin_table_q8_8960        @ 080f891e 104c
     adds r0,r0,r4    @ 080f8920 0019
     ldrh r1,[r0,#0x0]                        @ 080f8922 0188
     adds r0,r6,#0x0    @ 080f8924 301c
@@ -9874,8 +9865,8 @@ LAB_080f894a:
     ldr r5,[sp,#0x54]                        @ 080f895a 159d
     lsls r0,r5,#0x3    @ 080f895c e800
     b LAB_080f8968                           @ 080f895e 03e0
-DAT_080f8960:
-    .word  rom_sin_table_q8               @ 080f8960 f0f8e509
+lit_rom_sin_table_q8_8960:
+    .word  rom_sin_table_q8               @ 080f8960 f0f8e509  Signed Q8 sine samples indexed by phase and phase plus 0x20 modulo 128.
 LAB_080f8964:
     subs r4,r4,r5    @ 080f8964 641b
     .hword 0x4640    @ 080f8966 4046
@@ -9943,7 +9934,7 @@ LAB_080f89b0:
     orrs r2,r0    @ 080f89dc 0243
     ldr r1,[sp,#0x18]                        @ 080f89de 0699
     adds r0,r4,r1    @ 080f89e0 6018
-    ldr r3, DAT_080f8a20                     @ 080f89e2 0f4b
+    ldr r3, lit_oam_attr1_x_mask_8a20        @ 080f89e2 0f4b
     adds r1,r3,#0x0    @ 080f89e4 191c
     ands r0,r1    @ 080f89e6 0840
     orrs r2,r0    @ 080f89e8 0243
@@ -9975,18 +9966,11 @@ LAB_080f8a10:
     pop {r4,r5,r6,r7}                        @ 080f8a1a f0bc
     pop {r1}                                 @ 080f8a1c 02bc
     bx r1                                    @ 080f8a1e 0847
-DAT_080f8a20:
-    .word  0x000001ff                     @ 080f8a20 ff010000
+lit_oam_attr1_x_mask_8a20:
+    .word  OAM_ATTR1_X_MASK               @ 080f8a20 ff010000  Keep the low nine bits of the OBJ attr1 X coordinate.
 
-@ Renders an AOB sprite in diagonal-scale (no rotation) mode to OAM shadow buffer. Source: system/s_opdobj.c (same as render_aob_sprite_with_rot_scale, DAT_080f8c10). Symmetric with render_aob_sprite_with_rot_scale (0x080f83a4): differences are (1) stack frame reduced to 0x50 (no 5th stack param); (2) no write_obj_affine_rot_scale call; (3) uses write_obj_affine_scale_diagonal (0x080f6074) path. 15 shape case branches identical. Returns r0=0 (movs r0,#0; pop{r1};bx r1, Sub-case E).
-@ 
-@ Constants:
-@ - OBJ_VRAM_BASE = 0x06010000 (DAT_080f8c1c)
-@ - SLOT_OFFSET = 0x1bc (0xde*2)
-@ - SKIP_SENTINEL = 0x20 (sub_type 0x20 -> skip)
-@ - X_MASK = 0x1ff (DAT_080f8ef0)
-@ - ASSERT_FILE = system/s_opdobj.c (DAT_080f8c10=0x09e4f4b8)
-render_aob_sprite_with_scale_diag:
+@ Render an AOB frame into OBJ shadow OAM with per-axis flips. r0 is the AOB context, r1 packs X and Y in its low and high halves, r2 supplies flags with horizontal and vertical flips in bits 0 and 1, and the low byte of r3 supplies bits shifted left by 10 into attr2. Use the frame pattern records and their signed X/Y offsets. Depending on the AOB flags, use existing tile information or upload the OBJ tile payload at OBJ_TILE_VRAM_BASE in a contiguous span or with a 0x400-byte destination stride between rows. Encode the translated X/Y, flips, size and tile attributes and append the shadow entries. The function has no scale parameter or affine matrix write. Its invalid shape paths report source lines 0x2d3 and 0x330 in system/s_opdobj.c with the zero expression. Return the number of 32-byte tiles accumulated on the upload path or 0 on the already loaded path.
+render_aob_sprite_with_flips:
     push {r4,r5,r6,r7,lr}                    @ 080f8a24 f0b5
     .hword 0x4657    @ 080f8a26 5746
     .hword 0x464e    @ 080f8a28 4e46
@@ -10179,9 +10163,9 @@ LAB_080f8b6a:
     str r1,[sp,#0x38]                        @ 080f8b70 0e91
     b LAB_080f8b80                           @ 080f8b72 05e0
 LAB_080f8b74:
-    ldr r0, render_aob_sprite_with_scale_diag_s_opdobj_c_filename @ 080f8b74 2648
-    ldr r1, DAT_080f8c14                     @ 080f8b76 2749
-    ldr r2, DAT_080f8c18                     @ 080f8b78 274a
+    ldr r0, render_aob_sprite_with_flips_s_opdobj_c_filename      @ 080f8b74 2648
+    ldr r1, lit_aob_flip_shape_assert_line_2d3_8c14 @ 080f8b76 2749
+    ldr r2, lit_aob_invalid_shape_assert_zero_8c18 @ 080f8b78 274a
     movs r3,#0x1    @ 080f8b7a 0123
     bl suppress_assert_report                @ 080f8b7c 01f0aefc
 LAB_080f8b80:
@@ -10236,7 +10220,7 @@ LAB_080f8bd6:
     bne LAB_080f8c20                         @ 080f8bdc 20d1
     ldr r7,[sp,#0x2c]                        @ 080f8bde 0b9f
     lsls r0,r7,#0x5    @ 080f8be0 7801
-    ldr r1, DAT_080f8c1c                     @ 080f8be2 0e49
+    ldr r1, lit_obj_tile_vram_base_8c1c      @ 080f8be2 0e49
     adds r0,r0,r1    @ 080f8be4 4018
     .hword 0x464a    @ 080f8be6 4a46
     ldrh r2,[r2,#0x0]                        @ 080f8be8 1288
@@ -10258,14 +10242,14 @@ LAB_080f8bd6:
     subs r2,#0x8    @ 080f8c0a 083a
     str r2,[sp,#0x4c]                        @ 080f8c0c 1392
     b LAB_080f8c6c                           @ 080f8c0e 2de0
-render_aob_sprite_with_scale_diag_s_opdobj_c_filename:
+render_aob_sprite_with_flips_s_opdobj_c_filename:
     .word  s_opdobj_c_filename            @ 080f8c10 b8f4e409  system/s_opdobj.c
-DAT_080f8c14:
-    .word  0x000002d3                     @ 080f8c14 d3020000
-DAT_080f8c18:
-    .word  0x09e4f564                     @ 080f8c18 64f5e409
-DAT_080f8c1c:
-    .word  0x06010000                     @ 080f8c1c 00000106
+lit_aob_flip_shape_assert_line_2d3_8c14:
+    .word  AOB_FLIP_SHAPE_ASSERT_LINE_2D3 @ 080f8c14 d3020000  Source line 0x2d3 passed to suppress_assert_report.
+lit_aob_invalid_shape_assert_zero_8c18:
+    .word  aob_invalid_shape_assert_zero  @ 080f8c18 64f5e409  Existing ASCII zero expression for an invalid AOB shape and size code.
+lit_obj_tile_vram_base_8c1c:
+    .word  OBJ_TILE_VRAM_BASE             @ 080f8c1c 00000106  Destination VRAM base for OBJ tile uploads in 32-byte tile units.
 LAB_080f8c20:
     .hword 0x464b    @ 080f8c20 4b46
     ldrh r3,[r3,#0x0]                        @ 080f8c22 1b88
@@ -10274,7 +10258,7 @@ LAB_080f8c20:
     adds r7,r4,r0    @ 080f8c28 2718
     ldr r5,[sp,#0x2c]                        @ 080f8c2a 0b9d
     lsls r0,r5,#0x5    @ 080f8c2c 6801
-    ldr r1, DAT_080f8cfc                     @ 080f8c2e 3349
+    ldr r1, lit_obj_tile_vram_base_8cfc      @ 080f8c2e 3349
     adds r6,r0,r1    @ 080f8c30 4618
     ldr r2,[sp,#0x24]                        @ 080f8c32 099a
     .hword 0x4690    @ 080f8c34 9046
@@ -10358,7 +10342,7 @@ LAB_080f8c9a:
     orrs r2,r0    @ 080f8cca 0243
     ldr r3,[sp,#0x18]                        @ 080f8ccc 069b
     adds r0,r4,r3    @ 080f8cce e018
-    ldr r4, DAT_080f8d00                     @ 080f8cd0 0b4c
+    ldr r4, lit_oam_attr1_x_mask_8d00        @ 080f8cd0 0b4c
     adds r1,r4,#0x0    @ 080f8cd2 211c
     ands r0,r1    @ 080f8cd4 0840
     orrs r2,r0    @ 080f8cd6 0243
@@ -10379,10 +10363,10 @@ LAB_080f8c9a:
     adds r0,r2,r3    @ 080f8cf6 d018
     b LAB_080f8d08                           @ 080f8cf8 06e0
     .zero  0x2
-DAT_080f8cfc:
-    .word  0x06010000                     @ 080f8cfc 00000106
-DAT_080f8d00:
-    .word  0x000001ff                     @ 080f8d00 ff010000
+lit_obj_tile_vram_base_8cfc:
+    .word  OBJ_TILE_VRAM_BASE             @ 080f8cfc 00000106  Destination VRAM base for OBJ tile uploads in 32-byte tile units.
+lit_oam_attr1_x_mask_8d00:
+    .word  OAM_ATTR1_X_MASK               @ 080f8d00 ff010000  Keep the low nine bits of the OBJ attr1 X coordinate.
 LAB_080f8d04:
     ldr r0,[sp,#0x2c]                        @ 080f8d04 0b98
     add r0,r10                               @ 080f8d06 5044
@@ -10528,10 +10512,10 @@ LAB_080f8df2:
     movs r4,#0x8    @ 080f8df4 0824
     b LAB_080f8e06                           @ 080f8df6 06e0
 LAB_080f8df8:
-    ldr r0, render_aob_sprite_with_scale_diag_s_opdobj_c_filename_ee8 @ 080f8df8 3b48
+    ldr r0, render_aob_sprite_with_flips_s_opdobj_c_filename_ee8      @ 080f8df8 3b48
     movs r1,#0xcc    @ 080f8dfa cc21
     lsls r1,r1,#0x2    @ 080f8dfc 8900
-    ldr r2, DAT_080f8eec                     @ 080f8dfe 3b4a
+    ldr r2, lit_aob_invalid_shape_assert_zero_8eec @ 080f8dfe 3b4a
     movs r3,#0x1    @ 080f8e00 0123
     bl suppress_assert_report                @ 080f8e02 01f06bfb
 LAB_080f8e06:
@@ -10622,7 +10606,7 @@ LAB_080f8e78:
     ldr r1,[sp,#0x40]                        @ 080f8ea6 1099
     ldr r3,[sp,#0x18]                        @ 080f8ea8 069b
     adds r0,r1,r3    @ 080f8eaa c818
-    ldr r7, DAT_080f8ef0                     @ 080f8eac 104f
+    ldr r7, lit_oam_attr1_x_mask_8ef0        @ 080f8eac 104f
     adds r1,r7,#0x0    @ 080f8eae 391c
     ands r0,r1    @ 080f8eb0 0840
     orrs r2,r0    @ 080f8eb2 0243
@@ -10653,26 +10637,20 @@ LAB_080f8ed8:
     pop {r4,r5,r6,r7}                        @ 080f8ee2 f0bc
     pop {r1}                                 @ 080f8ee4 02bc
     bx r1                                    @ 080f8ee6 0847
-render_aob_sprite_with_scale_diag_s_opdobj_c_filename_ee8:
+render_aob_sprite_with_flips_s_opdobj_c_filename_ee8:
     .word  s_opdobj_c_filename            @ 080f8ee8 b8f4e409  system/s_opdobj.c
-DAT_080f8eec:
-    .word  0x09e4f564                     @ 080f8eec 64f5e409
-DAT_080f8ef0:
-    .word  0x000001ff                     @ 080f8ef0 ff010000
+lit_aob_invalid_shape_assert_zero_8eec:
+    .word  aob_invalid_shape_assert_zero  @ 080f8eec 64f5e409  Existing ASCII zero expression for an invalid AOB shape and size code.
+lit_oam_attr1_x_mask_8ef0:
+    .word  OAM_ATTR1_X_MASK               @ 080f8ef0 ff010000  Keep the low nine bits of the OBJ attr1 X coordinate.
 
-@ Single-step linear congruential PRNG (LCG) tick function. Called by run_campaign_step26_init_duel_puzzle_scene (0x0802752c) and 7 other callers in duel_puzzle scene functions (8 total callers). Executes one LCG iteration: new_val = gPrng[0]*0x343fd + 0x269ec3; swaps the high and low 16-bit words of the 32-bit result and writes back to gPrng[0]. Returns r0 = (swapped result >> 16 >> 1) = 15-bit random value [0..32767]. Provides a seedless global PRNG step interface for duel_puzzle random shuffles and animation frame jitter.
-@ 
-@ Constants:
-@ - gPrng[0]=0x03000040 (global PRNG state register)
-@ - LCG_mul=0x000343fd
-@ - LCG_add=0x00269ec3
-@ - result_range=[0..32767] (15-bit)
+@ Read the u32 seed at gPrng and compute seed * LCG_MUL_343FD + LCG_INC_269EC3 modulo 2^32. Exchange the high and low halfwords of this result and store the exchanged word at gPrng. Return bits 30:16 of the stored word, which are the low 15 bits of the original multiply-add result. No caller-supplied seed is needed.
 tick_prng_lcg_rand15:
-    ldr r2, PTR_gPrng_080f8f10               @ 080f8ef4 064a
+    ldr r2, lit_gprng_8f10                   @ 080f8ef4 064a
     ldr r1,[r2,#0x0]                         @ 080f8ef6 1168
-    ldr r0, DAT_080f8f14                     @ 080f8ef8 0648
+    ldr r0, lit_lcg_mul_343fd_8f14           @ 080f8ef8 0648
     muls r0,r1    @ 080f8efa 4843
-    ldr r1, DAT_080f8f18                     @ 080f8efc 0649
+    ldr r1, lit_lcg_inc_269ec3_8f18          @ 080f8efc 0649
     adds r0,r0,r1    @ 080f8efe 4018
     lsls r1,r0,#0x10    @ 080f8f00 0104
     lsrs r0,r0,#0x10    @ 080f8f02 000c
@@ -10682,63 +10660,59 @@ tick_prng_lcg_rand15:
     lsrs r0,r0,#0x11    @ 080f8f0a 400c
     bx lr                                    @ 080f8f0c 7047
     .zero  0x2
-PTR_gPrng_080f8f10:
-    .word  gPrng                          @ 080f8f10 40000003
-DAT_080f8f14:
-    .word  0x000343fd                     @ 080f8f14 fd430300
-DAT_080f8f18:
-    .word  0x00269ec3                     @ 080f8f18 c39e2600
+lit_gprng_8f10:
+    .word  gPrng                          @ 080f8f10 40000003  Address of the u32 LCG seed at gPrng offset zero.
+lit_lcg_mul_343fd_8f14:
+    .word  LCG_MUL_343FD                  @ 080f8f14 fd430300  Multiplier applied to the u32 seed before the halfword exchange.
+lit_lcg_inc_269ec3_8f18:
+    .word  LCG_INC_269EC3                 @ 080f8f18 c39e2600  Increment applied to the LCG product before the halfword exchange.
 
-@ Add incoming r0 to saved DP at EWRAM+6C38 using32-bit arithmetic. Write the sum when it is at most99999998; otherwise write99999999. Always call init_puzzle_wram_and_checksum afterward. Used by duel-reward paths including tick_theme_duel_page. Preserve the existing Function name and native return behavior.
+@ Add r0 to the saved Duel Points balance at EWRAM_BASE + MONEY_DP_EWRAM_OFFSET using 32-bit arithmetic. Store the unsigned sum if it is at most 99999998, or store 99999999 if it is higher. Call init_puzzle_wram_and_checksum afterward. Existing reward consumers include tick_theme_duel_page. No separate status is returned.
 accrue_money_with_cap:
     push {lr}                                @ 080f8f1c 00b5
-    ldr r1, DAT_080f8f34                     @ 080f8f1e 0549
-    ldr r3, DAT_080f8f38                     @ 080f8f20 054b
+    ldr r1, lit_ewram_base_8f34              @ 080f8f1e 0549
+    ldr r3, lit_money_dp_ewram_offset_8f38   @ 080f8f20 054b
     adds r2,r1,r3    @ 080f8f22 ca18
     ldr r1,[r2,#0x0]                         @ 080f8f24 1168
     adds r1,r1,r0    @ 080f8f26 0918
-    ldr r0, DAT_080f8f3c                     @ 080f8f28 0448
+    ldr r0, lit_money_dp_cap_compare_max_8f3c @ 080f8f28 0448
     cmp r1,r0                                @ 080f8f2a 8142
     bhi LAB_080f8f40                         @ 080f8f2c 08d8
     str r1,[r2,#0x0]                         @ 080f8f2e 1160
     b LAB_080f8f44                           @ 080f8f30 08e0
     .zero  0x2
-DAT_080f8f34:
-    .word  0x02000000                     @ 080f8f34 00000002
-DAT_080f8f38:
-    .word  0x00006c38                     @ 080f8f38 386c0000
-DAT_080f8f3c:
-    .word  0x05f5e0fe                     @ 080f8f3c fee0f505
+lit_ewram_base_8f34:
+    .word  EWRAM_BASE                     @ 080f8f34 00000002  Base for the save-backed DP balance at offset 0x6c38.
+lit_money_dp_ewram_offset_8f38:
+    .word  MONEY_DP_EWRAM_OFFSET          @ 080f8f38 386c0000  Offset of the current u32 DP balance from EWRAM_BASE.
+lit_money_dp_cap_compare_max_8f3c:
+    .word  MONEY_DP_CAP_COMPARE_MAX       @ 080f8f3c fee0f505  Unsigned DP sum comparison limit of 99999998.
 LAB_080f8f40:
-    ldr r0, DAT_080f8f4c                     @ 080f8f40 0248
+    ldr r0, lit_pack_dp_display_max_8f4c     @ 080f8f40 0248
     str r0,[r2,#0x0]                         @ 080f8f42 1060
 LAB_080f8f44:
     bl init_puzzle_wram_and_checksum         @ 080f8f44 00f090fe
     pop {r0}                                 @ 080f8f48 01bc
     bx r0                                    @ 080f8f4a 0047
-DAT_080f8f4c:
-    .word  0x05f5e0ff                     @ 080f8f4c ffe0f505
+lit_pack_dp_display_max_8f4c:
+    .word  PACK_DP_DISPLAY_MAX            @ 080f8f4c ffe0f505  Maximum stored DP value of 99999999, also used by DP display.
 
-@ Reads current money value from EWRAM [0x02006c38], subtracts r0 deduct_amount, clamps result to 0 if negative (floor protection), writes back, then calls init_puzzle_wram_and_checksum to sync checksum. Called by duel_puzzle money-deduction flow (caller 0x080d8be0, tags: [scene_duel_puzzle;duel_puzzle;money]).
-@ 
-@ Constants:
-@ - MONEY_ADDR = 0x02006c38 (0x02000000 + 0x6c38, money storage)
-@ - FLOOR = 0 (minimum value; bls branch -> movs r0,#0)
+@ Deduct the unsigned amount in r0 from the saved Duel Points balance at EWRAM_BASE + MONEY_DP_EWRAM_OFFSET. Write zero if the original balance is at most the deduction. Otherwise store their difference. Call init_puzzle_wram_and_checksum. The pack purchase finalization path uses this operation.
 deduct_money_clamped:
     push {lr}                                @ 080f8f50 00b5
     adds r2,r0,#0x0    @ 080f8f52 021c
-    ldr r0, DAT_080f8f64                     @ 080f8f54 0348
-    ldr r3, DAT_080f8f68                     @ 080f8f56 044b
+    ldr r0, lit_ewram_base_8f64              @ 080f8f54 0348
+    ldr r3, lit_money_dp_ewram_offset_8f68   @ 080f8f56 044b
     adds r1,r0,r3    @ 080f8f58 c118
     ldr r0,[r1,#0x0]                         @ 080f8f5a 0868
     cmp r0,r2                                @ 080f8f5c 9042
     bls LAB_080f8f6c                         @ 080f8f5e 05d9
     subs r0,r0,r2    @ 080f8f60 801a
     b LAB_080f8f6e                           @ 080f8f62 04e0
-DAT_080f8f64:
-    .word  0x02000000                     @ 080f8f64 00000002
-DAT_080f8f68:
-    .word  0x00006c38                     @ 080f8f68 386c0000
+lit_ewram_base_8f64:
+    .word  EWRAM_BASE                     @ 080f8f64 00000002  Base for the save-backed DP balance at offset 0x6c38.
+lit_money_dp_ewram_offset_8f68:
+    .word  MONEY_DP_EWRAM_OFFSET          @ 080f8f68 386c0000  Offset of the current u32 DP balance from EWRAM_BASE.
 LAB_080f8f6c:
     movs r0,#0x0    @ 080f8f6c 0020
 LAB_080f8f6e:
@@ -10747,41 +10721,32 @@ LAB_080f8f6e:
     pop {r0}                                 @ 080f8f74 01bc
     bx r0                                    @ 080f8f76 0047
 
-@ Writes r0 directly to EWRAM [0x02006c38] (money storage address) with no bounds check, then calls init_puzzle_wram_and_checksum to sync checksum. Paired with deduct_money_clamped (0x080f8f50): deduct applies floor clamp, this function unconditionally assigns. indeg=0, runtime call.
-@ 
-@ Constants:
-@ - MONEY_ADDR = 0x02006c38 (0x02000000 + 0x6c38)
+@ Store r0 directly into the u32 Duel Points balance at EWRAM_BASE + MONEY_DP_EWRAM_OFFSET and call init_puzzle_wram_and_checksum. There is no range check or separate status result.
 set_money_direct:
     push {lr}                                @ 080f8f78 00b5
-    ldr r1, DAT_080f8f8c                     @ 080f8f7a 0449
-    ldr r2, DAT_080f8f90                     @ 080f8f7c 044a
+    ldr r1, lit_ewram_base_8f8c              @ 080f8f7a 0449
+    ldr r2, lit_money_dp_ewram_offset_8f90   @ 080f8f7c 044a
     adds r1,r1,r2    @ 080f8f7e 8918
     str r0,[r1,#0x0]                         @ 080f8f80 0860
     bl init_puzzle_wram_and_checksum         @ 080f8f82 00f071fe
     pop {r0}                                 @ 080f8f86 01bc
     bx r0                                    @ 080f8f88 0047
     .zero  0x2
-DAT_080f8f8c:
-    .word  0x02000000                     @ 080f8f8c 00000002
-DAT_080f8f90:
-    .word  0x00006c38                     @ 080f8f90 386c0000
+lit_ewram_base_8f8c:
+    .word  EWRAM_BASE                     @ 080f8f8c 00000002  Base for the save-backed DP balance at offset 0x6c38.
+lit_money_dp_ewram_offset_8f90:
+    .word  MONEY_DP_EWRAM_OFFSET          @ 080f8f90 386c0000  Offset of the current u32 DP balance from EWRAM_BASE.
 
-@ Iterates OAM hand-card entry array at EWRAM 0x02000006, counts entries whose low-4-bit field is nonzero (active entries). Reads total entry count (u16) from ROM 0x095b7cca; iterates 2-byte-stride entries. When r4=0 (filter mode): counts only entries with low4 > 0. When r4!=0: counts all entries unconditionally (absolute count). indeg=0, runtime call.
-@ 
-@ Constants:
-@ - HAND_OAM_COUNT_ADDR = 0x095b7cca (ROM: total hand entry count)
-@ - HAND_OAM_BASE = 0x02000006 (EWRAM hand OAM entry array base)
-@ - ENTRY_STRIDE = 2 (bytes per entry)
-@ - ACTIVE_MASK = 0xf (low-4-bit field)
-count_active_hand_oam_entries:
+@ Read each two-byte card inventory record from ID 1 through card_catalog_last_id_u16. If r0 is zero, return the number of IDs whose quantity nibble is nonzero. Otherwise return the sum of all quantity nibbles. A zero catalog bound yields zero. This leaf only reads the inventory.
+count_player_card_inventory:
     push {r4,lr}                             @ 080f8f94 10b5
     adds r4,r0,#0x0    @ 080f8f96 041c
     movs r3,#0x0    @ 080f8f98 0023
-    ldr r0, DAT_080f8fc8                     @ 080f8f9a 0b48
+    ldr r0, lit_card_catalog_last_id_u16_8fc8 @ 080f8f9a 0b48
     ldrh r1,[r0,#0x0]                        @ 080f8f9c 0188
     cmp r1,#0x0                              @ 080f8f9e 0029
     beq LAB_080f8fc0                         @ 080f8fa0 0ed0
-    ldr r0, DAT_080f8fcc                     @ 080f8fa2 0a48
+    ldr r0, lit_player_card_inventory_base_8fcc @ 080f8fa2 0a48
     adds r2,r0,#0x2    @ 080f8fa4 821c
 LAB_080f8fa6:
     ldr r0,[r2,#0x0]                         @ 080f8fa6 1068
@@ -10803,25 +10768,19 @@ LAB_080f8fc0:
     pop {r4}                                 @ 080f8fc2 10bc
     pop {r1}                                 @ 080f8fc4 02bc
     bx r1                                    @ 080f8fc6 0847
-DAT_080f8fc8:
-    .word  0x095b7cca                     @ 080f8fc8 ca7c5b09
-DAT_080f8fcc:
-    .word  0x02000006                     @ 080f8fcc 06000002
+lit_card_catalog_last_id_u16_8fc8:
+    .word  card_catalog_last_id_u16       @ 080f8fc8 ca7c5b09  Existing catalog tail halfword with inclusive final normal card ID 2080.
+lit_player_card_inventory_base_8fcc:
+    .word  player_card_inventory_base     @ 080f8fcc 06000002  Two-byte per-card inventory records indexed by card ID.
 
-@ Adds r0 (delta) to the low-4-bit field of every hand OAM entry in EWRAM 0x02000006 array, capping each result at 0x9. Reads total entry count (u16) from ROM 0x095b7cca; iterates: reads current low4, adds delta, if result > 8 writes 0x9, else writes result (with bit4 set). After loop calls init_puzzle_wram_and_checksum. indeg=0, runtime call. Batch counterpart to apply_delta_to_hand_oam_entry (0x080f9054) which processes one entry.
-@ 
-@ Constants:
-@ - HAND_OAM_COUNT_ADDR = 0x095b7cca
-@ - HAND_OAM_BASE = 0x02000006
-@ - CAP_VALUE = 0x9 (low-4-bit upper limit)
-@ - ACTIVE_BIT = 0x10 (bit4 active flag, orrs into next byte)
-apply_delta_to_hand_oam_entries:
+@ For each catalog card ID from 1 through card_catalog_last_id_u16, add r0 to the low nibble of its inventory record. If the previous quantity was zero, first set bit 4 of that record's high byte. Store 9 if the signed sum exceeds 8, or store its low four bits otherwise. Preserve the high nibble of the low byte. Call init_puzzle_wram_and_checksum after the loop, including when the catalog bound is zero.
+add_all_player_card_quantities:
     push {r4,r5,r6,r7,lr}                    @ 080f8fd0 f0b5
     .hword 0x4647    @ 080f8fd2 4746
     push {r7}                                @ 080f8fd4 80b4
     adds r4,r0,#0x0    @ 080f8fd6 041c
     movs r3,#0x1    @ 080f8fd8 0123
-    ldr r0, DAT_080f9024                     @ 080f8fda 1248
+    ldr r0, lit_card_catalog_last_id_u16_9024 @ 080f8fda 1248
     adds r6,r0,#0x0    @ 080f8fdc 061c
     ldrh r0,[r6,#0x0]                        @ 080f8fde 3088
     cmp r3,r0                                @ 080f8fe0 8342
@@ -10830,7 +10789,7 @@ apply_delta_to_hand_oam_entries:
     .hword 0x468c    @ 080f8fe6 8c46
     movs r5,#0x10    @ 080f8fe8 1025
     rsbs r5,r5,#0    @ 080f8fea 6d42
-    ldr r7, DAT_080f9028                     @ 080f8fec 0e4f
+    ldr r7, lit_player_card_inventory_base_9028 @ 080f8fec 0e4f
     .hword 0x46b8    @ 080f8fee b846
 LAB_080f8ff0:
     lsls r0,r3,#0x1    @ 080f8ff0 5800
@@ -10860,10 +10819,10 @@ LAB_080f9008:
     ldrb r7,[r2,#0x0]                        @ 080f901e 1778
     ands r0,r7    @ 080f9020 3840
     b LAB_080f9034                           @ 080f9022 07e0
-DAT_080f9024:
-    .word  0x095b7cca                     @ 080f9024 ca7c5b09
-DAT_080f9028:
-    .word  0x02000006                     @ 080f9028 06000002
+lit_card_catalog_last_id_u16_9024:
+    .word  card_catalog_last_id_u16       @ 080f9024 ca7c5b09  Existing catalog tail halfword with inclusive final normal card ID 2080.
+lit_player_card_inventory_base_9028:
+    .word  player_card_inventory_base     @ 080f9028 06000002  Two-byte per-card inventory records indexed by card ID.
 LAB_080f902c:
     adds r0,r5,#0x0    @ 080f902c 281c
     ldrb r1,[r2,#0x0]                        @ 080f902e 1178
@@ -10887,17 +10846,12 @@ LAB_080f9044:
     bx r0                                    @ 080f9050 0047
     .zero  0x2
 
-@ Adds r1 (delta) to the low-4-bit field of the single hand OAM entry at index r0 in EWRAM 0x02000006 array, capping at 0x9. r0 low16 is shifted (lsls#0x10/lsrs#0xf) to compute byte address offset (word_index*2). Leaf function; no checksum update. Called by 6 callers across campaign (0x080282a0/0x080282c2), duel_puzzle+deck (0x080d8be0/0x080e0d40), starter_deck (0x080f4468), game_str (0x080fbb60).
-@ 
-@ Constants:
-@ - HAND_OAM_BASE = 0x02000006 (DAT_080f9094)
-@ - CAP_VALUE = 0x9 (low-4-bit upper limit)
-@ - INDEX_SHIFT = 0xf (lsls#0x10 / lsrs#0xf -> word_index * 2)
-apply_delta_to_hand_oam_entry:
+@ Index the two-byte player inventory by the low 16 bits of r0. If its current quantity nibble is zero, set bit 4 of the high byte. Add r1 to the quantity and preserve the high nibble of the low byte. Store 9 if the signed sum exceeds 8, or store its low four bits otherwise. The starter deck, pack deal and password acquisition paths use this leaf. It performs no checksum update.
+add_player_card_quantity:
     adds r3,r1,#0x0    @ 080f9054 0b1c
     lsls r0,r0,#0x10    @ 080f9056 0004
     lsrs r0,r0,#0xf    @ 080f9058 c00b
-    ldr r1, DAT_080f9094                     @ 080f905a 0e49
+    ldr r1, lit_player_card_inventory_base_9094 @ 080f905a 0e49
     adds r2,r0,r1    @ 080f905c 4218
     movs r0,#0xf    @ 080f905e 0f20
     ldrb r1,[r2,#0x0]                        @ 080f9060 1178
@@ -10927,8 +10881,8 @@ LAB_080f9070:
     strb r1,[r2,#0x0]                        @ 080f908e 1170
     b LAB_080f90a6                           @ 080f9090 09e0
     .zero  0x2
-DAT_080f9094:
-    .word  0x02000006                     @ 080f9094 06000002
+lit_player_card_inventory_base_9094:
+    .word  player_card_inventory_base     @ 080f9094 06000002  Two-byte per-card inventory records indexed by card ID.
 LAB_080f9098:
     movs r0,#0x10    @ 080f9098 1020
     rsbs r0,r0,#0    @ 080f909a 4042
@@ -10940,26 +10894,12 @@ LAB_080f9098:
 LAB_080f90a6:
     bx lr                                    @ 080f90a6 7047
 
-@ Applies a signed delta adjustment to the low-4-bit count field of the specified index entry in the hand OAM entry array (EWRAM 0x02000006). r0=slot_index, r1=delta (signed). Computes entry address: 0x02000006 + slot_index*2 (lsls r0,#0x10; lsrs r0,#0xf = *2). Reads [entry] low-4-bit count; if count > delta, writes (count-delta) & 0xf back to low 4 bits; otherwise clears low 4 bits ([entry+0] &= ~0x10). Called by campaign card select path (0x080282ac) during frame advance to adjust frame-offset counts for all hand OAM entries.
-@ 
-@ Constants:
-@ - HAND_OAM_BASE = 0x02000006 (EWRAM hand OAM array base)
-@ - ENTRY_STRIDE = 2 (bytes per entry)
-@ - COUNT_MASK = 0x0f (low 4 bits)
-@ - COUNT_CLEAR_MASK = ~0x10 = 0xf0 (bits[7:5] preserved, low 4 bits cleared)
-@ 
-@ Inputs: r0=slot_index [0..9] (hand OAM array slot index; hand limit 10, indices 0..9), r1=delta [0..15] (count delta, signed)
-@ Returns: void (bx lr, leaf)
-@ 
-@ Side effects:
-@ - [HAND_OAM_BASE + slot_index*2]: low-4-bit count field adjusted by +/- delta or cleared
-@ 
-@ Confidence: med. delta parameter semantic (whether count is y_offset or frame_counter) not directly stated in caller body. Upgrade: trace r1=1 meaning in caller 0x080282ac; or runtime breakpoint to capture r0/r1.
-apply_delta_to_hand_oam_entry__080f90a8:
+@ Index the two-byte player inventory by the low 16 bits of r0. Compare the current quantity nibble with r1 as signed values. If the quantity is greater, store the difference modulo 16 in that nibble. Otherwise clear the nibble. Preserve the other bits of the record. The campaign card-select case 12 calls this leaf with r1=1. It performs no checksum update.
+subtract_player_card_quantity:
     adds r3,r1,#0x0    @ 080f90a8 0b1c
     lsls r0,r0,#0x10    @ 080f90aa 0004
     lsrs r0,r0,#0xf    @ 080f90ac c00b
-    ldr r1, DWORD_080f90d0                   @ 080f90ae 0849
+    ldr r1, lit_player_card_inventory_base_90d0 @ 080f90ae 0849
     adds r2,r0,r1    @ 080f90b0 4218
     ldr r0,[r2,#0x0]                         @ 080f90b2 1068
     lsls r1,r0,#0x1c    @ 080f90b4 0107
@@ -10976,8 +10916,8 @@ apply_delta_to_hand_oam_entry__080f90a8:
     orrs r1,r0    @ 080f90ca 0143
     strb r1,[r2,#0x0]                        @ 080f90cc 1170
     b LAB_080f90de                           @ 080f90ce 06e0
-DWORD_080f90d0:
-    .word  0x02000006                     @ 080f90d0 06000002
+lit_player_card_inventory_base_90d0:
+    .word  player_card_inventory_base     @ 080f90d0 06000002  Two-byte per-card inventory records indexed by card ID.
 LAB_080f90d4:
     movs r0,#0x10    @ 080f90d4 1020
     rsbs r0,r0,#0    @ 080f90d6 4042
@@ -10987,28 +10927,15 @@ LAB_080f90d4:
 LAB_080f90de:
     bx lr                                    @ 080f90de 7047
 
-@ Sets bit4 (0x10=active flag) on all hand OAM entry array entries (EWRAM 0x02000006) at indices [1..count]. Reads hand_count halfword from ROM pointer 0x095b7cca; if hand_count < 1 returns immediately. Otherwise loops slot=1..hand_count: computes entry addr = base+slot*2, ORs 0x10 into [addr+0x1] high byte. Symmetric counterpart to clear_oam_active_flags_in_hand_range (0x080f9114). indeg=0.
-@ 
-@ Constants:
-@ - HAND_OAM_BASE = 0x02000006 (EWRAM hand OAM array base)
-@ - HAND_COUNT_ROM_PTR = 0x095b7cca (ROM hand entry count)
-@ - ENTRY_STRIDE = 2 (bytes per entry)
-@ - ACTIVE_FLAG = 0x10 (bit4)
-@ - LOOP_START = 1 (starts from index 1)
-@ 
-@ Inputs: (none)
-@ Returns: void (pop{r0};bx r0 Sub-case E)
-@ 
-@ Side effects:
-@ - [HAND_OAM_BASE + slot*2 + 0x1] |= 0x10 (slot in [1..hand_count])
-set_active_flag_all_hand_oam_slots:
+@ For every card ID from 1 through card_catalog_last_id_u16, set bit 4 of the high byte in its two-byte player inventory record. Leave the quantity nibble and all other flags intact. There is no input, output count or checksum update.
+mark_all_player_card_inventory_entries:
     push {r4,r5,lr}                          @ 080f90e0 30b5
     movs r2,#0x1    @ 080f90e2 0122
-    ldr r3, DWORD_080f910c                   @ 080f90e4 094b
+    ldr r3, lit_card_catalog_last_id_u16_910c @ 080f90e4 094b
     ldrh r0,[r3,#0x0]                        @ 080f90e6 1888
     cmp r2,r0                                @ 080f90e8 8242
     bhi LAB_080f9106                         @ 080f90ea 0cd8
-    ldr r5, DWORD_080f9110                   @ 080f90ec 084d
+    ldr r5, lit_player_card_inventory_base_9110 @ 080f90ec 084d
     movs r4,#0x10    @ 080f90ee 1024
 LAB_080f90f0:
     lsls r0,r2,#0x1    @ 080f90f0 5000
@@ -11026,27 +10953,20 @@ LAB_080f9106:
     pop {r4,r5}                              @ 080f9106 30bc
     pop {r0}                                 @ 080f9108 01bc
     bx r0                                    @ 080f910a 0047
-DWORD_080f910c:
-    .word  0x095b7cca                     @ 080f910c ca7c5b09
-DWORD_080f9110:
-    .word  0x02000006                     @ 080f9110 06000002
+lit_card_catalog_last_id_u16_910c:
+    .word  card_catalog_last_id_u16       @ 080f910c ca7c5b09  Existing catalog tail halfword with inclusive final normal card ID 2080.
+lit_player_card_inventory_base_9110:
+    .word  player_card_inventory_base     @ 080f9110 06000002  Two-byte per-card inventory records indexed by card ID.
 
-@ Clears active flag bits for all OAM entries in the hand card range. Called by run_campaign_step26_init_duel_puzzle_scene (0x0802752c) during duel entry initialization. Reads hand entry count from ROM pointer 0x095b7cca and upper count from EWRAM+6 (0x02000006). If count is 0 returns immediately. Otherwise loops slot index from 1 to [0x095b7cca] count: for each entry (base=0x02000006, stride=2 bytes) ANDs byte+1 with 0xee (clears bit4=0x10 and bit0=0x01), zeroing active/visible flags. Ensures all hand card sprites are hidden before new duel starts.
-@ 
-@ Constants:
-@ - OAM_count_rom_ptr=0x095b7cca (ROM hand entry count)
-@ - OAM_base=0x02000006 (EWRAM OAM hand entry array base)
-@ - OAM_entry_stride=2 (bytes per entry)
-@ - active_flag_mask=~0x11=0xee (clears bit4+bit0)
-@ - loop_range=[1..[0x095b7cca]] (starts from slot 1)
-clear_oam_active_flags_in_hand_range:
+@ For every card ID from 1 through card_catalog_last_id_u16, clear bit 4 of the high byte in its two-byte player inventory record. The negated 0x11 provides byte mask 0xef. Preserve all other bits, including the quantity nibble and high-byte bit 0. There is no checksum update.
+clear_player_card_inventory_flag_bits:
     push {r4,r5,r6,lr}                       @ 080f9114 70b5
     movs r2,#0x1    @ 080f9116 0122
-    ldr r3, DWORD_080f9144                   @ 080f9118 0a4b
+    ldr r3, lit_card_catalog_last_id_u16_9144 @ 080f9118 0a4b
     ldrh r0,[r3,#0x0]                        @ 080f911a 1888
     cmp r2,r0                                @ 080f911c 8242
     bhi LAB_080f913e                         @ 080f911e 0ed8
-    ldr r4, DWORD_080f9148                   @ 080f9120 094c
+    ldr r4, lit_player_card_inventory_base_9148 @ 080f9120 094c
     movs r5,#0x11    @ 080f9122 1125
     rsbs r5,r5,#0    @ 080f9124 6d42
 LAB_080f9126:
@@ -11066,36 +10986,26 @@ LAB_080f913e:
     pop {r4,r5,r6}                           @ 080f913e 70bc
     pop {r0}                                 @ 080f9140 01bc
     bx r0                                    @ 080f9142 0047
-DWORD_080f9144:
-    .word  0x095b7cca                     @ 080f9144 ca7c5b09
-DWORD_080f9148:
-    .word  0x02000006                     @ 080f9148 06000002
+lit_card_catalog_last_id_u16_9144:
+    .word  card_catalog_last_id_u16       @ 080f9144 ca7c5b09  Existing catalog tail halfword with inclusive final normal card ID 2080.
+lit_player_card_inventory_base_9148:
+    .word  player_card_inventory_base     @ 080f9148 06000002  Two-byte per-card inventory records indexed by card ID.
 
-@ Counts occurrences of card_id r0 across all three deck zones (main + side + extra) in EWRAM 0x02001150 region. Reads main deck count from +0x1150, iterates main data from +0x1154 (stride=2), compares against card_stats_table[card_id*0x16+0]. Then reads side deck count (+0x1151) and data (+0x11f4), then extra deck count (+0x1152) and data (+0x1212). Returns cumulative count r4. Called by card_stats module (0x080ef02c, [banlist;card_stats]).
-@ 
-@ Constants:
-@ - DECK_BASE = 0x02000000
-@ - MAIN_COUNT_OFFSET = 0x1150
-@ - MAIN_DATA_OFFSET = 0x1154 (stride=2)
-@ - SIDE_COUNT_OFFSET = 0x1151
-@ - SIDE_DATA_OFFSET = 0x11f4
-@ - EXTRA_COUNT_OFFSET = 0x1152
-@ - EXTRA_DATA_OFFSET = 0x1212
-@ - CARD_STATS_STRIDE = 0x16 (card_stats_table bytes per card)
+@ Return the count of r0's catalog card ID across the current main, side and extra deck lists. Read each byte count and its corresponding u16 internal-card indexes at EWRAM_BASE+0x1150/0x1154, +0x1151/0x11f4 and +0x1152/0x1212. Resolve every index through the first halfword of its 22-byte card_stats_table row. Compare that resolved ID with r0. No memory is written.
 count_card_in_full_deck:
     push {r4,r5,r6,r7,lr}                    @ 080f914c f0b5
     adds r5,r0,#0x0    @ 080f914e 051c
     movs r4,#0x0    @ 080f9150 0024
-    ldr r1, DAT_080f91e8                     @ 080f9152 2549
-    ldr r2, DAT_080f91ec                     @ 080f9154 254a
+    ldr r1, lit_ewram_base_91e8              @ 080f9152 2549
+    ldr r2, lit_deck_rule_list_a_count_offset_91ec @ 080f9154 254a
     adds r0,r1,r2    @ 080f9156 8818
     ldrb r0,[r0,#0x0]                        @ 080f9158 0078
     adds r6,r1,#0x0    @ 080f915a 0e1c
     cmp r4,r0                                @ 080f915c 8442
     bge LAB_080f9184                         @ 080f915e 11da
-    ldr r7, PTR_card_stats_table_080f91f0    @ 080f9160 234f
+    ldr r7, lit_card_stats_table_91f0        @ 080f9160 234f
     .hword 0x46bc    @ 080f9162 bc46
-    ldr r1, DAT_080f91f4                     @ 080f9164 2349
+    ldr r1, lit_deck_rule_list_a_icids_offset_91f4 @ 080f9164 2349
     adds r3,r6,r1    @ 080f9166 7318
     movs r1,#0x16    @ 080f9168 1621
     adds r2,r0,#0x0    @ 080f916a 021c
@@ -11114,14 +11024,14 @@ LAB_080f917c:
     cmp r2,#0x0                              @ 080f9180 002a
     bne LAB_080f916c                         @ 080f9182 f3d1
 LAB_080f9184:
-    ldr r1, DAT_080f91f8                     @ 080f9184 1c49
+    ldr r1, lit_deck_side_count_offset_91f8  @ 080f9184 1c49
     adds r0,r6,r1    @ 080f9186 7018
     ldrb r0,[r0,#0x0]                        @ 080f9188 0078
     cmp r0,#0x0                              @ 080f918a 0028
     beq LAB_080f91b2                         @ 080f918c 11d0
-    ldr r2, PTR_card_stats_table_080f91f0    @ 080f918e 184a
+    ldr r2, lit_card_stats_table_91f0        @ 080f918e 184a
     .hword 0x4694    @ 080f9190 9446
-    ldr r7, DAT_080f91fc                     @ 080f9192 1a4f
+    ldr r7, lit_deck_side_icids_offset_91fc  @ 080f9192 1a4f
     adds r3,r6,r7    @ 080f9194 f319
     movs r1,#0x16    @ 080f9196 1621
     adds r2,r0,#0x0    @ 080f9198 021c
@@ -11140,13 +11050,13 @@ LAB_080f91aa:
     cmp r2,#0x0                              @ 080f91ae 002a
     bne LAB_080f919a                         @ 080f91b0 f3d1
 LAB_080f91b2:
-    ldr r1, DAT_080f9200                     @ 080f91b2 1349
+    ldr r1, lit_deck_rule_list_b_count_offset_9200 @ 080f91b2 1349
     adds r0,r6,r1    @ 080f91b4 7018
     ldrb r0,[r0,#0x0]                        @ 080f91b6 0078
     cmp r0,#0x0                              @ 080f91b8 0028
     beq LAB_080f91de                         @ 080f91ba 10d0
-    ldr r7, PTR_card_stats_table_080f91f0    @ 080f91bc 0c4f
-    ldr r2, DAT_080f9204                     @ 080f91be 114a
+    ldr r7, lit_card_stats_table_91f0        @ 080f91bc 0c4f
+    ldr r2, lit_deck_rule_list_b_icids_offset_9204 @ 080f91be 114a
     adds r1,r6,r2    @ 080f91c0 b118
     movs r3,#0x16    @ 080f91c2 1623
     adds r2,r0,#0x0    @ 080f91c4 021c
@@ -11170,43 +11080,35 @@ LAB_080f91de:
     pop {r1}                                 @ 080f91e2 02bc
     bx r1                                    @ 080f91e4 0847
     .zero  0x2
-DAT_080f91e8:
-    .word  0x02000000                     @ 080f91e8 00000002
-DAT_080f91ec:
-    .word  0x00001150                     @ 080f91ec 50110000
-PTR_card_stats_table_080f91f0:
-    .word  card_stats_table               @ 080f91f0 b8698109
-DAT_080f91f4:
-    .word  0x00001154                     @ 080f91f4 54110000
-DAT_080f91f8:
-    .word  0x00001151                     @ 080f91f8 51110000
-DAT_080f91fc:
-    .word  0x000011f4                     @ 080f91fc f4110000
-DAT_080f9200:
-    .word  0x00001152                     @ 080f9200 52110000
-DAT_080f9204:
-    .word  0x00001212                     @ 080f9204 12120000
+lit_ewram_base_91e8:
+    .word  EWRAM_BASE                     @ 080f91e8 00000002  Base to which the save-backed deck storage offset is added.
+lit_deck_rule_list_a_count_offset_91ec:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080f91ec 50110000  Main-deck list count byte relative to EWRAM_BASE.
+lit_card_stats_table_91f0:
+    .word  card_stats_table               @ 080f91f0 b8698109  Resolve each internal-card index through the first halfword of its 22-byte card-stat row.
+lit_deck_rule_list_a_icids_offset_91f4:
+    .word  DECK_RULE_LIST_A_ICIDS_OFFSET  @ 080f91f4 54110000  Main-deck list of u16 internal-card indexes.
+lit_deck_side_count_offset_91f8:
+    .word  DECK_SIDE_COUNT_OFFSET         @ 080f91f8 51110000  Side-deck list count byte relative to EWRAM_BASE.
+lit_deck_side_icids_offset_91fc:
+    .word  DECK_SIDE_ICIDS_OFFSET         @ 080f91fc f4110000  Side-deck list of u16 internal-card indexes.
+lit_deck_rule_list_b_count_offset_9200:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080f9200 52110000  Extra-deck list count byte relative to EWRAM_BASE.
+lit_deck_rule_list_b_icids_offset_9204:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080f9204 12120000  Extra-deck list of u16 internal-card indexes.
 
-@ Counts occurrences of card_id r0 in main deck and extra deck only (excluding side deck). Two-zone version of count_card_in_full_deck (0x080f914c): iterates main deck (+0x1150 count, +0x1154 data, stride=2) and extra deck (+0x1152 count, +0x1212 data); compares against card_stats_table[card_id*0x16+0]. Returns two-zone cumulative count. indeg=1, called by card_stats module (0x080e3ee8, [banlist;card_ids;card_stats]).
-@ 
-@ Constants:
-@ - DECK_BASE = 0x02000000
-@ - MAIN_COUNT_OFFSET = 0x1150
-@ - MAIN_DATA_OFFSET = 0x1154 (MAIN_COUNT_OFFSET + 4)
-@ - EXTRA_COUNT_OFFSET = 0x1152
-@ - EXTRA_DATA_OFFSET = 0x1212
-@ - CARD_STATS_STRIDE = 0x16
+@ Return the count of r0's catalog card ID across the current main and extra deck lists. Read their byte counts and u16 internal-card indexes at EWRAM_BASE+0x1150/0x1154 and +0x1152/0x1212. Resolve each internal index through the first halfword of its 22-byte card_stats_table row before comparing it with r0. No memory is written.
 count_card_in_main_extra_deck:
     push {r4,r5,r6,r7,lr}                    @ 080f9208 f0b5
     adds r5,r0,#0x0    @ 080f920a 051c
     movs r4,#0x0    @ 080f920c 0024
-    ldr r1, DAT_080f9274                     @ 080f920e 1949
-    ldr r2, DAT_080f9278                     @ 080f9210 194a
+    ldr r1, lit_ewram_base_9274              @ 080f920e 1949
+    ldr r2, lit_deck_rule_list_a_count_offset_9278 @ 080f9210 194a
     adds r0,r1,r2    @ 080f9212 8818
     ldrb r0,[r0,#0x0]                        @ 080f9214 0078
     cmp r4,r0                                @ 080f9216 8442
     bge LAB_080f923e                         @ 080f9218 11da
-    ldr r7, PTR_card_stats_table_080f927c    @ 080f921a 184f
+    ldr r7, lit_card_stats_table_927c        @ 080f921a 184f
     .hword 0x46bc    @ 080f921c bc46
     adds r2,#0x4    @ 080f921e 0432
     adds r3,r1,r2    @ 080f9220 8b18
@@ -11227,13 +11129,13 @@ LAB_080f9236:
     cmp r2,#0x0                              @ 080f923a 002a
     bne LAB_080f9226                         @ 080f923c f3d1
 LAB_080f923e:
-    ldr r2, DAT_080f9280                     @ 080f923e 104a
+    ldr r2, lit_deck_rule_list_b_count_offset_9280 @ 080f923e 104a
     adds r0,r1,r2    @ 080f9240 8818
     ldrb r0,[r0,#0x0]                        @ 080f9242 0078
     cmp r0,#0x0                              @ 080f9244 0028
     beq LAB_080f926a                         @ 080f9246 10d0
-    ldr r6, PTR_card_stats_table_080f927c    @ 080f9248 0c4e
-    ldr r7, DAT_080f9284                     @ 080f924a 0e4f
+    ldr r6, lit_card_stats_table_927c        @ 080f9248 0c4e
+    ldr r7, lit_deck_rule_list_b_icids_offset_9284 @ 080f924a 0e4f
     adds r1,r1,r7    @ 080f924c c919
     movs r3,#0x16    @ 080f924e 1623
     adds r2,r0,#0x0    @ 080f9250 021c
@@ -11257,30 +11159,21 @@ LAB_080f926a:
     pop {r1}                                 @ 080f926e 02bc
     bx r1                                    @ 080f9270 0847
     .zero  0x2
-DAT_080f9274:
-    .word  0x02000000                     @ 080f9274 00000002
-DAT_080f9278:
-    .word  0x00001150                     @ 080f9278 50110000
-PTR_card_stats_table_080f927c:
-    .word  card_stats_table               @ 080f927c b8698109
-DAT_080f9280:
-    .word  0x00001152                     @ 080f9280 52110000
-DAT_080f9284:
-    .word  0x00001212                     @ 080f9284 12120000
+lit_ewram_base_9274:
+    .word  EWRAM_BASE                     @ 080f9274 00000002  Base to which the save-backed deck storage offset is added.
+lit_deck_rule_list_a_count_offset_9278:
+    .word  DECK_RULE_LIST_A_COUNT_OFFSET  @ 080f9278 50110000  Main-deck list count byte relative to EWRAM_BASE.
+lit_card_stats_table_927c:
+    .word  card_stats_table               @ 080f927c b8698109  Resolve each internal-card index through the first halfword of its 22-byte card-stat row.
+lit_deck_rule_list_b_count_offset_9280:
+    .word  DECK_RULE_LIST_B_COUNT_OFFSET  @ 080f9280 52110000  Extra-deck list count byte relative to EWRAM_BASE.
+lit_deck_rule_list_b_icids_offset_9284:
+    .word  DECK_RULE_LIST_B_ICIDS_OFFSET  @ 080f9284 12120000  Extra-deck list of u16 internal-card indexes.
 
-@ Copies deck slot data from src slot r1 to dst slot r0. Computes byte offsets using formula 280*n (lsls#3+adds+lsls#2-subs+lsls#3). Copies three flag bytes at +0x1268, +0x1269, +0x126a, then copies 80 card-slot halfwords (offset +0x130c, stride=2) via inner loop. Calls init_puzzle_wram_and_checksum after copy. indeg=0, runtime call.
-@ 
-@ Constants:
-@ - DECK_BASE = 0x02000000
-@ - SLOT_STRIDE = 280 (0x118, computed by 5-step shift sequence)
-@ - FLAG0_OFFSET = 0x1268
-@ - FLAG1_OFFSET = 0x1269
-@ - FLAG2_OFFSET = 0x126a
-@ - CARD_DATA_OFFSET = 0x130c (DAT_080f930c)
-@ - CARD_DATA_COUNT = 80 (cmp r7,#0x4f; ble loop -> indices 0..0x4f)
+@ Use EWRAM_BASE plus slot index times 280 for r0's destination slot and r1's source slot. Copy count bytes at offsets 0x1268, 0x1269 and 0x126a. Each of 80 iterations copies one halfword from each of the three streams starting at 0x126c, 0x130c and 0x132a. Preserve this exact interleaved order. The last two copied ranges overlap and the third extends beyond the 280-byte distance between slot starts. Call init_puzzle_wram_and_checksum after copying.
 copy_deck_slot_data:
     push {r4,r5,r6,r7,lr}                    @ 080f9288 f0b5
-    ldr r6, DAT_080f92fc                     @ 080f928a 1c4e
+    ldr r6, lit_ewram_base_92fc              @ 080f928a 1c4e
     lsls r3,r0,#0x3    @ 080f928c c300
     adds r3,r3,r0    @ 080f928e 1b18
     lsls r3,r3,#0x2    @ 080f9290 9b00
@@ -11293,17 +11186,17 @@ copy_deck_slot_data:
     subs r2,r2,r1    @ 080f929e 521a
     lsls r2,r2,#0x3    @ 080f92a0 d200
     adds r4,r2,r6    @ 080f92a2 9419
-    ldr r0, DAT_080f9300                     @ 080f92a4 1648
+    ldr r0, lit_puzzle_deck_zone_a_count_offset_9300 @ 080f92a4 1648
     adds r1,r4,r0    @ 080f92a6 2118
     ldrb r1,[r1,#0x0]                        @ 080f92a8 0978
     adds r0,r5,r0    @ 080f92aa 2818
     strb r1,[r0,#0x0]                        @ 080f92ac 0170
-    ldr r0, DAT_080f9304                     @ 080f92ae 1548
+    ldr r0, lit_puzzle_deck_zone_b_count_offset_9304 @ 080f92ae 1548
     adds r1,r4,r0    @ 080f92b0 2118
     ldrb r1,[r1,#0x0]                        @ 080f92b2 0978
     adds r0,r5,r0    @ 080f92b4 2818
     strb r1,[r0,#0x0]                        @ 080f92b6 0170
-    ldr r0, DAT_080f9308                     @ 080f92b8 1348
+    ldr r0, lit_puzzle_deck_zone_c_count_offset_9308 @ 080f92b8 1348
     adds r4,r4,r0    @ 080f92ba 2418
     ldrb r1,[r4,#0x0]                        @ 080f92bc 2178
     adds r5,r5,r0    @ 080f92be 2d18
@@ -11312,11 +11205,11 @@ copy_deck_slot_data:
     adds r0,#0x2    @ 080f92c4 0230
     adds r1,r6,r0    @ 080f92c6 3118
     adds r5,r3,r1    @ 080f92c8 5d18
-    ldr r4, DAT_080f930c                     @ 080f92ca 104c
+    ldr r4, lit_puzzle_deck_zone_b_card_ids_offset_930c @ 080f92ca 104c
     adds r0,r6,r4    @ 080f92cc 3019
     adds r4,r2,r0    @ 080f92ce 1418
     adds r2,r2,r1    @ 080f92d0 5218
-    ldr r0, DAT_080f930c                     @ 080f92d2 0e48
+    ldr r0, lit_puzzle_deck_zone_b_card_ids_offset_930c @ 080f92d2 0e48
     adds r3,r3,r0    @ 080f92d4 1b18
     adds r3,r3,r6    @ 080f92d6 9b19
 LAB_080f92d8:
@@ -11337,65 +11230,51 @@ LAB_080f92d8:
     pop {r4,r5,r6,r7}                        @ 080f92f6 f0bc
     pop {r0}                                 @ 080f92f8 01bc
     bx r0                                    @ 080f92fa 0047
-DAT_080f92fc:
-    .word  0x02000000                     @ 080f92fc 00000002
-DAT_080f9300:
-    .word  0x00001268                     @ 080f9300 68120000
-DAT_080f9304:
-    .word  0x00001269                     @ 080f9304 69120000
-DAT_080f9308:
-    .word  0x0000126a                     @ 080f9308 6a120000
-DAT_080f930c:
-    .word  0x0000130c                     @ 080f930c 0c130000
+lit_ewram_base_92fc:
+    .word  EWRAM_BASE                     @ 080f92fc 00000002  Base to which the save-backed deck storage offset is added.
+lit_puzzle_deck_zone_a_count_offset_9300:
+    .word  PUZZLE_DECK_ZONE_A_COUNT_OFFSET @ 080f9300 68120000  Zone A count byte relative to EWRAM_BASE plus the slot index times 280.
+lit_puzzle_deck_zone_b_count_offset_9304:
+    .word  PUZZLE_DECK_ZONE_B_COUNT_OFFSET @ 080f9304 69120000  Zone B count byte relative to EWRAM_BASE plus the slot index times 280.
+lit_puzzle_deck_zone_c_count_offset_9308:
+    .word  PUZZLE_DECK_ZONE_C_COUNT_OFFSET @ 080f9308 6a120000  Zone C count byte relative to EWRAM_BASE plus the slot index times 280.
+lit_puzzle_deck_zone_b_card_ids_offset_930c:
+    .word  PUZZLE_DECK_ZONE_B_CARD_IDS_OFFSET @ 080f930c 0c130000  Zone B u16 card ID list. The copy loop also transfers a third stream 0x1e bytes later.
 
-@ Clears the three flag bytes of deck slot r0. Uses same 280*n offset formula as copy_deck_slot_data (0x080f9288). Writes 0 to +0x1268, +0x1269, +0x126a (strb each), then calls init_puzzle_wram_and_checksum. Short function (~15 instructions); does not copy card_data region. indeg=0, runtime call.
-@ 
-@ Constants:
-@ - DECK_BASE = 0x02000000
-@ - SLOT_STRIDE = 280
-@ - FLAG0_OFFSET = 0x1268
-@ - FLAG1_OFFSET = 0x1269
-@ - FLAG2_OFFSET = 0x126a
-clear_deck_slot_data:
+@ Use EWRAM_BASE plus r0 times 280 as the indexed slot base. Zero the three deck-zone count bytes at offsets 0x1268, 0x1269 and 0x126a. Leave the card arrays in place and call init_puzzle_wram_and_checksum.
+clear_deck_slot_counts:
     push {lr}                                @ 080f9310 00b5
-    ldr r2, DAT_080f933c                     @ 080f9312 0a4a
+    ldr r2, lit_ewram_base_933c              @ 080f9312 0a4a
     lsls r1,r0,#0x3    @ 080f9314 c100
     adds r1,r1,r0    @ 080f9316 0918
     lsls r1,r1,#0x2    @ 080f9318 8900
     subs r1,r1,r0    @ 080f931a 091a
     lsls r1,r1,#0x3    @ 080f931c c900
     adds r1,r1,r2    @ 080f931e 8918
-    ldr r2, DAT_080f9340                     @ 080f9320 074a
+    ldr r2, lit_puzzle_deck_zone_a_count_offset_9340 @ 080f9320 074a
     adds r0,r1,r2    @ 080f9322 8818
     movs r2,#0x0    @ 080f9324 0022
     strb r2,[r0,#0x0]                        @ 080f9326 0270
-    ldr r3, DAT_080f9344                     @ 080f9328 064b
+    ldr r3, lit_puzzle_deck_zone_b_count_offset_9344 @ 080f9328 064b
     adds r0,r1,r3    @ 080f932a c818
     strb r2,[r0,#0x0]                        @ 080f932c 0270
-    ldr r0, DAT_080f9348                     @ 080f932e 0648
+    ldr r0, lit_puzzle_deck_zone_c_count_offset_9348 @ 080f932e 0648
     adds r1,r1,r0    @ 080f9330 0918
     strb r2,[r1,#0x0]                        @ 080f9332 0a70
     bl init_puzzle_wram_and_checksum         @ 080f9334 00f098fc
     pop {r0}                                 @ 080f9338 01bc
     bx r0                                    @ 080f933a 0047
-DAT_080f933c:
-    .word  0x02000000                     @ 080f933c 00000002
-DAT_080f9340:
-    .word  0x00001268                     @ 080f9340 68120000
-DAT_080f9344:
-    .word  0x00001269                     @ 080f9344 69120000
-DAT_080f9348:
-    .word  0x0000126a                     @ 080f9348 6a120000
+lit_ewram_base_933c:
+    .word  EWRAM_BASE                     @ 080f933c 00000002  Base to which the save-backed deck storage offset is added.
+lit_puzzle_deck_zone_a_count_offset_9340:
+    .word  PUZZLE_DECK_ZONE_A_COUNT_OFFSET @ 080f9340 68120000  Zone A count byte relative to EWRAM_BASE plus the slot index times 280.
+lit_puzzle_deck_zone_b_count_offset_9344:
+    .word  PUZZLE_DECK_ZONE_B_COUNT_OFFSET @ 080f9344 69120000  Zone B count byte relative to EWRAM_BASE plus the slot index times 280.
+lit_puzzle_deck_zone_c_count_offset_9348:
+    .word  PUZZLE_DECK_ZONE_C_COUNT_OFFSET @ 080f9348 6a120000  Zone C count byte relative to EWRAM_BASE plus the slot index times 280.
 
-@ Counts occurrences of card_id r1 in the hand list of deck slot r0. Guards: if slot_index > 0x3b (59) returns 0. Computes EWRAM offset via 280*n formula, reads [slot+0x126a]=hand_card_count(u8), iterates hand entries at [slot+0x132a] (stride=2, comparing ldrh against r1=card_id), accumulates count in r5, returns r5. Two callers (0x080f93c0 and 0x080f943c) use different slot field offsets (0x1268/0x126c and 0x130c/0x130c+4).
-@ 
-@ Constants:
-@ - DECK_BASE = 0x02000000
-@ - SLOT_STRIDE = 280
-@ - HAND_COUNT_OFFSET = 0x126a (DAT_080f93ac)
-@ - HAND_DATA_OFFSET = 0x132a (DAT_080f93b0)
-@ - MAX_SLOT = 0x3b (59; out-of-range returns 0)
-count_card_in_slot_hand:
+@ Return zero if the unsigned slot index in r0 is greater than 59. For a valid slot use EWRAM_BASE plus r0 times 280. Read that slot's zone C count byte at offset 0x126a. Return the number of matching entries in its u16 card ID array at offset 0x132a, comparing directly with the low 16 bits of r1. No memory is written.
+count_card_in_slot_deck_zone_c:
     push {r4,r5,r6,r7,lr}                    @ 080f934c f0b5
     .hword 0x4647    @ 080f934e 4746
     push {r7}                                @ 080f9350 80b4
@@ -11406,19 +11285,19 @@ count_card_in_slot_hand:
     bhi LAB_080f93b4                         @ 080f935a 2bd8
     movs r5,#0x0    @ 080f935c 0025
     movs r4,#0x0    @ 080f935e 0024
-    ldr r6, DAT_080f93a8                     @ 080f9360 114e
+    ldr r6, lit_ewram_base_93a8              @ 080f9360 114e
     lsls r2,r3,#0x3    @ 080f9362 da00
     adds r0,r2,r3    @ 080f9364 d018
     lsls r0,r0,#0x2    @ 080f9366 8000
     subs r0,r0,r3    @ 080f9368 c01a
     lsls r0,r0,#0x3    @ 080f936a c000
     adds r0,r0,r6    @ 080f936c 8019
-    ldr r1, DAT_080f93ac                     @ 080f936e 0f49
+    ldr r1, lit_puzzle_deck_zone_c_count_offset_93ac @ 080f936e 0f49
     adds r0,r0,r1    @ 080f9370 4018
     ldrb r0,[r0,#0x0]                        @ 080f9372 0078
     cmp r5,r0                                @ 080f9374 8542
     bge LAB_080f93a2                         @ 080f9376 14da
-    ldr r0, DAT_080f93b0                     @ 080f9378 0d48
+    ldr r0, lit_puzzle_deck_zone_c_card_ids_offset_93b0 @ 080f9378 0d48
     adds r0,r0,r6    @ 080f937a 8019
     .hword 0x4680    @ 080f937c 8046
     .hword 0x468c    @ 080f937e 8c46
@@ -11445,12 +11324,12 @@ LAB_080f93a2:
     adds r0,r5,#0x0    @ 080f93a2 281c
     b LAB_080f93b6                           @ 080f93a4 07e0
     .zero  0x2
-DAT_080f93a8:
-    .word  0x02000000                     @ 080f93a8 00000002
-DAT_080f93ac:
-    .word  0x0000126a                     @ 080f93ac 6a120000
-DAT_080f93b0:
-    .word  0x0000132a                     @ 080f93b0 2a130000
+lit_ewram_base_93a8:
+    .word  EWRAM_BASE                     @ 080f93a8 00000002  Base to which the save-backed deck storage offset is added.
+lit_puzzle_deck_zone_c_count_offset_93ac:
+    .word  PUZZLE_DECK_ZONE_C_COUNT_OFFSET @ 080f93ac 6a120000  Zone C count byte relative to EWRAM_BASE plus the slot index times 280.
+lit_puzzle_deck_zone_c_card_ids_offset_93b0:
+    .word  PUZZLE_DECK_ZONE_C_CARD_IDS_OFFSET @ 080f93b0 2a130000  Zone C u16 card ID list relative to EWRAM_BASE plus the slot index times 280.
 LAB_080f93b4:
     movs r0,#0x0    @ 080f93b4 0020
 LAB_080f93b6:
@@ -11460,20 +11339,7 @@ LAB_080f93b6:
     pop {r1}                                 @ 080f93bc 02bc
     bx r1                                    @ 080f93be 0847
 
-@ Counts occurrences of card_id in the deck Zone A (spell/trap area, offset 0x1268/0x126c) of the specified puzzle slot. r0=slot_index [0..0x3b], r1=card_id. If slot_index > 0x3b, delegates to count_card_in_slot_hand for hand zone. Otherwise computes slot EWRAM base (0x02000000 + slot*280); reads Zone A count from [base+0x1268]; reads Zone A data array from [base+0x126c] (stride=2); compares card_id entry by entry, increments counter on match. Returns r0=hit count. Symmetric with count_card_in_slot_deck_zone_b (0x080f943c).
-@ 
-@ Constants:
-@ - SLOT_BASE = 0x02000000 (EWRAM)
-@ - SLOT_STRIDE = 280 (slot_index * 280)
-@ - ZONE_A_COUNT_OFFSET = 0x1268
-@ - ZONE_A_DATA_OFFSET = 0x126c
-@ - SLOT_MAX = 0x3b (slot_index [0..59])
-@ - CARD_ENTRY_STRIDE = 2 (halfword per entry)
-@ 
-@ Inputs: r0=slot_index [0..0x3b=59] (>0x3b delegates to hand handler), r1=card_id [1..0x1431]
-@ Returns: r0=hit count [0..zone_count] (Sub-case E: adds r0,r6,#0 independent assign then pass-through)
-@ 
-@ Side effects: (read-only, no external writes)
+@ Count matching card IDs in deck zone A of the indexed puzzle slot. For an unsigned slot index r0 in 0..59, use 0x02000000 + r0 * 280 as the slot base. Read the u8 count at offset 0x1268 and compare each u16 entry of the array at offset 0x126c with the low 16 bits of r1. For r0 greater than 59, call count_card_in_slot_deck_zone_c with that same slot index and the truncated card ID. The zone C counter returns 0 for that slot.
 count_card_in_slot_deck_zone_a:
     push {r4,r5,r6,r7,lr}                    @ 080f93c0 f0b5
     .hword 0x4647    @ 080f93c2 4746
@@ -11533,7 +11399,7 @@ DAT_080f9424:
 LAB_080f9428:
     adds r0,r2,#0x0    @ 080f9428 101c
     adds r1,r5,#0x0    @ 080f942a 291c
-    bl count_card_in_slot_hand               @ 080f942c fff78eff
+    bl count_card_in_slot_deck_zone_c        @ 080f942c fff78eff
 LAB_080f9430:
     pop {r3}                                 @ 080f9430 08bc
     .hword 0x4698    @ 080f9432 9846
@@ -11542,20 +11408,7 @@ LAB_080f9430:
     bx r1                                    @ 080f9438 0847
     .zero  0x2
 
-@ Counts occurrences of card_id in the deck Zone B (monster area, offset 0x1269/0x130c) of the specified puzzle slot. r0=slot_index [0..0x3b], r1=card_id. If slot_index > 0x3b, delegates to count_card_in_slot_hand. Otherwise computes slot EWRAM base (0x02000000 + slot*280); reads Zone B count from [base+0x1269]; reads Zone B data array from [base+0x130c] (stride=2); compares card_id entry by entry, increments counter on match. Returns r0=hit count. Symmetric with count_card_in_slot_deck_zone_a (0x080f93c0); only difference is zone offset.
-@ 
-@ Constants:
-@ - SLOT_BASE = 0x02000000 (EWRAM)
-@ - SLOT_STRIDE = 280
-@ - ZONE_B_COUNT_OFFSET = 0x1269
-@ - ZONE_B_DATA_OFFSET = 0x130c
-@ - SLOT_MAX = 0x3b (slot_index [0..59])
-@ - CARD_ENTRY_STRIDE = 2
-@ 
-@ Inputs: r0=slot_index [0..0x3b=59] (>0x3b delegates to hand handler), r1=card_id [1..0x1431]
-@ Returns: r0=hit count [0..zone_count] (Sub-case E: adds r0,r6 independent assign then pass-through)
-@ 
-@ Side effects: (read-only, no external writes)
+@ Count matching card IDs in deck zone B of the indexed puzzle slot. For an unsigned slot index r0 in 0..59, use 0x02000000 + r0 * 280 as the slot base. Read the u8 count at offset 0x1269 and compare each u16 entry of the array at offset 0x130c with the low 16 bits of r1. For r0 greater than 59, call count_card_in_slot_deck_zone_c with that same slot index and the truncated card ID. The zone C counter returns 0 for that slot.
 count_card_in_slot_deck_zone_b:
     push {r4,r5,r6,r7,lr}                    @ 080f943c f0b5
     .hword 0x4647    @ 080f943e 4746
@@ -11615,7 +11468,7 @@ DWORD_080f94a0:
 LAB_080f94a4:
     adds r0,r2,#0x0    @ 080f94a4 101c
     adds r1,r5,#0x0    @ 080f94a6 291c
-    bl count_card_in_slot_hand               @ 080f94a8 fff750ff
+    bl count_card_in_slot_deck_zone_c        @ 080f94a8 fff750ff
 LAB_080f94ac:
     pop {r3}                                 @ 080f94ac 08bc
     .hword 0x4698    @ 080f94ae 9846
@@ -16642,24 +16495,7 @@ LAB_080fbb5a:
     pop {r1}                                 @ 080fbb5c 02bc
     bx r1                                    @ 080fbb5e 0847
 
-@ Builds a single deck display entry for the starter_deck selection UI.
-@ r0=deck_index [0..5]; reads deck pointer and slot count from struct_deck_table (ROM 0x09e5fd54) at deck_index*8.
-@ Clears EWRAM 0x02001138 for 0x8c*2=0x118 bytes (zero_fill_by_halfword).
-@ Reads charset_id from [0x02006c2c] bits[2:0] and writes to buffer [+0x17].
-@ Gets game_str id = deck_index + 0x5e7 (Dragon's Roar=0x5e7 ... Spellcaster's Judgement=0x5ec),
-@ resolves to localized deck name via game_str_id_to_row + game_str_pointer_table, strncpy 0x16 bytes to buffer [+0].
-@ Iterates deck card entries (up to slot_count cards): calls apply_delta_to_hand_oam_entry (hand OAM update) and writes card_id to EWRAM 0x02001138 card slot array.
-@ Finally copy_bytes_by_halfword copies 0x118 bytes from 0x02001138 to 0x02001368 (display target buffer);
-@ sets bit1 at [0x02001368 + 0x4088].
-@ Exit: pop{r3,r4,r5}; mov r8,r3; mov r9,r4; mov r10,r5; pop{r4,r5,r6,r7}; pop{r0}; bx r0.
-@ Constants:
-@   STRUCT_DECK_TABLE = 0x09e5fd54 (ROM preset deck pointer/slot count table)
-@   DISP_BUF_BASE = 0x02001138 (deck display buffer base)
-@   DISP_BUF_SIZE = 0x118 (display buffer size: 0x8c*2 bytes)
-@   CHARSET_FIELD_OFFSET = 0x5af4 (from DISP_BUF_BASE to charset field: 0x02006c2c-0x02001138)
-@   DECK_NAME_STR_BASE = 0x5e7 (first preset deck name game_str id: Dragon's Roar)
-@   DISP_DST_BASE = 0x02001368 (display destination buffer base)
-@   DONE_FLAG_OFFSET = 0x4088 (done flag field offset)
+@ Build a starter deck display row for deck index r0 in 0..5. Read the preset deck pointer and slot count from the eight-byte records at 0x09e5fd54. Clear 0x118 bytes at 0x02001138, copy the selected charset from 0x02006c2c to byte 0x17 and use string ID 0x5e7 plus the deck index for the localized deck name. Copy up to 0x16 bytes of the name. For each packed deck entry, convert its internal ID to a catalog card ID, add the packed two-bit quantity via add_player_card_quantity and write that ID to the display card slots once per copy. Copy 0x118 bytes to 0x02001368 and set bit 1 at destination plus 0x4088.
 build_starter_deck_display_entry:
     push {r4,r5,r6,r7,lr}                    @ 080fbb60 f0b5
     .hword 0x4657    @ 080fbb62 5746
@@ -16734,7 +16570,7 @@ LAB_080fbbe0:
     lsrs r4,r0,#0x1e    @ 080fbbf2 840f
     adds r0,r5,#0x0    @ 080fbbf4 281c
     adds r1,r4,#0x0    @ 080fbbf6 211c
-    bl apply_delta_to_hand_oam_entry         @ 080fbbf8 fdf72cfa
+    bl add_player_card_quantity              @ 080fbbf8 fdf72cfa
     adds r0,r6,#0x0    @ 080fbbfc 301c
     .hword 0x4642    @ 080fbbfe 4246
     adds r2,#0x1    @ 080fbc00 0132
