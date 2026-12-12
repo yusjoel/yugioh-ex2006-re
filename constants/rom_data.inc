@@ -3940,6 +3940,7 @@
 .equ card_list_count_glyph_tiles,                            0x09e252f4
 .equ card_list_scrollbar_tiles,                              0x09e25414
 .equ card_list_mode3_marker_palette,                         0x09e315b4
+.equ card_list_cursor_palette,                               0x09e315d4
 .equ name_input_path_strings,                                0x09e3b360
 .equ pass_input_path_strings,                                0x09e3c5b4
 .equ equip_chain_bitmap_cid_table,                           0x09e47680

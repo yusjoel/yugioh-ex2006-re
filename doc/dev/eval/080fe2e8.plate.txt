@@ -1,1 +1,1 @@
-Call clear_all_card_list_slot_flags, write 0 to DISPCNT and to BG palette color 0, then call init_scene_obj_list. Return 1.
+Call hide_all_card_list_cursor_sprites, write 0 to DISPCNT and to BG palette color 0, then call init_scene_obj_list. Return 1.

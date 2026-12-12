@@ -1,0 +1,1 @@
+Show cursor sprite r0 (0..13): copy the 4x4-tile block (0x200 bytes) selected by halfword 0 of its card_list_cursor_sprite_groups record from card_list_cursor_sprite_tiles to CARD_LIST_CURSOR_OBJ_TILES_VRAM with tile_2d_row_copy, set bit r0 of gCardListState+0x30 and restart the pulse (gCardListView+0x32 = 0). Return 1.

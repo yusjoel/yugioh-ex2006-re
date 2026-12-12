@@ -1,0 +1,1 @@
+Restart the cursor palette pulse: gCardListView+0x32 = 0. Return 1.

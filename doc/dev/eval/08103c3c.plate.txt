@@ -1,0 +1,1 @@
+Set the sort key mask gCardListView+0x7c of section r0 from its section field v (signed halfword at gCardListState+0x29c + r0 * 2): mask = 1 << v. v = 0 adds no tie-break bits (mask = 1); v = 1 or 7 adds 0x8000; other values add 0x4000 and 0x8000. compare_deck_slot_entries_for_sort tests the bits in order, so bits 14 and 15 break ties by category and by name key. Return 1.

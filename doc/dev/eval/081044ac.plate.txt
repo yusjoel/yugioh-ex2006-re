@@ -1,0 +1,1 @@
+Hide cursor sprite r0: clear bit r0 of gCardListState+0x30. Return 1.

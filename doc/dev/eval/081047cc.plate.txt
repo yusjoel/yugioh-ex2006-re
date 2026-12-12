@@ -1,0 +1,1 @@
+Write 0 to DISPCNT and to backdrop color 0 at PALRAM 0x05000000, then call init_scene_obj_list. Return 1.

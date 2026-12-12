@@ -1,0 +1,1 @@
+Return 1 without side effects. Called as an empty step by the card list scene handlers.

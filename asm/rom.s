@@ -1264,7 +1264,10 @@ card_list_mode1_marker_tiles:  @ 0x09e25934 模式 1 的 12x2 tile（三个 32x1
 card_list_mode3_marker_tiles:  @ 0x09e25c34 模式 3 六个 2x2 tile 块，每块 0x80 B
 	.incbin "graphics/bin/ui-misc/FUN081016c0_s3_01E25C34.bin"
 
-	.incbin "roms/2343.gba", 0x1E25F34, 0x680
+@ 卡表光标精灵 tile：两块 4x4 tile（4bpp，各 0x200 B），show_card_list_cursor_sprite 按记录半字 0 选块复制到 OBJ tile 0x39c
+card_list_cursor_sprite_tiles:  @ 0x09e25f34
+	.incbin "roms/2343.gba", 0x1E25F34, 0x400
+	.incbin "roms/2343.gba", 0x1E26334, 0x280     @ 0x09e26334 起由 0x081094c8 引用（F23），未结构化
 
 @ 13 个 switch case sprite sheet (FUN_08109788, 8bpp 16×16 px item)
 @ case 0: 5 items 菜单 action
@@ -3227,7 +3230,266 @@ card_list_bg_palette_9:
 @ 卡表 BG 调色板 9：8 个饱和色与 8 个浅色。
     .hword 0x0000, 0x7c00, 0x001f, 0x7c1f, 0x03e0, 0x7fe0, 0x03ff, 0x7fff
     .hword 0x0000, 0x7ef7, 0x5eff, 0x7eff, 0x5ff7, 0x7ff7, 0x5fff, 0x5ef7
-	.incbin "roms/2343.gba", 0x1E60154, 0x1038     @ ..0x1E6118C 文件路径表前
+@ 卡表光标精灵部件表：每部件 8 B = tile 列 (u8)、tile 行 (u8)、dX、dY (s16)、OAM 形状/尺寸位 (u16)；
+@ draw_card_list_cursor_sprites 以 tile 0x39c + 行*32 + 列、调色板 10 绘制。
+card_list_cursor_parts_0:  @ 0x09e60154 光标 0/12，4 个部件
+    .byte 0, 0
+    .hword 0, 0, 0x0040
+    .byte 0, 3
+    .hword 0, 16, 0x4000
+    .byte 2, 0
+    .hword 14, 0, 0x0040
+    .byte 2, 3
+    .hword 14, 16, 0x4000
+card_list_cursor_parts_1:  @ 0x09e60174 光标 1，8 个部件
+    .byte 0, 0
+    .hword 0, 0, 0x0040
+    .byte 0, 3
+    .hword 0, 16, 0x4000
+    .byte 2, 0
+    .hword 44, 0, 0x0040
+    .byte 2, 3
+    .hword 44, 16, 0x4000
+    .byte 1, 0
+    .hword 16, 0, 0x4000
+    .byte 1, 3
+    .hword 16, 16, 0x4000
+    .byte 1, 0
+    .hword 32, 0, 0x4000
+    .byte 1, 3
+    .hword 32, 16, 0x4000
+card_list_cursor_parts_2:  @ 0x09e601b4 光标 2，6 个部件
+    .byte 0, 0
+    .hword 0, 0, 0x0040
+    .byte 0, 3
+    .hword 0, 16, 0x4000
+    .byte 2, 0
+    .hword 24, 0, 0x0040
+    .byte 2, 3
+    .hword 24, 16, 0x4000
+    .byte 1, 0
+    .hword 16, 0, 0x0000
+    .byte 1, 3
+    .hword 16, 16, 0x0000
+card_list_cursor_parts_3:  @ 0x09e601e4 光标 3，6 个部件
+    .byte 0, 0
+    .hword 0, 0, 0x0040
+    .byte 0, 3
+    .hword 0, 14, 0x4000
+    .byte 2, 0
+    .hword 20, 0, 0x0040
+    .byte 2, 3
+    .hword 20, 14, 0x4000
+    .byte 1, 0
+    .hword 16, 0, 0x0000
+    .byte 1, 3
+    .hword 16, 14, 0x0000
+card_list_cursor_parts_4:  @ 0x09e60214 光标 4/6，6 个部件
+    .byte 0, 0
+    .hword 0, 0, 0x0040
+    .byte 0, 2
+    .hword 0, 10, 0x0040
+    .byte 2, 0
+    .hword 20, 0, 0x0040
+    .byte 2, 2
+    .hword 20, 10, 0x0040
+    .byte 1, 0
+    .hword 16, 0, 0x0000
+    .byte 1, 3
+    .hword 16, 18, 0x0000
+card_list_cursor_parts_5:  @ 0x09e60244 光标 5，6 个部件
+    .byte 0, 0
+    .hword 0, 0, 0x0040
+    .byte 0, 2
+    .hword 0, 10, 0x0040
+    .byte 2, 0
+    .hword 32, 0, 0x0040
+    .byte 2, 2
+    .hword 32, 10, 0x0040
+    .byte 1, 0
+    .hword 16, 0, 0x4000
+    .byte 1, 3
+    .hword 16, 18, 0x4000
+card_list_cursor_parts_7:  @ 0x09e60274 光标 7，6 个部件
+    .byte 0, 0
+    .hword 0, 0, 0x0040
+    .byte 0, 2
+    .hword 0, 13, 0x0040
+    .byte 2, 0
+    .hword 32, 0, 0x0040
+    .byte 2, 2
+    .hword 32, 13, 0x0040
+    .byte 1, 0
+    .hword 16, 0, 0x4000
+    .byte 1, 3
+    .hword 16, 21, 0x4000
+card_list_cursor_parts_8:  @ 0x09e602a4 光标 8，8 个部件
+    .byte 0, 0
+    .hword 0, 0, 0x0040
+    .byte 0, 2
+    .hword 0, 13, 0x0040
+    .byte 2, 0
+    .hword 36, 0, 0x0040
+    .byte 2, 2
+    .hword 36, 13, 0x0040
+    .byte 1, 0
+    .hword 16, 0, 0x4000
+    .byte 1, 0
+    .hword 32, 0, 0x0000
+    .byte 1, 3
+    .hword 16, 21, 0x4000
+    .byte 1, 3
+    .hword 32, 21, 0x0000
+card_list_cursor_parts_9:  @ 0x09e602e4 光标 9，18 个部件
+    .byte 0, 0
+    .hword 0, 0, 0x0040
+    .byte 0, 2
+    .hword 0, 13, 0x0040
+    .byte 2, 0
+    .hword 120, 0, 0x0040
+    .byte 2, 2
+    .hword 120, 13, 0x0040
+    .byte 1, 0
+    .hword 16, 0, 0x4000
+    .byte 1, 0
+    .hword 32, 0, 0x4000
+    .byte 1, 0
+    .hword 48, 0, 0x4000
+    .byte 1, 0
+    .hword 64, 0, 0x4000
+    .byte 1, 0
+    .hword 80, 0, 0x4000
+    .byte 1, 0
+    .hword 96, 0, 0x4000
+    .byte 1, 0
+    .hword 112, 0, 0x0000
+    .byte 1, 3
+    .hword 16, 21, 0x4000
+    .byte 1, 3
+    .hword 32, 21, 0x4000
+    .byte 1, 3
+    .hword 48, 21, 0x4000
+    .byte 1, 3
+    .hword 64, 21, 0x4000
+    .byte 1, 3
+    .hword 80, 21, 0x4000
+    .byte 1, 3
+    .hword 96, 21, 0x4000
+    .byte 1, 3
+    .hword 112, 21, 0x0000
+card_list_cursor_parts_10:  @ 0x09e60374 光标 10，1 个部件
+    .byte 0, 0
+    .hword 0, 0, 0x0080
+card_list_cursor_parts_11:  @ 0x09e6037c 光标 11，28 个部件
+    .byte 0, 0
+    .hword 0, 0, 0x8080
+    .byte 2, 0
+    .hword 224, 0, 0x8080
+    .byte 1, 0
+    .hword 16, 0, 0x4000
+    .byte 1, 0
+    .hword 32, 0, 0x4000
+    .byte 1, 0
+    .hword 48, 0, 0x4000
+    .byte 1, 0
+    .hword 64, 0, 0x4000
+    .byte 1, 0
+    .hword 80, 0, 0x4000
+    .byte 1, 0
+    .hword 96, 0, 0x4000
+    .byte 1, 0
+    .hword 112, 0, 0x4000
+    .byte 1, 0
+    .hword 128, 0, 0x4000
+    .byte 1, 0
+    .hword 144, 0, 0x4000
+    .byte 1, 0
+    .hword 160, 0, 0x4000
+    .byte 1, 0
+    .hword 176, 0, 0x4000
+    .byte 1, 0
+    .hword 192, 0, 0x4000
+    .byte 1, 0
+    .hword 208, 0, 0x4000
+    .byte 1, 3
+    .hword 16, 24, 0x4000
+    .byte 1, 3
+    .hword 32, 24, 0x4000
+    .byte 1, 3
+    .hword 48, 24, 0x4000
+    .byte 1, 3
+    .hword 64, 24, 0x4000
+    .byte 1, 3
+    .hword 80, 24, 0x4000
+    .byte 1, 3
+    .hword 96, 24, 0x4000
+    .byte 1, 3
+    .hword 112, 24, 0x4000
+    .byte 1, 3
+    .hword 128, 24, 0x4000
+    .byte 1, 3
+    .hword 144, 24, 0x4000
+    .byte 1, 3
+    .hword 160, 24, 0x4000
+    .byte 1, 3
+    .hword 176, 24, 0x4000
+    .byte 1, 3
+    .hword 192, 24, 0x4000
+    .byte 1, 3
+    .hword 208, 24, 0x4000
+card_list_cursor_parts_13:  @ 0x09e6045c 光标 13，6 个部件
+    .byte 0, 0
+    .hword 0, 0, 0x0040
+    .byte 0, 3
+    .hword 0, 16, 0x4000
+    .byte 2, 0
+    .hword 20, 0, 0x0040
+    .byte 2, 3
+    .hword 20, 16, 0x4000
+    .byte 1, 0
+    .hword 16, 0, 0x0000
+    .byte 1, 3
+    .hword 16, 16, 0x0000
+@ 卡表光标精灵记录 14 条 x 12 B：tile 块号、dX、dY、部件数 (s16)，部件表指针；位置为 gCardListState+0x34/+0x36 + n*4
+card_list_cursor_sprite_groups:  @ 0x09e6048c
+    .hword 0, -15, -12, 4
+    .word card_list_cursor_parts_0  @ 光标 0
+    .hword 1, -30, -12, 8
+    .word card_list_cursor_parts_1  @ 光标 1
+    .hword 1, -20, -12, 6
+    .word card_list_cursor_parts_2  @ 光标 2
+    .hword 0, -18, -11, 6
+    .word card_list_cursor_parts_3  @ 光标 3
+    .hword 0, -18, -13, 6
+    .word card_list_cursor_parts_4  @ 光标 4
+    .hword 0, -24, -13, 6
+    .word card_list_cursor_parts_5  @ 光标 5
+    .hword 0, -18, -13, 6
+    .word card_list_cursor_parts_4  @ 光标 6
+    .hword 0, -24, -15, 6
+    .word card_list_cursor_parts_7  @ 光标 7
+    .hword 0, -26, -15, 8
+    .word card_list_cursor_parts_8  @ 光标 8
+    .hword 0, -68, -15, 18
+    .word card_list_cursor_parts_9  @ 光标 9
+    .hword 0, -16, -16, 1
+    .word card_list_cursor_parts_10  @ 光标 10
+    .hword 0, -120, -16, 28
+    .word card_list_cursor_parts_11  @ 光标 11
+    .hword 0, -15, -12, 4
+    .word card_list_cursor_parts_0  @ 光标 12
+    .hword 0, -18, -12, 6
+    .word card_list_cursor_parts_13  @ 光标 13
+card_list_menu_items_lang0:  @ 0x09e60534 gSettings 语言 0 的菜单条目 ID（9 项）
+    .hword 0, 1, 2, 3, 4, 5, 6, 7, 8
+card_list_menu_items_other_lang:  @ 0x09e60546 其它语言的菜单条目 ID（8 项，无 7）
+    .hword 0, 1, 2, 3, 4, 5, 6, 8
+    .hword 0  @ 对齐
+@ 菜单条目表 2 条 x 8 B（u32 条目数、条目 ID 半字数组指针），按 gCardListView+0x22（语言非 0 为 1）选取
+card_list_menu_item_lists:  @ 0x09e60558
+    .word 9, card_list_menu_items_lang0
+    .word 8, card_list_menu_items_other_lang
+	.incbin "roms/2343.gba", 0x1E60568, 0xC24     @ ..0x1E6118C 文件路径表前
 
 @ 内部文件路径表（ROM偏移 0x1E6118C - 0x1E63BE8）
 @ 339 条 null 终止 ASCII 文件路径（deck/*.ydc, titleEx/*.LZncgr 等），共 10,844 字节

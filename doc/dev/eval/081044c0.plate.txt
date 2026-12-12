@@ -1,0 +1,1 @@
+Set the position of cursor sprite r0: X r1 at gCardListState+0x34 + r0 * 4, Y r2 at +0x36 + r0 * 4. Return 1.

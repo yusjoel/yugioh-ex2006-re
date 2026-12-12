@@ -1,0 +1,1 @@
+Return 1 without side effects. Called next to draw_card_list_cursor_sprites by the card list scene handlers.

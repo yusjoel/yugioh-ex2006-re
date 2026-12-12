@@ -1,0 +1,1 @@
+bsearch_index_by_callback comparator: return (entry r0 bits 11:0) - (entry r1 bits 11:0), comparing two card list entries by card number. Pointer compare_card_list_entry_ids+1 is passed by search_card_list_subtable_by_key and move_card_copies_between_sections.

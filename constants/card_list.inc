@@ -118,3 +118,11 @@
 .equ CARD_LIST_OWNED_CARD_LAST_ID,          0x00000897  @ reset_sections_to_owned_cards 扫描的最大卡号 0x897（卡号 1..0x897）
 .equ DECK_RECIPE_VALID_BITS_FROM_RECIPES,   0x000041a0  @ 卡组配方有效位图相对 gCampaignSpriteCtxBase 的偏移 0x41a0（= EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET）
 .equ CARD_LIST_CATEGORY_COUNT_ROW_LAST_OFFSET, 0x00001a34  @ gCardListState+0x1a34 = CARD_LIST_CATEGORY_COUNT_TABLE_OFFSET+8*2，区段 s 第 9 个分类计数（+s*18），清零循环起点
+.equ CARD_LIST_FILTER_FIELD1_OFFSET,        0x000002a6  @ gCardListState+0x2a6 区段 s 过滤字段 1（分类；0xf0 = 分类 0..1，0xf1 = 分类 7..8），+s*14
+.equ CARD_LIST_FILTER_FIELD3_OFFSET,        0x000002aa  @ gCardListState+0x2aa 区段 s 过滤字段 3（属性 card_stats_table 字段 7），+s*14
+.equ CARD_LIST_FILTER_FIELD5_OFFSET,        0x000002ae  @ gCardListState+0x2ae 区段 s 过滤字段 5（魔法/陷阱细分 card_stats_table 字段 9），+s*14
+.equ CARD_LIST_CURSOR_OBJ_TILES_VRAM,       0x06017380  @ OBJ tile 0x39c：光标 4x4 tile 块（card_list_cursor_sprite_tiles 第 0/1 块，tile_2d_row_copy 4 行）
+.equ CARD_LIST_OBJ_PALETTE10_RAM,           0x05000340  @ OBJ 调色板 10：光标精灵调色板，pulse_card_list_cursor_palette 每帧写入混合后的 16 色
+.equ CARD_LIST_SCENE_INIT_BG0CNT,           0x00001c02  @ init_card_list_scene_display_and_cursor 的 BG0CNT：优先级 2、字符块 0、屏幕块 28
+.equ CARD_LIST_SCENE_INIT_BG2CNT,           0x00001e8f  @ init_card_list_scene_display_and_cursor 的 BG2CNT：优先级 3、字符块 3、256 色、屏幕块 30
+.equ CARD_LIST_SCENE_INIT_BG3CNT,           0x00001f0f  @ init_card_list_scene_display_and_cursor 的 BG3CNT：优先级 3、字符块 3、屏幕块 31

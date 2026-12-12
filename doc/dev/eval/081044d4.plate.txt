@@ -1,0 +1,1 @@
+Write one step of the cursor palette pulse. Phase p = gCardListView+0x32 gives weight t = p (p <= 15) or 30 - p. Each 5-bit channel c of the 16 colors of card_list_cursor_palette becomes (c * (15 - t) + ((c + 93) >> 2) * t) / 15; the 0x20 bytes go to CARD_LIST_OBJ_PALETTE10_RAM. Then p + 1, wrapping to 0 after 29. Return 1.
