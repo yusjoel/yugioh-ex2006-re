@@ -29,8 +29,9 @@ developer_instructions = '''
 
 ## 模式 B: 落地 (Phase B0-B6)
 
-### B0 备份
+### B0 备份 + 残留快照
 `cp -r "ghidra/Yu-Gi-Oh WCT 2006.rep" "ghidra/...rep.bak-<ts>-pre-<seg>"`
+`python tools/asm-regen/ref_scan.py snapshot --range <start> <end> -o output/ghidra-runs/<段>/incbin-pre.json`
 
 ### B1 物化 Ghidra 脚本 `output/ghidra-runs/<段>/apply.py`
 按 proposal 的 EQ_SLOTS / REF_SLOTS / RENAME_SLOTS / FUNC_RENAME / PLATE 表生成脚本
@@ -62,6 +63,9 @@ sha1sum output/2343.gba  ==  9689337d6aac1ce9699ab60aac73fc2cfdccad9b ?
 ```
 - ❌ 不一致 → **立即 abort**: 报告 mismatch 偏移 + 回滚 `.rep` (从 B0 备份) + 提示用户。不得写"跳过验证"。
 - 额外: `grep -P '[^\x00-\x7F]'` 段内新增 EOL/plate 行确认无 mojibake (有 → 写 ASCII 修正脚本重跑)。
+- **残留门 (与 SHA1 并列)**: `python tools/asm-regen/ref_scan.py diff --range <start> <end> --snapshot output/ghidra-runs/<段>/incbin-pre.json` 必须退出码 0。
+  列出的新增/起止变化块 = disasm 只解到执行流可达部分留下的残留, 不得带着它完成落地: 按工具判定补 per-entry disasm / carve 并重跑 B4;
+  属于 proposal 未覆盖的新判断时停下, 退回 executor/reviewer 补分类。
 
 ### B5 文档更新 (byte-identical OK 后)
 - 活动 refine 文档: §四 加 `### 4.0x Seg-<N> 完成记录`; §三 进度表标 ✅; §5.1 填 0-引用块; §五 该段标 ✅。
@@ -77,6 +81,7 @@ sha1sum output/2343.gba  ==  9689337d6aac1ce9699ab60aac73fc2cfdccad9b ?
 - (A) items applied=<n>
 - (B) Ghidra: EQ/REF/RENAME/FUNC/PLATE 落地数; carve=<n>; disasm=<n>
 - (B) byte-identical: ✅ 9689337d / ❌ <mismatch>
+- (B) 残留门 ref_scan diff: ✅ 0 新增 / ❌ <块列表>
 - (B) §5.1 +<n>; CSV sync=<yes/no>; commit=<hash 或 pending>
 ```
 

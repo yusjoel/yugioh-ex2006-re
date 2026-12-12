@@ -8,6 +8,7 @@
 | `rom-export/verify_against_temp.py` | 按完整基线清单比较五个导出目录；由根目录的 clean-all/build-all 配合使用 |
 | `asm-regen/ghidra-export-range.bat`、`asm-regen/inject_modes.py`、`asm-regen/split_all_s.py` | Ghidra listing 导出、GAS 规范化及模块拆分 |
 | `ghidra-labeling/ExportRomLabelsToInc.py`、`asm-regen/verify_rom_labels.py` | ROM 标签候选导出，以及构建、逐字节验证通过后的正式常量更新 |
+| `asm-regen/ref_scan.py` | 细化规则 2/3 的统一引用扫描（BL/B、标签、全 ROM word、指针表区）及落地残留门 snapshot/diff |
 | `rom-export/export_assert_strings.py` | 独立的断言字符串分析、标注和 carve 辅助入口 |
 | `fs-decompress.py`、`xx_codec.py` | 通用资源解压与文本编码辅助 |
 | `agent-sync/sync_codex.py` | 由 Claude 侧代理/技能/规则生成 Codex 侧 `.codex/agents`、`.agents/skills`、`AGENTS.md`；`--check` 校验一致 |

@@ -20,8 +20,8 @@ model: inherit
 | # | 检查 | 方法 |
 |---|------|------|
 | C1 Rule1 | 段范围与 §五 路线图一致, 未跳号/回头 | 比对 roadmap |
-| C2 Rule2 | **每个** ROM_INCBIN/.byte 块都有归宿 (disasm/carve/§5.1), 无静默保留 | grep 段内 incbin 数 == proposal 处理数 |
-| C3 Rule3 | §5.1 块**确 0 引用** | **自己重跑 ref-scan** (raw + THUMB\|1), 不信 proposal |
+| C2 Rule2 | **每个** ROM_INCBIN/.byte 块都有归宿 (disasm/carve/§5.1), 无静默保留; disasm 块须写明要单独解码的全部入口 (跳表目标 + 指针表/BL 可达入口), 不能只靠执行流 | grep 段内 incbin 数 == proposal 处理数; 对照 ref_scan 输出逐入口核对 |
+| C3 Rule3 | §5.1 块**确 0 引用** | 自己跑 `python tools/asm-regen/ref_scan.py scan --block <addr>:<size> --expect-zero` 必须退出码 0; 另独立 grep 块首标签的 `bl`/`.word` 引用 (与工具不同路径交叉验证) |
 | C4 R1 值 | 每个 EQ value == ROM 4 字节小端 | python 读 slot 处字节核对 |
 | C5 R1 复用 | 新建 constants 前确无现有可复用 | grep constants/*.inc 同值 |
 | C6 R2 名 | 槽名 `^[a-z][a-z0-9_]+$`, 无碰撞 (多同类有后缀) | grep 重复 label |
@@ -40,7 +40,7 @@ model: inherit
 - proposal 出现 `[降级]/[跳过]/[待补全]` → P0_FAILED。
 
 ### Phase 1: 自主复核 (不信 proposal)
-- **重跑 ref-scan**: 对每个 §5.1 块 + carve/disasm 块，自己 python `d.count(struct.pack("<I", a))` 复核 raw+THUMB|1。
+- **重跑 ref-scan**: 对每个 §5.1 块 + carve/disasm 块自己跑 `python tools/asm-regen/ref_scan.py scan`; NEEDS_REVIEW 不得按 proposal 的"偶合"说法放行, 除非命中落在 KNOWN_COMPRESSED 已登记区间。
 - **重读 ROM 字节**: 每个 EQ slot 处读 4 字节，与 proposal 的 value 比对。
 - **grep 段内残留**: 段内全部 `DAT_/DWORD_/UNK_/PTR_DAT_` 定义 + `ROM_INCBIN`/`.byte`，确认 proposal 无遗漏 (C2/C13)。
 
@@ -67,5 +67,5 @@ model: inherit
 - 不动 Ghidra / 不写 .py / 不 build / 不 commit / 不改 proposal (只写 review 文档)。
 - 不放过"proposal 说 0 引用就信" —— **必须自己重跑 ref-scan**。
 - 不接受 plate/EOL 含 CJK (C9 ❌)。
-- 不接受有引用块进 §5.1 (C3 ❌)。
+- 不接受有引用块进 §5.1 (C3 ❌)；不接受未登记区间的"压缩偶合"排除。
 - 不用零容忍词。

@@ -35,7 +35,7 @@ description: Drive the address-ordered per-segment refinement loop for an alread
 
 1. **严格地址序**：按 Seg 序号执行，段内低→高，**不回头不跳号**。不按子系统/难度。
 2. **函数间数据必处理**：段内 `ROM_INCBIN`/`.byte` 块**不留**——被引用代码 → R4 disasm；被引用数据 → R7 carve 进 rom.s。
-3. **唯一例外**：全 ROM 0 引用 (ref-scan raw + THUMB+1) → §5.1 登记留待。
+3. **唯一例外**：`python tools/asm-regen/ref_scan.py scan` 判 ZERO (BL/B、标签按名引用、全 ROM word raw+THUMB|1 四类全空) → §5.1 登记留待。
 
 ## 3-agent 体系 (executor → reviewer → fixer)
 
@@ -77,7 +77,8 @@ R8 图形目视核对 · R9 byte-identical + 备份。
 - **carve THUMB 指针表**: `.word <fn> + 1` (ROM 存 addr|1, 漏 +1 → 字节失配)。
 - **R4 跳转表目标块**: 逐 stub `DisassembleCommand` (单次整 range 只 disasm 首 stub); 重跑前先 `clearListing` 整 range 再 `setTMode` (否则 ContextChangeException)。
 - **R3 接通**: `createLabel(target,USER)` + `addMemoryReference(slot,target,DATA)` + 槽改名 → `resolve_word_symbol` 导出 `.word <name>`。
-- **ref-scan 孤儿判定**: `d.count(struct.pack("<I", addr))` 对 addr 与 addr|1; 压缩资产里的偶合 raw 值不算真引用。
+- **ref-scan 孤儿判定**: 一律用 `python tools/asm-regen/ref_scan.py scan` (不再手写 `d.count`); NEEDS_REVIEW 默认按真引用, 排除须命中已登记压缩区间。
+- **残留门**: fixer 落地前 `python tools/asm-regen/ref_scan.py snapshot`, 落地后 `python tools/asm-regen/ref_scan.py diff`; 新增/起止变化的 ROM_INCBIN 必须本段补分类, 退出码 0 才算完成。
 - **per-slot 安全**: equate/ref 只作用该槽, 同值字面量别处不受影响 → 跨段安全。
 
 ## 关键路径

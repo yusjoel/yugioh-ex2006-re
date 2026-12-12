@@ -61,13 +61,15 @@
 ## 每段工作流 (Seg-N)
 
 ```
-0. 备份 .rep → .rep.bak-<ts>-pre-seg<N>
+0. 备份 .rep → .rep.bak-<ts>-pre-seg<N>; 记录落地前残留清单: python tools/asm-regen/ref_scan.py snapshot --range <start> <end> -o output/ghidra-runs/<段>/incbin-pre.json
 1. 测绘段: 扫该段 [start,end) 内 (a) 残留自动名 label (b) ROM_INCBIN/.byte 块 (c) 函数入口
 2. 数据块分类 (对每个 incbin/.byte, 见「分类决策树」)
 3. 读函数体: 理解 pool 槽语义 (R6); 误名信号 = 函数体操作的全局与函数名矛盾
 4. 写 Ghidra 脚本 RefineSeg<N>*.py: equate / carve-label-ref / 槽改名 / plate (+ rom.s carve / disasm 脚本)
 5. dry-run 校验 (DRY=True, 全 patterns/values 命中 0 FAIL) → 实跑
 6. 重导出: ghidra-export-range.bat 080000c0 084c7637 → inject_modes → split_all_s → build → SHA1 校验
+6b. 残留门 (与 SHA1 并列的独立验收): python tools/asm-regen/ref_scan.py diff --range <start> <end> --snapshot output/ghidra-runs/<段>/incbin-pre.json
+    退出码 0 才算落地完成; 列出的新增/起止变化块 (disasm 只解到执行流可达部分时产生) 必须在本段补分类, 不留给后续段
 7. (改了函数名) ExportFunctionInventory + sync_ghidra_names_to_proposals + 手改 naming-proposals.csv 那行
 8. 更新活动 refine 文档: §四 完成记录 + §三 进度表 + §5.1 登记 (如有) + §五 标 ✅
 9. commit (用户指令后; 段内可多次 commit, 地址序不回头)
@@ -83,13 +85,24 @@
 ```
 遇 ROM_INCBIN <off>,<sz>  或  .byte 块
   │
-  ├─ ref-scan: 全 ROM 搜 raw 值 (addr) 与 THUMB 值 (addr|1) 的小端 .word
-  │    python: d.count(struct.pack("<I", addr))  对 addr 与 addr|1, 以及块内各候选入口
+  ├─ ref-scan: python tools/asm-regen/ref_scan.py scan --block <addr>:<size>   (或 --module / --range 批量)
+  │    同时检查四类来源, 缺一不可:
+  │      BL/B  已反汇编 bl/b/bcc 的解码目标落入块内 (直接调用不产生 word, d.count 看不到)
+  │      LABEL 源码按名引用块首标签 (bl SUB_x / .word x)
+  │      WORD  全 ROM word 取值 = 块内任一 2 字节对齐地址的 raw 或 |1 (入口常在块首+2)
+  │      区域  每处 WORD 命中标注所在区域 + 前 8 字节, 已知指针表区 (卡效果处理表 0x09e3f1c4..0x09e47464) 直接算真引用
   │
-  ├─ 有引用 + 内容是代码 (THUMB opcode 形态)  → R4 disasm (见下)
-  ├─ 有引用 + 内容是数据 (指针表/字符串/掩码) → R7 carve (见下)
-  └─ 0 引用 (raw+THUMB+1 均空, 排除压缩资产里的偶合值) → §5.1 登记, 留待
+  ├─ REFERENCED + 内容是代码 (THUMB opcode 形态)  → R4 disasm (见下)
+  ├─ REFERENCED + 内容是数据 (指针表/字符串/掩码) → R7 carve (见下)
+  ├─ NEEDS_REVIEW (只有数据区 word 命中)          → 默认按真引用处理;
+  │      仅当命中点落在 ref_scan.py KNOWN_COMPRESSED 已登记的压缩资源区间时才可排除,
+  │      新增排除区间须附证据 (资源名 + 压缩头/边界) 写入该表, 不得凭"像压缩数据"口头排除
+  └─ ZERO (四类全空)                               → §5.1 登记, 留待
 ```
+
+> 命中只来自另一个同样零引用块 (如 F00 的孤儿跳转表 → 孤儿 handler) 时, 对引用方再跑 scan 证明整条链为 ZERO, 整簇一并登记 §5.1。
+>
+> §5.1 登记不是终态: 扫描规则或相关经验更新时、模块收尾时、每次总检查时, 对已完成模块跑 `python tools/asm-regen/ref_scan.py scan --module <file>`, 全部 §5.1 块必须仍判 ZERO; 结论变化的块转入 [backlog](../refine/backlog.md) 正引用补漏。
 
 > 孤儿 dead-code 常见来源：编译器对同一函数的**另一翻译变体** (如 jump-table 版 vs cmp/beq 版同时存在)，
 > 一个 live 一个 0 引用。登记时注明"与 named `<fn>` 功能重叠的编译变体 dead code"。
@@ -158,6 +171,7 @@ from java.math import BigInteger
 | `tools/asm-regen/ghidra-run-script.bat` | 跑 Ghidra Jython 脚本 (headless) |
 | `tools/asm-regen/ghidra-export-range.bat 080000c0 084c7637` | 重导出 asm/all.s |
 | `tools/asm-regen/{inject_modes,split_all_s}.py` | mode 注入 + 按模块拆分 |
+| `tools/asm-regen/ref_scan.py` | 规则 2/3 统一引用扫描 (scan) + 落地残留门 (snapshot / diff) |
 | `tools/ghidra-labeling/RefineSeg<N>*.py` | 逐段细化脚本 (本会话产出) |
 | `tools/ghidra-labeling/DisassembleHiddenFuncs.py` | R4 disasm 参考实现 |
 | `build.bat` + `fc /b` / sha1sum | byte-identical 验证 |

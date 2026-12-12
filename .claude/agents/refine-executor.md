@@ -62,15 +62,15 @@ model: inherit
 - 对照 §五 路线图"旧覆盖"列：已细化干净的函数跳过，只列 gap + 残留。
 
 ### Phase 2: 数据块分类 (Rule 2/3) — **必做 ref-scan**
-对每个 `ROM_INCBIN`/`.byte` 块，用 Bash+python ref-scan：
-```python
-import struct; d=open("roms/2343.gba","rb").read()
-for a in [block_start, *candidate_entries]:
-    for v in (a, a|1):  # raw + THUMB
-        print(hex(v), d.count(struct.pack("<I", v)))
+对段内每个 `ROM_INCBIN` 块统一用工具扫描 (不手写 `d.count`):
 ```
-- 有引用 + THUMB opcode 形态 → **disasm** (R4)；有引用 + 数据 → **carve** (R7)；0 引用 → **§5.1**。
-- 偶合：压缩资产里的 raw 值不算真引用 (注明)。
+python tools/asm-regen/ref_scan.py scan --module asm/NN_xxx.s --range <start> <end>
+python tools/asm-regen/ref_scan.py scan --block <addr>:<size>          # .byte 块或单块
+```
+工具同时查 BL/B 目标、块首标签按名引用、块内每个 2 字节对齐地址的 raw/THUMB|1 word, 并标注命中区域与前 8 字节。
+- REFERENCED + THUMB opcode 形态 → **disasm** (R4)；REFERENCED + 数据 → **carve** (R7)；ZERO → **§5.1**。
+- NEEDS_REVIEW (只有数据区命中) 默认按真引用；只有命中落在 `ref_scan.py` 的 KNOWN_COMPRESSED 区间才可排除。不得给命中贴"压缩偶合"标签了事。
+- proposal 数据块表贴工具输出的判定行和每条命中 (src / dst / 区域)。
 
 ### Phase 3: 读消费者 (R6) + 规划符号化
 - 命名任何槽/全局前先读使用它的代码搞清语义。**留意误名信号**：函数体操作的全局与函数名矛盾 → 标记 FUNC_RENAME 候选 (注 indeg)。
@@ -81,7 +81,7 @@ for a in [block_start, *candidate_entries]:
 1. 所有 EQ value 与 ROM 字节核对 (getValue 等价: python 读 slot 处 4 字节小端)。
 2. carve 指针表条目用 `+1` (THUMB)，并核对 `.word <fn>+1` == ROM raw 值。
 3. **所有 plate/EOL 文本纯 ASCII** (grep `[^\x00-\x7F]` 应为空) —— Ghidra Jython 写 CJK 会双重编码 mojibake。
-4. §5.1 块确已 0 引用 (ref-scan 复核)。
+4. §5.1 块 `python tools/asm-regen/ref_scan.py scan --block ... --expect-zero` 退出码 0。
 5. 槽名 `^[a-z][a-z0-9_]+$`，多同类用 `_<hexlineno>` / `_b/_c` 避碰撞。
 
 ### Phase 5: 完成报告 (返回 driver 最后一行)
