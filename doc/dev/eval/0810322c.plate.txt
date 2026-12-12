@@ -1,0 +1,1 @@
+Store halfword r1 as section field r0 at gCardListState+0x29c + r0 * 2 (apply_card_obj_attr_by_type turns it into the gCardListView+0x7c sort keys). Return 1.

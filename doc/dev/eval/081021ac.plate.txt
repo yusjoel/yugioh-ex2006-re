@@ -1,1 +1,1 @@
-When r0 is nonzero, call build_card_list_slot_display_entries and copy the 0x118-byte record at gCardListState+0x184 to IWRAM_OBJ_SCRATCH_BUF. Return 1.
+When r0 is nonzero, call build_deck_record_from_sections and copy the 0x118-byte record at gCardListState+0x184 to IWRAM_OBJ_SCRATCH_BUF. Return 1.

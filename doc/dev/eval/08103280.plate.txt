@@ -1,0 +1,1 @@
+Return the signed halfword filter field (r0, r1) at gCardListState+0x2a4 + (r0 * 7 + r1) * 2.

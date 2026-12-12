@@ -1,0 +1,1 @@
+Call reset_sections_to_owned_cards and move_deck_record_cards_into_sections (record at gCardListState+0x6c), then rebuild_section_view_list for sections 0..3. Return 1. Also called by the gCardListView+0x38 = 10 case (BL at 0x08104b16).

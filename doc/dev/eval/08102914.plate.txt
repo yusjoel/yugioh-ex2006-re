@@ -1,1 +1,1 @@
-Return bits 7:4 of byte 0 of the player_card_inventory_base halfword of card r0, the category nibble written by write_deck_entry_type_nibble.
+Return bits 7:4 of byte 0 of the player_card_inventory_base halfword of card r0, the category nibble written by write_card_inventory_category_nibble.

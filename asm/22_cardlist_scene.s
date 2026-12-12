@@ -1102,7 +1102,7 @@ LAB_080fe5fa:
     movs r2,#0x4    @ 080fe5fa 0422
     ldrsh r0,[r6,r2]                         @ 080fe5fc b05e
 LAB_080fe5fe:
-    bl init_deck_slot_data                   @ 080fe5fe 04f0d1fd
+    bl rebuild_section_view_list             @ 080fe5fe 04f0d1fd
     movs r0,#0x0    @ 080fe602 0020
     strh r0,[r6,#0xc]                        @ 080fe604 b081
     strh r0,[r6,#0xe]                        @ 080fe606 f081
@@ -2365,7 +2365,7 @@ LAB_080feeae:
     bl write_card_list_field_by_row_col      @ 080fef1a 04f09ff9
     movs r4,#0x4    @ 080fef1e 0424
     ldrsh r0,[r6,r4]                         @ 080fef20 305f
-    bl init_deck_slot_data                   @ 080fef22 04f03ff9
+    bl rebuild_section_view_list             @ 080fef22 04f03ff9
     strh r5,[r6,#0xc]                        @ 080fef26 b581
     strh r5,[r6,#0xe]                        @ 080fef28 f581
     strh r5,[r6,#0x10]                       @ 080fef2a 3582
@@ -4099,7 +4099,7 @@ LAB_080ffbe0:
     pop {r1}                                 @ 080ffbe8 02bc
     bx r1                                    @ 080ffbea 0847
 
-@ Add the card under the cursor to section gCardListView+0x44. With no cursor entry, clear message ID gCardListView+6 and return 0. Sections 1, 2 and 3 are full when their count at gCardListState+CARD_LIST_SECTION_COUNT_TABLE_OFFSET reaches 80, 15 or 30 (256 in mode 1); set message 4, 5 or 6 and return 0. When browsing section 0, a card with three copies in sections 1 to 3 sets message 1 and returns 0. Otherwise call update_deck_slot_card_entry(section, gCardListState+4, card, 1), adjust the cursor and top row when the last copy leaves the list and return 1.
+@ Add the card under the cursor to section gCardListView+0x44. With no cursor entry, clear message ID gCardListView+6 and return 0. Sections 1, 2 and 3 are full when their count at gCardListState+CARD_LIST_SECTION_COUNT_TABLE_OFFSET reaches 80, 15 or 30 (256 in mode 1); set message 4, 5 or 6 and return 0. When browsing section 0, a card with three copies in sections 1 to 3 sets message 1 and returns 0. Otherwise call move_card_copies_and_update_view_lists(section, gCardListState+4, card, 1), adjust the cursor and top row when the last copy leaves the list and return 1.
 add_selected_card_to_deck_section:
     push {r4,r5,r6,r7,lr}                    @ 080ffbec f0b5
     .hword 0x4657    @ 080ffbee 5746
@@ -4317,7 +4317,7 @@ LAB_080ffd4e:
     lsrs r2,r2,#0x14    @ 080ffd6c 120d
     adds r0,r7,#0x0    @ 080ffd6e 381c
     movs r3,#0x1    @ 080ffd70 0123
-    bl update_deck_slot_card_entry           @ 080ffd72 02f07bff
+    bl move_card_copies_and_update_view_lists @ 080ffd72 02f07bff
     cmp r4,#0x1                              @ 080ffd76 012c
     bne LAB_080ffe26                         @ 080ffd78 55d1
     cmp r5,#0x1                              @ 080ffd7a 012d
@@ -4421,7 +4421,7 @@ LAB_080ffe28:
     pop {r1}                                 @ 080ffe34 02bc
     bx r1                                    @ 080ffe36 0847
 
-@ Set the category nibble of the card under the cursor to gCardListView+0x44 + 1. Return 0 with no cursor entry or an unchanged category. Otherwise call write_deck_entry_type_nibble, rebuild sections 0 to 3 with init_deck_slot_data, call select_card_list_section_entries and either clear the cursor fields (when read_card_list_field_by_index(gCardListState+4) equals find_card_in_type_table_by_mode(2, 10)) or adjust the cursor and top row when the card leaves the current list. Return 1.
+@ Set the category nibble of the card under the cursor to gCardListView+0x44 + 1. Return 0 with no cursor entry or an unchanged category. Otherwise call write_card_inventory_category_nibble, rebuild the view lists of sections 0 to 3 with rebuild_section_view_list, call select_card_list_section_entries and either clear the cursor fields (when read_card_list_field_by_index(gCardListState+4) equals find_card_in_type_table_by_mode(2, 10)) or adjust the cursor and top row when the card leaves the current list. Return 1.
 assign_selected_card_category:
     push {r4,r5,r6,r7,lr}                    @ 080ffe38 f0b5
     .hword 0x4657    @ 080ffe3a 5746
@@ -4493,11 +4493,11 @@ LAB_080ffeb8:
     lsls r0,r0,#0x14    @ 080ffeba 0005
     lsrs r0,r0,#0x14    @ 080ffebc 000d
     adds r1,r6,#0x0    @ 080ffebe 311c
-    bl write_deck_entry_type_nibble          @ 080ffec0 03f062f9
+    bl write_card_inventory_category_nibble  @ 080ffec0 03f062f9
     movs r4,#0x0    @ 080ffec4 0024
 LAB_080ffec6:
     adds r0,r4,#0x0    @ 080ffec6 201c
-    bl init_deck_slot_data                   @ 080ffec8 03f06cf9
+    bl rebuild_section_view_list             @ 080ffec8 03f06cf9
     adds r4,#0x1    @ 080ffecc 0134
     cmp r4,#0x3                              @ 080ffece 032c
     ble LAB_080ffec6                         @ 080ffed0 f9dd
@@ -8923,7 +8923,7 @@ lit_card_list_scrollbar_thumb_fill_oam_tile_202c:
 lit_gcardlistview_2030:
     .word  gCardListView                  @ 08102030 c0f30202  First fill sprite: thumb Y + h / 2 stored at +0x1c.
 
-@ Copy the 0x118-byte current deck record gCardListDisplayBuf to gCardListState+0x6c. Set the section field (write_card_list_field_by_index) of section 0 to 0 and of sections 1..3 to 1. For sections s = 0..3 take byte s of gCardListField0Save (gCardListDisplayBuf+CARD_LIST_FIELD0_SAVE_FROM_DECK_BUF), use 3 unless it is 1..5, write it to field (s, 0) and -1 to fields (s, 1..6) with write_card_list_field_by_row_col. Then call reinit_deck_slots_and_data, which refills sections 0..3 from the record at +0x6c. Return 1.
+@ Copy the 0x118-byte current deck record gCardListDisplayBuf to gCardListState+0x6c. Set the section field (write_card_list_field_by_index) of section 0 to 0 and of sections 1..3 to 1. For sections s = 0..3 take byte s of gCardListField0Save (gCardListDisplayBuf+CARD_LIST_FIELD0_SAVE_FROM_DECK_BUF), use 3 unless it is 1..5, write it to field (s, 0) and -1 to fields (s, 1..6) with write_card_list_field_by_row_col. Then call rebuild_sections_from_deck_record, which resets the sections to the owned cards, moves the record cards at +0x6c into sections 1..3 and rebuilds the four view lists. Return 1.
 load_card_list_from_current_deck:
     push {r4,r5,r6,lr}                       @ 08102034 70b5
     ldr r0, lit_gcardliststate_20d4          @ 08102036 2748
@@ -8988,7 +8988,7 @@ LAB_0810207c:
     adds r5,#0x1    @ 081020c0 0135
     cmp r5,#0x3                              @ 081020c2 032d
     ble LAB_08102070                         @ 081020c4 d4dd
-    bl reinit_deck_slots_and_data            @ 081020c6 01f00bf8
+    bl rebuild_sections_from_deck_record     @ 081020c6 01f00bf8
     movs r0,#0x1    @ 081020ca 0120
     pop {r4,r5,r6}                           @ 081020cc 70bc
     pop {r1}                                 @ 081020ce 02bc
@@ -9001,7 +9001,7 @@ lit_gcardlistdisplaybuf_20d8:
 lit_card_list_field0_save_from_deck_buf_20dc:
     .word  CARD_LIST_FIELD0_SAVE_FROM_DECK_BUF @ 081020dc fc5a0000  gCardListDisplayBuf+0x5afc = gCardListField0Save: byte s gives field (s, 0), 1..5 else 3.
 
-@ Store field (s, 0) of sections 0..3 (read_card_list_field_by_row_col) as bytes in gCardListField0Save, call build_card_list_slot_display_entries to build the deck record at gCardListState+0x184 from the header at +0x6c and sections 1..3, and copy those 0x118 bytes to gCardListDisplayBuf. Return 1.
+@ Store field (s, 0) of sections 0..3 (read_card_list_field_by_row_col) as bytes in gCardListField0Save, call build_deck_record_from_sections to build the deck record at gCardListState+0x184 from the header at +0x6c and sections 1..3, and copy those 0x118 bytes to gCardListDisplayBuf. Return 1.
 save_card_list_to_current_deck:
     push {r4,r5,r6,lr}                       @ 081020e0 70b5
     ldr r0, lit_gcardliststate_2118          @ 081020e2 0d48
@@ -9019,7 +9019,7 @@ LAB_081020ee:
     adds r4,#0x1    @ 081020fa 0134
     cmp r4,#0x3                              @ 081020fc 032c
     ble LAB_081020ee                         @ 081020fe f6dd
-    bl build_card_list_slot_display_entries  @ 08102100 01f060f9
+    bl build_deck_record_from_sections       @ 08102100 01f060f9
     ldr r0, lit_gcardlistdisplaybuf_2120     @ 08102104 0648
     movs r2,#0x8c    @ 08102106 8c22
     lsls r2,r2,#0x1    @ 08102108 5200
@@ -9036,7 +9036,7 @@ lit_gcardlistfield0save_211c:
 lit_gcardlistdisplaybuf_2120:
     .word  gCardListDisplayBuf            @ 08102120 38110002  Receives the 0x118-byte record built at gCardListState+0x184.
 
-@ Copy the 0x118-byte deck record at IWRAM_OBJ_SCRATCH_BUF to gCardListState+0x6c, then call reset_all_deck_slots and populate_deck_slots_from_card_list. Copy the four section copy totals at +CARD_LIST_SECTION_COUNT_TABLE_OFFSET to +CARD_LIST_INITIAL_COUNT_TABLE_OFFSET. For sections 1 and 2 write section field 1, field (s, 0) = 1 and fields (s, 1..6) = -1, then call init_deck_slot_data(s). Return 1.
+@ Copy the 0x118-byte deck record at IWRAM_OBJ_SCRATCH_BUF to gCardListState+0x6c, then call reset_sections_to_owned_cards and move_deck_record_cards_into_sections. Copy the four section copy totals at +CARD_LIST_SECTION_COUNT_TABLE_OFFSET to +CARD_LIST_INITIAL_COUNT_TABLE_OFFSET. For sections 1 and 2 write section field 1, field (s, 0) = 1 and fields (s, 1..6) = -1, then call rebuild_section_view_list(s). Return 1.
 load_card_list_from_iwram_deck_record:
     push {r4,r5,r6,r7,lr}                    @ 08102124 f0b5
     ldr r7, lit_gcardliststate_219c          @ 08102126 1d4f
@@ -9046,8 +9046,8 @@ load_card_list_from_iwram_deck_record:
     movs r2,#0x8c    @ 0810212e 8c22
     lsls r2,r2,#0x1    @ 08102130 5200
     bl copy_bytes_by_halfword                @ 08102132 f2f7b7fe
-    bl reset_all_deck_slots                  @ 08102136 01f0b1f8
-    bl populate_deck_slots_from_card_list    @ 0810213a 01f009f9
+    bl reset_sections_to_owned_cards         @ 08102136 01f0b1f8
+    bl move_deck_record_cards_into_sections  @ 0810213a 01f009f9
     movs r5,#0x0    @ 0810213e 0025
 LAB_08102140:
     lsls r2,r5,#0x1    @ 08102140 6a00
@@ -9085,7 +9085,7 @@ LAB_08102180:
     cmp r4,#0x6                              @ 08102182 062c
     ble LAB_08102170                         @ 08102184 f4dd
     adds r0,r5,#0x0    @ 08102186 281c
-    bl init_deck_slot_data                   @ 08102188 01f00cf8
+    bl rebuild_section_view_list             @ 08102188 01f00cf8
 LAB_0810218c:
     adds r5,r6,#0x0    @ 0810218c 351c
     cmp r5,#0x3                              @ 0810218e 032d
@@ -9104,7 +9104,7 @@ lit_card_list_initial_count_table_offset_21a4:
 lit_card_list_section_count_table_offset_21a8:
     .word  CARD_LIST_SECTION_COUNT_TABLE_OFFSET @ 081021a8 141a0000  Section copy totals copied to +0x1a1c.
 
-@ When r0 is nonzero, call build_card_list_slot_display_entries and copy the 0x118-byte record at gCardListState+0x184 to IWRAM_OBJ_SCRATCH_BUF. Return 1.
+@ When r0 is nonzero, call build_deck_record_from_sections and copy the 0x118-byte record at gCardListState+0x184 to IWRAM_OBJ_SCRATCH_BUF. Return 1.
 save_card_list_to_iwram_deck_record:
     push {r4,lr}                             @ 081021ac 10b5
     ldr r1, lit_gcardliststate_21d4          @ 081021ae 0949
@@ -9113,7 +9113,7 @@ save_card_list_to_iwram_deck_record:
     adds r4,r1,r2    @ 081021b4 8c18
     cmp r0,#0x0                              @ 081021b6 0028
     beq LAB_081021ca                         @ 081021b8 07d0
-    bl build_card_list_slot_display_entries  @ 081021ba 01f003f9
+    bl build_deck_record_from_sections       @ 081021ba 01f003f9
     ldr r0, lit_iwram_obj_scratch_buf_21d8   @ 081021be 0648
     movs r2,#0x8c    @ 081021c0 8c22
     lsls r2,r2,#0x1    @ 081021c2 5200
@@ -9126,11 +9126,11 @@ LAB_081021ca:
     bx r1                                    @ 081021d0 0847
     .zero  0x2
 lit_gcardliststate_21d4:
-    .word  gCardListState                 @ 081021d4 d0a40202  Record at +0x184 built by build_card_list_slot_display_entries.
+    .word  gCardListState                 @ 081021d4 d0a40202  Record at +0x184 built by build_deck_record_from_sections.
 lit_iwram_obj_scratch_buf_21d8:
     .word  IWRAM_OBJ_SCRATCH_BUF          @ 081021d8 88020003  Receives the 0x118-byte record when r0 is nonzero.
 
-@ Load deck record r1 of kind r0 into the card list. Kind 0 needs bit r1 of the u32 bitmap at EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET and kind 1 needs 0 <= r1 < get_card_data_format_id(); otherwise return 0. Call build_card_list_slot_display_entries (record of the current sections at gCardListState+0x184), then fill +0x6c with 0x118 bytes from gCampaignSpriteCtxBase + r1 * 0x118 (kind 0), with load_card_name_from_fs_by_index(r1) (kind 1) or from gCardListDisplayBuf (other kinds). Call reset_all_deck_slots and populate_deck_slots_from_card_list. For sections 1..3 save section field s and fields (s, 0..6), write 1, 1 and -1 to them, call init_deck_slot_data(s) and write the saved values back. Return 1.
+@ Load deck record r1 of kind r0 into the card list. Kind 0 needs bit r1 of the u32 bitmap at EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET and kind 1 needs 0 <= r1 < get_card_data_format_id(); otherwise return 0. Call build_deck_record_from_sections (record of the current sections at gCardListState+0x184), then fill +0x6c with 0x118 bytes from gCampaignSpriteCtxBase + r1 * 0x118 (kind 0), with load_deck_record_from_fs_by_index(r1) (kind 1) or from gCardListDisplayBuf (other kinds). Call reset_sections_to_owned_cards and move_deck_record_cards_into_sections. For sections 1..3 save section field s and fields (s, 0..6), write 1, 1 and -1 to them, call rebuild_section_view_list(s) and write the saved values back. Return 1.
 load_deck_record_into_card_list:
     push {r4,r5,r6,r7,lr}                    @ 081021dc f0b5
     .hword 0x4647    @ 081021de 4746
@@ -9181,7 +9181,7 @@ LAB_08102228:
     cmp r4,r0                                @ 08102234 8442
     bge LAB_08102216                         @ 08102236 eeda
 LAB_08102238:
-    bl build_card_list_slot_display_entries  @ 08102238 01f0c4f8
+    bl build_deck_record_from_sections       @ 08102238 01f0c4f8
     cmp r5,#0x0                              @ 0810223c 002d
     bne LAB_08102260                         @ 0810223e 0fd1
     lsls r1,r4,#0x3    @ 08102240 e100
@@ -9204,7 +9204,7 @@ LAB_08102260:
     bne LAB_0810226e                         @ 08102262 04d1
     adds r0,r6,#0x0    @ 08102264 301c
     adds r1,r4,#0x0    @ 08102266 211c
-    bl load_card_name_from_fs_by_index       @ 08102268 01f05cf9
+    bl load_deck_record_from_fs_by_index     @ 08102268 01f05cf9
     b LAB_0810227a                           @ 0810226c 05e0
 LAB_0810226e:
     ldr r1, lit_gcardlistdisplaybuf_2308     @ 0810226e 2649
@@ -9213,8 +9213,8 @@ LAB_0810226e:
     adds r0,r6,#0x0    @ 08102274 301c
     bl copy_bytes_by_halfword                @ 08102276 f2f715fe
 LAB_0810227a:
-    bl reset_all_deck_slots                  @ 0810227a 01f00ff8
-    bl populate_deck_slots_from_card_list    @ 0810227e 01f067f8
+    bl reset_sections_to_owned_cards         @ 0810227a 01f00ff8
+    bl move_deck_record_cards_into_sections  @ 0810227e 01f067f8
     movs r5,#0x0    @ 08102282 0025
 LAB_08102284:
     adds r0,r5,#0x1    @ 08102284 681c
@@ -9255,7 +9255,7 @@ LAB_081022cc:
     cmp r4,#0x6                              @ 081022ce 062c
     ble LAB_081022bc                         @ 081022d0 f4dd
     adds r0,r5,#0x0    @ 081022d2 281c
-    bl init_deck_slot_data                   @ 081022d4 00f066ff
+    bl rebuild_section_view_list             @ 081022d4 00f066ff
     adds r0,r5,#0x0    @ 081022d8 281c
     adds r1,r7,#0x0    @ 081022da 391c
     bl write_card_list_field_by_index        @ 081022dc 00f0a6ff
@@ -9284,7 +9284,7 @@ LAB_081022fc:
 lit_gcardlistdisplaybuf_2308:
     .word  gCardListDisplayBuf            @ 08102308 38110002  Kind 2: the current deck record.
 
-@ Copy the 0x118-byte record at gCardListState+0x184 to +0x6c, call reset_all_deck_slots and populate_deck_slots_from_card_list, and call init_deck_slot_data for sections 1..3. Then copy gCardListDisplayBuf to +0x6c and put back the first 0x17 bytes (name) and byte 0x17 from +0x184. Return 1.
+@ Copy the 0x118-byte record at gCardListState+0x184 to +0x6c, call reset_sections_to_owned_cards and move_deck_record_cards_into_sections, and call rebuild_section_view_list for sections 1..3. Then copy gCardListDisplayBuf to +0x6c and put back the first 0x17 bytes (name) and byte 0x17 from +0x184. Return 1.
 restore_card_list_from_deck_snapshot:
     push {r4,r5,r6,lr}                       @ 0810230c 70b5
     ldr r0, lit_gcardliststate_2364          @ 0810230e 1548
@@ -9298,14 +9298,14 @@ restore_card_list_from_deck_snapshot:
     adds r0,r5,#0x0    @ 0810231e 281c
     adds r1,r6,#0x0    @ 08102320 311c
     bl copy_bytes_by_halfword                @ 08102322 f2f7bffd
-    bl reset_all_deck_slots                  @ 08102326 00f0b9ff
-    bl populate_deck_slots_from_card_list    @ 0810232a 01f011f8
+    bl reset_sections_to_owned_cards         @ 08102326 00f0b9ff
+    bl move_deck_record_cards_into_sections  @ 0810232a 01f011f8
     movs r4,#0x0    @ 0810232e 0024
 LAB_08102330:
     cmp r4,#0x0                              @ 08102330 002c
     beq LAB_0810233a                         @ 08102332 02d0
     adds r0,r4,#0x0    @ 08102334 201c
-    bl init_deck_slot_data                   @ 08102336 00f035ff
+    bl rebuild_section_view_list             @ 08102336 00f035ff
 LAB_0810233a:
     adds r4,#0x1    @ 0810233a 0134
     cmp r4,#0x3                              @ 0810233c 032c
@@ -9331,7 +9331,7 @@ lit_gcardliststate_2364:
 lit_gcardlistdisplaybuf_2368:
     .word  gCardListDisplayBuf            @ 08102368 38110002  Copied to +0x6c after the rebuild; name and byte 0x17 then come from +0x184.
 
-@ Clear sections 0..3 with zero_deck_slot_range_by_type(s, 0). For card numbers 1..card_catalog_last_id_u16 whose player_card_inventory_base halfword has byte 0 bits 7:4 nonzero and copy limit l = byte 1 bits 1:0 <= 2, append the card to section 0 with 2 copies. Store the entry count at +CARD_LIST_ENTRY_COUNT_TABLE_OFFSET and the copy total at +CARD_LIST_SECTION_COUNT_TABLE_OFFSET, then call move_card_copies_between_sections(l + 1, 0, card, 1) for each entry. For sections 0..3 write section field 8, field (s, 0) = 1 and fields (s, 1..6) = -1 and call init_deck_slot_data(s). Return 1.
+@ Clear sections 0..3 with clear_section_card_list(s, 0). For card numbers 1..card_catalog_last_id_u16 whose player_card_inventory_base halfword has byte 0 bits 7:4 nonzero and copy limit l = byte 1 bits 1:0 <= 2, append the card to section 0 with 2 copies. Store the entry count at +CARD_LIST_ENTRY_COUNT_TABLE_OFFSET and the copy total at +CARD_LIST_SECTION_COUNT_TABLE_OFFSET, then call move_card_copies_between_sections(l + 1, 0, card, 1) for each entry. For sections 0..3 write section field 8, field (s, 0) = 1 and fields (s, 1..6) = -1 and call rebuild_section_view_list(s). Return 1.
 populate_card_list_from_banlist:
     push {r4,r5,r6,r7,lr}                    @ 0810236c f0b5
     .hword 0x464f    @ 0810236e 4f46
@@ -9342,7 +9342,7 @@ populate_card_list_from_banlist:
 LAB_08102378:
     adds r0,r4,#0x0    @ 08102378 201c
     movs r1,#0x0    @ 0810237a 0021
-    bl zero_deck_slot_range_by_type          @ 0810237c 01f050fa
+    bl clear_section_card_list               @ 0810237c 01f050fa
     adds r4,#0x1    @ 08102380 0134
     cmp r4,#0x3                              @ 08102382 032c
     ble LAB_08102378                         @ 08102384 f8dd
@@ -9457,7 +9457,7 @@ LAB_08102454:
     cmp r5,#0x6                              @ 08102456 062d
     ble LAB_08102444                         @ 08102458 f4dd
     adds r0,r4,#0x0    @ 0810245a 201c
-    bl init_deck_slot_data                   @ 0810245c 00f0a2fe
+    bl rebuild_section_view_list             @ 0810245c 00f0a2fe
     adds r4,r6,#0x0    @ 08102460 341c
     cmp r4,#0x3                              @ 08102462 032c
     ble LAB_0810242e                         @ 08102464 e3dd
@@ -9829,7 +9829,7 @@ LAB_081026e4:
     pop {r1}                                 @ 081026f0 02bc
     bx r1                                    @ 081026f2 0847
 
-@ Check deck record r1 of kind r0 against the copy limits. Return -1 when kind 0 lacks bit r1 of the bitmap at EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET or kind 1 has r1 outside 0..get_card_data_format_id() - 1. Load the record into gCardListState+0x184 from gCampaignSpriteCtxBase + r1 * 0x118 (kind 0), with load_card_name_from_fs_by_index (kind 1) or from gCardListDisplayBuf. For each card of its three lists (counts at bytes 0x18..0x1a, halfwords from 0x1c, 0xbc and 0xda) return the card when collect_valid_card_pairs_to_buf(record, card, NULL) exceeds its copy limit (player_card_inventory_base byte 1 bits 1:0). Return 0 when no card does.
+@ Check deck record r1 of kind r0 against the copy limits. Return -1 when kind 0 lacks bit r1 of the bitmap at EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET or kind 1 has r1 outside 0..get_card_data_format_id() - 1. Load the record into gCardListState+0x184 from gCampaignSpriteCtxBase + r1 * 0x118 (kind 0), with load_deck_record_from_fs_by_index (kind 1) or from gCardListDisplayBuf. For each card of its three lists (counts at bytes 0x18..0x1a, halfwords from 0x1c, 0xbc and 0xda) return the card when collect_valid_card_pairs_to_buf(record, card, NULL) exceeds its copy limit (player_card_inventory_base byte 1 bits 1:0). Return 0 when no card does.
 find_deck_record_card_over_limit:
     push {r4,r5,r6,r7,lr}                    @ 081026f4 f0b5
     .hword 0x4657    @ 081026f6 5746
@@ -9906,7 +9906,7 @@ LAB_0810277c:
     bne LAB_0810278e                         @ 0810277e 06d1
     .hword 0x4640    @ 08102780 4046
     adds r1,r4,#0x0    @ 08102782 211c
-    bl load_card_name_from_fs_by_index       @ 08102784 00f0cefe
+    bl load_deck_record_from_fs_by_index     @ 08102784 00f0cefe
     b LAB_0810279a                           @ 08102788 07e0
 LAB_0810278a:
     adds r0,r4,#0x0    @ 0810278a 201c
@@ -10135,7 +10135,7 @@ LAB_0810290a:
     bx r1                                    @ 08102910 0847
     .zero  0x2
 
-@ Return bits 7:4 of byte 0 of the player_card_inventory_base halfword of card r0, the category nibble written by write_deck_entry_type_nibble.
+@ Return bits 7:4 of byte 0 of the player_card_inventory_base halfword of card r0, the category nibble written by write_card_inventory_category_nibble.
 read_card_list_type_hi_nibble:
     lsls r0,r0,#0x1    @ 08102914 4000
     ldr r1, lit_player_card_inventory_base_2920 @ 08102916 0249
@@ -10600,14 +10600,8 @@ LAB_08102c56:
 lit_card_list_section_count_table_offset_2c68:
     .word  CARD_LIST_SECTION_COUNT_TABLE_OFFSET @ 08102c68 141a0000  Destination copy total + r3 (existing entry).
 
-@ Called by FUN_080ffbec (card_list/deck_edit scene frame loop); is the complete update flow entry for a deck_slot candidate card entry. First calls move_card_copies_between_sections to write the base entry; then selects the corresponding IWRAM offset by deck_type (r9/r2) (type0: +0x2b9c, type1: +0x3ecc, type2: +0x44cc, type3: +0x4acc) to construct candidate list pointer r7; calls filter_deck_slot_candidates to filter candidates; uses bsearch_index_by_callback to binary-search the candidate list for the target card; if found, branches by deck_type: inserts entry at found position (halfword shift), updates type nibble and count at [r9+0x1a4c+offset]; if not found, calls apply_card_obj_attr_by_type to set OBJ attr, then bsearch confirms position and writes entry. Returns r0=1.
-@ 
-@ Constants:
-@ - IWRAM 0x0202a4d0 = card_list scene main state (deck slot data base)
-@ - 0x2b9c / 0x3ecc / 0x44cc / 0x4acc = type 0/1/2/3 candidate list offsets
-@ - IWRAM 0x0202f3a4 = deck slot sorted entry buffer
-@ - 0x00000fff = deck_type low 12-bit mask
-update_deck_slot_card_entry:
+@ Call move_card_copies_between_sections(r0 dst, r1 src, r2 card, r3 n), then update the sorted view lists of the two sections. For each section s in 0..3 that is dst or src: call filter_section_cards_by_fields(s) (which sets the gCardListView+0x7e filter mask) and skip s unless check_card_valid_for_deck_slot(s, card) accepts the card. The view list is CARD_LIST_SECTION0_ENTRIES_OFFSET or CARD_LIST_SECTIONn_ENTRIES_OFFSET with count gCardListState+CARD_LIST_SECTION0_COUNT_OFFSET[s]; apply_card_obj_attr_by_type(s) sets the sort keys and bsearch_index_by_callback with compare_deck_slot_entries_for_sort looks up the key card & CARD_LIST_ENTRY_CARD_MASK. Source: a found entry with at most n copies is removed (later entries shift down, count - 1), otherwise its copies drop by n. Destination: a found entry gains n copies capped at 9; an empty list gets entry 0 = card with n copies and count 1; otherwise the card is inserted next to the gCallbackSearchLastIndex position (gPrng+0x176) by a compare_deck_slot_entries_for_sort scan, shifting later entries up, and the count grows by 1. Each updated section then gets build_section_grid_list_and_category_counts(s). Return 1.
+move_card_copies_and_update_view_lists:
     push {r4,r5,r6,r7,lr}                    @ 08102c6c f0b5
     .hword 0x4657    @ 08102c6e 5746
     .hword 0x464e    @ 08102c70 4e46
@@ -10621,7 +10615,7 @@ update_deck_slot_card_entry:
     bl move_card_copies_between_sections     @ 08102c80 fff750fe
     movs r0,#0x0    @ 08102c84 0020
     .hword 0x4681    @ 08102c86 8146
-    ldr r1, DAT_08102ce4                     @ 08102c88 1649
+    ldr r1, lit_card_list_entry_card_mask_2ce4 @ 08102c88 1649
     adds r0,r1,#0x0    @ 08102c8a 081c
     ldr r2,[sp,#0x10]                        @ 08102c8c 049a
     adds r3,r2,#0x0    @ 08102c8e 131c
@@ -10640,7 +10634,7 @@ LAB_08102c94:
     b LAB_08102fa8                           @ 08102ca6 7fe1
 LAB_08102ca8:
     .hword 0x4648    @ 08102ca8 4846
-    bl filter_deck_slot_candidates           @ 08102caa 00f0a3fc
+    bl filter_section_cards_by_fields        @ 08102caa 00f0a3fc
     movs r1,#0x0    @ 08102cae 0021
     add r0,sp,#0x4                           @ 08102cb0 01a8
     strh r1,[r0,#0x0]                        @ 08102cb2 0180
@@ -10668,8 +10662,8 @@ LAB_08102cce:
     cmp r3,#0x0                              @ 08102cde 002b
     beq LAB_08102cf4                         @ 08102ce0 08d0
     b LAB_08102d2a                           @ 08102ce2 22e0
-DAT_08102ce4:
-    .word  0x00000fff                     @ 08102ce4 ff0f0000
+lit_card_list_entry_card_mask_2ce4:
+    .word  CARD_LIST_ENTRY_CARD_MASK      @ 08102ce4 ff0f0000  Search key: card r2 bits 11:0 with 0 copies.
 LAB_08102ce8:
     .hword 0x4648    @ 08102ce8 4846
     cmp r0,#0x2                              @ 08102cea 0228
@@ -10678,41 +10672,41 @@ LAB_08102ce8:
     beq LAB_08102d24                         @ 08102cf0 18d0
     b LAB_08102d2a                           @ 08102cf2 1ae0
 LAB_08102cf4:
-    ldr r1, DAT_08102cfc                     @ 08102cf4 0149
-    ldr r2, DAT_08102d00                     @ 08102cf6 024a
+    ldr r1, lit_gcardliststate_2cfc          @ 08102cf4 0149
+    ldr r2, lit_card_list_section0_entries_offset_2d00 @ 08102cf6 024a
     adds r7,r1,r2    @ 08102cf8 8f18
     b LAB_08102d2a                           @ 08102cfa 16e0
-DAT_08102cfc:
-    .word  0x0202a4d0                     @ 08102cfc d0a40202
-DAT_08102d00:
-    .word  0x00002b9c                     @ 08102d00 9c2b0000
+lit_gcardliststate_2cfc:
+    .word  gCardListState                 @ 08102cfc d0a40202  Source section 0 view list.
+lit_card_list_section0_entries_offset_2d00:
+    .word  CARD_LIST_SECTION0_ENTRIES_OFFSET @ 08102d00 9c2b0000  Source section 0 view list.
 LAB_08102d04:
-    ldr r3, DAT_08102d0c                     @ 08102d04 014b
-    ldr r0, DAT_08102d10                     @ 08102d06 0248
+    ldr r3, lit_gcardliststate_2d0c          @ 08102d04 014b
+    ldr r0, lit_card_list_section1_entries_offset_2d10 @ 08102d06 0248
     b LAB_08102d28                           @ 08102d08 0ee0
     .zero  0x2
-DAT_08102d0c:
-    .word  0x0202a4d0                     @ 08102d0c d0a40202
-DAT_08102d10:
-    .word  0x00003ecc                     @ 08102d10 cc3e0000
+lit_gcardliststate_2d0c:
+    .word  gCardListState                 @ 08102d0c d0a40202  Source section 1 view list.
+lit_card_list_section1_entries_offset_2d10:
+    .word  CARD_LIST_SECTION1_ENTRIES_OFFSET @ 08102d10 cc3e0000  Source section 1 view list.
 LAB_08102d14:
-    ldr r1, DAT_08102d1c                     @ 08102d14 0149
-    ldr r2, DAT_08102d20                     @ 08102d16 024a
+    ldr r1, lit_gcardliststate_2d1c          @ 08102d14 0149
+    ldr r2, lit_card_list_section2_entries_offset_2d20 @ 08102d16 024a
     adds r7,r1,r2    @ 08102d18 8f18
     b LAB_08102d2a                           @ 08102d1a 06e0
-DAT_08102d1c:
-    .word  0x0202a4d0                     @ 08102d1c d0a40202
-DAT_08102d20:
-    .word  0x000044cc                     @ 08102d20 cc440000
+lit_gcardliststate_2d1c:
+    .word  gCardListState                 @ 08102d1c d0a40202  Source section 2 view list.
+lit_card_list_section2_entries_offset_2d20:
+    .word  CARD_LIST_SECTION2_ENTRIES_OFFSET @ 08102d20 cc440000  Source section 2 view list.
 LAB_08102d24:
-    ldr r3, DAT_08102d98                     @ 08102d24 1c4b
-    ldr r0, DAT_08102d9c                     @ 08102d26 1d48
+    ldr r3, lit_gcardliststate_2d98          @ 08102d24 1c4b
+    ldr r0, lit_card_list_section3_entries_offset_2d9c @ 08102d26 1d48
 LAB_08102d28:
     adds r7,r3,r0    @ 08102d28 1f18
 LAB_08102d2a:
     ldr r1,[sp,#0xc]                         @ 08102d2a 0399
     lsls r4,r1,#0x1    @ 08102d2c 4c00
-    ldr r2, DAT_08102da0                     @ 08102d2e 1c4a
+    ldr r2, lit_card_list_view_count_table_ptr_2da0 @ 08102d2e 1c4a
     adds r0,r2,r4    @ 08102d30 1019
     ldrh r5,[r0,#0x0]                        @ 08102d32 0588
     adds r0,r1,#0x0    @ 08102d34 081c
@@ -10722,7 +10716,7 @@ LAB_08102d2a:
     cmp r5,#0x0                              @ 08102d3e 002d
     ble LAB_08102d54                         @ 08102d40 08dd
     adds r2,r5,#0x0    @ 08102d42 2a1c
-    ldr r0, DAT_08102da4                     @ 08102d44 1748
+    ldr r0, lit_compare_deck_slot_entries_for_sort_ptr_2da4 @ 08102d44 1748
     str r0,[sp,#0x0]                         @ 08102d46 0090
     add r0,sp,#0x4                           @ 08102d48 01a8
     adds r1,r7,#0x0    @ 08102d4a 391c
@@ -10762,19 +10756,19 @@ LAB_08102d82:
     cmp r1,#0x0                              @ 08102d8a 0029
     bne LAB_08102d82                         @ 08102d8c f9d1
 LAB_08102d8e:
-    ldr r0, DAT_08102da0                     @ 08102d8e 0448
+    ldr r0, lit_card_list_view_count_table_ptr_2da0 @ 08102d8e 0448
     add r0,r10                               @ 08102d90 5044
     strh r4,[r0,#0x0]                        @ 08102d92 0480
     b LAB_08102fa2                           @ 08102d94 05e1
     .zero  0x2
-DAT_08102d98:
-    .word  0x0202a4d0                     @ 08102d98 d0a40202
-DAT_08102d9c:
-    .word  0x00004acc                     @ 08102d9c cc4a0000
-DAT_08102da0:
-    .word  0x0202f3a4                     @ 08102da0 a4f30202
-DAT_08102da4:
-    .word  0x08103ca1                     @ 08102da4 a13c1008
+lit_gcardliststate_2d98:
+    .word  gCardListState                 @ 08102d98 d0a40202  Source section 3 view list.
+lit_card_list_section3_entries_offset_2d9c:
+    .word  CARD_LIST_SECTION3_ENTRIES_OFFSET @ 08102d9c cc4a0000  Source section 3 view list.
+lit_card_list_view_count_table_ptr_2da0:
+    .word  gCardListState+CARD_LIST_SECTION0_COUNT_OFFSET @ 08102da0 a4f30202  Source view count +src*2: search length, minus 1 when the entry is removed.
+lit_compare_deck_slot_entries_for_sort_ptr_2da4:
+    .word  compare_deck_slot_entries_for_sort+1 @ 08102da4 a13c1008  Comparator for the source view list search.
 LAB_08102da8:
     lsrs r1,r1,#0x1c    @ 08102da8 090f
     ldr r0,[sp,#0x14]                        @ 08102daa 0598
@@ -10808,41 +10802,41 @@ LAB_08102dd4:
     beq LAB_08102e10                         @ 08102ddc 18d0
     b LAB_08102e16                           @ 08102dde 1ae0
 LAB_08102de0:
-    ldr r3, DAT_08102de8                     @ 08102de0 014b
-    ldr r0, DAT_08102dec                     @ 08102de2 0248
+    ldr r3, lit_gcardliststate_2de8          @ 08102de0 014b
+    ldr r0, lit_card_list_section0_entries_offset_2dec @ 08102de2 0248
     adds r7,r3,r0    @ 08102de4 1f18
     b LAB_08102e16                           @ 08102de6 16e0
-DAT_08102de8:
-    .word  0x0202a4d0                     @ 08102de8 d0a40202
-DAT_08102dec:
-    .word  0x00002b9c                     @ 08102dec 9c2b0000
+lit_gcardliststate_2de8:
+    .word  gCardListState                 @ 08102de8 d0a40202  Destination section 0 view list.
+lit_card_list_section0_entries_offset_2dec:
+    .word  CARD_LIST_SECTION0_ENTRIES_OFFSET @ 08102dec 9c2b0000  Destination section 0 view list.
 LAB_08102df0:
-    ldr r1, DAT_08102df8                     @ 08102df0 0149
-    ldr r2, DAT_08102dfc                     @ 08102df2 024a
+    ldr r1, lit_gcardliststate_2df8          @ 08102df0 0149
+    ldr r2, lit_card_list_section1_entries_offset_2dfc @ 08102df2 024a
     b LAB_08102e14                           @ 08102df4 0ee0
     .zero  0x2
-DAT_08102df8:
-    .word  0x0202a4d0                     @ 08102df8 d0a40202
-DAT_08102dfc:
-    .word  0x00003ecc                     @ 08102dfc cc3e0000
+lit_gcardliststate_2df8:
+    .word  gCardListState                 @ 08102df8 d0a40202  Destination section 1 view list.
+lit_card_list_section1_entries_offset_2dfc:
+    .word  CARD_LIST_SECTION1_ENTRIES_OFFSET @ 08102dfc cc3e0000  Destination section 1 view list.
 LAB_08102e00:
-    ldr r3, DAT_08102e08                     @ 08102e00 014b
-    ldr r0, DAT_08102e0c                     @ 08102e02 0248
+    ldr r3, lit_gcardliststate_2e08          @ 08102e00 014b
+    ldr r0, lit_card_list_section2_entries_offset_2e0c @ 08102e02 0248
     adds r7,r3,r0    @ 08102e04 1f18
     b LAB_08102e16                           @ 08102e06 06e0
-DAT_08102e08:
-    .word  0x0202a4d0                     @ 08102e08 d0a40202
-DAT_08102e0c:
-    .word  0x000044cc                     @ 08102e0c cc440000
+lit_gcardliststate_2e08:
+    .word  gCardListState                 @ 08102e08 d0a40202  Destination section 2 view list.
+lit_card_list_section2_entries_offset_2e0c:
+    .word  CARD_LIST_SECTION2_ENTRIES_OFFSET @ 08102e0c cc440000  Destination section 2 view list.
 LAB_08102e10:
-    ldr r1, DAT_08102e74                     @ 08102e10 1849
-    ldr r2, DAT_08102e78                     @ 08102e12 194a
+    ldr r1, lit_gcardliststate_2e74          @ 08102e10 1849
+    ldr r2, lit_card_list_section3_entries_offset_2e78 @ 08102e12 194a
 LAB_08102e14:
     adds r7,r1,r2    @ 08102e14 8f18
 LAB_08102e16:
     ldr r3,[sp,#0x8]                         @ 08102e16 029b
     lsls r4,r3,#0x1    @ 08102e18 5c00
-    ldr r0, DAT_08102e7c                     @ 08102e1a 1848
+    ldr r0, lit_card_list_view_count_table_ptr_2e7c @ 08102e1a 1848
     adds r0,r0,r4    @ 08102e1c 0019
     .hword 0x4680    @ 08102e1e 8046
     ldrh r5,[r0,#0x0]                        @ 08102e20 0588
@@ -10853,7 +10847,7 @@ LAB_08102e16:
     cmp r5,#0x0                              @ 08102e2c 002d
     ble LAB_08102e42                         @ 08102e2e 08dd
     adds r2,r5,#0x0    @ 08102e30 2a1c
-    ldr r0, DAT_08102e80                     @ 08102e32 1348
+    ldr r0, lit_compare_deck_slot_entries_for_sort_ptr_2e80 @ 08102e32 1348
     str r0,[sp,#0x0]                         @ 08102e34 0090
     add r0,sp,#0x4                           @ 08102e36 01a8
     adds r1,r7,#0x0    @ 08102e38 391c
@@ -10868,7 +10862,7 @@ LAB_08102e48:
     cmp r5,#0x0                              @ 08102e48 002d
     bne LAB_08102e88                         @ 08102e4a 1dd1
     adds r2,r7,#0x0    @ 08102e4c 3a1c
-    ldr r1, DAT_08102e84                     @ 08102e4e 0d49
+    ldr r1, lit_card_list_entry_card_clear_mask_2e84 @ 08102e4e 0d49
     adds r0,r1,#0x0    @ 08102e50 081c
     ldrh r3,[r2,#0x0]                        @ 08102e52 1388
     ands r0,r3    @ 08102e54 1840
@@ -10887,18 +10881,18 @@ LAB_08102e48:
     strh r0,[r1,#0x0]                        @ 08102e6e 0880
     b LAB_08102f82                           @ 08102e70 87e0
     .zero  0x2
-DAT_08102e74:
-    .word  0x0202a4d0                     @ 08102e74 d0a40202
-DAT_08102e78:
-    .word  0x00004acc                     @ 08102e78 cc4a0000
-DAT_08102e7c:
-    .word  0x0202f3a4                     @ 08102e7c a4f30202
-DAT_08102e80:
-    .word  0x08103ca1                     @ 08102e80 a13c1008
-DAT_08102e84:
-    .word  0xfffff000                     @ 08102e84 00f0ffff
+lit_gcardliststate_2e74:
+    .word  gCardListState                 @ 08102e74 d0a40202  Destination section 3 view list.
+lit_card_list_section3_entries_offset_2e78:
+    .word  CARD_LIST_SECTION3_ENTRIES_OFFSET @ 08102e78 cc4a0000  Destination section 3 view list.
+lit_card_list_view_count_table_ptr_2e7c:
+    .word  gCardListState+CARD_LIST_SECTION0_COUNT_OFFSET @ 08102e7c a4f30202  Destination view count +dst*2.
+lit_compare_deck_slot_entries_for_sort_ptr_2e80:
+    .word  compare_deck_slot_entries_for_sort+1 @ 08102e80 a13c1008  Comparator for the destination view list search and insertion scan.
+lit_card_list_entry_card_clear_mask_2e84:
+    .word  CARD_LIST_ENTRY_CARD_CLEAR_MASK @ 08102e84 00f0ffff  Empty view list: keep bits 15:12 of entry 0, set the card, then r3 copies; count = 1.
 LAB_08102e88:
-    ldr r0, PTR_gPrng_08102eb8               @ 08102e88 0b48
+    ldr r0, lit_gprng_2eb8                   @ 08102e88 0b48
     movs r3,#0xbb    @ 08102e8a bb23
     lsls r3,r3,#0x1    @ 08102e8c 5b00
     adds r0,r0,r3    @ 08102e8e c018
@@ -10921,8 +10915,8 @@ LAB_08102e88:
     .hword 0x4688    @ 08102eb2 8846
     b LAB_08102ebe                           @ 08102eb4 03e0
     .zero  0x2
-PTR_gPrng_08102eb8:
-    .word  gPrng                          @ 08102eb8 40000003
+lit_gprng_2eb8:
+    .word  gPrng                          @ 08102eb8 40000003  gPrng+0x176 = gCallbackSearchLastIndex: start of the insertion scan.
 LAB_08102ebc:
     adds r6,#0x1    @ 08102ebc 0136
 LAB_08102ebe:
@@ -10992,7 +10986,7 @@ LAB_08102f24:
 LAB_08102f30:
     lsls r0,r6,#0x1    @ 08102f30 7000
     adds r2,r7,r0    @ 08102f32 3a18
-    ldr r1, DAT_08102f5c                     @ 08102f34 0949
+    ldr r1, lit_card_list_entry_card_clear_mask_2f5c @ 08102f34 0949
     adds r0,r1,#0x0    @ 08102f36 081c
     ldrh r3,[r2,#0x0]                        @ 08102f38 1388
     ands r0,r3    @ 08102f3a 1840
@@ -11005,17 +10999,17 @@ LAB_08102f30:
     .hword 0x4651    @ 08102f48 5146
     orrs r0,r1    @ 08102f4a 0843
     strb r0,[r2,#0x1]                        @ 08102f4c 5070
-    ldr r2, DAT_08102f60                     @ 08102f4e 044a
+    ldr r2, lit_card_list_view_count_table_ptr_2f60 @ 08102f4e 044a
     ldr r3,[sp,#0x20]                        @ 08102f50 089b
     adds r0,r2,r3    @ 08102f52 d018
     .hword 0x4669    @ 08102f54 6946
     ldrh r1,[r1,#0x1c]                       @ 08102f56 898b
     strh r1,[r0,#0x0]                        @ 08102f58 0180
     b LAB_08102fa2                           @ 08102f5a 22e0
-DAT_08102f5c:
-    .word  0xfffff000                     @ 08102f5c 00f0ffff
-DAT_08102f60:
-    .word  0x0202f3a4                     @ 08102f60 a4f30202
+lit_card_list_entry_card_clear_mask_2f5c:
+    .word  CARD_LIST_ENTRY_CARD_CLEAR_MASK @ 08102f5c 00f0ffff  Inserted entry: keep bits 15:12, set the card, then r3 copies.
+lit_card_list_view_count_table_ptr_2f60:
+    .word  gCardListState+CARD_LIST_SECTION0_COUNT_OFFSET @ 08102f60 a4f30202  Destination view count + 1 after the insertion.
 LAB_08102f64:
     lsls r0,r6,#0x1    @ 08102f64 7000
     adds r2,r7,r0    @ 08102f66 3a18
@@ -11052,7 +11046,7 @@ LAB_08102f8a:
     .hword 0x4680    @ 08102fa0 8046
 LAB_08102fa2:
     .hword 0x4648    @ 08102fa2 4846
-    bl build_deck_slot_count_table           @ 08102fa4 00f0aafc
+    bl build_section_grid_list_and_category_counts @ 08102fa4 00f0aafc
 LAB_08102fa8:
     .hword 0x46c1    @ 08102fa8 c146
     .hword 0x4649    @ 08102faa 4946
@@ -11070,28 +11064,21 @@ LAB_08102fb2:
     pop {r1}                                 @ 08102fc0 02bc
     bx r1                                    @ 08102fc2 0847
 
-@ card_list scene slot entry load and mark-seen function. r0=card_index; calls build_card_list_slot_display_entries to build display entries for current card_index; computes card_index*0x118 offset (0x02001250 + index*0x118) and calls copy_bytes_by_halfword to copy 0x118 bytes to 0x0202a4d0[+0xc2*2] region. Finally sets bit (card_index%32) at 0x02000000[+0x53f0 + (card_index/32)*4] to mark card as seen. Returns 1.
-@ 
-@ Constants:
-@ - 0x0202a4d0 = card_list main state struct base
-@ - 0x02001250 = full card data table base (0x118 bytes per entry)
-@ - 0x02000000[+0x53f0] = seen-card bitmap base (one u32 per 32 cards)
-@ - 0xc2*2=0x184 = slot display region offset
-@ - 0x118 = single card data size
-load_card_slot_entry_mark_seen:
+@ Save the card list as deck recipe r0: build_deck_record_from_sections builds the 0x118-byte record at gCardListState+0x184, which is copied to gCampaignSpriteCtxBase + r0 * 0x118. Then set bit r0 of the u32 bitmap at gCampaignSpriteCtxBase+DECK_RECIPE_VALID_BITS_FROM_RECIPES (EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET). Return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 6 or 7 (BL at 0x08104ad6, inside the ROM_INCBIN block 0x08104ad4..0x08104c00).
+save_card_list_to_deck_recipe:
     push {r4,r5,r6,lr}                       @ 08102fc4 70b5
     adds r5,r0,#0x0    @ 08102fc6 051c
-    ldr r4, DAT_08103014                     @ 08102fc8 124c
+    ldr r4, lit_gcardliststate_3014          @ 08102fc8 124c
     movs r0,#0xc2    @ 08102fca c220
     lsls r0,r0,#0x1    @ 08102fcc 4000
     adds r4,r4,r0    @ 08102fce 2418
-    bl build_card_list_slot_display_entries  @ 08102fd0 00f0f8f9
+    bl build_deck_record_from_sections       @ 08102fd0 00f0f8f9
     lsls r0,r5,#0x3    @ 08102fd4 e800
     adds r0,r0,r5    @ 08102fd6 4019
     lsls r0,r0,#0x2    @ 08102fd8 8000
     subs r0,r0,r5    @ 08102fda 401b
     lsls r0,r0,#0x3    @ 08102fdc c000
-    ldr r6, DAT_08103018                     @ 08102fde 0e4e
+    ldr r6, lit_gcampaignspritectxbase_3018  @ 08102fde 0e4e
     adds r0,r0,r6    @ 08102fe0 8019
     movs r2,#0x8c    @ 08102fe2 8c22
     lsls r2,r2,#0x1    @ 08102fe4 5200
@@ -11104,7 +11091,7 @@ load_card_slot_entry_mark_seen:
 LAB_08102ff4:
     asrs r0,r0,#0x5    @ 08102ff4 4011
     lsls r2,r0,#0x2    @ 08102ff6 8200
-    ldr r3, DAT_0810301c                     @ 08102ff8 084b
+    ldr r3, lit_deck_recipe_valid_bits_from_recipes_301c @ 08102ff8 084b
     adds r1,r6,r3    @ 08102ffa f118
     adds r2,r2,r1    @ 08102ffc 5218
     lsls r0,r0,#0x5    @ 08102ffe 4001
@@ -11118,31 +11105,24 @@ LAB_08102ff4:
     pop {r4,r5,r6}                           @ 0810300e 70bc
     pop {r1}                                 @ 08103010 02bc
     bx r1                                    @ 08103012 0847
-DAT_08103014:
-    .word  0x0202a4d0                     @ 08103014 d0a40202
-DAT_08103018:
-    .word  0x02001250                     @ 08103018 50120002
-DAT_0810301c:
-    .word  0x000041a0                     @ 0810301c a0410000
+lit_gcardliststate_3014:
+    .word  gCardListState                 @ 08103014 d0a40202  Record built at +0x184 is the copy source.
+lit_gcampaignspritectxbase_3018:
+    .word  gCampaignSpriteCtxBase         @ 08103018 50120002  Recipe r0 at +r0 * 0x118 receives the record.
+lit_deck_recipe_valid_bits_from_recipes_301c:
+    .word  DECK_RECIPE_VALID_BITS_FROM_RECIPES @ 0810301c a0410000  gCampaignSpriteCtxBase+0x41a0 = EWRAM_BASE+0x53f0: bit r0 is set.
 
-@ card_list scene card slot data load by list type function. r0=list_type [0..2], r1=card_index. list_type==0: checks 0x02000000[+0x53f0+(index/32)*4] bit(index%32); returns 0 if not set. list_type==1: validates card_index within format range (get_card_data_format_id); returns 0 if out of range. On valid: branches by list_type: 0=copies 0x118 bytes from 0x02001250+index*0x118 to r6 (IWRAM slot region); 1=calls load_card_name_from_fs_by_index; 2+=copies from 0x02001138. Finally calls reinit_deck_slots_and_data. Returns 1 or 0.
-@ 
-@ Constants:
-@ - 0x0202a4d0[+0x6c] = target slot data region (r6)
-@ - 0x02001250 = full card data table (0x118 bytes per entry)
-@ - 0x02001138 = alternate card data source
-@ - 0x02000000[+0x53f0] = seen-card bitmap base
-@ - 0x118 = single card data size
-load_card_slot_data_by_type:
+@ Load deck record r1 of kind r0 into gCardListState+0x6c and rebuild the sections. Kind 0 needs bit r1 of the u32 bitmap at EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET and kind 1 needs 0 <= r1 < get_card_data_format_id(); otherwise return 0. The 0x118 bytes come from gCampaignSpriteCtxBase + r1 * 0x118 (kind 0), load_deck_record_from_fs_by_index(r1) (kind 1) or gCardListDisplayBuf (other kinds). Then call rebuild_sections_from_deck_record and return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 8 (BL at 0x08104b08, inside the ROM_INCBIN block 0x08104ad4..0x08104c00).
+load_deck_record_and_rebuild_sections:
     push {r4,r5,r6,lr}                       @ 08103020 70b5
     adds r5,r0,#0x0    @ 08103022 051c
     adds r4,r1,#0x0    @ 08103024 0c1c
-    ldr r0, DAT_08103058                     @ 08103026 0c48
+    ldr r0, lit_gcardliststate_3058          @ 08103026 0c48
     adds r6,r0,#0x0    @ 08103028 061c
     adds r6,#0x6c    @ 0810302a 6c36
     cmp r5,#0x0                              @ 0810302c 002d
     bne LAB_08103064                         @ 0810302e 19d1
-    ldr r1, DAT_0810305c                     @ 08103030 0a49
+    ldr r1, lit_ewram_base_305c              @ 08103030 0a49
     adds r0,r4,#0x0    @ 08103032 201c
     cmp r4,#0x0                              @ 08103034 002c
     bge LAB_0810303a                         @ 08103036 00da
@@ -11150,7 +11130,7 @@ load_card_slot_data_by_type:
 LAB_0810303a:
     asrs r0,r0,#0x5    @ 0810303a 4011
     lsls r2,r0,#0x2    @ 0810303c 8200
-    ldr r3, DAT_08103060                     @ 0810303e 084b
+    ldr r3, lit_deck_recipe_valid_bits_offset_3060 @ 0810303e 084b
     adds r1,r1,r3    @ 08103040 c918
     adds r2,r2,r1    @ 08103042 5218
     lsls r0,r0,#0x5    @ 08103044 4001
@@ -11164,12 +11144,12 @@ LAB_0810303a:
 LAB_08103054:
     movs r0,#0x0    @ 08103054 0020
     b LAB_081030b8                           @ 08103056 2fe0
-DAT_08103058:
-    .word  0x0202a4d0                     @ 08103058 d0a40202
-DAT_0810305c:
-    .word  0x02000000                     @ 0810305c 00000002
-DAT_08103060:
-    .word  0x000053f0                     @ 08103060 f0530000
+lit_gcardliststate_3058:
+    .word  gCardListState                 @ 08103058 d0a40202  Record destination +0x6c.
+lit_ewram_base_305c:
+    .word  EWRAM_BASE                     @ 0810305c 00000002  Base of the recipe valid bitmap.
+lit_deck_recipe_valid_bits_offset_3060:
+    .word  DECK_RECIPE_VALID_BITS_OFFSET  @ 08103060 f0530000  Kind 0: bit r1 must be set, else return 0.
 LAB_08103064:
     cmp r5,#0x1                              @ 08103064 012d
     bne LAB_08103074                         @ 08103066 05d1
@@ -11186,7 +11166,7 @@ LAB_08103074:
     lsls r1,r1,#0x2    @ 0810307c 8900
     subs r1,r1,r4    @ 0810307e 091b
     lsls r1,r1,#0x3    @ 08103080 c900
-    ldr r0, DAT_08103094                     @ 08103082 0448
+    ldr r0, lit_gcampaignspritectxbase_3094  @ 08103082 0448
     adds r1,r1,r0    @ 08103084 0918
     movs r2,#0x8c    @ 08103086 8c22
     lsls r2,r2,#0x1    @ 08103088 5200
@@ -11194,44 +11174,40 @@ LAB_08103074:
     bl copy_bytes_by_halfword                @ 0810308c f1f70aff
     b LAB_081030b2                           @ 08103090 0fe0
     .zero  0x2
-DAT_08103094:
-    .word  0x02001250                     @ 08103094 50120002
+lit_gcampaignspritectxbase_3094:
+    .word  gCampaignSpriteCtxBase         @ 08103094 50120002  Kind 0 record r1 at +r1 * 0x118.
 LAB_08103098:
     cmp r5,#0x1                              @ 08103098 012d
     bne LAB_081030a6                         @ 0810309a 04d1
     adds r0,r6,#0x0    @ 0810309c 301c
     adds r1,r4,#0x0    @ 0810309e 211c
-    bl load_card_name_from_fs_by_index       @ 081030a0 00f040fa
+    bl load_deck_record_from_fs_by_index     @ 081030a0 00f040fa
     b LAB_081030b2                           @ 081030a4 05e0
 LAB_081030a6:
-    ldr r1, DAT_081030c0                     @ 081030a6 0649
+    ldr r1, lit_gcardlistdisplaybuf_30c0     @ 081030a6 0649
     movs r2,#0x8c    @ 081030a8 8c22
     lsls r2,r2,#0x1    @ 081030aa 5200
     adds r0,r6,#0x0    @ 081030ac 301c
     bl copy_bytes_by_halfword                @ 081030ae f1f7f9fe
 LAB_081030b2:
-    bl reinit_deck_slots_and_data            @ 081030b2 00f015f8
+    bl rebuild_sections_from_deck_record     @ 081030b2 00f015f8
     movs r0,#0x1    @ 081030b6 0120
 LAB_081030b8:
     pop {r4,r5,r6}                           @ 081030b8 70bc
     pop {r1}                                 @ 081030ba 02bc
     bx r1                                    @ 081030bc 0847
     .zero  0x2
-DAT_081030c0:
-    .word  0x02001138                     @ 081030c0 38110002
+lit_gcardlistdisplaybuf_30c0:
+    .word  gCardListDisplayBuf            @ 081030c0 38110002  Kinds other than 0 and 1: the current deck record.
 
-@ indeg=0 dead-code or indirect call entry. Sequentially: (1) calls reset_all_deck_slots() to zero all slot state; (2) loops slot_idx=0..3 calling init_deck_slot_data(slot_idx) to initialize each slot's detail data. Differs from reinit_deck_slots_and_data (0x081030e0) in that this function skips the populate_deck_slots_from_card_list step (does not refill the card list), only zeroing + struct init. Returns r0=1.
-@ 
-@ Constants:
-@ - 4 = total deck slot count (loop count 0..3)
-@ - IWRAM 0x0202a4d0 = card_list scene main state (deck slot data base, accessed via init_deck_slot_data)
-reinit_all_deck_slots:
+@ Call reset_sections_to_owned_cards, then rebuild_section_view_list for sections 0..3. Return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 9 (BL at 0x08104b0e, inside the ROM_INCBIN block 0x08104ad4..0x08104c00).
+reset_sections_and_rebuild_view_lists:
     push {r4,lr}                             @ 081030c4 10b5
-    bl reset_all_deck_slots                  @ 081030c6 00f0e9f8
+    bl reset_sections_to_owned_cards         @ 081030c6 00f0e9f8
     movs r4,#0x0    @ 081030ca 0024
 LAB_081030cc:
     adds r0,r4,#0x0    @ 081030cc 201c
-    bl init_deck_slot_data                   @ 081030ce 00f069f8
+    bl rebuild_section_view_list             @ 081030ce 00f069f8
     adds r4,#0x1    @ 081030d2 0134
     cmp r4,#0x3                              @ 081030d4 032c
     ble LAB_081030cc                         @ 081030d6 f9dd
@@ -11240,15 +11216,15 @@ LAB_081030cc:
     pop {r1}                                 @ 081030dc 02bc
     bx r1                                    @ 081030de 0847
 
-@ 由 load_card_list_from_current_deck (card_stats) 和 FUN_08103020 (card_ids/card_stats/fs) 调用, 是 deck slot 完整初始化序列的组合函数. 依次调用: (1) reset_all_deck_slots() 清零全部 slot 状态; (2) populate_deck_slots_from_card_list() 将卡片列表重新填入 slot; (3) 循环 slot_idx=0..3 调用 init_deck_slot_data(slot_idx) 初始化每个 slot 的详细数据. 返回 r0=1.
-reinit_deck_slots_and_data:
+@ Call reset_sections_to_owned_cards and move_deck_record_cards_into_sections (record at gCardListState+0x6c), then rebuild_section_view_list for sections 0..3. Return 1. Also called by the gCardListView+0x38 = 10 case (BL at 0x08104b16).
+rebuild_sections_from_deck_record:
     push {r4,lr}                             @ 081030e0 10b5
-    bl reset_all_deck_slots                  @ 081030e2 00f0dbf8
-    bl populate_deck_slots_from_card_list    @ 081030e6 00f033f9
+    bl reset_sections_to_owned_cards         @ 081030e2 00f0dbf8
+    bl move_deck_record_cards_into_sections  @ 081030e6 00f033f9
     movs r4,#0x0    @ 081030ea 0024
 LAB_081030ec:
     adds r0,r4,#0x0    @ 081030ec 201c
-    bl init_deck_slot_data                   @ 081030ee 00f059f8
+    bl rebuild_section_view_list             @ 081030ee 00f059f8
     adds r4,#0x1    @ 081030f2 0134
     cmp r4,#0x3                              @ 081030f4 032c
     ble LAB_081030ec                         @ 081030f6 f9dd
@@ -11257,13 +11233,8 @@ LAB_081030ec:
     pop {r1}                                 @ 081030fc 02bc
     bx r1                                    @ 081030fe 0847
 
-@ indeg=0 dead-code or indirect call entry. Implements a priority-based deck slot fill algorithm: outer loop driven by find_card_over_copy_limit() return value r4 (terminates when r4=0); inner loop for the slot corresponding to r4, tries type3/type2/type1 in order, each calling count_same_card_copies_in_section to query valid card count; takes the highest-priority non-zero type branch and calls move_card_copies_between_sections(r2, type, 0, 1) to insert one card. After the outer loop, iterates slot_idx=0..3 calling init_deck_slot_data to complete slot data struct initialization. Returns r0=1.
-@ 
-@ Constants:
-@ - 4 = total deck slot count (loop 0..3, cmp r4,#3)
-@ - type 3 / 2 / 1 = slot priority order (movs r0,#3 / #2 / #1)
-@ - 0x24 = sp allocation size (sub sp,#0x24, 9 words temporary storage)
-fill_deck_slots_by_card_priority:
+@ While find_card_over_copy_limit returns a card c: for sections 3, 2 and 1 in that order, count_same_card_copies_in_section(s, c, buf) collects the matching card numbers into a 9-word stack buffer; at the first section with a nonzero count n, move 1 copy of card buf[n - 1] from section s to section 0 with move_card_copies_between_sections and check again. Stop when no section holds the card. Then call rebuild_section_view_list for sections 0..3 and return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 11 (BL at 0x08104b1e, inside the ROM_INCBIN block 0x08104ad4..0x08104c00).
+return_over_limit_copies_to_section0:
     push {r4,lr}                             @ 08103100 10b5
     sub sp,#0x24                             @ 08103102 89b0
     b LAB_08103164                           @ 08103104 2ee0
@@ -11322,7 +11293,7 @@ LAB_0810316e:
     movs r4,#0x0    @ 0810316e 0024
 LAB_08103170:
     adds r0,r4,#0x0    @ 08103170 201c
-    bl init_deck_slot_data                   @ 08103172 00f017f8
+    bl rebuild_section_view_list             @ 08103172 00f017f8
     adds r4,#0x1    @ 08103176 0134
     cmp r4,#0x3                              @ 08103178 032c
     ble LAB_08103170                         @ 0810317a f9dd
@@ -11333,17 +11304,10 @@ LAB_08103170:
     bx r1                                    @ 08103184 0847
     .zero  0x2
 
-@ Banlist data region type nibble write function. r0=index (halfword offset index), r1=nibble_value (high 4 bits write value). Computes address 0x02000006 + index*2, reads byte, clears low 4 bits (&0xf) then OR-merges with r1<<4, writes back. Returns 1. Called by card_stats scene when updating banlist entry type.
-@ 
-@ Constants:
-@ - 0x02000006 = banlist/card data byte array base (2080 halfword entries)
-@ - 0x820 = 2080 = banlist total entry count (from ROM 0x095b7cca first word ldrh)
-@ - index*2 = halfword offset (2 bytes per entry stride)
-@ - nibble_value written to high 4 bits (bits [7:4])
-@ - low 4-bit mask 0xf preserves original low nibble
-write_deck_entry_type_nibble:
+@ Set bits 7:4 of byte 0 of the player_card_inventory_base halfword of card r0 to r1 (the category nibble read by read_card_list_type_hi_nibble), keeping bits 3:0. Return 1.
+write_card_inventory_category_nibble:
     lsls r0,r0,#0x1    @ 08103188 4000
-    ldr r2, DAT_081031a0                     @ 0810318a 054a
+    ldr r2, lit_player_card_inventory_base_31a0 @ 0810318a 054a
     adds r0,r0,r2    @ 0810318c 8018
     lsls r1,r1,#0x4    @ 0810318e 0901
     movs r2,#0xf    @ 08103190 0f22
@@ -11354,18 +11318,18 @@ write_deck_entry_type_nibble:
     movs r0,#0x1    @ 0810319a 0120
     bx lr                                    @ 0810319c 7047
     .zero  0x2
-DAT_081031a0:
-    .word  0x02000006                     @ 081031a0 06000002
+lit_player_card_inventory_base_31a0:
+    .word  player_card_inventory_base     @ 081031a0 06000002  Byte 0 of the halfword of card r0: bits 7:4 replaced by r1.
 
-@ 被 9 个 caller 调用 (indeg=9), 是 card_stats 场景下 deck slot 数据初始化的核心调度函数. 接收 deck_type r0 ([0..3]), 顺序执行五步: (1) 调用 filter_deck_slot_candidates 以 r0 过滤候选卡片; (2) 调用 copy_deck_slot_card_data 以 (r0, 1) 复制 deck slot 数据; (3) 调用 apply_card_obj_attr_by_type 设置 OBJ 属性; (4) 以比较函数调用 qsort 对结果排序; (5) 调用 build_deck_slot_count_table 构建统计表. 返回 r0=1.
-init_deck_slot_data:
+@ Rebuild the view list of section r0: filter_section_cards_by_fields(s), copy_section_cards_to_view_list(s, 1) (filtered list into CARD_LIST_SECTION0_ENTRIES_OFFSET or CARD_LIST_SECTIONn_ENTRIES_OFFSET), apply_card_obj_attr_by_type(s) for the gCardListView+0x7c sort keys, qsort of the gCardListState+CARD_LIST_SECTION0_COUNT_OFFSET[s] halfword entries with compare_deck_slot_entries_for_sort, then build_section_grid_list_and_category_counts(s). Return 1.
+rebuild_section_view_list:
     push {r4,r5,r6,lr}                       @ 081031a4 70b5
     adds r5,r0,#0x0    @ 081031a6 051c
-    ldr r4, DAT_081031c4                     @ 081031a8 064c
-    bl filter_deck_slot_candidates           @ 081031aa 00f023fa
+    ldr r4, lit_gcardliststate_31c4          @ 081031a8 064c
+    bl filter_section_cards_by_fields        @ 081031aa 00f023fa
     adds r0,r5,#0x0    @ 081031ae 281c
     movs r1,#0x1    @ 081031b0 0121
-    bl copy_deck_slot_card_data              @ 081031b2 00f0bbfa
+    bl copy_section_cards_to_view_list       @ 081031b2 00f0bbfa
     cmp r5,#0x1                              @ 081031b6 012d
     beq LAB_081031dc                         @ 081031b8 10d0
     cmp r5,#0x1                              @ 081031ba 012d
@@ -11373,8 +11337,8 @@ init_deck_slot_data:
     cmp r5,#0x0                              @ 081031be 002d
     beq LAB_081031d2                         @ 081031c0 07d0
     b LAB_081031f4                           @ 081031c2 17e0
-DAT_081031c4:
-    .word  0x0202a4d0                     @ 081031c4 d0a40202
+lit_gcardliststate_31c4:
+    .word  gCardListState                 @ 081031c4 d0a40202  View lists and view counts.
 LAB_081031c8:
     cmp r5,#0x2                              @ 081031c8 022d
     beq LAB_081031e4                         @ 081031ca 0bd0
@@ -11382,57 +11346,57 @@ LAB_081031c8:
     beq LAB_081031f0                         @ 081031ce 0fd0
     b LAB_081031f4                           @ 081031d0 10e0
 LAB_081031d2:
-    ldr r0, DAT_081031d8                     @ 081031d2 0148
+    ldr r0, lit_card_list_section0_entries_offset_31d8 @ 081031d2 0148
     adds r6,r4,r0    @ 081031d4 2618
     b LAB_081031f4                           @ 081031d6 0de0
-DAT_081031d8:
-    .word  0x00002b9c                     @ 081031d8 9c2b0000
+lit_card_list_section0_entries_offset_31d8:
+    .word  CARD_LIST_SECTION0_ENTRIES_OFFSET @ 081031d8 9c2b0000  Section 0 view list sorted by qsort.
 LAB_081031dc:
-    ldr r2, DAT_081031e0                     @ 081031dc 004a
+    ldr r2, lit_card_list_section1_entries_offset_31e0 @ 081031dc 004a
     b LAB_081031f2                           @ 081031de 08e0
-DAT_081031e0:
-    .word  0x00003ecc                     @ 081031e0 cc3e0000
+lit_card_list_section1_entries_offset_31e0:
+    .word  CARD_LIST_SECTION1_ENTRIES_OFFSET @ 081031e0 cc3e0000  Section 1 view list sorted by qsort.
 LAB_081031e4:
-    ldr r0, DAT_081031ec                     @ 081031e4 0148
+    ldr r0, lit_card_list_section2_entries_offset_31ec @ 081031e4 0148
     adds r6,r4,r0    @ 081031e6 2618
     b LAB_081031f4                           @ 081031e8 04e0
     .zero  0x2
-DAT_081031ec:
-    .word  0x000044cc                     @ 081031ec cc440000
+lit_card_list_section2_entries_offset_31ec:
+    .word  CARD_LIST_SECTION2_ENTRIES_OFFSET @ 081031ec cc440000  Section 2 view list sorted by qsort.
 LAB_081031f0:
-    ldr r2, DAT_08103220                     @ 081031f0 0b4a
+    ldr r2, lit_card_list_section3_entries_offset_3220 @ 081031f0 0b4a
 LAB_081031f2:
     adds r6,r4,r2    @ 081031f2 a618
 LAB_081031f4:
     lsls r1,r5,#0x1    @ 081031f4 6900
-    ldr r2, DAT_08103224                     @ 081031f6 0b4a
+    ldr r2, lit_card_list_view_count_table_offset_3224 @ 081031f6 0b4a
     adds r0,r4,r2    @ 081031f8 a018
     adds r0,r0,r1    @ 081031fa 4018
     ldrh r4,[r0,#0x0]                        @ 081031fc 0488
     adds r0,r5,#0x0    @ 081031fe 281c
     bl apply_card_obj_attr_by_type           @ 08103200 00f01cfd
-    ldr r3, DAT_08103228                     @ 08103204 084b
+    ldr r3, lit_compare_deck_slot_entries_for_sort_ptr_3228 @ 08103204 084b
     adds r0,r6,#0x0    @ 08103206 301c
     adds r1,r4,#0x0    @ 08103208 211c
     movs r2,#0x2    @ 0810320a 0222
     bl qsort                                 @ 0810320c 0bf000fc
     adds r0,r5,#0x0    @ 08103210 281c
-    bl build_deck_slot_count_table           @ 08103212 00f073fb
+    bl build_section_grid_list_and_category_counts @ 08103212 00f073fb
     movs r0,#0x1    @ 08103216 0120
     pop {r4,r5,r6}                           @ 08103218 70bc
     pop {r1}                                 @ 0810321a 02bc
     bx r1                                    @ 0810321c 0847
     .zero  0x2
-DAT_08103220:
-    .word  0x00004acc                     @ 08103220 cc4a0000
-DAT_08103224:
-    .word  0x00004ed4                     @ 08103224 d44e0000
-DAT_08103228:
-    .word  0x08103ca1                     @ 08103228 a13c1008
+lit_card_list_section3_entries_offset_3220:
+    .word  CARD_LIST_SECTION3_ENTRIES_OFFSET @ 08103220 cc4a0000  Section 3 view list sorted by qsort.
+lit_card_list_view_count_table_offset_3224:
+    .word  CARD_LIST_SECTION0_COUNT_OFFSET @ 08103224 d44e0000  View count +s*2 = qsort element count.
+lit_compare_deck_slot_entries_for_sort_ptr_3228:
+    .word  compare_deck_slot_entries_for_sort+1 @ 08103228 a13c1008  qsort comparator; sort keys in gCardListView+0x7c.
 
-@ 被 FUN_08102034/08102124/081021dc/0810236c (均含 card_stats) 调用, 是卡片列表字段写入的最小工具函数. 以 r0 为字段下标 (halfword 步长 *2), 在 IWRAM 0x0202a4d0+0xa7*4=0x29c 偏移处写入 halfword r1. 函数体 7 条指令, 返回 r0=1. 与已命名的 write_card_list_field_by_row_col 语义相似但参数不同 (本函数用线性下标, 彼函数用 row/col 二维坐标).
+@ Store halfword r1 as section field r0 at gCardListState+0x29c + r0 * 2 (apply_card_obj_attr_by_type turns it into the gCardListView+0x7c sort keys). Return 1.
 write_card_list_field_by_index:
-    ldr r2, DAT_08103240                     @ 0810322c 044a
+    ldr r2, lit_gcardliststate_3240          @ 0810322c 044a
     lsls r0,r0,#0x1    @ 0810322e 4000
     movs r3,#0xa7    @ 08103230 a723
     lsls r3,r3,#0x2    @ 08103232 9b00
@@ -11442,12 +11406,12 @@ write_card_list_field_by_index:
     movs r0,#0x1    @ 0810323a 0120
     bx lr                                    @ 0810323c 7047
     .zero  0x2
-DAT_08103240:
-    .word  0x0202a4d0                     @ 08103240 d0a40202
+lit_gcardliststate_3240:
+    .word  gCardListState                 @ 08103240 d0a40202  Section field s at +0x29c + s * 2.
 
-@ card_list 场景通用字段读取函数. 以 r0 为下标 (halfword 步长 *2), 从 IWRAM 0x0202a4d0 + 偏移 0xa7*4=0x29c 处读取一个有符号半字并返回. 被 FUN_081014fc (vram/scene_card_list) 和 FUN_081021dc (card_ids/card_stats) 等多个 card_list 子系统函数调用, 用于查询卡片列表内某一索引对应的字段值 (确切字段语义待 runtime 确认).
+@ Return the signed halfword section field r0 at gCardListState+0x29c + r0 * 2.
 read_card_list_field_by_index:
-    ldr r1, DAT_08103258                     @ 08103244 0449
+    ldr r1, lit_gcardliststate_3258          @ 08103244 0449
     lsls r0,r0,#0x1    @ 08103246 4000
     movs r2,#0xa7    @ 08103248 a722
     lsls r2,r2,#0x2    @ 0810324a 9200
@@ -11457,13 +11421,13 @@ read_card_list_field_by_index:
     ldrsh r0,[r0,r1]                         @ 08103252 405e
     bx lr                                    @ 08103254 7047
     .zero  0x2
-DAT_08103258:
-    .word  0x0202a4d0                     @ 08103258 d0a40202
+lit_gcardliststate_3258:
+    .word  gCardListState                 @ 08103258 d0a40202  Section field s at +0x29c + s * 2.
 
-@ 由 FUN_080feede 区域 (卡牌列表场景行渲染) 以 r0=card_id, r1=col_index [1..6], r2=-1 连续调用 6 次, 以及 FUN_08102034/08102124/081021dc/0810236c (均属 card_stats 场景) 调用. 函数计算二维索引 (r0*7+r1)*2 并加基址偏移 0xa9*4=0x2A4 写入 IWRAM 0x0202a4d0, 将 r2 (halfword) 存储到对应槽位字段. 与已命名的 read_card_list_field_by_row_col (0x08103280) 构成完全对称的写操作版本, 同一翻译单元内的读写对.
+@ Store halfword r2 as filter field (r0, r1) at gCardListState+0x2a4 + (r0 * 7 + r1) * 2; 7 fields per section, a negative value disables the field (filter_section_cards_by_fields). Return 1.
 write_card_list_field_by_row_col:
     push {r4,lr}                             @ 0810325c 10b5
-    ldr r4, DAT_0810327c                     @ 0810325e 074c
+    ldr r4, lit_gcardliststate_327c          @ 0810325e 074c
     lsls r3,r0,#0x3    @ 08103260 c300
     subs r3,r3,r0    @ 08103262 1b1a
     adds r3,r3,r1    @ 08103264 5b18
@@ -11478,12 +11442,12 @@ write_card_list_field_by_row_col:
     pop {r1}                                 @ 08103276 02bc
     bx r1                                    @ 08103278 0847
     .zero  0x2
-DAT_0810327c:
-    .word  0x0202a4d0                     @ 0810327c d0a40202
+lit_gcardliststate_327c:
+    .word  gCardListState                 @ 0810327c d0a40202  Filter field (s, k) at +0x2a4 + (s * 7 + k) * 2.
 
-@ card_list 场景双参字段读取函数, 与 read_card_list_field_by_index (0x08103244) 为同一翻译单元内的兄弟对. 以 r0 (行) 和 r1 (列/偏移) 计算二维索引 (r0*7+r1)*2, 从 IWRAM 0x0202a4d0 + 偏移 0xa9*4=0x2a4 处读取有符号半字. FUN_081014fc 在调用 read_card_list_field_by_index 后立即调用本函数, 传入行计数 r4+1 和列参数, 说明用于访问 card_list 的二维布局.
+@ Return the signed halfword filter field (r0, r1) at gCardListState+0x2a4 + (r0 * 7 + r1) * 2.
 read_card_list_field_by_row_col:
-    ldr r3, DAT_08103298                     @ 08103280 054b
+    ldr r3, lit_gcardliststate_3298          @ 08103280 054b
     lsls r2,r0,#0x3    @ 08103282 c200
     subs r2,r2,r0    @ 08103284 121a
     adds r2,r2,r1    @ 08103286 5218
@@ -11495,34 +11459,34 @@ read_card_list_field_by_row_col:
     movs r1,#0x0    @ 08103292 0021
     ldrsh r0,[r2,r1]                         @ 08103294 505e
     bx lr                                    @ 08103296 7047
-DAT_08103298:
-    .word  0x0202a4d0                     @ 08103298 d0a40202
+lit_gcardliststate_3298:
+    .word  gCardListState                 @ 08103298 d0a40202  Filter field (s, k) at +0x2a4 + (s * 7 + k) * 2.
 
-@ 被五个 card_stats 调用方调用 (FUN_08102124/081021dc/0810230c/081030c4/081030e0), 是 deck slot 重置的核心入口. 循环 type=0..3 调用 zero_deck_slot_range_by_type(type, 0) 将全部四种 deck slot 区域清零; 随后以 banlist 位图 (IWRAM 0x02000006) 为外层循环, 对每个设置了对应 bit 的索引, 读取标记 byte (0xb7*4 偏移), 提取 type nibble, 并调用 write_card_list_field_by_row_col 写入对应 row/col. 最后将计数 r5/r6 分别 strh 到 [r8+0x1a0c] 和 [r8+0x1a14]. 返回 r0=1.
-reset_all_deck_slots:
+@ Clear the card tables of sections 0..3 with clear_section_card_list(s, 0). For card numbers 1..CARD_LIST_OWNED_CARD_LAST_ID whose player_card_inventory_base halfword has byte 0 bits 3:0 (owned copies) nonzero, append an entry to the section 0 card table at gCardListState+0x2dc with that many copies (bits 15:12). Store the entry count at +CARD_LIST_ENTRY_COUNT_TABLE_OFFSET and the copy total at +CARD_LIST_SECTION_COUNT_TABLE_OFFSET. Return 1.
+reset_sections_to_owned_cards:
     push {r4,r5,r6,r7,lr}                    @ 0810329c f0b5
     .hword 0x4657    @ 0810329e 5746
     .hword 0x464e    @ 081032a0 4e46
     .hword 0x4645    @ 081032a2 4546
     push {r5,r6,r7}                          @ 081032a4 e0b4
-    ldr r0, DAT_08103334                     @ 081032a6 2348
+    ldr r0, lit_gcardliststate_3334          @ 081032a6 2348
     .hword 0x4680    @ 081032a8 8046
     movs r4,#0x0    @ 081032aa 0024
 LAB_081032ac:
     adds r0,r4,#0x0    @ 081032ac 201c
     movs r1,#0x0    @ 081032ae 0021
-    bl zero_deck_slot_range_by_type          @ 081032b0 00f0b6fa
+    bl clear_section_card_list               @ 081032b0 00f0b6fa
     adds r4,#0x1    @ 081032b4 0134
     cmp r4,#0x3                              @ 081032b6 032c
     ble LAB_081032ac                         @ 081032b8 f8dd
     movs r5,#0x0    @ 081032ba 0025
     movs r6,#0x0    @ 081032bc 0026
     movs r4,#0x1    @ 081032be 0124
-    ldr r1, DAT_08103338                     @ 081032c0 1d49
+    ldr r1, lit_player_card_inventory_base_3338 @ 081032c0 1d49
     .hword 0x4689    @ 081032c2 8946
     movs r3,#0xf    @ 081032c4 0f23
     .hword 0x469a    @ 081032c6 9a46
-    ldr r7, DAT_0810333c                     @ 081032c8 1c4f
+    ldr r7, lit_card_list_entry_card_clear_mask_333c @ 081032c8 1c4f
     .hword 0x46bc    @ 081032ca bc46
 LAB_081032cc:
     lsls r0,r4,#0x1    @ 081032cc 6000
@@ -11538,7 +11502,7 @@ LAB_081032cc:
     lsls r0,r0,#0x2    @ 081032e0 8000
     adds r2,r2,r0    @ 081032e2 1218
     add r2,r8                                @ 081032e4 4244
-    ldr r1, DAT_08103340                     @ 081032e6 1649
+    ldr r1, lit_card_list_entry_card_mask_3340 @ 081032e6 1649
     adds r0,r1,#0x0    @ 081032e8 081c
     adds r1,r4,#0x0    @ 081032ea 211c
     ands r1,r0    @ 081032ec 0140
@@ -11560,13 +11524,13 @@ LAB_081032cc:
     adds r5,#0x1    @ 0810330c 0135
 LAB_0810330e:
     adds r4,#0x1    @ 0810330e 0134
-    ldr r0, DAT_08103344                     @ 08103310 0c48
+    ldr r0, lit_card_list_owned_card_last_id_3344 @ 08103310 0c48
     cmp r4,r0                                @ 08103312 8442
     ble LAB_081032cc                         @ 08103314 dadd
-    ldr r0, DAT_08103348                     @ 08103316 0c48
+    ldr r0, lit_card_list_entry_count_table_offset_3348 @ 08103316 0c48
     add r0,r8                                @ 08103318 4044
     strh r5,[r0,#0x0]                        @ 0810331a 0580
-    ldr r0, DAT_0810334c                     @ 0810331c 0b48
+    ldr r0, lit_card_list_section_count_table_offset_334c @ 0810331c 0b48
     add r0,r8                                @ 0810331e 4044
     strh r6,[r0,#0x0]                        @ 08103320 0680
     movs r0,#0x1    @ 08103322 0120
@@ -11578,31 +11542,31 @@ LAB_0810330e:
     pop {r1}                                 @ 0810332e 02bc
     bx r1                                    @ 08103330 0847
     .zero  0x2
-DAT_08103334:
-    .word  0x0202a4d0                     @ 08103334 d0a40202
-DAT_08103338:
-    .word  0x02000006                     @ 08103338 06000002
-DAT_0810333c:
-    .word  0xfffff000                     @ 0810333c 00f0ffff
-DAT_08103340:
-    .word  0x00000fff                     @ 08103340 ff0f0000
-DAT_08103344:
-    .word  0x00000897                     @ 08103344 97080000
-DAT_08103348:
-    .word  0x00001a0c                     @ 08103348 0c1a0000
-DAT_0810334c:
-    .word  0x00001a14                     @ 0810334c 141a0000
+lit_gcardliststate_3334:
+    .word  gCardListState                 @ 08103334 d0a40202  Section 0 card table +0x2dc and its counts.
+lit_player_card_inventory_base_3338:
+    .word  player_card_inventory_base     @ 08103338 06000002  Byte 0 bits 3:0 = owned copies; nonzero adds the card to section 0.
+lit_card_list_entry_card_clear_mask_333c:
+    .word  CARD_LIST_ENTRY_CARD_CLEAR_MASK @ 0810333c 00f0ffff  Keep entry bits 15:12 and set the card number.
+lit_card_list_entry_card_mask_3340:
+    .word  CARD_LIST_ENTRY_CARD_MASK      @ 08103340 ff0f0000  Card number into entry bits 11:0.
+lit_card_list_owned_card_last_id_3344:
+    .word  CARD_LIST_OWNED_CARD_LAST_ID   @ 08103344 97080000  Card numbers 1..0x897 are scanned.
+lit_card_list_entry_count_table_offset_3348:
+    .word  CARD_LIST_ENTRY_COUNT_TABLE_OFFSET @ 08103348 0c1a0000  Section 0 entry count.
+lit_card_list_section_count_table_offset_334c:
+    .word  CARD_LIST_SECTION_COUNT_TABLE_OFFSET @ 0810334c 141a0000  Section 0 copy total.
 
-@ 由 reinit_deck_slots_and_data/FUN_08102124/FUN_0810230c/FUN_081021dc (均含 card_stats tag) 调用, 负责将 IWRAM [0x0202a4d0+0x6c] 卡片列表中的已排序条目批量插入 deck slot. 两段循环分别处理 slot 类型 1 (偏移 +0x1c, 循环上限 [base+0x18]) 和 slot 类型 2 (偏移 +0xbc, 循环上限 [base+0x19]): 每次从对应 halfword 读取 card_id, 以 deck_type=1/2, r1=0, r3=1 调用 move_card_copies_between_sections 逐条插入. 返回 r0=1.
-populate_deck_slots_from_card_list:
+@ For the deck record at gCardListState+0x6c, move one copy of each card of list 0x1c (count byte 0x18), list 0xbc (byte 0x19) and list 0xda (byte 0x1a) from section 0 to section 1, 2 and 3 with move_card_copies_between_sections(s, 0, card, 1). Return 1.
+move_deck_record_cards_into_sections:
     push {r4,r5,lr}                          @ 08103350 30b5
-    ldr r0, DAT_0810335c                     @ 08103352 0248
+    ldr r0, lit_gcardliststate_335c          @ 08103352 0248
     adds r5,r0,#0x0    @ 08103354 051c
     adds r5,#0x6c    @ 08103356 6c35
     movs r4,#0x0    @ 08103358 0024
     b LAB_08103376                           @ 0810335a 0ce0
-DAT_0810335c:
-    .word  0x0202a4d0                     @ 0810335c d0a40202
+lit_gcardliststate_335c:
+    .word  gCardListState                 @ 0810335c d0a40202  Deck record at +0x6c: counts 0x18..0x1a, lists at 0x1c, 0xbc, 0xda.
 LAB_08103360:
     lsls r0,r4,#0x1    @ 08103360 6000
     adds r1,r5,#0x0    @ 08103362 291c
@@ -11657,14 +11621,14 @@ LAB_081033b6:
     pop {r1}                                 @ 081033c0 02bc
     bx r1                                    @ 081033c2 0847
 
-@ 由 save_card_list_to_current_deck/FUN_081021ac/FUN_081021dc/FUN_08102fc4 (均含 scene_card_list tag) 调用, 负责将 IWRAM deck slot 数据构建为卡片列表槽位的显示条目 (halfword 数组). 函数使用 r9 (implicit 参数, IWRAM 基址相关) 作为基址: 先 zero_fill_by_halfword 清零目标区域 (r9+0xc2*2 偏移, 大小 0x118 字节), 再 copy_bytes_by_halfword 从 r9+0x6c 复制 0x17 halfword 的头部数据; 读取 [r9+0x83] 写入 [dest+0x17] (类型标记). 随后以 r12 (implicit) 为循环上限, 遍历三组 slot 数组 (偏移 0x1a0c/0x1a34/0x1a3c/0x180c), 将每个 slot entry 的低 20-bit 提取后 strh 写入输出缓冲区, 并累加 r6 计数 (写入 [dest+0x18] 和 [dest+0x19]). 返回 r0=1.
-build_card_list_slot_display_entries:
+@ Build the 0x118-byte deck record at gCardListState+0x184: clear it, copy the 0x17-byte name from +0x6c and byte 0x17 from +0x83, then for sections 1, 2 and 3 write the card number (bits 11:0) of every entry once per copy (bits 15:12) as halfwords to lists 0x1c, 0xbc and 0xda, using the entry counts CARD_LIST_SECTIONn_ENTRY_COUNT_OFFSET and the tables CARD_LIST_SECTIONn_CARDS_OFFSET. The numbers written go to bytes 0x18, 0x19 and 0x1a. Return 1.
+build_deck_record_from_sections:
     push {r4,r5,r6,r7,lr}                    @ 081033c4 f0b5
     .hword 0x4657    @ 081033c6 5746
     .hword 0x464e    @ 081033c8 4e46
     .hword 0x4645    @ 081033ca 4546
     push {r5,r6,r7}                          @ 081033cc e0b4
-    ldr r0, DAT_08103508                     @ 081033ce 4e48
+    ldr r0, lit_gcardliststate_3508          @ 081033ce 4e48
     .hword 0x4681    @ 081033d0 8146
     movs r1,#0xc2    @ 081033d2 c221
     lsls r1,r1,#0x1    @ 081033d4 4900
@@ -11684,7 +11648,7 @@ build_card_list_slot_display_entries:
     ldrb r0,[r0,#0x0]                        @ 081033f4 0078
     .hword 0x4643    @ 081033f6 4346
     strb r0,[r3,#0x17]                       @ 081033f8 d875
-    ldr r0, DAT_0810350c                     @ 081033fa 4448
+    ldr r0, lit_card_list_section1_entry_count_offset_350c @ 081033fa 4448
     add r0,r9                                @ 081033fc 4844
     ldrh r0,[r0,#0x0]                        @ 081033fe 0088
     .hword 0x4684    @ 08103400 8446
@@ -11696,7 +11660,7 @@ build_card_list_slot_display_entries:
     .hword 0x46aa    @ 0810340c aa46
 LAB_0810340e:
     lsls r0,r2,#0x1    @ 0810340e 5000
-    ldr r7, DAT_08103510                     @ 08103410 3f4f
+    ldr r7, lit_card_list_section1_cards_offset_3510 @ 08103410 3f4f
     adds r0,r0,r7    @ 08103412 c019
     .hword 0x464b    @ 08103414 4b46
     adds r1,r3,r0    @ 08103416 1918
@@ -11730,7 +11694,7 @@ LAB_08103444:
 LAB_0810344a:
     .hword 0x4640    @ 0810344a 4046
     strb r6,[r0,#0x18]                       @ 0810344c 0676
-    ldr r0, DAT_08103514                     @ 0810344e 3148
+    ldr r0, lit_card_list_section2_entry_count_offset_3514 @ 0810344e 3148
     add r0,r9                                @ 08103450 4844
     ldrh r0,[r0,#0x0]                        @ 08103452 0088
     .hword 0x4684    @ 08103454 8446
@@ -11742,7 +11706,7 @@ LAB_0810344a:
     .hword 0x468a    @ 08103460 8a46
 LAB_08103462:
     lsls r0,r2,#0x1    @ 08103462 5000
-    ldr r3, DAT_08103518                     @ 08103464 2c4b
+    ldr r3, lit_card_list_section2_cards_offset_3518 @ 08103464 2c4b
     adds r0,r0,r3    @ 08103466 c018
     .hword 0x464d    @ 08103468 4d46
     adds r1,r5,r0    @ 0810346a 2918
@@ -11776,7 +11740,7 @@ LAB_08103498:
 LAB_0810349e:
     .hword 0x4640    @ 0810349e 4046
     strb r6,[r0,#0x19]                       @ 081034a0 4676
-    ldr r0, DAT_0810351c                     @ 081034a2 1e48
+    ldr r0, lit_card_list_section3_entry_count_offset_351c @ 081034a2 1e48
     add r0,r9                                @ 081034a4 4844
     ldrh r0,[r0,#0x0]                        @ 081034a6 0088
     .hword 0x4684    @ 081034a8 8446
@@ -11788,7 +11752,7 @@ LAB_0810349e:
     .hword 0x468a    @ 081034b4 8a46
 LAB_081034b6:
     lsls r0,r2,#0x1    @ 081034b6 5000
-    ldr r3, DAT_08103520                     @ 081034b8 194b
+    ldr r3, lit_card_list_section3_cards_offset_3520 @ 081034b8 194b
     adds r0,r0,r3    @ 081034ba c018
     .hword 0x464d    @ 081034bc 4d46
     adds r1,r5,r0    @ 081034be 2918
@@ -11831,27 +11795,27 @@ LAB_081034f2:
     pop {r1}                                 @ 08103502 02bc
     bx r1                                    @ 08103504 0847
     .zero  0x2
-DAT_08103508:
-    .word  0x0202a4d0                     @ 08103508 d0a40202
-DAT_0810350c:
-    .word  0x00001a0e                     @ 0810350c 0e1a0000
-DAT_08103510:
-    .word  0x0000140c                     @ 08103510 0c140000
-DAT_08103514:
-    .word  0x00001a10                     @ 08103514 101a0000
-DAT_08103518:
-    .word  0x0000160c                     @ 08103518 0c160000
-DAT_0810351c:
-    .word  0x00001a12                     @ 0810351c 121a0000
-DAT_08103520:
-    .word  0x0000180c                     @ 08103520 0c180000
+lit_gcardliststate_3508:
+    .word  gCardListState                 @ 08103508 d0a40202  Record built at +0x184 from +0x6c and sections 1..3.
+lit_card_list_section1_entry_count_offset_350c:
+    .word  CARD_LIST_SECTION1_ENTRY_COUNT_OFFSET @ 0810350c 0e1a0000  Section 1 entries expanded into record list 0x1c.
+lit_card_list_section1_cards_offset_3510:
+    .word  CARD_LIST_SECTION1_CARDS_OFFSET @ 08103510 0c140000  Section 1 card table.
+lit_card_list_section2_entry_count_offset_3514:
+    .word  CARD_LIST_SECTION2_ENTRY_COUNT_OFFSET @ 08103514 101a0000  Section 2 entries expanded into record list 0xbc.
+lit_card_list_section2_cards_offset_3518:
+    .word  CARD_LIST_SECTION2_CARDS_OFFSET @ 08103518 0c160000  Section 2 card table.
+lit_card_list_section3_entry_count_offset_351c:
+    .word  CARD_LIST_SECTION3_ENTRY_COUNT_OFFSET @ 0810351c 121a0000  Section 3 entries expanded into record list 0xda.
+lit_card_list_section3_cards_offset_3520:
+    .word  CARD_LIST_SECTION3_CARDS_OFFSET @ 08103520 0c180000  Section 3 card table.
 
-@ 以卡牌索引号 r1 查找 FS 条目 (lookup_card_entry_by_index), 再通过 load_card_fs_entry_to_struct 将文件系统字符串加载到结构体; 随后对 r0 指向的目标缓冲区调用 zero_fill_by_halfword 清零 (大小 0x8c*2=0x118 字节), 然后 strncpy 复制卡名字符串并写入终止符. 最后从 IWRAM [0x02000000+0x6c2c] 读取语言 bit[2:0] 并写入 [r7+0x17]. 由三个 card_ids/card_stats/fs 上下文调用方 (FUN_081021dc, FUN_081026f4, FUN_08103020) 调用, 用于将单张卡的卡名字符串填入卡片信息结构体指定字段.
-load_card_name_from_fs_by_index:
+@ Fill the 0x118-byte deck record r0 from preset deck file r1. lookup_card_entry_by_index(r1) gives the path (card_deck_fs_path_table, deck/<name>.ydc) and load_card_fs_entry_to_struct(0, path) loads it into slot 0 of gCardFsDataBlock. Clear the record, copy the name (path + 5, strlen - 9 bytes) with a terminator, and store gSettings (EWRAM_BASE+GSETTINGS_OFFSET) bits 2:0 at byte 0x17. The three u32 counts at +0, +4, +8 of the slot go to bytes 0x18..0x1a, and the IDs at +0xc, +0xac and +0xca pass through internal_card_id_to_card_id into lists 0x1c, 0xbc and 0xda. Return 1.
+load_deck_record_from_fs_by_index:
     push {r4,r5,r6,r7,lr}                    @ 08103524 f0b5
     adds r7,r0,#0x0    @ 08103526 071c
     adds r0,r1,#0x0    @ 08103528 081c
-    ldr r6, DAT_08103570                     @ 0810352a 114e
+    ldr r6, lit_gcardfsdatablock_3570        @ 0810352a 114e
     bl lookup_card_entry_by_index            @ 0810352c 1bf746f9
     adds r5,r0,#0x0    @ 08103530 051c
     bl strlen                                @ 08103532 0bf0d3fd
@@ -11872,8 +11836,8 @@ load_card_name_from_fs_by_index:
     adds r4,r7,r4    @ 08103558 3c19
     movs r0,#0x0    @ 0810355a 0020
     strb r0,[r4,#0x0]                        @ 0810355c 2070
-    ldr r0, DAT_08103574                     @ 0810355e 0548
-    ldr r1, DAT_08103578                     @ 08103560 0549
+    ldr r0, lit_ewram_base_3574              @ 0810355e 0548
+    ldr r1, lit_gsettings_offset_3578        @ 08103560 0549
     adds r0,r0,r1    @ 08103562 4018
     ldrb r0,[r0,#0x0]                        @ 08103564 0078
     lsls r0,r0,#0x1d    @ 08103566 4007
@@ -11881,12 +11845,12 @@ load_card_name_from_fs_by_index:
     strb r0,[r7,#0x17]                       @ 0810356a f875
     movs r5,#0x0    @ 0810356c 0025
     b LAB_08103594                           @ 0810356e 11e0
-DAT_08103570:
-    .word  0x0201e2b4                     @ 08103570 b4e20102
-DAT_08103574:
-    .word  0x02000000                     @ 08103574 00000002
-DAT_08103578:
-    .word  0x00006c2c                     @ 08103578 2c6c0000
+lit_gcardfsdatablock_3570:
+    .word  gCardFsDataBlock               @ 08103570 b4e20102  Slot 0 filled by load_card_fs_entry_to_struct: counts at +0/+4/+8, IDs at +0xc/+0xac/+0xca.
+lit_ewram_base_3574:
+    .word  EWRAM_BASE                     @ 08103574 00000002  gSettings base.
+lit_gsettings_offset_3578:
+    .word  GSETTINGS_OFFSET               @ 08103578 2c6c0000  gSettings bits 2:0 (language) into record byte 0x17.
 LAB_0810357c:
     lsls r4,r5,#0x1    @ 0810357c 6c00
     adds r0,r6,#0x0    @ 0810357e 301c
@@ -11951,8 +11915,8 @@ LAB_081035e0:
     bx r1                                    @ 081035f0 0847
     .zero  0x2
 
-@ 由 init_deck_slot_data 和 FUN_08102c6c (card_stats 场景) 调用, 负责对指定 deck_type (r0=[0..3]) 的候选卡片列表进行合法性过滤. 函数根据 deck_type 从 IWRAM 0x0202a4d0 选取对应源列表偏移 (type0: +0x1a6c, type1: +0x3ccc, type2: +0x42cc, type3: +0x48cc), 清零目标区 0x0202f3c0+0x7e 的计数字段; 然后遍历源列表每对 (card_entry), 对每张卡调用 check_card_valid_for_deck_slot 验证; 通过验证的写入结果区并更新计数; 最后将计数写入 0x0202a4d0+0x4ecc 偏移. 返回 r0=1.
-filter_deck_slot_candidates:
+@ Build the filtered list of section r0. Clear gCardListView+0x7e and set bit k for each filter field (s, k), k 0..6, that is >= 0. Copy each entry of the section card table (+0x2dc or CARD_LIST_SECTIONn_CARDS_OFFSET, count +CARD_LIST_ENTRY_COUNT_TABLE_OFFSET[s]) that check_card_valid_for_deck_slot(s, card) accepts, with its copies, to CARD_LIST_SECTION0_FILTERED_OFFSET or CARD_LIST_SECTIONn_FILTERED_OFFSET, and store the number kept at +CARD_LIST_FILTERED_COUNT_TABLE_OFFSET[s]. Return 1.
+filter_section_cards_by_fields:
     push {r4,r5,r6,r7,lr}                    @ 081035f4 f0b5
     .hword 0x4657    @ 081035f6 5746
     .hword 0x464e    @ 081035f8 4e46
@@ -11960,9 +11924,9 @@ filter_deck_slot_candidates:
     push {r5,r6,r7}                          @ 081035fc e0b4
     sub sp,#0x4                              @ 081035fe 81b0
     adds r7,r0,#0x0    @ 08103600 071c
-    ldr r0, DAT_08103618                     @ 08103602 0548
+    ldr r0, lit_gcardliststate_3618          @ 08103602 0548
     .hword 0x4680    @ 08103604 8046
-    ldr r1, DAT_0810361c                     @ 08103606 0549
+    ldr r1, lit_gcardlistview_361c           @ 08103606 0549
     cmp r7,#0x1                              @ 08103608 012f
     beq LAB_0810363c                         @ 0810360a 17d0
     cmp r7,#0x1                              @ 0810360c 012f
@@ -11971,10 +11935,10 @@ filter_deck_slot_candidates:
     beq LAB_0810362a                         @ 08103612 0ad0
     b LAB_0810366e                           @ 08103614 2be0
     .zero  0x2
-DAT_08103618:
-    .word  0x0202a4d0                     @ 08103618 d0a40202
-DAT_0810361c:
-    .word  0x0202f3c0                     @ 0810361c c0f30202
+lit_gcardliststate_3618:
+    .word  gCardListState                 @ 08103618 d0a40202  Card tables, filter fields and filtered lists.
+lit_gcardlistview_361c:
+    .word  gCardListView                  @ 0810361c c0f30202  +0x7e: bit k set when filter field (s, k) >= 0.
 LAB_08103620:
     cmp r7,#0x2                              @ 08103620 022f
     beq LAB_08103650                         @ 08103622 15d0
@@ -11982,47 +11946,47 @@ LAB_08103620:
     beq LAB_08103664                         @ 08103626 1dd0
     b LAB_0810366e                           @ 08103628 21e0
 LAB_0810362a:
-    ldr r3, DAT_08103638                     @ 0810362a 034b
+    ldr r3, lit_card_list_section0_filtered_offset_3638 @ 0810362a 034b
     add r3,r8                                @ 0810362c 4344
     .hword 0x469c    @ 0810362e 9c46
     movs r5,#0xb7    @ 08103630 b725
     lsls r5,r5,#0x2    @ 08103632 ad00
     b LAB_0810366c                           @ 08103634 1ae0
     .zero  0x2
-DAT_08103638:
-    .word  0x00001a6c                     @ 08103638 6c1a0000
+lit_card_list_section0_filtered_offset_3638:
+    .word  CARD_LIST_SECTION0_FILTERED_OFFSET @ 08103638 6c1a0000  Section 0 filtered list (source table +0x2dc).
 LAB_0810363c:
-    ldr r6, DAT_08103648                     @ 0810363c 024e
+    ldr r6, lit_card_list_section1_filtered_offset_3648 @ 0810363c 024e
     add r6,r8                                @ 0810363e 4644
     .hword 0x46b4    @ 08103640 b446
-    ldr r5, DAT_0810364c                     @ 08103642 024d
+    ldr r5, lit_card_list_section1_cards_offset_364c @ 08103642 024d
     b LAB_0810366c                           @ 08103644 12e0
     .zero  0x2
-DAT_08103648:
-    .word  0x00003ccc                     @ 08103648 cc3c0000
-DAT_0810364c:
-    .word  0x0000140c                     @ 0810364c 0c140000
+lit_card_list_section1_filtered_offset_3648:
+    .word  CARD_LIST_SECTION1_FILTERED_OFFSET @ 08103648 cc3c0000  Section 1 filtered list.
+lit_card_list_section1_cards_offset_364c:
+    .word  CARD_LIST_SECTION1_CARDS_OFFSET @ 0810364c 0c140000  Section 1 card table (source).
 LAB_08103650:
-    ldr r0, DAT_0810365c                     @ 08103650 0248
+    ldr r0, lit_card_list_section2_filtered_offset_365c @ 08103650 0248
     add r0,r8                                @ 08103652 4044
     .hword 0x4684    @ 08103654 8446
-    ldr r5, DAT_08103660                     @ 08103656 024d
+    ldr r5, lit_card_list_section2_cards_offset_3660 @ 08103656 024d
     b LAB_0810366c                           @ 08103658 08e0
     .zero  0x2
-DAT_0810365c:
-    .word  0x000042cc                     @ 0810365c cc420000
-DAT_08103660:
-    .word  0x0000160c                     @ 08103660 0c160000
+lit_card_list_section2_filtered_offset_365c:
+    .word  CARD_LIST_SECTION2_FILTERED_OFFSET @ 0810365c cc420000  Section 2 filtered list.
+lit_card_list_section2_cards_offset_3660:
+    .word  CARD_LIST_SECTION2_CARDS_OFFSET @ 08103660 0c160000  Section 2 card table (source).
 LAB_08103664:
-    ldr r3, DAT_08103718                     @ 08103664 2c4b
+    ldr r3, lit_card_list_section3_filtered_offset_3718 @ 08103664 2c4b
     add r3,r8                                @ 08103666 4344
     .hword 0x469c    @ 08103668 9c46
-    ldr r5, DAT_0810371c                     @ 0810366a 2c4d
+    ldr r5, lit_card_list_section3_cards_offset_371c @ 0810366a 2c4d
 LAB_0810366c:
     add r5,r8                                @ 0810366c 4544
 LAB_0810366e:
     lsls r2,r7,#0x1    @ 0810366e 7a00
-    ldr r0, DAT_08103720                     @ 08103670 2b48
+    ldr r0, lit_card_list_entry_count_table_offset_3720 @ 08103670 2b48
     add r0,r8                                @ 08103672 4044
     adds r0,r0,r2    @ 08103674 8018
     ldrh r0,[r0,#0x0]                        @ 08103676 0088
@@ -12074,7 +12038,7 @@ LAB_081036ba:
     ldr r1,[r5,#0x0]                         @ 081036ce 2968
     lsls r1,r1,#0x14    @ 081036d0 0905
     lsrs r1,r1,#0x14    @ 081036d2 090d
-    ldr r3, DAT_08103724                     @ 081036d4 134b
+    ldr r3, lit_card_list_entry_card_clear_mask_3724 @ 081036d4 134b
     adds r0,r3,#0x0    @ 081036d6 181c
     ldrh r3,[r4,#0x0]                        @ 081036d8 2388
     ands r0,r3    @ 081036da 1840
@@ -12096,7 +12060,7 @@ LAB_081036f4:
     cmp r6,#0x0                              @ 081036f8 002e
     bne LAB_081036ba                         @ 081036fa ded1
 LAB_081036fc:
-    ldr r0, DAT_08103728                     @ 081036fc 0a48
+    ldr r0, lit_card_list_filtered_count_table_offset_3728 @ 081036fc 0a48
     add r0,r8                                @ 081036fe 4044
     add r0,r9                                @ 08103700 4844
     strh r2,[r0,#0x0]                        @ 08103702 0280
@@ -12110,23 +12074,23 @@ LAB_081036fc:
     pop {r1}                                 @ 08103712 02bc
     bx r1                                    @ 08103714 0847
     .zero  0x2
-DAT_08103718:
-    .word  0x000048cc                     @ 08103718 cc480000
-DAT_0810371c:
-    .word  0x0000180c                     @ 0810371c 0c180000
-DAT_08103720:
-    .word  0x00001a0c                     @ 08103720 0c1a0000
-DAT_08103724:
-    .word  0xfffff000                     @ 08103724 00f0ffff
-DAT_08103728:
-    .word  0x00004ecc                     @ 08103728 cc4e0000
+lit_card_list_section3_filtered_offset_3718:
+    .word  CARD_LIST_SECTION3_FILTERED_OFFSET @ 08103718 cc480000  Section 3 filtered list.
+lit_card_list_section3_cards_offset_371c:
+    .word  CARD_LIST_SECTION3_CARDS_OFFSET @ 0810371c 0c180000  Section 3 card table (source).
+lit_card_list_entry_count_table_offset_3720:
+    .word  CARD_LIST_ENTRY_COUNT_TABLE_OFFSET @ 08103720 0c1a0000  Entry count of section r0: entries checked.
+lit_card_list_entry_card_clear_mask_3724:
+    .word  CARD_LIST_ENTRY_CARD_CLEAR_MASK @ 08103724 00f0ffff  Kept entry: keep bits 15:12, set the card, copy the copies.
+lit_card_list_filtered_count_table_offset_3728:
+    .word  CARD_LIST_FILTERED_COUNT_TABLE_OFFSET @ 08103728 cc4e0000  Filtered count +s*2.
 
-@ 由 init_deck_slot_data (deck slot 总调度函数) 以 r1=1 调用, 负责将指定 deck_type (r0=[0..3]) 对应的卡片数据复制到目标缓冲区. 函数从 IWRAM 0x0202a4d0 选取对应 deck_type 的源区偏移 (type0: +0x2b9c/+0x1a6c, type1: +0x3ecc/+0x3ccc, type2: +0x44cc/+0x42cc, type3: +0x4acc/+0x48cc), 根据 r1 标志决定使用哪个源指针, 然后调用 copy_bytes_by_halfword 复制 0x200 字节卡片数据; type0 特殊路径复制 0x1130 字节. 用于在场景切换时刷新 deck slot 数据缓冲区.
-copy_deck_slot_card_data:
+@ Copy a list of section r0 into its view list CARD_LIST_SECTION0_ENTRIES_OFFSET or CARD_LIST_SECTIONn_ENTRIES_OFFSET (CARD_LIST_SECTION0_TABLE_BYTES bytes for section 0, 0x200 otherwise): the filtered list and +CARD_LIST_FILTERED_COUNT_TABLE_OFFSET[s] when r1 != 0, else the card table (+0x2dc or CARD_LIST_SECTIONn_CARDS_OFFSET) and +CARD_LIST_ENTRY_COUNT_TABLE_OFFSET[s]. The count goes to +CARD_LIST_SECTION0_COUNT_OFFSET[s]. Return 1.
+copy_section_cards_to_view_list:
     push {r4,r5,r6,lr}                       @ 0810372c 70b5
     adds r5,r0,#0x0    @ 0810372e 051c
     adds r6,r1,#0x0    @ 08103730 0e1c
-    ldr r4, DAT_08103744                     @ 08103732 044c
+    ldr r4, lit_gcardliststate_3744          @ 08103732 044c
     cmp r5,#0x1                              @ 08103734 012d
     beq LAB_0810377c                         @ 08103736 21d0
     cmp r5,#0x1                              @ 08103738 012d
@@ -12135,8 +12099,8 @@ copy_deck_slot_card_data:
     beq LAB_08103752                         @ 0810373e 08d0
     b LAB_081037ec                           @ 08103740 54e0
     .zero  0x2
-DAT_08103744:
-    .word  0x0202a4d0                     @ 08103744 d0a40202
+lit_gcardliststate_3744:
+    .word  gCardListState                 @ 08103744 d0a40202  View lists, filtered lists and card tables.
 LAB_08103748:
     cmp r5,#0x2                              @ 08103748 022d
     beq LAB_0810379c                         @ 0810374a 27d0
@@ -12144,61 +12108,61 @@ LAB_08103748:
     beq LAB_081037c8                         @ 0810374e 3bd0
     b LAB_081037ec                           @ 08103750 4ce0
 LAB_08103752:
-    ldr r1, DAT_08103760                     @ 08103752 0349
+    ldr r1, lit_card_list_section0_entries_offset_3760 @ 08103752 0349
     adds r0,r4,r1    @ 08103754 6018
     cmp r6,#0x0                              @ 08103756 002e
     beq LAB_08103768                         @ 08103758 06d0
-    ldr r2, DAT_08103764                     @ 0810375a 024a
+    ldr r2, lit_card_list_section0_filtered_offset_3764 @ 0810375a 024a
     adds r1,r4,r2    @ 0810375c a118
     b LAB_0810376e                           @ 0810375e 06e0
-DAT_08103760:
-    .word  0x00002b9c                     @ 08103760 9c2b0000
-DAT_08103764:
-    .word  0x00001a6c                     @ 08103764 6c1a0000
+lit_card_list_section0_entries_offset_3760:
+    .word  CARD_LIST_SECTION0_ENTRIES_OFFSET @ 08103760 9c2b0000  Section 0 view list (destination).
+lit_card_list_section0_filtered_offset_3764:
+    .word  CARD_LIST_SECTION0_FILTERED_OFFSET @ 08103764 6c1a0000  Section 0 filtered list (source when r1 != 0).
 LAB_08103768:
     movs r3,#0xb7    @ 08103768 b723
     lsls r3,r3,#0x2    @ 0810376a 9b00
     adds r1,r4,r3    @ 0810376c e118
 LAB_0810376e:
-    ldr r2, DAT_08103778                     @ 0810376e 024a
+    ldr r2, lit_card_list_section0_table_bytes_3778 @ 0810376e 024a
     bl copy_bytes_by_halfword                @ 08103770 f1f798fb
     b LAB_081037ec                           @ 08103774 3ae0
     .zero  0x2
-DAT_08103778:
-    .word  0x00001130                     @ 08103778 30110000
+lit_card_list_section0_table_bytes_3778:
+    .word  CARD_LIST_SECTION0_TABLE_BYTES @ 08103778 30110000  Section 0 list size 0x1130 bytes.
 LAB_0810377c:
-    ldr r1, DAT_0810378c                     @ 0810377c 0349
+    ldr r1, lit_card_list_section1_entries_offset_378c @ 0810377c 0349
     adds r0,r4,r1    @ 0810377e 6018
     cmp r6,#0x0                              @ 08103780 002e
     beq LAB_08103794                         @ 08103782 07d0
-    ldr r2, DAT_08103790                     @ 08103784 024a
+    ldr r2, lit_card_list_section1_filtered_offset_3790 @ 08103784 024a
     adds r1,r4,r2    @ 08103786 a118
     b LAB_081037b8                           @ 08103788 16e0
     .zero  0x2
-DAT_0810378c:
-    .word  0x00003ecc                     @ 0810378c cc3e0000
-DAT_08103790:
-    .word  0x00003ccc                     @ 08103790 cc3c0000
+lit_card_list_section1_entries_offset_378c:
+    .word  CARD_LIST_SECTION1_ENTRIES_OFFSET @ 0810378c cc3e0000  Section 1 view list (destination).
+lit_card_list_section1_filtered_offset_3790:
+    .word  CARD_LIST_SECTION1_FILTERED_OFFSET @ 08103790 cc3c0000  Section 1 filtered list (source when r1 != 0).
 LAB_08103794:
-    ldr r3, DAT_08103798                     @ 08103794 004b
+    ldr r3, lit_card_list_section1_cards_offset_3798 @ 08103794 004b
     b LAB_081037b6                           @ 08103796 0ee0
-DAT_08103798:
-    .word  0x0000140c                     @ 08103798 0c140000
+lit_card_list_section1_cards_offset_3798:
+    .word  CARD_LIST_SECTION1_CARDS_OFFSET @ 08103798 0c140000  Section 1 card table (source when r1 == 0).
 LAB_0810379c:
-    ldr r1, DAT_081037ac                     @ 0810379c 0349
+    ldr r1, lit_card_list_section2_entries_offset_37ac @ 0810379c 0349
     adds r0,r4,r1    @ 0810379e 6018
     cmp r6,#0x0                              @ 081037a0 002e
     beq LAB_081037b4                         @ 081037a2 07d0
-    ldr r2, DAT_081037b0                     @ 081037a4 024a
+    ldr r2, lit_card_list_section2_filtered_offset_37b0 @ 081037a4 024a
     adds r1,r4,r2    @ 081037a6 a118
     b LAB_081037b8                           @ 081037a8 06e0
     .zero  0x2
-DAT_081037ac:
-    .word  0x000044cc                     @ 081037ac cc440000
-DAT_081037b0:
-    .word  0x000042cc                     @ 081037b0 cc420000
+lit_card_list_section2_entries_offset_37ac:
+    .word  CARD_LIST_SECTION2_ENTRIES_OFFSET @ 081037ac cc440000  Section 2 view list (destination).
+lit_card_list_section2_filtered_offset_37b0:
+    .word  CARD_LIST_SECTION2_FILTERED_OFFSET @ 081037b0 cc420000  Section 2 filtered list (source when r1 != 0).
 LAB_081037b4:
-    ldr r3, DAT_081037c4                     @ 081037b4 034b
+    ldr r3, lit_card_list_section2_cards_offset_37c4 @ 081037b4 034b
 LAB_081037b6:
     adds r1,r4,r3    @ 081037b6 e118
 LAB_081037b8:
@@ -12207,23 +12171,23 @@ LAB_081037b8:
     bl copy_bytes_by_halfword                @ 081037bc f1f772fb
     b LAB_081037ec                           @ 081037c0 14e0
     .zero  0x2
-DAT_081037c4:
-    .word  0x0000160c                     @ 081037c4 0c160000
+lit_card_list_section2_cards_offset_37c4:
+    .word  CARD_LIST_SECTION2_CARDS_OFFSET @ 081037c4 0c160000  Section 2 card table (source when r1 == 0).
 LAB_081037c8:
-    ldr r1, DAT_081037d8                     @ 081037c8 0349
+    ldr r1, lit_card_list_section3_entries_offset_37d8 @ 081037c8 0349
     adds r0,r4,r1    @ 081037ca 6018
     cmp r6,#0x0                              @ 081037cc 002e
     beq LAB_081037e0                         @ 081037ce 07d0
-    ldr r2, DAT_081037dc                     @ 081037d0 024a
+    ldr r2, lit_card_list_section3_filtered_offset_37dc @ 081037d0 024a
     adds r1,r4,r2    @ 081037d2 a118
     b LAB_081037e4                           @ 081037d4 06e0
     .zero  0x2
-DAT_081037d8:
-    .word  0x00004acc                     @ 081037d8 cc4a0000
-DAT_081037dc:
-    .word  0x000048cc                     @ 081037dc cc480000
+lit_card_list_section3_entries_offset_37d8:
+    .word  CARD_LIST_SECTION3_ENTRIES_OFFSET @ 081037d8 cc4a0000  Section 3 view list (destination).
+lit_card_list_section3_filtered_offset_37dc:
+    .word  CARD_LIST_SECTION3_FILTERED_OFFSET @ 081037dc cc480000  Section 3 filtered list (source when r1 != 0).
 LAB_081037e0:
-    ldr r3, DAT_081037fc                     @ 081037e0 064b
+    ldr r3, lit_card_list_section3_cards_offset_37fc @ 081037e0 064b
     adds r1,r4,r3    @ 081037e2 e118
 LAB_081037e4:
     movs r2,#0x80    @ 081037e4 8022
@@ -12231,21 +12195,21 @@ LAB_081037e4:
     bl copy_bytes_by_halfword                @ 081037e8 f1f75cfb
 LAB_081037ec:
     lsls r1,r5,#0x1    @ 081037ec 6900
-    ldr r2, DAT_08103800                     @ 081037ee 044a
+    ldr r2, lit_card_list_view_count_table_offset_3800 @ 081037ee 044a
     adds r0,r4,r2    @ 081037f0 a018
     adds r2,r0,r1    @ 081037f2 4218
     cmp r6,#0x0                              @ 081037f4 002e
     beq LAB_08103808                         @ 081037f6 07d0
-    ldr r3, DAT_08103804                     @ 081037f8 024b
+    ldr r3, lit_card_list_filtered_count_table_offset_3804 @ 081037f8 024b
     b LAB_0810380a                           @ 081037fa 06e0
-DAT_081037fc:
-    .word  0x0000180c                     @ 081037fc 0c180000
-DAT_08103800:
-    .word  0x00004ed4                     @ 08103800 d44e0000
-DAT_08103804:
-    .word  0x00004ecc                     @ 08103804 cc4e0000
+lit_card_list_section3_cards_offset_37fc:
+    .word  CARD_LIST_SECTION3_CARDS_OFFSET @ 081037fc 0c180000  Section 3 card table (source when r1 == 0).
+lit_card_list_view_count_table_offset_3800:
+    .word  CARD_LIST_SECTION0_COUNT_OFFSET @ 08103800 d44e0000  View count +s*2 (destination).
+lit_card_list_filtered_count_table_offset_3804:
+    .word  CARD_LIST_FILTERED_COUNT_TABLE_OFFSET @ 08103804 cc4e0000  Filtered count +s*2 (source when r1 != 0).
 LAB_08103808:
-    ldr r3, DAT_0810381c                     @ 08103808 044b
+    ldr r3, lit_card_list_entry_count_table_offset_381c @ 08103808 044b
 LAB_0810380a:
     adds r0,r4,r3    @ 0810380a e018
     adds r0,r0,r1    @ 0810380c 4018
@@ -12256,15 +12220,15 @@ LAB_0810380a:
     pop {r1}                                 @ 08103816 02bc
     bx r1                                    @ 08103818 0847
     .zero  0x2
-DAT_0810381c:
-    .word  0x00001a0c                     @ 0810381c 0c1a0000
+lit_card_list_entry_count_table_offset_381c:
+    .word  CARD_LIST_ENTRY_COUNT_TABLE_OFFSET @ 0810381c 0c1a0000  Entry count +s*2 (source when r1 == 0).
 
-@ 由 reset_all_deck_slots (批量 type 0..3 调用) 和 FUN_0810236c (card_stats) 调用, 根据 deck_type (r0, [0..3]) 和 flag (r1, 0=主/1=副) 选择目标 slot 的 IWRAM 偏移, 调用 zero_fill_by_halfword 将对应区域清零. 四种 deck_type 分别对应偏移 0x3ecc/0x3ccc/0x140c/0x160c (flag=0) 或 0x40cc/0x3ecc/0x3ccc/0x42cc (flag=1); 大小固定为 0x200 halfword (0x400 字节) 或 0x1130 halfword. 返回 r0=1.
-zero_deck_slot_range_by_type:
+@ Clear a list of section r0 with zero_fill_by_halfword (CARD_LIST_SECTION0_TABLE_BYTES bytes for section 0, 0x200 otherwise). r1 != 0: the filtered list (CARD_LIST_SECTION0_FILTERED_OFFSET or CARD_LIST_SECTIONn_FILTERED_OFFSET) and +CARD_LIST_FILTERED_COUNT_TABLE_OFFSET[s] = 0. r1 == 0: the card table (+0x2dc or CARD_LIST_SECTIONn_CARDS_OFFSET), +CARD_LIST_ENTRY_COUNT_TABLE_OFFSET[s] = 0 and +CARD_LIST_SECTION_COUNT_TABLE_OFFSET[s] = 0. Return 1.
+clear_section_card_list:
     push {r4,r5,r6,lr}                       @ 08103820 70b5
     adds r4,r0,#0x0    @ 08103822 041c
     adds r5,r1,#0x0    @ 08103824 0d1c
-    ldr r6, DAT_08103838                     @ 08103826 044e
+    ldr r6, lit_gcardliststate_3838          @ 08103826 044e
     cmp r4,#0x1                              @ 08103828 012c
     beq LAB_08103868                         @ 0810382a 1dd0
     cmp r4,#0x1                              @ 0810382c 012c
@@ -12273,8 +12237,8 @@ zero_deck_slot_range_by_type:
     beq LAB_08103846                         @ 08103832 08d0
     b LAB_081038c0                           @ 08103834 44e0
     .zero  0x2
-DAT_08103838:
-    .word  0x0202a4d0                     @ 08103838 d0a40202
+lit_gcardliststate_3838:
+    .word  gCardListState                 @ 08103838 d0a40202  Card tables, filtered lists and counts.
 LAB_0810383c:
     cmp r4,#0x2                              @ 0810383c 022c
     beq LAB_08103880                         @ 0810383e 1fd0
@@ -12284,47 +12248,47 @@ LAB_0810383c:
 LAB_08103846:
     cmp r5,#0x0                              @ 08103846 002d
     beq LAB_08103854                         @ 08103848 04d0
-    ldr r1, DAT_08103850                     @ 0810384a 0149
+    ldr r1, lit_card_list_section0_filtered_offset_3850 @ 0810384a 0149
     adds r0,r6,r1    @ 0810384c 7018
     b LAB_0810385a                           @ 0810384e 04e0
-DAT_08103850:
-    .word  0x00001a6c                     @ 08103850 6c1a0000
+lit_card_list_section0_filtered_offset_3850:
+    .word  CARD_LIST_SECTION0_FILTERED_OFFSET @ 08103850 6c1a0000  r1 != 0: section 0 filtered list cleared.
 LAB_08103854:
     movs r2,#0xb7    @ 08103854 b722
     lsls r2,r2,#0x2    @ 08103856 9200
     adds r0,r6,r2    @ 08103858 b018
 LAB_0810385a:
-    ldr r1, DAT_08103864                     @ 0810385a 0249
+    ldr r1, lit_card_list_section0_table_bytes_3864 @ 0810385a 0249
     bl zero_fill_by_halfword                 @ 0810385c f1f70afb
     b LAB_081038c0                           @ 08103860 2ee0
     .zero  0x2
-DAT_08103864:
-    .word  0x00001130                     @ 08103864 30110000
+lit_card_list_section0_table_bytes_3864:
+    .word  CARD_LIST_SECTION0_TABLE_BYTES @ 08103864 30110000  Section 0 list size 0x1130 bytes.
 LAB_08103868:
     cmp r5,#0x0                              @ 08103868 002d
     beq LAB_08103878                         @ 0810386a 05d0
-    ldr r1, DAT_08103874                     @ 0810386c 0149
+    ldr r1, lit_card_list_section1_filtered_offset_3874 @ 0810386c 0149
     adds r0,r6,r1    @ 0810386e 7018
     b LAB_08103894                           @ 08103870 10e0
     .zero  0x2
-DAT_08103874:
-    .word  0x00003ccc                     @ 08103874 cc3c0000
+lit_card_list_section1_filtered_offset_3874:
+    .word  CARD_LIST_SECTION1_FILTERED_OFFSET @ 08103874 cc3c0000  r1 != 0: section 1 filtered list cleared.
 LAB_08103878:
-    ldr r2, DAT_0810387c                     @ 08103878 004a
+    ldr r2, lit_card_list_section1_cards_offset_387c @ 08103878 004a
     b LAB_08103892                           @ 0810387a 0ae0
-DAT_0810387c:
-    .word  0x0000140c                     @ 0810387c 0c140000
+lit_card_list_section1_cards_offset_387c:
+    .word  CARD_LIST_SECTION1_CARDS_OFFSET @ 0810387c 0c140000  r1 == 0: section 1 card table cleared.
 LAB_08103880:
     cmp r5,#0x0                              @ 08103880 002d
     beq LAB_08103890                         @ 08103882 05d0
-    ldr r1, DAT_0810388c                     @ 08103884 0149
+    ldr r1, lit_card_list_section2_filtered_offset_388c @ 08103884 0149
     adds r0,r6,r1    @ 08103886 7018
     b LAB_08103894                           @ 08103888 04e0
     .zero  0x2
-DAT_0810388c:
-    .word  0x000042cc                     @ 0810388c cc420000
+lit_card_list_section2_filtered_offset_388c:
+    .word  CARD_LIST_SECTION2_FILTERED_OFFSET @ 0810388c cc420000  r1 != 0: section 2 filtered list cleared.
 LAB_08103890:
-    ldr r2, DAT_081038a0                     @ 08103890 034a
+    ldr r2, lit_card_list_section2_cards_offset_38a0 @ 08103890 034a
 LAB_08103892:
     adds r0,r6,r2    @ 08103892 b018
 LAB_08103894:
@@ -12333,19 +12297,19 @@ LAB_08103894:
     bl zero_fill_by_halfword                 @ 08103898 f1f7ecfa
     b LAB_081038c0                           @ 0810389c 10e0
     .zero  0x2
-DAT_081038a0:
-    .word  0x0000160c                     @ 081038a0 0c160000
+lit_card_list_section2_cards_offset_38a0:
+    .word  CARD_LIST_SECTION2_CARDS_OFFSET @ 081038a0 0c160000  r1 == 0: section 2 card table cleared.
 LAB_081038a4:
     cmp r5,#0x0                              @ 081038a4 002d
     beq LAB_081038b4                         @ 081038a6 05d0
-    ldr r1, DAT_081038b0                     @ 081038a8 0149
+    ldr r1, lit_card_list_section3_filtered_offset_38b0 @ 081038a8 0149
     adds r0,r6,r1    @ 081038aa 7018
     b LAB_081038b8                           @ 081038ac 04e0
     .zero  0x2
-DAT_081038b0:
-    .word  0x000048cc                     @ 081038b0 cc480000
+lit_card_list_section3_filtered_offset_38b0:
+    .word  CARD_LIST_SECTION3_FILTERED_OFFSET @ 081038b0 cc480000  r1 != 0: section 3 filtered list cleared.
 LAB_081038b4:
-    ldr r2, DAT_081038d4                     @ 081038b4 074a
+    ldr r2, lit_card_list_section3_cards_offset_38d4 @ 081038b4 074a
     adds r0,r6,r2    @ 081038b6 b018
 LAB_081038b8:
     movs r1,#0x80    @ 081038b8 8021
@@ -12355,20 +12319,20 @@ LAB_081038c0:
     cmp r5,#0x0                              @ 081038c0 002d
     beq LAB_081038dc                         @ 081038c2 0bd0
     lsls r0,r4,#0x1    @ 081038c4 6000
-    ldr r2, DAT_081038d8                     @ 081038c6 044a
+    ldr r2, lit_card_list_filtered_count_table_offset_38d8 @ 081038c6 044a
     adds r1,r6,r2    @ 081038c8 b118
     adds r1,r1,r0    @ 081038ca 0918
     movs r0,#0x0    @ 081038cc 0020
     strh r0,[r1,#0x0]                        @ 081038ce 0880
     b LAB_081038ee                           @ 081038d0 0de0
     .zero  0x2
-DAT_081038d4:
-    .word  0x0000180c                     @ 081038d4 0c180000
-DAT_081038d8:
-    .word  0x00004ecc                     @ 081038d8 cc4e0000
+lit_card_list_section3_cards_offset_38d4:
+    .word  CARD_LIST_SECTION3_CARDS_OFFSET @ 081038d4 0c180000  r1 == 0: section 3 card table cleared.
+lit_card_list_filtered_count_table_offset_38d8:
+    .word  CARD_LIST_FILTERED_COUNT_TABLE_OFFSET @ 081038d8 cc4e0000  r1 != 0: filtered count +s*2 = 0.
 LAB_081038dc:
     lsls r0,r4,#0x1    @ 081038dc 6000
-    ldr r2, DAT_081038f8                     @ 081038de 064a
+    ldr r2, lit_card_list_entry_count_table_offset_38f8 @ 081038de 064a
     adds r1,r6,r2    @ 081038e0 b118
     adds r1,r1,r0    @ 081038e2 0918
     strh r5,[r1,#0x0]                        @ 081038e4 0d80
@@ -12382,11 +12346,11 @@ LAB_081038ee:
     pop {r1}                                 @ 081038f2 02bc
     bx r1                                    @ 081038f4 0847
     .zero  0x2
-DAT_081038f8:
-    .word  0x00001a0c                     @ 081038f8 0c1a0000
+lit_card_list_entry_count_table_offset_38f8:
+    .word  CARD_LIST_ENTRY_COUNT_TABLE_OFFSET @ 081038f8 0c1a0000  r1 == 0: entry count and (+8) copy total of section s = 0.
 
-@ 由 init_deck_slot_data (deck 初始化最后一步) 以及 FUN_08102c6c (card_stats 场景) 调用, 负责根据已过滤卡片列表构建 deck slot 的 count 统计表. 函数按 deck_type r0 ([0..3]) 选取对应的两组指针, 清零目标区域 (IWRAM r9 基址 +0x1a34 偏移 8 字节); 遍历已排序列表, 按 card_stats_table 查找对应属性类型 (switch 0-8), 在 count_table +0x1a24 对应偏移累加计数; 最后在 +0x1a4c 写入结果摘要. 返回 r0=1.
-build_deck_slot_count_table:
+@ Scan the +CARD_LIST_SECTION0_COUNT_OFFSET[s] entries of the view list of section r0. Clear the 9 category counts at +CARD_LIST_CATEGORY_COUNT_TABLE_OFFSET + s * 18. Section 0 only sums the copies; sections 1..3 also write one entry with 1 copy per copy into the grid list CARD_LIST_SECTIONn_GRID_ENTRIES_OFFSET. card_subtype_category_table [card_stats_table field 8] values 0, 1, 2, 3, 7 and 8 add the copies to slots 0..5 (other values none); field 5 (level) 1..4, 5..6 and above 6 adds them to slots 6, 7 and 8. Store the copy total at +CARD_LIST_GRID_COUNT_TABLE_OFFSET[s]. Return 1.
+build_section_grid_list_and_category_counts:
     push {r4,r5,r6,r7,lr}                    @ 081038fc f0b5
     .hword 0x4657    @ 081038fe 5746
     .hword 0x464e    @ 08103900 4e46
@@ -12394,7 +12358,7 @@ build_deck_slot_count_table:
     push {r5,r6,r7}                          @ 08103904 e0b4
     sub sp,#0x14                             @ 08103906 85b0
     adds r5,r0,#0x0    @ 08103908 051c
-    ldr r0, DAT_0810391c                     @ 0810390a 0448
+    ldr r0, lit_gcardliststate_391c          @ 0810390a 0448
     .hword 0x4681    @ 0810390c 8146
     cmp r5,#0x1                              @ 0810390e 012d
     beq LAB_08103938                         @ 08103910 12d0
@@ -12403,8 +12367,8 @@ build_deck_slot_count_table:
     cmp r5,#0x0                              @ 08103916 002d
     beq LAB_0810392a                         @ 08103918 07d0
     b LAB_08103974                           @ 0810391a 2be0
-DAT_0810391c:
-    .word  0x0202a4d0                     @ 0810391c d0a40202
+lit_gcardliststate_391c:
+    .word  gCardListState                 @ 0810391c d0a40202  View lists, grid lists and count tables.
 LAB_08103920:
     cmp r5,#0x2                              @ 08103920 022d
     beq LAB_08103950                         @ 08103922 15d0
@@ -12414,48 +12378,48 @@ LAB_08103920:
 LAB_0810392a:
     movs r1,#0x0    @ 0810392a 0021
     str r1,[sp,#0x0]                         @ 0810392c 0091
-    ldr r2, DAT_08103934                     @ 0810392e 014a
+    ldr r2, lit_card_list_section0_entries_offset_3934 @ 0810392e 014a
     b LAB_08103970                           @ 08103930 1ee0
     .zero  0x2
-DAT_08103934:
-    .word  0x00002b9c                     @ 08103934 9c2b0000
+lit_card_list_section0_entries_offset_3934:
+    .word  CARD_LIST_SECTION0_ENTRIES_OFFSET @ 08103934 9c2b0000  Section 0 view list (copies summed only).
 LAB_08103938:
-    ldr r3, DAT_08103948                     @ 08103938 034b
+    ldr r3, lit_card_list_section1_grid_entries_offset_3948 @ 08103938 034b
     add r3,r9                                @ 0810393a 4b44
     str r3,[sp,#0x0]                         @ 0810393c 0093
-    ldr r6, DAT_0810394c                     @ 0810393e 034e
+    ldr r6, lit_card_list_section1_entries_offset_394c @ 0810393e 034e
     add r6,r9                                @ 08103940 4e44
     str r6,[sp,#0x4]                         @ 08103942 0196
     b LAB_08103974                           @ 08103944 16e0
     .zero  0x2
-DAT_08103948:
-    .word  0x000040cc                     @ 08103948 cc400000
-DAT_0810394c:
-    .word  0x00003ecc                     @ 0810394c cc3e0000
+lit_card_list_section1_grid_entries_offset_3948:
+    .word  CARD_LIST_SECTION1_GRID_ENTRIES_OFFSET @ 08103948 cc400000  Section 1 grid list: one entry per copy.
+lit_card_list_section1_entries_offset_394c:
+    .word  CARD_LIST_SECTION1_ENTRIES_OFFSET @ 0810394c cc3e0000  Section 1 view list.
 LAB_08103950:
-    ldr r7, DAT_08103960                     @ 08103950 034f
+    ldr r7, lit_card_list_section2_grid_entries_offset_3960 @ 08103950 034f
     add r7,r9                                @ 08103952 4f44
     str r7,[sp,#0x0]                         @ 08103954 0097
-    ldr r0, DAT_08103964                     @ 08103956 0348
+    ldr r0, lit_card_list_section2_entries_offset_3964 @ 08103956 0348
     add r0,r9                                @ 08103958 4844
     str r0,[sp,#0x4]                         @ 0810395a 0190
     b LAB_08103974                           @ 0810395c 0ae0
     .zero  0x2
-DAT_08103960:
-    .word  0x000046cc                     @ 08103960 cc460000
-DAT_08103964:
-    .word  0x000044cc                     @ 08103964 cc440000
+lit_card_list_section2_grid_entries_offset_3960:
+    .word  CARD_LIST_SECTION2_GRID_ENTRIES_OFFSET @ 08103960 cc460000  Section 2 grid list: one entry per copy.
+lit_card_list_section2_entries_offset_3964:
+    .word  CARD_LIST_SECTION2_ENTRIES_OFFSET @ 08103964 cc440000  Section 2 view list.
 LAB_08103968:
-    ldr r1, DAT_081039a8                     @ 08103968 0f49
+    ldr r1, lit_card_list_section3_grid_entries_offset_39a8 @ 08103968 0f49
     add r1,r9                                @ 0810396a 4944
     str r1,[sp,#0x0]                         @ 0810396c 0091
-    ldr r2, DAT_081039ac                     @ 0810396e 0f4a
+    ldr r2, lit_card_list_section3_entries_offset_39ac @ 0810396e 0f4a
 LAB_08103970:
     add r2,r9                                @ 08103970 4a44
     str r2,[sp,#0x4]                         @ 08103972 0192
 LAB_08103974:
     lsls r0,r5,#0x1    @ 08103974 6800
-    ldr r1, DAT_081039b0                     @ 08103976 0e49
+    ldr r1, lit_card_list_view_count_table_offset_39b0 @ 08103976 0e49
     add r1,r9                                @ 08103978 4944
     adds r1,r1,r0    @ 0810397a 0918
     ldrh r1,[r1,#0x0]                        @ 0810397c 0988
@@ -12469,7 +12433,7 @@ LAB_08103974:
     lsls r0,r0,#0x1    @ 0810398c 4000
     movs r2,#0x8    @ 0810398e 0822
     add r0,r9                                @ 08103990 4844
-    ldr r7, DAT_081039b4                     @ 08103992 084f
+    ldr r7, lit_card_list_category_count_row_last_offset_39b4 @ 08103992 084f
     adds r0,r0,r7    @ 08103994 c019
     movs r1,#0x0    @ 08103996 0021
 LAB_08103998:
@@ -12481,14 +12445,14 @@ LAB_08103998:
     movs r3,#0x0    @ 081039a2 0023
     b LAB_08103b0c                           @ 081039a4 b2e0
     .zero  0x2
-DAT_081039a8:
-    .word  0x00004ccc                     @ 081039a8 cc4c0000
-DAT_081039ac:
-    .word  0x00004acc                     @ 081039ac cc4a0000
-DAT_081039b0:
-    .word  0x00004ed4                     @ 081039b0 d44e0000
-DAT_081039b4:
-    .word  0x00001a34                     @ 081039b4 341a0000
+lit_card_list_section3_grid_entries_offset_39a8:
+    .word  CARD_LIST_SECTION3_GRID_ENTRIES_OFFSET @ 081039a8 cc4c0000  Section 3 grid list: one entry per copy.
+lit_card_list_section3_entries_offset_39ac:
+    .word  CARD_LIST_SECTION3_ENTRIES_OFFSET @ 081039ac cc4a0000  Section 3 view list.
+lit_card_list_view_count_table_offset_39b0:
+    .word  CARD_LIST_SECTION0_COUNT_OFFSET @ 081039b0 d44e0000  View count +s*2 = entries scanned.
+lit_card_list_category_count_row_last_offset_39b4:
+    .word  CARD_LIST_CATEGORY_COUNT_ROW_LAST_OFFSET @ 081039b4 341a0000  Last of the 9 category counts of row s (+s*18); cleared downwards.
 LAB_081039b8:
     lsls r0,r3,#0x1    @ 081039b8 5800
     ldr r1,[sp,#0x4]                         @ 081039ba 0199
@@ -12510,7 +12474,7 @@ LAB_081039ce:
     .hword 0x469a    @ 081039d8 9a46
     cmp r2,r0                                @ 081039da 8242
     bge LAB_08103a1c                         @ 081039dc 1eda
-    ldr r7, DAT_08103a4c                     @ 081039de 1b4f
+    ldr r7, lit_card_list_entry_card_mask_3a4c @ 081039de 1b4f
     .hword 0x46bc    @ 081039e0 bc46
     .hword 0x4643    @ 081039e2 4346
     lsls r0,r3,#0x1    @ 081039e4 5800
@@ -12522,7 +12486,7 @@ LAB_081039ec:
     lsrs r0,r0,#0x14    @ 081039ee 000d
     .hword 0x4661    @ 081039f0 6146
     ands r1,r0    @ 081039f2 0140
-    ldr r0, DAT_08103a50                     @ 081039f4 1648
+    ldr r0, lit_card_list_entry_card_clear_mask_3a50 @ 081039f4 1648
     ldrh r7,[r3,#0x0]                        @ 081039f6 1f88
     ands r0,r7    @ 081039f8 3840
     orrs r0,r1    @ 081039fa 0843
@@ -12550,11 +12514,11 @@ LAB_08103a1c:
     muls r0,r1    @ 08103a24 4843
     adds r0,#0x8    @ 08103a26 0830
     lsls r0,r0,#0x1    @ 08103a28 4000
-    ldr r1, PTR_card_stats_table_08103a54    @ 08103a2a 0a49
+    ldr r1, lit_card_stats_table_3a54        @ 08103a2a 0a49
     adds r0,r0,r1    @ 08103a2c 4018
     ldrh r0,[r0,#0x0]                        @ 08103a2e 0088
     lsls r0,r0,#0x2    @ 08103a30 8000
-    ldr r2, DAT_08103a58                     @ 08103a32 094a
+    ldr r2, lit_card_subtype_category_table_3a58 @ 08103a32 094a
     adds r0,r0,r2    @ 08103a34 8018
     ldr r0,[r0,#0x0]                         @ 08103a36 0068
     movs r3,#0x1    @ 08103a38 0123
@@ -12562,32 +12526,32 @@ LAB_08103a1c:
     cmp r0,#0x8                              @ 08103a3c 0828
     bhi switchD_08103a48__caseD_4            @ 08103a3e 2cd8
     lsls r0,r0,#0x2    @ 08103a40 8000
-    ldr r1, DAT_08103a5c                     @ 08103a42 0649
+    ldr r1, lit_category_slot_switch_table_3a5c @ 08103a42 0649
     adds r0,r0,r1    @ 08103a44 4018
     ldr r0,[r0,#0x0]                         @ 08103a46 0068
 switchD_08103a48__switchD:
     .hword 0x4687    @ 08103a48 8746
     .zero  0x2
-DAT_08103a4c:
-    .word  0x00000fff                     @ 08103a4c ff0f0000
-DAT_08103a50:
-    .word  0xfffff000                     @ 08103a50 00f0ffff
-PTR_card_stats_table_08103a54:
-    .word  card_stats_table               @ 08103a54 b8698109
-DAT_08103a58:
-    .word  0x09e4f1c4                     @ 08103a58 c4f1e409
-DAT_08103a5c:
-    .word  0x08103a60                     @ 08103a5c 603a1008
+lit_card_list_entry_card_mask_3a4c:
+    .word  CARD_LIST_ENTRY_CARD_MASK      @ 08103a4c ff0f0000  Grid entry card number bits 11:0.
+lit_card_list_entry_card_clear_mask_3a50:
+    .word  CARD_LIST_ENTRY_CARD_CLEAR_MASK @ 08103a50 00f0ffff  Grid entry: keep bits 15:12, set the card, then 1 copy.
+lit_card_stats_table_3a54:
+    .word  card_stats_table               @ 08103a54 b8698109  Field 8 of the 0x16-byte row indexes card_subtype_category_table.
+lit_card_subtype_category_table_3a58:
+    .word  card_subtype_category_table    @ 08103a58 c4f1e409  Category 0..3, 7, 8 -> count slots 0..5; 4..6 and above 8 not counted.
+lit_category_slot_switch_table_3a5c:
+    .word  switchD_08103a48__switchdataD_08103a60 @ 08103a5c 603a1008  Nine cases for category values 0..8.
 switchD_08103a48__switchdataD_08103a60:
-    .word  0x08103a84                     @ 08103a60 843a1008
-    .word  0x08103a88                     @ 08103a64 883a1008
-    .word  0x08103a8c                     @ 08103a68 8c3a1008
-    .word  0x08103a90                     @ 08103a6c 903a1008
-    .word  0x08103a9a                     @ 08103a70 9a3a1008
-    .word  0x08103a9a                     @ 08103a74 9a3a1008
-    .word  0x08103a9a                     @ 08103a78 9a3a1008
-    .word  0x08103a94                     @ 08103a7c 943a1008
-    .word  0x08103a98                     @ 08103a80 983a1008
+    .word  switchD_08103a48__caseD_0      @ 08103a60 843a1008
+    .word  switchD_08103a48__caseD_1      @ 08103a64 883a1008
+    .word  switchD_08103a48__caseD_2      @ 08103a68 8c3a1008
+    .word  switchD_08103a48__caseD_3      @ 08103a6c 903a1008
+    .word  switchD_08103a48__caseD_4      @ 08103a70 9a3a1008
+    .word  switchD_08103a48__caseD_4      @ 08103a74 9a3a1008
+    .word  switchD_08103a48__caseD_4      @ 08103a78 9a3a1008
+    .word  switchD_08103a48__caseD_7      @ 08103a7c 943a1008
+    .word  switchD_08103a48__caseD_8      @ 08103a80 983a1008
 switchD_08103a48__caseD_0:
     movs r3,#0x0    @ 08103a84 0023
     b LAB_08103a9e                           @ 08103a86 0ae0
@@ -12613,7 +12577,7 @@ LAB_08103a9e:
     adds r0,r6,r5    @ 08103aa0 7019
     adds r0,r0,r3    @ 08103aa2 c018
     lsls r0,r0,#0x1    @ 08103aa4 4000
-    ldr r1, DAT_08103ad8                     @ 08103aa6 0c49
+    ldr r1, lit_card_list_category_count_table_offset_3ad8 @ 08103aa6 0c49
     add r1,r9                                @ 08103aa8 4944
     adds r1,r1,r0    @ 08103aaa 0918
     ldrb r7,[r4,#0x1]                        @ 08103aac 6778
@@ -12629,7 +12593,7 @@ LAB_08103ab6:
     muls r0,r1    @ 08103abe 4843
     adds r0,#0x5    @ 08103ac0 0530
     lsls r0,r0,#0x1    @ 08103ac2 4000
-    ldr r3, PTR_card_stats_table_08103adc    @ 08103ac4 054b
+    ldr r3, lit_card_stats_table_3adc        @ 08103ac4 054b
     adds r0,r0,r3    @ 08103ac6 c018
     ldrh r0,[r0,#0x0]                        @ 08103ac8 0088
     movs r3,#0x1    @ 08103aca 0123
@@ -12639,10 +12603,10 @@ LAB_08103ab6:
     movs r3,#0x8    @ 08103ad2 0823
     b LAB_08103af2                           @ 08103ad4 0de0
     .zero  0x2
-DAT_08103ad8:
-    .word  0x00001a24                     @ 08103ad8 241a0000
-PTR_card_stats_table_08103adc:
-    .word  card_stats_table               @ 08103adc b8698109
+lit_card_list_category_count_table_offset_3ad8:
+    .word  CARD_LIST_CATEGORY_COUNT_TABLE_OFFSET @ 08103ad8 241a0000  Category slot count +(s * 9 + slot) * 2 += copies.
+lit_card_stats_table_3adc:
+    .word  card_stats_table               @ 08103adc b8698109  Field 5 (level): 1..4 -> slot 6, 5..6 -> slot 7, above 6 -> slot 8.
 LAB_08103ae0:
     cmp r0,#0x4                              @ 08103ae0 0428
     ble LAB_08103ae8                         @ 08103ae2 01dd
@@ -12660,7 +12624,7 @@ LAB_08103af2:
     adds r0,r6,r5    @ 08103af4 7019
     adds r0,r0,r3    @ 08103af6 c018
     lsls r0,r0,#0x1    @ 08103af8 4000
-    ldr r1, DAT_08103b34                     @ 08103afa 0e49
+    ldr r1, lit_card_list_category_count_table_offset_3b34 @ 08103afa 0e49
     add r1,r9                                @ 08103afc 4944
     adds r1,r1,r0    @ 08103afe 0918
     lsls r0,r2,#0x10    @ 08103b00 1004
@@ -12676,7 +12640,7 @@ LAB_08103b0c:
     bge LAB_08103b14                         @ 08103b10 00da
     b LAB_081039b8                           @ 08103b12 51e7
 LAB_08103b14:
-    ldr r0, DAT_08103b38                     @ 08103b14 0848
+    ldr r0, lit_card_list_grid_count_table_offset_3b38 @ 08103b14 0848
     add r0,r9                                @ 08103b16 4844
     ldr r1,[sp,#0xc]                         @ 08103b18 0399
     adds r0,r0,r1    @ 08103b1a 4018
@@ -12692,10 +12656,10 @@ LAB_08103b14:
     pop {r1}                                 @ 08103b2e 02bc
     bx r1                                    @ 08103b30 0847
     .zero  0x2
-DAT_08103b34:
-    .word  0x00001a24                     @ 08103b34 241a0000
-DAT_08103b38:
-    .word  0x00004edc                     @ 08103b38 dc4e0000
+lit_card_list_category_count_table_offset_3b34:
+    .word  CARD_LIST_CATEGORY_COUNT_TABLE_OFFSET @ 08103b34 241a0000  Level slot count +(s * 9 + slot) * 2 += copies.
+lit_card_list_grid_count_table_offset_3b38:
+    .word  CARD_LIST_GRID_COUNT_TABLE_OFFSET @ 08103b38 dc4e0000  Grid count +s*2: copies in the view list.
 
 @ 由 FUN_081026f4 (card_ids+card_stats+fs 联合场景) 唯一调用, 负责从 deck slot 的三个卡片分区 (main/extra/side) 中收集满足配对条件的卡片 ID 到输出缓冲区. 函数从 r0=deck_slot 指针 (r5), r1=partner_card_type, r10=output_buf (非 APCS, prologue mov r7,r10) 获取参数. 三重循环分别遍历 [r5+0x18] 个 main 卡 (偏移 0x1C), [r5+0x19] 个 extra 卡 (偏移 0xBC), [r5+0x1A] 个 side 卡 (偏移 0xDA); 每次对当前 card_id * 0x16 定位 card_stats_table entry 后调用 check_card_pair_allowed(card_entry, partner_card_type); 若允许则将 card_id 写入 output_buf (str r4,[r7]) 并推进 r7; 同时计数 r2. 返回 r0 = 收集到的有效配对卡数量.
 collect_valid_card_pairs_to_buf:
@@ -12837,7 +12801,7 @@ LAB_08103c26:
 PTR_card_stats_table_08103c38:
     .word  card_stats_table               @ 08103c38 b8698109
 
-@ 由 init_deck_slot_data 和 FUN_08102c6c (均属 card_stats 场景) 调用, 负责将 deck slot 中第 r0 个位置的卡片设置 OBJ 属性. 函数从 IWRAM 0x0202a4d0 偏移 +0xa7*2+r0*2 读取已排序卡片的 card_id (有符号 16 位); 以 1<<card_id 构造 tile 位图并写入 IWRAM 0x0202f3c0+0x7c; 若 card_id 非零且非 7, 则额外 OR 0x8000 (bit15=暗背景标志); 若 card_id 为 0 或 7 则进入扩展标志分支 OR 0x800000. 返回 r0=1.
+@ 由 rebuild_section_view_list 和 FUN_08102c6c (均属 card_stats 场景) 调用, 负责将 deck slot 中第 r0 个位置的卡片设置 OBJ 属性. 函数从 IWRAM 0x0202a4d0 偏移 +0xa7*2+r0*2 读取已排序卡片的 card_id (有符号 16 位); 以 1<<card_id 构造 tile 位图并写入 IWRAM 0x0202f3c0+0x7c; 若 card_id 非零且非 7, 则额外 OR 0x8000 (bit15=暗背景标志); 若 card_id 为 0 或 7 则进入扩展标志分支 OR 0x800000. 返回 r0=1.
 apply_card_obj_attr_by_type:
     push {r4,lr}                             @ 08103c3c 10b5
     ldr r1, DAT_08103c88                     @ 08103c3e 1249
@@ -13517,7 +13481,7 @@ LAB_0810412a:
     pop {r1}                                 @ 0810412c 02bc
     bx r1                                    @ 0810412e 0847
 
-@ 由 filter_deck_slot_candidates 和 FUN_08102c6c (均属 card_stats 场景) 调用, 对候选卡片验证是否满足当前 deck slot 的限制条件. 函数读取 IWRAM 0x0202f3c0+0x7e 的 flag halfword: 若 bit0=1 则取候选卡的 ATK 等级字段 (card_type_table bits[7:4]) 与 slot 对应的 ATK 上限 (0x0202a4d0+0x2a6+slot_idx*14) 比较, 不满足则返回 0; 若 bit1=1 则检查 cost/level 是否在允许范围; 若 bit2=1 则检查等级等条件; 最终通过全部检查后返回 1 (合法).
+@ 由 filter_section_cards_by_fields 和 FUN_08102c6c (均属 card_stats 场景) 调用, 对候选卡片验证是否满足当前 deck slot 的限制条件. 函数读取 IWRAM 0x0202f3c0+0x7e 的 flag halfword: 若 bit0=1 则取候选卡的 ATK 等级字段 (card_type_table bits[7:4]) 与 slot 对应的 ATK 上限 (0x0202a4d0+0x2a6+slot_idx*14) 比较, 不满足则返回 0; 若 bit1=1 则检查 cost/level 是否在允许范围; 若 bit2=1 则检查等级等条件; 最终通过全部检查后返回 1 (合法).
 check_card_valid_for_deck_slot:
     push {r4,r5,r6,r7,lr}                    @ 08104130 f0b5
     adds r4,r0,#0x0    @ 08104132 041c

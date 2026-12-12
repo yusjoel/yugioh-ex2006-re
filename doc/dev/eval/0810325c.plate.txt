@@ -1,0 +1,1 @@
+Store halfword r2 as filter field (r0, r1) at gCardListState+0x2a4 + (r0 * 7 + r1) * 2; 7 fields per section, a negative value disables the field (filter_section_cards_by_fields). Return 1.

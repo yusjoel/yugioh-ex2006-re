@@ -1,0 +1,1 @@
+Return the signed halfword section field r0 at gCardListState+0x29c + r0 * 2.

@@ -78,7 +78,7 @@
 .equ CARD_LIST_FIELD0_SUFFIX_OAM_XY,        0x001c0039  @ 区段字段 0 后缀精灵坐标 X 0x39、Y 0x1c（n=5 时不画）
 .equ CARD_LIST_FIELD0_SUFFIX_OAM_TILE,      0x00009fc5  @ 区段字段 0 后缀精灵：tile 0x3c5、调色板 9、优先级 3
 .equ CARD_LIST_SECTION_ICON_OAM_XY_MODE1,   0x00020028  @ 模式 1 区段图标精灵坐标 X 0x28、Y 2
-.equ CARD_LIST_GRID_COUNT_TABLE_OFFSET,     0x00004edc  @ gCardListState+0x4edc 每区段半字（build_deck_slot_count_table 写入；区段 1..3 即 SECTIONn_GRID_COUNT）
+.equ CARD_LIST_GRID_COUNT_TABLE_OFFSET,     0x00004edc  @ gCardListState+0x4edc 每区段半字（build_section_grid_list_and_category_counts 写入；区段 1..3 即 SECTIONn_GRID_COUNT）
 .equ CARD_LIST_DIGIT_PLACE_10000,           0x00002710  @ 五位数显示的最高位权 10000
 .equ CARD_LIST_OAM_PAL8_PRIO3,              0xffff8c00  @ OBJ attr2 调色板 8、优先级 3（符号扩展，低半 0x8c00）
 .equ CARD_LIST_GRID_COUNT_OAM_Y_OFFSET,     0xfffb0000  @ 打包坐标 Y-5（高半 0xfffb），小号网格计数用
@@ -87,7 +87,7 @@
 .equ CARD_LIST_OAM_PAL11_PRIO3,             0xffffbc00  @ OBJ attr2 调色板 11、优先级 3（符号扩展，低半 0xbc00）
 .equ CARD_LIST_TIMER_DIGIT_OBJ_TILE_BASE,   0x00000315  @ 计时器字形 v 的 OBJ tile 0x315+v（v=10 为分隔符）
 .equ CARD_LIST_DECK_TIMER_LIMIT_FRAMES,     0x00002a6b  @ 卡组计时总帧数 0x2a6b（剩余秒 = (0x2a6b-已过帧)/60）
-.equ CARD_LIST_CATEGORY_COUNT_TABLE_OFFSET, 0x00001a24  @ gCardListState+0x1a24 每区段 9 个分类计数半字（+s*18+i*2，build_deck_slot_count_table 累加）
+.equ CARD_LIST_CATEGORY_COUNT_TABLE_OFFSET, 0x00001a24  @ gCardListState+0x1a24 每区段 9 个分类计数半字（+s*18+i*2，build_section_grid_list_and_category_counts 累加）
 .equ CARD_LIST_CATEGORY_COUNT_HIDDEN_OAM_TILE, 0x00008f4f  @ 分类计数不显示时的 tile 0x34f、调色板 8、优先级 3
 .equ CARD_LIST_SCROLLBAR_TRACK_OAM_TILE,    0x00009f93  @ 滚动条轨道：tile 0x393、调色板 9、优先级 3；X 0xec，按 4/4/2/1 tile 分段画于 Y 0x37/0x57/0x77/0x81
 .equ CARD_LIST_SCROLLBAR_TOP_OAM_TILE,      0x00009be0  @ 滚动条顶端：tile 0x3e0、调色板 9、优先级 2，X 0xec Y 0x2f
@@ -106,3 +106,15 @@
 .equ CARD_LIST_SECTION1_CARDS_OFFSET,       0x0000140c  @ gCardListState 区段 1 卡表（按卡号升序的条目半字）
 .equ CARD_LIST_SECTION2_CARDS_OFFSET,       0x0000160c  @ gCardListState 区段 2 卡表（按卡号升序的条目半字）
 .equ CARD_LIST_SECTION3_CARDS_OFFSET,       0x0000180c  @ gCardListState 区段 3 卡表（按卡号升序的条目半字）
+.equ CARD_LIST_SECTION0_FILTERED_OFFSET,    0x00001a6c  @ gCardListState 区段 0 过滤列表（filter_section_cards_by_fields 由 +0x2dc 卡表按过滤字段筛出，0x1130 B）
+.equ CARD_LIST_SECTION1_FILTERED_OFFSET,    0x00003ccc  @ gCardListState 区段 1 过滤列表（由 CARD_LIST_SECTION1_CARDS_OFFSET 筛出，0x200 B）
+.equ CARD_LIST_SECTION2_FILTERED_OFFSET,    0x000042cc  @ gCardListState 区段 2 过滤列表（由 CARD_LIST_SECTION2_CARDS_OFFSET 筛出，0x200 B）
+.equ CARD_LIST_SECTION3_FILTERED_OFFSET,    0x000048cc  @ gCardListState 区段 3 过滤列表（由 CARD_LIST_SECTION3_CARDS_OFFSET 筛出，0x200 B）
+.equ CARD_LIST_FILTERED_COUNT_TABLE_OFFSET, 0x00004ecc  @ gCardListState+0x4ecc 每区段过滤列表条目数半字表（区段 0..3）
+.equ CARD_LIST_SECTION0_TABLE_BYTES,        0x00001130  @ 区段 0 卡表/过滤列表/视图列表字节数 0x1130（0x898 个条目半字）
+.equ CARD_LIST_SECTION1_ENTRY_COUNT_OFFSET, 0x00001a0e  @ gCardListState+0x1a0e 区段 1 条目数（CARD_LIST_ENTRY_COUNT_TABLE_OFFSET 第 1 项）
+.equ CARD_LIST_SECTION2_ENTRY_COUNT_OFFSET, 0x00001a10  @ gCardListState+0x1a10 区段 2 条目数（CARD_LIST_ENTRY_COUNT_TABLE_OFFSET 第 2 项）
+.equ CARD_LIST_SECTION3_ENTRY_COUNT_OFFSET, 0x00001a12  @ gCardListState+0x1a12 区段 3 条目数（CARD_LIST_ENTRY_COUNT_TABLE_OFFSET 第 3 项）
+.equ CARD_LIST_OWNED_CARD_LAST_ID,          0x00000897  @ reset_sections_to_owned_cards 扫描的最大卡号 0x897（卡号 1..0x897）
+.equ DECK_RECIPE_VALID_BITS_FROM_RECIPES,   0x000041a0  @ 卡组配方有效位图相对 gCampaignSpriteCtxBase 的偏移 0x41a0（= EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET）
+.equ CARD_LIST_CATEGORY_COUNT_ROW_LAST_OFFSET, 0x00001a34  @ gCardListState+0x1a34 = CARD_LIST_CATEGORY_COUNT_TABLE_OFFSET+8*2，区段 s 第 9 个分类计数（+s*18），清零循环起点

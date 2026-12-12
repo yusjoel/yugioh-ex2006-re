@@ -1,6 +1,1 @@
-indeg=0 dead-code or indirect call entry. Implements a priority-based deck slot fill algorithm: outer loop driven by find_card_over_copy_limit() return value r4 (terminates when r4=0); inner loop for the slot corresponding to r4, tries type3/type2/type1 in order, each calling count_same_card_copies_in_section to query valid card count; takes the highest-priority non-zero type branch and calls move_card_copies_between_sections(r2, type, 0, 1) to insert one card. After the outer loop, iterates slot_idx=0..3 calling init_deck_slot_data to complete slot data struct initialization. Returns r0=1.
-
-Constants:
-- 4 = total deck slot count (loop 0..3, cmp r4,#3)
-- type 3 / 2 / 1 = slot priority order (movs r0,#3 / #2 / #1)
-- 0x24 = sp allocation size (sub sp,#0x24, 9 words temporary storage)
+While find_card_over_copy_limit returns a card c: for sections 3, 2 and 1 in that order, count_same_card_copies_in_section(s, c, buf) collects the matching card numbers into a 9-word stack buffer; at the first section with a nonzero count n, move 1 copy of card buf[n - 1] from section s to section 0 with move_card_copies_between_sections and check again. Stop when no section holds the card. Then call rebuild_section_view_list for sections 0..3 and return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 11 (BL at 0x08104b1e, inside the ROM_INCBIN block 0x08104ad4..0x08104c00).
