@@ -68,6 +68,7 @@
 
 @ PRNG LCG constants (advance_prng_state LCG multiplier/increment; asm/12 Seg-1)
 	.include "constants/prng.inc"
+	.include "constants/card_list.inc"
 
 @ file 08 THUMB fn-ptr +1 aliases -- GAS .equ for _cb_1 symbols
 @ (asm/08 literal pool slots reference these _1 names; function label + GAS auto-|1 for THUMB)
@@ -3066,7 +3067,39 @@ boot_splash_frame_handlers:
 	.include "data/struct-decks.s"
 
 @ 后 16MB 剩余部分：ROM偏移 0x1E5FD84 - 0x1E6468D（预组后，对手卡组前）
-	.incbin "roms/2343.gba", 0x1E5FD84, 0x1408     @ 0x1E5FD84..0x1E6118C 文件路径表前
+boot_sequence_step_handlers:
+@ 启动步骤处理器：dispatch_boot_sequence_step 以 gPrng+0x204 bits 21:14 为索引，空项结束。
+    .word select_save_language_by_region+1
+    .word invoke_language_selection_page+1
+    .word init_gl_scene_hardware+1
+    .word load_title_ex_obj_resource_set_step+1
+    .word tick_title_ex_scene_state_machine+1
+    .word install_main_menu_or_new_game_handler+1
+    .word 0
+	.incbin "roms/2343.gba", 0x1E5FDA0, 0x258
+card_list_text_tile_ranges:
+@ 卡表文字图块区间：(BG 字符块 2 起始 tile, tile 数)；card_list_screen_init 用第 4 项刷新标题。
+    .hword 0x258, 0x2a, 0x282, 0x2a, 0x2ac, 0x2a, 0x2d6, 0x2a
+    .hword 0x230, 0x28, 0x06e, 0x32
+	.incbin "roms/2343.gba", 0x1E60010, 0xC4
+@ 卡表光标坐标 (X, Y)，由 render_card_list_frame_tail 按页与模式选取。
+card_list_page0_cursor_xy:
+    .hword 12, 8, 36, 8, 60, 8, 84, 8                 @ 第 0 页，模式 0/2，索引 gCardListState+8
+card_list_page1_cursor_xy:
+    .hword 18, 28, 56, 28, 96, 28, 178, 28            @ 第 1 页，索引 gCardListState+0xa
+card_list_page3_cursor_xy:
+    .hword 132, 28, 150, 28, 166, 28, 182, 28         @ 第 3 页，索引 gCardListState+0x12
+    .hword 198, 28, 214, 28, 230, 28
+card_list_page0_cursor_xy_mode1:
+    .hword 12, 10, 42, 10, 78, 10                     @ 第 0 页，模式 1
+card_list_page0_cursor_xy_mode3:
+    .hword 12, 10, 36, 10, 60, 10, 84, 10             @ 第 0 页，模式 3
+	.incbin "roms/2343.gba", 0x1E6012C, 0x8
+card_list_bg_palette_9:
+@ 卡表 BG 调色板 9：8 个饱和色与 8 个浅色。
+    .hword 0x0000, 0x7c00, 0x001f, 0x7c1f, 0x03e0, 0x7fe0, 0x03ff, 0x7fff
+    .hword 0x0000, 0x7ef7, 0x5eff, 0x7eff, 0x5ff7, 0x7ff7, 0x5fff, 0x5ef7
+	.incbin "roms/2343.gba", 0x1E60154, 0x1038     @ ..0x1E6118C 文件路径表前
 
 @ 内部文件路径表（ROM偏移 0x1E6118C - 0x1E63BE8）
 @ 339 条 null 终止 ASCII 文件路径（deck/*.ydc, titleEx/*.LZncgr 等），共 10,844 字节

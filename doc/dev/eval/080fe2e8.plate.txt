@@ -1,0 +1,1 @@
+Call clear_all_card_list_slot_flags, write 0 to DISPCNT and to BG palette color 0, then call init_scene_obj_list. Return 1.

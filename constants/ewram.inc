@@ -281,6 +281,8 @@
 .equ gCampaignSpriteCtxBase,      0x02001250  @ campaign sprite context base; med-conf; 7 ROM refs
 
 .equ gDemoState,                 0x02029EC0  @ demo 过场动画状态结构
+.equ gCardListState,             0x0202A4D0  @ 卡表状态 (0x4ee4 B)：+0 模式、+2 退出码、+4 条目、+6 页、+0x1a14 计数表
+.equ gCardListView,              0x0202F3C0  @ 卡表显示上下文 (0x80 B)：+0x1e/+0x1f 显示标志、+0x38 槽类型
                                              @ +0x88 = u32 fs_load 返回的解压数据指针
                                              @ +0x8c = u32 packed bitfield
                                              @         bit 0      = done flag

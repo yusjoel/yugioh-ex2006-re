@@ -16524,21 +16524,21 @@ LAB_080fbab0:
     pop {r1}                                 @ 080fbab0 02bc
     bx r1                                    @ 080fbab2 0847
 
-@ Clear DISPCNT and install dispatch_game_text_scene_step_by_table via the Thumb pointer at 0x080fbacc. Return zero. This is the final non-null callback in boot_splash_frame_handlers.
+@ Clear DISPCNT and install dispatch_boot_sequence_step via the Thumb pointer at 0x080fbacc. Return zero. This is the final non-null callback in boot_splash_frame_handlers.
 install_post_splash_page_handler:
     push {lr}                                @ 080fbab4 00b5
     movs r0,#0x80    @ 080fbab6 8020
     lsls r0,r0,#0x13    @ 080fbab8 c004
     movs r1,#0x0    @ 080fbaba 0021
     strh r1,[r0,#0x0]                        @ 080fbabc 0180
-    ldr r0, lit_dispatch_game_text_scene_step_by_table_bacc @ 080fbabe 0348
+    ldr r0, lit_dispatch_boot_sequence_step_bacc @ 080fbabe 0348
     bl set_active_page_handler               @ 080fbac0 f8f71aff
     movs r0,#0x0    @ 080fbac4 0020
     pop {r1}                                 @ 080fbac6 02bc
     bx r1                                    @ 080fbac8 0847
     .zero  0x2
-lit_dispatch_game_text_scene_step_by_table_bacc:
-    .word  dispatch_game_text_scene_step_by_table+1 @ 080fbacc 9dde0f08  Thumb page handler installed after the splash sequence.
+lit_dispatch_boot_sequence_step_bacc:
+    .word  dispatch_boot_sequence_step+1 @ 080fbacc 9dde0f08  Thumb page handler installed after the splash sequence.
 
 @ Index boot_splash_frame_handlers by bits 13:6 of the halfword at gPrng+0x204. A nonzero callback result advances that field modulo 256, clears bits 21:14 of the word at +0x204 and resets bits 13:6 at +0x206, bits 7:6 at +0x207 and bits 5:0 at +0x208. Return one for a null entry and zero after a callback.
 dispatch_boot_splash_frame:
@@ -18210,10 +18210,10 @@ new_game_cancel_erase_warning:
     bne LAB_080fc84a                         @ 080fc844 01d1
     bl return_from_new_game_setup            @ 080fc846 00f048fd
 LAB_080fc84a:
-    ldr r0, lit_dispatch_game_text_scene_step_by_table_c850 @ 080fc84a 0148
+    ldr r0, lit_dispatch_boot_sequence_step_c850 @ 080fc84a 0148
     bl new_game_install_handler              @ 080fc84c 00f043fd
-lit_dispatch_game_text_scene_step_by_table_c850:
-    .word  dispatch_game_text_scene_step_by_table+1 @ 080fc850 9dde0f08  Install the Thumb game text handler when leaving the erase warning.
+lit_dispatch_boot_sequence_step_c850:
+    .word  dispatch_boot_sequence_step+1  @ 080fc850 9dde0f08  Install the Thumb boot sequence handler when leaving the erase warning.
 new_game_darken_before_name:
     movs r0,#0x8    @ 080fc854 0820
     bl advance_blend_darken_step             @ 080fc856 f8f7f3ff

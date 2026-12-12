@@ -1,0 +1,1 @@
+Reset card list fields for the mode at gCardListState+0. Mode 2 stores 2 at +6; modes 0, 1 and 3 store 0. Other modes leave +6 unchanged. Clear the halfwords at +8 through +0x12 and return 1.

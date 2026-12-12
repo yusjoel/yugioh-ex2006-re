@@ -1,18 +1,18 @@
 @ ==== 22_cardlist_scene.s ====
 @ puzzle/pack 场景初始化 + 卡表类型 + 卡框场景
 .thumb
-@ Copy bit 2 of the byte at gVijaState+0x390 to bit 0 at gPrng+0x23a. If set, install tick_main_menu_scene. Otherwise install dispatch_new_game_setup_frame and check save image integrity. On success, call init_save_choice_display and set bits 13:6 at gPrng+0x204 to 11. On failure, call init_no_save_background and set that field to 20. Return zero.
-init_puzzle_scene_or_pack_by_ewram_flag:
+@ Last step of boot_sequence_step_handlers. Copy bit 2 of the byte at gVijaState+0x390 to bit 0 of gPrng+0x23a. If it is set, install tick_main_menu_scene. Otherwise install dispatch_new_game_setup_frame and call verify_save_image_integrity. On success call init_save_choice_display and set step bits 13:6 of gPrng+0x204 to 11. On failure call init_no_save_background and set them to 20. Return 0.
+install_main_menu_or_new_game_handler:
     push {r4,lr}                             @ 080fdd3c 10b5
-    ldr r0, DAT_080fdd88                     @ 080fdd3e 1248
-    ldr r4, PTR_gPrng_080fdd8c               @ 080fdd40 124c
+    ldr r0, lit_gvijastate_dd88              @ 080fdd3e 1248
+    ldr r4, lit_gprng_dd8c                   @ 080fdd40 124c
     movs r1,#0xe4    @ 080fdd42 e421
     lsls r1,r1,#0x2    @ 080fdd44 8900
     adds r0,r0,r1    @ 080fdd46 4018
     ldrb r0,[r0,#0x0]                        @ 080fdd48 0078
     lsls r1,r0,#0x1d    @ 080fdd4a 4107
     lsrs r1,r1,#0x1f    @ 080fdd4c c90f
-    ldr r3, DAT_080fdd90                     @ 080fdd4e 104b
+    ldr r3, lit_gprng_main_menu_layout_flags_off_dd90 @ 080fdd4e 104b
     adds r2,r4,r3    @ 080fdd50 e218
     movs r0,#0x2    @ 080fdd52 0220
     rsbs r0,r0,#0    @ 080fdd54 4042
@@ -22,7 +22,7 @@ init_puzzle_scene_or_pack_by_ewram_flag:
     strb r0,[r2,#0x0]                        @ 080fdd5c 1070
     cmp r1,#0x0                              @ 080fdd5e 0029
     bne LAB_080fddbc                         @ 080fdd60 2cd1
-    ldr r0, DAT_080fdd94                     @ 080fdd62 0c48
+    ldr r0, lit_dispatch_new_game_setup_frame_dd94 @ 080fdd62 0c48
     bl set_active_page_handler               @ 080fdd64 f6f7c8fd
     bl verify_save_image_integrity           @ 080fdd68 fbf716ff
     cmp r0,#0x0                              @ 080fdd6c 0028
@@ -31,29 +31,29 @@ init_puzzle_scene_or_pack_by_ewram_flag:
     movs r1,#0x81    @ 080fdd74 8121
     lsls r1,r1,#0x2    @ 080fdd76 8900
     adds r0,r4,r1    @ 080fdd78 6018
-    ldr r1, DAT_080fdd98                     @ 080fdd7a 0749
+    ldr r1, lit_gprng_step_ctr_mask_dd98     @ 080fdd7a 0749
     ldrh r2,[r0,#0x0]                        @ 080fdd7c 0288
     ands r1,r2    @ 080fdd7e 1140
     movs r3,#0xb0    @ 080fdd80 b023
     lsls r3,r3,#0x2    @ 080fdd82 9b00
     b LAB_080fddb0                           @ 080fdd84 14e0
     .zero  0x2
-DAT_080fdd88:
-    .word  0x02029eb0                     @ 080fdd88 b09e0202
-PTR_gPrng_080fdd8c:
-    .word  gPrng                          @ 080fdd8c 40000003
-DAT_080fdd90:
-    .word  0x0000023a                     @ 080fdd90 3a020000
-DAT_080fdd94:
-    .word  dispatch_new_game_setup_frame+1 @ 080fdd94 f5c20f08
-DAT_080fdd98:
-    .word  0xffffc03f                     @ 080fdd98 3fc0ffff
+lit_gvijastate_dd88:
+    .word  gVijaState                     @ 080fdd88 b09e0202  Bit 2 of the byte at gVijaState+0x390 selects tick_main_menu_scene over new game setup.
+lit_gprng_dd8c:
+    .word  gPrng                          @ 080fdd8c 40000003  Base for the flag byte at +0x23a and the step halfword at +0x204.
+lit_gprng_main_menu_layout_flags_off_dd90:
+    .word  GPRNG_MAIN_MENU_LAYOUT_FLAGS_OFFSET @ 080fdd90 3a020000  gPrng+0x23a bit 0 receives the copied gVijaState+0x390 bit 2.
+lit_dispatch_new_game_setup_frame_dd94:
+    .word  dispatch_new_game_setup_frame+1 @ 080fdd94 f5c20f08  Thumb page handler installed when the copied bit is clear.
+lit_gprng_step_ctr_mask_dd98:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fdd98 3fc0ffff  Clear step bits 13:6 of gPrng+0x204 before storing step 11 for a valid save.
 LAB_080fdd9c:
     bl init_no_save_background               @ 080fdd9c fef780f8
     movs r1,#0x81    @ 080fdda0 8121
     lsls r1,r1,#0x2    @ 080fdda2 8900
     adds r0,r4,r1    @ 080fdda4 6018
-    ldr r1, DAT_080fddb8                     @ 080fdda6 0449
+    ldr r1, lit_gprng_step_ctr_mask_ddb8     @ 080fdda6 0449
     ldrh r2,[r0,#0x0]                        @ 080fdda8 0288
     ands r1,r2    @ 080fddaa 1140
     movs r3,#0xa0    @ 080fddac a023
@@ -63,10 +63,10 @@ LAB_080fddb0:
     orrs r1,r2    @ 080fddb2 1143
     strh r1,[r0,#0x0]                        @ 080fddb4 0180
     b LAB_080fddc2                           @ 080fddb6 04e0
-DAT_080fddb8:
-    .word  0xffffc03f                     @ 080fddb8 3fc0ffff
+lit_gprng_step_ctr_mask_ddb8:
+    .word  GPRNG_STEP_CTR_MASK            @ 080fddb8 3fc0ffff  Clear step bits 13:6 of gPrng+0x204 before storing step 20 when no valid save exists.
 LAB_080fddbc:
-    ldr r0, DAT_080fddcc                     @ 080fddbc 0348
+    ldr r0, lit_tick_main_menu_scene_ddcc    @ 080fddbc 0348
     bl set_active_page_handler               @ 080fddbe f6f79bfd
 LAB_080fddc2:
     movs r0,#0x0    @ 080fddc2 0020
@@ -74,32 +74,32 @@ LAB_080fddc2:
     pop {r1}                                 @ 080fddc6 02bc
     bx r1                                    @ 080fddc8 0847
     .zero  0x2
-DAT_080fddcc:
-    .word  tick_main_menu_scene+1         @ 080fddcc 0d7e0e08
+lit_tick_main_menu_scene_ddcc:
+    .word  tick_main_menu_scene+1         @ 080fddcc 0d7e0e08  Thumb page handler installed when the copied bit is set.
 
-@ If verify_save_image_integrity succeeds, set bits 21:14 of the word at gPrng+0x204 to 2. Otherwise read the region byte at 0x080000af. J and E call set_save_language_index with 0 and 1 respectively and set the same field to 2. P calls set_save_language_index(1) and increments the field modulo 256. Other regions return immediately without updating the field. Return 0 on all paths.
-select_charset_by_region:
+@ First step of boot_sequence_step_handlers. If verify_save_image_integrity succeeds, set boot step bits 21:14 of gPrng+0x204 to 2. Otherwise read the region letter from the high byte at ROM_REGION_CODE_ADDR. J calls set_save_language_index(0) and E calls set_save_language_index(1), both setting step 2. P calls set_save_language_index(1) and increments the step so the language selection page runs. Other regions leave the step unchanged. Return 0.
+select_save_language_by_region:
     push {lr}                                @ 080fddd0 00b5
     bl verify_save_image_integrity           @ 080fddd2 fbf7e1fe
     cmp r0,#0x0                              @ 080fddd6 0028
     beq LAB_080fddf8                         @ 080fddd8 0ed0
-    ldr r2, PTR_gPrng_080fddf0               @ 080fddda 054a
+    ldr r2, lit_gprng_ddf0                   @ 080fddda 054a
     movs r0,#0x81    @ 080fdddc 8120
     lsls r0,r0,#0x2    @ 080fddde 8000
     adds r2,r2,r0    @ 080fdde0 1218
     ldr r0,[r2,#0x0]                         @ 080fdde2 1068
-    ldr r1, DAT_080fddf4                     @ 080fdde4 0349
+    ldr r1, lit_page_state_clear_mask_ddf4   @ 080fdde4 0349
     ands r0,r1    @ 080fdde6 0840
     movs r1,#0x80    @ 080fdde8 8021
     lsls r1,r1,#0x8    @ 080fddea 0902
     b LAB_080fde7c                           @ 080fddec 46e0
     .zero  0x2
-PTR_gPrng_080fddf0:
-    .word  gPrng                          @ 080fddf0 40000003
-DAT_080fddf4:
-    .word  0xffc03fff                     @ 080fddf4 ff3fc0ff
+lit_gprng_ddf0:
+    .word  gPrng                          @ 080fddf0 40000003  Page word gPrng+0x204; bits 21:14 hold the boot sequence step.
+lit_page_state_clear_mask_ddf4:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080fddf4 ff3fc0ff  Valid save: clear the boot step before setting step 2.
 LAB_080fddf8:
-    ldr r0, DAT_080fde0c                     @ 080fddf8 0448
+    ldr r0, lit_rom_region_code_addr_de0c    @ 080fddf8 0448
     ldrh r0,[r0,#0x0]                        @ 080fddfa 0088
     lsrs r0,r0,#0x8    @ 080fddfc 000a
     cmp r0,#0x4a                             @ 080fddfe 4a28
@@ -109,8 +109,8 @@ LAB_080fddf8:
     cmp r0,#0x45                             @ 080fde06 4528
     beq LAB_080fde38                         @ 080fde08 16d0
     b LAB_080fde80                           @ 080fde0a 39e0
-DAT_080fde0c:
-    .word  0x080000ae                     @ 080fde0c ae000008
+lit_rom_region_code_addr_de0c:
+    .word  ROM_REGION_CODE_ADDR           @ 080fde0c ae000008  The high byte of the game-code halfword is the region letter J, E or P.
 LAB_080fde10:
     cmp r0,#0x50                             @ 080fde10 5028
     beq LAB_080fde5c                         @ 080fde12 23d0
@@ -118,42 +118,42 @@ LAB_080fde10:
 LAB_080fde16:
     movs r0,#0x0    @ 080fde16 0020
     bl set_save_language_index               @ 080fde18 fbf7e4fe
-    ldr r2, PTR_gPrng_080fde30               @ 080fde1c 044a
+    ldr r2, lit_gprng_de30                   @ 080fde1c 044a
     movs r0,#0x81    @ 080fde1e 8120
     lsls r0,r0,#0x2    @ 080fde20 8000
     adds r2,r2,r0    @ 080fde22 1218
     ldr r0,[r2,#0x0]                         @ 080fde24 1068
-    ldr r1, DAT_080fde34                     @ 080fde26 0349
+    ldr r1, lit_page_state_clear_mask_de34   @ 080fde26 0349
     ands r0,r1    @ 080fde28 0840
     movs r1,#0x80    @ 080fde2a 8021
     lsls r1,r1,#0x8    @ 080fde2c 0902
     b LAB_080fde7c                           @ 080fde2e 25e0
-PTR_gPrng_080fde30:
-    .word  gPrng                          @ 080fde30 40000003
-DAT_080fde34:
-    .word  0xffc03fff                     @ 080fde34 ff3fc0ff
+lit_gprng_de30:
+    .word  gPrng                          @ 080fde30 40000003  Page word gPrng+0x204; bits 21:14 hold the boot sequence step.
+lit_page_state_clear_mask_de34:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080fde34 ff3fc0ff  Region J: clear the boot step before setting step 2.
 LAB_080fde38:
     movs r0,#0x1    @ 080fde38 0120
     bl set_save_language_index               @ 080fde3a fbf7d3fe
-    ldr r2, PTR_gPrng_080fde54               @ 080fde3e 054a
+    ldr r2, lit_gprng_de54                   @ 080fde3e 054a
     movs r0,#0x81    @ 080fde40 8120
     lsls r0,r0,#0x2    @ 080fde42 8000
     adds r2,r2,r0    @ 080fde44 1218
     ldr r0,[r2,#0x0]                         @ 080fde46 1068
-    ldr r1, DAT_080fde58                     @ 080fde48 0349
+    ldr r1, lit_page_state_clear_mask_de58   @ 080fde48 0349
     ands r0,r1    @ 080fde4a 0840
     movs r1,#0x80    @ 080fde4c 8021
     lsls r1,r1,#0x8    @ 080fde4e 0902
     b LAB_080fde7c                           @ 080fde50 14e0
     .zero  0x2
-PTR_gPrng_080fde54:
-    .word  gPrng                          @ 080fde54 40000003
-DAT_080fde58:
-    .word  0xffc03fff                     @ 080fde58 ff3fc0ff
+lit_gprng_de54:
+    .word  gPrng                          @ 080fde54 40000003  Page word gPrng+0x204; bits 21:14 hold the boot sequence step.
+lit_page_state_clear_mask_de58:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080fde58 ff3fc0ff  Region E: clear the boot step before setting step 2.
 LAB_080fde5c:
     movs r0,#0x1    @ 080fde5c 0120
     bl set_save_language_index               @ 080fde5e fbf7c1fe
-    ldr r2, PTR_gPrng_080fde88               @ 080fde62 094a
+    ldr r2, lit_gprng_de88                   @ 080fde62 094a
     movs r0,#0x81    @ 080fde64 8120
     lsls r0,r0,#0x2    @ 080fde66 8000
     adds r2,r2,r0    @ 080fde68 1218
@@ -164,7 +164,7 @@ LAB_080fde5c:
     movs r0,#0xff    @ 080fde72 ff20
     ands r1,r0    @ 080fde74 0140
     lsls r1,r1,#0xe    @ 080fde76 8903
-    ldr r0, DAT_080fde8c                     @ 080fde78 0448
+    ldr r0, lit_page_state_clear_mask_de8c   @ 080fde78 0448
     ands r0,r3    @ 080fde7a 1840
 LAB_080fde7c:
     orrs r0,r1    @ 080fde7c 0843
@@ -174,12 +174,12 @@ LAB_080fde80:
     pop {r1}                                 @ 080fde82 02bc
     bx r1                                    @ 080fde84 0847
     .zero  0x2
-PTR_gPrng_080fde88:
-    .word  gPrng                          @ 080fde88 40000003
-DAT_080fde8c:
-    .word  0xffc03fff                     @ 080fde8c ff3fc0ff
+lit_gprng_de88:
+    .word  gPrng                          @ 080fde88 40000003  Page word gPrng+0x204; bits 21:14 hold the boot sequence step.
+lit_page_state_clear_mask_de8c:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080fde8c ff3fc0ff  Region P: clear the boot step before storing the incremented step.
 
-@ Language selection page frame handler wrapper. Installed by scene frame dispatcher via set_active_page_handler(0x080fde9d) as a page handler. r0=void (enter_language_selection_page entry immediately clobbers); body is push lr + bl enter_language_selection_page + pop{r1};bx r1 (Sub-case E r0 passthrough); no additional side effects. Returns 0=state machine running, 1=state machine complete.
+@ Step 1 of boot_sequence_step_handlers. Call enter_language_selection_page and return its result.
 invoke_language_selection_page:
     push {lr}                                @ 080fde90 00b5
     bl enter_language_selection_page         @ 080fde92 eef791f8
@@ -187,11 +187,11 @@ invoke_language_selection_page:
     bx r1                                    @ 080fde98 0847
     .zero  0x2
 
-@ Dispatch the step in bits 21:14 of the word at gPrng+0x204 through the Thumb table at 0x09e5fd84. A null entry returns one. Otherwise call the handler through invoke_r0 and increment the field modulo 256 on a nonzero result. Call return_void_handler and return zero. The final boot callback install_post_splash_page_handler installs this dispatcher via the pointer at 0x080fbacc.
-dispatch_game_text_scene_step_by_table:
+@ Page handler for the boot sequence. Read boot step bits 21:14 of gPrng+0x204 and call the matching Thumb handler in boot_sequence_step_handlers through invoke_r0. A null entry returns 1. A nonzero handler result increments the step modulo 256. Then call return_void_handler and return 0. Installed after the splash screen and after the erase warning.
+dispatch_boot_sequence_step:
     push {r4,lr}                             @ 080fde9c 10b5
-    ldr r1, DWORD_080fdee0                   @ 080fde9e 1049
-    ldr r0, DWORD_080fdee4                   @ 080fdea0 1048
+    ldr r1, lit_boot_sequence_step_handlers_dee0 @ 080fde9e 1049
+    ldr r0, lit_gprng_dee4                   @ 080fdea0 1048
     movs r2,#0x81    @ 080fdea2 8122
     lsls r2,r2,#0x2    @ 080fdea4 9200
     adds r4,r0,r2    @ 080fdea6 8418
@@ -213,7 +213,7 @@ dispatch_game_text_scene_step_by_table:
     movs r0,#0xff    @ 080fdec8 ff20
     ands r1,r0    @ 080fdeca 0140
     lsls r1,r1,#0xe    @ 080fdecc 8903
-    ldr r0, DWORD_080fdee8                   @ 080fdece 0648
+    ldr r0, lit_page_state_clear_mask_dee8   @ 080fdece 0648
     ands r0,r2    @ 080fded0 1040
     orrs r0,r1    @ 080fded2 0843
     str r0,[r4,#0x0]                         @ 080fded4 2060
@@ -222,12 +222,12 @@ LAB_080fded6:
     movs r0,#0x0    @ 080fdeda 0020
     b LAB_080fdeee                           @ 080fdedc 07e0
     .zero  0x2
-DWORD_080fdee0:
-    .word  0x09e5fd84                     @ 080fdee0 84fde509
-DWORD_080fdee4:
-    .word  gPrng                          @ 080fdee4 40000003
-DWORD_080fdee8:
-    .word  0xffc03fff                     @ 080fdee8 ff3fc0ff
+lit_boot_sequence_step_handlers_dee0:
+    .word  boot_sequence_step_handlers    @ 080fdee0 84fde509  Six Thumb boot step handlers followed by a null terminator.
+lit_gprng_dee4:
+    .word  gPrng                          @ 080fdee4 40000003  Page word gPrng+0x204; bits 21:14 index boot_sequence_step_handlers.
+lit_page_state_clear_mask_dee8:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 080fdee8 ff3fc0ff  Clear bits 21:14 before storing the incremented boot step.
 LAB_080fdeec:
     movs r0,#0x1    @ 080fdeec 0120
 LAB_080fdeee:
@@ -235,34 +235,34 @@ LAB_080fdeee:
     pop {r1}                                 @ 080fdef0 02bc
     bx r1                                    @ 080fdef2 0847
 
-@ card-mini-frame: 屏幕初始化序列；4 次 memcpy 加载静态 OBJ 调色板 (0x09E31554/74/14)；调 card_list_tile_renderer
+@ Initialize the card list screen for the mode at gCardListState+0. Program BG0CNT through BG3CNT, the BG offsets, the window bytes and DISPCNT 0x1d00, store CARD_LIST_GPRNG_174_INIT at gPrng+0x174 and clear the starts of five VRAM blocks. Modes 0 through 2 use the title string at gCardListState+0x6c. Mode 3 uses the built-in banlist name BANLIST_NAME_GAME_STR_BASE+index or a custom banlist name. Draw the title with CARD_LIST_TITLE_TEXT_STYLE, centered on X 0x48 in modes 2 and 3, and refresh range 4 of card_list_text_tile_ranges. Then draw the mode labels, slots and entry row, load card_list_bg_palette_9 and the frame tiles, upload pack_banner_obj_palette to BG palette RAM and reset the scroll state. Return 1.
 card_list_screen_init:
     push {r4,r5,r6,r7,lr}                    @ 080fdef4 f0b5
     .hword 0x4657    @ 080fdef6 5746
     .hword 0x464e    @ 080fdef8 4e46
     .hword 0x4645    @ 080fdefa 4546
     push {r5,r6,r7}                          @ 080fdefc e0b4
-    ldr r5, DAT_080fdfe4                     @ 080fdefe 394d
-    ldr r1, PTR_BG0CNT_080fdfe8              @ 080fdf00 3949
-    ldr r2, DAT_080fdfec                     @ 080fdf02 3a4a
+    ldr r5, lit_gcardliststate_dfe4          @ 080fdefe 394d
+    ldr r1, lit_bg0cnt_dfe8                  @ 080fdf00 3949
+    ldr r2, lit_card_list_bg0cnt_dfec        @ 080fdf02 3a4a
     adds r0,r2,#0x0    @ 080fdf04 101c
     strh r0,[r1,#0x0]                        @ 080fdf06 0880
     adds r1,#0x2    @ 080fdf08 0231
-    ldr r3, DAT_080fdff0                     @ 080fdf0a 394b
+    ldr r3, lit_card_list_bg1cnt_dff0        @ 080fdf0a 394b
     adds r0,r3,#0x0    @ 080fdf0c 181c
     strh r0,[r1,#0x0]                        @ 080fdf0e 0880
     adds r1,#0x2    @ 080fdf10 0231
-    ldr r2, DAT_080fdff4                     @ 080fdf12 384a
+    ldr r2, lit_card_list_bg2cnt_dff4        @ 080fdf12 384a
     adds r0,r2,#0x0    @ 080fdf14 101c
     strh r0,[r1,#0x0]                        @ 080fdf16 0880
     adds r1,#0x2    @ 080fdf18 0231
-    ldr r3, DAT_080fdff8                     @ 080fdf1a 374b
+    ldr r3, lit_card_list_bg3cnt_dff8        @ 080fdf1a 374b
     adds r0,r3,#0x0    @ 080fdf1c 181c
     strh r0,[r1,#0x0]                        @ 080fdf1e 0880
     adds r1,#0x2    @ 080fdf20 0231
     movs r0,#0x1    @ 080fdf22 0120
     strh r0,[r1,#0x0]                        @ 080fdf24 0880
-    ldr r0, PTR_BG0VOFS_080fdffc             @ 080fdf26 3548
+    ldr r0, lit_bg0vofs_dffc                 @ 080fdf26 3548
     movs r4,#0x0    @ 080fdf28 0024
     strh r4,[r0,#0x0]                        @ 080fdf2a 0480
     adds r0,#0x2    @ 080fdf2c 0230
@@ -270,14 +270,14 @@ card_list_screen_init:
     adds r0,#0x2    @ 080fdf30 0230
     strh r4,[r0,#0x0]                        @ 080fdf32 0480
     adds r1,#0x8    @ 080fdf34 0831
-    ldr r2, DAT_080fe000                     @ 080fdf36 324a
+    ldr r2, lit_card_list_bg2hofs_init_e000  @ 080fdf36 324a
     adds r0,r2,#0x0    @ 080fdf38 101c
     strh r0,[r1,#0x0]                        @ 080fdf3a 0880
     adds r1,#0x2    @ 080fdf3c 0231
-    ldr r3, DAT_080fe004                     @ 080fdf3e 314b
+    ldr r3, lit_card_list_bg2vofs_init_e004  @ 080fdf3e 314b
     adds r0,r3,#0x0    @ 080fdf40 181c
     strh r0,[r1,#0x0]                        @ 080fdf42 0880
-    ldr r0, PTR_BG3HOFS_080fe008             @ 080fdf44 3048
+    ldr r0, lit_bg3hofs_e008                 @ 080fdf44 3048
     strh r4,[r0,#0x0]                        @ 080fdf46 0480
     adds r0,#0x2    @ 080fdf48 0230
     strh r4,[r0,#0x0]                        @ 080fdf4a 0480
@@ -298,29 +298,29 @@ card_list_screen_init:
     lsls r0,r0,#0x13    @ 080fdf68 c004
     strh r4,[r0,#0x0]                        @ 080fdf6a 0480
     bl apply_blend_fadeout_flat              @ 080fdf6c f7f730fc
-    ldr r0, PTR_gPrng_080fe00c               @ 080fdf70 2648
+    ldr r0, lit_gprng_e00c                   @ 080fdf70 2648
     movs r3,#0xba    @ 080fdf72 ba23
     lsls r3,r3,#0x1    @ 080fdf74 5b00
     adds r0,r0,r3    @ 080fdf76 c018
-    ldr r1, DAT_080fe010                     @ 080fdf78 2549
+    ldr r1, lit_card_list_gprng_174_init_e010 @ 080fdf78 2549
     strh r1,[r0,#0x0]                        @ 080fdf7a 0180
     movs r0,#0xc0    @ 080fdf7c c020
     lsls r0,r0,#0x13    @ 080fdf7e c004
     movs r1,#0x40    @ 080fdf80 4021
     bl zero_fill_by_halfword                 @ 080fdf82 f6f777ff
-    ldr r0, DAT_080fe014                     @ 080fdf86 2348
+    ldr r0, lit_bg_char_vram_cb2_e014        @ 080fdf86 2348
     movs r1,#0x40    @ 080fdf88 4021
     bl zero_fill_by_halfword                 @ 080fdf8a f6f773ff
-    ldr r0, DAT_080fe018                     @ 080fdf8e 2248
+    ldr r0, lit_bg_character_block2_base_e018 @ 080fdf8e 2248
     movs r1,#0x40    @ 080fdf90 4021
     bl zero_fill_by_halfword                 @ 080fdf92 f6f76fff
-    ldr r0, DAT_080fe01c                     @ 080fdf96 2148
+    ldr r0, lit_vram_bg_charblock3_base_e01c @ 080fdf96 2148
     movs r1,#0x40    @ 080fdf98 4021
     bl zero_fill_by_halfword                 @ 080fdf9a f6f76bff
-    ldr r0, DAT_080fe020                     @ 080fdf9e 2048
+    ldr r0, lit_obj_tile_vram_base_e020      @ 080fdf9e 2048
     movs r1,#0x40    @ 080fdfa0 4021
     bl zero_fill_by_halfword                 @ 080fdfa2 f6f767ff
-    ldr r4, DAT_080fe024                     @ 080fdfa6 1f4c
+    ldr r4, lit_gfontjpctx_e024              @ 080fdfa6 1f4c
     movs r7,#0x2    @ 080fdfa8 0227
     rsbs r7,r7,#0    @ 080fdfaa 7f42
     adds r0,r7,#0x0    @ 080fdfac 381c
@@ -329,7 +329,7 @@ card_list_screen_init:
     movs r1,#0x2    @ 080fdfb2 0221
     orrs r0,r1    @ 080fdfb4 0843
     strb r0,[r4,#0x8]                        @ 080fdfb6 2072
-    ldr r2, PTR_font_jp_base_table_080fe028  @ 080fdfb8 1b4a
+    ldr r2, lit_font_jp_base_table_e028      @ 080fdfb8 1b4a
     .hword 0x4690    @ 080fdfba 9046
     lsls r0,r0,#0x1e    @ 080fdfbc 8007
     lsrs r0,r0,#0x1f    @ 080fdfbe c00f
@@ -351,42 +351,42 @@ LAB_080fdfda:
     cmp r0,#0x3                              @ 080fdfde 0328
     beq LAB_080fe05a                         @ 080fdfe0 3bd0
     b LAB_080fe0e2                           @ 080fdfe2 7ee0
-DAT_080fdfe4:
-    .word  0x0202a4d0                     @ 080fdfe4 d0a40202
-PTR_BG0CNT_080fdfe8:
-    .word  BG0CNT                         @ 080fdfe8 08000004
-DAT_080fdfec:
-    .word  0x00001c0a                     @ 080fdfec 0a1c0000
-DAT_080fdff0:
-    .word  0x00001d09                     @ 080fdff0 091d0000
-DAT_080fdff4:
-    .word  0x00001e83                     @ 080fdff4 831e0000
-DAT_080fdff8:
-    .word  0x00001f0b                     @ 080fdff8 0b1f0000
-PTR_BG0VOFS_080fdffc:
-    .word  BG0VOFS                        @ 080fdffc 12000004
-DAT_080fe000:
-    .word  0x0000fffc                     @ 080fe000 fcff0000
-DAT_080fe004:
-    .word  0x0000ffd0                     @ 080fe004 d0ff0000
-PTR_BG3HOFS_080fe008:
-    .word  BG3HOFS                        @ 080fe008 1c000004
-PTR_gPrng_080fe00c:
-    .word  gPrng                          @ 080fe00c 40000003
-DAT_080fe010:
-    .word  0x00005001                     @ 080fe010 01500000
-DAT_080fe014:
-    .word  0x06004000                     @ 080fe014 00400006
-DAT_080fe018:
-    .word  0x06008000                     @ 080fe018 00800006
-DAT_080fe01c:
-    .word  0x0600c000                     @ 080fe01c 00c00006
-DAT_080fe020:
-    .word  0x06010000                     @ 080fe020 00000106
-DAT_080fe024:
-    .word  0x02006ed0                     @ 080fe024 d06e0002
-PTR_font_jp_base_table_080fe028:
-    .word  font_jp_base_table             @ 080fe028 54f8e509
+lit_gcardliststate_dfe4:
+    .word  gCardListState                 @ 080fdfe4 d0a40202  Card list state; the signed mode at +0 selects the title, labels and slot tiles.
+lit_bg0cnt_dfe8:
+    .word  BG0CNT                         @ 080fdfe8 08000004  Write BG0CNT through BG3CNT in turn, then 1 to BG0HOFS.
+lit_card_list_bg0cnt_dfec:
+    .word  CARD_LIST_BG0CNT               @ 080fdfec 0a1c0000  BG0: priority 2, char block 2, screen block 28.
+lit_card_list_bg1cnt_dff0:
+    .word  CARD_LIST_BG1CNT               @ 080fdff0 091d0000  BG1: priority 1, char block 2, screen block 29.
+lit_card_list_bg2cnt_dff4:
+    .word  CARD_LIST_BG2CNT               @ 080fdff4 831e0000  BG2: priority 3, char block 0, 256 colors, screen block 30.
+lit_card_list_bg3cnt_dff8:
+    .word  CARD_LIST_BG3CNT               @ 080fdff8 0b1f0000  BG3: priority 3, char block 2, screen block 31.
+lit_bg0vofs_dffc:
+    .word  BG0VOFS                        @ 080fdffc 12000004  Clear BG0VOFS, BG1HOFS and BG1VOFS.
+lit_card_list_bg2hofs_init_e000:
+    .word  CARD_LIST_BG2HOFS_INIT         @ 080fe000 fcff0000  BG2HOFS starts at -4.
+lit_card_list_bg2vofs_init_e004:
+    .word  CARD_LIST_BG2VOFS_INIT         @ 080fe004 d0ff0000  BG2VOFS starts at -48.
+lit_bg3hofs_e008:
+    .word  BG3HOFS                        @ 080fe008 1c000004  Clear BG3HOFS, BG3VOFS and the WININ and WINOUT bytes at +0x2c.
+lit_gprng_e00c:
+    .word  gPrng                          @ 080fe00c 40000003  Store CARD_LIST_GPRNG_174_INIT at gPrng+0x174.
+lit_card_list_gprng_174_init_e010:
+    .word  CARD_LIST_GPRNG_174_INIT       @ 080fe010 01500000  Halfword stored at gPrng+0x174 before the VRAM clears.
+lit_bg_char_vram_cb2_e014:
+    .word  BG_CHAR_VRAM_CB2               @ 080fe014 00400006  zero_fill_by_halfword length 0x40 at VRAM 0x06004000.
+lit_bg_character_block2_base_e018:
+    .word  bg_character_block2_base       @ 080fe018 00800006  zero_fill_by_halfword length 0x40 at VRAM 0x06008000.
+lit_vram_bg_charblock3_base_e01c:
+    .word  vram_bg_charblock3_base        @ 080fe01c 00c00006  zero_fill_by_halfword length 0x40 at VRAM 0x0600c000.
+lit_obj_tile_vram_base_e020:
+    .word  OBJ_TILE_VRAM_BASE             @ 080fe020 00000106  zero_fill_by_halfword length 0x40 at OBJ tile VRAM.
+lit_gfontjpctx_e024:
+    .word  gFontJpCtx                     @ 080fe024 d06e0002  Font selector bits at +8 choose the pointer stored at +4.
+lit_font_jp_base_table_e028:
+    .word  font_jp_base_table             @ 080fe028 54f8e509  Font base pointers indexed by gFontJpCtx+8 bits 1:0.
 LAB_080fe02c:
     adds r0,r5,#0x0    @ 080fe02c 281c
     adds r0,#0x83    @ 080fe02e 8330
@@ -412,8 +412,8 @@ LAB_080fe02c:
     adds r6,#0x6c    @ 080fe056 6c36
     b LAB_080fe0e2                           @ 080fe058 43e0
 LAB_080fe05a:
-    ldr r2, DAT_080fe0bc                     @ 080fe05a 184a
-    ldr r3, DAT_080fe0c0                     @ 080fe05c 184b
+    ldr r2, lit_ewram_base_e0bc              @ 080fe05a 184a
+    ldr r3, lit_gsettings_offset_e0c0        @ 080fe05c 184b
     adds r6,r2,r3    @ 080fe05e d618
     movs r1,#0x7    @ 080fe060 0721
     ldrb r0,[r6,#0x0]                        @ 080fe062 3078
@@ -441,10 +441,10 @@ LAB_080fe05a:
     cmp r1,#0x9                              @ 080fe08e 0929
     bgt LAB_080fe0d0                         @ 080fe090 1edc
     adds r0,r1,#0x0    @ 080fe092 081c
-    ldr r2, DAT_080fe0c4                     @ 080fe094 0b4a
+    ldr r2, lit_banlist_name_game_str_base_e0c4 @ 080fe094 0b4a
     adds r0,r0,r2    @ 080fe096 8018
     bl game_str_id_to_row                    @ 080fe098 f6f7befe
-    ldr r2, PTR_game_str_pointer_table_080fe0c8 @ 080fe09c 0a4a
+    ldr r2, lit_game_str_pointer_table_e0c8  @ 080fe09c 0a4a
     lsls r0,r0,#0x10    @ 080fe09e 0004
     lsrs r0,r0,#0x10    @ 080fe0a0 000c
     lsls r1,r0,#0x1    @ 080fe0a2 4100
@@ -457,24 +457,24 @@ LAB_080fe05a:
     lsls r1,r1,#0x2    @ 080fe0b0 8900
     adds r1,r1,r2    @ 080fe0b2 8918
     ldr r1,[r1,#0x0]                         @ 080fe0b4 0968
-    ldr r0, PTR_game_str_ja_080fe0cc         @ 080fe0b6 0548
+    ldr r0, lit_game_str_ja_e0cc             @ 080fe0b6 0548
     adds r6,r1,r0    @ 080fe0b8 0e18
     b LAB_080fe0e2                           @ 080fe0ba 12e0
-DAT_080fe0bc:
-    .word  0x02000000                     @ 080fe0bc 00000002
-DAT_080fe0c0:
-    .word  0x00006c2c                     @ 080fe0c0 2c6c0000
-DAT_080fe0c4:
-    .word  0x00001069                     @ 080fe0c4 69100000
-PTR_game_str_pointer_table_080fe0c8:
-    .word  game_str_pointer_table         @ 080fe0c8 400f0008
-PTR_game_str_ja_080fe0cc:
-    .word  game_str_ja                    @ 080fe0cc 109cdb09
+lit_ewram_base_e0bc:
+    .word  EWRAM_BASE                     @ 080fe0bc 00000002  EWRAM base combined with GSETTINGS_OFFSET to address gSettings.
+lit_gsettings_offset_e0c0:
+    .word  GSETTINGS_OFFSET               @ 080fe0c0 2c6c0000  gSettings bits 2:0 give the language and bits 9:4 the banlist index.
+lit_banlist_name_game_str_base_e0c4:
+    .word  BANLIST_NAME_GAME_STR_BASE     @ 080fe0c4 69100000  Game string ID of built-in banlist 0; indices 0 through 9 are added to it.
+lit_game_str_pointer_table_e0c8:
+    .word  game_str_pointer_table         @ 080fe0c8 400f0008  Six language offsets per game string row.
+lit_game_str_ja_e0cc:
+    .word  game_str_ja                    @ 080fe0cc 109cdb09  Base added to the selected game string offset.
 LAB_080fe0d0:
     lsls r0,r1,#0x7    @ 080fe0d0 c801
     adds r0,r0,r1    @ 080fe0d2 4018
     lsls r0,r0,#0x2    @ 080fe0d4 8000
-    ldr r3, DAT_080fe100                     @ 080fe0d6 0a4b
+    ldr r3, lit_custom_banlist_table_ewram_offset_e100 @ 080fe0d6 0a4b
     adds r1,r2,r3    @ 080fe0d8 d118
     adds r0,r0,r1    @ 080fe0da 4018
     bl resolve_prhlist_entry_name_ptr        @ 080fe0dc 18f70efd
@@ -494,8 +494,8 @@ LAB_080fe0e2:
     cmp r0,#0x0                              @ 080fe0fa 0028
     beq LAB_080fe10e                         @ 080fe0fc 07d0
     b LAB_080fe13a                           @ 080fe0fe 1ce0
-DAT_080fe100:
-    .word  0x00003fd0                     @ 080fe100 d03f0000
+lit_custom_banlist_table_ewram_offset_e100:
+    .word  CUSTOM_BANLIST_TABLE_EWRAM_OFFSET @ 080fe100 d03f0000  Banlist index 10 or more: entry at EWRAM_BASE+0x3fd0+index*0x204.
 LAB_080fe104:
     cmp r0,#0x2                              @ 080fe104 0228
     beq LAB_080fe120                         @ 080fe106 0bd0
@@ -536,16 +536,16 @@ LAB_080fe13a:
     movs r2,#0x0    @ 080fe140 0022
     .hword 0x4692    @ 080fe142 9246
 LAB_080fe144:
-    ldr r2, DAT_080fe180                     @ 080fe144 0e4a
+    ldr r2, lit_card_list_title_text_style_e180 @ 080fe144 0e4a
     .hword 0x4650    @ 080fe146 5046
     .hword 0x4649    @ 080fe148 4946
     adds r3,r6,#0x0    @ 080fe14a 331c
     bl text_render_wrapper                   @ 080fe14c f4f796fc
-    ldr r0, DAT_080fe184                     @ 080fe150 0c48
+    ldr r0, lit_card_list_text_tile_ranges_e184 @ 080fe150 0c48
     movs r3,#0x10    @ 080fe152 1023
     ldrsh r4,[r0,r3]                         @ 080fe154 c45e
     lsls r4,r4,#0x5    @ 080fe156 6401
-    ldr r1, DAT_080fe188                     @ 080fe158 0b49
+    ldr r1, lit_bg_character_block2_base_e188 @ 080fe158 0b49
     adds r4,r4,r1    @ 080fe15a 6418
     movs r2,#0x12    @ 080fe15c 1222
     ldrsh r1,[r0,r2]                         @ 080fe15e 815e
@@ -563,12 +563,12 @@ LAB_080fe144:
     beq LAB_080fe192                         @ 080fe17a 0ad0
     b LAB_080fe196                           @ 080fe17c 0be0
     .zero  0x2
-DAT_080fe180:
-    .word  0x00000107                     @ 080fe180 07010000
-DAT_080fe184:
-    .word  0x09e5fff8                     @ 080fe184 f8ffe509
-DAT_080fe188:
-    .word  0x06008000                     @ 080fe188 00800006
+lit_card_list_title_text_style_e180:
+    .word  CARD_LIST_TITLE_TEXT_STYLE     @ 080fe180 07010000  Glyph style passed to text_render_wrapper for the title string.
+lit_card_list_text_tile_ranges_e184:
+    .word  card_list_text_tile_ranges     @ 080fe184 f8ffe509  Entry 4 gives the first tile and tile count cleared and committed after the title.
+lit_bg_character_block2_base_e188:
+    .word  bg_character_block2_base       @ 080fe188 00800006  Title tiles start at char block 2 plus first_tile*32.
 LAB_080fe18c:
     bl render_deck_count_diff_label          @ 080fe18c 02f0f0fd
     b LAB_080fe196                           @ 080fe190 01e0
@@ -588,16 +588,16 @@ LAB_080fe1a6:
 LAB_080fe1aa:
     movs r0,#0x1f    @ 080fe1aa 1f20
 LAB_080fe1ac:
-    ldr r2, DAT_080fe1e0                     @ 080fe1ac 0c4a
+    ldr r2, lit_gcardlistview_e1e0           @ 080fe1ac 0c4a
     strh r0,[r2,#0x0]                        @ 080fe1ae 1080
     bl render_card_list_visible_slots        @ 080fe1b0 02f0defc
     movs r0,#0xf    @ 080fe1b4 0f20
-    ldr r3, DAT_080fe1e0                     @ 080fe1b6 0a4b
+    ldr r3, lit_gcardlistview_e1e0           @ 080fe1b6 0a4b
     strh r0,[r3,#0x2]                        @ 080fe1b8 5880
     strh r0,[r3,#0x4]                        @ 080fe1ba 9880
     bl render_card_list_entry_row            @ 080fe1bc 02f03cf8
-    ldr r0, DAT_080fe1e4                     @ 080fe1c0 0848
-    ldr r1, DAT_080fe1e8                     @ 080fe1c2 0949
+    ldr r0, lit_bg_palram_slot_9_base_e1e4   @ 080fe1c0 0848
+    ldr r1, lit_card_list_bg_palette_9_e1e8  @ 080fe1c2 0949
     movs r2,#0x20    @ 080fe1c4 2022
     bl copy_bytes_by_halfword                @ 080fe1c6 f6f76dfe
     bl load_card_full_frame_tiles_and_palettes @ 080fe1ca 02f04dff
@@ -610,12 +610,12 @@ LAB_080fe1ac:
     cmp r0,#0x0                              @ 080fe1da 0028
     beq LAB_080fe1f6                         @ 080fe1dc 0bd0
     b LAB_080fe26a                           @ 080fe1de 44e0
-DAT_080fe1e0:
-    .word  0x0202f3c0                     @ 080fe1e0 c0f30202
-DAT_080fe1e4:
-    .word  0x05000120                     @ 080fe1e4 20010005
-DAT_080fe1e8:
-    .word  0x09e60134                     @ 080fe1e8 3401e609
+lit_gcardlistview_e1e0:
+    .word  gCardListView                  @ 080fe1e0 c0f30202  Store 0x3f or 0x1f at +0, then 15 at +2 and +4.
+lit_bg_palram_slot_9_base_e1e4:
+    .word  BG_PALRAM_SLOT_9_BASE          @ 080fe1e4 20010005  Copy 32 bytes of card_list_bg_palette_9 to BG palette 9.
+lit_card_list_bg_palette_9_e1e8:
+    .word  card_list_bg_palette_9         @ 080fe1e8 3401e609  Eight saturated colors and eight pastel tints.
 LAB_080fe1ec:
     cmp r0,#0x2                              @ 080fe1ec 0228
     beq LAB_080fe248                         @ 080fe1ee 2bd0
@@ -683,7 +683,7 @@ LAB_080fe26a:
     bl setup_card_list_bg2_tilemap           @ 080fe26e 03f065f8
     movs r4,#0xa0    @ 080fe272 a024
     lsls r4,r4,#0x13    @ 080fe274 e404
-    ldr r1, PTR_pack_banner_obj_palette_080fe2ac @ 080fe276 0d49
+    ldr r1, lit_pack_banner_obj_palette_e2ac @ 080fe276 0d49
     movs r2,#0x90    @ 080fe278 9022
     lsls r2,r2,#0x1    @ 080fe27a 5200
     adds r0,r4,#0x0    @ 080fe27c 201c
@@ -695,7 +695,7 @@ LAB_080fe26a:
     bl load_card_mini_frame_tiles_by_type    @ 080fe28e 03f017fa
     bl reset_card_list_scroll_state          @ 080fe292 01f095fb
     movs r0,#0x0    @ 080fe296 0020
-    ldr r3, DAT_080fe2b0                     @ 080fe298 054b
+    ldr r3, lit_gcardlistview_e2b0           @ 080fe298 054b
     strh r0,[r3,#0xa]                        @ 080fe29a 5881
     movs r0,#0x1    @ 080fe29c 0120
     pop {r3,r4,r5}                           @ 080fe29e 38bc
@@ -705,14 +705,14 @@ LAB_080fe26a:
     pop {r4,r5,r6,r7}                        @ 080fe2a6 f0bc
     pop {r1}                                 @ 080fe2a8 02bc
     bx r1                                    @ 080fe2aa 0847
-PTR_pack_banner_obj_palette_080fe2ac:
-    .word  pack_banner_obj_palette        @ 080fe2ac 40045108
-DAT_080fe2b0:
-    .word  0x0202f3c0                     @ 080fe2b0 c0f30202
+lit_pack_banner_obj_palette_e2ac:
+    .word  pack_banner_obj_palette        @ 080fe2ac 40045108  Copy 0x120 bytes to BG palette RAM, then clear color 0.
+lit_gcardlistview_e2b0:
+    .word  gCardListView                  @ 080fe2b0 c0f30202  Clear the halfword at gCardListView+0xa.
 
-@ card_list 场景状态重置函数. 读取 IWRAM 0x0202a4d0[+0] (mode, int16), 若在有效范围 [0..3] 之外则不写 [+6]; 若为 0/1/3 则将 mode 值写入 [+6](last_mode); ==2 时写 0. 随后无条件将 [+8]/[+a]/[+c]/[+e]/[+10]/[+12] 六个 uint16 字段清零. 由 4 个不同的场景初始化函数调用, 在进入 card_list 界面前统一重置场景状态.
+@ Reset card list fields for the mode at gCardListState+0. Mode 2 stores 2 at +6; modes 0, 1 and 3 store 0. Other modes leave +6 unchanged. Clear the halfwords at +8 through +0x12 and return 1.
 reset_card_list_scene_state:
-    ldr r1, DAT_080fe2c8                     @ 080fe2b4 0449
+    ldr r1, lit_gcardliststate_e2c8          @ 080fe2b4 0449
     movs r2,#0x0    @ 080fe2b6 0022
     ldrsh r0,[r1,r2]                         @ 080fe2b8 885e
     cmp r0,#0x2                              @ 080fe2ba 0228
@@ -722,8 +722,8 @@ reset_card_list_scene_state:
     cmp r0,#0x0                              @ 080fe2c2 0028
     blt LAB_080fe2d4                         @ 080fe2c4 06db
     b LAB_080fe2d0                           @ 080fe2c6 03e0
-DAT_080fe2c8:
-    .word  0x0202a4d0                     @ 080fe2c8 d0a40202
+lit_gcardliststate_e2c8:
+    .word  gCardListState                 @ 080fe2c8 d0a40202  Mode at +0; +6 and the halfwords +8 through +0x12 are reset.
 LAB_080fe2cc:
     cmp r0,#0x3                              @ 080fe2cc 0328
     bne LAB_080fe2d4                         @ 080fe2ce 01d1
@@ -743,7 +743,7 @@ LAB_080fe2d4:
     bx lr                                    @ 080fe2e4 7047
     .zero  0x2
 
-@ card_list 界面显示硬件初始化函数. 调用 clear_all_card_list_slot_flags 批量清零所有槽标志, 再将 DISPCNT(0x04000000) 和 PAL_BG 基址(0x05000000) 均写 0 以关闭显示并清调色板首字, 最后调用 init_scene_obj_list 初始化场景 OBJ 列表. 由 6 个不同场景的过渡/切换函数调用, 是进入 card_list 界面前的硬件准备步骤.
+@ Call clear_all_card_list_slot_flags, write 0 to DISPCNT and to BG palette color 0, then call init_scene_obj_list. Return 1.
 init_card_list_display_and_objs:
     push {lr}                                @ 080fe2e8 00b5
     bl clear_all_card_list_slot_flags        @ 080fe2ea 03f0fbf8
@@ -760,17 +760,17 @@ init_card_list_display_and_objs:
     bx r1                                    @ 080fe304 0847
     .zero  0x2
 
-@ card_list 场景每帧主 tick 函数, 由四个高层场景管理函数 (FUN_08108788/08108cdc/08108fd8/0810af00) 调用. 从 IWRAM gPrng 区域读取状态标记: [gPrng+0xa4*2] (r1) 和 [gPrng+0xa7*2] (r0), 计算 r5 = r1 & ~r0 (活跃 tick 掩码); 检查 [r7+0x1e] bit0, 若为零则直接跳过; 若非零则调用 dispatch_card_info_list_tick_by_state 执行状态机 tick. 若 dispatch 返回 0 则再调用 return_zero_epilogue_stub. dispatch 返回非零时清除 [r7+0x1e] bit1 并再次调用 return_zero_epilogue_stub.
-tick_card_list_scene_frame__080fe308:
+@ Per-frame input handler of the card list screen. r6 is gCardListState and r7 is gCardListView. Read the key masks at gPrng+0x148, +0x14a and +0x14e. While gCardListView+0x1e bit 0 is set, run dispatch_card_info_list_tick_by_state, clear the bit when it returns nonzero and return 0. Otherwise handle key bits 1 and 3, the slot-type jump table indexed by gCardListView+0x38 and the input for page gCardListState+6 and mode gCardListState+0. Paths that leave the screen store an exit code at gCardListState+2 and return 1 through return_from_card_list_frame. Other paths continue in render_card_list_frame_tail. BL instructions to render_card_list_frame_tail, return_zero_from_card_list_frame and return_from_card_list_frame are long branches inside this function.
+tick_card_list_input_and_render:
     push {r4,r5,r6,r7,lr}                    @ 080fe308 f0b5
     .hword 0x4657    @ 080fe30a 5746
     .hword 0x464e    @ 080fe30c 4e46
     .hword 0x4645    @ 080fe30e 4546
     push {r5,r6,r7}                          @ 080fe310 e0b4
     sub sp,#0x1c                             @ 080fe312 87b0
-    ldr r6, DWORD_080fe36c                   @ 080fe314 154e
-    ldr r7, DWORD_080fe370                   @ 080fe316 164f
-    ldr r2, PTR_gPrng_080fe374               @ 080fe318 164a
+    ldr r6, lit_gcardliststate_e36c          @ 080fe314 154e
+    ldr r7, lit_gcardlistview_e370           @ 080fe316 164f
+    ldr r2, lit_gprng_e374                   @ 080fe318 164a
     movs r1,#0xa4    @ 080fe31a a421
     lsls r1,r1,#0x1    @ 080fe31c 4900
     adds r0,r2,r1    @ 080fe31e 5018
@@ -801,21 +801,21 @@ tick_card_list_scene_frame__080fe308:
     bl dispatch_card_info_list_tick_by_state @ 080fe350 01f0b2f8
     cmp r0,#0x0                              @ 080fe354 0028
     bne LAB_080fe35c                         @ 080fe356 01d1
-    bl return_zero_epilogue_stub             @ 080fe358 01f05ef8
+    bl return_zero_from_card_list_frame      @ 080fe358 01f05ef8
 LAB_080fe35c:
     movs r0,#0x2    @ 080fe35c 0220
     rsbs r0,r0,#0    @ 080fe35e 4042
     ldrb r3,[r7,#0x1e]                       @ 080fe360 bb7f
     ands r0,r3    @ 080fe362 1840
     strb r0,[r7,#0x1e]                       @ 080fe364 b877
-    bl return_zero_epilogue_stub             @ 080fe366 01f057f8
+    bl return_zero_from_card_list_frame      @ 080fe366 01f057f8
     movs r0,r0    @ 080fe36a 0000
-DWORD_080fe36c:
-    .word  0x0202a4d0                     @ 080fe36c d0a40202
-DWORD_080fe370:
-    .word  0x0202f3c0                     @ 080fe370 c0f30202
-PTR_gPrng_080fe374:
-    .word  gPrng                          @ 080fe374 40000003
+lit_gcardliststate_e36c:
+    .word  gCardListState                 @ 080fe36c d0a40202  r6: mode +0, exit code +2, entry +4, page +6 and cursor fields.
+lit_gcardlistview_e370:
+    .word  gCardListView                  @ 080fe370 c0f30202  r7: view flags +0x1e and +0x1f, slot type +0x38.
+lit_gprng_e374:
+    .word  gPrng                          @ 080fe374 40000003  Key masks at gPrng+0x148, +0x14a and +0x14e.
 LAB_080fe378:
     movs r0,#0x2    @ 080fe378 0220
     ands r0,r1    @ 080fe37a 0840
@@ -824,10 +824,10 @@ LAB_080fe378:
     bl trigger_card_name_render_if_idle      @ 080fe380 01f0d2f8
     cmp r0,#0x0                              @ 080fe384 0028
     bne LAB_080fe38c                         @ 080fe386 01d1
-    bl tick_card_display_render_panel        @ 080fe388 00f00ffe
+    bl render_card_list_frame_tail           @ 080fe388 00f00ffe
 LAB_080fe38c:
     bl clear_card_list_mode_bits             @ 080fe38c 08f036fc
-    bl tick_card_display_render_panel        @ 080fe390 00f00bfe
+    bl render_card_list_frame_tail           @ 080fe390 00f00bfe
 LAB_080fe394:
     movs r0,#0x8    @ 080fe394 0820
     ands r0,r1    @ 080fe396 0840
@@ -838,7 +838,7 @@ LAB_080fe39e:
     bl trigger_card_stats_render_on_timeout  @ 080fe39e 01f01ffa
     cmp r0,#0x0                              @ 080fe3a2 0028
     bne LAB_080fe3aa                         @ 080fe3a4 01d1
-    bl tick_card_display_render_panel        @ 080fe3a6 00f000fe
+    bl render_card_list_frame_tail           @ 080fe3a6 00f000fe
 LAB_080fe3aa:
     adds r0,r7,#0x0    @ 080fe3aa 381c
     adds r0,#0x44    @ 080fe3ac 4430
@@ -852,43 +852,263 @@ LAB_080fe3aa:
     bl dispatch_card_frame_tile_load_by_type @ 080fe3be 03f049f8
     cmp r4,#0x0                              @ 080fe3c2 002c
     bge LAB_080fe3ca                         @ 080fe3c4 01da
-    bl tick_card_display_render_panel        @ 080fe3c6 00f0f0fd
+    bl render_card_list_frame_tail           @ 080fe3c6 00f0f0fd
 LAB_080fe3ca:
     movs r1,#0x38    @ 080fe3ca 3821
     ldrsh r0,[r7,r1]                         @ 080fe3cc 785e
     cmp r0,#0x12                             @ 080fe3ce 1228
     bls LAB_080fe3d6                         @ 080fe3d0 01d9
-    bl tick_card_display_render_panel        @ 080fe3d2 00f0eafd
+    bl render_card_list_frame_tail           @ 080fe3d2 00f0eafd
 LAB_080fe3d6:
     lsls r0,r0,#0x2    @ 080fe3d6 8000
-    ldr r1, PTR_PTR_080fe3e0                 @ 080fe3d8 0149
+    ldr r1, lit_card_list_slot_type_case_table_e3e0 @ 080fe3d8 0149
     adds r0,r0,r1    @ 080fe3da 4018
     ldr r0,[r0,#0x0]                         @ 080fe3dc 0068
     .hword 0x4687    @ 080fe3de 8746
-PTR_PTR_080fe3e0:
-    .word  0x080fe3e4                     @ 080fe3e0 e4e30f08
-PTR_DAT_080fe3e4:
-    .word  0x080fe430                     @ 080fe3e4 30e40f08
-    .word  0x080fe430                     @ 080fe3e8 30e40f08
-    .word  0x080fe430                     @ 080fe3ec 30e40f08
-    .word  0x080fe430                     @ 080fe3f0 30e40f08
-    .word  0x080fe430                     @ 080fe3f4 30e40f08
-    .word  0x080fe430                     @ 080fe3f8 30e40f08
-    .word  0x080fe430                     @ 080fe3fc 30e40f08
-    .word  0x080fe430                     @ 080fe400 30e40f08
-    .word  0x080fe49a                     @ 080fe404 9ae40f08
-    .word  0x080fe430                     @ 080fe408 30e40f08
-    .word  0x080fe4ca                     @ 080fe40c cae40f08
-    .word  0x080fe4ca                     @ 080fe410 cae40f08
-    .word  0x080fe4f4                     @ 080fe414 f4e40f08
-    .word  0x080fe518                     @ 080fe418 18e50f08
-    .word  0x080fe53c                     @ 080fe41c 3ce50f08
-    .word  0x080fe560                     @ 080fe420 60e50f08
-    .word  0x080fe584                     @ 080fe424 84e50f08
-    .word  0x080fe5a8                     @ 080fe428 a8e50f08
-    .word  0x080fe5d2                     @ 080fe42c d2e50f08
-DAT_080fe430:
-    ROM_INCBIN 0xfe430, 0x1e2
+lit_card_list_slot_type_case_table_e3e0:
+    .word  card_list_slot_type_case_table @ 080fe3e0 e4e30f08  19-entry jump table indexed by gCardListView+0x38.
+card_list_slot_type_case_table:
+    .word  card_list_slot_type_case_scroll @ 080fe3e4 30e40f08
+    .word  card_list_slot_type_case_scroll @ 080fe3e8 30e40f08
+    .word  card_list_slot_type_case_scroll @ 080fe3ec 30e40f08
+    .word  card_list_slot_type_case_scroll @ 080fe3f0 30e40f08
+    .word  card_list_slot_type_case_scroll @ 080fe3f4 30e40f08
+    .word  card_list_slot_type_case_scroll @ 080fe3f8 30e40f08
+    .word  card_list_slot_type_case_scroll @ 080fe3fc 30e40f08
+    .word  card_list_slot_type_case_scroll @ 080fe400 30e40f08
+    .word  card_list_slot_type_case_entry @ 080fe404 9ae40f08
+    .word  card_list_slot_type_case_scroll @ 080fe408 30e40f08
+    .word  card_list_slot_type_case_field_index @ 080fe40c cae40f08
+    .word  card_list_slot_type_case_field_index @ 080fe410 cae40f08
+    .word  card_list_slot_type_case_row_col_0 @ 080fe414 f4e40f08
+    .word  card_list_slot_type_case_row_col_1 @ 080fe418 18e50f08
+    .word  card_list_slot_type_case_row_col_2 @ 080fe41c 3ce50f08
+    .word  card_list_slot_type_case_row_col_3 @ 080fe420 60e50f08
+    .word  card_list_slot_type_case_row_col_4 @ 080fe424 84e50f08
+    .word  card_list_slot_type_case_row_col_5 @ 080fe428 a8e50f08
+    .word  card_list_slot_type_case_row_col_6 @ 080fe42c d2e50f08
+card_list_slot_type_case_scroll:
+    cmp r4,#0x4                              @ 080fe430 042c
+    bne LAB_080fe44c                         @ 080fe432 0bd1
+    bl apply_card_list_scroll_selection      @ 080fe434 00f0feff
+    cmp r0,#0x0                              @ 080fe438 0028
+    bne LAB_080fe440                         @ 080fe43a 01d1
+    bl render_card_list_frame_tail           @ 080fe43c 00f0b5fd
+LAB_080fe440:
+    movs r0,#0x1    @ 080fe440 0120
+    ldrb r2,[r7,#0x1e]                       @ 080fe442 ba7f
+    orrs r0,r2    @ 080fe444 1043
+    strb r0,[r7,#0x1e]                       @ 080fe446 b877
+    bl render_card_list_frame_tail           @ 080fe448 00f0affd
+LAB_080fe44c:
+    bl update_card_list_scroll_position      @ 080fe44c 01f0cefb
+    cmp r0,#0x0                              @ 080fe450 0028
+    beq LAB_080fe46a                         @ 080fe452 0ad0
+    bl dispatch_card_list_render_by_scroll_mode @ 080fe454 01f0b6fd
+    ldrh r3,[r6,#0x0]                        @ 080fe458 3388
+    cmp r3,#0x1                              @ 080fe45a 012b
+    beq LAB_080fe462                         @ 080fe45c 01d0
+    bl render_card_list_frame_tail           @ 080fe45e 00f0a4fd
+LAB_080fe462:
+    bl render_deck_count_diff_label          @ 080fe462 02f085fc
+    bl render_card_list_frame_tail           @ 080fe466 00f0a0fd
+LAB_080fe46a:
+    movs r4,#0x6    @ 080fe46a 0624
+    ldrsh r0,[r7,r4]                         @ 080fe46c 385f
+    cmp r0,#0x1                              @ 080fe46e 0128
+    beq LAB_080fe48a                         @ 080fe470 0bd0
+    cmp r0,#0x1                              @ 080fe472 0128
+    bge LAB_080fe47a                         @ 080fe474 01da
+    bl render_card_list_frame_tail           @ 080fe476 00f098fd
+LAB_080fe47a:
+    cmp r0,#0x6                              @ 080fe47a 0628
+    ble LAB_080fe482                         @ 080fe47c 01dd
+    bl render_card_list_frame_tail           @ 080fe47e 00f094fd
+LAB_080fe482:
+    cmp r0,#0x4                              @ 080fe482 0428
+    bge LAB_080fe48a                         @ 080fe484 01da
+    bl render_card_list_frame_tail           @ 080fe486 00f090fd
+LAB_080fe48a:
+    movs r0,#0x1    @ 080fe48a 0120
+    ldrb r5,[r7,#0x1f]                       @ 080fe48c fd7f
+    orrs r0,r5    @ 080fe48e 2843
+    strb r0,[r7,#0x1f]                       @ 080fe490 f877
+    bl clear_all_card_list_slot_flags        @ 080fe492 03f027f8
+    bl render_card_list_frame_tail           @ 080fe496 00f088fd
+card_list_slot_type_case_entry:
+    cmp r4,#0x5                              @ 080fe49a 052c
+    bne LAB_080fe4b6                         @ 080fe49c 0bd1
+    bl apply_card_list_scroll_selection      @ 080fe49e 00f0c9ff
+    cmp r0,#0x0                              @ 080fe4a2 0028
+    bne LAB_080fe4aa                         @ 080fe4a4 01d1
+    bl render_card_list_frame_tail           @ 080fe4a6 00f080fd
+LAB_080fe4aa:
+    movs r0,#0x1    @ 080fe4aa 0120
+    ldrb r1,[r7,#0x1e]                       @ 080fe4ac b97f
+    orrs r0,r1    @ 080fe4ae 0843
+    strb r0,[r7,#0x1e]                       @ 080fe4b0 b877
+    bl render_card_list_frame_tail           @ 080fe4b2 00f07afd
+LAB_080fe4b6:
+    bl advance_card_list_scroll_entry        @ 080fe4b6 01f0bffc
+    cmp r0,#0x0                              @ 080fe4ba 0028
+    bne LAB_080fe4c2                         @ 080fe4bc 01d1
+    bl render_card_list_frame_tail           @ 080fe4be 00f074fd
+LAB_080fe4c2:
+    bl dispatch_card_list_render_by_scroll_mode @ 080fe4c2 01f07ffd
+    bl render_card_list_frame_tail           @ 080fe4c6 00f070fd
+card_list_slot_type_case_field_index:
+    movs r0,#0x2    @ 080fe4ca 0220
+    adds r1,r4,#0x0    @ 080fe4cc 211c
+    bl find_card_in_type_table_by_mode       @ 080fe4ce 0bf025fa
+    adds r4,r0,#0x0    @ 080fe4d2 041c
+    movs r2,#0x4    @ 080fe4d4 0422
+    ldrsh r0,[r6,r2]                         @ 080fe4d6 b05e
+    bl read_card_list_field_by_index         @ 080fe4d8 04f0b4fe
+    cmp r4,r0                                @ 080fe4dc 8442
+    bne LAB_080fe4e4                         @ 080fe4de 01d1
+    bl render_card_list_frame_tail           @ 080fe4e0 00f063fd
+LAB_080fe4e4:
+    movs r3,#0x4    @ 080fe4e4 0423
+    ldrsh r0,[r6,r3]                         @ 080fe4e6 f05e
+    adds r1,r4,#0x0    @ 080fe4e8 211c
+    bl write_card_list_field_by_index        @ 080fe4ea 04f09ffe
+    movs r4,#0x4    @ 080fe4ee 0424
+    ldrsh r0,[r6,r4]                         @ 080fe4f0 305f
+    b LAB_080fe5fe                           @ 080fe4f2 84e0
+card_list_slot_type_case_row_col_0:
+    movs r0,#0x3    @ 080fe4f4 0320
+    adds r1,r4,#0x0    @ 080fe4f6 211c
+    bl find_card_in_type_table_by_mode       @ 080fe4f8 0bf010fa
+    adds r4,r0,#0x0    @ 080fe4fc 041c
+    movs r5,#0x4    @ 080fe4fe 0425
+    ldrsh r0,[r6,r5]                         @ 080fe500 705f
+    movs r1,#0x0    @ 080fe502 0021
+    bl read_card_list_field_by_row_col       @ 080fe504 04f0bcfe
+    cmp r4,r0                                @ 080fe508 8442
+    bne LAB_080fe510                         @ 080fe50a 01d1
+    bl render_card_list_frame_tail           @ 080fe50c 00f04dfd
+LAB_080fe510:
+    movs r1,#0x4    @ 080fe510 0421
+    ldrsh r0,[r6,r1]                         @ 080fe512 705e
+    movs r1,#0x0    @ 080fe514 0021
+    b LAB_080fe5ca                           @ 080fe516 58e0
+card_list_slot_type_case_row_col_1:
+    movs r0,#0x4    @ 080fe518 0420
+    adds r1,r4,#0x0    @ 080fe51a 211c
+    bl find_card_in_type_table_by_mode       @ 080fe51c 0bf0fef9
+    adds r4,r0,#0x0    @ 080fe520 041c
+    movs r2,#0x4    @ 080fe522 0422
+    ldrsh r0,[r6,r2]                         @ 080fe524 b05e
+    movs r1,#0x1    @ 080fe526 0121
+    bl read_card_list_field_by_row_col       @ 080fe528 04f0aafe
+    cmp r4,r0                                @ 080fe52c 8442
+    bne LAB_080fe534                         @ 080fe52e 01d1
+    bl render_card_list_frame_tail           @ 080fe530 00f03bfd
+LAB_080fe534:
+    movs r3,#0x4    @ 080fe534 0423
+    ldrsh r0,[r6,r3]                         @ 080fe536 f05e
+    movs r1,#0x1    @ 080fe538 0121
+    b LAB_080fe5ca                           @ 080fe53a 46e0
+card_list_slot_type_case_row_col_2:
+    movs r0,#0x5    @ 080fe53c 0520
+    adds r1,r4,#0x0    @ 080fe53e 211c
+    bl find_card_in_type_table_by_mode       @ 080fe540 0bf0ecf9
+    adds r4,r0,#0x0    @ 080fe544 041c
+    movs r5,#0x4    @ 080fe546 0425
+    ldrsh r0,[r6,r5]                         @ 080fe548 705f
+    movs r1,#0x2    @ 080fe54a 0221
+    bl read_card_list_field_by_row_col       @ 080fe54c 04f098fe
+    cmp r4,r0                                @ 080fe550 8442
+    bne LAB_080fe558                         @ 080fe552 01d1
+    bl render_card_list_frame_tail           @ 080fe554 00f029fd
+LAB_080fe558:
+    movs r1,#0x4    @ 080fe558 0421
+    ldrsh r0,[r6,r1]                         @ 080fe55a 705e
+    movs r1,#0x2    @ 080fe55c 0221
+    b LAB_080fe5ca                           @ 080fe55e 34e0
+card_list_slot_type_case_row_col_3:
+    movs r0,#0x6    @ 080fe560 0620
+    adds r1,r4,#0x0    @ 080fe562 211c
+    bl find_card_in_type_table_by_mode       @ 080fe564 0bf0daf9
+    adds r4,r0,#0x0    @ 080fe568 041c
+    movs r2,#0x4    @ 080fe56a 0422
+    ldrsh r0,[r6,r2]                         @ 080fe56c b05e
+    movs r1,#0x3    @ 080fe56e 0321
+    bl read_card_list_field_by_row_col       @ 080fe570 04f086fe
+    cmp r4,r0                                @ 080fe574 8442
+    bne LAB_080fe57c                         @ 080fe576 01d1
+    bl render_card_list_frame_tail           @ 080fe578 00f017fd
+LAB_080fe57c:
+    movs r3,#0x4    @ 080fe57c 0423
+    ldrsh r0,[r6,r3]                         @ 080fe57e f05e
+    movs r1,#0x3    @ 080fe580 0321
+    b LAB_080fe5ca                           @ 080fe582 22e0
+card_list_slot_type_case_row_col_4:
+    movs r0,#0x7    @ 080fe584 0720
+    adds r1,r4,#0x0    @ 080fe586 211c
+    bl find_card_in_type_table_by_mode       @ 080fe588 0bf0c8f9
+    adds r4,r0,#0x0    @ 080fe58c 041c
+    movs r5,#0x4    @ 080fe58e 0425
+    ldrsh r0,[r6,r5]                         @ 080fe590 705f
+    movs r1,#0x4    @ 080fe592 0421
+    bl read_card_list_field_by_row_col       @ 080fe594 04f074fe
+    cmp r4,r0                                @ 080fe598 8442
+    bne LAB_080fe5a0                         @ 080fe59a 01d1
+    bl render_card_list_frame_tail           @ 080fe59c 00f005fd
+LAB_080fe5a0:
+    movs r1,#0x4    @ 080fe5a0 0421
+    ldrsh r0,[r6,r1]                         @ 080fe5a2 705e
+    movs r1,#0x4    @ 080fe5a4 0421
+    b LAB_080fe5ca                           @ 080fe5a6 10e0
+card_list_slot_type_case_row_col_5:
+    movs r0,#0x8    @ 080fe5a8 0820
+    adds r1,r4,#0x0    @ 080fe5aa 211c
+    bl find_card_in_type_table_by_mode       @ 080fe5ac 0bf0b6f9
+    adds r4,r0,#0x0    @ 080fe5b0 041c
+    movs r2,#0x4    @ 080fe5b2 0422
+    ldrsh r0,[r6,r2]                         @ 080fe5b4 b05e
+    movs r1,#0x5    @ 080fe5b6 0521
+    bl read_card_list_field_by_row_col       @ 080fe5b8 04f062fe
+    cmp r4,r0                                @ 080fe5bc 8442
+    bne LAB_080fe5c4                         @ 080fe5be 01d1
+    bl render_card_list_frame_tail           @ 080fe5c0 00f0f3fc
+LAB_080fe5c4:
+    movs r3,#0x4    @ 080fe5c4 0423
+    ldrsh r0,[r6,r3]                         @ 080fe5c6 f05e
+    movs r1,#0x5    @ 080fe5c8 0521
+LAB_080fe5ca:
+    adds r2,r4,#0x0    @ 080fe5ca 221c
+    bl write_card_list_field_by_row_col      @ 080fe5cc 04f046fe
+    b LAB_080fe5fa                           @ 080fe5d0 13e0
+card_list_slot_type_case_row_col_6:
+    movs r0,#0x9    @ 080fe5d2 0920
+    adds r1,r4,#0x0    @ 080fe5d4 211c
+    bl find_card_in_type_table_by_mode       @ 080fe5d6 0bf0a1f9
+    adds r4,r0,#0x0    @ 080fe5da 041c
+    movs r5,#0x4    @ 080fe5dc 0425
+    ldrsh r0,[r6,r5]                         @ 080fe5de 705f
+    movs r1,#0x6    @ 080fe5e0 0621
+    bl read_card_list_field_by_row_col       @ 080fe5e2 04f04dfe
+    cmp r4,r0                                @ 080fe5e6 8442
+    bne LAB_080fe5ee                         @ 080fe5e8 01d1
+    bl render_card_list_frame_tail           @ 080fe5ea 00f0defc
+LAB_080fe5ee:
+    movs r1,#0x4    @ 080fe5ee 0421
+    ldrsh r0,[r6,r1]                         @ 080fe5f0 705e
+    movs r1,#0x6    @ 080fe5f2 0621
+    adds r2,r4,#0x0    @ 080fe5f4 221c
+    bl write_card_list_field_by_row_col      @ 080fe5f6 04f031fe
+LAB_080fe5fa:
+    movs r2,#0x4    @ 080fe5fa 0422
+    ldrsh r0,[r6,r2]                         @ 080fe5fc b05e
+LAB_080fe5fe:
+    bl init_deck_slot_data                   @ 080fe5fe 04f0d1fd
+    movs r0,#0x0    @ 080fe602 0020
+    strh r0,[r6,#0xc]                        @ 080fe604 b081
+    strh r0,[r6,#0xe]                        @ 080fe606 f081
+    strh r0,[r6,#0x10]                       @ 080fe608 3082
+    bl dispatch_card_list_render_by_scroll_mode @ 080fe60a 01f0dbfc
+    bl render_card_list_frame_tail           @ 080fe60e 00f0ccfc
 LAB_080fe612:
     .hword 0x4640    @ 080fe612 4046
     ldrb r3,[r7,#0x1f]                       @ 080fe614 fb7f
@@ -901,7 +1121,7 @@ LAB_080fe612:
     ldrb r4,[r7,#0x1f]                       @ 080fe624 fc7f
     ands r0,r4    @ 080fe626 2040
     strb r0,[r7,#0x1f]                       @ 080fe628 f877
-    bl tick_card_display_render_panel        @ 080fe62a 00f0befc
+    bl render_card_list_frame_tail           @ 080fe62a 00f0befc
 LAB_080fe62e:
     movs r0,#0x80    @ 080fe62e 8020
     ands r0,r1    @ 080fe630 0840
@@ -910,7 +1130,7 @@ LAB_080fe62e:
     bl dispatch_settings_card_display_by_mode @ 080fe636 01f04bf9
     cmp r0,#0x0                              @ 080fe63a 0028
     bne LAB_080fe642                         @ 080fe63c 01d1
-    bl tick_card_display_render_panel        @ 080fe63e 00f0b4fc
+    bl render_card_list_frame_tail           @ 080fe63e 00f0b4fc
 LAB_080fe642:
     adds r0,r7,#0x0    @ 080fe642 381c
     adds r0,#0x44    @ 080fe644 4430
@@ -930,22 +1150,22 @@ LAB_080fe642:
     bgt LAB_080fe66e                         @ 080fe664 03dc
     cmp r0,#0x10                             @ 080fe666 1028
     beq LAB_080fe676                         @ 080fe668 05d0
-    bl tick_card_display_render_panel        @ 080fe66a 00f09efc
+    bl render_card_list_frame_tail           @ 080fe66a 00f09efc
 LAB_080fe66e:
     cmp r0,#0x19                             @ 080fe66e 1928
     beq LAB_080fe690                         @ 080fe670 0ed0
-    bl tick_card_display_render_panel        @ 080fe672 00f09afc
+    bl render_card_list_frame_tail           @ 080fe672 00f09afc
 LAB_080fe676:
     cmp r4,#0x0                              @ 080fe676 002c
     beq LAB_080fe67e                         @ 080fe678 01d0
-    bl tick_card_display_render_panel        @ 080fe67a 00f096fc
+    bl render_card_list_frame_tail           @ 080fe67a 00f096fc
 LAB_080fe67e:
     .hword 0x466a    @ 080fe67e 6a46
     ldrh r2,[r2,#0x8]                        @ 080fe680 1289
     strh r2,[r6,#0x2]                        @ 080fe682 7280
 LAB_080fe684:
     movs r0,#0x1    @ 080fe684 0120
-    bl restore_regs_epilogue                 @ 080fe686 00f0c8fe
+    bl return_from_card_list_frame           @ 080fe686 00f0c8fe
 LAB_080fe68a:
     .hword 0x4643    @ 080fe68a 4346
     strh r3,[r6,#0x2]                        @ 080fe68c 7380
@@ -953,7 +1173,7 @@ LAB_080fe68a:
 LAB_080fe690:
     cmp r4,#0x0                              @ 080fe690 002c
     beq LAB_080fe698                         @ 080fe692 01d0
-    bl tick_card_display_render_panel        @ 080fe694 00f089fc
+    bl render_card_list_frame_tail           @ 080fe694 00f089fc
 LAB_080fe698:
     b LAB_080fe83e                           @ 080fe698 d1e0
 LAB_080fe69a:
@@ -989,7 +1209,7 @@ LAB_080fe6c6:
     bl apply_card_list_scroll_selection      @ 080fe6d4 00f0aefe
     cmp r0,#0x0                              @ 080fe6d8 0028
     bne LAB_080fe6e0                         @ 080fe6da 01d1
-    bl tick_card_display_render_panel        @ 080fe6dc 00f065fc
+    bl render_card_list_frame_tail           @ 080fe6dc 00f065fc
 LAB_080fe6e0:
     movs r0,#0x24    @ 080fe6e0 2420
     bl request_sound_on_state_change         @ 080fe6e2 fbf7e7f9
@@ -997,7 +1217,7 @@ LAB_080fe6e0:
     ldrb r4,[r7,#0x1e]                       @ 080fe6e8 bc7f
     orrs r0,r4    @ 080fe6ea 2043
     strb r0,[r7,#0x1e]                       @ 080fe6ec b877
-    bl tick_card_display_render_panel        @ 080fe6ee 00f05cfc
+    bl render_card_list_frame_tail           @ 080fe6ee 00f05cfc
 LAB_080fe6f2:
     movs r0,#0x80    @ 080fe6f2 8020
     lsls r0,r0,#0x1    @ 080fe6f4 4000
@@ -1011,13 +1231,13 @@ LAB_080fe6f2:
     bl reinit_card_list_scroll_view          @ 080fe704 00f0f4fe
     cmp r0,#0x0                              @ 080fe708 0028
     bne LAB_080fe710                         @ 080fe70a 01d1
-    bl tick_card_display_render_panel        @ 080fe70c 00f04dfc
+    bl render_card_list_frame_tail           @ 080fe70c 00f04dfc
 LAB_080fe710:
     movs r0,#0x2    @ 080fe710 0220
     ldrb r3,[r7,#0x1e]                       @ 080fe712 bb7f
     orrs r0,r3    @ 080fe714 1843
     strb r0,[r7,#0x1e]                       @ 080fe716 b877
-    bl tick_card_display_render_panel        @ 080fe718 00f047fc
+    bl render_card_list_frame_tail           @ 080fe718 00f047fc
 LAB_080fe71c:
     movs r0,#0xc0    @ 080fe71c c020
     lsls r0,r0,#0x2    @ 080fe71e 8000
@@ -1101,10 +1321,10 @@ LAB_080fe7a2:
     ldrh r0,[r6,#0x0]                        @ 080fe7ae 3088
     cmp r0,#0x3                              @ 080fe7b0 0328
     beq LAB_080fe7b6                         @ 080fe7b2 00d0
-    b tick_card_display_render_panel         @ 080fe7b4 f9e3
+    b render_card_list_frame_tail            @ 080fe7b4 f9e3
 LAB_080fe7b6:
     bl render_game_text_centered_label       @ 080fe7b6 02f0bffb
-    b tick_card_display_render_panel         @ 080fe7ba f6e3
+    b render_card_list_frame_tail            @ 080fe7ba f6e3
 LAB_080fe7bc:
     movs r1,#0x6    @ 080fe7bc 0621
     ldrsh r4,[r6,r1]                         @ 080fe7be 745e
@@ -1116,7 +1336,7 @@ LAB_080fe7c6:
     bgt LAB_080fe7d0                         @ 080fe7c8 02dc
     cmp r4,#0x0                              @ 080fe7ca 002c
     beq LAB_080fe7de                         @ 080fe7cc 07d0
-    b tick_card_display_render_panel         @ 080fe7ce ece3
+    b render_card_list_frame_tail            @ 080fe7ce ece3
 LAB_080fe7d0:
     cmp r4,#0x2                              @ 080fe7d0 022c
     bne LAB_080fe7d6                         @ 080fe7d2 00d1
@@ -1126,7 +1346,7 @@ LAB_080fe7d6:
     bne LAB_080fe7dc                         @ 080fe7d8 00d1
     b LAB_080feeae                           @ 080fe7da 68e3
 LAB_080fe7dc:
-    b tick_card_display_render_panel         @ 080fe7dc e5e3
+    b render_card_list_frame_tail            @ 080fe7dc e5e3
 LAB_080fe7de:
     movs r2,#0x1    @ 080fe7de 0122
     .hword 0x4690    @ 080fe7e0 9046
@@ -1144,11 +1364,11 @@ LAB_080fe7de:
     bgt LAB_080fe802                         @ 080fe7fa 02dc
     cmp r0,#0x0                              @ 080fe7fc 0028
     beq LAB_080fe808                         @ 080fe7fe 03d0
-    b tick_card_display_render_panel         @ 080fe800 d3e3
+    b render_card_list_frame_tail            @ 080fe800 d3e3
 LAB_080fe802:
     cmp r0,#0x3                              @ 080fe802 0328
     beq LAB_080fe862                         @ 080fe804 2dd0
-    b tick_card_display_render_panel         @ 080fe806 d0e3
+    b render_card_list_frame_tail            @ 080fe806 d0e3
 LAB_080fe808:
     movs r4,#0x8    @ 080fe808 0824
     ldrsh r0,[r6,r4]                         @ 080fe80a 305f
@@ -1158,11 +1378,11 @@ LAB_080fe808:
     ble LAB_080fe81a                         @ 080fe812 02dd
     cmp r0,#0x3                              @ 080fe814 0328
     beq LAB_080fe83e                         @ 080fe816 12d0
-    b tick_card_display_render_panel         @ 080fe818 c7e3
+    b render_card_list_frame_tail            @ 080fe818 c7e3
 LAB_080fe81a:
     cmp r0,#0x0                              @ 080fe81a 0028
     bge LAB_080fe820                         @ 080fe81c 00da
-    b tick_card_display_render_panel         @ 080fe81e c4e3
+    b render_card_list_frame_tail            @ 080fe81e c4e3
 LAB_080fe820:
     movs r0,#0x0    @ 080fe820 0020
     ldrh r5,[r6,#0x8]                        @ 080fe822 3589
@@ -1197,11 +1417,11 @@ LAB_080fe84e:
     bne LAB_080fe858                         @ 080fe854 00d1
     b LAB_080fea76                           @ 080fe856 0ee1
 LAB_080fe858:
-    b tick_card_display_render_panel         @ 080fe858 a7e3
+    b render_card_list_frame_tail            @ 080fe858 a7e3
 LAB_080fe85a:
     cmp r0,#0x2                              @ 080fe85a 0228
     beq LAB_080fe860                         @ 080fe85c 00d0
-    b tick_card_display_render_panel         @ 080fe85e a4e3
+    b render_card_list_frame_tail            @ 080fe85e a4e3
 LAB_080fe860:
     b LAB_080fe880                           @ 080fe860 0ee0
 LAB_080fe862:
@@ -1215,17 +1435,17 @@ LAB_080fe862:
     bne LAB_080fe874                         @ 080fe870 00d1
     b LAB_080fea54                           @ 080fe872 efe0
 LAB_080fe874:
-    b tick_card_display_render_panel         @ 080fe874 99e3
+    b render_card_list_frame_tail            @ 080fe874 99e3
 LAB_080fe876:
     cmp r1,#0x2                              @ 080fe876 0229
     beq LAB_080fe88a                         @ 080fe878 07d0
     cmp r1,#0x3                              @ 080fe87a 0329
     beq LAB_080fe88a                         @ 080fe87c 05d0
-    b tick_card_display_render_panel         @ 080fe87e 94e3
+    b render_card_list_frame_tail            @ 080fe87e 94e3
 LAB_080fe880:
     bl update_card_list_scroll_page_state    @ 080fe880 01f03af9
     bl dispatch_card_list_render_by_scroll_mode @ 080fe884 01f09efb
-    b tick_card_display_render_panel         @ 080fe888 8fe3
+    b render_card_list_frame_tail            @ 080fe888 8fe3
 LAB_080fe88a:
     strh r1,[r6,#0x2]                        @ 080fe88a 7180
     b LAB_080fe684                           @ 080fe88c fae6
@@ -1242,21 +1462,21 @@ LAB_080fe88e:
     bgt LAB_080fe8a8                         @ 080fe8a0 02dc
     cmp r0,#0x0                              @ 080fe8a2 0028
     beq LAB_080fe8ae                         @ 080fe8a4 03d0
-    b tick_card_display_render_panel         @ 080fe8a6 80e3
+    b render_card_list_frame_tail            @ 080fe8a6 80e3
 LAB_080fe8a8:
     cmp r0,#0x3                              @ 080fe8a8 0328
     beq LAB_080fe8f6                         @ 080fe8aa 24d0
-    b tick_card_display_render_panel         @ 080fe8ac 7de3
+    b render_card_list_frame_tail            @ 080fe8ac 7de3
 LAB_080fe8ae:
     movs r2,#0x8    @ 080fe8ae 0822
     ldrsh r0,[r6,r2]                         @ 080fe8b0 b05e
     cmp r0,#0x1                              @ 080fe8b2 0128
     ble LAB_080fe8b8                         @ 080fe8b4 00dd
-    b tick_card_display_render_panel         @ 080fe8b6 78e3
+    b render_card_list_frame_tail            @ 080fe8b6 78e3
 LAB_080fe8b8:
     cmp r0,#0x0                              @ 080fe8b8 0028
     bge LAB_080fe8be                         @ 080fe8ba 00da
-    b tick_card_display_render_panel         @ 080fe8bc 75e3
+    b render_card_list_frame_tail            @ 080fe8bc 75e3
 LAB_080fe8be:
     movs r0,#0x24    @ 080fe8be 2420
     bl request_sound_on_state_change         @ 080fe8c0 fbf7f8f8
@@ -1286,7 +1506,7 @@ LAB_080fe8ec:
     bl write_card_list_slot_tiles_to_vram    @ 080fe8ec 01f046fc
 LAB_080fe8f0:
     bl dispatch_card_frame_tile_load_by_type @ 080fe8f0 02f0b0fd
-    b tick_card_display_render_panel         @ 080fe8f4 59e3
+    b render_card_list_frame_tail            @ 080fe8f4 59e3
 LAB_080fe8f6:
     movs r0,#0x8    @ 080fe8f6 0820
     ldrsh r4,[r6,r0]                         @ 080fe8f8 345e
@@ -1309,17 +1529,17 @@ LAB_080fe8fc:
     bgt LAB_080fe922                         @ 080fe91a 02dc
     cmp r5,#0x0                              @ 080fe91c 002d
     beq LAB_080fe928                         @ 080fe91e 03d0
-    b tick_card_display_render_panel         @ 080fe920 43e3
+    b render_card_list_frame_tail            @ 080fe920 43e3
 LAB_080fe922:
     cmp r5,#0x3                              @ 080fe922 032d
     beq LAB_080fe9a6                         @ 080fe924 3fd0
-    b tick_card_display_render_panel         @ 080fe926 40e3
+    b render_card_list_frame_tail            @ 080fe926 40e3
 LAB_080fe928:
     movs r4,#0x8    @ 080fe928 0824
     ldrsh r0,[r6,r4]                         @ 080fe92a 305f
     cmp r0,#0x0                              @ 080fe92c 0028
     bne LAB_080fe962                         @ 080fe92e 18d1
-    ldr r1, DAT_080fe948                     @ 080fe930 0549
+    ldr r1, lit_card_list_deck_count_off_e948 @ 080fe930 0549
     adds r0,r6,r1    @ 080fe932 7018
     ldrh r0,[r0,#0x0]                        @ 080fe934 0088
     cmp r0,#0x27                             @ 080fe936 2728
@@ -1331,9 +1551,9 @@ LAB_080fe93c:
     ldrb r2,[r7,#0x1f]                       @ 080fe940 fa7f
     orrs r0,r2    @ 080fe942 1043
     strb r0,[r7,#0x1f]                       @ 080fe944 f877
-    b tick_card_display_render_panel         @ 080fe946 30e3
-DAT_080fe948:
-    .word  0x00001a16                     @ 080fe948 161a0000
+    b render_card_list_frame_tail            @ 080fe946 30e3
+lit_card_list_deck_count_off_e948:
+    .word  CARD_LIST_DECK_COUNT_OFFSET    @ 080fe948 161a0000  Mode 0: a count of 39 or less sets gCardListView+6 to 3.
 LAB_080fe94c:
     bl find_best_slot_for_card               @ 080fe94c 03f068fe
     strh r0,[r7,#0x8]                        @ 080fe950 3881
@@ -1348,15 +1568,15 @@ LAB_080fe95e:
     b LAB_080fe684                           @ 080fe960 90e6
 LAB_080fe962:
     strh r5,[r6,#0x8]                        @ 080fe962 3581
-    b tick_card_display_render_panel         @ 080fe964 21e3
+    b render_card_list_frame_tail            @ 080fe964 21e3
 LAB_080fe966:
     movs r5,#0x8    @ 080fe966 0825
     ldrsh r0,[r6,r5]                         @ 080fe968 705f
     cmp r0,#0x0                              @ 080fe96a 0028
     bne LAB_080fe9a2                         @ 080fe96c 19d1
-    ldr r0, DAT_080fe98c                     @ 080fe96e 0748
+    ldr r0, lit_card_list_deck_count_off_e98c @ 080fe96e 0748
     adds r1,r6,r0    @ 080fe970 3118
-    ldr r2, DAT_080fe990                     @ 080fe972 074a
+    ldr r2, lit_card_list_count_slot5_off_e990 @ 080fe972 074a
     adds r0,r6,r2    @ 080fe974 b018
     ldrh r1,[r1,#0x0]                        @ 080fe976 0988
     ldrh r0,[r0,#0x0]                        @ 080fe978 0088
@@ -1368,11 +1588,11 @@ LAB_080fe966:
     ldrb r3,[r7,#0x1f]                       @ 080fe984 fb7f
     orrs r0,r3    @ 080fe986 1843
     strb r0,[r7,#0x1f]                       @ 080fe988 f877
-    b tick_card_display_render_panel         @ 080fe98a 0ee3
-DAT_080fe98c:
-    .word  0x00001a16                     @ 080fe98c 161a0000
-DAT_080fe990:
-    .word  0x00001a1e                     @ 080fe990 1e1a0000
+    b render_card_list_frame_tail            @ 080fe98a 0ee3
+lit_card_list_deck_count_off_e98c:
+    .word  CARD_LIST_DECK_COUNT_OFFSET    @ 080fe98c 161a0000  Mode 1: compare the deck count with count slot 5.
+lit_card_list_count_slot5_off_e990:
+    .word  CARD_LIST_COUNT_SLOT5_OFFSET   @ 080fe990 1e1a0000  Halfword 5 of the table at gCardListState+0x1a14; equal sets view+6 to 7, else 8.
 LAB_080fe994:
     movs r0,#0x7    @ 080fe994 0720
     strh r0,[r7,#0x6]                        @ 080fe996 f880
@@ -1381,7 +1601,7 @@ LAB_080fe998:
     ldrb r4,[r7,#0x1f]                       @ 080fe99a fc7f
     orrs r0,r4    @ 080fe99c 2043
     strb r0,[r7,#0x1f]                       @ 080fe99e f877
-    b tick_card_display_render_panel         @ 080fe9a0 03e3
+    b render_card_list_frame_tail            @ 080fe9a0 03e3
 LAB_080fe9a2:
     strh r4,[r6,#0x8]                        @ 080fe9a2 3481
     b LAB_080fe8f0                           @ 080fe9a4 a4e7
@@ -1404,20 +1624,20 @@ LAB_080fe9a6:
     ldrb r1,[r7,#0x1f]                       @ 080fe9c6 f97f
     orrs r0,r1    @ 080fe9c8 0843
     strb r0,[r7,#0x1f]                       @ 080fe9ca f877
-    b tick_card_display_render_panel         @ 080fe9cc ede2
+    b render_card_list_frame_tail            @ 080fe9cc ede2
 LAB_080fe9ce:
     strh r0,[r6,#0x2]                        @ 080fe9ce 7080
     b LAB_080fe684                           @ 080fe9d0 58e6
 LAB_080fe9d2:
     strh r1,[r6,#0x8]                        @ 080fe9d2 3181
-    b tick_card_display_render_panel         @ 080fe9d4 e9e2
+    b render_card_list_frame_tail            @ 080fe9d4 e9e2
 LAB_080fe9d6:
     movs r0,#0x30    @ 080fe9d6 3020
     .hword 0x464a    @ 080fe9d8 4a46
     ands r0,r2    @ 080fe9da 1040
     cmp r0,#0x0                              @ 080fe9dc 0028
     bne LAB_080fe9e2                         @ 080fe9de 00d1
-    b tick_card_display_render_panel         @ 080fe9e0 e3e2
+    b render_card_list_frame_tail            @ 080fe9e0 e3e2
 LAB_080fe9e2:
     movs r4,#0x0    @ 080fe9e2 0024
     movs r0,#0x0    @ 080fe9e4 0020
@@ -1468,7 +1688,7 @@ LAB_080fea34:
     ldrh r0,[r6,#0x0]                        @ 080fea34 3088
     cmp r0,#0x1                              @ 080fea36 0128
     beq LAB_080fea3c                         @ 080fea38 00d0
-    b tick_card_display_render_panel         @ 080fea3a b6e2
+    b render_card_list_frame_tail            @ 080fea3a b6e2
 LAB_080fea3c:
     b LAB_080fe8f0                           @ 080fea3c 58e7
 LAB_080fea3e:
@@ -1498,7 +1718,7 @@ LAB_080fea5e:
 LAB_080fea6a:
     cmp r4,#0x0                              @ 080fea6a 002c
     beq LAB_080fea70                         @ 080fea6c 00d0
-    b tick_card_display_render_panel         @ 080fea6e 9ce2
+    b render_card_list_frame_tail            @ 080fea6e 9ce2
 LAB_080fea70:
     movs r0,#0x24    @ 080fea70 2420
     bl request_sound_on_state_change         @ 080fea72 fbf71ff8
@@ -1548,7 +1768,7 @@ LAB_080feac2:
     ands r0,r1    @ 080feac6 0840
     cmp r0,#0x0                              @ 080feac8 0028
     bne LAB_080feace                         @ 080feaca 00d1
-    b tick_card_display_render_panel         @ 080feacc 6de2
+    b render_card_list_frame_tail            @ 080feacc 6de2
 LAB_080feace:
     movs r0,#0x0    @ 080feace 0020
     bl request_sound_on_state_change         @ 080fead0 faf7f0ff
@@ -2062,7 +2282,7 @@ LAB_080fee6a:
     ldr r4,[sp,#0x4]                         @ 080fee6a 019c
     cmp r4,#0x0                              @ 080fee6c 002c
     bne LAB_080fee72                         @ 080fee6e 00d1
-    b tick_card_display_render_panel         @ 080fee70 9be0
+    b render_card_list_frame_tail            @ 080fee70 9be0
 LAB_080fee72:
     bl card_list_tile_renderer               @ 080fee72 02f0a7f9
     movs r0,#0x1    @ 080fee76 0120
@@ -2092,7 +2312,7 @@ LAB_080fee9c:
     bl render_card_list_entry_row            @ 080feea2 01f0c9f9
     strh r4,[r7,#0x0]                        @ 080feea6 3c80
     bl render_card_list_visible_slots        @ 080feea8 01f062fe
-    b tick_card_display_render_panel         @ 080feeac 7de0
+    b render_card_list_frame_tail            @ 080feeac 7de0
 LAB_080feeae:
     movs r2,#0x1    @ 080feeae 0122
     .hword 0x4690    @ 080feeb0 9046
@@ -2110,7 +2330,7 @@ LAB_080feeae:
     ldrb r4,[r7,#0x1f]                       @ 080feeca fc7f
     ands r0,r4    @ 080feecc 2040
     cmp r0,#0x0                              @ 080feece 0028
-    beq tick_card_display_render_panel       @ 080feed0 6bd0
+    beq render_card_list_frame_tail          @ 080feed0 6bd0
     movs r1,#0x4    @ 080feed2 0421
     ldrsh r0,[r6,r1]                         @ 080feed4 705e
     movs r4,#0x1    @ 080feed6 0124
@@ -2150,10 +2370,10 @@ LAB_080feeae:
     strh r5,[r6,#0xe]                        @ 080fef28 f581
     strh r5,[r6,#0x10]                       @ 080fef2a 3582
     bl dispatch_card_list_render_by_scroll_mode @ 080fef2c 01f04af8
-    b tick_card_display_render_panel         @ 080fef30 3be0
+    b render_card_list_frame_tail            @ 080fef30 3be0
 LAB_080fef32:
     bl dispatch_card_frame_render_by_mode    @ 080fef32 00f01bfb
-    b tick_card_display_render_panel         @ 080fef36 38e0
+    b render_card_list_frame_tail            @ 080fef36 38e0
 LAB_080fef38:
     movs r0,#0x2    @ 080fef38 0220
     .hword 0x4682    @ 080fef3a 8246
@@ -2171,7 +2391,7 @@ LAB_080fef50:
     .hword 0x464a    @ 080fef52 4a46
     ands r0,r2    @ 080fef54 1040
     cmp r0,#0x0                              @ 080fef56 0028
-    beq tick_card_display_render_panel       @ 080fef58 27d0
+    beq render_card_list_frame_tail          @ 080fef58 27d0
     movs r0,#0x0    @ 080fef5a 0020
     bl request_sound_on_state_change         @ 080fef5c faf7aafd
     movs r1,#0x20    @ 080fef60 2021
@@ -2216,8 +2436,8 @@ LAB_080fefa4:
 LAB_080fefa6:
     bl dispatch_card_frame_tile_load_by_type @ 080fefa6 02f055fa
 
-@ Called by FUN_080fe308 (scene main loop). Display panel frame dispatcher for card_stats/font_jp/frame_counter subsystems. Entry: movs r5,#0 / movs r1,#0 then jumps to main body at LAB_080fefae. Downstream callees: tick_card_stats_render_panel, advance_card_list_frame_counter, write_card_list_slot_oam_entries, tick_card_list_slot_highlight_oam.
-tick_card_display_render_panel:
+@ Shared tail of tick_card_list_input_and_render, entered by long-branch BL and by B. Set gCardListView+0x1f bit 5 when any of fields 1 through 6 of the entry at gCardListState+4 is nonnegative. Draw the row, slot, cursor and highlight sprites and the mode-specific palette and digit sprites. Place the cursor from the page 0, 1 or 3 coordinate table, or from gCardListState+0xc and +0xe on page 2. Unless gCardListView+0x1e bit 1 is set, advance the frame counter and update the stats, attribute and name panels. Set the BG1 offsets, WIN0 and blending from the gCardListView+0x1e and +0x1f flags, then return 0 through return_zero_from_card_list_frame.
+render_card_list_frame_tail:
     movs r5,#0x0    @ 080fefaa 0025
     movs r1,#0x0    @ 080fefac 0021
 LAB_080fefae:
@@ -2301,17 +2521,17 @@ LAB_080ff03e:
     movs r5,#0x8    @ 080ff04a 0825
     ldrsh r0,[r6,r5]                         @ 080ff04c 705f
     lsls r0,r0,#0x2    @ 080ff04e 8000
-    ldr r1, DAT_080ff058                     @ 080ff050 0149
+    ldr r1, lit_card_list_page0_cursor_xy_f058 @ 080ff050 0149
     adds r1,r0,r1    @ 080ff052 4118
     movs r2,#0x3    @ 080ff054 0322
     b LAB_080ff084                           @ 080ff056 15e0
-DAT_080ff058:
-    .word  0x09e600d4                     @ 080ff058 d400e609
+lit_card_list_page0_cursor_xy_f058:
+    .word  card_list_page0_cursor_xy      @ 080ff058 d400e609  Page 0, modes 0 and 2: X,Y pair indexed by gCardListState+8.
 LAB_080ff05c:
     movs r1,#0x8    @ 080ff05c 0821
     ldrsh r0,[r6,r1]                         @ 080ff05e 705e
     lsls r0,r0,#0x2    @ 080ff060 8000
-    ldr r1, DAT_080ff074                     @ 080ff062 0449
+    ldr r1, lit_card_list_page0_cursor_xy_mode1_f074 @ 080ff062 0449
     adds r1,r0,r1    @ 080ff064 4118
     movs r2,#0x8    @ 080ff066 0822
     ldrsh r0,[r6,r2]                         @ 080ff068 b05e
@@ -2320,13 +2540,13 @@ LAB_080ff05c:
     bne LAB_080ff084                         @ 080ff06e 09d1
     movs r2,#0x4    @ 080ff070 0422
     b LAB_080ff084                           @ 080ff072 07e0
-DAT_080ff074:
-    .word  0x09e60110                     @ 080ff074 1001e609
+lit_card_list_page0_cursor_xy_mode1_f074:
+    .word  card_list_page0_cursor_xy_mode1 @ 080ff074 1001e609  Page 0, mode 1: X,Y pair indexed by gCardListState+8.
 LAB_080ff078:
     movs r3,#0x8    @ 080ff078 0823
     ldrsh r0,[r6,r3]                         @ 080ff07a f05e
     lsls r0,r0,#0x2    @ 080ff07c 8000
-    ldr r1, DAT_080ff090                     @ 080ff07e 0449
+    ldr r1, lit_card_list_page0_cursor_xy_mode3_f090 @ 080ff07e 0449
     adds r1,r0,r1    @ 080ff080 4118
     movs r2,#0x6    @ 080ff082 0622
 LAB_080ff084:
@@ -2336,13 +2556,13 @@ LAB_080ff084:
     ldrsh r4,[r1,r0]                         @ 080ff08a 0c5e
     b LAB_080ff0be                           @ 080ff08c 17e0
     .zero  0x2
-DAT_080ff090:
-    .word  0x09e6011c                     @ 080ff090 1c01e609
+lit_card_list_page0_cursor_xy_mode3_f090:
+    .word  card_list_page0_cursor_xy_mode3 @ 080ff090 1c01e609  Page 0, mode 3: X,Y pair indexed by gCardListState+8.
 LAB_080ff094:
     movs r1,#0xa    @ 080ff094 0a21
     ldrsh r0,[r6,r1]                         @ 080ff096 705e
     lsls r0,r0,#0x2    @ 080ff098 8000
-    ldr r1, DAT_080ff0b8                     @ 080ff09a 0749
+    ldr r1, lit_card_list_page1_cursor_xy_f0b8 @ 080ff09a 0749
     adds r1,r0,r1    @ 080ff09c 4118
     movs r2,#0x0    @ 080ff09e 0022
     ldrsh r5,[r1,r2]                         @ 080ff0a0 8d5e
@@ -2357,8 +2577,8 @@ LAB_080ff094:
     bne LAB_080ff0be                         @ 080ff0b2 04d1
     movs r2,#0x9    @ 080ff0b4 0922
     b LAB_080ff0be                           @ 080ff0b6 02e0
-DAT_080ff0b8:
-    .word  0x09e600e4                     @ 080ff0b8 e400e609
+lit_card_list_page1_cursor_xy_f0b8:
+    .word  card_list_page1_cursor_xy      @ 080ff0b8 e400e609  Page 1: X,Y pair indexed by gCardListState+0xa.
 LAB_080ff0bc:
     movs r2,#0x7    @ 080ff0bc 0722
 LAB_080ff0be:
@@ -2451,7 +2671,7 @@ LAB_080ff166:
     movs r1,#0x12    @ 080ff166 1221
     ldrsh r0,[r6,r1]                         @ 080ff168 705e
     lsls r0,r0,#0x2    @ 080ff16a 8000
-    ldr r1, DAT_080ff1ac                     @ 080ff16c 0f49
+    ldr r1, lit_card_list_page3_cursor_xy_f1ac @ 080ff16c 0f49
     adds r1,r0,r1    @ 080ff16e 4118
     movs r2,#0x0    @ 080ff170 0022
     ldrsh r5,[r1,r2]                         @ 080ff172 8d5e
@@ -2482,8 +2702,8 @@ LAB_080ff18e:
     bl render_card_stats_panel_if_scrolled   @ 080ff1a4 00f0b8fb
     b LAB_080ff1b8                           @ 080ff1a8 06e0
     .zero  0x2
-DAT_080ff1ac:
-    .word  0x09e600f4                     @ 080ff1ac f400e609
+lit_card_list_page3_cursor_xy_f1ac:
+    .word  card_list_page3_cursor_xy      @ 080ff1ac f400e609  Page 3: X,Y pair indexed by gCardListState+0x12.
 LAB_080ff1b0:
     cmp r0,#0x5                              @ 080ff1b0 0528
     bgt LAB_080ff1b8                         @ 080ff1b2 01dc
@@ -2544,12 +2764,12 @@ LAB_080ff214:
     ands r0,r6    @ 080ff222 3040
     cmp r0,#0x0                              @ 080ff224 0028
     beq LAB_080ff250                         @ 080ff226 13d0
-    ldr r2, PTR_BG1HOFS_080ff248             @ 080ff228 074a
+    ldr r2, lit_bg1hofs_f248                 @ 080ff228 074a
     movs r0,#0x8    @ 080ff22a 0820
     ldrh r3,[r7,#0x34]                       @ 080ff22c bb8e
     subs r1,r0,r3    @ 080ff22e c11a
     strh r1,[r2,#0x0]                        @ 080ff230 1180
-    ldr r1, PTR_BG1VOFS_080ff24c             @ 080ff232 0649
+    ldr r1, lit_bg1vofs_f24c                 @ 080ff232 0649
     ldrh r4,[r7,#0x36]                       @ 080ff234 fc8e
     subs r0,r0,r4    @ 080ff236 001b
     strh r0,[r1,#0x0]                        @ 080ff238 0880
@@ -2560,16 +2780,16 @@ LAB_080ff214:
     adds r1,r5,#0x0    @ 080ff242 291c
     b LAB_080ff274                           @ 080ff244 16e0
     .zero  0x2
-PTR_BG1HOFS_080ff248:
-    .word  BG1HOFS                        @ 080ff248 14000004
-PTR_BG1VOFS_080ff24c:
-    .word  BG1VOFS                        @ 080ff24c 16000004
+lit_bg1hofs_f248:
+    .word  BG1HOFS                        @ 080ff248 14000004  View+0x1e bit 4 with bit 3 or 7: BG1 offset 8 minus view+0x34.
+lit_bg1vofs_f24c:
+    .word  BG1VOFS                        @ 080ff24c 16000004  BG1VOFS is 8 minus view+0x36 on the same path.
 LAB_080ff250:
     movs r0,#0x12    @ 080ff250 1220
     ands r0,r6    @ 080ff252 3040
     cmp r0,#0x12                             @ 080ff254 1228
     bne LAB_080ff280                         @ 080ff256 13d1
-    ldr r1, PTR_BG1HOFS_080ff27c             @ 080ff258 0849
+    ldr r1, lit_bg1hofs_f27c                 @ 080ff258 0849
     ldrh r2,[r7,#0x34]                       @ 080ff25a ba8e
     rsbs r0,r2,#0    @ 080ff25c 5042
     strh r0,[r1,#0x0]                        @ 080ff25e 0880
@@ -2588,8 +2808,8 @@ LAB_080ff274:
     strh r0,[r2,#0x0]                        @ 080ff276 1080
     ldrb r5,[r7,#0x1f]                       @ 080ff278 fd7f
     b LAB_080ff2d4                           @ 080ff27a 2be0
-PTR_BG1HOFS_080ff27c:
-    .word  BG1HOFS                        @ 080ff27c 14000004
+lit_bg1hofs_f27c:
+    .word  BG1HOFS                        @ 080ff27c 14000004  View+0x1e bits 1 and 4: BG1 offsets are the negated view+0x34 and +0x36.
 LAB_080ff280:
     ldrb r1,[r7,#0x1f]                       @ 080ff280 f97f
     movs r0,#0xa    @ 080ff282 0a20
@@ -2597,7 +2817,7 @@ LAB_080ff280:
     adds r5,r1,#0x0    @ 080ff286 0d1c
     cmp r0,#0x0                              @ 080ff288 0028
     beq LAB_080ff2c8                         @ 080ff28a 1dd0
-    ldr r1, PTR_BG1HOFS_080ff2c4             @ 080ff28c 0d49
+    ldr r1, lit_bg1hofs_f2c4                 @ 080ff28c 0d49
     adds r2,r7,#0x0    @ 080ff28e 3a1c
     adds r2,#0x56    @ 080ff290 5632
     adds r0,r7,#0x0    @ 080ff292 381c
@@ -2625,13 +2845,13 @@ LAB_080ff280:
     orrs r0,r1    @ 080ff2be 0843
     b LAB_080ff2d2                           @ 080ff2c0 07e0
     .zero  0x2
-PTR_BG1HOFS_080ff2c4:
-    .word  BG1HOFS                        @ 080ff2c4 14000004
+lit_bg1hofs_f2c4:
+    .word  BG1HOFS                        @ 080ff2c4 14000004  View+0x1f bit 1 or 3: BG1 offsets follow the panel position at view+0x4a and +0x4c.
 LAB_080ff2c8:
     movs r2,#0x80    @ 080ff2c8 8022
     lsls r2,r2,#0x13    @ 080ff2ca d204
     ldrh r1,[r2,#0x0]                        @ 080ff2cc 1188
-    ldr r0, DAT_080ff334                     @ 080ff2ce 1948
+    ldr r0, lit_dispcnt_bg1_clear_mask_f334  @ 080ff2ce 1948
     ands r0,r1    @ 080ff2d0 0840
 LAB_080ff2d2:
     strh r0,[r2,#0x0]                        @ 080ff2d2 1080
@@ -2641,7 +2861,7 @@ LAB_080ff2d4:
     ands r0,r5    @ 080ff2d8 2840
     cmp r0,#0x0                              @ 080ff2da 0028
     beq LAB_080ff344                         @ 080ff2dc 32d0
-    ldr r4, PTR_WIN0H_080ff338               @ 080ff2de 164c
+    ldr r4, lit_win0h_f338                   @ 080ff2de 164c
     .hword 0x46a0    @ 080ff2e0 a046
     adds r0,r7,#0x0    @ 080ff2e2 381c
     adds r0,#0x4a    @ 080ff2e4 4a30
@@ -2660,7 +2880,7 @@ LAB_080ff2d4:
     orrs r3,r1    @ 080ff2fe 0b43
     .hword 0x4640    @ 080ff300 4046
     strh r3,[r0,#0x0]                        @ 080ff302 0380
-    ldr r2, PTR_WIN0V_080ff33c               @ 080ff304 0d4a
+    ldr r2, lit_win0v_f33c                   @ 080ff304 0d4a
     adds r0,r7,#0x0    @ 080ff306 381c
     adds r0,#0x4c    @ 080ff308 4c30
     ldrh r1,[r7,#0x36]                       @ 080ff30a f98e
@@ -2670,7 +2890,7 @@ LAB_080ff2d4:
     adds r0,#0xf    @ 080ff312 0f30
     orrs r1,r0    @ 080ff314 0143
     strh r1,[r2,#0x0]                        @ 080ff316 1180
-    ldr r1, PTR_WININ_080ff340               @ 080ff318 0949
+    ldr r1, lit_winin_f340                   @ 080ff318 0949
     movs r0,#0x3f    @ 080ff31a 3f20
     strb r0,[r1,#0x0]                        @ 080ff31c 0870
     adds r1,#0x2    @ 080ff31e 0231
@@ -2684,26 +2904,26 @@ LAB_080ff2d4:
     orrs r0,r1    @ 080ff32e 0843
     b LAB_080ff3a6                           @ 080ff330 39e0
     .zero  0x2
-DAT_080ff334:
-    .word  0x0000fdff                     @ 080ff334 fffd0000
-PTR_WIN0H_080ff338:
-    .word  WIN0H                          @ 080ff338 40000004
-PTR_WIN0V_080ff33c:
-    .word  WIN0V                          @ 080ff33c 44000004
-PTR_WININ_080ff340:
-    .word  WININ                          @ 080ff340 48000004
+lit_dispcnt_bg1_clear_mask_f334:
+    .word  DISPCNT_BG1_CLEAR_U16_MASK     @ 080ff334 fffd0000  Hide BG1 when no panel offset applies.
+lit_win0h_f338:
+    .word  WIN0H                          @ 080ff338 40000004  View+0x1f bit 1: WIN0 spans the panel width 5*view+0x54+1.
+lit_win0v_f33c:
+    .word  WIN0V                          @ 080ff33c 44000004  WIN0 is 15 lines tall from the panel Y.
+lit_winin_f340:
+    .word  WININ                          @ 080ff340 48000004  WININ 0x3f and WINOUT 0x3d.
 LAB_080ff344:
     adds r0,r1,#0x0    @ 080ff344 081c
     ands r0,r6    @ 080ff346 3040
     cmp r0,#0x0                              @ 080ff348 0028
     beq LAB_080ff39c                         @ 080ff34a 27d0
-    ldr r1, PTR_WIN0H_080ff388               @ 080ff34c 0e49
-    ldr r4, DAT_080ff38c                     @ 080ff34e 0f4c
+    ldr r1, lit_win0h_f388                   @ 080ff34c 0e49
+    ldr r4, lit_card_list_panel_win0h_f38c   @ 080ff34e 0f4c
     adds r0,r4,#0x0    @ 080ff350 201c
     strh r0,[r1,#0x0]                        @ 080ff352 0880
     movs r0,#0x4    @ 080ff354 0420
     ands r0,r6    @ 080ff356 3040
-    ldr r2, DAT_080ff390                     @ 080ff358 0d4a
+    ldr r2, lit_card_list_panel_win0v_f390   @ 080ff358 0d4a
     adds r1,r2,#0x0    @ 080ff35a 111c
     cmp r0,#0x0                              @ 080ff35c 0028
     beq LAB_080ff366                         @ 080ff35e 02d0
@@ -2711,9 +2931,9 @@ LAB_080ff344:
     lsls r3,r3,#0x6    @ 080ff362 9b01
     adds r1,r3,#0x0    @ 080ff364 191c
 LAB_080ff366:
-    ldr r0, PTR_WIN0V_080ff394               @ 080ff366 0b48
+    ldr r0, lit_win0v_f394                   @ 080ff366 0b48
     strh r1,[r0,#0x0]                        @ 080ff368 0180
-    ldr r1, PTR_WININ_080ff398               @ 080ff36a 0b49
+    ldr r1, lit_winin_f398                   @ 080ff36a 0b49
     movs r0,#0x3f    @ 080ff36c 3f20
     strb r0,[r1,#0x0]                        @ 080ff36e 0870
     adds r1,#0x2    @ 080ff370 0231
@@ -2728,21 +2948,21 @@ LAB_080ff366:
     orrs r0,r1    @ 080ff382 0843
     b LAB_080ff3a6                           @ 080ff384 0fe0
     .zero  0x2
-PTR_WIN0H_080ff388:
-    .word  WIN0H                          @ 080ff388 40000004
-DAT_080ff38c:
-    .word  0x000038b8                     @ 080ff38c b8380000
-DAT_080ff390:
-    .word  0x00001888                     @ 080ff390 88180000
-PTR_WIN0V_080ff394:
-    .word  WIN0V                          @ 080ff394 44000004
-PTR_WININ_080ff398:
-    .word  WININ                          @ 080ff398 48000004
+lit_win0h_f388:
+    .word  WIN0H                          @ 080ff388 40000004  View+0x1e bit 1: fixed WIN0 rectangle.
+lit_card_list_panel_win0h_f38c:
+    .word  CARD_LIST_PANEL_WIN0H          @ 080ff38c b8380000  WIN0 X range 56 to 184.
+lit_card_list_panel_win0v_f390:
+    .word  CARD_LIST_PANEL_WIN0V          @ 080ff390 88180000  WIN0 Y range 24 to 136; view+0x1e bit 2 uses 0x2080 instead.
+lit_win0v_f394:
+    .word  WIN0V                          @ 080ff394 44000004  WIN0V for the fixed rectangle.
+lit_winin_f398:
+    .word  WININ                          @ 080ff398 48000004  WININ 0x3f and WINOUT 0x3d.
 LAB_080ff39c:
     movs r2,#0x80    @ 080ff39c 8022
     lsls r2,r2,#0x13    @ 080ff39e d204
     ldrh r1,[r2,#0x0]                        @ 080ff3a0 1188
-    ldr r0, DAT_080ff3c4                     @ 080ff3a2 0848
+    ldr r0, lit_dispcnt_win0_clear_mask_f3c4 @ 080ff3a2 0848
     ands r0,r1    @ 080ff3a4 0840
 LAB_080ff3a6:
     strh r0,[r2,#0x0]                        @ 080ff3a6 1080
@@ -2753,20 +2973,20 @@ LAB_080ff3a6:
     movs r0,#0x2    @ 080ff3b0 0220
     bl tick_blend_step_by_delta              @ 080ff3b2 f6f781fa
     cmp r0,#0x0                              @ 080ff3b6 0028
-    beq return_zero_epilogue_stub            @ 080ff3b8 2ed0
+    beq return_zero_from_card_list_frame     @ 080ff3b8 2ed0
     movs r0,#0x40    @ 080ff3ba 4020
     ldrb r5,[r7,#0x1f]                       @ 080ff3bc fd7f
     orrs r0,r5    @ 080ff3be 2843
     strb r0,[r7,#0x1f]                       @ 080ff3c0 f877
-    b return_zero_epilogue_stub              @ 080ff3c2 29e0
-DAT_080ff3c4:
-    .word  0x0000dfff                     @ 080ff3c4 ffdf0000
+    b return_zero_from_card_list_frame       @ 080ff3c2 29e0
+lit_dispcnt_win0_clear_mask_f3c4:
+    .word  DISPCNT_WIN0_CLEAR_MASK        @ 080ff3c4 ffdf0000  Disable WIN0 when neither window flag is set.
 LAB_080ff3c8:
     movs r0,#0x2    @ 080ff3c8 0220
     ands r0,r6    @ 080ff3ca 3040
     cmp r0,#0x0                              @ 080ff3cc 0028
     beq LAB_080ff3e8                         @ 080ff3ce 0bd0
-    ldr r1, PTR_BLDCNT_080ff3e4              @ 080ff3d0 0449
+    ldr r1, lit_bldcnt_f3e4                  @ 080ff3d0 0449
     movs r0,#0xfd    @ 080ff3d2 fd20
     strh r0,[r1,#0x0]                        @ 080ff3d4 0880
     adds r1,#0x2    @ 080ff3d6 0231
@@ -2775,9 +2995,9 @@ LAB_080ff3c8:
     adds r1,#0x2    @ 080ff3dc 0231
     movs r0,#0x8    @ 080ff3de 0820
     strh r0,[r1,#0x0]                        @ 080ff3e0 0880
-    b return_zero_epilogue_stub              @ 080ff3e2 19e0
-PTR_BLDCNT_080ff3e4:
-    .word  BLDCNT                         @ 080ff3e4 50000004
+    b return_zero_from_card_list_frame       @ 080ff3e2 19e0
+lit_bldcnt_f3e4:
+    .word  BLDCNT                         @ 080ff3e4 50000004  View+0x1e bit 1: BLDCNT 0xfd, BLDALPHA 0x10, BLDY 8.
 LAB_080ff3e8:
     movs r0,#0x20    @ 080ff3e8 2020
     ands r0,r5    @ 080ff3ea 2840
@@ -2785,8 +3005,8 @@ LAB_080ff3e8:
     lsrs r1,r0,#0x18    @ 080ff3ee 010e
     cmp r1,#0x0                              @ 080ff3f0 0029
     beq LAB_080ff414                         @ 080ff3f2 0fd0
-    ldr r1, PTR_BLDCNT_080ff40c              @ 080ff3f4 0549
-    ldr r2, DAT_080ff410                     @ 080ff3f6 064a
+    ldr r1, lit_bldcnt_f40c                  @ 080ff3f4 0549
+    ldr r2, lit_card_list_bldcnt_obj_darken_f410 @ 080ff3f6 064a
     adds r0,r2,#0x0    @ 080ff3f8 101c
     strh r0,[r1,#0x0]                        @ 080ff3fa 0880
     adds r1,#0x2    @ 080ff3fc 0231
@@ -2795,22 +3015,22 @@ LAB_080ff3e8:
     adds r1,#0x2    @ 080ff402 0231
     movs r0,#0x6    @ 080ff404 0620
     strh r0,[r1,#0x0]                        @ 080ff406 0880
-    b return_zero_epilogue_stub              @ 080ff408 06e0
+    b return_zero_from_card_list_frame       @ 080ff408 06e0
     .zero  0x2
-PTR_BLDCNT_080ff40c:
-    .word  BLDCNT                         @ 080ff40c 50000004
-DAT_080ff410:
-    .word  0x00002fd0                     @ 080ff410 d02f0000
+lit_bldcnt_f40c:
+    .word  BLDCNT                         @ 080ff40c 50000004  View+0x1f bit 5: darken blend with BLDY 6.
+lit_card_list_bldcnt_obj_darken_f410:
+    .word  CARD_LIST_BLDCNT_OBJ_DARKEN    @ 080ff410 d02f0000  OBJ first target, darken, BG0-BG3 and backdrop second target.
 LAB_080ff414:
-    ldr r0, PTR_BLDCNT_080ff42c              @ 080ff414 0548
+    ldr r0, lit_bldcnt_f42c                  @ 080ff414 0548
     strh r1,[r0,#0x0]                        @ 080ff416 0180
 
-@ 单指令入口点, 仅执行 movs r0,#0 后落入紧邻下方 FUN_080ff41a 的共享 epilogue (add sp,0x1c / pop 多寄存器 / bx r1). 本质是外层大函数(FUN_080fe308 区域, 0x080ff408 处 b 跳入)的失败/0 返回出口路径. Ghidra 将其标记为独立函数, 但实际是 FUN_080fe308 内部的 tail-shared early-exit 片段. 由 FUN_080fe308(0x080fe308) 以 b 指令无条件跳入, 无其他 caller.
-return_zero_epilogue_stub:
+@ Return path of tick_card_list_input_and_render. Set r0 to 0 and fall into return_from_card_list_frame.
+return_zero_from_card_list_frame:
     movs r0,#0x0    @ 080ff418 0020
 
-@ 该入口点是 FUN_080fe308 大函数内部共享的尾部 epilogue 片段. 调用方通过 b 无条件跳入 (0x080ff41a), 从 r0 已清零 (由紧邻上方的 return_zero_epilogue_stub 负责) 的状态开始执行: 恢复 sp+0x1c, 弹出 r3/r4/r5 及高寄存器别名 (mov r8,r3; mov r9,r1; mov r10,r2), 再弹出 r4-r7 和 r1, 最后 bx r1 返回. 本质是一段被 Ghidra 独立标记的 shared restore_regs_epilogue 代码片段, 并非独立语义函数.
-restore_regs_epilogue:
+@ Epilogue of tick_card_list_input_and_render. Release 0x1c stack bytes, restore r8 through r10 and r4 through r7, and return r0. Entered by fall-through from return_zero_from_card_list_frame and by a long-branch BL with r0 = 1.
+return_from_card_list_frame:
     add sp,#0x1c                             @ 080ff41a 07b0
     pop {r3,r4,r5}                           @ 080ff41c 38bc
     .hword 0x4698    @ 080ff41e 9846
@@ -2820,8 +3040,8 @@ restore_regs_epilogue:
     pop {r1}                                 @ 080ff426 02bc
     bx r1                                    @ 080ff428 0847
     .zero  0x2
-PTR_BLDCNT_080ff42c:
-    .word  BLDCNT                         @ 080ff42c 50000004
+lit_bldcnt_f42c:
+    .word  BLDCNT                         @ 080ff42c 50000004  Clear BLDCNT when no blend flag is set.
 
 @ scene_card_list 场景的固定返回值存根, 函数体仅 movs r0,#0x1 + bx lr 两条指令. 由四个高层场景容器 (FUN_08108788/08108cdc/08108fd8/0810af00) 调用, 语义为'当前帧无需进一步处理, 返回已完成状态 1'. 根据 release-noop-stub 指纹 (2字节体 + indeg>=4), 属于类型 B 零参数场景处理器占位.
 return_one_scene_card_list:
@@ -3605,7 +3825,7 @@ DAT_080ff9d8:
 DAT_080ff9dc:
     .word  0x0000ffff                     @ 080ff9dc ffff0000
 
-@ Called by tick_card_display_render_panel (0x080fefaa) every frame. Reads IWRAM 0x0202a4d0[+6] display_mode; if !=2 zeroes frame_counter. If ==2, compares 5 fields ([+4]/[+0xe]/[+0x10] vs [0x0202f3c0+0x12]/[+0x18]/[+0x1a]); all match: increment [0x0202f3c0+0xe] frame_counter up to max 0x1d(29); any mismatch: zero it.
+@ Called by render_card_list_frame_tail (0x080fefaa) every frame. Reads IWRAM 0x0202a4d0[+6] display_mode; if !=2 zeroes frame_counter. If ==2, compares 5 fields ([+4]/[+0xe]/[+0x10] vs [0x0202f3c0+0x12]/[+0x18]/[+0x1a]); all match: increment [0x0202f3c0+0xe] frame_counter up to max 0x1d(29); any mismatch: zero it.
 advance_card_list_frame_counter:
     push {r4,r5,r6,r7,lr}                    @ 080ff9e0 f0b5
     .hword 0x4647    @ 080ff9e2 4746
@@ -3761,7 +3981,7 @@ LAB_080ffaf2:
     pop {r1}                                 @ 080ffaf4 02bc
     bx r1                                    @ 080ffaf6 0847
 
-@ 由场景主循环 tick_card_list_scene_frame (FUN_080fe308) 调用, 负责更新卡片列表的滚动/翻页状态. 检查 [r4+0x78] (scroll pending flag) 是否为零: 若为零则切换 [r6+0x16] bit0 (奇偶翻页标记), 并将 strh 0 写入 [r6+0xc/0xe/0x10] 三个状态字段; 若非零则调用 compute_card_list_scroll_position 计算滚动位置, 再调用 find_card_slot_by_id_and_mode 找到对应 slot 下标, 之后通过 __modsi3 / __divsi3 计算行内列偏移和行号, 分别 strh 到 [r6+0xc] (列) 和 [r6+0xe] (行). 最后调用 reset_card_list_scroll_state 并返回 1.
+@ 由场景主循环 tick_card_list_input_and_render (FUN_080fe308) 调用, 负责更新卡片列表的滚动/翻页状态. 检查 [r4+0x78] (scroll pending flag) 是否为零: 若为零则切换 [r6+0x16] bit0 (奇偶翻页标记), 并将 strh 0 写入 [r6+0xc/0xe/0x10] 三个状态字段; 若非零则调用 compute_card_list_scroll_position 计算滚动位置, 再调用 find_card_slot_by_id_and_mode 找到对应 slot 下标, 之后通过 __modsi3 / __divsi3 计算行内列偏移和行号, 分别 strh 到 [r6+0xc] (列) 和 [r6+0xe] (行). 最后调用 reset_card_list_scroll_state 并返回 1.
 update_card_list_scroll_page_state:
     push {r4,r5,r6,r7,lr}                    @ 080ffaf8 f0b5
     ldr r6, DAT_080ffb28                     @ 080ffafa 0b4e
@@ -7294,7 +7514,7 @@ DAT_0810156c:
 DAT_08101570:
     .word  0x06010900                     @ 08101570 00090106
 
-@ Called by tick_card_display_render_panel (0x080fefaa). Calls write_oam_entry_priority_aware(tile=0x40, y=0, ...) for row 0; outer loop r5=0..5 (6 rows): read_card_list_field_by_row_col, [0x0202f3c0+0x1f] bit5 -> priority flag, write_oam_entry_priority_aware per row (r2=0x24 step). Second pass col=0 entries: for r6>0 rows writes extra sprites at y=0xa8+row*0x10, x=0x2a.
+@ Called by render_card_list_frame_tail (0x080fefaa). Calls write_oam_entry_priority_aware(tile=0x40, y=0, ...) for row 0; outer loop r5=0..5 (6 rows): read_card_list_field_by_row_col, [0x0202f3c0+0x1f] bit5 -> priority flag, write_oam_entry_priority_aware per row (r2=0x24 step). Second pass col=0 entries: for r6>0 rows writes extra sprites at y=0xa8+row*0x10, x=0x2a.
 write_card_list_slot_oam_entries:
     push {r4,r5,r6,r7,lr}                    @ 08101574 f0b5
     .hword 0x4657    @ 08101576 5746
@@ -7551,7 +7771,7 @@ DAT_0810175c:
 DAT_08101760:
     .word  0x09e315b4                     @ 08101760 b415e309
 
-@ Called by tick_card_display_render_panel (0x080fefaa). Outer loop r7=0..3. Reads display_mode from IWRAM 0x0202a4d0[0], branches on enum 0/1/2/3 to compute tile offsets and write OAM sprite attrs. Uses ROM table 0x09e60010 for tile/slot params. Maintains card_list slot highlight/selection OAM each frame.
+@ Called by render_card_list_frame_tail (0x080fefaa). Outer loop r7=0..3. Reads display_mode from IWRAM 0x0202a4d0[0], branches on enum 0/1/2/3 to compute tile offsets and write OAM sprite attrs. Uses ROM table 0x09e60010 for tile/slot params. Maintains card_list slot highlight/selection OAM each frame.
 tick_card_list_slot_highlight_oam:
     push {r4,r5,r6,r7,lr}                    @ 08101764 f0b5
     .hword 0x4657    @ 08101766 5746

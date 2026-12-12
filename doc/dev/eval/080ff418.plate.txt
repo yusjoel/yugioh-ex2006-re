@@ -1,0 +1,1 @@
+Return path of tick_card_list_input_and_render. Set r0 to 0 and fall into return_from_card_list_frame.

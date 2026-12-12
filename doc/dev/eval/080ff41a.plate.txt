@@ -1,0 +1,1 @@
+Epilogue of tick_card_list_input_and_render. Release 0x1c stack bytes, restore r8 through r10 and r4 through r7, and return r0. Entered by fall-through from return_zero_from_card_list_frame and by a long-branch BL with r0 = 1.

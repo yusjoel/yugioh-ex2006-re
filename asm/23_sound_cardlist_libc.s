@@ -429,7 +429,7 @@ LAB_08107bcc:
     bx r1                                    @ 08107bd2 0847
     .byte  0x01, 0x20, 0x70, 0x47, 0x01, 0x20, 0x70, 0x47
 
-@ Called by tick_card_display_render_panel (0x080fefaa) every frame. bit3 set: call render_card_atk_def_to_vram, clear bit0+bit6. bit4 set: call render_card_name_glyph_to_vram, clear bit4+bit0. read_card_list_field_by_index -> r6 card type -> cmp 2/7 -> render_card_type_badge_oam. switch(r6-2) dispatch per card type OAM/coord calc.
+@ Called by render_card_list_frame_tail (0x080fefaa) every frame. bit3 set: call render_card_atk_def_to_vram, clear bit0+bit6. bit4 set: call render_card_name_glyph_to_vram, clear bit4+bit0. read_card_list_field_by_index -> r6 card type -> cmp 2/7 -> render_card_type_badge_oam. switch(r6-2) dispatch per card type OAM/coord calc.
 tick_card_stats_render_panel:
     push {r4,r5,r6,r7,lr}                    @ 08107bdc f0b5
     ldr r1, DAT_08107c4c                     @ 08107bde 1b49
@@ -1958,7 +1958,7 @@ PTR_gPrng_08108780:
 DAT_08108784:
     .word  0xffffc03f                     @ 08108784 3fc0ffff
 
-@ card_list scene variant entry, handles mode=2 (init) and mode=3 (fadeout) initialization phases. Calls tick_card_list_scene_frame + render_card_list_oam_entries + return_one_scene_card_list + return_one_card_list_oam_stub; if frame returns 0 returns 0. Otherwise reads [0x0202a4d0+2] (mode field): mode=2 calls return_one_card_list_stub + init_card_list_display_and_objs, writes [+0x18]=6 / [+0x1a]=0xffff / [+0x1c]=current selected card_id; looks up 0x02000000[+0x6c2c] language byte to match language region slot, writes [0x0202f3c0+0x24]; mode=3 calls apply_blend_fadeout_flat, writes gPrng[0x81*4] = (existing & 0xffffc03f) | 0x180; mode=0/1 writes gPrng[0x91*4] bit2=1.
+@ card_list scene variant entry, handles mode=2 (init) and mode=3 (fadeout) initialization phases. Calls tick_card_list_input_and_render + render_card_list_oam_entries + return_one_scene_card_list + return_one_card_list_oam_stub; if frame returns 0 returns 0. Otherwise reads [0x0202a4d0+2] (mode field): mode=2 calls return_one_card_list_stub + init_card_list_display_and_objs, writes [+0x18]=6 / [+0x1a]=0xffff / [+0x1c]=current selected card_id; looks up 0x02000000[+0x6c2c] language byte to match language region slot, writes [0x0202f3c0+0x24]; mode=3 calls apply_blend_fadeout_flat, writes gPrng[0x81*4] = (existing & 0xffffc03f) | 0x180; mode=0/1 writes gPrng[0x91*4] bit2=1.
 @ 
 @ Constants:
 @ - 0x0202a4d0 = card_list main state struct; [+2]=mode; [+0x18]=sub_state; [+0x1a]=0xffff sentinel; [+0x1c]=preview_card_id
@@ -1967,7 +1967,7 @@ DAT_08108784:
 @ - 0x180 = screen_base field = 6 (0x180>>2)
 tick_card_list_scene_mode2_init:
     push {r4,r5,r6,r7,lr}                    @ 08108788 f0b5
-    bl tick_card_list_scene_frame__080fe308  @ 0810878a f5f7bdfd
+    bl tick_card_list_input_and_render       @ 0810878a f5f7bdfd
     adds r4,r0,#0x0    @ 0810878e 041c
     bl render_card_list_oam_entries          @ 08108790 fbf7ccfd
     bl return_one_scene_card_list            @ 08108794 f6f74cfe
@@ -2686,10 +2686,10 @@ PTR_gPrng_08108cd4:
 DAT_08108cd8:
     .word  0xffffc03f                     @ 08108cd8 3fc0ffff
 
-@ deck_edit 场景状态机的 state-1 帧驱动处理器, 由 enter_deck_edit_page 通过函数指针表 (ROM 0x09e60a8c[1]) 间接调用, 每帧运行一次. 调用 tick_card_list_scene_frame/render_card_list_oam_entries 完成帧推进与 OAM 刷新. 若 tick 返回非零则读 [0x0202a4d0+0x2] 场景跳转码: ==1 时重新初始化显示对象并写 gPrng+0x204 OR 0xc0 (state-3); 其他非零值写 OR 0x80 (state-2). 返回 1 表示跳转完成, 0 表示继续.
+@ deck_edit 场景状态机的 state-1 帧驱动处理器, 由 enter_deck_edit_page 通过函数指针表 (ROM 0x09e60a8c[1]) 间接调用, 每帧运行一次. 调用 tick_card_list_input_and_render/render_card_list_oam_entries 完成帧推进与 OAM 刷新. 若 tick 返回非零则读 [0x0202a4d0+0x2] 场景跳转码: ==1 时重新初始化显示对象并写 gPrng+0x204 OR 0xc0 (state-3); 其他非零值写 OR 0x80 (state-2). 返回 1 表示跳转完成, 0 表示继续.
 tick_deck_edit_card_list_scene:
     push {r4,lr}                             @ 08108cdc 10b5
-    bl tick_card_list_scene_frame__080fe308  @ 08108cde f5f713fb
+    bl tick_card_list_input_and_render       @ 08108cde f5f713fb
     adds r4,r0,#0x0    @ 08108ce2 041c
     bl render_card_list_oam_entries          @ 08108ce4 fbf722fb
     bl return_one_scene_card_list            @ 08108ce8 f6f7a2fb
@@ -3084,10 +3084,10 @@ return_one_card_info_stub:
     movs r0,#0x1    @ 08108fd4 0120
     bx lr                                    @ 08108fd6 7047
 
-@ card_info 子页面的每帧驱动函数. 由 enter_deck_edit_page 注册为 card_info 分支帧处理器. 调用 tick_card_list_scene_frame 推进场景时序, render_card_list_oam_entries 刷新 OAM, return_one_scene_card_list 统一帧结束. 若 tick 返回非零则调用 return_one_card_list_stub/init_card_list_display_and_objs/reinit_deck_slots_from_card_stats, 清零 [0x0202a4d0+0x0], 写 gPrng+0x204 OR 0x180 (0xc0<<1) 返回主列表. 返回 0=展示中, 1=完成退出.
+@ card_info 子页面的每帧驱动函数. 由 enter_deck_edit_page 注册为 card_info 分支帧处理器. 调用 tick_card_list_input_and_render 推进场景时序, render_card_list_oam_entries 刷新 OAM, return_one_scene_card_list 统一帧结束. 若 tick 返回非零则调用 return_one_card_list_stub/init_card_list_display_and_objs/reinit_deck_slots_from_card_stats, 清零 [0x0202a4d0+0x0], 写 gPrng+0x204 OR 0x180 (0xc0<<1) 返回主列表. 返回 0=展示中, 1=完成退出.
 tick_card_info_display_frame:
     push {r4,lr}                             @ 08108fd8 10b5
-    bl tick_card_list_scene_frame__080fe308  @ 08108fda f5f795f9
+    bl tick_card_list_input_and_render       @ 08108fda f5f795f9
     adds r4,r0,#0x0    @ 08108fde 041c
     bl render_card_list_oam_entries          @ 08108fe0 fbf7a4f9
     bl return_one_scene_card_list            @ 08108fe4 f6f724fa
@@ -3900,7 +3900,7 @@ DAT_081095e0:
 DAT_081095e4:
     .word  0x09e315fa                     @ 081095e4 fa15e309
 
-@ 由 FUN_080fe308 (卡牌列表场景主循环) 在 tick_card_display_render_panel 之后唯一调用, 用于场景状态切换时清理 slot=0 及模式标志. 函数以 slot_index=0 调用 clear_card_list_slot_flag_by_index 清除第 0 槽; 随后对 [0x0202f3c0+0x1e] 执行 rsbs #0 生成掩码 ~0x9 = 0xFFFFFFF6, 即 AND 清除 bit0 (slot_active) 和 bit3 (render_en); 返回 r0=1. 与 081078d4 构成同 family 的对称清除操作 (081078d4 清除 slot=1+2 及 bit7; 本函数清除 slot=0 及 bit0+bit3).
+@ 由 FUN_080fe308 (卡牌列表场景主循环) 在 render_card_list_frame_tail 之后唯一调用, 用于场景状态切换时清理 slot=0 及模式标志. 函数以 slot_index=0 调用 clear_card_list_slot_flag_by_index 清除第 0 槽; 随后对 [0x0202f3c0+0x1e] 执行 rsbs #0 生成掩码 ~0x9 = 0xFFFFFFF6, 即 AND 清除 bit0 (slot_active) 和 bit3 (render_en); 返回 r0=1. 与 081078d4 构成同 family 的对称清除操作 (081078d4 清除 slot=1+2 及 bit7; 本函数清除 slot=0 及 bit0+bit3).
 clear_card_list_slot0_and_mode_bits:
     push {r4,lr}                             @ 081095e8 10b5
     ldr r4, DAT_08109604                     @ 081095ea 064c
@@ -7332,7 +7332,7 @@ DWORD_0810aef8:
 DWORD_0810aefc:
     .word  0xffffc03f                     @ 0810aefc 3fc0ffff
 
-@ Called via the indirect call table of tick_card_list_hub_by_bg0cnt (0x0810ad20); is the generic frame handler entry for the card_list scene (mode=normal). Sequentially calls four standard frame functions: tick_card_list_scene_frame__080fe308 (main tick) / render_card_list_oam_entries (OAM render) / return_one_scene_card_list (scene container stub) / return_one_card_list_oam_stub (OAM stub). If tick returns 0, returns 0 (frame incomplete). Otherwise sets gPrng[0x81*4] = (existing & 0xffffc03f) | 0x80 to set BG0CNT screen_base=2. Returns r0=0 or r0=1.
+@ Called via the indirect call table of tick_card_list_hub_by_bg0cnt (0x0810ad20); is the generic frame handler entry for the card_list scene (mode=normal). Sequentially calls four standard frame functions: tick_card_list_input_and_render (main tick) / render_card_list_oam_entries (OAM render) / return_one_scene_card_list (scene container stub) / return_one_card_list_oam_stub (OAM stub). If tick returns 0, returns 0 (frame incomplete). Otherwise sets gPrng[0x81*4] = (existing & 0xffffc03f) | 0x80 to set BG0CNT screen_base=2. Returns r0=0 or r0=1.
 @ 
 @ Constants:
 @ - gPrng[0x81*4=0x204] = BG0CNT mirror
@@ -7340,7 +7340,7 @@ DWORD_0810aefc:
 @ - 0x80 = screen_base=2 (bit[8]=1)
 tick_card_list_scene_frame_with_bg0cnt:
     push {r4,lr}                             @ 0810af00 10b5
-    bl tick_card_list_scene_frame__080fe308  @ 0810af02 f3f701fa
+    bl tick_card_list_input_and_render       @ 0810af02 f3f701fa
     adds r4,r0,#0x0    @ 0810af06 041c
     bl render_card_list_oam_entries          @ 0810af08 f9f710fa
     bl return_one_scene_card_list            @ 0810af0c f4f790fa

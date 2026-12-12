@@ -1,1 +1,1 @@
-Clear DISPCNT and install dispatch_game_text_scene_step_by_table via the Thumb pointer at 0x080fbacc. Return zero. This is the final non-null callback in boot_splash_frame_handlers.
+Clear DISPCNT and install dispatch_boot_sequence_step via the Thumb pointer at 0x080fbacc. Return zero. This is the final non-null callback in boot_splash_frame_handlers.
