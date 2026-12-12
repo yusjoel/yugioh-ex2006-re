@@ -1,0 +1,1 @@
+Return the number of entries of list kind gCardListState+0x18: get_card_data_format_id() for kind 4, gCardListState+0x24 + 12 (built-in banlists plus 12 custom slots) for kinds 5 and 6, and 60 deck recipes for other kinds.

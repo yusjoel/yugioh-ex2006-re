@@ -1,0 +1,1 @@
+Fragment of dispatch_card_list_scene_state: store r0 to the flag byte gCardListView+0x1f and return 0 through return_zero_from_scene_dispatch. Entered by long-branch BL (clear bit 7 after the name input, set bit 7 in card_list_start_name_input) and by fall-through from render_card_list_scene_frame_tail when the fade sets bit 6.

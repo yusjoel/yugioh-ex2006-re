@@ -126,3 +126,9 @@
 .equ CARD_LIST_SCENE_INIT_BG0CNT,           0x00001c02  @ init_card_list_scene_display_and_cursor 的 BG0CNT：优先级 2、字符块 0、屏幕块 28
 .equ CARD_LIST_SCENE_INIT_BG2CNT,           0x00001e8f  @ init_card_list_scene_display_and_cursor 的 BG2CNT：优先级 3、字符块 3、256 色、屏幕块 30
 .equ CARD_LIST_SCENE_INIT_BG3CNT,           0x00001f0f  @ init_card_list_scene_display_and_cursor 的 BG3CNT：优先级 3、字符块 3、屏幕块 31
+.equ DECK_RECIPE_TABLE_OFFSET,              0x00001250  @ EWRAM_BASE+0x1250 = gCampaignSpriteCtxBase：卡组配方数组（0x118 B/项，名称在 +0）
+.equ DECK_RECIPE_NAME_LANG_OFFSET,          0x00001267  @ EWRAM_BASE+0x1267 + i*0x118：配方 i 名称的语言字节（+0x17，存 gSettings 位 2:0）
+.equ CUSTOM_BANLIST_VALID_BITS_OFFSET,      0x00006c28  @ EWRAM_BASE+0x6c28 u32 位图：位 j 置位时自定义禁卡表槽 j（gRamBanlistTable+j*0x204）已保存
+.equ CUSTOM_BANLIST_VALID_BITS_FROM_TABLE,  0x00001830  @ 自定义禁卡表有效位图相对 gRamBanlistTable 的偏移 0x1830（12 槽 x 0x204 之后，= EWRAM_BASE+0x6c28）
+.equ GSETTINGS_FROM_RAM_BANLIST_TABLE,      0x00001834  @ gSettings 相对 gRamBanlistTable 的偏移 0x1834（= EWRAM_BASE+GSETTINGS_OFFSET）
+.equ CARD_LIST_SCENE_BLDCNT_BG0_ALPHA,      0x00003e41  @ 卡表选择场景淡入完成后的 BLDCNT：BG0 第一目标、alpha 混合、BG1-BG3/OBJ/背景第二目标

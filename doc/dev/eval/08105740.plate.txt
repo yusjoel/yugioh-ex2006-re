@@ -1,0 +1,1 @@
+Epilogue of dispatch_card_list_scene_state: release 0xc stack bytes, restore r8 through r10 and r4 through r7 and return r0. Entered by fall-through from return_zero_from_scene_dispatch and by long-branch BL or B with r0 = 1.

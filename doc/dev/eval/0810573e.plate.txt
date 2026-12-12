@@ -1,0 +1,1 @@
+Return path of dispatch_card_list_scene_state: set r0 to 0 and fall into return_one_from_scene_dispatch. Entered by fall-through from render_card_list_scene_frame_tail, by B and by long-branch BL.

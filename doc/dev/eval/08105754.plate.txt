@@ -1,0 +1,1 @@
+Return 1 without side effects. Called next to dispatch_card_list_scene_state by tick_card_list_scene_mode0_exit, tick_deck_edit_card_list_frame and tick_deck_edit_name_input_frame.

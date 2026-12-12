@@ -11064,7 +11064,7 @@ LAB_08102fb2:
     pop {r1}                                 @ 08102fc0 02bc
     bx r1                                    @ 08102fc2 0847
 
-@ Save the card list as deck recipe r0: build_deck_record_from_sections builds the 0x118-byte record at gCardListState+0x184, which is copied to gCampaignSpriteCtxBase + r0 * 0x118. Then set bit r0 of the u32 bitmap at gCampaignSpriteCtxBase+DECK_RECIPE_VALID_BITS_FROM_RECIPES (EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET). Return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 6 or 7 (BL at 0x08104ad6, inside the ROM_INCBIN block 0x08104ad4..0x08104c00).
+@ Save the card list as deck recipe r0: build_deck_record_from_sections builds the 0x118-byte record at gCardListState+0x184, which is copied to gCampaignSpriteCtxBase + r0 * 0x118. Then set bit r0 of the u32 bitmap at gCampaignSpriteCtxBase+DECK_RECIPE_VALID_BITS_FROM_RECIPES (EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET). Return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 6 or 7 (BL at 0x08104ad6, reached through card_list_scene_action_case_table).
 save_card_list_to_deck_recipe:
     push {r4,r5,r6,lr}                       @ 08102fc4 70b5
     adds r5,r0,#0x0    @ 08102fc6 051c
@@ -11112,7 +11112,7 @@ lit_gcampaignspritectxbase_3018:
 lit_deck_recipe_valid_bits_from_recipes_301c:
     .word  DECK_RECIPE_VALID_BITS_FROM_RECIPES @ 0810301c a0410000  gCampaignSpriteCtxBase+0x41a0 = EWRAM_BASE+0x53f0: bit r0 is set.
 
-@ Load deck record r1 of kind r0 into gCardListState+0x6c and rebuild the sections. Kind 0 needs bit r1 of the u32 bitmap at EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET and kind 1 needs 0 <= r1 < get_card_data_format_id(); otherwise return 0. The 0x118 bytes come from gCampaignSpriteCtxBase + r1 * 0x118 (kind 0), load_deck_record_from_fs_by_index(r1) (kind 1) or gCardListDisplayBuf (other kinds). Then call rebuild_sections_from_deck_record and return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 8 (BL at 0x08104b08, inside the ROM_INCBIN block 0x08104ad4..0x08104c00).
+@ Load deck record r1 of kind r0 into gCardListState+0x6c and rebuild the sections. Kind 0 needs bit r1 of the u32 bitmap at EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET and kind 1 needs 0 <= r1 < get_card_data_format_id(); otherwise return 0. The 0x118 bytes come from gCampaignSpriteCtxBase + r1 * 0x118 (kind 0), load_deck_record_from_fs_by_index(r1) (kind 1) or gCardListDisplayBuf (other kinds). Then call rebuild_sections_from_deck_record and return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 8 (BL at 0x08104b08, reached through card_list_scene_action_case_table).
 load_deck_record_and_rebuild_sections:
     push {r4,r5,r6,lr}                       @ 08103020 70b5
     adds r5,r0,#0x0    @ 08103022 051c
@@ -11200,7 +11200,7 @@ LAB_081030b8:
 lit_gcardlistdisplaybuf_30c0:
     .word  gCardListDisplayBuf            @ 081030c0 38110002  Kinds other than 0 and 1: the current deck record.
 
-@ Call reset_sections_to_owned_cards, then rebuild_section_view_list for sections 0..3. Return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 9 (BL at 0x08104b0e, inside the ROM_INCBIN block 0x08104ad4..0x08104c00).
+@ Call reset_sections_to_owned_cards, then rebuild_section_view_list for sections 0..3. Return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 9 (BL at 0x08104b0e, reached through card_list_scene_action_case_table).
 reset_sections_and_rebuild_view_lists:
     push {r4,lr}                             @ 081030c4 10b5
     bl reset_sections_to_owned_cards         @ 081030c6 00f0e9f8
@@ -11233,7 +11233,7 @@ LAB_081030ec:
     pop {r1}                                 @ 081030fc 02bc
     bx r1                                    @ 081030fe 0847
 
-@ While find_card_over_copy_limit returns a card c: for sections 3, 2 and 1 in that order, count_same_card_copies_in_section(s, c, buf) collects the matching card numbers into a 9-word stack buffer; at the first section with a nonzero count n, move 1 copy of card buf[n - 1] from section s to section 0 with move_card_copies_between_sections and check again. Stop when no section holds the card. Then call rebuild_section_view_list for sections 0..3 and return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 11 (BL at 0x08104b1e, inside the ROM_INCBIN block 0x08104ad4..0x08104c00).
+@ While find_card_over_copy_limit returns a card c: for sections 3, 2 and 1 in that order, count_same_card_copies_in_section(s, c, buf) collects the matching card numbers into a 9-word stack buffer; at the first section with a nonzero count n, move 1 copy of card buf[n - 1] from section s to section 0 with move_card_copies_between_sections and check again. Stop when no section holds the card. Then call rebuild_section_view_list for sections 0..3 and return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 11 (BL at 0x08104b1e, reached through card_list_scene_action_case_table).
 return_over_limit_copies_to_section0:
     push {r4,lr}                             @ 08103100 10b5
     sub sp,#0x24                             @ 08103102 89b0
@@ -14395,7 +14395,7 @@ clear_dispcnt_backdrop_and_obj_list:
     bx r1                                    @ 081047e4 0847
     .zero  0x2
 
-@ card_list 场景主状态机分派函数. 读取 0x0202f3c0[+0x1f] bit7 判断场景是否激活; 若未激活则进入 animating counter 路径. 激活时检查 0x0202a4d0[+0x18] (s16 mode) 决定进入新场景初始化还是已激活场景更新两大路径. 初始化路径: 检查 gSave 是否为 pass_input/banlist 模式, 选择合适的 page_state_dispatcher 表, 调用 page_state_dispatcher 后按 flag 决定调用 init_card_list_scene_display_and_cursor / reset_card_list_cursor_pulse / write_vram_bg_tilemap_card_list 等完整初始化链. 更新路径: 基于 0x0202f3c0[+0x38] 的 sub_state 字段进行 16 路 switch 分派, 各 case 处理卡牌选择/滚动/确认/取消等交互. 被 FUN_08108940 / FUN_08108da4 / FUN_08108eec 3 个场景驱动调用.
+@ Per-frame handler of the card list picker scene; list kind k = gCardListState+0x18. r10 = gCardListState, r5 = gCardListView, r8 = card_list_menu_item_lists record gCardListView+0x22, r2 = keys gPrng+0x148, r4 = r2 & ~gPrng+0x14e, i = top row +0x26 plus row +0x24. Name input (gCardListView+0x1f bit 7): run page_state_dispatcher(text, 0x16, or 0xb for language 0) with the deck name gCardListState+0x6c (k = 0) or the name of deck recipe i, or with card_list_empty_name_str when the zero-ness of the stored language byte (+0x83, recipe +0x17) differs from that of the language; return 0 until it ends. Then, unless gPrng+0x23a bit 0 is set, copy the name from gPrng+0x21a and store the language (recipes are written with write_save_image_to_sram after the redraw), reinitialize with init_card_list_scene_display_and_cursor, keep the cursor and clear bit 7. Otherwise a positive exit countdown gCardListView+0x2c counts up and after 59 frames exits with result 0. gCardListView+0x1f bit 0 runs action gCardListView+0x38 through card_list_scene_action_case_table: 6, 7 save recipe i; 8 load record i; 9 reset sections; 10 rebuild sections; 11 return over-limit copies; 19 load banlist i; 20, 21 save the password banlist to custom slot i - gCardListState+0x24. gCardListView+0x1e bit 7 ticks the slot animation; once bit 5 is set card_list_scene_confirm_case_table arms the action (+0x1f bit 0) when the answer gCardListView+0x44 is 0, or exits with result 0 for 22. Kind 0 (menu): A runs card_list_menu_item_case_table for the item under the cursor (items 0..2 store menu result 1..3 at gCardListState+0x1e and return 1, 3/4/7/8 open messages 9/10/13/14, 5 opens 11 or 12 by find_card_over_copy_limit(), 6 starts the name input), B stores menu result 0 at gCardListState+0x1e and returns 1, up/down move the row with wrap. Other kinds: Start (k 1..4) returns valid i as result 1 at +0x20 with i at +0x22; A opens message 2 (k 1, 39 or fewer deck cards), 6/7 (k 1), 8 (k 2, 4), the name input (k 3), 0x17/0x14/0x15 (k 5) or 0x13 (k 6) with render_card_frame_scene(id, 0); B exits with result 0 or opens message 0x16 (k 5, gCardListView+0x20 bit 0 clear); directions scroll 8 visible rows and redraw with render_banlist_card_row_text. Other exits store the result at gCardListState+0x20 and return 1; other paths return 0 through render_card_list_scene_frame_tail. BL to render_card_list_scene_frame_tail, exit_card_list_scene_with_result, set_scene_mode_flag, return_zero_from_scene_dispatch and return_one_from_scene_dispatch are long branches inside this function. Valid entry i: kind 4 needs 0 <= i < get_card_data_format_id(); kinds 5 and 6 need 0 <= i < gCardListState+0x24 or bit i - gCardListState+0x24 of the u32 bitmap at EWRAM_BASE+CUSTOM_BANLIST_VALID_BITS_OFFSET; other kinds need bit i at EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET.
 dispatch_card_list_scene_state:
     push {r4,r5,r6,r7,lr}                    @ 081047e8 f0b5
     .hword 0x4657    @ 081047ea 5746
@@ -14403,16 +14403,16 @@ dispatch_card_list_scene_state:
     .hword 0x4645    @ 081047ee 4546
     push {r5,r6,r7}                          @ 081047f0 e0b4
     sub sp,#0xc                              @ 081047f2 83b0
-    ldr r0, DAT_08104868                     @ 081047f4 1c48
+    ldr r0, lit_gcardliststate_4868          @ 081047f4 1c48
     .hword 0x4682    @ 081047f6 8246
-    ldr r5, DAT_0810486c                     @ 081047f8 1c4d
+    ldr r5, lit_gcardlistview_486c           @ 081047f8 1c4d
     movs r1,#0x22    @ 081047fa 2221
     ldrsh r0,[r5,r1]                         @ 081047fc 685e
     lsls r0,r0,#0x3    @ 081047fe c000
-    ldr r1, DAT_08104870                     @ 08104800 1b49
+    ldr r1, lit_card_list_menu_item_lists_4870 @ 08104800 1b49
     adds r0,r0,r1    @ 08104802 4018
     .hword 0x4680    @ 08104804 8046
-    ldr r1, PTR_gPrng_08104874               @ 08104806 1b49
+    ldr r1, lit_gprng_4874                   @ 08104806 1b49
     movs r2,#0xa4    @ 08104808 a422
     lsls r2,r2,#0x1    @ 0810480a 5200
     adds r0,r1,r2    @ 0810480c 8818
@@ -14443,8 +14443,8 @@ LAB_08104836:
     cmp r0,#0x0                              @ 0810483c 0028
     bne LAB_08104914                         @ 0810483e 69d1
     movs r3,#0x0    @ 08104840 0023
-    ldr r2, DAT_08104878                     @ 08104842 0d4a
-    ldr r4, DAT_0810487c                     @ 08104844 0d4c
+    ldr r2, lit_ewram_base_4878              @ 08104842 0d4a
+    ldr r4, lit_gsettings_offset_487c        @ 08104844 0d4c
     adds r1,r2,r4    @ 08104846 1119
     movs r0,#0x7    @ 08104848 0720
     ldrb r1,[r1,#0x0]                        @ 0810484a 0978
@@ -14463,18 +14463,18 @@ LAB_08104854:
     beq LAB_0810488a                         @ 08104862 12d0
     b LAB_08104884                           @ 08104864 0ee0
     .zero  0x2
-DAT_08104868:
-    .word  0x0202a4d0                     @ 08104868 d0a40202
-DAT_0810486c:
-    .word  0x0202f3c0                     @ 0810486c c0f30202
-DAT_08104870:
-    .word  0x09e60558                     @ 08104870 5805e609
-PTR_gPrng_08104874:
-    .word  gPrng                          @ 08104874 40000003
-DAT_08104878:
-    .word  0x02000000                     @ 08104878 00000002
-DAT_0810487c:
-    .word  0x00006c2c                     @ 0810487c 2c6c0000
+lit_gcardliststate_4868:
+    .word  gCardListState                 @ 08104868 d0a40202  r10: +0x18 list kind, +0x1e menu result, +0x20 result, +0x22 index, +0x24 built-in banlist count.
+lit_gcardlistview_486c:
+    .word  gCardListView                  @ 0810486c c0f30202  r5: +0x1e/+0x1f flags, +0x22 menu set, +0x24 row, +0x26 top row, +0x2c exit countdown, +0x38 action.
+lit_card_list_menu_item_lists_4870:
+    .word  card_list_menu_item_lists      @ 08104870 5805e609  r8 = record gCardListView+0x22 * 8: u32 item count, pointer to item IDs.
+lit_gprng_4874:
+    .word  gPrng                          @ 08104874 40000003  Keys: r2 = gPrng+0x148, r4 = r2 & ~gPrng+0x14e.
+lit_ewram_base_4878:
+    .word  EWRAM_BASE                     @ 08104878 00000002  Kind 0 name input: gSettings base for the language test.
+lit_gsettings_offset_487c:
+    .word  GSETTINGS_OFFSET               @ 0810487c 2c6c0000  Language 0 sets r3; the deck name +0x6c is kept when +0x83 is zero exactly when r3 is set.
 LAB_08104880:
     cmp r3,#0x0                              @ 08104880 002b
     bne LAB_0810488a                         @ 08104882 02d1
@@ -14483,10 +14483,10 @@ LAB_08104884:
     adds r2,#0x6c    @ 08104886 6c32
     b LAB_0810488c                           @ 08104888 00e0
 LAB_0810488a:
-    ldr r2, DWORD_081048f8                   @ 0810488a 1b4a
+    ldr r2, lit_card_list_empty_name_str_48f8 @ 0810488a 1b4a
 LAB_0810488c:
-    ldr r0, DWORD_081048fc                   @ 0810488c 1b48
-    ldr r1, DWORD_08104900                   @ 0810488e 1c49
+    ldr r0, lit_ewram_base_48fc              @ 0810488c 1b48
+    ldr r1, lit_gsettings_offset_4900        @ 0810488e 1c49
     adds r6,r0,r1    @ 08104890 4618
     movs r0,#0x7    @ 08104892 0720
     ldrb r3,[r6,#0x0]                        @ 08104894 3378
@@ -14504,8 +14504,8 @@ LAB_081048a0:
 LAB_081048ae:
     movs r0,#0x24    @ 081048ae 2420
     ldrsh r4,[r5,r0]                         @ 081048b0 2c5e
-    ldr r2, PTR_gPrng_08104904               @ 081048b2 144a
-    ldr r3, DWORD_08104908                   @ 081048b4 144b
+    ldr r2, lit_gprng_4904                   @ 081048b2 144a
+    ldr r3, lit_gprng_name_input_flags_off_4908 @ 081048b4 144b
     adds r1,r2,r3    @ 081048b6 d118
     movs r0,#0x1    @ 081048b8 0120
     ldrb r1,[r1,#0x0]                        @ 081048ba 0978
@@ -14522,9 +14522,9 @@ LAB_081048ae:
     lsrs r0,r0,#0x1d    @ 081048d2 400f
     strb r0,[r7,#0x0]                        @ 081048d4 3870
 LAB_081048d6:
-    ldr r0, DWORD_0810490c                   @ 081048d6 0d48
+    ldr r0, lit_gvijastate_490c              @ 081048d6 0d48
     bl reset_obj_palette_vram_and_list       @ 081048d8 f2f7ccfe
-    ldr r0, DWORD_08104910                   @ 081048dc 0c48
+    ldr r0, lit_gcardlistfontbuf_4910        @ 081048dc 0c48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 081048de eff7dffc
     bl init_card_list_scene_display_and_cursor @ 081048e2 fff76ffe
     bl reset_card_list_cursor_pulse          @ 081048e6 fff717fd
@@ -14534,20 +14534,20 @@ LAB_081048d6:
     ands r0,r4    @ 081048f0 2040
     bl set_scene_mode_flag                   @ 081048f2 00f006ff
     movs r0,r0    @ 081048f6 0000
-DWORD_081048f8:
-    .word  0x09e52804                     @ 081048f8 0428e509
-DWORD_081048fc:
-    .word  0x02000000                     @ 081048fc 00000002
-DWORD_08104900:
-    .word  0x00006c2c                     @ 08104900 2c6c0000
-PTR_gPrng_08104904:
-    .word  gPrng                          @ 08104904 40000003
-DWORD_08104908:
-    .word  0x0000023a                     @ 08104908 3a020000
-DWORD_0810490c:
-    .word  0x02029eb0                     @ 0810490c b09e0202
-DWORD_08104910:
-    .word  0x0202f440                     @ 08104910 40f40202
+lit_card_list_empty_name_str_48f8:
+    .word  card_list_empty_name_str       @ 081048f8 0428e509  Initial input text when the stored name language class differs.
+lit_ewram_base_48fc:
+    .word  EWRAM_BASE                     @ 081048fc 00000002  gSettings base: language bits 2:0 pick limit 0x16 (nonzero) or 0xb.
+lit_gsettings_offset_4900:
+    .word  GSETTINGS_OFFSET               @ 08104900 2c6c0000  Language bits 2:0 are stored at gCardListState+0x83 after the input.
+lit_gprng_4904:
+    .word  gPrng                          @ 08104904 40000003  Name input flag byte at +0x23a; committed name at +0x21a.
+lit_gprng_name_input_flags_off_4908:
+    .word  GPRNG_MAIN_MENU_LAYOUT_FLAGS_OFFSET @ 08104908 3a020000  Bit 0 clear: strcpy gCardListState+0x6c from gPrng+0x21a (+0x23a - 0x20).
+lit_gvijastate_490c:
+    .word  gVijaState                     @ 0810490c b09e0202  reset_obj_palette_vram_and_list argument when the input ends.
+lit_gcardlistfontbuf_4910:
+    .word  gCardListFontBuf               @ 08104910 40f40202  store_ewram_ctx_ptr_and_clear_mode_flags argument when the input ends.
 LAB_08104914:
     movs r6,#0x26    @ 08104914 2626
     ldrsh r1,[r5,r6]                         @ 08104916 a95f
@@ -14555,8 +14555,8 @@ LAB_08104914:
     ldrsh r0,[r5,r7]                         @ 0810491a e85f
     adds r6,r1,r0    @ 0810491c 0e18
     movs r3,#0x0    @ 0810491e 0023
-    ldr r2, DAT_08104954                     @ 08104920 0c4a
-    ldr r0, DAT_08104958                     @ 08104922 0d48
+    ldr r2, lit_ewram_base_4954              @ 08104920 0c4a
+    ldr r0, lit_gsettings_offset_4958        @ 08104922 0d48
     adds r1,r2,r0    @ 08104924 1118
     movs r0,#0x7    @ 08104926 0720
     ldrb r1,[r1,#0x0]                        @ 08104928 0978
@@ -14570,9 +14570,9 @@ LAB_08104932:
     lsls r1,r1,#0x2    @ 08104936 8900
     subs r1,r1,r6    @ 08104938 891b
     lsls r1,r1,#0x3    @ 0810493a c900
-    ldr r2, DAT_08104954                     @ 0810493c 054a
+    ldr r2, lit_ewram_base_4954              @ 0810493c 054a
     adds r1,r1,r2    @ 0810493e 8918
-    ldr r4, DAT_0810495c                     @ 08104940 064c
+    ldr r4, lit_deck_recipe_name_lang_offset_495c @ 08104940 064c
     adds r1,r1,r4    @ 08104942 0919
     ldrb r1,[r1,#0x0]                        @ 08104944 0978
     adds r4,r0,#0x0    @ 08104946 041c
@@ -14582,12 +14582,12 @@ LAB_08104932:
     beq LAB_08104978                         @ 0810494e 13d0
     b LAB_08104964                           @ 08104950 08e0
     .zero  0x2
-DAT_08104954:
-    .word  0x02000000                     @ 08104954 00000002
-DAT_08104958:
-    .word  0x00006c2c                     @ 08104958 2c6c0000
-DAT_0810495c:
-    .word  0x00001267                     @ 0810495c 67120000
+lit_ewram_base_4954:
+    .word  EWRAM_BASE                     @ 08104954 00000002  Recipe rename: gSettings base and recipe language byte base.
+lit_gsettings_offset_4958:
+    .word  GSETTINGS_OFFSET               @ 08104958 2c6c0000  Language 0 sets r3 for the keep-name test.
+lit_deck_recipe_name_lang_offset_495c:
+    .word  DECK_RECIPE_NAME_LANG_OFFSET   @ 0810495c 67120000  EWRAM_BASE+0x1267 + i * 0x118: language byte (+0x17) of deck recipe i.
 LAB_08104960:
     cmp r3,#0x0                              @ 08104960 002b
     bne LAB_08104978                         @ 08104962 09d1
@@ -14596,17 +14596,17 @@ LAB_08104964:
     lsls r0,r0,#0x2    @ 08104966 8000
     subs r0,r0,r6    @ 08104968 801b
     lsls r0,r0,#0x3    @ 0810496a c000
-    ldr r1, DAT_08104974                     @ 0810496c 0149
+    ldr r1, lit_gcampaignspritectxbase_4974  @ 0810496c 0149
     adds r2,r0,r1    @ 0810496e 4218
     b LAB_0810497a                           @ 08104970 03e0
     .zero  0x2
-DAT_08104974:
-    .word  0x02001250                     @ 08104974 50120002
+lit_gcampaignspritectxbase_4974:
+    .word  gCampaignSpriteCtxBase         @ 08104974 50120002  Name of recipe i at +i * 0x118 is the initial input text.
 LAB_08104978:
-    ldr r2, DWORD_08104a10                   @ 08104978 254a
+    ldr r2, lit_card_list_empty_name_str_4a10 @ 08104978 254a
 LAB_0810497a:
-    ldr r7, DWORD_08104a14                   @ 0810497a 264f
-    ldr r0, DWORD_08104a18                   @ 0810497c 2648
+    ldr r7, lit_ewram_base_4a14              @ 0810497a 264f
+    ldr r0, lit_gsettings_offset_4a18        @ 0810497c 2648
     adds r7,r7,r0    @ 0810497e 3f18
     .hword 0x46b9    @ 08104980 b946
     movs r0,#0x7    @ 08104982 0720
@@ -14628,8 +14628,8 @@ LAB_0810499e:
     movs r0,#0x26    @ 081049a2 2620
     ldrsh r3,[r5,r0]                         @ 081049a4 2b5e
     .hword 0x4698    @ 081049a6 9846
-    ldr r2, PTR_gPrng_08104a1c               @ 081049a8 1c4a
-    ldr r3, DWORD_08104a20                   @ 081049aa 1d4b
+    ldr r2, lit_gprng_4a1c                   @ 081049a8 1c4a
+    ldr r3, lit_gprng_name_input_flags_off_4a20 @ 081049aa 1d4b
     adds r1,r2,r3    @ 081049ac d118
     movs r0,#0x1    @ 081049ae 0120
     ldrb r1,[r1,#0x0]                        @ 081049b0 0978
@@ -14640,8 +14640,8 @@ LAB_0810499e:
     lsls r4,r4,#0x2    @ 081049ba a400
     subs r4,r4,r6    @ 081049bc a41b
     lsls r4,r4,#0x3    @ 081049be e400
-    ldr r6, DWORD_08104a14                   @ 081049c0 144e
-    ldr r1, DWORD_08104a24                   @ 081049c2 1849
+    ldr r6, lit_ewram_base_4a14              @ 081049c0 144e
+    ldr r1, lit_deck_recipe_table_offset_4a24 @ 081049c2 1849
     adds r0,r6,r1    @ 081049c4 7018
     adds r0,r4,r0    @ 081049c6 2018
     subs r3,#0x20    @ 081049c8 203b
@@ -14652,13 +14652,13 @@ LAB_0810499e:
     ldrb r6,[r6,#0x0]                        @ 081049d4 3678
     lsls r0,r6,#0x1d    @ 081049d6 7007
     lsrs r0,r0,#0x1d    @ 081049d8 400f
-    ldr r1, DWORD_08104a28                   @ 081049da 1349
+    ldr r1, lit_deck_recipe_name_lang_offset_4a28 @ 081049da 1349
     adds r4,r4,r1    @ 081049dc 6418
     strb r0,[r4,#0x0]                        @ 081049de 2070
 LAB_081049e0:
-    ldr r0, DWORD_08104a2c                   @ 081049e0 1248
+    ldr r0, lit_gvijastate_4a2c              @ 081049e0 1248
     bl reset_obj_palette_vram_and_list       @ 081049e2 f2f747fe
-    ldr r0, DWORD_08104a30                   @ 081049e6 1248
+    ldr r0, lit_gcardlistfontbuf_4a30        @ 081049e6 1248
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 081049e8 eff75afc
     bl init_card_list_scene_display_and_cursor @ 081049ec fff7eafd
     bl reset_card_list_cursor_pulse          @ 081049f0 fff792fc
@@ -14672,24 +14672,24 @@ LAB_081049e0:
     ldrb r3,[r5,#0x1f]                       @ 08104a08 eb7f
     ands r0,r3    @ 08104a0a 1840
     bl set_scene_mode_flag                   @ 08104a0c 00f079fe
-DWORD_08104a10:
-    .word  0x09e52804                     @ 08104a10 0428e509
-DWORD_08104a14:
-    .word  0x02000000                     @ 08104a14 00000002
-DWORD_08104a18:
-    .word  0x00006c2c                     @ 08104a18 2c6c0000
-PTR_gPrng_08104a1c:
-    .word  gPrng                          @ 08104a1c 40000003
-DWORD_08104a20:
-    .word  0x0000023a                     @ 08104a20 3a020000
-DWORD_08104a24:
-    .word  0x00001250                     @ 08104a24 50120000
-DWORD_08104a28:
-    .word  0x00001267                     @ 08104a28 67120000
-DWORD_08104a2c:
-    .word  0x02029eb0                     @ 08104a2c b09e0202
-DWORD_08104a30:
-    .word  0x0202f440                     @ 08104a30 40f40202
+lit_card_list_empty_name_str_4a10:
+    .word  card_list_empty_name_str       @ 08104a10 0428e509  Initial input text when the recipe name language class differs.
+lit_ewram_base_4a14:
+    .word  EWRAM_BASE                     @ 08104a14 00000002  gSettings base; recipe array base for the name copy and language byte.
+lit_gsettings_offset_4a18:
+    .word  GSETTINGS_OFFSET               @ 08104a18 2c6c0000  Language bits 2:0 pick limit 0x16 (nonzero) or 0xb.
+lit_gprng_4a1c:
+    .word  gPrng                          @ 08104a1c 40000003  Name input flag byte at +0x23a; committed name at +0x21a.
+lit_gprng_name_input_flags_off_4a20:
+    .word  GPRNG_MAIN_MENU_LAYOUT_FLAGS_OFFSET @ 08104a20 3a020000  Bit 0 clear: strcpy recipe i name from gPrng+0x21a (+0x23a - 0x20).
+lit_deck_recipe_table_offset_4a24:
+    .word  DECK_RECIPE_TABLE_OFFSET       @ 08104a24 50120000  EWRAM_BASE+0x1250 + i * 0x118 = name of deck recipe i (gCampaignSpriteCtxBase).
+lit_deck_recipe_name_lang_offset_4a28:
+    .word  DECK_RECIPE_NAME_LANG_OFFSET   @ 08104a28 67120000  Language bits 2:0 stored at byte +0x17 of recipe i.
+lit_gvijastate_4a2c:
+    .word  gVijaState                     @ 08104a2c b09e0202  reset_obj_palette_vram_and_list argument when the input ends.
+lit_gcardlistfontbuf_4a30:
+    .word  gCardListFontBuf               @ 08104a30 40f40202  store_ewram_ctx_ptr_and_clear_mode_flags argument when the input ends.
 LAB_08104a34:
     ldrh r1,[r5,#0x2c]                       @ 08104a34 a98d
     movs r6,#0x2c    @ 08104a36 2c26
@@ -14702,11 +14702,11 @@ LAB_08104a34:
     asrs r0,r0,#0x10    @ 08104a44 0014
     cmp r0,#0x3b                             @ 08104a46 3b28
     bgt LAB_08104a4e                         @ 08104a48 01dc
-    bl switchD_08104f32__default             @ 08104a4a 00f069fd
+    bl render_card_list_scene_frame_tail     @ 08104a4a 00f069fd
 LAB_08104a4e:
     .hword 0x466f    @ 08104a4e 6f46
     ldrh r0,[r7,#0x4]                        @ 08104a50 b888
-    bl set_card_list_slot_count              @ 08104a52 00f02afc
+    bl exit_card_list_scene_with_result      @ 08104a52 00f02afc
 LAB_08104a56:
     movs r1,#0x1    @ 08104a56 0121
     .hword 0x468c    @ 08104a58 8c46
@@ -14731,34 +14731,174 @@ LAB_08104a64:
     asrs r0,r0,#0x10    @ 08104a7c 0014
     cmp r0,#0xf                              @ 08104a7e 0f28
     bls LAB_08104a86                         @ 08104a80 01d9
-    bl switchD_08104f32__default             @ 08104a82 00f04dfd
+    bl render_card_list_scene_frame_tail     @ 08104a82 00f04dfd
 LAB_08104a86:
     lsls r0,r0,#0x2    @ 08104a86 8000
-    ldr r1, PTR_PTR_08104a90                 @ 08104a88 0149
+    ldr r1, lit_card_list_scene_action_case_table_4a90 @ 08104a88 0149
     adds r0,r0,r1    @ 08104a8a 4018
     ldr r0,[r0,#0x0]                         @ 08104a8c 0068
     .hword 0x4687    @ 08104a8e 8746
-PTR_PTR_08104a90:
-    .word  0x08104a94                     @ 08104a90 944a1008
-PTR_DAT_08104a94:
-    .word  0x08104ad4                     @ 08104a94 d44a1008
-    .word  0x08104ad4                     @ 08104a98 d44a1008
-    .word  0x08104afa                     @ 08104a9c fa4a1008
-    .word  0x08104b0e                     @ 08104aa0 0e4b1008
-    .word  0x08104b16                     @ 08104aa4 164b1008
-    .word  0x08104b1e                     @ 08104aa8 1e4b1008
-    .word  0x08105520                     @ 08104aac 20551008
-    .word  0x08105520                     @ 08104ab0 20551008
-    .word  0x08105520                     @ 08104ab4 20551008
-    .word  0x08105520                     @ 08104ab8 20551008
-    .word  0x08105520                     @ 08104abc 20551008
-    .word  0x08105520                     @ 08104ac0 20551008
-    .word  0x08105520                     @ 08104ac4 20551008
-    .word  0x08104b26                     @ 08104ac8 264b1008
-    .word  0x08104b5c                     @ 08104acc 5c4b1008
-    .word  0x08104b5c                     @ 08104ad0 5c4b1008
-DAT_08104ad4:
-    ROM_INCBIN 0x104ad4, 0x12c
+lit_card_list_scene_action_case_table_4a90:
+    .word  card_list_scene_action_case_table @ 08104a90 944a1008  16 cases for gCardListView+0x38 - 6 when +0x1f bit 0 is set.
+card_list_scene_action_case_table:
+    .word  card_list_action_case_save_recipe @ 08104a94 d44a1008
+    .word  card_list_action_case_save_recipe @ 08104a98 d44a1008
+    .word  card_list_action_case_load_record @ 08104a9c fa4a1008
+    .word  card_list_action_case_reset_sections @ 08104aa0 0e4b1008
+    .word  card_list_action_case_rebuild_sections @ 08104aa4 164b1008
+    .word  card_list_action_case_return_over_limit @ 08104aa8 1e4b1008
+    .word  render_card_list_scene_frame_tail @ 08104aac 20551008
+    .word  render_card_list_scene_frame_tail @ 08104ab0 20551008
+    .word  render_card_list_scene_frame_tail @ 08104ab4 20551008
+    .word  render_card_list_scene_frame_tail @ 08104ab8 20551008
+    .word  render_card_list_scene_frame_tail @ 08104abc 20551008
+    .word  render_card_list_scene_frame_tail @ 08104ac0 20551008
+    .word  render_card_list_scene_frame_tail @ 08104ac4 20551008
+    .word  card_list_action_case_load_banlist @ 08104ac8 264b1008
+    .word  card_list_action_case_save_custom_banlist @ 08104acc 5c4b1008
+    .word  card_list_action_case_save_custom_banlist @ 08104ad0 5c4b1008
+card_list_action_case_save_recipe:
+    adds r0,r4,#0x0    @ 08104ad4 201c
+    bl save_card_list_to_deck_recipe         @ 08104ad6 fef775fa
+    adds r0,r4,#0x0    @ 08104ada 201c
+    cmp r4,#0x0                              @ 08104adc 002c
+    bge LAB_08104ae2                         @ 08104ade 00da
+    adds r0,r4,#0x7    @ 08104ae0 e01d
+LAB_08104ae2:
+    asrs r0,r0,#0x3    @ 08104ae2 c010
+    lsls r0,r0,#0x3    @ 08104ae4 c000
+    subs r0,r4,r0    @ 08104ae6 201a
+    adds r1,r4,#0x0    @ 08104ae8 211c
+    bl render_banlist_card_row_text          @ 08104aea 01f071fb
+    bl write_save_image_to_sram              @ 08104aee f5f7cbf8
+    movs r0,#0x1    @ 08104af2 0120
+    strh r0,[r5,#0x2c]                       @ 08104af4 a885
+    bl render_card_list_scene_frame_tail     @ 08104af6 00f013fd
+card_list_action_case_load_record:
+    movs r0,#0x0    @ 08104afa 0020
+    .hword 0x4656    @ 08104afc 5646
+    ldrh r6,[r6,#0x18]                       @ 08104afe 368b
+    cmp r6,#0x4                              @ 08104b00 042e
+    bne LAB_08104b06                         @ 08104b02 00d1
+    movs r0,#0x1    @ 08104b04 0120
+LAB_08104b06:
+    adds r1,r4,#0x0    @ 08104b06 211c
+    bl load_deck_record_and_rebuild_sections @ 08104b08 fef78afa
+    b LAB_081052a8                           @ 08104b0c cce3
+card_list_action_case_reset_sections:
+    bl reset_sections_and_rebuild_view_lists @ 08104b0e fef7d9fa
+    bl render_card_list_scene_frame_tail     @ 08104b12 00f005fd
+card_list_action_case_rebuild_sections:
+    bl rebuild_sections_from_deck_record     @ 08104b16 fef7e3fa
+    bl render_card_list_scene_frame_tail     @ 08104b1a 00f001fd
+card_list_action_case_return_over_limit:
+    bl return_over_limit_copies_to_section0  @ 08104b1e fef7effa
+    bl render_card_list_scene_frame_tail     @ 08104b22 00f0fdfc
+card_list_action_case_load_banlist:
+    .hword 0x4651    @ 08104b26 5146
+    movs r2,#0x24    @ 08104b28 2422
+    ldrsh r0,[r1,r2]                         @ 08104b2a 885e
+    cmp r4,r0                                @ 08104b2c 8442
+    bge LAB_08104b42                         @ 08104b2e 08da
+    .hword 0x4650    @ 08104b30 5046
+    adds r0,#0x26    @ 08104b32 2630
+    adds r0,r0,r4    @ 08104b34 0019
+    ldrb r0,[r0,#0x0]                        @ 08104b36 0078
+    lsls r0,r0,#0x18    @ 08104b38 0006
+    asrs r0,r0,#0x18    @ 08104b3a 0016
+    bl write_banlist_limits_to_ewram         @ 08104b3c eaf706fb
+    b LAB_08104b48                           @ 08104b40 02e0
+LAB_08104b42:
+    subs r0,r4,r0    @ 08104b42 201a
+    bl write_fw_banlist_limits_to_ewram      @ 08104b44 eaf780fb
+LAB_08104b48:
+    bl populate_card_list_from_banlist       @ 08104b48 fdf710fc
+    bl write_save_image_to_sram              @ 08104b4c f5f79cf8
+    movs r0,#0x0    @ 08104b50 0020
+    .hword 0x4653    @ 08104b52 5346
+    strh r0,[r3,#0x20]                       @ 08104b54 1884
+    movs r0,#0x1    @ 08104b56 0120
+    bl return_one_from_scene_dispatch        @ 08104b58 00f0f2fd
+card_list_action_case_save_custom_banlist:
+    .hword 0x4656    @ 08104b5c 5646
+    movs r7,#0x24    @ 08104b5e 2427
+    ldrsh r1,[r6,r7]                         @ 08104b60 f15f
+    subs r1,r4,r1    @ 08104b62 611a
+    lsls r0,r1,#0x7    @ 08104b64 c801
+    adds r0,r0,r1    @ 08104b66 4018
+    lsls r0,r0,#0x2    @ 08104b68 8000
+    ldr r6, lit_grambanlisttable_4bf0        @ 08104b6a 214e
+    adds r0,r0,r6    @ 08104b6c 8019
+    ldr r1, lit_gmenutexttilebuffer_4bf4     @ 08104b6e 2149
+    movs r2,#0x81    @ 08104b70 8122
+    lsls r2,r2,#0x2    @ 08104b72 9200
+    bl copy_bytes_by_halfword                @ 08104b74 f0f796f9
+    .hword 0x4651    @ 08104b78 5146
+    movs r2,#0x24    @ 08104b7a 2422
+    ldrsh r0,[r1,r2]                         @ 08104b7c 885e
+    subs r1,r4,r0    @ 08104b7e 211a
+    adds r2,r1,#0x0    @ 08104b80 0a1c
+    cmp r1,#0x0                              @ 08104b82 0029
+    bge LAB_08104b88                         @ 08104b84 00da
+    adds r2,#0x1f    @ 08104b86 1f32
+LAB_08104b88:
+    asrs r2,r2,#0x5    @ 08104b88 5211
+    lsls r3,r2,#0x2    @ 08104b8a 9300
+    ldr r7, lit_custom_banlist_valid_bits_from_table_4bf8 @ 08104b8c 1a4f
+    adds r0,r6,r7    @ 08104b8e f019
+    adds r3,r3,r0    @ 08104b90 1b18
+    lsls r2,r2,#0x5    @ 08104b92 5201
+    subs r2,r1,r2    @ 08104b94 8a1a
+    movs r7,#0x1    @ 08104b96 0127
+    adds r1,r7,#0x0    @ 08104b98 391c
+    lsls r1,r2    @ 08104b9a 9140
+    ldr r0,[r3,#0x0]                         @ 08104b9c 1868
+    orrs r0,r1    @ 08104b9e 0843
+    str r0,[r3,#0x0]                         @ 08104ba0 1860
+    adds r0,r4,#0x0    @ 08104ba2 201c
+    cmp r4,#0x0                              @ 08104ba4 002c
+    bge LAB_08104baa                         @ 08104ba6 00da
+    adds r0,r4,#0x7    @ 08104ba8 e01d
+LAB_08104baa:
+    asrs r0,r0,#0x3    @ 08104baa c010
+    lsls r0,r0,#0x3    @ 08104bac c000
+    subs r0,r4,r0    @ 08104bae 201a
+    adds r1,r4,#0x0    @ 08104bb0 211c
+    bl render_banlist_card_row_text          @ 08104bb2 01f00dfb
+    .hword 0x4651    @ 08104bb6 5146
+    movs r2,#0x24    @ 08104bb8 2422
+    ldrsh r0,[r1,r2]                         @ 08104bba 885e
+    subs r2,r4,r0    @ 08104bbc 221a
+    adds r1,r2,#0x0    @ 08104bbe 111c
+    adds r1,#0xa    @ 08104bc0 0a31
+    ldr r3, lit_gsettings_from_ram_banlist_table_4bfc @ 08104bc2 0e4b
+    adds r0,r6,r3    @ 08104bc4 f018
+    ldrh r0,[r0,#0x0]                        @ 08104bc6 0088
+    lsls r0,r0,#0x16    @ 08104bc8 8005
+    lsrs r0,r0,#0x1a    @ 08104bca 800e
+    cmp r1,r0                                @ 08104bcc 8142
+    bne LAB_08104bda                         @ 08104bce 04d1
+    adds r0,r2,#0x0    @ 08104bd0 101c
+    bl write_fw_banlist_limits_to_ewram      @ 08104bd2 eaf739fb
+    bl populate_card_list_from_banlist       @ 08104bd6 fdf7c9fb
+LAB_08104bda:
+    bl write_save_image_to_sram              @ 08104bda f5f755f8
+    adds r1,r5,#0x0    @ 08104bde 291c
+    adds r1,#0x20    @ 08104be0 2031
+    movs r0,#0x1    @ 08104be2 0120
+    ldrb r4,[r1,#0x0]                        @ 08104be4 0c78
+    orrs r0,r4    @ 08104be6 2043
+    strb r0,[r1,#0x0]                        @ 08104be8 0870
+    strh r7,[r5,#0x2c]                       @ 08104bea af85
+    bl render_card_list_scene_frame_tail     @ 08104bec 00f098fc
+lit_grambanlisttable_4bf0:
+    .word  gRamBanlistTable               @ 08104bf0 f8530002  Custom banlist j = i - gCardListState+0x24 at +j * 0x204 receives the copy.
+lit_gmenutexttilebuffer_4bf4:
+    .word  gMenuTextTileBuffer            @ 08104bf4 c0a20202  Source of the 0x204-byte banlist block (banlist password input buffer).
+lit_custom_banlist_valid_bits_from_table_4bf8:
+    .word  CUSTOM_BANLIST_VALID_BITS_FROM_TABLE @ 08104bf8 30180000  gRamBanlistTable+0x1830 = EWRAM_BASE+0x6c28: bit j = custom slot j saved.
+lit_gsettings_from_ram_banlist_table_4bfc:
+    .word  GSETTINGS_FROM_RAM_BANLIST_TABLE @ 08104bfc 34180000  gRamBanlistTable+0x1834 = gSettings; bits 9:4 == j + 10 reload the banlist.
 LAB_08104c00:
     .hword 0x4648    @ 08104c00 4846
     ldrb r6,[r5,#0x1e]                       @ 08104c02 ae7f
@@ -14771,7 +14911,7 @@ LAB_08104c00:
     ands r0,r7    @ 08104c12 3840
     cmp r0,#0x0                              @ 08104c14 0028
     bne LAB_08104c1c                         @ 08104c16 01d1
-    bl switchD_08104f32__default             @ 08104c18 00f082fc
+    bl render_card_list_scene_frame_tail     @ 08104c18 00f082fc
 LAB_08104c1c:
     bl clear_card_list_slots_and_anim_flag   @ 08104c1c 02f05afe
     ldrh r0,[r5,#0x38]                       @ 08104c20 288f
@@ -14780,36 +14920,89 @@ LAB_08104c1c:
     asrs r0,r0,#0x10    @ 08104c26 0014
     cmp r0,#0x10                             @ 08104c28 1028
     bls LAB_08104c30                         @ 08104c2a 01d9
-    bl switchD_08104f32__default             @ 08104c2c 00f078fc
+    bl render_card_list_scene_frame_tail     @ 08104c2c 00f078fc
 LAB_08104c30:
     lsls r0,r0,#0x2    @ 08104c30 8000
-    ldr r1, PTR_PTR_08104c3c                 @ 08104c32 0249
+    ldr r1, lit_card_list_scene_confirm_case_table_4c3c @ 08104c32 0249
     adds r0,r0,r1    @ 08104c34 4018
     ldr r0,[r0,#0x0]                         @ 08104c36 0068
     .hword 0x4687    @ 08104c38 8746
     .zero  0x2
-PTR_PTR_08104c3c:
-    .word  0x08104c40                     @ 08104c3c 404c1008
-PTR_DAT_08104c40:
-    .word  0x08104cbc                     @ 08104c40 bc4c1008
-    .word  0x08104cbc                     @ 08104c44 bc4c1008
-    .word  0x08104c84                     @ 08104c48 844c1008
-    .word  0x08104ca0                     @ 08104c4c a04c1008
-    .word  0x08104cbc                     @ 08104c50 bc4c1008
-    .word  0x08104c84                     @ 08104c54 844c1008
-    .word  0x08105520                     @ 08104c58 20551008
-    .word  0x08105520                     @ 08104c5c 20551008
-    .word  0x08105520                     @ 08104c60 20551008
-    .word  0x08105520                     @ 08104c64 20551008
-    .word  0x08105520                     @ 08104c68 20551008
-    .word  0x08105520                     @ 08104c6c 20551008
-    .word  0x08105520                     @ 08104c70 20551008
-    .word  0x08104ca0                     @ 08104c74 a04c1008
-    .word  0x08104cbc                     @ 08104c78 bc4c1008
-    .word  0x08104cbc                     @ 08104c7c bc4c1008
-    .word  0x08104cd8                     @ 08104c80 d84c1008
-DAT_08104c84:
-    ROM_INCBIN 0x104c84, 0x6e
+lit_card_list_scene_confirm_case_table_4c3c:
+    .word  card_list_scene_confirm_case_table @ 08104c3c 404c1008  17 cases for gCardListView+0x38 - 6 after the confirm animation.
+card_list_scene_confirm_case_table:
+    .word  card_list_confirm_case_arm_6_7_10_20_21 @ 08104c40 bc4c1008
+    .word  card_list_confirm_case_arm_6_7_10_20_21 @ 08104c44 bc4c1008
+    .word  card_list_confirm_case_arm_8_11 @ 08104c48 844c1008
+    .word  card_list_confirm_case_arm_9_19 @ 08104c4c a04c1008
+    .word  card_list_confirm_case_arm_6_7_10_20_21 @ 08104c50 bc4c1008
+    .word  card_list_confirm_case_arm_8_11 @ 08104c54 844c1008
+    .word  render_card_list_scene_frame_tail @ 08104c58 20551008
+    .word  render_card_list_scene_frame_tail @ 08104c5c 20551008
+    .word  render_card_list_scene_frame_tail @ 08104c60 20551008
+    .word  render_card_list_scene_frame_tail @ 08104c64 20551008
+    .word  render_card_list_scene_frame_tail @ 08104c68 20551008
+    .word  render_card_list_scene_frame_tail @ 08104c6c 20551008
+    .word  render_card_list_scene_frame_tail @ 08104c70 20551008
+    .word  card_list_confirm_case_arm_9_19 @ 08104c74 a04c1008
+    .word  card_list_confirm_case_arm_6_7_10_20_21 @ 08104c78 bc4c1008
+    .word  card_list_confirm_case_arm_6_7_10_20_21 @ 08104c7c bc4c1008
+    .word  card_list_confirm_case_exit_22 @ 08104c80 d84c1008
+card_list_confirm_case_arm_8_11:
+    adds r0,r5,#0x0    @ 08104c84 281c
+    adds r0,#0x44    @ 08104c86 4430
+    movs r3,#0x0    @ 08104c88 0023
+    ldrsh r0,[r0,r3]                         @ 08104c8a c05e
+    cmp r0,#0x0                              @ 08104c8c 0028
+    beq LAB_08104c94                         @ 08104c8e 01d0
+    bl render_card_list_scene_frame_tail     @ 08104c90 00f046fc
+LAB_08104c94:
+    movs r0,#0x1    @ 08104c94 0120
+    ldrb r4,[r5,#0x1f]                       @ 08104c96 ec7f
+    orrs r0,r4    @ 08104c98 2043
+    strb r0,[r5,#0x1f]                       @ 08104c9a e877
+    bl render_card_list_scene_frame_tail     @ 08104c9c 00f040fc
+card_list_confirm_case_arm_9_19:
+    adds r0,r5,#0x0    @ 08104ca0 281c
+    adds r0,#0x44    @ 08104ca2 4430
+    movs r6,#0x0    @ 08104ca4 0026
+    ldrsh r0,[r0,r6]                         @ 08104ca6 805f
+    cmp r0,#0x0                              @ 08104ca8 0028
+    beq LAB_08104cb0                         @ 08104caa 01d0
+    bl render_card_list_scene_frame_tail     @ 08104cac 00f038fc
+LAB_08104cb0:
+    movs r0,#0x1    @ 08104cb0 0120
+    ldrb r7,[r5,#0x1f]                       @ 08104cb2 ef7f
+    orrs r0,r7    @ 08104cb4 3843
+    strb r0,[r5,#0x1f]                       @ 08104cb6 e877
+    bl render_card_list_scene_frame_tail     @ 08104cb8 00f032fc
+card_list_confirm_case_arm_6_7_10_20_21:
+    adds r0,r5,#0x0    @ 08104cbc 281c
+    adds r0,#0x44    @ 08104cbe 4430
+    movs r1,#0x0    @ 08104cc0 0021
+    ldrsh r0,[r0,r1]                         @ 08104cc2 405e
+    cmp r0,#0x0                              @ 08104cc4 0028
+    beq LAB_08104ccc                         @ 08104cc6 01d0
+    bl render_card_list_scene_frame_tail     @ 08104cc8 00f02afc
+LAB_08104ccc:
+    movs r0,#0x1    @ 08104ccc 0120
+    ldrb r2,[r5,#0x1f]                       @ 08104cce ea7f
+    orrs r0,r2    @ 08104cd0 1043
+    strb r0,[r5,#0x1f]                       @ 08104cd2 e877
+    bl render_card_list_scene_frame_tail     @ 08104cd4 00f024fc
+card_list_confirm_case_exit_22:
+    adds r0,r5,#0x0    @ 08104cd8 281c
+    adds r0,#0x44    @ 08104cda 4430
+    movs r3,#0x0    @ 08104cdc 0023
+    ldrsh r0,[r0,r3]                         @ 08104cde c05e
+    cmp r0,#0x0                              @ 08104ce0 0028
+    beq LAB_08104ce8                         @ 08104ce2 01d0
+    bl render_card_list_scene_frame_tail     @ 08104ce4 00f01cfc
+LAB_08104ce8:
+    .hword 0x4654    @ 08104ce8 5446
+    strh r0,[r4,#0x20]                       @ 08104cea 2084
+    movs r0,#0x1    @ 08104cec 0120
+    bl return_one_from_scene_dispatch        @ 08104cee 00f027fd
 LAB_08104cf2:
     .hword 0x4650    @ 08104cf2 5046
     ldrh r6,[r0,#0x18]                       @ 08104cf4 068b
@@ -14836,29 +15029,59 @@ LAB_08104d00:
     ldrsh r0,[r0,r7]                         @ 08104d1e c05f
     cmp r0,#0x8                              @ 08104d20 0828
     bls LAB_08104d28                         @ 08104d22 01d9
-    bl switchD_08104f32__default             @ 08104d24 00f0fcfb
+    bl render_card_list_scene_frame_tail     @ 08104d24 00f0fcfb
 LAB_08104d28:
     lsls r0,r0,#0x2    @ 08104d28 8000
-    ldr r1, PTR_PTR_08104d34                 @ 08104d2a 0249
+    ldr r1, lit_card_list_menu_item_case_table_4d34 @ 08104d2a 0249
     adds r0,r0,r1    @ 08104d2c 4018
     ldr r0,[r0,#0x0]                         @ 08104d2e 0068
     .hword 0x4687    @ 08104d30 8746
     .zero  0x2
-PTR_PTR_08104d34:
-    .word  0x08104d38                     @ 08104d34 384d1008
-PTR_DAT_08104d38:
-    .word  0x08104d5c                     @ 08104d38 5c4d1008
-    .word  0x08104d66                     @ 08104d3c 664d1008
-    .word  0x08104d72                     @ 08104d40 724d1008
-    .word  0x08104d7e                     @ 08104d44 7e4d1008
-    .word  0x08104d82                     @ 08104d48 824d1008
-    .word  0x08104d86                     @ 08104d4c 864d1008
-    .word  0x08104d96                     @ 08104d50 964d1008
-    .word  0x08104dac                     @ 08104d54 ac4d1008
-    .word  0x08104db0                     @ 08104d58 b04d1008
-DAT_08104d5c:
-    ROM_INCBIN 0x104d5c, 0x3a
-LAB_08104d96:
+lit_card_list_menu_item_case_table_4d34:
+    .word  card_list_menu_item_case_table @ 08104d34 384d1008  9 cases for the menu item ID under the cursor (kind 0, A).
+card_list_menu_item_case_table:
+    .word  card_list_menu_item_case_result_1 @ 08104d38 5c4d1008
+    .word  card_list_menu_item_case_result_2 @ 08104d3c 664d1008
+    .word  card_list_menu_item_case_result_3 @ 08104d40 724d1008
+    .word  card_list_menu_item_case_message_9 @ 08104d44 7e4d1008
+    .word  card_list_menu_item_case_message_10 @ 08104d48 824d1008
+    .word  card_list_menu_item_case_check_copy_limit @ 08104d4c 864d1008
+    .word  card_list_start_name_input     @ 08104d50 964d1008
+    .word  card_list_menu_item_case_message_13 @ 08104d54 ac4d1008
+    .word  card_list_menu_item_case_message_14 @ 08104d58 b04d1008
+card_list_menu_item_case_result_1:
+    movs r0,#0x1    @ 08104d5c 0120
+    .hword 0x4651    @ 08104d5e 5146
+    strh r0,[r1,#0x1e]                       @ 08104d60 c883
+    bl return_one_from_scene_dispatch        @ 08104d62 00f0edfc
+card_list_menu_item_case_result_2:
+    movs r0,#0x2    @ 08104d66 0220
+    .hword 0x4652    @ 08104d68 5246
+    strh r0,[r2,#0x1e]                       @ 08104d6a d083
+    movs r0,#0x1    @ 08104d6c 0120
+    bl return_one_from_scene_dispatch        @ 08104d6e 00f0e7fc
+card_list_menu_item_case_result_3:
+    movs r0,#0x3    @ 08104d72 0320
+    .hword 0x4653    @ 08104d74 5346
+    strh r0,[r3,#0x1e]                       @ 08104d76 d883
+    movs r0,#0x1    @ 08104d78 0120
+    bl return_one_from_scene_dispatch        @ 08104d7a 00f0e1fc
+card_list_menu_item_case_message_9:
+    movs r0,#0x9    @ 08104d7e 0920
+    b LAB_0810529a                           @ 08104d80 8be2
+card_list_menu_item_case_message_10:
+    movs r0,#0xa    @ 08104d82 0a20
+    b LAB_0810529a                           @ 08104d84 89e2
+card_list_menu_item_case_check_copy_limit:
+    bl find_card_over_copy_limit             @ 08104d86 fdf74bfc
+    cmp r0,#0x0                              @ 08104d8a 0028
+    beq LAB_08104d92                         @ 08104d8c 01d0
+    movs r0,#0xb    @ 08104d8e 0b20
+    b LAB_0810529a                           @ 08104d90 83e2
+LAB_08104d92:
+    movs r0,#0xc    @ 08104d92 0c20
+    b LAB_0810529a                           @ 08104d94 81e2
+card_list_start_name_input:
     bl return_one_card_list_stub             @ 08104d96 fff7c7fa
     bl clear_dispcnt_backdrop_and_obj_list   @ 08104d9a fff717fd
     bl apply_blend_fadeout_flat              @ 08104d9e f0f717fd
@@ -14866,11 +15089,12 @@ LAB_08104d96:
     ldrb r4,[r5,#0x1f]                       @ 08104da4 ec7f
     orrs r0,r4    @ 08104da6 2043
     bl set_scene_mode_flag                   @ 08104da8 00f0abfc
-LAB_08104dac:
+card_list_menu_item_case_message_13:
     movs r0,#0xd    @ 08104dac 0d20
     b LAB_0810529a                           @ 08104dae 74e2
-DAT_08104db0:
-    .byte  0x0e, 0x20, 0x72, 0xe2
+card_list_menu_item_case_message_14:
+    movs r0,#0xe    @ 08104db0 0e20
+    b LAB_0810529a                           @ 08104db2 72e2
 LAB_08104db4:
     movs r0,#0x2    @ 08104db4 0220
     ands r0,r4    @ 08104db6 2040
@@ -14889,7 +15113,7 @@ LAB_08104dd0:
     ands r0,r2    @ 08104dd2 1040
     cmp r0,#0x0                              @ 08104dd4 0028
     bne LAB_08104dda                         @ 08104dd6 00d1
-    b switchD_08104f32__default              @ 08104dd8 a2e3
+    b render_card_list_scene_frame_tail      @ 08104dd8 a2e3
 LAB_08104dda:
     movs r0,#0x24    @ 08104dda 2420
     ldrsh r6,[r5,r0]                         @ 08104ddc 2e5e
@@ -14943,11 +15167,11 @@ LAB_08104e32:
     ldrsh r0,[r5,r4]                         @ 08104e34 285f
     cmp r0,r6                                @ 08104e36 b042
     bne LAB_08104e3c                         @ 08104e38 00d1
-    b switchD_08104f32__default              @ 08104e3a 71e3
+    b render_card_list_scene_frame_tail      @ 08104e3a 71e3
 LAB_08104e3c:
     movs r0,#0x0    @ 08104e3c 0020
     bl request_sound_on_state_change         @ 08104e3e f4f739fe
-    b switchD_08104f32__default              @ 08104e42 6de3
+    b render_card_list_scene_frame_tail      @ 08104e42 6de3
 LAB_08104e44:
     movs r0,#0x8    @ 08104e44 0820
     ands r0,r4    @ 08104e46 2040
@@ -14963,11 +15187,11 @@ LAB_08104e44:
     ldrsh r0,[r7,r1]                         @ 08104e5a 785e
     cmp r0,#0x4                              @ 08104e5c 0428
     ble LAB_08104e62                         @ 08104e5e 00dd
-    b switchD_08104f32__default              @ 08104e60 5ee3
+    b render_card_list_scene_frame_tail      @ 08104e60 5ee3
 LAB_08104e62:
     cmp r0,#0x1                              @ 08104e62 0128
     bge LAB_08104e68                         @ 08104e64 00da
-    b switchD_08104f32__default              @ 08104e66 5be3
+    b render_card_list_scene_frame_tail      @ 08104e66 5be3
 LAB_08104e68:
     cmp r3,#0x4                              @ 08104e68 042b
     bne LAB_08104e7c                         @ 08104e6a 07d1
@@ -14994,7 +15218,7 @@ LAB_08104e8c:
     ldrsh r0,[r2,r3]                         @ 08104e90 d05e
     cmp r4,r0                                @ 08104e92 8442
     blt LAB_08104eee                         @ 08104e94 2bdb
-    ldr r1, DAT_08104ec0                     @ 08104e96 0a49
+    ldr r1, lit_ewram_base_4ec0              @ 08104e96 0a49
     subs r3,r4,r0    @ 08104e98 231a
     adds r0,r3,#0x0    @ 08104e9a 181c
     cmp r3,#0x0                              @ 08104e9c 002b
@@ -15003,7 +15227,7 @@ LAB_08104e8c:
 LAB_08104ea2:
     asrs r0,r0,#0x5    @ 08104ea2 4011
     lsls r2,r0,#0x2    @ 08104ea4 8200
-    ldr r6, DAT_08104ec4                     @ 08104ea6 074e
+    ldr r6, lit_custom_banlist_valid_bits_offset_4ec4 @ 08104ea6 074e
     adds r1,r1,r6    @ 08104ea8 8919
     adds r2,r2,r1    @ 08104eaa 5218
     lsls r0,r0,#0x5    @ 08104eac 4001
@@ -15016,12 +15240,12 @@ LAB_08104ea2:
     bne LAB_08104eee                         @ 08104eba 18d1
     b LAB_08105270                           @ 08104ebc d8e1
     .zero  0x2
-DAT_08104ec0:
-    .word  0x02000000                     @ 08104ec0 00000002
-DAT_08104ec4:
-    .word  0x00006c28                     @ 08104ec4 286c0000
+lit_ewram_base_4ec0:
+    .word  EWRAM_BASE                     @ 08104ec0 00000002  Start, kinds 5/6: EWRAM base of the saved-slot bitmap.
+lit_custom_banlist_valid_bits_offset_4ec4:
+    .word  CUSTOM_BANLIST_VALID_BITS_OFFSET @ 08104ec4 286c0000  Start, kinds 5/6: bit i - gCardListState+0x24 = custom banlist slot saved.
 LAB_08104ec8:
-    ldr r1, DWORD_08104f00                   @ 08104ec8 0d49
+    ldr r1, lit_ewram_base_4f00              @ 08104ec8 0d49
     adds r0,r4,#0x0    @ 08104eca 201c
     cmp r4,#0x0                              @ 08104ecc 002c
     bge LAB_08104ed2                         @ 08104ece 00da
@@ -15029,7 +15253,7 @@ LAB_08104ec8:
 LAB_08104ed2:
     asrs r0,r0,#0x5    @ 08104ed2 4011
     lsls r2,r0,#0x2    @ 08104ed4 8200
-    ldr r7, DWORD_08104f04                   @ 08104ed6 0b4f
+    ldr r7, lit_deck_recipe_valid_bits_offset_4f04 @ 08104ed6 0b4f
     adds r1,r1,r7    @ 08104ed8 c919
     adds r2,r2,r1    @ 08104eda 5218
     lsls r0,r0,#0x5    @ 08104edc 4001
@@ -15049,10 +15273,10 @@ LAB_08104eee:
     strh r0,[r1,#0x20]                       @ 08104ef8 0884
     strh r4,[r1,#0x22]                       @ 08104efa 4c84
     bl return_one_from_scene_dispatch        @ 08104efc 00f020fc
-DWORD_08104f00:
-    .word  0x02000000                     @ 08104f00 00000002
-DWORD_08104f04:
-    .word  0x000053f0                     @ 08104f04 f0530000
+lit_ewram_base_4f00:
+    .word  EWRAM_BASE                     @ 08104f00 00000002  Start, kinds 1..3: EWRAM base of the saved-slot bitmap.
+lit_deck_recipe_valid_bits_offset_4f04:
+    .word  DECK_RECIPE_VALID_BITS_OFFSET  @ 08104f04 f0530000  Start, kinds 1..3: bit i = deck recipe i saved.
 LAB_08104f08:
     adds r0,r4,#0x0    @ 08104f08 201c
     .hword 0x4661    @ 08104f0a 6146
@@ -15071,37 +15295,37 @@ LAB_08104f14:
     asrs r0,r0,#0x10    @ 08104f22 0014
     cmp r0,#0x5                              @ 08104f24 0528
     bls LAB_08104f2a                         @ 08104f26 00d9
-    b switchD_08104f32__default              @ 08104f28 fae2
+    b render_card_list_scene_frame_tail      @ 08104f28 fae2
 LAB_08104f2a:
     lsls r0,r0,#0x2    @ 08104f2a 8000
-    ldr r1, PTR_switchdataD_08104f38_08104f34 @ 08104f2c 0149
+    ldr r1, lit_card_list_kind_a_switch_table_4f34 @ 08104f2c 0149
     adds r0,r0,r1    @ 08104f2e 4018
     ldr r0,[r0,#0x0]                         @ 08104f30 0068
 switchD_08104f32__switchD:
     .hword 0x4687    @ 08104f32 8746
-PTR_switchdataD_08104f38_08104f34:
-    .word  0x08104f38                     @ 08104f34 384f1008
+lit_card_list_kind_a_switch_table_4f34:
+    .word  switchD_08104f32__switchdataD_08104f38 @ 08104f34 384f1008  6 cases for list kind gCardListState+0x18 - 1 on A.
 switchD_08104f32__switchdataD_08104f38:
-    .word  0x08104f50                     @ 08104f38 504f1008
-    .word  0x08105000                     @ 08104f3c 00501008
-    .word  0x08105098                     @ 08104f40 98501008
-    .word  0x08105000                     @ 08104f44 00501008
-    .word  0x08105130                     @ 08104f48 30511008
-    .word  0x081051dc                     @ 08104f4c dc511008
+    .word  switchD_08104f32__caseD_0      @ 08104f38 504f1008
+    .word  switchD_08104f32__caseD_1      @ 08104f3c 00501008
+    .word  switchD_08104f32__caseD_2      @ 08104f40 98501008
+    .word  switchD_08104f32__caseD_1      @ 08104f44 00501008
+    .word  switchD_08104f32__caseD_4      @ 08104f48 30511008
+    .word  switchD_08104f32__caseD_5      @ 08104f4c dc511008
 switchD_08104f32__caseD_0:
     movs r0,#0x24    @ 08104f50 2420
     bl request_sound_on_state_change         @ 08104f52 f4f7affd
-    ldr r0, DAT_08104f64                     @ 08104f56 0348
+    ldr r0, lit_card_list_deck_count_off_4f64 @ 08104f56 0348
     add r0,r10                               @ 08104f58 5044
     ldrh r0,[r0,#0x0]                        @ 08104f5a 0088
     cmp r0,#0x27                             @ 08104f5c 2728
     bhi LAB_08104f68                         @ 08104f5e 03d8
     movs r0,#0x2    @ 08104f60 0220
     b LAB_0810529a                           @ 08104f62 9ae1
-DAT_08104f64:
-    .word  0x00001a16                     @ 08104f64 161a0000
+lit_card_list_deck_count_off_4f64:
+    .word  CARD_LIST_DECK_COUNT_OFFSET    @ 08104f64 161a0000  Kind 1: 39 or fewer deck cards opens message 2.
 LAB_08104f68:
-    ldr r1, DAT_08104f80                     @ 08104f68 0549
+    ldr r1, lit_gcardliststate_4f80          @ 08104f68 0549
     ldrh r0,[r1,#0x18]                       @ 08104f6a 088b
     cmp r0,#0x4                              @ 08104f6c 0428
     bne LAB_08104f84                         @ 08104f6e 09d1
@@ -15112,8 +15336,8 @@ LAB_08104f68:
     blt LAB_08104ff0                         @ 08104f7a 39db
     b LAB_08104ffc                           @ 08104f7c 3ee0
     .zero  0x2
-DAT_08104f80:
-    .word  0x0202a4d0                     @ 08104f80 d0a40202
+lit_gcardliststate_4f80:
+    .word  gCardListState                 @ 08104f80 d0a40202  Kind 1: +0x18 kind and +0x24 built-in banlist count for the entry test.
 LAB_08104f84:
     subs r0,#0x5    @ 08104f84 0538
     lsls r0,r0,#0x10    @ 08104f86 0004
@@ -15126,7 +15350,7 @@ LAB_08104f84:
     ldrsh r0,[r1,r6]                         @ 08104f94 885f
     cmp r4,r0                                @ 08104f96 8442
     blt LAB_08104ff0                         @ 08104f98 2adb
-    ldr r1, DAT_08104fc4                     @ 08104f9a 0a49
+    ldr r1, lit_ewram_base_4fc4              @ 08104f9a 0a49
     subs r3,r4,r0    @ 08104f9c 231a
     adds r0,r3,#0x0    @ 08104f9e 181c
     cmp r3,#0x0                              @ 08104fa0 002b
@@ -15135,7 +15359,7 @@ LAB_08104f84:
 LAB_08104fa6:
     asrs r0,r0,#0x5    @ 08104fa6 4011
     lsls r2,r0,#0x2    @ 08104fa8 8200
-    ldr r7, DAT_08104fc8                     @ 08104faa 074f
+    ldr r7, lit_custom_banlist_valid_bits_offset_4fc8 @ 08104faa 074f
     adds r1,r1,r7    @ 08104fac c919
     adds r2,r2,r1    @ 08104fae 5218
     lsls r0,r0,#0x5    @ 08104fb0 4001
@@ -15148,12 +15372,12 @@ LAB_08104fa6:
     bne LAB_08104ff0                         @ 08104fbe 17d1
     b LAB_08104ffc                           @ 08104fc0 1ce0
     .zero  0x2
-DAT_08104fc4:
-    .word  0x02000000                     @ 08104fc4 00000002
-DAT_08104fc8:
-    .word  0x00006c28                     @ 08104fc8 286c0000
+lit_ewram_base_4fc4:
+    .word  EWRAM_BASE                     @ 08104fc4 00000002  Kind 1 A, kinds 5/6: EWRAM base of the saved-slot bitmap.
+lit_custom_banlist_valid_bits_offset_4fc8:
+    .word  CUSTOM_BANLIST_VALID_BITS_OFFSET @ 08104fc8 286c0000  Kind 1 A, kinds 5/6: bit i - gCardListState+0x24 = custom banlist slot saved.
 LAB_08104fcc:
-    ldr r1, DAT_08104ff4                     @ 08104fcc 0949
+    ldr r1, lit_ewram_base_4ff4              @ 08104fcc 0949
     adds r0,r4,#0x0    @ 08104fce 201c
     cmp r4,#0x0                              @ 08104fd0 002c
     bge LAB_08104fd6                         @ 08104fd2 00da
@@ -15161,7 +15385,7 @@ LAB_08104fcc:
 LAB_08104fd6:
     asrs r0,r0,#0x5    @ 08104fd6 4011
     lsls r2,r0,#0x2    @ 08104fd8 8200
-    ldr r3, DAT_08104ff8                     @ 08104fda 074b
+    ldr r3, lit_deck_recipe_valid_bits_offset_4ff8 @ 08104fda 074b
     adds r1,r1,r3    @ 08104fdc c918
     adds r2,r2,r1    @ 08104fde 5218
     lsls r0,r0,#0x5    @ 08104fe0 4001
@@ -15175,10 +15399,10 @@ LAB_08104fd6:
 LAB_08104ff0:
     movs r0,#0x6    @ 08104ff0 0620
     b LAB_0810529a                           @ 08104ff2 52e1
-DAT_08104ff4:
-    .word  0x02000000                     @ 08104ff4 00000002
-DAT_08104ff8:
-    .word  0x000053f0                     @ 08104ff8 f0530000
+lit_ewram_base_4ff4:
+    .word  EWRAM_BASE                     @ 08104ff4 00000002  Kind 1 A, recipes: EWRAM base of the saved-slot bitmap.
+lit_deck_recipe_valid_bits_offset_4ff8:
+    .word  DECK_RECIPE_VALID_BITS_OFFSET  @ 08104ff8 f0530000  Kind 1 A, recipes: bit i = deck recipe i saved.
 LAB_08104ffc:
     movs r0,#0x7    @ 08104ffc 0720
     b LAB_0810529a                           @ 08104ffe 4ce1
@@ -15208,7 +15432,7 @@ LAB_08105026:
     ldrsh r0,[r7,r6]                         @ 08105028 b85f
     cmp r4,r0                                @ 0810502a 8442
     blt LAB_08105086                         @ 0810502c 2bdb
-    ldr r1, DAT_08105058                     @ 0810502e 0a49
+    ldr r1, lit_ewram_base_5058              @ 0810502e 0a49
     subs r3,r4,r0    @ 08105030 231a
     adds r0,r3,#0x0    @ 08105032 181c
     cmp r3,#0x0                              @ 08105034 002b
@@ -15217,7 +15441,7 @@ LAB_08105026:
 LAB_0810503a:
     asrs r0,r0,#0x5    @ 0810503a 4011
     lsls r2,r0,#0x2    @ 0810503c 8200
-    ldr r7, DAT_0810505c                     @ 0810503e 074f
+    ldr r7, lit_custom_banlist_valid_bits_offset_505c @ 0810503e 074f
     adds r1,r1,r7    @ 08105040 c919
     adds r2,r2,r1    @ 08105042 5218
     lsls r0,r0,#0x5    @ 08105044 4001
@@ -15230,12 +15454,12 @@ LAB_0810503a:
     bne LAB_08105086                         @ 08105052 18d1
     b LAB_08105270                           @ 08105054 0ce1
     .zero  0x2
-DAT_08105058:
-    .word  0x02000000                     @ 08105058 00000002
-DAT_0810505c:
-    .word  0x00006c28                     @ 0810505c 286c0000
+lit_ewram_base_5058:
+    .word  EWRAM_BASE                     @ 08105058 00000002  Kinds 2/4 A, kinds 5/6: EWRAM base of the saved-slot bitmap.
+lit_custom_banlist_valid_bits_offset_505c:
+    .word  CUSTOM_BANLIST_VALID_BITS_OFFSET @ 0810505c 286c0000  Kinds 2/4 A, kinds 5/6: bit i - gCardListState+0x24 = custom banlist slot saved.
 LAB_08105060:
-    ldr r1, DAT_08105090                     @ 08105060 0b49
+    ldr r1, lit_ewram_base_5090              @ 08105060 0b49
     adds r0,r4,#0x0    @ 08105062 201c
     cmp r4,#0x0                              @ 08105064 002c
     bge LAB_0810506a                         @ 08105066 00da
@@ -15243,7 +15467,7 @@ LAB_08105060:
 LAB_0810506a:
     asrs r0,r0,#0x5    @ 0810506a 4011
     lsls r2,r0,#0x2    @ 0810506c 8200
-    ldr r3, DAT_08105094                     @ 0810506e 094b
+    ldr r3, lit_deck_recipe_valid_bits_offset_5094 @ 0810506e 094b
     adds r1,r1,r3    @ 08105070 c918
     adds r2,r2,r1    @ 08105072 5218
     lsls r0,r0,#0x5    @ 08105074 4001
@@ -15260,10 +15484,10 @@ LAB_08105086:
     bl request_sound_on_state_change         @ 08105088 f4f714fd
     movs r0,#0x8    @ 0810508c 0820
     b LAB_0810529a                           @ 0810508e 04e1
-DAT_08105090:
-    .word  0x02000000                     @ 08105090 00000002
-DAT_08105094:
-    .word  0x000053f0                     @ 08105094 f0530000
+lit_ewram_base_5090:
+    .word  EWRAM_BASE                     @ 08105090 00000002  Kinds 2/4 A, recipes: EWRAM base of the saved-slot bitmap.
+lit_deck_recipe_valid_bits_offset_5094:
+    .word  DECK_RECIPE_VALID_BITS_OFFSET  @ 08105094 f0530000  Kinds 2/4 A, recipes: bit i = deck recipe i saved.
 switchD_08104f32__caseD_2:
     ldrh r0,[r7,#0x18]                       @ 08105098 388b
     cmp r0,#0x4                              @ 0810509a 0428
@@ -15290,7 +15514,7 @@ LAB_081050be:
     ldrsh r0,[r7,r6]                         @ 081050c0 b85f
     cmp r4,r0                                @ 081050c2 8442
     blt LAB_0810511e                         @ 081050c4 2bdb
-    ldr r1, DAT_081050f0                     @ 081050c6 0a49
+    ldr r1, lit_ewram_base_50f0              @ 081050c6 0a49
     subs r3,r4,r0    @ 081050c8 231a
     adds r0,r3,#0x0    @ 081050ca 181c
     cmp r3,#0x0                              @ 081050cc 002b
@@ -15299,7 +15523,7 @@ LAB_081050be:
 LAB_081050d2:
     asrs r0,r0,#0x5    @ 081050d2 4011
     lsls r2,r0,#0x2    @ 081050d4 8200
-    ldr r7, DAT_081050f4                     @ 081050d6 074f
+    ldr r7, lit_custom_banlist_valid_bits_offset_50f4 @ 081050d6 074f
     adds r1,r1,r7    @ 081050d8 c919
     adds r2,r2,r1    @ 081050da 5218
     lsls r0,r0,#0x5    @ 081050dc 4001
@@ -15312,12 +15536,12 @@ LAB_081050d2:
     bne LAB_0810511e                         @ 081050ea 18d1
     b LAB_08105270                           @ 081050ec c0e0
     .zero  0x2
-DAT_081050f0:
-    .word  0x02000000                     @ 081050f0 00000002
-DAT_081050f4:
-    .word  0x00006c28                     @ 081050f4 286c0000
+lit_ewram_base_50f0:
+    .word  EWRAM_BASE                     @ 081050f0 00000002  Kind 3 A, kinds 5/6: EWRAM base of the saved-slot bitmap.
+lit_custom_banlist_valid_bits_offset_50f4:
+    .word  CUSTOM_BANLIST_VALID_BITS_OFFSET @ 081050f4 286c0000  Kind 3 A, kinds 5/6: bit i - gCardListState+0x24 = custom banlist slot saved.
 LAB_081050f8:
-    ldr r1, DAT_08105128                     @ 081050f8 0b49
+    ldr r1, lit_ewram_base_5128              @ 081050f8 0b49
     adds r0,r4,#0x0    @ 081050fa 201c
     cmp r4,#0x0                              @ 081050fc 002c
     bge LAB_08105102                         @ 081050fe 00da
@@ -15325,7 +15549,7 @@ LAB_081050f8:
 LAB_08105102:
     asrs r0,r0,#0x5    @ 08105102 4011
     lsls r2,r0,#0x2    @ 08105104 8200
-    ldr r3, DAT_0810512c                     @ 08105106 094b
+    ldr r3, lit_deck_recipe_valid_bits_offset_512c @ 08105106 094b
     adds r1,r1,r3    @ 08105108 c918
     adds r2,r2,r1    @ 0810510a 5218
     lsls r0,r0,#0x5    @ 0810510c 4001
@@ -15340,12 +15564,12 @@ LAB_08105102:
 LAB_0810511e:
     movs r0,#0x24    @ 0810511e 2420
     bl request_sound_on_state_change         @ 08105120 f4f7c8fc
-    b LAB_08104d96                           @ 08105124 37e6
+    b card_list_start_name_input             @ 08105124 37e6
     .zero  0x2
-DAT_08105128:
-    .word  0x02000000                     @ 08105128 00000002
-DAT_0810512c:
-    .word  0x000053f0                     @ 0810512c f0530000
+lit_ewram_base_5128:
+    .word  EWRAM_BASE                     @ 08105128 00000002  Kind 3 A, recipes: EWRAM base of the saved-slot bitmap.
+lit_deck_recipe_valid_bits_offset_512c:
+    .word  DECK_RECIPE_VALID_BITS_OFFSET  @ 0810512c f0530000  Kind 3 A, recipes: bit i = deck recipe i saved.
 switchD_08104f32__caseD_4:
     movs r0,#0x24    @ 08105130 2420
     bl request_sound_on_state_change         @ 08105132 f4f7bffc
@@ -15357,7 +15581,7 @@ switchD_08104f32__caseD_4:
     movs r0,#0x17    @ 08105140 1720
     b LAB_0810529a                           @ 08105142 aae0
 LAB_08105144:
-    ldr r1, DAT_0810515c                     @ 08105144 0549
+    ldr r1, lit_gcardliststate_515c          @ 08105144 0549
     ldrh r0,[r1,#0x18]                       @ 08105146 088b
     cmp r0,#0x4                              @ 08105148 0428
     bne LAB_08105160                         @ 0810514a 09d1
@@ -15368,8 +15592,8 @@ LAB_08105144:
     blt LAB_081051cc                         @ 08105156 39db
     b LAB_081051d8                           @ 08105158 3ee0
     .zero  0x2
-DAT_0810515c:
-    .word  0x0202a4d0                     @ 0810515c d0a40202
+lit_gcardliststate_515c:
+    .word  gCardListState                 @ 0810515c d0a40202  Kind 5: +0x18 kind and +0x24 built-in banlist count.
 LAB_08105160:
     subs r0,#0x5    @ 08105160 0538
     lsls r0,r0,#0x10    @ 08105162 0004
@@ -15382,7 +15606,7 @@ LAB_08105160:
     ldrsh r0,[r1,r2]                         @ 08105170 885e
     cmp r4,r0                                @ 08105172 8442
     blt LAB_081051cc                         @ 08105174 2adb
-    ldr r1, DAT_081051a0                     @ 08105176 0a49
+    ldr r1, lit_ewram_base_51a0              @ 08105176 0a49
     subs r3,r4,r0    @ 08105178 231a
     adds r0,r3,#0x0    @ 0810517a 181c
     cmp r3,#0x0                              @ 0810517c 002b
@@ -15391,7 +15615,7 @@ LAB_08105160:
 LAB_08105182:
     asrs r0,r0,#0x5    @ 08105182 4011
     lsls r2,r0,#0x2    @ 08105184 8200
-    ldr r4, DAT_081051a4                     @ 08105186 074c
+    ldr r4, lit_custom_banlist_valid_bits_offset_51a4 @ 08105186 074c
     adds r1,r1,r4    @ 08105188 0919
     adds r2,r2,r1    @ 0810518a 5218
     lsls r0,r0,#0x5    @ 0810518c 4001
@@ -15404,12 +15628,12 @@ LAB_08105182:
     bne LAB_081051cc                         @ 0810519a 17d1
     b LAB_081051d8                           @ 0810519c 1ce0
     .zero  0x2
-DAT_081051a0:
-    .word  0x02000000                     @ 081051a0 00000002
-DAT_081051a4:
-    .word  0x00006c28                     @ 081051a4 286c0000
+lit_ewram_base_51a0:
+    .word  EWRAM_BASE                     @ 081051a0 00000002  Kind 5 A, kinds 5/6: EWRAM base of the saved-slot bitmap.
+lit_custom_banlist_valid_bits_offset_51a4:
+    .word  CUSTOM_BANLIST_VALID_BITS_OFFSET @ 081051a4 286c0000  Kind 5 A, kinds 5/6: bit i - gCardListState+0x24 = custom banlist slot saved.
 LAB_081051a8:
-    ldr r1, DAT_081051d0                     @ 081051a8 0949
+    ldr r1, lit_ewram_base_51d0              @ 081051a8 0949
     adds r0,r4,#0x0    @ 081051aa 201c
     cmp r4,#0x0                              @ 081051ac 002c
     bge LAB_081051b2                         @ 081051ae 00da
@@ -15417,7 +15641,7 @@ LAB_081051a8:
 LAB_081051b2:
     asrs r0,r0,#0x5    @ 081051b2 4011
     lsls r2,r0,#0x2    @ 081051b4 8200
-    ldr r6, DAT_081051d4                     @ 081051b6 074e
+    ldr r6, lit_deck_recipe_valid_bits_offset_51d4 @ 081051b6 074e
     adds r1,r1,r6    @ 081051b8 8919
     adds r2,r2,r1    @ 081051ba 5218
     lsls r0,r0,#0x5    @ 081051bc 4001
@@ -15431,10 +15655,10 @@ LAB_081051b2:
 LAB_081051cc:
     movs r0,#0x14    @ 081051cc 1420
     b LAB_0810529a                           @ 081051ce 64e0
-DAT_081051d0:
-    .word  0x02000000                     @ 081051d0 00000002
-DAT_081051d4:
-    .word  0x000053f0                     @ 081051d4 f0530000
+lit_ewram_base_51d0:
+    .word  EWRAM_BASE                     @ 081051d0 00000002  Kind 5 A, recipes: EWRAM base of the saved-slot bitmap.
+lit_deck_recipe_valid_bits_offset_51d4:
+    .word  DECK_RECIPE_VALID_BITS_OFFSET  @ 081051d4 f0530000  Kind 5 A, recipes: bit i = deck recipe i saved.
 LAB_081051d8:
     movs r0,#0x15    @ 081051d8 1520
     b LAB_0810529a                           @ 081051da 5ee0
@@ -15460,7 +15684,7 @@ LAB_081051f0:
     ldrsh r0,[r7,r1]                         @ 08105200 785e
     cmp r4,r0                                @ 08105202 8442
     blt LAB_0810525c                         @ 08105204 2adb
-    ldr r1, DAT_08105230                     @ 08105206 0a49
+    ldr r1, lit_ewram_base_5230              @ 08105206 0a49
     subs r3,r4,r0    @ 08105208 231a
     adds r0,r3,#0x0    @ 0810520a 181c
     cmp r3,#0x0                              @ 0810520c 002b
@@ -15469,7 +15693,7 @@ LAB_081051f0:
 LAB_08105212:
     asrs r0,r0,#0x5    @ 08105212 4011
     lsls r2,r0,#0x2    @ 08105214 8200
-    ldr r4, DAT_08105234                     @ 08105216 074c
+    ldr r4, lit_custom_banlist_valid_bits_offset_5234 @ 08105216 074c
     adds r1,r1,r4    @ 08105218 0919
     adds r2,r2,r1    @ 0810521a 5218
     lsls r0,r0,#0x5    @ 0810521c 4001
@@ -15482,12 +15706,12 @@ LAB_08105212:
     bne LAB_0810525c                         @ 0810522a 17d1
     b LAB_08105270                           @ 0810522c 20e0
     .zero  0x2
-DAT_08105230:
-    .word  0x02000000                     @ 08105230 00000002
-DAT_08105234:
-    .word  0x00006c28                     @ 08105234 286c0000
+lit_ewram_base_5230:
+    .word  EWRAM_BASE                     @ 08105230 00000002  Kind 6 A, kinds 5/6: EWRAM base of the saved-slot bitmap.
+lit_custom_banlist_valid_bits_offset_5234:
+    .word  CUSTOM_BANLIST_VALID_BITS_OFFSET @ 08105234 286c0000  Kind 6 A, kinds 5/6: bit i - gCardListState+0x24 = custom banlist slot saved.
 LAB_08105238:
-    ldr r1, DAT_08105268                     @ 08105238 0b49
+    ldr r1, lit_ewram_base_5268              @ 08105238 0b49
     adds r0,r4,#0x0    @ 0810523a 201c
     cmp r4,#0x0                              @ 0810523c 002c
     bge LAB_08105242                         @ 0810523e 00da
@@ -15495,7 +15719,7 @@ LAB_08105238:
 LAB_08105242:
     asrs r0,r0,#0x5    @ 08105242 4011
     lsls r2,r0,#0x2    @ 08105244 8200
-    ldr r6, DAT_0810526c                     @ 08105246 094e
+    ldr r6, lit_deck_recipe_valid_bits_offset_526c @ 08105246 094e
     adds r1,r1,r6    @ 08105248 8919
     adds r2,r2,r1    @ 0810524a 5218
     lsls r0,r0,#0x5    @ 0810524c 4001
@@ -15512,14 +15736,14 @@ LAB_0810525c:
     movs r0,#0x13    @ 08105262 1320
     b LAB_0810529a                           @ 08105264 19e0
     .zero  0x2
-DAT_08105268:
-    .word  0x02000000                     @ 08105268 00000002
-DAT_0810526c:
-    .word  0x000053f0                     @ 0810526c f0530000
+lit_ewram_base_5268:
+    .word  EWRAM_BASE                     @ 08105268 00000002  Kind 6 A, recipes: EWRAM base of the saved-slot bitmap.
+lit_deck_recipe_valid_bits_offset_526c:
+    .word  DECK_RECIPE_VALID_BITS_OFFSET  @ 0810526c f0530000  Kind 6 A, recipes: bit i = deck recipe i saved.
 LAB_08105270:
     movs r0,#0x2    @ 08105270 0220
     bl request_sound_on_state_change         @ 08105272 f4f71ffc
-    b switchD_08104f32__default              @ 08105276 53e1
+    b render_card_list_scene_frame_tail      @ 08105276 53e1
 LAB_08105278:
     movs r0,#0x2    @ 08105278 0220
     ands r0,r4    @ 0810527a 2040
@@ -15540,14 +15764,15 @@ LAB_08105278:
 LAB_0810529a:
     movs r1,#0x0    @ 0810529a 0021
     bl render_card_frame_scene               @ 0810529c 01f07cff
-    b switchD_08104f32__default              @ 081052a0 3ee1
+    b render_card_list_scene_frame_tail      @ 081052a0 3ee1
 LAB_081052a2:
     movs r0,#0x1    @ 081052a2 0120
     bl request_sound_on_state_change         @ 081052a4 f4f706fc
+LAB_081052a8:
     movs r0,#0x0    @ 081052a8 0020
 
-@ 将 r0 写入卡片列表控制块 0x0202a4d0[+0x20] (s16 slot_count 字段), 通过尾调用 return_one_from_scene_dispatch 固定返回 1. 调用方 dispatch_card_list_scene_state 在场景状态机的更新 slot 数量分支中调用, 传入当前选中行的列计数值. 函数体仅 3 条指令, 是场景状态机中对称于 set_scene_mode_flag (设置 mode_flag 并返回 0) 的 set-count-then-return-one 尾调用惯用法.
-set_card_list_slot_count:
+@ Fragment of dispatch_card_list_scene_state: store r0 as the scene result at gCardListState+0x20 and return 1 through return_one_from_scene_dispatch. Entered by fall-through from the preceding movs r0,#0 (B key, reached also by B from card_list_action_case_load_record) and by a long-branch BL from the exit countdown.
+exit_card_list_scene_with_result:
     .hword 0x4657    @ 081052aa 5746
     strh r0,[r7,#0x20]                       @ 081052ac 3884
     movs r0,#0x1    @ 081052ae 0120
@@ -15557,7 +15782,7 @@ LAB_081052b2:
     ands r0,r2    @ 081052b4 1040
     cmp r0,#0x0                              @ 081052b6 0028
     bne LAB_081052bc                         @ 081052b8 00d1
-    b switchD_08104f32__default              @ 081052ba 31e1
+    b render_card_list_scene_frame_tail      @ 081052ba 31e1
 LAB_081052bc:
     movs r1,#0x24    @ 081052bc 2421
     ldrsh r0,[r5,r1]                         @ 081052be 685e
@@ -15674,7 +15899,7 @@ LAB_08105378:
 LAB_08105386:
     movs r6,#0x26    @ 08105386 2626
     ldrsh r4,[r5,r6]                         @ 08105388 ac5f
-    ldr r1, DAT_0810539c                     @ 0810538a 0449
+    ldr r1, lit_gcardliststate_539c          @ 0810538a 0449
     ldrh r0,[r1,#0x18]                       @ 0810538c 088b
     cmp r0,#0x4                              @ 0810538e 0428
     bne LAB_081053a0                         @ 08105390 06d1
@@ -15682,8 +15907,8 @@ LAB_08105386:
     subs r0,#0x8    @ 08105396 0838
     b LAB_081053b0                           @ 08105398 0ae0
     .zero  0x2
-DAT_0810539c:
-    .word  0x0202a4d0                     @ 0810539c d0a40202
+lit_gcardliststate_539c:
+    .word  gCardListState                 @ 0810539c d0a40202  Down: list size from +0x18 kind (get_card_data_format_id, +0x24 + 12, 60).
 LAB_081053a0:
     subs r0,#0x5    @ 081053a0 0538
     lsls r0,r0,#0x10    @ 081053a2 0004
@@ -15810,15 +16035,15 @@ LAB_08105474:
     cmp r4,#0x34                             @ 08105474 342c
     ble LAB_081054a0                         @ 08105476 13dd
 LAB_08105478:
-    ldr r1, DAT_08105488                     @ 08105478 0349
+    ldr r1, lit_gcardliststate_5488          @ 08105478 0349
     ldrh r0,[r1,#0x18]                       @ 0810547a 088b
     cmp r0,#0x4                              @ 0810547c 0428
     bne LAB_0810548c                         @ 0810547e 05d1
     bl get_card_data_format_id               @ 08105480 19f79af9
     subs r0,#0x8    @ 08105484 0838
     b LAB_0810549e                           @ 08105486 0ae0
-DAT_08105488:
-    .word  0x0202a4d0                     @ 08105488 d0a40202
+lit_gcardliststate_5488:
+    .word  gCardListState                 @ 08105488 d0a40202  Right: list size from +0x18 kind for the last top row.
 LAB_0810548c:
     subs r0,#0x5    @ 0810548c 0538
     lsls r0,r0,#0x10    @ 0810548e 0004
@@ -15855,7 +16080,7 @@ LAB_081054be:
 LAB_081054c4:
     ldr r4,[sp,#0x0]                         @ 081054c4 009c
     cmp r4,#0x0                              @ 081054c6 002c
-    beq switchD_08104f32__default            @ 081054c8 2ad0
+    beq render_card_list_scene_frame_tail    @ 081054c8 2ad0
     bl write_vram_bg_tilemap_card_list       @ 081054ca 00f031fe
     ldr r6,[sp,#0x4]                         @ 081054ce 019e
     cmp r6,#0x0                              @ 081054d0 002e
@@ -15884,7 +16109,7 @@ LAB_081054f2:
     adds r4,#0x1    @ 081054fc 0134
     cmp r4,#0x7                              @ 081054fe 072c
     ble LAB_081054e4                         @ 08105500 f0dd
-    b switchD_08104f32__default              @ 08105502 0de0
+    b render_card_list_scene_frame_tail      @ 08105502 0de0
 LAB_08105504:
     movs r0,#0x26    @ 08105504 2620
     ldrsh r1,[r5,r0]                         @ 08105506 295e
@@ -15900,7 +16125,9 @@ LAB_08105516:
     lsls r0,r0,#0x3    @ 08105518 c000
     subs r0,r1,r0    @ 0810551a 081a
     bl render_banlist_card_row_text          @ 0810551c 00f058fe
-switchD_08104f32__default:
+
+@ Shared tail of dispatch_card_list_scene_state, entered by long-branch BL, by B, through 14 entries of card_list_scene_action_case_table and card_list_scene_confirm_case_table, and by fall-through after the row redraw. Draw the slot rows with write_card_slot_oam_all_rows unless the exit countdown gCardListView+0x2c is in 1..7, 16..23, 32..39 or above 59. For list kinds other than 0 draw the cursor with write_card_cursor_oam_by_scroll and decrement the arrow timers +0x2e and +0x30. Call build_palette_row_to_obj_pal_slot and, for kinds other than 0, tick_scene_anim_counter_mod29. With gCardListView+0x1e bits 4 and 7 set show BG1 at offsets 8 - +0x34 and 8 - +0x36, else hide BG1. Kinds other than 0 set WIN0 to X 0..240 and Y 0..144, or Y 0..160 when entry top+row is valid, the kind is not 5 or 6, +0x1f bit 0 is clear and the countdown is not positive, with WININ 0x3f, WINOUT 0x3e and DISPCNT WIN0 on; kind 0 turns WIN0 off. Until gCardListView+0x1f bit 6 is set call tick_blend_step_by_delta(0x10) and set bit 6 through set_scene_mode_flag when it returns nonzero; afterwards write BLDCNT CARD_LIST_SCENE_BLDCNT_BG0_ALPHA and BLDALPHA 0x710 (kind 0) or 0x510. Return 0.
+render_card_list_scene_frame_tail:
     ldrh r1,[r5,#0x2c]                       @ 08105520 a98d
     movs r3,#0x2c    @ 08105522 2c23
     ldrsh r0,[r5,r3]                         @ 08105524 e85e
@@ -15962,12 +16189,12 @@ LAB_0810558e:
     ands r0,r6    @ 08105592 3040
     cmp r0,#0x90                             @ 08105594 9028
     bne LAB_081055c4                         @ 08105596 15d1
-    ldr r2, PTR_BG1HOFS_081055bc             @ 08105598 084a
+    ldr r2, lit_bg1hofs_55bc                 @ 08105598 084a
     movs r0,#0x8    @ 0810559a 0820
     ldrh r7,[r5,#0x34]                       @ 0810559c af8e
     subs r1,r0,r7    @ 0810559e c11b
     strh r1,[r2,#0x0]                        @ 081055a0 1180
-    ldr r1, PTR_BG1VOFS_081055c0             @ 081055a2 0749
+    ldr r1, lit_bg1vofs_55c0                 @ 081055a2 0749
     ldrh r2,[r5,#0x36]                       @ 081055a4 ea8e
     subs r0,r0,r2    @ 081055a6 801a
     strh r0,[r1,#0x0]                        @ 081055a8 0880
@@ -15980,15 +16207,15 @@ LAB_0810558e:
     orrs r0,r1    @ 081055b6 0843
     b LAB_081055ce                           @ 081055b8 09e0
     .zero  0x2
-PTR_BG1HOFS_081055bc:
-    .word  BG1HOFS                        @ 081055bc 14000004
-PTR_BG1VOFS_081055c0:
-    .word  BG1VOFS                        @ 081055c0 16000004
+lit_bg1hofs_55bc:
+    .word  BG1HOFS                        @ 081055bc 14000004  View+0x1e bits 4 and 7: BG1HOFS = 8 - view+0x34.
+lit_bg1vofs_55c0:
+    .word  BG1VOFS                        @ 081055c0 16000004  BG1VOFS = 8 - view+0x36.
 LAB_081055c4:
     movs r2,#0x80    @ 081055c4 8022
     lsls r2,r2,#0x13    @ 081055c6 d204
     ldrh r1,[r2,#0x0]                        @ 081055c8 1188
-    ldr r0, DAT_08105600                     @ 081055ca 0d48
+    ldr r0, lit_dispcnt_bg1_clear_mask_5600  @ 081055ca 0d48
     ands r0,r1    @ 081055cc 0840
 LAB_081055ce:
     strh r0,[r2,#0x0]                        @ 081055ce 1080
@@ -16005,7 +16232,7 @@ LAB_081055dc:
     ldrsh r0,[r5,r2]                         @ 081055e2 a85e
     adds r4,r1,r0    @ 081055e4 0c18
     movs r6,#0x0    @ 081055e6 0026
-    ldr r1, DAT_08105604                     @ 081055e8 0649
+    ldr r1, lit_gcardliststate_5604          @ 081055e8 0649
     ldrh r0,[r1,#0x18]                       @ 081055ea 088b
     cmp r0,#0x4                              @ 081055ec 0428
     bne LAB_08105608                         @ 081055ee 0bd1
@@ -16016,10 +16243,10 @@ LAB_081055dc:
     blt LAB_08105674                         @ 081055fa 3bdb
     b LAB_08105684                           @ 081055fc 42e0
     .zero  0x2
-DAT_08105600:
-    .word  0x0000fdff                     @ 08105600 fffd0000
-DAT_08105604:
-    .word  0x0202a4d0                     @ 08105604 d0a40202
+lit_dispcnt_bg1_clear_mask_5600:
+    .word  DISPCNT_BG1_CLEAR_U16_MASK     @ 08105600 fffd0000  Hide BG1 when view+0x1e bits 4 and 7 are not both set.
+lit_gcardliststate_5604:
+    .word  gCardListState                 @ 08105604 d0a40202  +0x18 kind and +0x24 count for the window test of entry top+row.
 LAB_08105608:
     subs r0,#0x5    @ 08105608 0538
     lsls r0,r0,#0x10    @ 0810560a 0004
@@ -16032,7 +16259,7 @@ LAB_08105608:
     ldrsh r0,[r1,r3]                         @ 08105618 c85e
     cmp r4,r0                                @ 0810561a 8442
     blt LAB_08105674                         @ 0810561c 2adb
-    ldr r1, DAT_08105648                     @ 0810561e 0a49
+    ldr r1, lit_ewram_base_5648              @ 0810561e 0a49
     subs r3,r4,r0    @ 08105620 231a
     adds r0,r3,#0x0    @ 08105622 181c
     cmp r3,#0x0                              @ 08105624 002b
@@ -16041,7 +16268,7 @@ LAB_08105608:
 LAB_0810562a:
     asrs r0,r0,#0x5    @ 0810562a 4011
     lsls r2,r0,#0x2    @ 0810562c 8200
-    ldr r4, DAT_0810564c                     @ 0810562e 074c
+    ldr r4, lit_custom_banlist_valid_bits_offset_564c @ 0810562e 074c
     adds r1,r1,r4    @ 08105630 0919
     adds r2,r2,r1    @ 08105632 5218
     lsls r0,r0,#0x5    @ 08105634 4001
@@ -16054,12 +16281,12 @@ LAB_0810562a:
     bne LAB_08105674                         @ 08105642 17d1
     b LAB_08105684                           @ 08105644 1ee0
     .zero  0x2
-DAT_08105648:
-    .word  0x02000000                     @ 08105648 00000002
-DAT_0810564c:
-    .word  0x00006c28                     @ 0810564c 286c0000
+lit_ewram_base_5648:
+    .word  EWRAM_BASE                     @ 08105648 00000002  Window test, kinds 5/6: EWRAM base of the saved-slot bitmap.
+lit_custom_banlist_valid_bits_offset_564c:
+    .word  CUSTOM_BANLIST_VALID_BITS_OFFSET @ 0810564c 286c0000  Window test, kinds 5/6: bit i - gCardListState+0x24 = custom banlist slot saved.
 LAB_08105650:
-    ldr r1, DAT_081056a4                     @ 08105650 1449
+    ldr r1, lit_ewram_base_56a4              @ 08105650 1449
     adds r0,r4,#0x0    @ 08105652 201c
     cmp r4,#0x0                              @ 08105654 002c
     bge LAB_0810565a                         @ 08105656 00da
@@ -16067,7 +16294,7 @@ LAB_08105650:
 LAB_0810565a:
     asrs r0,r0,#0x5    @ 0810565a 4011
     lsls r2,r0,#0x2    @ 0810565c 8200
-    ldr r7, DAT_081056a8                     @ 0810565e 124f
+    ldr r7, lit_deck_recipe_valid_bits_offset_56a8 @ 0810565e 124f
     adds r1,r1,r7    @ 08105660 c919
     adds r2,r2,r1    @ 08105662 5218
     lsls r0,r0,#0x5    @ 08105664 4001
@@ -16088,7 +16315,7 @@ LAB_08105674:
     bls LAB_08105684                         @ 08105680 00d9
     movs r6,#0x1    @ 08105682 0126
 LAB_08105684:
-    ldr r1, PTR_WIN0H_081056ac               @ 08105684 0949
+    ldr r1, lit_win0h_56ac                   @ 08105684 0949
     movs r0,#0xf0    @ 08105686 f020
     strh r0,[r1,#0x0]                        @ 08105688 0880
     ldrb r3,[r5,#0x1f]                       @ 0810568a eb7f
@@ -16105,18 +16332,18 @@ LAB_08105684:
 LAB_081056a0:
     movs r1,#0x90    @ 081056a0 9021
     b LAB_081056b2                           @ 081056a2 06e0
-DAT_081056a4:
-    .word  0x02000000                     @ 081056a4 00000002
-DAT_081056a8:
-    .word  0x000053f0                     @ 081056a8 f0530000
-PTR_WIN0H_081056ac:
-    .word  WIN0H                          @ 081056ac 40000004
+lit_ewram_base_56a4:
+    .word  EWRAM_BASE                     @ 081056a4 00000002  Window test, recipes: EWRAM base of the saved-slot bitmap.
+lit_deck_recipe_valid_bits_offset_56a8:
+    .word  DECK_RECIPE_VALID_BITS_OFFSET  @ 081056a8 f0530000  Window test, recipes: bit i = deck recipe i saved.
+lit_win0h_56ac:
+    .word  WIN0H                          @ 081056ac 40000004  WIN0 X range 0 to 240.
 LAB_081056b0:
     movs r1,#0xa0    @ 081056b0 a021
 LAB_081056b2:
-    ldr r0, PTR_WIN0V_081056d4               @ 081056b2 0848
+    ldr r0, lit_win0v_56d4                   @ 081056b2 0848
     strh r1,[r0,#0x0]                        @ 081056b4 0180
-    ldr r1, PTR_WININ_081056d8               @ 081056b6 0849
+    ldr r1, lit_winin_56d8                   @ 081056b6 0849
     movs r0,#0x3f    @ 081056b8 3f20
     strb r0,[r1,#0x0]                        @ 081056ba 0870
     adds r1,#0x2    @ 081056bc 0231
@@ -16131,15 +16358,15 @@ LAB_081056b2:
     orrs r0,r1    @ 081056ce 0843
     strh r0,[r2,#0x0]                        @ 081056d0 1080
     b LAB_081056ea                           @ 081056d2 0ae0
-PTR_WIN0V_081056d4:
-    .word  WIN0V                          @ 081056d4 44000004
-PTR_WININ_081056d8:
-    .word  WININ                          @ 081056d8 48000004
+lit_win0v_56d4:
+    .word  WIN0V                          @ 081056d4 44000004  WIN0 Y range 0 to 144, or 0 to 160 for a valid entry.
+lit_winin_56d8:
+    .word  WININ                          @ 081056d8 48000004  WININ 0x3f and WINOUT 0x3e.
 LAB_081056dc:
     movs r2,#0x80    @ 081056dc 8022
     lsls r2,r2,#0x13    @ 081056de d204
     ldrh r1,[r2,#0x0]                        @ 081056e0 1188
-    ldr r0, DAT_08105708                     @ 081056e2 0948
+    ldr r0, lit_dispcnt_win0_clear_mask_5708 @ 081056e2 0948
     ands r0,r1    @ 081056e4 0840
     strh r0,[r2,#0x0]                        @ 081056e6 1080
     ldrb r3,[r5,#0x1f]                       @ 081056e8 eb7f
@@ -16156,16 +16383,16 @@ LAB_081056ea:
     ldrb r6,[r5,#0x1f]                       @ 081056fe ee7f
     orrs r0,r6    @ 08105700 3043
 
-@ 将 r0 写入场景控制块 0x0202f3c0[+0x1f] (scene mode_flags 字段), 通过尾调用 return_zero_from_scene_dispatch 固定返回 0. 调用方 dispatch_card_list_scene_state 在场景状态转换末段调用本函数, 传入经 AND 0x7f 处理过的标志字节, 用于保存模式标志并以返回 0 告知状态机迭代已完成. 函数体仅 2 条指令 (strb + b), 是场景状态机中典型的 set-flag-then-exit 尾调用惯用法.
+@ Fragment of dispatch_card_list_scene_state: store r0 to the flag byte gCardListView+0x1f and return 0 through return_zero_from_scene_dispatch. Entered by long-branch BL (clear bit 7 after the name input, set bit 7 in card_list_start_name_input) and by fall-through from render_card_list_scene_frame_tail when the fade sets bit 6.
 set_scene_mode_flag:
     strb r0,[r5,#0x1f]                       @ 08105702 e877
     b return_zero_from_scene_dispatch        @ 08105704 1be0
     .zero  0x2
-DAT_08105708:
-    .word  0x0000dfff                     @ 08105708 ffdf0000
+lit_dispcnt_win0_clear_mask_5708:
+    .word  DISPCNT_WIN0_CLEAR_MASK        @ 08105708 ffdf0000  Kind 0: disable WIN0.
 LAB_0810570c:
-    ldr r0, PTR_BLDCNT_08105728              @ 0810570c 0648
-    ldr r7, DAT_0810572c                     @ 0810570e 074f
+    ldr r0, lit_card_list_scene_bldcnt_5728  @ 0810570c 0648
+    ldr r7, lit_card_list_scene_bldcnt_bg0_alpha_572c @ 0810570e 074f
     adds r1,r7,#0x0    @ 08105710 391c
     strh r1,[r0,#0x0]                        @ 08105712 0180
     .hword 0x4651    @ 08105714 5146
@@ -16173,30 +16400,30 @@ LAB_0810570c:
     ldrsh r0,[r1,r2]                         @ 08105718 885e
     cmp r0,#0x0                              @ 0810571a 0028
     bne LAB_08105734                         @ 0810571c 0ad1
-    ldr r1, PTR_BLDALPHA_08105730            @ 0810571e 0449
+    ldr r1, lit_card_list_scene_bldalpha_5730 @ 0810571e 0449
     movs r3,#0xe2    @ 08105720 e223
     lsls r3,r3,#0x3    @ 08105722 db00
     adds r0,r3,#0x0    @ 08105724 181c
     b LAB_0810573c                           @ 08105726 09e0
-PTR_BLDCNT_08105728:
-    .word  BLDCNT                         @ 08105728 50000004
-DAT_0810572c:
-    .word  0x00003e41                     @ 0810572c 413e0000
-PTR_BLDALPHA_08105730:
-    .word  BLDALPHA                       @ 08105730 52000004
+lit_card_list_scene_bldcnt_5728:
+    .word  BLDCNT                         @ 08105728 50000004  After the fade (view+0x1f bit 6): BG0 alpha blend.
+lit_card_list_scene_bldcnt_bg0_alpha_572c:
+    .word  CARD_LIST_SCENE_BLDCNT_BG0_ALPHA @ 0810572c 413e0000  BG0 first target, alpha blend, BG1-BG3, OBJ and backdrop second target.
+lit_card_list_scene_bldalpha_5730:
+    .word  BLDALPHA                       @ 08105730 52000004  Kind 0: BLDALPHA 0x710.
 LAB_08105734:
-    ldr r1, PTR_BLDALPHA_08105750            @ 08105734 0649
+    ldr r1, lit_card_list_scene_bldalpha_5750 @ 08105734 0649
     movs r4,#0xa2    @ 08105736 a224
     lsls r4,r4,#0x3    @ 08105738 e400
     adds r0,r4,#0x0    @ 0810573a 201c
 LAB_0810573c:
     strh r0,[r1,#0x0]                        @ 0810573c 0880
 
-@ 场景状态机分派函数的公共返回 0 出口. 设置 r0=0 后落入 return_one_from_scene_dispatch 的公共栈恢复+返回序列. 与 return_one_from_scene_dispatch (FUN_08105740) 构成对称的 return_zero/return_one 对, 供 dispatch_card_list_scene_state 等场景状态机 在各分支末尾直接尾跳转. 该模式在 GBA 场景状态机中普遍用于将 '本帧是否完成转换' 的布尔值返回给驱动循环.
+@ Return path of dispatch_card_list_scene_state: set r0 to 0 and fall into return_one_from_scene_dispatch. Entered by fall-through from render_card_list_scene_frame_tail, by B and by long-branch BL.
 return_zero_from_scene_dispatch:
     movs r0,#0x0    @ 0810573e 0020
 
-@ 场景状态机分派函数的公共返回 1 出口兼栈恢复序列. 调用方 dispatch_card_list_scene_state 等场景驱动函数以 push {r4,r5,r6,r7,lr} + push {r5,r6,r7} + sub sp,#0xc 的三段式栈建立帧, 本函数用 add sp,#0xc + pop {r3,r4,r5} + pop {r4,r5,r6,r7} + pop {r1}; bx r1 将三段完全拆除并跳返. 与 return_zero_from_scene_dispatch (FUN_0810573e) 构成对称对, set_card_list_slot_count 等短函数直接尾跳本函数以返回 1.
+@ Epilogue of dispatch_card_list_scene_state: release 0xc stack bytes, restore r8 through r10 and r4 through r7 and return r0. Entered by fall-through from return_zero_from_scene_dispatch and by long-branch BL or B with r0 = 1.
 return_one_from_scene_dispatch:
     add sp,#0xc                              @ 08105740 03b0
     pop {r3,r4,r5}                           @ 08105742 38bc
@@ -16206,25 +16433,25 @@ return_one_from_scene_dispatch:
     pop {r4,r5,r6,r7}                        @ 0810574a f0bc
     pop {r1}                                 @ 0810574c 02bc
     bx r1                                    @ 0810574e 0847
-PTR_BLDALPHA_08105750:
-    .word  BLDALPHA                       @ 08105750 52000004
+lit_card_list_scene_bldalpha_5750:
+    .word  BLDALPHA                       @ 08105750 52000004  Kinds other than 0: BLDALPHA 0x510.
 
-@ 仅含 movs r0,#1; bx lr 两条指令的无操作占位函数, 固定返回 1. 被 card_list 场景的 3 个场景变体驱动 (FUN_08108940 / FUN_08108da4 / FUN_08108eec) 共同调用, 根据调用位置推断为场景生命周期中某一阶段的空实现槽 (如 cleanup / finalize). 函数体字节与 return_one_card_list_stub (0x08104328) / return_one_scene_card_list (0x080ff430) 模式完全一致. indeg=3 且 tag 为 scene_card_list.
+@ Return 1 without side effects. Called next to dispatch_card_list_scene_state by tick_card_list_scene_mode0_exit, tick_deck_edit_card_list_frame and tick_deck_edit_name_input_frame.
 return_one_scene_stub:
     movs r0,#0x1    @ 08105754 0120
     bx lr                                    @ 08105756 7047
 
-@ 根据当前 card_list 显示模式返回卡牌列表最大有效 index 上限的查询函数. 从 0x0202a4d0[+0x18] (s16 mode, 值 0..5) 读取显示模式: 若 mode==4 (全卡数据库), 调用 get_card_data_format_id 并返回其结果; 若 mode 在 [5..6] 范围 (EX/GB pack), 读 0x0202a4d0[+0x24] (s16 pack_card_count) 并加 0xc 返回; 其余 mode 返回固定值 0x3c (60). 被 FUN_081089d8 (pass_input) 和 FUN_08108da4 (card_list scene) 调用, 用于在滚动/选择时验证 index 是否越界. 纯只读无副作用.
-query_card_list_max_index:
+@ Return the number of entries of list kind gCardListState+0x18: get_card_data_format_id() for kind 4, gCardListState+0x24 + 12 (built-in banlists plus 12 custom slots) for kinds 5 and 6, and 60 deck recipes for other kinds.
+get_card_list_kind_entry_count:
     push {lr}                                @ 08105758 00b5
-    ldr r1, DAT_08105768                     @ 0810575a 0349
+    ldr r1, lit_gcardliststate_5768          @ 0810575a 0349
     ldrh r0,[r1,#0x18]                       @ 0810575c 088b
     cmp r0,#0x4                              @ 0810575e 0428
     bne LAB_0810576c                         @ 08105760 04d1
     bl get_card_data_format_id               @ 08105762 19f729f8
     b LAB_08105780                           @ 08105766 0be0
-DAT_08105768:
-    .word  0x0202a4d0                     @ 08105768 d0a40202
+lit_gcardliststate_5768:
+    .word  gCardListState                 @ 08105768 d0a40202  +0x18 list kind; +0x24 built-in banlist count for kinds 5 and 6.
 LAB_0810576c:
     subs r0,#0x5    @ 0810576c 0538
     lsls r0,r0,#0x10    @ 0810576e 0004

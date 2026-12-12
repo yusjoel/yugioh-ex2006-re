@@ -2713,7 +2713,12 @@ title_ex_bg1_path:
     .incbin "roms/2343.gba", 0x1E507F0, 0x804
 card_name_ellipsis_dot_str:  @ 0x09e50ff4 render_card_name_label 在截断卡名后于 X 157/162 画两次
     .asciz "."
-    .incbin "roms/2343.gba", 0x1E50FF6, 0x77DE
+    .incbin "roms/2343.gba", 0x1E50FF6, 0x180E
+@ 空字符串：dispatch_card_list_scene_state 在已存名称的语言类别与当前语言不符时以此作为名称输入初值
+card_list_empty_name_str:  @ 0x09e52804
+    .asciz ""
+    .zero 3
+    .incbin "roms/2343.gba", 0x1E52808, 0x5FCC
 demo_scene_phase_table:                           @ 0x09e587d4 demo 场景阶段分派表 (THUMB fn ptr, addr|1)
 	.word reset_display_and_gl_state + 1          @ phase 0: 复位显示/GL 状态
 	.word load_demo_obj_resource_slot0 + 1        @ phase 1: 加载 demo OBJ 资源 slot0

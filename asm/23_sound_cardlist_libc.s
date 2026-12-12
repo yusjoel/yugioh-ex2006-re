@@ -2297,7 +2297,7 @@ return_one_puzzle_deck_init_stub__081089d4:
     movs r0,#0x1    @ 081089d4 0120
     bx lr                                    @ 081089d6 7047
 
-@ Handle the transition from banlist password input through slot 7 of the enter_forb_ltd_lists_page table. The word at 0x09e60a80 holds 0x081089d9. Return 0 if dispatch_banlist_pass_input_frame(0x0202a2c0) returns zero. Otherwise call reset_obj_palette_vram_and_list(0x02029eb0) and store_ewram_ctx_ptr_and_clear_mode_flags(0x0202f440). Let list be 0x0202a4d0 and old be the dispatch halfword at gPrng+0x204. If bit 0 at gPrng+0x23a is clear, write 5 at list+0x18 and 0xffff at list+0x1a, then save list+4 at list+0x1c. Scan from signed halfword list+0x24 up to but excluding query_card_list_max_index() for the first index where check_card_index_in_format_range returns zero. Store that index or the original starting value at 0x0202f3c0+0x24, zero the next halfword and write (old & 0xc03f) | 0xc0 to that dispatch halfword. If bit 0 is set, restore list+4 from list+0x1c, set bit 0 at gPrng+0x244 and write old & 0xc03f to that dispatch halfword. Return 1 on either completed path.
+@ Handle the transition from banlist password input through slot 7 of the enter_forb_ltd_lists_page table. The word at 0x09e60a80 holds 0x081089d9. Return 0 if dispatch_banlist_pass_input_frame(0x0202a2c0) returns zero. Otherwise call reset_obj_palette_vram_and_list(0x02029eb0) and store_ewram_ctx_ptr_and_clear_mode_flags(0x0202f440). Let list be 0x0202a4d0 and old be the dispatch halfword at gPrng+0x204. If bit 0 at gPrng+0x23a is clear, write 5 at list+0x18 and 0xffff at list+0x1a, then save list+4 at list+0x1c. Scan from signed halfword list+0x24 up to but excluding get_card_list_kind_entry_count() for the first index where check_card_index_in_format_range returns zero. Store that index or the original starting value at 0x0202f3c0+0x24, zero the next halfword and write (old & 0xc03f) | 0xc0 to that dispatch halfword. If bit 0 is set, restore list+4 from list+0x1c, set bit 0 at gPrng+0x244 and write old & 0xc03f to that dispatch halfword. Return 1 on either completed path.
 transition_banlist_pass_to_card_list:
     push {r4,r5,r6,lr}                       @ 081089d8 70b5
     ldr r0, DAT_08108a1c                     @ 081089da 1048
@@ -2323,7 +2323,7 @@ transition_banlist_pass_to_card_list:
     strh r0,[r4,#0x1a]                       @ 08108a08 6083
     ldrh r0,[r4,#0x4]                        @ 08108a0a a088
     strh r0,[r4,#0x1c]                       @ 08108a0c a083
-    bl query_card_list_max_index             @ 08108a0e fcf7a3fe
+    bl get_card_list_kind_entry_count        @ 08108a0e fcf7a3fe
     adds r6,r0,#0x0    @ 08108a12 061c
     movs r5,#0x0    @ 08108a14 0025
     movs r1,#0x24    @ 08108a16 2421
@@ -2840,7 +2840,7 @@ LAB_08108dfe:
     strh r0,[r2,#0x18]                       @ 08108dfe 1083
     movs r0,#0x0    @ 08108e00 0020
     strh r0,[r2,#0x1a]                       @ 08108e02 5083
-    bl query_card_list_max_index             @ 08108e04 fcf7a8fc
+    bl get_card_list_kind_entry_count        @ 08108e04 fcf7a8fc
     adds r6,r0,#0x0    @ 08108e08 061c
     movs r5,#0x0    @ 08108e0a 0025
     movs r4,#0x0    @ 08108e0c 0024

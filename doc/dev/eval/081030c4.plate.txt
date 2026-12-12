@@ -1,1 +1,1 @@
-Call reset_sections_to_owned_cards, then rebuild_section_view_list for sections 0..3. Return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 9 (BL at 0x08104b0e, inside the ROM_INCBIN block 0x08104ad4..0x08104c00).
+Call reset_sections_to_owned_cards, then rebuild_section_view_list for sections 0..3. Return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 9 (BL at 0x08104b0e, reached through card_list_scene_action_case_table).

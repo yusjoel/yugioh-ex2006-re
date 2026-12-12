@@ -1,0 +1,1 @@
+Fragment of dispatch_card_list_scene_state: store r0 as the scene result at gCardListState+0x20 and return 1 through return_one_from_scene_dispatch. Entered by fall-through from the preceding movs r0,#0 (B key, reached also by B from card_list_action_case_load_record) and by a long-branch BL from the exit countdown.
