@@ -1,0 +1,1 @@
+Count the copies in section r0 of cards that check_card_pair_allowed accepts as card r1, comparing the card ID (halfword 0 of the 0x16-byte card_stats_table row) of r1 with that of every entry. Each matching entry adds its copies (bits 15:12); when r2 is not NULL its card number is also appended once per copy as words at r2. Return the total.

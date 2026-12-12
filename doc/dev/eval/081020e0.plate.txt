@@ -1,0 +1,1 @@
+Store field (s, 0) of sections 0..3 (read_card_list_field_by_row_col) as bytes in gCardListField0Save, call build_card_list_slot_display_entries to build the deck record at gCardListState+0x184 from the header at +0x6c and sections 1..3, and copy those 0x118 bytes to gCardListDisplayBuf. Return 1.

@@ -284,6 +284,7 @@
 .equ gCardListState,             0x0202A4D0  @ 卡表状态 (0x4ee4 B)：+0 模式、+2 退出码、+4 区段、+6 页、+0x1a14 计数表
 .equ gCardListView,              0x0202F3C0  @ 卡表显示上下文 (0x80 B)：+0x1e/+0x1f 显示标志、+0x38 槽类型
 .equ gCardListFontBuf,           0x0202F440  @ 卡表字体缓冲；init_card_list_scene_state 经 store_ewram_ctx_ptr_and_clear_mode_flags 装入 gFontJpCtx+0
+.equ gCardListField0Save,       0x02006C34  @ 4 B，区段 0..3 的字段 (s,0) 存档（1..5，载入时越界取 3）；= gCardListDisplayBuf+0x5afc
                                              @ +0x88 = u32 fs_load 返回的解压数据指针
                                              @ +0x8c = u32 packed bitfield
                                              @         bit 0      = done flag

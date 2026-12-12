@@ -89,3 +89,20 @@
 .equ CARD_LIST_DECK_TIMER_LIMIT_FRAMES,     0x00002a6b  @ 卡组计时总帧数 0x2a6b（剩余秒 = (0x2a6b-已过帧)/60）
 .equ CARD_LIST_CATEGORY_COUNT_TABLE_OFFSET, 0x00001a24  @ gCardListState+0x1a24 每区段 9 个分类计数半字（+s*18+i*2，build_deck_slot_count_table 累加）
 .equ CARD_LIST_CATEGORY_COUNT_HIDDEN_OAM_TILE, 0x00008f4f  @ 分类计数不显示时的 tile 0x34f、调色板 8、优先级 3
+.equ CARD_LIST_SCROLLBAR_TRACK_OAM_TILE,    0x00009f93  @ 滚动条轨道：tile 0x393、调色板 9、优先级 3；X 0xec，按 4/4/2/1 tile 分段画于 Y 0x37/0x57/0x77/0x81
+.equ CARD_LIST_SCROLLBAR_TOP_OAM_TILE,      0x00009be0  @ 滚动条顶端：tile 0x3e0、调色板 9、优先级 2，X 0xec Y 0x2f
+.equ CARD_LIST_SCROLLBAR_BOTTOM_OAM_TILE,   0x00009be1  @ 滚动条底端：tile 0x3e1、调色板 9、优先级 2，X 0xec Y 0x89
+.equ CARD_LIST_SCROLLBAR_THUMB_TOP_OAM_TILE, 0x00009be3  @ 滑块上帽：tile 0x3e3，画于滑块 Y-8
+.equ CARD_LIST_SCROLLBAR_THUMB_BOTTOM_OAM_TILE, 0x00009be4  @ 滑块下帽：tile 0x3e4，画于滑块 Y+高度
+.equ CARD_LIST_SCROLLBAR_THUMB_TILE_BASE,   0x000003e1  @ 滑块高 h=4..7 时用单个 8x8 tile 0x3e1+h（X 0xed）
+.equ CARD_LIST_OAM_PAL9_PRIO2,              0xffff9800  @ OBJ attr2 调色板 9、优先级 2（符号扩展，低半 0x9800）
+.equ CARD_LIST_SCROLLBAR_THUMB_FILL_OAM_TILE, 0x00009be9  @ 滑块高 h>7 时的填充 tile 0x3e9（(h+7)/8 个，间距 8）
+.equ CARD_LIST_FIELD0_SAVE_FROM_DECK_BUF,   0x00005afc  @ gCardListField0Save 相对 gCardListDisplayBuf 的偏移 0x5afc
+.equ CARD_LIST_INITIAL_COUNT_TABLE_OFFSET,  0x00001a1c  @ gCardListState+0x1a1c 每区段张数快照（载入 IWRAM 卡组时从 +0x1a14 复制；第 1 项即 CARD_LIST_COUNT_SLOT5_OFFSET）
+.equ DECK_RECIPE_VALID_BITS_OFFSET,         0x000053f0  @ EWRAM_BASE+0x53f0 u32 位图：位 i 置位时种类 0 卡组记录 i（gCampaignSpriteCtxBase+i*0x118）可载入
+.equ CARD_LIST_ENTRY_CARD_MASK,             0x00000fff  @ 区段条目半字 bits 11:0 卡号
+.equ CARD_LIST_ENTRY_CARD_CLEAR_MASK,       0xfffff000  @ 清条目卡号 bits 11:0、保留 bits 15:12 张数（符号扩展）
+.equ CARD_LIST_ENTRY_COUNT_TABLE_OFFSET,    0x00001a0c  @ gCardListState+0x1a0c 每区段条目数半字表（区段 0..3）
+.equ CARD_LIST_SECTION1_CARDS_OFFSET,       0x0000140c  @ gCardListState 区段 1 卡表（按卡号升序的条目半字）
+.equ CARD_LIST_SECTION2_CARDS_OFFSET,       0x0000160c  @ gCardListState 区段 2 卡表（按卡号升序的条目半字）
+.equ CARD_LIST_SECTION3_CARDS_OFFSET,       0x0000180c  @ gCardListState 区段 3 卡表（按卡号升序的条目半字）
