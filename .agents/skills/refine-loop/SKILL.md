@@ -2,6 +2,7 @@
 name: refine-loop
 description: Drive the address-ordered per-segment refinement loop for an already-named disassembly module (asm/NN_*.s). Symbolizes constants/labels/data, carves inter-function ROM_INCBIN, disassembles mislabeled code, fixes comments — all byte-identical. Use when the user says "继续细化" / "细化 Seg-N" / "/refine-loop" / wants to refine a code segment to eliminate DAT_/ROM_INCBIN residue.
 ---
+<!-- 由 tools/agent-sync/sync_codex.py 从 .claude/skills/refine-loop/SKILL.md 生成，请改源文件后重新同步 -->
 
 # Refine Loop Driver Skill (slim)
 
@@ -39,7 +40,7 @@ description: Drive the address-ordered per-segment refinement loop for an alread
 
 ## 3-agent 体系 (executor → reviewer → fixer)
 
-每段经 3 个 sub-agent (位于 `.Codex/agents/refine-*.md`), 角色分离防自评污染:
+每段经 3 个 sub-agent (位于 `.codex/agents/refine-*.toml`), 角色分离防自评污染:
 
 ```
 1. refine-executor → doc/dev/refine/<Seg-N>.proposal.md
@@ -85,11 +86,11 @@ R8 图形目视核对 · R9 byte-identical + 备份。
 | 文件 | 用途 |
 |------|------|
 | `doc/dev/refine-progress.md` | **跨文件总进度** (25 文件总表 + 当前文件/下一任务 + 自动推进) — 入口真源 |
-| `.Codex/agents/refine-{executor,reviewer,fixer}.md` | 3 sub-agent prompt |
+| `.codex/agents/refine-{executor,reviewer,fixer}.toml` | 3 sub-agent prompt |
 | `doc/dev/refine/<Seg-N>.{proposal,review}.md` | 每段 proposal + review 留痕 |
 | `doc/dev/methodology/refine-loop.md` | 完整方法论 (按需读) |
 | `doc/dev/p5-refine-<file>.md` | 活动文件进度 + §五 Seg 路线图 + §5.1 登记 |
-| `.Codex/skills/symbolization` 或 `doc/dev/methodology/symbolization.md` | 字面量池符号化细节 |
+| `doc/dev/methodology/symbolization.md` | 字面量池符号化细节 |
 | `tools/asm-regen/{ghidra-run-script,ghidra-export-range}.bat` | Ghidra 脚本 / 重导出 |
 | `doc/dev/methodology/ghidra-scripting.md` | 脚本模板、API 和验收；逐段脚本写入 output/ghidra-runs/ |
 | `tools/ghidra-labeling/DisassembleHiddenFuncs.py` | R4 disasm 参考实现 |

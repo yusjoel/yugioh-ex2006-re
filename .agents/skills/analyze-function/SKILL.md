@@ -2,6 +2,7 @@
 name: analyze-function
 description: Use this skill when the user asks to analyze a specific function in the GBA ROM disassembly, e.g. "分析FUN_080d6290", "分析 0x080d6290", "analyze FUN_xxxxxxxx", "深入分析 FUN_xxxxxxxx". Performs static analysis on the function in asm/all.s, proposes a name + plate comment + parameter signature + line-level annotations + related data labels, then walks the full Ghidra write-back pipeline (rename, label, refs, comments, asm regen, byte-identical verify, CSV sync). Skip for casual mentions or when only naming needed without deep analysis.
 ---
+<!-- 由 tools/agent-sync/sync_codex.py 从 .claude/skills/analyze-function/SKILL.md 生成，请改源文件后重新同步 -->
 
 # 分析单函数 + 写入 Ghidra 标准流程
 

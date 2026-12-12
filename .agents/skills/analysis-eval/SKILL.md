@@ -2,6 +2,7 @@
 name: analysis-eval
 description: Score a function naming proposal against the 9-criteria rubric (R1-R9, total 45) and write a complete doc/dev/eval/<ADDR>.md file with scores, evidence, and a mandatory executable fix list. Use when reviewing function naming proposals, or whenever the user says "评分 X 函数命名" / "review naming proposal X" / "看看这次命名质量". This skill encapsulates BOTH the rubric AND the eval doc format — they are inseparable.
 ---
+<!-- 由 tools/agent-sync/sync_codex.py 从 .claude/skills/analysis-eval/SKILL.md 生成，请改源文件后重新同步 -->
 
 # Analysis Evaluation Skill
 

@@ -1,6 +1,8 @@
 # AGENTS.md
 
-This file provides guidance to Codex (Codex.ai/code) when working with code in this repository.
+<!-- 由 tools/agent-sync/sync_codex.py 从 CLAUDE.md 生成，请改源文件后重新同步 -->
+
+This file provides guidance to Codex when working with code in this repository.
 
 ## 项目性质
 
@@ -97,9 +99,9 @@ GDB MCP 无法处理断点命中后的状态，改用 batch 脚本：
 **用途**: 自底向上递归命名 ROM 函数。完整文档 `doc/dev/methodology/analysis-loop.md`，进度跟踪 `doc/dev/eval/PROGRESS.md`。
 
 **组件**:
-- 4 sub-agent: `analysis-{executor,reviewer,fixer,lesson-keeper}` (位于 `.Codex/agents/`)
+- 4 sub-agent: `analysis-{executor,reviewer,fixer,lesson-keeper}` (位于 `.codex/agents/`)
 - 2 skill: `analysis-eval` (R1-R9 评分单一权威, 满分 45) + `analysis-loop` (驱动器, 含 Step 0+1+2 前置 + 落地 phase)
-- 经验沉淀: `~/.Codex/projects/E--Workspace-yugioh-ex2006-re/memory/feedback_*.md`
+- 经验沉淀: `doc/dev/memory/feedback_*.md`
 
 **入口**: `Skill: analysis-loop [<addr>]`（不传 addr 则从 PROGRESS.md "下一步"字段读）
 
@@ -110,7 +112,7 @@ GDB MCP 无法处理断点命中后的状态，改用 batch 脚本：
 **用途**: 在**已命名**基础上对一个模块文件做**内部细化**——立即数符号化 / 消灭 `DAT_` 自动名 / 误标数据反汇编 / 函数间 `ROM_INCBIN` carve / 注释订正, 全程 byte-identical。与命名互补。**总目标**: `asm/` 下 25 个模块全部细化。完整方法论 `doc/dev/methodology/refine-loop.md`, **跨文件总进度 `doc/dev/refine-progress.md`** (从总进度读取当前文件及下一段；先拆分，再按地址推进)。
 
 **组件**:
-- 3 sub-agent: `refine-{executor,reviewer,fixer}` (位于 `.Codex/agents/`; executor 测绘+ref-scan分类+计划 → reviewer C1-C13 自主复核 → fixer 模式A改proposal/模式B落地)
+- 3 sub-agent: `refine-{executor,reviewer,fixer}` (位于 `.codex/agents/`; executor 测绘+ref-scan分类+计划 → reviewer C1-C13 自主复核 → fixer 模式A改proposal/模式B落地)
 - 1 skill `refine-loop` (驱动器) + `doc/dev/methodology/refine-loop.md` (R1-R9 细化清单 + 三条硬规则 + carve/disasm/符号化技法)
 - 每段留痕: `doc/dev/refine/<Seg-N>.{proposal,review}.md`
 
@@ -137,6 +139,12 @@ eval 文档 / proposal / commit message / agent 输出中出现以下任一 → 
 `proposed_name` 必须 `^[a-z][a-z0-9_]+$` 形式, 且语义 `verb_object[_qualifier]`:
 - ✓ `apply_zone_cursor_step` / `commit_line_buffer_to_sprite_vram`
 - ✗ `helper` / `process_data` / `do_thing` / `func_N` / `handler_N`
+
+## 代理配置双端同步
+
+- Claude 侧为唯一编辑源：`.codex/agents/*.toml`、`.agents/skills/*/SKILL.md`、`AGENTS.md`。Codex 侧 `.codex/agents/*.toml`、`.agents/skills/*/SKILL.md`、`AGENTS.md` 均由 `python tools/agent-sync/sync_codex.py` 生成，不要手改。
+- 改完 Claude 侧后运行同步脚本；`--check` 只比对不写入，有差异时退出码为 1。
+- 经验库 `doc/dev/memory/`（feedback + observation_pool + 索引）两端共用。
 
 ## Ghidra 脚本保存约定
 

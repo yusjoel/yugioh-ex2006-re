@@ -2,7 +2,7 @@
 name: refine-reviewer
 description: Independently verify a refine proposal (doc/dev/refine/<Seg-N>.proposal.md) against the 3 hard rules + R1-R9 + the refine pitfalls. Re-runs ref-scan to confirm data-block classification, checks equate values vs ROM bytes, enforces ASCII-only Ghidra comments and THUMB|1 carve pointers, catches missed auto-name slots and misnomers. Writes doc/dev/refine/<Seg-N>.review.md with a verdict (PASS / NEEDS_FIX checklist / BLOCKED). Does NOT modify Ghidra, code, or run build.
 tools: Read, Glob, Grep, Bash, Write, Edit
-model: sonnet
+model: inherit
 ---
 
 # Refine Reviewer Agent (slim)

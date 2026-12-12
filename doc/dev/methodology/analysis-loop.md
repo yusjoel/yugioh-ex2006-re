@@ -57,8 +57,8 @@
 │  - doc/dev/eval/<ADDR>.proposal.md  (executor 产出)      │
 │  - doc/dev/eval/<ADDR>.md           (reviewer 评分历史)   │
 │  - doc/dev/eval/PROGRESS.md         (跨会话进度跟踪 ★)   │
-│  - doc/dev/eval/observation_pool.md (lesson 待沉淀池)     │
-│  - ~/.claude/.../memory/feedback_*.md (≥2 复现的经验)    │
+│  - doc/dev/memory/observation_pool.md (lesson 待沉淀池)     │
+│  - doc/dev/memory/feedback_*.md (≥2 复现的经验)    │
 └──────────────────────────────────────────────────────────┘
 ```
 
@@ -71,7 +71,7 @@
 | **executor** | ADDR + 上下文 (depth/indeg/class/已命名 caller-callee) | `<ADDR>.proposal.md` (name + plate + sig + 行注释 + 6 层证据) | 不打分 / 不动 Ghidra / 不更新 PROGRESS |
 | **reviewer** | proposal + asm/all.s + callgraph | `<ADDR>.md` (R1-R9 评分 45 满, + 可执行清单) 通过 analysis-eval skill 写 | 不修代码 / 不被 proposal 注释污染 / 不打 44/45 / 不豁免硬规则 / 不评 Ghidra/CSV/build/byte-identical |
 | **fixer** | NEEDS_FIX: eval 清单; PASSED: 落地信号 | NEEDS_FIX 模式: 改 proposal; PASSED 模式: Ghidra rename + plate + asm 重导 + build + byte-identical + CSV 同步 + PROGRESS 更新 | 不重新打分 / 不顺手优化清单外 / 不迎合 byte-identical 失败 / 不自行降级 / 不 commit / 不在 NEEDS_FIX 模式跑落地 |
-| **lesson-keeper** | loop 完整历史 (proposal/eval 多版本 + fixer reports) | observation_pool +1 行 (1 次观察); ≥2 次同主题晋升 `memory/feedback_*.md` + 回灌引用到 agent/skill | 不沉淀一次性决策 / 不复制规则到 agent (只插引用) / 不动代码 |
+| **lesson-keeper** | loop 完整历史 (proposal/eval 多版本 + fixer reports) | observation_pool +1 行 (1 次观察); ≥2 次同主题晋升 `doc/dev/memory/feedback_*.md` + 回灌引用到 agent/skill | 不沉淀一次性决策 / 不复制规则到 agent (只插引用) / 不动代码 |
 
 ---
 
@@ -155,8 +155,8 @@
 | `doc/dev/eval/PROGRESS.md` | 跨会话进度跟踪 |
 | `doc/dev/eval/<ADDR>.proposal.md` | executor 产出 (per-function) |
 | `doc/dev/eval/<ADDR>.md` | reviewer 评分 (per-function) |
-| `doc/dev/eval/observation_pool.md` | lesson-keeper 待沉淀的 1 次观察 |
-| `~/.claude/projects/E--Workspace-yugioh-ex2006-re/memory/feedback_*.md` | ≥2 次复现晋升的经验规则 |
+| `doc/dev/memory/observation_pool.md` | lesson-keeper 待沉淀的 1 次观察 |
+| `doc/dev/memory/feedback_*.md` | ≥2 次复现晋升的经验规则 |
 | `tools/ad-hoc/{resolve_fnptr_tables,classify_closure,topo_sort_closure,gen_progress_md}.py` | Step 0/1/2/init 工具 |
 | `temp/{complete_callgraph,fnptr_tables,closure_classified,closure_topo_order}.csv` | 前置产出 (gitignored) |
 

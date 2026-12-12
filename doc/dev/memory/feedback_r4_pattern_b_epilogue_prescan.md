@@ -1,0 +1,57 @@
+---
+name: r4-Pattern-B-epilogue-batch-prescan-HARD-GATE
+description: "batch 开始前批量预扫所有函数的 epilogue 类型（Pattern B void / Sub-case E passthrough / normal），写 R4 前必须知道每个函数的出口类别；三批连续失败（#155/#167/#169）→ 注入预扫 → 两批连续零失败（#170/#171）完整闭环验证。"
+type: feedback
+---
+
+## 规则正文
+
+**Pattern B (`pop {r0}; bx r0`) 和 Sub-case E (`pop {rN}; bx rN`, N≠0) 在 batch 内部会批量传染**：当某语义簇（sound engine / tick phase / dispatch stub 等）统一使用同一 epilogue 惯用法时，executor 一旦对第一个函数建立"透传"印象，就会不加复查地将该印象复制给后续所有兄弟函数，导致整批 R4 全部错误。
+
+**根本对策：批量预扫 epilogue 类型**，在写任何 R4 条目之前，先将所有函数的 epilogue 分入三类：
+
+| 类型 | epilogue 形式 | R4 结论 |
+|------|-------------|---------|
+| Pattern B void | `pop {r0}; bx r0` | void（pop 覆盖 bl 返回值） |
+| Sub-case E passthrough | `pop {rN}; bx rN`（N≠0） | **Step B required**: scan backward for last `movs r0,#K` / `mov r0,rX`, enumerate that value with semantic meaning — NOT void |
+| Normal return | `pop {...,pc}` / `bx lr` 等 | 正常分析 r0 最后写入 |
+
+预扫的实现形式：在 R7 MANIFEST 块之后、第一个函数提案之前，输出一个 **EPILOGUE PRESCAN** 表格，列出每个地址及其 epilogue 类型标签，**对 Sub-case E 函数同时记录最后一条 r0 写指令及其值**，然后再开始逐函数写 R4。
+
+**Sub-case E 两步规则（batch#174 新增）**：预扫分类为 Sub-case E 只是第一步，不是终点。第二步必须执行：从 `pop {rN}; bx rN` 向上扫描，找到最后一条 r0 赋值指令（`movs r0,#K` / `mov r0,rX` / `adds r0,rX,#0`），在 R4 中枚举该值及其语义含义。"Sub-case E 所以不是 void" 不等于"已完成 R4"——还缺值的枚举。如果 plate body 内已经引用了某条 `movs r0,#N` 指令，R4 更不得为 void（write-acknowledged-yet-voided 违规）。
+
+## Why
+
+三批连续 Pattern B 失败（Sub-case F 和 Pattern B 形式均有）：
+- batch#155：8 函数 `invoke_card_display_op_0x31_subN` + `set_equip_activation_state` 簇，全部 `pop {r0}; bx r0` 被误标"透传"。
+- batch#167：3 函数 pack scene subsystem（sound channel forward / pack dispatch / card stats），全部 `pop {r0}; bx r0` 被误标"透传"。
+- batch#169：2 函数 sound engine trampoline cluster（0x0810b060 / 0x0810cf60），全部 `pop {r0}; bx r0` 被误标"透传"。
+
+注入批量预扫后正向验证：
+- batch#170（0x0810d04c..0x0810db50）：executor 预扫 20 个 epilogue，正确分类 14 Pattern B void + 6 Sub-case E passthrough，零 R4 失败。
+- batch#171（0x0810dbb0..0x08112bb4）：executor 预扫 9 个 epilogue，正确分类 3 Sub-case E + 1 Pattern B void + 5 normal，零 R4 失败；Phase 3 末批 9/9 first-shot 100%。
+
+**How to apply**:
+- executor: 在每个 batch 的 EPILOGUE PRESCAN 步骤中，对所有函数独立读取最后 3 条指令，填写三分类表格。Pattern B → void。Sub-case E → 两步：(1) 确认 r0 未被 pop；(2) 向上扫描找最后一条 r0 写指令，在 PRESCAN 表格内同时记录该值，再写 R4（枚举该值+语义）。Normal → 正常分析。不得从 sibling 复制任何判断。
+- reviewer: 若 batch 中出现任何 Pattern B 函数而 R4 有"透传"描述，直接扣 R4=0；若 Sub-case E 函数 R4 = void，直接扣 R4=0；若 batch 内未见 EPILOGUE PRESCAN 输出行而又有多函数 R4 错误，记录为批量预扫缺失。
+- fixer: 修复 Pattern B / Sub-case E 错误时，须同时检查同批所有兄弟函数的 epilogue，批量修正而非单函数修复。Sub-case E 修复须附最后一条 r0 写指令地址及值。
+
+**First observed** (failure onset): scope=batch#155 (8 fn cluster), date=2026-05-29
+**Re-confirmed** (failure repeat): scope=batch#167 (3 fn), date=2026-05-29
+**Re-confirmed** (failure repeat): scope=batch#169 (2 fn), date=2026-05-29
+**First observed** (positive validation after HARD GATE injection): scope=batch#170 (0x0810d04c..0x0810db50), date=2026-05-29
+**Re-confirmed** (positive validation, Phase 3 finale): scope=batch#171 (0x0810dbb0..0x08112bb4), date=2026-05-30
+**Re-confirmed (Sub-case E-inverse failure, batch#174 — 10 fn)**: scope=0x08056930..0x08058684, date=2026-05-30 — EPILOGUE PRESCAN correctly classified all 10 as Sub-case E (not void), but executor stopped there and wrote R4=void for all 10 without executing Step B (scan backward for exit `movs r0,#N`). Pre-scan classification is necessary but not sufficient: Sub-case E classification must be followed by value extraction. New two-step rule added to prescan table and Sub-case E section above. Three of the 10 were additionally write-acknowledged-yet-voided. This is the first batch-scale failure where the prescan tool itself was correct but the downstream value-extraction step was uniformly skipped across all 10 sibling functions in the equip-eligibility / tick-seq display cluster.
+**Re-confirmed (positive validation — Step B rule effective, batch#175 — zero R4 failures)**: scope=0x0805xxxx equip tick_*_display_seq + neo_daedalus dispatch + LP row cluster, date=2026-05-30 — After batch#174 Sub-case E-inverse failure and Step B rule upgrade, batch#175 executed EPILOGUE PRESCAN with Step B value extraction for all Sub-case E functions; zero R4 failures across 20 functions. The tick_*_display_seq cluster (pop{r1};bx r1 epilogue) correctly enumerated the exit `movs r0,#N` value and its semantic meaning for every Sub-case E function. This is the first positive validation of the two-step rule (classify + extract) after the batch#174 failure. Full closed-loop now: #155/#167/#169 Pattern B failure → PRESCAN injected → #170/#171 zero (Pattern B) → #174 Sub-case E-inverse failure → Step B rule added → #175 zero (Sub-case E) confirming both halves of the two-step rule are effective.
+
+**Re-confirmed (PRESCAN OMITTED — Sub-case E logic-inversion bulk failure, batch#185 — 18/20 functions)**: scope=region 0x08077118..0x08079594 (equip effect node dispatch + sprite slot scan/enumerate + zone slot count + tick display state machine cluster), date=2026-05-30 — EPILOGUE PRESCAN was NOT applied. All 18 functions use `pop {r1}; bx r1` epilogue (Sub-case E). The failure was not a classification error but an active **logic inversion**: executor explicitly stated "Sub-case E does not apply since r1 is LR not return value, so void". The correct chain: r1 holds the saved LR (that is why bx r1 works as a return), but this has no effect on r0. r0 carries the last written value before the epilogue — that is the return value. Had the EPILOGUE PRESCAN been executed, each function's entry would have been classified Sub-case E + the last `movs r0,#K` on each path would have been recorded in the prescan table, making it impossible to write R4=void. **New failure category: PRESCAN-OMITTED-LOGIC-INVERSION** — prescan omission allowed a wrong mental model to propagate to all 18 sibling functions. This is the largest single-batch Sub-case E failure by function count. **Reinforced rule**: when executor writes any reasoning of the form "rN holds LR therefore void", this is an automatic logic-inversion red flag — the correct test is always "is rN equal to r0?" and if rN != r0, r0 is unaffected by the pop, making void wrong.
+
+**Re-confirmed (PRESCAN APPLIED — Sub-case E positive validation, batch#186 — zero R4 failures)**: scope=region 0x08079944..0x0807c1a8 (neo_daedalus equip LP state machine + zone sprite dispatch + slot sprite enqueue + tick LP/draw-counter display seq cluster), date=2026-05-31 — EPILOGUE PRESCAN was applied to all 20 functions. ALL 20 were correctly classified as Sub-case E (`pop {r1}; bx r1`, r0 preserved). Executor wrote the prescan classification into each proposal file and correctly enumerated the per-path `movs r0,#K` return values. Zero R4 failures. **This is the decisive positive validation that the PRESCAN HARD GATE (structural gate, not advisory wording) fixes the Sub-case E systematic error** — exactly mirroring the batch#170/#171 validation for Pattern B and the batch#175 validation for Sub-case E Step B. The complete closed-loop is now: batch#185 PRESCAN-OMITTED-LOGIC-INVERSION (18/20 failure) → PRESCAN re-injected → batch#186 zero failures (same region cluster, same epilogue type). This is the strongest single-step validation for this gate: same code region, same epilogue type, only variable is prescan execution.
+
+**Re-confirmed (PRESCAN APPLIED — 3rd consecutive positive validation, batch#187 — zero R4 failures)**: scope=region 0x0807c1f8..0x0807f7bc (equip activation display state machine + zone slot sprite enqueue + LP row tick + ojama trio deck scan cluster), date=2026-05-31 — EPILOGUE PRESCAN applied to all 20 functions: 19 Sub-case E (pop{r1};bx r1, r0 preserved) + 1 Pattern B (0807f7bc pop{r0};bx r0 void). All 20 correctly classified. Zero R4 failures. This is the 3rd consecutive clean batch after re-injection (#186 + #187 back-to-back zero failures), establishing multi-batch stability. Pattern B sub-variant correctly classified (one function in an otherwise Sub-case E cluster). Closed-loop now spans: #185 omitted (18/20 fail) → #186 applied (0 fail) → #187 applied (0 fail) — 3-batch clean run confirms prescan stability is durable.
+
+**Re-confirmed (PRESCAN APPLIED — 4th consecutive positive validation, batch#188 — zero R4 systematic failures)**: scope=region 0x0807f974..0x08083e14 (equip slot eligibility predicate + tick equip activation/LP/placement display state machine 3/4/5-state + equip chain pair entry cluster), date=2026-05-31 — EPILOGUE PRESCAN applied. All 20 Sub-case E functions (pop{r1};bx r1, r0 preserved) correctly classified. Zero R4 void-misclassification or logic-inversion failures. The 1 R4 NEEDS_FIX this batch was **incomplete-path-enumeration** (0x08081b84: listed only "0=in-progress", missed 1=complete (LAB_08081c4a) and -1=dispatch-fail via rsbs r0) — this is a distinct failure mode from the Sub-case E void-inversion and is covered by feedback_r4_fixed_return_semantic + feedback_r4_switch_dispatcher_return_enumeration. 4-batch clean run (#185 omitted→fail; #186/#187/#188 all applied→zero systematic failures) confirms the PRESCAN HARD GATE is a durable multi-batch mechanism, not a one-batch fix.
+
+**Re-confirmed (PRESCAN APPLIED — 6th consecutive positive validation, batch#197 — entire 20-fn Sub-case E batch zero failures)**: scope=region 0x0805ff3c..0x08063c50 (equip-eligibility predicate cluster check_equip_slot_eligible_* siblings + 4 zone_pair_hit trampolines + 1 classify + 1 commit-effect-node), date=2026-05-31 — EPILOGUE PRESCAN applied; ALL 20 functions classified Sub-case E (`pop {r1}; bx r1`, r0 preserved) and correctly enumerated their exit `movs r0,#N` return values with Step B. Zero R4 failures across a homogeneous 20-function Sub-case E batch. **Strong stability marker**: contrast batch#174 (Sub-case E value-extraction skipped, 10 fn fail) and batch#185 (PRESCAN-OMITTED logic-inversion, 18 fn fail) — both were Sub-case E dominant-failure batches; batch#197 is the same epilogue type at full batch scale with zero failures, confirming the two-step rule (classify + Step-B value extract) holds even when EVERY function in the batch is Sub-case E. 6th consecutive clean batch (#186/#187/#188/#189/#197 all PRESCAN-applied zero failures; #196 noted separately).
+
+**Re-confirmed (PRESCAN APPLIED — 5th consecutive positive validation, batch#189 — zero R4 failures, WIDE SPREAD)**: scope=region 0x08083f4c..0x080b40d8 (equip activation/LP/target display tick + hydrogeddon/tribe equip dispatch + zone pair hit count hub indeg=15 + best target slot scoring + puzzle text render), date=2026-05-31 — EPILOGUE PRESCAN applied to all 20 functions in a WIDE address spread (0x0808xxxx..0x080bxxxx) with MIXED indeg (16 indeg=0 + 4 with real callers). 19 Sub-case E (pop{r1};bx r1, r0 preserved) + 1 Pattern B void (0x08093fa8) all correctly classified, including non-trivial return forms: 0x08085034 returns -1 on fail via `movs r0,#-1`; 0x080af120 returns [sp+0x4] best-slot index; 0x080af6a0 returns r10 count via `mov r0,r10` before pop. Zero R4 failures. **5th consecutive clean batch** (#186/#187/#188/#189) confirms the PRESCAN HARD GATE stability extends to wide-spread heterogeneous batches with non-homogeneous epilogue types. The prescan is not merely effective in tight sibling clusters (same epilogue pattern throughout) — it reliably handles mixed-epilogue batches with non-trivial value extraction steps.

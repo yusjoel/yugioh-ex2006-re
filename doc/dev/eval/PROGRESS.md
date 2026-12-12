@@ -14,7 +14,7 @@
 - `doc/dev/naming-proposals.csv`：当前命名登记。
 - `<地址>.proposal.md` / `<地址>.md`：函数分析和最终评审；`0x` 前缀版本保留为历史证据。
 - `<地址>.plate.txt`：`RenameFromCSV.py` 使用的 ASCII plate，继续保留。
-- [observation_pool.md](observation_pool.md)：lesson-keeper 仍在使用的观察记录。
+- [observation_pool.md](../memory/observation_pool.md)：lesson-keeper 仍在使用的观察记录（2026-12-12 迁至 `doc/dev/memory/`）。
 
 ## BLOCKED 追踪
 

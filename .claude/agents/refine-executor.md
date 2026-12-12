@@ -2,7 +2,7 @@
 name: refine-executor
 description: Analyze one address-ordered segment (Seg-N) of an already-named disassembly module. Maps function entries + residual auto-name slots + ROM_INCBIN/.byte blocks, ref-scans each data block (raw + THUMB|1) to classify it (disasm / carve / §5.1), reads consumers for semantics, and produces a refine proposal (symbolization plan + carve/disasm plan + §5.1 entries). Does NOT modify Ghidra, does NOT run build, does NOT commit. Stops and asks the user on low-confidence semantics. First step of refine-loop.
 tools: Read, Edit, Write, Glob, Grep, Bash, Skill
-model: sonnet
+model: inherit
 ---
 
 # Refine Executor Agent

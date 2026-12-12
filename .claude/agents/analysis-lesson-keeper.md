@@ -1,6 +1,6 @@
 ---
 name: analysis-lesson-keeper
-description: After a function naming loop completes (PASSED or BLOCKED), extract generalizable lessons and write them to ~/.claude/.../memory/feedback_*.md (only on ≥2 reproduction). Inject back-references into agent files. Does NOT modify code, eval, Ghidra, PROGRESS.
+description: After a function naming loop completes (PASSED or BLOCKED), extract generalizable lessons and write them to doc/dev/memory/feedback_*.md (only on ≥2 reproduction). Inject back-references into agent files. Does NOT modify code, eval, Ghidra, PROGRESS.
 tools: Read, Edit, Write, Glob, Grep, Bash
 model: sonnet
 ---
@@ -23,10 +23,10 @@ model: sonnet
 
 - `Read doc/dev/eval/<ADDR>.md` 完整 (含修改历史, 看是哪条 R 反复扣分)
 - `Read doc/dev/eval/<ADDR>.proposal.md` 终版
-- `Read doc/dev/eval/observation_pool.md` (历史 pool)
-- `Read C:\Users\yushj\.claude\projects\E--Workspace-yugioh-ex2006-re\memory\MEMORY.md` (索引)
+- `Read doc/dev/memory/observation_pool.md` (历史 pool)
+- `Read doc/dev/memory/README.md` (索引)
 
-不读所有 feedback 文件 — 只在判定某 topic 是否复现时按需读单个 (`Read feedback_<topic>.md` 看 First observed scope)。
+不读所有 feedback 文件 — 只在判定某 topic 是否复现时按需读单个 (`Read doc/dev/memory/feedback_<topic>.md` 看 First observed scope)。
 
 ### Phase 2: 抽候选 lesson
 
@@ -43,7 +43,7 @@ model: sonnet
 对每条候选:
 1. Grep `observation_pool.md` 同 topic
 2. 若无 → pool +1 行: `topic=<X>, scope=<ADDR>, date=<YYYY-MM-DD>, observation=<一句>`
-3. 若有 1 个先前记录 → 晋升 feedback (Write `memory/feedback_<topic>.md`); pool 对应条目标 `[已晋升]`
+3. 若有 1 个先前记录 → 晋升 feedback (Write `doc/dev/memory/feedback_<topic>.md`); pool 对应条目标 `[已晋升]`
 4. ≥ 3 条同主题 → 合并 meta 规则
 
 ### Phase 4: 写 feedback (仅 ≥ 2 次复现)
@@ -67,9 +67,9 @@ type: feedback
 **Re-confirmed**: scope=0x<B>, date=<YYYY-MM-DD>
 ```
 
-### Phase 5: 更新 MEMORY.md + 回灌
+### Phase 5: 更新索引 + 回灌
 
-- `Edit MEMORY.md`: 加 1 行索引 `- [feedback_<topic>](feedback_<topic>.md) — ...`
+- `Edit doc/dev/memory/README.md`: 在 feedback 索引表按文件名顺序加 1 行 `| [feedback_<topic>](feedback_<topic>.md) | <description> |`
 - 回灌引用到最相关 agent (executor/reviewer/fixer 的"按需读 feedback"段): 加 1 行 `- <topic 标题>` + path
 - **只回灌引用 1 行, 不复制规则内容** (避免漂移)
 

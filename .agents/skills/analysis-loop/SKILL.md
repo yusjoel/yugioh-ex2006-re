@@ -2,10 +2,11 @@
 name: analysis-loop
 description: Drive the function naming analysis loop for a ROM address (single or batch). Coordinates 4 analysis-* sub-agents (executor → reviewer → fixer → lesson-keeper). Use when the user says "继续命名" / "analyze 0xXXXXXXXX" / "/analysis-loop" / wants to run one or more functions through the quality gate.
 ---
+<!-- 由 tools/agent-sync/sync_codex.py 从 .claude/skills/analysis-loop/SKILL.md 生成，请改源文件后重新同步 -->
 
 # Analysis Loop Driver Skill (slim)
 
-驱动函数命名循环。本 skill 仅给主线程一个调度纲领；详细方法论在 `doc/dev/methodology/analysis-loop.md`，rubric 在 `.Codex/skills/analysis-eval/SKILL.md`。
+驱动函数命名循环。本 skill 仅给主线程一个调度纲领；详细方法论在 `doc/dev/methodology/analysis-loop.md`，rubric 在 `.agents/skills/analysis-eval/SKILL.md`。
 
 ## 入口
 
@@ -83,7 +84,7 @@ byte-identical = 红线; 失败立即 abort 并提示用户回滚 .rep。
 - MAX_ITER
 - BLOCKED 登记后
 
-详见 `~/.Codex/projects/E--Workspace-yugioh-ex2006-re/memory/feedback_analysis_loop_autonomous.md`。
+详见 `doc/dev/memory/feedback_analysis_loop_autonomous.md`。
 
 ## PROGRESS.md 更新协议
 
@@ -98,8 +99,8 @@ PROGRESS.md 已瘦身为 ~3K tokens 的状态镜像 (不再含 1000+ 行函数�
 
 | 文件 | 用途 |
 |------|------|
-| `.Codex/agents/analysis-{executor,reviewer,fixer,lesson-keeper}.md` | 4 sub-agent prompt |
-| `.Codex/skills/analysis-eval/SKILL.md` | R1-R9 rubric + eval doc 模板 |
+| `.codex/agents/analysis-{executor,reviewer,fixer,lesson-keeper}.toml` | 4 sub-agent prompt |
+| `.agents/skills/analysis-eval/SKILL.md` | R1-R9 rubric + eval doc 模板 |
 | `doc/dev/methodology/analysis-loop.md` | 完整方法论与设计取舍 (按需读) |
 | `doc/dev/eval/PROGRESS.md` | 跨会话进度 |
 | `temp/closure_topo_order.csv` | 拓扑序候选清单 |

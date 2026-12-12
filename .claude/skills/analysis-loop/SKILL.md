@@ -83,7 +83,7 @@ byte-identical = 红线; 失败立即 abort 并提示用户回滚 .rep。
 - MAX_ITER
 - BLOCKED 登记后
 
-详见 `~/.claude/projects/E--Workspace-yugioh-ex2006-re/memory/feedback_analysis_loop_autonomous.md`。
+详见 `doc/dev/memory/feedback_analysis_loop_autonomous.md`。
 
 ## PROGRESS.md 更新协议
 

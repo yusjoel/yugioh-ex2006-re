@@ -99,7 +99,7 @@ GDB MCP 无法处理断点命中后的状态，改用 batch 脚本：
 **组件**:
 - 4 sub-agent: `analysis-{executor,reviewer,fixer,lesson-keeper}` (位于 `.claude/agents/`)
 - 2 skill: `analysis-eval` (R1-R9 评分单一权威, 满分 45) + `analysis-loop` (驱动器, 含 Step 0+1+2 前置 + 落地 phase)
-- 经验沉淀: `~/.claude/projects/E--Workspace-yugioh-ex2006-re/memory/feedback_*.md`
+- 经验沉淀: `doc/dev/memory/feedback_*.md`
 
 **入口**: `Skill: analysis-loop [<addr>]`（不传 addr 则从 PROGRESS.md "下一步"字段读）
 
@@ -137,6 +137,12 @@ eval 文档 / proposal / commit message / agent 输出中出现以下任一 → 
 `proposed_name` 必须 `^[a-z][a-z0-9_]+$` 形式, 且语义 `verb_object[_qualifier]`:
 - ✓ `apply_zone_cursor_step` / `commit_line_buffer_to_sprite_vram`
 - ✗ `helper` / `process_data` / `do_thing` / `func_N` / `handler_N`
+
+## 代理配置双端同步
+
+- Claude 侧为唯一编辑源：`.claude/agents/*.md`、`.claude/skills/*/SKILL.md`、`CLAUDE.md`。Codex 侧 `.codex/agents/*.toml`、`.agents/skills/*/SKILL.md`、`AGENTS.md` 均由 `python tools/agent-sync/sync_codex.py` 生成，不要手改。
+- 改完 Claude 侧后运行同步脚本；`--check` 只比对不写入，有差异时退出码为 1。
+- 经验库 `doc/dev/memory/`（feedback + observation_pool + 索引）两端共用。
 
 ## Ghidra 脚本保存约定
 

@@ -1,3 +1,4 @@
+# 由 tools/agent-sync/sync_codex.py 从 .claude/agents/refine-reviewer.md 生成，请改源文件后重新同步
 name = "refine-reviewer"
 description = "Independently verify a refine proposal (doc/dev/refine/<Seg-N>.proposal.md) against the 3 hard rules + R1-R9 + the refine pitfalls. Re-runs ref-scan to confirm data-block classification, checks equate values vs ROM bytes, enforces ASCII-only Ghidra comments and THUMB|1 carve pointers, catches missed auto-name slots and misnomers. Writes doc/dev/refine/<Seg-N>.review.md with a verdict (PASS / NEEDS_FIX checklist / BLOCKED). Does NOT modify Ghidra, code, or run build."
 developer_instructions = '''
@@ -64,4 +65,5 @@ developer_instructions = '''
 - 不放过"proposal 说 0 引用就信" —— **必须自己重跑 ref-scan**。
 - 不接受 plate/EOL 含 CJK (C9 ❌)。
 - 不接受有引用块进 §5.1 (C3 ❌)。
-- 不用零容忍词。'''
+- 不用零容忍词。
+'''

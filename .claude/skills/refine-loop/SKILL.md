@@ -89,7 +89,7 @@ R8 图形目视核对 · R9 byte-identical + 备份。
 | `doc/dev/refine/<Seg-N>.{proposal,review}.md` | 每段 proposal + review 留痕 |
 | `doc/dev/methodology/refine-loop.md` | 完整方法论 (按需读) |
 | `doc/dev/p5-refine-<file>.md` | 活动文件进度 + §五 Seg 路线图 + §5.1 登记 |
-| `.claude/skills/symbolization` 或 `doc/dev/methodology/symbolization.md` | 字面量池符号化细节 |
+| `doc/dev/methodology/symbolization.md` | 字面量池符号化细节 |
 | `tools/asm-regen/{ghidra-run-script,ghidra-export-range}.bat` | Ghidra 脚本 / 重导出 |
 | `doc/dev/methodology/ghidra-scripting.md` | 脚本模板、API 和验收；逐段脚本写入 output/ghidra-runs/ |
 | `tools/ghidra-labeling/DisassembleHiddenFuncs.py` | R4 disasm 参考实现 |

@@ -1,0 +1,27 @@
+---
+name: Consecutive same-region functions trigger systematic R3 prologue mis-classification
+description: When a batch contains 3+ functions from the same address region, executor stops re-scanning each function's prologue and applies a memorised (wrong) pattern — causing systematic high-register callee-save misclassification across the batch.
+type: feedback
+originSessionId: 32367008-63ad-4109-bac0-285c8fd14730
+---
+When executor processes multiple consecutive functions from a tight address cluster (e.g., 0x08034xxx-0x08035xxx, 0x080c3xxx-0x080c5xxx), it develops a "regional context bias" — implicitly reusing the prologue analysis from an earlier function in the batch rather than re-scanning each function's entry independently. The most visible symptom is R3: r8/r9/r10 rows appear in the parameter table for functions where those registers are pure callee-save (`.hword 0x46xx` save followed by immediate overwrite from a local).
+
+This is distinct from `non_apcs_register_input` (where the error is classifying a true caller-set register as absent) — here the error is the opposite: inserting callee-save registers as if they were caller-set inputs.
+
+**Why**: two consecutive batches (#22 and #23) produced the same failure cluster:
+- batch #22: 5 functions in 0x08034xxx-0x08035xxx — r8/r9/r10 misclassified as caller-set
+- batch #23: 9 functions across 0x08035xxx/0x08096xxx/0x080c3xxx/0x080c4xxx/0x080eexxx — same error, wider region spread
+
+14 functions across 4 weeks represent a P1 systematic failure, not incidental mistakes.
+
+**How to apply**:
+- executor: when a batch contains >=3 functions sharing the first 4 hex digits of their address (e.g., 0x080c3xxx), explicitly re-scan each function's entry prologue independently — do not assume r8/r9/r10 role from the previous function. For each `.hword 0x46xx` in the first 8 instructions: decode it as `mov rHi, rLo_saved`, then verify whether `rLo_saved`'s value is ever used for computation before the epilogue restore. If not, delete the row from R3.
+- reviewer: if R3 contains r8/r9/r10 rows for a function whose prologue opens with `.hword 0x46xx` followed by an overwrite of those registers from r0-r3 locals, immediately deduct R3 to 0 and check whether this is the Nth such error in the same batch. If N>=3, flag "regional prologue fatigue" in the review note.
+- fixer: after correcting one callee-save misclassification in a batch, proactively scan all remaining batch functions' prologues for the same pattern before submitting revisions.
+
+**First observed**: scope=batch-22-eval-slot-region (0x08035988 + 0x080349b0 + 0x0802f61c + 0x08032dac + 0x0803a958), date=2026-05-08
+**Re-confirmed**: scope=batch-23 (0x080352b0 + 0x08035bc8 + 0x08096264 + 0x0809650c + 0x080c38cc + 0x080c4220 + 0x080c36a8 + 0x080ee3a8 + 0x080ca4f4 + 0x080c4d04), date=2026-05-08
+**Re-confirmed**: scope=batch-32 (0x080cdba8 + 0x080cd454 + 0x080ced0c + 0x080ce2f4), date=2026-05-10 — 4 functions from the 0x080cd/0x080ce card-list render cluster; r10 mis-classified as caller-set across 3 iterations before being confirmed as internal-DAT-load (080cdba8/080cd454) or callee-save (080ce2f4); 080ced0c mis-classified r7 as caller-set (was `adds r7,r4,r0` internal result); same root cause: executor stopped re-scanning each function's prologue independently within the cluster.
+**Re-confirmed**: scope=batch-34 (0x080d1bb4 + 0x080d2390 + 0x080d2a08), date=2026-05-10 — 3/6 functions in zone-card-anim cluster (0x080d1xxx-0x080d2xxx); r8/r9/r10 mis-classified as APCS inputs in dispatch_zone_card_anim_by_type + tick_zone_card_anim_state; r4/r5 mis-classified in dispatch_zone_card_anim_by_type_alt; all three required NEEDS_FIX before being corrected. 5th batch exhibiting this pattern (#22/#23/#32/#34).
+**Re-confirmed (prologue-internal-alias sub-case)**: scope=0x08032a8c, date=2026-05-13 — batch #41 (find_best_slot_for_card_by_player); executor v1 listed r8/r9/r10 as caller-set parameters; prologue shows: `mov r8,r1` (saves APCS r1 internally for later loop), `mov r9,r1` (stores DAT-loaded equip_zone_offset), `mov r10,r0` (saves APCS r0 internally) — all three are prologue-internal working-register assignments, never caller-set; corrected in v2 by deleting all three rows from R3 and adding plate note "r8/r9/r10 均在 prologue 内由 APCS 参数或 DAT 常量内部赋值, 非 caller-set". Sub-rule: a `mov rHi, rLo` in the prologue where rLo is itself already an APCS param (r0-r3) does NOT make rHi a new independent parameter — it is a working-register alias; only list rHi in R3 if the executor can find a callsite that independently populates rHi before the bl.
+**Re-confirmed (batch #43, .hword 0x46xx + internal r8 set from r0)**: scope=0x080ae050 + 0x0805bcf0, date=2026-05-13 — batch #43 effect-slot and summon-eligibility cluster; 0x080ae050: executor v1 inserted r8 as non-APCS parameter despite prologue saving then overwriting r8 from a local; removed in v2; 0x0805bcf0: executor v1 listed r8/r9/r10 as non-APCS without callsite asm evidence; prologue shows `mov r8,r0` (internal save of APCS r0 to high reg) followed by overwrite — all three callee-save; deleted in v2. Both functions in different address clusters (0x080ae0xx summon-eligibility, 0x0805bcxx normal-summon check) confirm the fatigue is not address-region-dependent but batch-size-dependent. The trigger: when a batch contains >=6 functions from the same semantic cluster (effect-slot, summon-eligibility), executor stops rescanning each prologue independently.

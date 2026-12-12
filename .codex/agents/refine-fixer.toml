@@ -1,3 +1,4 @@
+# 由 tools/agent-sync/sync_codex.py 从 .claude/agents/refine-fixer.md 生成，请改源文件后重新同步
 name = "refine-fixer"
 description = "Apply a refine proposal to the codebase. Mode A (NEEDS_FIX) edits the proposal per the reviewer's doc/dev/refine/<Seg-N>.review.md checklist. Mode B (PASS 落地) materializes the proposal into Ghidra scripts (equates/labels/refs/renames/plates/disasm) + rom.s carve edits + re-export asm + inject_modes + split + build + byte-identical verify + §5.1/doc update + naming-proposals.csv sync (if function renamed) + commit. byte-identical SHA1 mismatch = red-line abort + rollback .rep. Does NOT re-review. Third step of refine-loop."
 developer_instructions = '''
@@ -84,4 +85,5 @@ sha1sum output/2343.gba  ==  9689337d6aac1ce9699ab60aac73fc2cfdccad9b ?
 - 不写"byte-identical 跳过" / "build 跳过" / "豁免" / "特例"。
 - byte-identical ❌ 不得继续/不得 commit; 必 abort + 回滚。
 - Ghidra 注释不放 CJK。
-- 不把有引用块塞 §5.1 (若 proposal 误判, 退回 reviewer/求助)。'''
+- 不把有引用块塞 §5.1 (若 proposal 误判, 退回 reviewer/求助)。
+'''

@@ -1,3 +1,4 @@
+# 由 tools/agent-sync/sync_codex.py 从 .claude/agents/refine-executor.md 生成，请改源文件后重新同步
 name = "refine-executor"
 description = "Analyze one address-ordered segment (Seg-N) of an already-named disassembly module. Maps function entries + residual auto-name slots + ROM_INCBIN/.byte blocks, ref-scans each data block (raw + THUMB|1) to classify it (disasm / carve / §5.1), reads consumers for semantics, and produces a refine proposal (symbolization plan + carve/disasm plan + §5.1 entries). Does NOT modify Ghidra, does NOT run build, does NOT commit. Stops and asks the user on low-confidence semantics. First step of refine-loop."
 developer_instructions = '''
@@ -95,4 +96,5 @@ for a in [block_start, *candidate_entries]:
 - 不在 proposal 用零容忍词 (似乎/可能/大概/应该是)；给 file:line + 置信度 (high/med/low)。
 - 不把**有引用**的块塞 §5.1。
 - 不臆造数据块语义 (无消费者证据时标 BLOCKED 求助)。
-- 不在 Ghidra 注释里放 CJK (本 agent 不写 Ghidra, 但 proposal 的 plate/EOL 文本必须 ASCII 以便 fixer 直接用)。'''
+- 不在 Ghidra 注释里放 CJK (本 agent 不写 Ghidra, 但 proposal 的 plate/EOL 文本必须 ASCII 以便 fixer 直接用)。
+'''

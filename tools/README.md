@@ -10,6 +10,7 @@
 | `ghidra-labeling/ExportRomLabelsToInc.py`、`asm-regen/verify_rom_labels.py` | ROM 标签候选导出，以及构建、逐字节验证通过后的正式常量更新 |
 | `rom-export/export_assert_strings.py` | 独立的断言字符串分析、标注和 carve 辅助入口 |
 | `fs-decompress.py`、`xx_codec.py` | 通用资源解压与文本编码辅助 |
+| `agent-sync/sync_codex.py` | 由 Claude 侧代理/技能/规则生成 Codex 侧 `.codex/agents`、`.agents/skills`、`AGENTS.md`；`--check` 校验一致 |
 
 `rom-export/` 中的单项导出器与共享库、文本编解码器、指针表和 remap 生成器均保留。
 
