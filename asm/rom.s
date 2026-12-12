@@ -1282,10 +1282,13 @@ icon_cursor_tiles:
 	.incbin "graphics/bin/ui-misc/switch_sheets/case_3_0x01E27BB4.bin"
 	.incbin "graphics/bin/ui-misc/switch_sheets/case_4_0x01E280B4.bin"
 	.incbin "graphics/bin/ui-misc/switch_sheets/case_5_0x01E289B4.bin"
+card_attribute_icon_sheet:  @ 0x09e28db4 属性图标 10 项，每项 0x100 B（4x2 tile），行号由 resolve_card_gfx_row_by_type 给出
 	.incbin "graphics/bin/ui-misc/switch_sheets/case_6_0x01E28DB4.bin"
 	.incbin "graphics/bin/ui-misc/switch_sheets/case_a_0x01E297B4.bin"
+card_race_icon_sheet:  @ 0x09e2a1b4 种族图标 22 项，每项 0x100 B（4x2 tile），行号由 resolve_card_gfx_row_by_type 给出
 	.incbin "graphics/bin/ui-misc/switch_sheets/case_7_0x01E2A1B4.bin"
 	.incbin "graphics/bin/ui-misc/switch_sheets/case_b_0x01E2B7B4.bin"
+card_spell_trap_icon_sheet:  @ 0x09e2cdb4 魔法/陷阱细分图标 8 项，每项 0x100 B（4x2 tile），行号由 resolve_card_gfx_row_by_type 给出
 	.incbin "graphics/bin/ui-misc/switch_sheets/case_8_0x01E2CDB4.bin"
 	.incbin "graphics/bin/ui-misc/switch_sheets/case_c_0x01E2D5B4.bin"
 card_status_sprite_sheet:  @ 0x09e2ddb4 (32+1 card status OBJ sprite items, 0x100B each, index 0..31 active)
@@ -2700,7 +2703,10 @@ title_ex_bg0_path:
     .asciz "titleEx/bg0_!.LZ5bg"
 title_ex_bg1_path:
     .asciz "titleEx/bg1_!.LZ5bg"
-    .incbin "roms/2343.gba", 0x1E507F0, 0x7FE4
+    .incbin "roms/2343.gba", 0x1E507F0, 0x804
+card_name_ellipsis_dot_str:  @ 0x09e50ff4 render_card_name_label 在截断卡名后于 X 157/162 画两次
+    .asciz "."
+    .incbin "roms/2343.gba", 0x1E50FF6, 0x77DE
 demo_scene_phase_table:                           @ 0x09e587d4 demo 场景阶段分派表 (THUMB fn ptr, addr|1)
 	.word reset_display_and_gl_state + 1          @ phase 0: 复位显示/GL 状态
 	.word load_demo_obj_resource_slot0 + 1        @ phase 1: 加载 demo OBJ 资源 slot0
@@ -3162,7 +3168,19 @@ card_list_bg3_panels:
     .byte 0, 5, 30, 15
     .hword 0x32, 49
     .byte 2, 1, 0, 0
-	.incbin "roms/2343.gba", 0x1E5FF98, 0x60
+@ 卡表文字区间 (列, 行) 位置表：每表 6 项对应 card_list_text_tile_ranges 0..5；draw_card_list_text_tilemap 按模式选表，行 0..3 项亦供 redraw_card_list_entry_rows / render_card_list_row_sprites_oam。
+card_list_text_xy_mode0:
+    .hword 4, 6, 4, 9, 4, 12, 4, 15  @ 区间 0..3（列表行）
+    .hword 12, 0, 0, 0  @ 区间 4、5；模式 0
+card_list_text_xy_mode1_timer:
+    .hword 4, 6, 4, 9, 4, 12, 4, 15  @ 区间 0..3（列表行）
+    .hword 12, 0, 1, 3  @ 区间 4、5；模式 1 且 gCardListState+0x16 bit5（卡组计时）
+card_list_text_xy_mode2:
+    .hword 4, 6, 4, 9, 4, 12, 4, 15  @ 区间 0..3（列表行）
+    .hword 6, 1, 0, 0  @ 区间 4、5；模式 2
+card_list_text_xy_mode3:
+    .hword 4, 6, 4, 9, 4, 12, 4, 15  @ 区间 0..3（列表行）
+    .hword 12, 0, 3, 3  @ 区间 4、5；模式 3，以及模式 1 无计时位
 card_list_text_tile_ranges:
 @ 卡表文字图块区间：(BG 字符块 2 起始 tile, tile 数)；card_list_screen_init 用第 4 项刷新标题。
     .hword 0x258, 0x2a, 0x282, 0x2a, 0x2ac, 0x2a, 0x2d6, 0x2a
@@ -3180,7 +3198,9 @@ card_list_page0_cursor_xy_mode1:
     .hword 12, 10, 42, 10, 78, 10                     @ 第 0 页，模式 1
 card_list_page0_cursor_xy_mode3:
     .hword 12, 10, 36, 10, 60, 10, 84, 10             @ 第 0 页，模式 3
-	.incbin "roms/2343.gba", 0x1E6012C, 0x8
+card_list_banlist_title_colors:
+@ 禁卡表模式（模式 3）标题前景色：按区段 gCardListState+4 取低字节，与 0x100 相或作为字形样式；render_game_text_centered_label 读取。
+    .hword 13, 10, 14, 12
 card_list_bg_palette_9:
 @ 卡表 BG 调色板 9：8 个饱和色与 8 个浅色。
     .hword 0x0000, 0x7c00, 0x001f, 0x7c1f, 0x03e0, 0x7fe0, 0x03ff, 0x7fff

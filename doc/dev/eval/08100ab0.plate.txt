@@ -1,6 +1,1 @@
-Draw the localized and encoded names for card ID r0. Call get_localized_card_name with the low three bits of gSettings, copy the returned name into the local buffer with a 30-byte limit, and draw it at rows 3 and 2, column 6. Call get_encoded_card_name, copy its returned name into the local buffer with the same 30-byte limit, and draw it at rows 1 and 0, column 1. Terminate truncated copies with NUL. Call text_render_wrapper four times and return 1.
-
-Constants:
-- 0x02000000[+0x6c2c] = language setting byte, low 3 bits = charset_id [0..7]
-- 0x1e = maximum copied bytes for each name (30 bytes)
-- text_render_wrapper (row, col, r2, sp_buf) x4
+No direct calls or pointer words reference this entry. For card r0 copy get_localized_card_name with the language (gSettings bits 2:0) to a stack buffer, at most 30 bytes plus NUL, clear gFontJpCtx+8 bit 1 and draw it with text_render_wrapper at (3, 6) style 8 and (2, 6) style 0xe. Copy get_encoded_card_name the same way and draw it at (1, 1) style 8 and (0, 1) style 7. Return 1.

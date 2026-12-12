@@ -4667,11 +4667,11 @@ address,name,proposed_name,score,tags
 0x080fffc4,refresh_card_list_display,,,scene_card_list;card_list;card_stats;font_jp
 0x08100048,select_card_list_section_entries,,,scene_card_list
 0x0810017c,draw_card_list_bg3_panel,,,vram;scene_card_list
-0x08100238,render_card_list_entry_row,,,vram;card_stats;font_jp
+0x08100238,redraw_card_list_entry_rows,,,vram;card_stats;font_jp
 0x08100968,dispatch_render_card_name_with_flags,,,card_stats;font_jp
 0x08100980,render_card_name_label,,,card_stats;font_jp
-0x08100ab0,render_card_name_gfx_type_text,font_jp_08100ab0,45,card_list;card_stats;render
-0x08100b70,render_card_list_visible_slots,,,vram;scene_card_list
+0x08100ab0,render_localized_and_encoded_card_names,font_jp_08100ab0,45,card_list;card_stats;render
+0x08100b70,draw_card_list_text_tilemap,,,vram;scene_card_list
 0x08100cc4,render_card_list_row_sprites_oam,,,
 0x08100d70,render_deck_count_diff_label,,,vram;deck;font_jp;game_str;settings
 0x08100f38,render_game_text_centered_label,,,vram;font_jp;game_str

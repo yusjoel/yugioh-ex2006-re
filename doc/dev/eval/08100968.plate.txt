@@ -1,0 +1,1 @@
+Call render_card_name_label(r0 card ID, gCardListState+0x16 bit 1).
