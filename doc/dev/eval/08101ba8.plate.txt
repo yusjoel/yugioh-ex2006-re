@@ -1,0 +1,1 @@
+Mode 1 with the deck timer enabled (gCardListState+0x16 bit 5): t = query_deck_timer_remaining(). Draw four 8x16 sprites (flags 0x8000) at card_list_deck_timer_digit_xy with glyphs (t / 60) mod 10, 10 (separator), (t mod 60) / 10 and t mod 10 as tile CARD_LIST_TIMER_DIGIT_OBJ_TILE_BASE + glyph with CARD_LIST_OAM_PAL11_PRIO3 through dispatch_oam_write_by_mode. Return 1.

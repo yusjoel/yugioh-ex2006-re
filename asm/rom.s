@@ -1250,14 +1250,18 @@ icon_cursor_tiles:
     .word 0xfeeeeeee, 0xfeeeeeee, 0xfeeeeeee, 0xfeeeeeee, 0xfeeeeeee, 0xfeeeeeee, 0xfeeeeeee, 0xffffffff
     .incbin "roms/2343.gba", 0x1E18E14, 0xB8C0
 
-@ HUD 数字/图标 sheet (FUN_08101068, 116 tiles 4bpp, 3712 B)
+@ 卡表数字/图标 sheet (load_card_list_digit_icon_tiles_and_palettes, 116 tiles 4bpp, 3712 B)
+card_list_stat_icon_tiles:  @ 0x09e246d4 BG tile 0x21d 起 7 个统计图标；本文件内另有 row/grid mark、digit、small digit、obj_tiles_360/380/3a0、count glyph、scrollbar 子块（标签见 constants/rom_data.inc）
 	.incbin "graphics/bin/ui-misc/_MERGED_HUD_sheet_01E246D4_01E25554.bin"
 
 	.incbin "roms/2343.gba", 0x1E25554, 0x120
 
-@ state=1/3 sheets (FUN_081016c0)
+@ 模式 1/3 OBJ sheets (load_card_list_mode_obj_tiles)
+card_list_timer_digit_tiles:  @ 0x09e25674 模式 1 计时器 11 个 1x2 tile 字形（0..9 与分隔符），每个 0x40 B
 	.incbin "graphics/bin/ui-misc/FUN081016c0_s1_small_01E25674.bin"
+card_list_mode1_marker_tiles:  @ 0x09e25934 模式 1 的 12x2 tile（三个 32x16 精灵）
 	.incbin "graphics/bin/ui-misc/FUN081016c0_s1_big_01E25934.bin"
+card_list_mode3_marker_tiles:  @ 0x09e25c34 模式 3 六个 2x2 tile 块，每块 0x80 B
 	.incbin "graphics/bin/ui-misc/FUN081016c0_s3_01E25C34.bin"
 
 	.incbin "roms/2343.gba", 0x1E25F34, 0x680
@@ -3185,7 +3189,25 @@ card_list_text_tile_ranges:
 @ 卡表文字图块区间：(BG 字符块 2 起始 tile, tile 数)；card_list_screen_init 用第 4 项刷新标题。
     .hword 0x258, 0x2a, 0x282, 0x2a, 0x2ac, 0x2a, 0x2d6, 0x2a
     .hword 0x230, 0x28, 0x06e, 0x32
-	.incbin "roms/2343.gba", 0x1E60010, 0xC4
+@ 卡表精灵位置表 (X, Y) 半字对与分类计数隐藏标志；均由 asm/22 Seg-4 函数读取。
+card_list_section_count_xy:
+    .hword 20, 150, 76, 150, 132, 150, 188, 150  @ 区段 0..3 张数位置，模式 0 与模式 3（draw_card_list_section_count_sprites）
+card_list_section_count_xy_mode1:
+    .hword 0, 0, 25, 150, 183, 150, 0, 0  @ 模式 1：区段 0/3 不画
+card_list_section_count_xy_mode2:
+    .hword 0, 0, 20, 150, 76, 150, 132, 150  @ 模式 2：区段 0 不画
+card_list_mode3_marker_xy:
+    .hword 505, 145, 231, 145, 12, 145, 65, 145, 122, 145, 179, 145  @ 模式 3 六个 16x16 标记精灵（X 为 9 位 OAM 坐标，505 即 -7）
+card_list_deck_timer_digit_xy:
+    .hword 211, 25, 218, 25, 221, 25, 228, 25  @ 计时器 分、分隔符、秒十位、秒个位（render_deck_timer_digits_oam）
+card_list_category_count_xy:
+    .hword 11, 41, 35, 41, 59, 41, 79, 41, 198, 41  @ 分类 0..4
+    .hword 222, 41, 109, 41, 144, 41, 175, 41  @ 分类 5..8（draw_card_list_category_count_sprites）
+card_list_category_count_hidden_flags:
+    .hword 0, 0, 0, 0, 0, 0, 0, 0, 0  @ 区段 0：非 0 且非模式 3 时以 tile 0x34f 代替计数
+    .hword 0, 0, 0, 1, 0, 0, 0, 0, 0  @ 区段 1：非 0 且非模式 3 时以 tile 0x34f 代替计数
+    .hword 0, 0, 0, 1, 0, 0, 0, 0, 0  @ 区段 2：非 0 且非模式 3 时以 tile 0x34f 代替计数
+    .hword 1, 1, 1, 0, 1, 1, 0, 0, 0  @ 区段 3：非 0 且非模式 3 时以 tile 0x34f 代替计数
 @ 卡表光标坐标 (X, Y)，由 render_card_list_frame_tail 按页与模式选取。
 card_list_page0_cursor_xy:
     .hword 12, 8, 36, 8, 60, 8, 84, 8                 @ 第 0 页，模式 0/2，索引 gCardListState+8

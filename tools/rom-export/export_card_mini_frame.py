@@ -186,7 +186,7 @@ def dump_blobs(rom: bytes) -> None:
         "@ card-mini-frame OBJ 调色板（由 tools/rom-export/export_card_mini_frame.py 生成）",
         f"@ ROM 范围: 0x{PAL_ROM_START:X} - 0x{PAL_ROM_END:X}"
         f"  (0x{PAL_ROM_END - PAL_ROM_START:X} = {PAL_ROM_END - PAL_ROM_START} 字节)",
-        "@ 由 card_list_screen_init (FUN_080fdef4 → FUN_081011c4) 4 次 memcpy 加载：",
+        "@ 由 load_card_list_digit_icon_tiles_and_palettes（card_list_screen_init 调用）4 次 copy_bytes_by_halfword 加载：",
         "@   card_mini_frame_pal_128  → PALRAM 0x05000140 (BG colors 160-175) + 0x05000300 (OBJ 128-143)",
         "@   card_mini_frame_pal_144  → PALRAM 0x05000320 (OBJ colors 144-159)",
         "@   card_mini_frame_pal_main → PALRAM 0x05000200 (OBJ colors 0-127)",

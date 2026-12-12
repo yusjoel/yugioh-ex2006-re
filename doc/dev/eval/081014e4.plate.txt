@@ -1,0 +1,1 @@
+Call clear_card_list_slot_flag_by_index for indices 0..13, clearing bits 0..13 of gCardListState+0x30. Return 1.

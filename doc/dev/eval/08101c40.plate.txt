@@ -1,0 +1,1 @@
+Return 0 unless gCardListState+0 is 1 and +0x16 bit 5 is set. Otherwise let e = u16 gPrng+GPRNG_FRAME_COUNTER_OFFSET - u16 gCardListState+0x14, plus 0x10000 when negative, and return max(0, (CARD_LIST_DECK_TIMER_LIMIT_FRAMES - e) / 60), the remaining seconds.

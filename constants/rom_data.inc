@@ -3930,6 +3930,16 @@
 .equ banner_anim_type2_tile_rows,                            0x099446fc
 .equ font_jp_sjis_lookup_table,                              0x09ba1524
 .equ font_jp_sjis_lookup_count,                              0x09ba2430
+.equ card_list_row_mark_tiles,                               0x09e247b4
+.equ card_list_grid_mark_tiles,                              0x09e24834
+.equ card_list_digit_tiles,                                  0x09e24934
+.equ card_list_small_digit_tiles,                            0x09e24af4
+.equ card_list_obj_tiles_360,                                0x09e24cf4
+.equ card_list_obj_tiles_380,                                0x09e24ef4
+.equ card_list_obj_tiles_3a0,                                0x09e250f4
+.equ card_list_count_glyph_tiles,                            0x09e252f4
+.equ card_list_scrollbar_tiles,                              0x09e25414
+.equ card_list_mode3_marker_palette,                         0x09e315b4
 .equ name_input_path_strings,                                0x09e3b360
 .equ pass_input_path_strings,                                0x09e3c5b4
 .equ equip_chain_bitmap_cid_table,                           0x09e47680

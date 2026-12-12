@@ -48,3 +48,44 @@
 .equ CARD_LIST_SIDE_DECK_EXCHANGE_GAME_STR, 0x000006c1  @ game string 0x6c1 "Can exchange cards w/your Side Deck."（卡组张数差为 0）
 .equ CARD_LIST_MOVE_TO_DECK_GAME_STR,       0x000006c2  @ game string 0x6c2 "Move %s cards to your Deck."（卡组张数少于计数表第 5 项）
 .equ CARD_LIST_MOVE_TO_SIDE_DECK_GAME_STR,  0x000006c3  @ game string 0x6c3 "Move %s cards to your Side Deck."（卡组张数多于计数表第 5 项）
+.equ CARD_LIST_BG_DIGIT_TILES_VRAM,         0x0600c040  @ BG 字符块 2 tile 0x202（CARD_LIST_DIGIT_TILE_BASE）：card_list_digit_tiles 14 tile
+.equ CARD_LIST_OBJ_DIGIT_TILES_VRAM,        0x06016400  @ OBJ tile 0x320：card_list_digit_tiles 一行 14 tile（精灵数字 0x320+d）
+.equ CARD_LIST_BG_SMALL_DIGIT_TILES_VRAM,   0x0600c200  @ BG tile 0x210：card_list_small_digit_tiles 前 13 tile（副本数 0x210+n）
+.equ CARD_LIST_OBJ_SMALL_DIGIT_TILES_VRAM,  0x06016800  @ OBJ tile 0x340：card_list_small_digit_tiles 一行 16 tile（小数字 0x340+d、0x34e、0x34f）
+.equ CARD_LIST_BG_STAT_ICON_TILES_VRAM,     0x0600c3a0  @ BG tile 0x21d..0x223：ATK/DEF/等级/点数与三个计数图标
+.equ CARD_LIST_BG_ROW_MARK_TILES_VRAM,      0x0600c480  @ BG tile 0x224..0x227：列表行标记 0x224+m 与网格旗标 0x227
+.equ CARD_LIST_BG_GRID_MARK_TILES_VRAM,     0x0600c500  @ BG tile 0x228..0x22f：网格标记 0x228+2m/0x229+2m 与列表行旗标 0x22e/0x22f
+.equ CARD_LIST_OBJ_COUNT_GLYPH_TILES_VRAM,  0x06017800  @ OBJ tile 0x3c0：card_list_count_glyph_tiles 9 tile（区段字段 0 的 0x3bf+n、0x3c5、0x3c6）
+.equ CARD_LIST_SCROLLBAR_OBJ_TILES_VRAM,    0x06017c00  @ OBJ tile 0x3e0：card_list_scrollbar_tiles 10 tile（render_card_list_scrollbar_oam 用 0x3e0..0x3e9）
+.equ CARD_LIST_SCROLLBAR_COLUMN_VRAM,       0x06017260  @ OBJ tile 0x393：tile 0x3e2 复制到此及其下三行（+0x400）
+.equ CARD_LIST_SCROLLBAR_TILE2_VRAM,        0x06017c40  @ OBJ tile 0x3e2（滚动条第 3 个 tile），复制源
+.equ CARD_LIST_BG_PALETTE10_RAM,            0x05000140  @ BG 调色板 10（CARD_LIST_TILEMAP_PAL10 tile）：载入 card_mini_frame_pal_128
+.equ CARD_LIST_OBJ_PALETTE8_RAM,            0x05000300  @ OBJ 调色板 8（数字精灵）：载入 card_mini_frame_pal_128
+.equ CARD_LIST_OBJ_PALETTE9_RAM,            0x05000320  @ OBJ 调色板 9：载入 card_mini_frame_pal_144
+.equ CARD_LIST_OBJ_PALETTE11_RAM,           0x05000360  @ OBJ 调色板 11：模式 1 为 card_mini_frame_pal_gap（每帧循环），模式 3 为 card_list_mode3_marker_palette
+.equ CARD_LIST_THUMBNAIL_BG_TILES_VRAM,     0x06000040  @ BG2 字符块 0 的 8bpp tile 1：每张缩略图 0x240 B（9 tile），槽 i 在 +i*0x240
+.equ CARD_LIST_BG2_TILEMAP_VRAM,            0x0600f000  @ BG2 屏幕块 30（CARD_LIST_BG2CNT）：缩略图 3x3 tile 块
+.equ CARD_LIST_SECTION_ICON_OBJ_TILES_VRAM, 0x06010880  @ 区段图标 4x2 tile（类型 2），8bpp OBJ tile 0x22
+.equ CARD_LIST_FIELD_ICON_OBJ_TILES_VRAM,   0x06010900  @ 区段字段 1..6 图标 4x2 tile，+i*0x80，8bpp OBJ tile 0x24+2i
+.equ CARD_LIST_MODE_OBJ_TILES_VRAM,         0x06016a80  @ OBJ tile 0x354：模式 1 为 12x2 tile 标记，模式 3 为 6 个 2x2 tile 标记
+.equ CARD_LIST_TIMER_DIGIT_OBJ_TILES_VRAM,  0x060162a0  @ OBJ tile 0x315：模式 1 计时器 11 个 1x2 tile 字形（0..9 与分隔符）
+.equ CARD_LIST_SECTION_ICON_OAM_XY,         0x00140060  @ 模式 0 区段图标精灵坐标 X 0x60、Y 0x14（低半 X，高半 Y）
+.equ CARD_LIST_SECTION_ICON_OAM_TILE,       0x00000c22  @ 区段图标精灵 attr2：8bpp tile 0x22，优先级位 0xc00
+.equ CARD_LIST_FIELD0_PIP_OAM_TILE,         0x00009fc6  @ 区段字段 0 点数精灵：tile 0x3c6、调色板 9、优先级 3，画 n 个于 X 0x2a+6k、Y 0x15
+.equ CARD_LIST_FIELD0_DIGIT_OAM_XY,         0x001c0031  @ 区段字段 0 数字精灵坐标 X 0x31（n=5 时 +4）、Y 0x1c
+.equ CARD_LIST_FIELD0_DIGIT_TILE_BASE,      0x000003bf  @ 区段字段 0 数字 tile 基值：tile 0x3bf+n
+.equ CARD_LIST_OAM_PAL9_PRIO3,              0xffff9c00  @ OBJ attr2 调色板 9、优先级 3（符号扩展，低半 0x9c00）
+.equ CARD_LIST_FIELD0_SUFFIX_OAM_XY,        0x001c0039  @ 区段字段 0 后缀精灵坐标 X 0x39、Y 0x1c（n=5 时不画）
+.equ CARD_LIST_FIELD0_SUFFIX_OAM_TILE,      0x00009fc5  @ 区段字段 0 后缀精灵：tile 0x3c5、调色板 9、优先级 3
+.equ CARD_LIST_SECTION_ICON_OAM_XY_MODE1,   0x00020028  @ 模式 1 区段图标精灵坐标 X 0x28、Y 2
+.equ CARD_LIST_GRID_COUNT_TABLE_OFFSET,     0x00004edc  @ gCardListState+0x4edc 每区段半字（build_deck_slot_count_table 写入；区段 1..3 即 SECTIONn_GRID_COUNT）
+.equ CARD_LIST_DIGIT_PLACE_10000,           0x00002710  @ 五位数显示的最高位权 10000
+.equ CARD_LIST_OAM_PAL8_PRIO3,              0xffff8c00  @ OBJ attr2 调色板 8、优先级 3（符号扩展，低半 0x8c00）
+.equ CARD_LIST_GRID_COUNT_OAM_Y_OFFSET,     0xfffb0000  @ 打包坐标 Y-5（高半 0xfffb），小号网格计数用
+.equ CARD_LIST_GRID_COUNT_SUFFIX_OAM_TILE,  0x00008f4e  @ 小号网格计数后的 tile 0x34e、调色板 8、优先级 3
+.equ CARD_LIST_OAM_PAL8_PRIO0,              0xffff8000  @ OBJ attr2 调色板 8、优先级 0（符号扩展，低半 0x8000），模式 1 差值数字用
+.equ CARD_LIST_OAM_PAL11_PRIO3,             0xffffbc00  @ OBJ attr2 调色板 11、优先级 3（符号扩展，低半 0xbc00）
+.equ CARD_LIST_TIMER_DIGIT_OBJ_TILE_BASE,   0x00000315  @ 计时器字形 v 的 OBJ tile 0x315+v（v=10 为分隔符）
+.equ CARD_LIST_DECK_TIMER_LIMIT_FRAMES,     0x00002a6b  @ 卡组计时总帧数 0x2a6b（剩余秒 = (0x2a6b-已过帧)/60）
+.equ CARD_LIST_CATEGORY_COUNT_TABLE_OFFSET, 0x00001a24  @ gCardListState+0x1a24 每区段 9 个分类计数半字（+s*18+i*2，build_deck_slot_count_table 累加）
+.equ CARD_LIST_CATEGORY_COUNT_HIDDEN_OAM_TILE, 0x00008f4f  @ 分类计数不显示时的 tile 0x34f、调色板 8、优先级 3

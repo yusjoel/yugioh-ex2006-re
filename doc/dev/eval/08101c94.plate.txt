@@ -1,0 +1,1 @@
+Mode 0 only (gCardListState+0). With v = gCardListView+0xc, c = v / 2 + 0x15 for v <= 0x13, otherwise 0x1f - (v - 0x14) / 2; write the color c | c << 5 (equal red and green) and 0 to BG palette 11 colors 1 and 2. Increment gCardListView+0xc and wrap it to 0 after 0x27. Return 1.

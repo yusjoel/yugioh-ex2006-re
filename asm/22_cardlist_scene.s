@@ -235,7 +235,7 @@ LAB_080fdeee:
     pop {r1}                                 @ 080fdef0 02bc
     bx r1                                    @ 080fdef2 0847
 
-@ Initialize the card list screen for the mode at gCardListState+0. Program BG0CNT through BG3CNT, the BG offsets, the window bytes and DISPCNT 0x1d00, store CARD_LIST_GPRNG_174_INIT at gPrng+0x174 and clear the starts of five VRAM blocks. Modes 0 through 2 use the title string at gCardListState+0x6c. Mode 3 uses the built-in banlist name BANLIST_NAME_GAME_STR_BASE+index or a custom banlist name. Draw the title with CARD_LIST_TITLE_TEXT_STYLE, centered on X 0x48 in modes 2 and 3, and refresh range 4 of card_list_text_tile_ranges. Then draw the mode labels, slots and entry row, load card_list_bg_palette_9 and the frame tiles, upload pack_banner_obj_palette to BG palette RAM and reset the scroll state. Return 1.
+@ Initialize the card list screen for the mode at gCardListState+0. Program BG0CNT through BG3CNT, the BG offsets, the window bytes and DISPCNT 0x1d00, store CARD_LIST_GPRNG_174_INIT at gPrng+0x174 and clear the starts of five VRAM blocks. Modes 0 through 2 use the title string at gCardListState+0x6c. Mode 3 uses the built-in banlist name BANLIST_NAME_GAME_STR_BASE+index or a custom banlist name. Draw the title with CARD_LIST_TITLE_TEXT_STYLE, centered on X 0x48 in modes 2 and 3, and refresh range 4 of card_list_text_tile_ranges. Then call render_deck_count_diff_label (mode 1) or render_game_text_centered_label (mode 3) and select_card_list_section_entries, set gCardListView+0 to 0x3f (modes 1 and 3) or 0x1f and call draw_card_list_text_tilemap, set +2 and +4 to 15 and call redraw_card_list_entry_rows. Copy card_list_bg_palette_9 to BG palette 9 and call load_card_list_digit_icon_tiles_and_palettes. Draw BG3 panels by mode: mode 0 panel 0 on page 0, otherwise 1 or 2 (gCardListState+0x16 bit 6), then panel 3 and 4 plus section; mode 1 panel 8 or 9 (bit 5) and 9 plus section; mode 2 panel 12 and 12 plus section; mode 3 panel 16 and 17 plus section. Call load_card_list_thumbnail_tiles and setup_card_list_bg2_tilemap, copy 0x120 bytes of pack_banner_obj_palette to BG palette RAM and clear color 0, call load_card_frame_tiles_for_page, load_card_list_section_icon_tiles, load_card_list_mode_obj_tiles and reset_card_list_cursor_cache, and clear gCardListView+0xa. Return 1.
 card_list_screen_init:
     push {r4,r5,r6,r7,lr}                    @ 080fdef4 f0b5
     .hword 0x4657    @ 080fdef6 5746
@@ -600,7 +600,7 @@ LAB_080fe1ac:
     ldr r1, lit_card_list_bg_palette_9_e1e8  @ 080fe1c2 0949
     movs r2,#0x20    @ 080fe1c4 2022
     bl copy_bytes_by_halfword                @ 080fe1c6 f6f76dfe
-    bl load_card_full_frame_tiles_and_palettes @ 080fe1ca 02f04dff
+    bl load_card_list_digit_icon_tiles_and_palettes @ 080fe1ca 02f04dff
     movs r1,#0x0    @ 080fe1ce 0021
     ldrsh r0,[r5,r1]                         @ 080fe1d0 685e
     cmp r0,#0x1                              @ 080fe1d2 0128
@@ -679,7 +679,7 @@ LAB_080fe25a:
     adds r0,#0x11    @ 080fe264 1130
     bl draw_card_list_bg3_panel              @ 080fe266 01f089ff
 LAB_080fe26a:
-    bl card_list_tile_renderer               @ 080fe26a 02f0abff
+    bl load_card_list_thumbnail_tiles        @ 080fe26a 02f0abff
     bl setup_card_list_bg2_tilemap           @ 080fe26e 03f065f8
     movs r4,#0xa0    @ 080fe272 a024
     lsls r4,r4,#0x13    @ 080fe274 e404
@@ -690,9 +690,9 @@ LAB_080fe26a:
     bl copy_bytes_by_halfword                @ 080fe27e f6f711fe
     movs r0,#0x0    @ 080fe282 0020
     strh r0,[r4,#0x0]                        @ 080fe284 2080
-    bl dispatch_card_frame_tile_load_by_type @ 080fe286 03f0e5f8
-    bl setup_card_list_tile_rows             @ 080fe28a 03f037f9
-    bl load_card_mini_frame_tiles_by_type    @ 080fe28e 03f017fa
+    bl load_card_frame_tiles_for_page        @ 080fe286 03f0e5f8
+    bl load_card_list_section_icon_tiles     @ 080fe28a 03f037f9
+    bl load_card_list_mode_obj_tiles         @ 080fe28e 03f017fa
     bl reset_card_list_cursor_cache          @ 080fe292 01f095fb
     movs r0,#0x0    @ 080fe296 0020
     ldr r3, lit_gcardlistview_e2b0           @ 080fe298 054b
@@ -849,7 +849,7 @@ LAB_080fe3aa:
     adds r0,#0x46    @ 080fe3b8 4630
     ldrh r0,[r0,#0x0]                        @ 080fe3ba 0088
     strh r0,[r6,#0x6]                        @ 080fe3bc f080
-    bl dispatch_card_frame_tile_load_by_type @ 080fe3be 03f049f8
+    bl load_card_frame_tiles_for_page        @ 080fe3be 03f049f8
     cmp r4,#0x0                              @ 080fe3c2 002c
     bge LAB_080fe3ca                         @ 080fe3c4 01da
     bl render_card_list_frame_tail           @ 080fe3c6 00f0f0fd
@@ -1141,7 +1141,7 @@ LAB_080fe642:
     adds r0,#0x46    @ 080fe650 4630
     ldrh r0,[r0,#0x0]                        @ 080fe652 0088
     strh r0,[r6,#0x6]                        @ 080fe654 f080
-    bl dispatch_card_frame_tile_load_by_type @ 080fe656 02f0fdfe
+    bl load_card_frame_tiles_for_page        @ 080fe656 02f0fdfe
     movs r1,#0x38    @ 080fe65a 3821
     ldrsh r0,[r7,r1]                         @ 080fe65c 785e
     cmp r0,#0x12                             @ 080fe65e 1228
@@ -1505,7 +1505,7 @@ LAB_080fe8e0:
 LAB_080fe8ec:
     bl draw_card_list_bg3_panel              @ 080fe8ec 01f046fc
 LAB_080fe8f0:
-    bl dispatch_card_frame_tile_load_by_type @ 080fe8f0 02f0b0fd
+    bl load_card_frame_tiles_for_page        @ 080fe8f0 02f0b0fd
     b render_card_list_frame_tail            @ 080fe8f4 59e3
 LAB_080fe8f6:
     movs r0,#0x8    @ 080fe8f6 0820
@@ -1859,12 +1859,12 @@ LAB_080feb6a:
 LAB_080feb70:
     .hword 0x4643    @ 080feb70 4346
     strh r3,[r6,#0x6]                        @ 080feb72 f380
-    bl dispatch_card_frame_tile_load_by_type @ 080feb74 02f06efc
+    bl load_card_frame_tiles_for_page        @ 080feb74 02f06efc
     b LAB_080fee6a                           @ 080feb78 77e1
 LAB_080feb7a:
     movs r0,#0x0    @ 080feb7a 0020
     strh r0,[r6,#0x6]                        @ 080feb7c f080
-    bl dispatch_card_frame_tile_load_by_type @ 080feb7e 02f069fc
+    bl load_card_frame_tiles_for_page        @ 080feb7e 02f069fc
     b LAB_080fee6a                           @ 080feb82 72e1
 LAB_080feb84:
     .hword 0x4640    @ 080feb84 4046
@@ -2284,7 +2284,7 @@ LAB_080fee6a:
     bne LAB_080fee72                         @ 080fee6e 00d1
     b render_card_list_frame_tail            @ 080fee70 9be0
 LAB_080fee72:
-    bl card_list_tile_renderer               @ 080fee72 02f0a7f9
+    bl load_card_list_thumbnail_tiles        @ 080fee72 02f0a7f9
     movs r0,#0x1    @ 080fee76 0120
     ldrb r5,[r6,#0x16]                       @ 080fee78 b57d
     ands r0,r5    @ 080fee7a 2840
@@ -2434,9 +2434,9 @@ LAB_080fef98:
 LAB_080fefa4:
     strh r0,[r6,#0xa]                        @ 080fefa4 7081
 LAB_080fefa6:
-    bl dispatch_card_frame_tile_load_by_type @ 080fefa6 02f055fa
+    bl load_card_frame_tiles_for_page        @ 080fefa6 02f055fa
 
-@ Shared tail of tick_card_list_input_and_render, entered by long-branch BL and by B. Set gCardListView+0x1f bit 5 when any of fields 1 through 6 of the entry at gCardListState+4 is nonnegative. Draw the row, slot, cursor and highlight sprites and the mode-specific palette and digit sprites. Place the cursor from the page 0, 1 or 3 coordinate table, or from gCardListState+0xc and +0xe on page 2. Unless gCardListView+0x1e bit 1 is set, advance the frame counter and update the stats, attribute and name panels. Set the BG1 offsets, WIN0 and blending from the gCardListView+0x1e and +0x1f flags, then return 0 through return_zero_from_card_list_frame.
+@ Shared tail of tick_card_list_input_and_render, entered by long-branch BL and by B. Set gCardListView+0x1f bit 5 when any of fields 1 through 6 of the entry at gCardListState+4 is nonnegative. Call render_card_list_row_sprites_oam; in mode 0 call draw_card_list_section_icon_sprites and in mode 1 draw_card_list_section_icon_sprite_mode1; call draw_card_list_section_count_sprites; in mode 1 call cycle_card_list_obj_palette11 and, with gCardListState+0x16 bit 5, render_deck_timer_digits_oam; in mode 0 call pulse_card_list_bg_palette11_color; then call draw_card_list_category_count_sprites and render_card_list_scrollbar_oam. Place the cursor from the page 0, 1 or 3 coordinate table, or from gCardListState+0xc and +0xe on page 2. Unless gCardListView+0x1e bit 1 is set, advance the frame counter and update the stats, attribute and name panels. Set the BG1 offsets, WIN0 and blending from the gCardListView+0x1e and +0x1f flags, then return 0 through return_zero_from_card_list_frame.
 render_card_list_frame_tail:
     movs r5,#0x0    @ 080fefaa 0025
     movs r1,#0x0    @ 080fefac 0021
@@ -2469,16 +2469,16 @@ LAB_080fefc0:
     beq LAB_080fefec                         @ 080fefe2 03d0
     b LAB_080feff0                           @ 080fefe4 04e0
 LAB_080fefe6:
-    bl write_card_list_slot_oam_entries      @ 080fefe6 02f0c5fa
+    bl draw_card_list_section_icon_sprites   @ 080fefe6 02f0c5fa
     b LAB_080feff0                           @ 080fefea 01e0
 LAB_080fefec:
-    bl write_fixed_card_list_cursor_oam      @ 080fefec 02f05afb
+    bl draw_card_list_section_icon_sprite_mode1 @ 080fefec 02f05afb
 LAB_080feff0:
-    bl tick_card_list_slot_highlight_oam     @ 080feff0 02f0b8fb
+    bl draw_card_list_section_count_sprites  @ 080feff0 02f0b8fb
     ldrh r0,[r6,#0x0]                        @ 080feff4 3088
     cmp r0,#0x1                              @ 080feff6 0128
     bne LAB_080ff00c                         @ 080feff8 08d1
-    bl apply_card_frame_palette_animated     @ 080feffa 02f045fd
+    bl cycle_card_list_obj_palette11         @ 080feffa 02f045fd
     movs r0,#0x20    @ 080feffe 2020
     ldrb r1,[r6,#0x16]                       @ 080ff000 b17d
     ands r0,r1    @ 080ff002 0840
@@ -2490,9 +2490,9 @@ LAB_080ff00c:
     ldrsh r0,[r6,r2]                         @ 080ff00e b05e
     cmp r0,#0x0                              @ 080ff010 0028
     bne LAB_080ff018                         @ 080ff012 01d1
-    bl compute_card_frame_palette_index      @ 080ff014 02f03efe
+    bl pulse_card_list_bg_palette11_color    @ 080ff014 02f03efe
 LAB_080ff018:
-    bl write_digit_sprites_for_score         @ 080ff018 02f078fe
+    bl draw_card_list_category_count_sprites @ 080ff018 02f078fe
     bl render_card_list_scrollbar_oam        @ 080ff01c 02f006ff
     movs r3,#0x6    @ 080ff020 0623
     ldrsh r0,[r6,r3]                         @ 080ff022 f05e
@@ -3214,7 +3214,7 @@ LAB_080ff566:
     pop {r1}                                 @ 080ff568 02bc
     bx r1                                    @ 080ff56a 0847
 
-@ Open the card frame for page gCardListState+6: save the page at gCardListView+0x46, set the page to 4, call dispatch_card_frame_tile_load_by_type and render_card_frame_slot_to_vram, then place it with compute_card_slot_size_bounds. Page 0 needs mode 1 and gCardListState+8 = 1 (frame 0xb). Page 1 uses gCardListState+0xa = 1 or 2 (frames 0xc and 0xa) and resolve_card_gfx_row_by_type. Page 2 uses the cursor entry and picks frames 1 through 9 from the mode, section, gCardListState+0x16 bit 6 and the card category from card_stats_table field 8 and card_subtype_category_table. Page 3 maps gCardListState+0x12 = 1..6 to frames 0xd..0x12 placed from card_list_page3_cursor_xy. Return 1 when a frame opens, otherwise 0.
+@ Open the card frame for page gCardListState+6: save the page at gCardListView+0x46, set the page to 4, call load_card_frame_tiles_for_page and render_card_frame_slot_to_vram, then place it with compute_card_slot_size_bounds. Page 0 needs mode 1 and gCardListState+8 = 1 (frame 0xb). Page 1 uses gCardListState+0xa = 1 or 2 (frames 0xc and 0xa) and resolve_card_gfx_row_by_type. Page 2 uses the cursor entry and picks frames 1 through 9 from the mode, section, gCardListState+0x16 bit 6 and the card category from card_stats_table field 8 and card_subtype_category_table. Page 3 maps gCardListState+0x12 = 1..6 to frames 0xd..0x12 placed from card_list_page3_cursor_xy. Return 1 when a frame opens, otherwise 0.
 open_card_frame_view_for_page:
     push {r4,r5,r6,r7,lr}                    @ 080ff56c f0b5
     ldr r7, lit_gcardliststate_f584          @ 080ff56e 054f
@@ -3257,7 +3257,7 @@ LAB_080ff5a8:
     strh r1,[r0,#0x0]                        @ 080ff5ae 0180
     movs r0,#0x4    @ 080ff5b0 0420
     strh r0,[r7,#0x6]                        @ 080ff5b2 f880
-    bl dispatch_card_frame_tile_load_by_type @ 080ff5b4 01f04eff
+    bl load_card_frame_tiles_for_page        @ 080ff5b4 01f04eff
     movs r2,#0x1    @ 080ff5b8 0122
     rsbs r2,r2,#0    @ 080ff5ba 5242
     movs r0,#0xb    @ 080ff5bc 0b20
@@ -3284,7 +3284,7 @@ LAB_080ff5e0:
     strh r1,[r0,#0x0]                        @ 080ff5e6 0180
     movs r0,#0x4    @ 080ff5e8 0420
     strh r0,[r7,#0x6]                        @ 080ff5ea f880
-    bl dispatch_card_frame_tile_load_by_type @ 080ff5ec 01f032ff
+    bl load_card_frame_tiles_for_page        @ 080ff5ec 01f032ff
     movs r2,#0x1    @ 080ff5f0 0122
     rsbs r2,r2,#0    @ 080ff5f2 5242
     movs r0,#0xc    @ 080ff5f4 0c20
@@ -3307,7 +3307,7 @@ LAB_080ff614:
     strh r1,[r0,#0x0]                        @ 080ff61a 0180
     movs r0,#0x4    @ 080ff61c 0420
     strh r0,[r7,#0x6]                        @ 080ff61e f880
-    bl dispatch_card_frame_tile_load_by_type @ 080ff620 01f018ff
+    bl load_card_frame_tiles_for_page        @ 080ff620 01f018ff
     movs r2,#0x1    @ 080ff624 0122
     rsbs r2,r2,#0    @ 080ff626 5242
     movs r0,#0xa    @ 080ff628 0a20
@@ -3340,7 +3340,7 @@ LAB_080ff65c:
     strh r0,[r1,#0x0]                        @ 080ff662 0880
     movs r0,#0x4    @ 080ff664 0420
     strh r0,[r7,#0x6]                        @ 080ff666 f880
-    bl dispatch_card_frame_tile_load_by_type @ 080ff668 01f0f4fe
+    bl load_card_frame_tiles_for_page        @ 080ff668 01f0f4fe
     ldr r1,[r5,#0x74]                        @ 080ff66c 696f
     lsls r0,r4,#0x1    @ 080ff66e 6000
     adds r1,r1,r0    @ 080ff670 0918
@@ -3510,7 +3510,7 @@ LAB_080ff792:
     strh r1,[r0,#0x0]                        @ 080ff798 0180
     movs r0,#0x4    @ 080ff79a 0420
     strh r0,[r7,#0x6]                        @ 080ff79c f880
-    bl dispatch_card_frame_tile_load_by_type @ 080ff79e 01f059fe
+    bl load_card_frame_tiles_for_page        @ 080ff79e 01f059fe
     movs r1,#0x12    @ 080ff7a2 1221
     ldrsh r0,[r7,r1]                         @ 080ff7a4 785e
     lsls r0,r0,#0x2    @ 080ff7a6 8000
@@ -3581,7 +3581,7 @@ LAB_080ff81e:
     pop {r1}                                 @ 080ff820 02bc
     bx r1                                    @ 080ff822 0847
 
-@ Map message ID gCardListView+6 = 1..11 to frame IDs 0-5, 0x10-0x12, 0x19 and 0xf. For a mapped ID save gCardListState+6 at gCardListView+0x46, set the page to 5, call dispatch_card_frame_tile_load_by_type and render_card_frame_scene(frame, gCardListView+8) and return 1. Return 0 for other IDs.
+@ Map message ID gCardListView+6 = 1..11 to frame IDs 0-5, 0x10-0x12, 0x19 and 0xf. For a mapped ID save gCardListState+6 at gCardListView+0x46, set the page to 5, call load_card_frame_tiles_for_page and render_card_frame_scene(frame, gCardListView+8) and return 1. Return 0 for other IDs.
 open_card_list_message_frame:
     push {r4,r5,lr}                          @ 080ff824 30b5
     ldr r2, lit_gcardliststate_f844          @ 080ff826 074a
@@ -3660,7 +3660,7 @@ LAB_080ff8aa:
     strh r0,[r1,#0x0]                        @ 080ff8b0 0880
     movs r0,#0x5    @ 080ff8b2 0520
     strh r0,[r2,#0x6]                        @ 080ff8b4 d080
-    bl dispatch_card_frame_tile_load_by_type @ 080ff8b6 01f0cdfd
+    bl load_card_frame_tiles_for_page        @ 080ff8b6 01f0cdfd
     movs r0,#0x8    @ 080ff8ba 0820
     ldrsh r1,[r5,r0]                         @ 080ff8bc 295e
     adds r0,r4,#0x0    @ 080ff8be 201c
@@ -4627,7 +4627,7 @@ LAB_080fffb4:
     pop {r1}                                 @ 080fffc0 02bc
     bx r1                                    @ 080fffc2 0847
 
-@ Call select_card_list_section_entries and draw BG3 panel 4, 9, 12 or 17 plus section gCardListState+4 for modes 0 to 3. Then call card_list_tile_renderer and setup_card_list_bg2_tilemap, redraw the visible slots and entry row with gCardListView+0, +2 and +4 set to 15, and reload the frame tiles and tile rows. Return 1.
+@ Call select_card_list_section_entries and draw BG3 panel 4, 9, 12 or 17 plus section gCardListState+4 for modes 0 to 3. Then call load_card_list_thumbnail_tiles and setup_card_list_bg2_tilemap, set gCardListView+0 to 15 and call draw_card_list_text_tilemap, set +2 and +4 to 15 and call redraw_card_list_entry_rows, then call load_card_frame_tiles_for_page and load_card_list_section_icon_tiles. Return 1.
 refresh_card_list_display:
     push {r4,r5,lr}                          @ 080fffc4 30b5
     ldr r4, lit_gcardliststate_ffe0          @ 080fffc6 064c
@@ -4676,7 +4676,7 @@ LAB_08100016:
     adds r0,#0x11    @ 0810001a 1130
     bl draw_card_list_bg3_panel              @ 0810001c 00f0aef8
 LAB_08100020:
-    bl card_list_tile_renderer               @ 08100020 01f0d0f8
+    bl load_card_list_thumbnail_tiles        @ 08100020 01f0d0f8
     bl setup_card_list_bg2_tilemap           @ 08100024 01f08af9
     movs r4,#0xf    @ 08100028 0f24
     strh r4,[r5,#0x0]                        @ 0810002a 2c80
@@ -4684,8 +4684,8 @@ LAB_08100020:
     strh r4,[r5,#0x2]                        @ 08100030 6c80
     strh r4,[r5,#0x4]                        @ 08100032 ac80
     bl redraw_card_list_entry_rows           @ 08100034 00f000f9
-    bl dispatch_card_frame_tile_load_by_type @ 08100038 01f00cfa
-    bl setup_card_list_tile_rows             @ 0810003c 01f05efa
+    bl load_card_frame_tiles_for_page        @ 08100038 01f00cfa
+    bl load_card_list_section_icon_tiles     @ 0810003c 01f05efa
     movs r0,#0x1    @ 08100040 0120
     pop {r4,r5}                              @ 08100042 30bc
     pop {r1}                                 @ 08100044 02bc
@@ -6820,74 +6820,74 @@ lit_card_list_text_tile_ranges_1060:
 lit_bg_character_block2_base_1064:
     .word  bg_character_block2_base       @ 08101064 00800006  Range 5 tiles at first_tile * 32.
 
-@ card_list 界面初始化时由 card_list_screen_init 唯一调用, 将完整的卡框 tile 套件和调色板批量写入 VRAM/PAL. 包含多轮 copy_bytes_by_halfword 和 tile_2d_row_copy 调用: 先从 ROM 0x09e24934 拷贝 0x1c0 字节 tile 数据到 VRAM OBJ 0x0600c040, 再从多个 ROM 源分别拷贝 tile 行到 0x0600c200/0x06016800/0x06016c00/0x06017000/0x06017400. 最后将 card_mini_frame_pal_128/pal_144/pal_main 写入 PAL_OBJ 0x05000140/0x05000300/0x05000320/0x05000200.
-load_card_full_frame_tiles_and_palettes:
+@ Load the card list digit and icon tiles and palettes. Copy card_list_digit_tiles (0x1c0 bytes) to BG tile 0x202 (CARD_LIST_BG_DIGIT_TILES_VRAM) and one 14-tile row to OBJ tile 0x320; 0x1a0 bytes of card_list_small_digit_tiles to BG tile 0x210 and 16 tiles to OBJ tile 0x340; card_list_obj_tiles_360, _380 and _3a0 (16 tiles each) to OBJ tiles 0x360, 0x380 and 0x3a0; card_list_stat_icon_tiles, card_list_row_mark_tiles and card_list_grid_mark_tiles to BG tiles 0x21d, 0x224 and 0x228; card_list_count_glyph_tiles (9 tiles) to OBJ tile 0x3c0 and card_list_scrollbar_tiles (10 tiles) to OBJ tile 0x3e0. Copy OBJ tile 0x3e2 to tile 0x393 and to the same column of the next three tile rows. Then copy card_mini_frame_pal_128 to BG palette 10 and OBJ palette 8, card_mini_frame_pal_144 to OBJ palette 9 and 0x100 bytes of card_mini_frame_pal_main to OBJ palettes 0..7. Return 1.
+load_card_list_digit_icon_tiles_and_palettes:
     push {r4,r5,lr}                          @ 08101068 30b5
-    ldr r0, DAT_08101148                     @ 0810106a 3748
-    ldr r4, DAT_0810114c                     @ 0810106c 374c
+    ldr r0, lit_card_list_bg_digit_tiles_vram_1148 @ 0810106a 3748
+    ldr r4, lit_card_list_digit_tiles_114c   @ 0810106c 374c
     movs r2,#0xe0    @ 0810106e e022
     lsls r2,r2,#0x1    @ 08101070 5200
     adds r1,r4,#0x0    @ 08101072 211c
     bl copy_bytes_by_halfword                @ 08101074 f3f716ff
-    ldr r0, DAT_08101150                     @ 08101078 3548
+    ldr r0, lit_card_list_obj_digit_tiles_vram_1150 @ 08101078 3548
     adds r1,r4,#0x0    @ 0810107a 211c
     movs r2,#0xe    @ 0810107c 0e22
     movs r3,#0x1    @ 0810107e 0123
     bl tile_2d_row_copy                      @ 08101080 f6f728fa
-    ldr r0, DAT_08101154                     @ 08101084 3348
-    ldr r4, DAT_08101158                     @ 08101086 344c
+    ldr r0, lit_card_list_bg_small_digit_tiles_vram_1154 @ 08101084 3348
+    ldr r4, lit_card_list_small_digit_tiles_1158 @ 08101086 344c
     movs r2,#0xd0    @ 08101088 d022
     lsls r2,r2,#0x1    @ 0810108a 5200
     adds r1,r4,#0x0    @ 0810108c 211c
     bl copy_bytes_by_halfword                @ 0810108e f3f709ff
-    ldr r0, DAT_0810115c                     @ 08101092 3248
+    ldr r0, lit_card_list_obj_small_digit_tiles_vram_115c @ 08101092 3248
     adds r1,r4,#0x0    @ 08101094 211c
     movs r2,#0x10    @ 08101096 1022
     movs r3,#0x1    @ 08101098 0123
     bl tile_2d_row_copy                      @ 0810109a f6f71bfa
-    ldr r0, DAT_08101160                     @ 0810109e 3048
-    ldr r1, DAT_08101164                     @ 081010a0 3049
+    ldr r0, lit_obj_tile_vram_360_1160       @ 0810109e 3048
+    ldr r1, lit_card_list_obj_tiles_360_1164 @ 081010a0 3049
     movs r2,#0x10    @ 081010a2 1022
     movs r3,#0x1    @ 081010a4 0123
     bl tile_2d_row_copy                      @ 081010a6 f6f715fa
-    ldr r0, DAT_08101168                     @ 081010aa 2f48
-    ldr r1, DAT_0810116c                     @ 081010ac 2f49
+    ldr r0, lit_obj_tile_vram_380_1168       @ 081010aa 2f48
+    ldr r1, lit_card_list_obj_tiles_380_116c @ 081010ac 2f49
     movs r2,#0x10    @ 081010ae 1022
     movs r3,#0x1    @ 081010b0 0123
     bl tile_2d_row_copy                      @ 081010b2 f6f70ffa
-    ldr r0, DAT_08101170                     @ 081010b6 2e48
-    ldr r1, DAT_08101174                     @ 081010b8 2e49
+    ldr r0, lit_obj_tile_vram_3a0_1170       @ 081010b6 2e48
+    ldr r1, lit_card_list_obj_tiles_3a0_1174 @ 081010b8 2e49
     movs r2,#0x10    @ 081010ba 1022
     movs r3,#0x1    @ 081010bc 0123
     bl tile_2d_row_copy                      @ 081010be f6f709fa
-    ldr r0, DAT_08101178                     @ 081010c2 2d48
-    ldr r1, DAT_0810117c                     @ 081010c4 2d49
+    ldr r0, lit_card_list_bg_stat_icon_tiles_vram_1178 @ 081010c2 2d48
+    ldr r1, lit_card_list_stat_icon_tiles_117c @ 081010c4 2d49
     movs r2,#0xe0    @ 081010c6 e022
     bl copy_bytes_by_halfword                @ 081010c8 f3f7ecfe
-    ldr r0, DAT_08101180                     @ 081010cc 2c48
-    ldr r1, DAT_08101184                     @ 081010ce 2d49
+    ldr r0, lit_card_list_bg_row_mark_tiles_vram_1180 @ 081010cc 2c48
+    ldr r1, lit_card_list_row_mark_tiles_1184 @ 081010ce 2d49
     movs r2,#0x80    @ 081010d0 8022
     bl copy_bytes_by_halfword                @ 081010d2 f3f7e7fe
-    ldr r0, DAT_08101188                     @ 081010d6 2c48
-    ldr r1, DAT_0810118c                     @ 081010d8 2c49
+    ldr r0, lit_card_list_bg_grid_mark_tiles_vram_1188 @ 081010d6 2c48
+    ldr r1, lit_card_list_grid_mark_tiles_118c @ 081010d8 2c49
     movs r2,#0x80    @ 081010da 8022
     lsls r2,r2,#0x1    @ 081010dc 5200
     bl copy_bytes_by_halfword                @ 081010de f3f7e1fe
-    ldr r0, DAT_08101190                     @ 081010e2 2b48
-    ldr r1, DAT_08101194                     @ 081010e4 2b49
+    ldr r0, lit_card_list_obj_count_glyph_tiles_vram_1190 @ 081010e2 2b48
+    ldr r1, lit_card_list_count_glyph_tiles_1194 @ 081010e4 2b49
     movs r2,#0x9    @ 081010e6 0922
     movs r3,#0x1    @ 081010e8 0123
     bl tile_2d_row_copy                      @ 081010ea f6f7f3f9
-    ldr r0, DAT_08101198                     @ 081010ee 2a48
-    ldr r1, DAT_0810119c                     @ 081010f0 2a49
+    ldr r0, lit_card_list_scrollbar_obj_tiles_vram_1198 @ 081010ee 2a48
+    ldr r1, lit_card_list_scrollbar_tiles_119c @ 081010f0 2a49
     movs r2,#0xa    @ 081010f2 0a22
     movs r3,#0x1    @ 081010f4 0123
     bl tile_2d_row_copy                      @ 081010f6 f6f7edf9
-    ldr r5, DAT_081011a0                     @ 081010fa 294d
+    ldr r5, lit_card_list_scrollbar_column_vram_11a0 @ 081010fa 294d
     movs r4,#0x3    @ 081010fc 0324
 LAB_081010fe:
     adds r0,r5,#0x0    @ 081010fe 281c
-    ldr r1, DAT_081011a4                     @ 08101100 2849
+    ldr r1, lit_card_list_scrollbar_tile2_vram_11a4 @ 08101100 2849
     movs r2,#0x20    @ 08101102 2022
     bl copy_bytes_by_halfword                @ 08101104 f3f7cefe
     movs r0,#0x80    @ 08101108 8020
@@ -6896,21 +6896,21 @@ LAB_081010fe:
     subs r4,#0x1    @ 0810110e 013c
     cmp r4,#0x0                              @ 08101110 002c
     bge LAB_081010fe                         @ 08101112 f4da
-    ldr r0, DAT_081011a8                     @ 08101114 2448
-    ldr r4, PTR_card_mini_frame_pal_128_081011ac @ 08101116 254c
+    ldr r0, lit_card_list_bg_palette10_ram_11a8 @ 08101114 2448
+    ldr r4, lit_card_mini_frame_pal_128_11ac @ 08101116 254c
     adds r1,r4,#0x0    @ 08101118 211c
     movs r2,#0x20    @ 0810111a 2022
     bl copy_bytes_by_halfword                @ 0810111c f3f7c2fe
-    ldr r0, DAT_081011b0                     @ 08101120 2348
+    ldr r0, lit_card_list_obj_palette8_ram_11b0 @ 08101120 2348
     adds r1,r4,#0x0    @ 08101122 211c
     movs r2,#0x20    @ 08101124 2022
     bl copy_bytes_by_halfword                @ 08101126 f3f7bdfe
-    ldr r0, DAT_081011b4                     @ 0810112a 2248
-    ldr r1, PTR_card_mini_frame_pal_144_081011b8 @ 0810112c 2249
+    ldr r0, lit_card_list_obj_palette9_ram_11b4 @ 0810112a 2248
+    ldr r1, lit_card_mini_frame_pal_144_11b8 @ 0810112c 2249
     movs r2,#0x20    @ 0810112e 2022
     bl copy_bytes_by_halfword                @ 08101130 f3f7b8fe
-    ldr r0, DAT_081011bc                     @ 08101134 2148
-    ldr r1, PTR_card_mini_frame_pal_main_081011c0 @ 08101136 2249
+    ldr r0, lit_obj_palram_base_11bc         @ 08101134 2148
+    ldr r1, lit_card_mini_frame_pal_main_11c0 @ 08101136 2249
     movs r2,#0x80    @ 08101138 8022
     lsls r2,r2,#0x1    @ 0810113a 5200
     bl copy_bytes_by_halfword                @ 0810113c f3f7b2fe
@@ -6918,88 +6918,88 @@ LAB_081010fe:
     pop {r4,r5}                              @ 08101142 30bc
     pop {r1}                                 @ 08101144 02bc
     bx r1                                    @ 08101146 0847
-DAT_08101148:
-    .word  0x0600c040                     @ 08101148 40c00006
-DAT_0810114c:
-    .word  0x09e24934                     @ 0810114c 3449e209
-DAT_08101150:
-    .word  0x06016400                     @ 08101150 00640106
-DAT_08101154:
-    .word  0x0600c200                     @ 08101154 00c20006
-DAT_08101158:
-    .word  0x09e24af4                     @ 08101158 f44ae209
-DAT_0810115c:
-    .word  0x06016800                     @ 0810115c 00680106
-DAT_08101160:
-    .word  0x06016c00                     @ 08101160 006c0106
-DAT_08101164:
-    .word  0x09e24cf4                     @ 08101164 f44ce209
-DAT_08101168:
-    .word  0x06017000                     @ 08101168 00700106
-DAT_0810116c:
-    .word  0x09e24ef4                     @ 0810116c f44ee209
-DAT_08101170:
-    .word  0x06017400                     @ 08101170 00740106
-DAT_08101174:
-    .word  0x09e250f4                     @ 08101174 f450e209
-DAT_08101178:
-    .word  0x0600c3a0                     @ 08101178 a0c30006
-DAT_0810117c:
-    .word  0x09e246d4                     @ 0810117c d446e209
-DAT_08101180:
-    .word  0x0600c480                     @ 08101180 80c40006
-DAT_08101184:
-    .word  0x09e247b4                     @ 08101184 b447e209
-DAT_08101188:
-    .word  0x0600c500                     @ 08101188 00c50006
-DAT_0810118c:
-    .word  0x09e24834                     @ 0810118c 3448e209
-DAT_08101190:
-    .word  0x06017800                     @ 08101190 00780106
-DAT_08101194:
-    .word  0x09e252f4                     @ 08101194 f452e209
-DAT_08101198:
-    .word  0x06017c00                     @ 08101198 007c0106
-DAT_0810119c:
-    .word  0x09e25414                     @ 0810119c 1454e209
-DAT_081011a0:
-    .word  0x06017260                     @ 081011a0 60720106
-DAT_081011a4:
-    .word  0x06017c40                     @ 081011a4 407c0106
-DAT_081011a8:
-    .word  0x05000140                     @ 081011a8 40010005
-PTR_card_mini_frame_pal_128_081011ac:
-    .word  card_mini_frame_pal_128        @ 081011ac 5415e309
-DAT_081011b0:
-    .word  0x05000300                     @ 081011b0 00030005
-DAT_081011b4:
-    .word  0x05000320                     @ 081011b4 20030005
-PTR_card_mini_frame_pal_144_081011b8:
-    .word  card_mini_frame_pal_144        @ 081011b8 7415e309
-DAT_081011bc:
-    .word  0x05000200                     @ 081011bc 00020005
-PTR_card_mini_frame_pal_main_081011c0:
-    .word  card_mini_frame_pal_main       @ 081011c0 1416e309
+lit_card_list_bg_digit_tiles_vram_1148:
+    .word  CARD_LIST_BG_DIGIT_TILES_VRAM  @ 08101148 40c00006  BG tile 0x202 (CARD_LIST_DIGIT_TILE_BASE): 0x1c0 bytes (14 tiles) of card_list_digit_tiles.
+lit_card_list_digit_tiles_114c:
+    .word  card_list_digit_tiles          @ 0810114c 3449e209  14 4bpp digit tiles for BG tile 0x202 and OBJ tile 0x320.
+lit_card_list_obj_digit_tiles_vram_1150:
+    .word  CARD_LIST_OBJ_DIGIT_TILES_VRAM @ 08101150 00640106  OBJ tile 0x320: one row of 14 tiles (sprite digits 0x320 + d).
+lit_card_list_bg_small_digit_tiles_vram_1154:
+    .word  CARD_LIST_BG_SMALL_DIGIT_TILES_VRAM @ 08101154 00c20006  BG tile 0x210: 0x1a0 bytes (13 tiles) of card_list_small_digit_tiles.
+lit_card_list_small_digit_tiles_1158:
+    .word  card_list_small_digit_tiles    @ 08101158 f44ae209  16 small digit tiles for BG tile 0x210 and OBJ tile 0x340.
+lit_card_list_obj_small_digit_tiles_vram_115c:
+    .word  CARD_LIST_OBJ_SMALL_DIGIT_TILES_VRAM @ 0810115c 00680106  OBJ tile 0x340: one row of 16 tiles (sprite digits 0x340 + d, 0x34e, 0x34f).
+lit_obj_tile_vram_360_1160:
+    .word  OBJ_TILE_VRAM_BASE+0x6c00      @ 08101160 006c0106  OBJ tile 0x360: one row of 16 tiles from card_list_obj_tiles_360.
+lit_card_list_obj_tiles_360_1164:
+    .word  card_list_obj_tiles_360        @ 08101164 f44ce209  16 tiles copied to OBJ tile 0x360.
+lit_obj_tile_vram_380_1168:
+    .word  OBJ_TILE_VRAM_BASE+0x7000      @ 08101168 00700106  OBJ tile 0x380: one row of 16 tiles from card_list_obj_tiles_380.
+lit_card_list_obj_tiles_380_116c:
+    .word  card_list_obj_tiles_380        @ 0810116c f44ee209  16 tiles copied to OBJ tile 0x380.
+lit_obj_tile_vram_3a0_1170:
+    .word  OBJ_TILE_VRAM_BASE+0x7400      @ 08101170 00740106  OBJ tile 0x3a0: one row of 16 tiles from card_list_obj_tiles_3a0.
+lit_card_list_obj_tiles_3a0_1174:
+    .word  card_list_obj_tiles_3a0        @ 08101174 f450e209  16 tiles copied to OBJ tile 0x3a0.
+lit_card_list_bg_stat_icon_tiles_vram_1178:
+    .word  CARD_LIST_BG_STAT_ICON_TILES_VRAM @ 08101178 a0c30006  BG tiles 0x21d..0x223: ATK, DEF, level, pip and three count icons.
+lit_card_list_stat_icon_tiles_117c:
+    .word  card_list_stat_icon_tiles      @ 0810117c d446e209  0xe0 bytes (7 tiles) copied to BG tile 0x21d.
+lit_card_list_bg_row_mark_tiles_vram_1180:
+    .word  CARD_LIST_BG_ROW_MARK_TILES_VRAM @ 08101180 80c40006  BG tiles 0x224..0x227: list row marks 0x224+m and the grid flag tile 0x227.
+lit_card_list_row_mark_tiles_1184:
+    .word  card_list_row_mark_tiles       @ 08101184 b447e209  0x80 bytes (4 tiles) copied to BG tile 0x224.
+lit_card_list_bg_grid_mark_tiles_vram_1188:
+    .word  CARD_LIST_BG_GRID_MARK_TILES_VRAM @ 08101188 00c50006  BG tiles 0x228..0x22f: grid marks 0x228+2m/0x229+2m and row flag tiles 0x22e/0x22f.
+lit_card_list_grid_mark_tiles_118c:
+    .word  card_list_grid_mark_tiles      @ 0810118c 3448e209  0x100 bytes (8 tiles) copied to BG tile 0x228.
+lit_card_list_obj_count_glyph_tiles_vram_1190:
+    .word  CARD_LIST_OBJ_COUNT_GLYPH_TILES_VRAM @ 08101190 00780106  OBJ tile 0x3c0: 9 tiles; sprites use 0x3bf + n, 0x3c5 and 0x3c6.
+lit_card_list_count_glyph_tiles_1194:
+    .word  card_list_count_glyph_tiles    @ 08101194 f452e209  9 tiles copied to OBJ tile 0x3c0 (load_card_mini_frame_tile_and_pal reads them too).
+lit_card_list_scrollbar_obj_tiles_vram_1198:
+    .word  CARD_LIST_SCROLLBAR_OBJ_TILES_VRAM @ 08101198 007c0106  OBJ tile 0x3e0: 10 tiles; render_card_list_scrollbar_oam uses tiles 0x3e0..0x3e9.
+lit_card_list_scrollbar_tiles_119c:
+    .word  card_list_scrollbar_tiles      @ 0810119c 1454e209  0x140 bytes (10 tiles) copied to OBJ tile 0x3e0.
+lit_card_list_scrollbar_column_vram_11a0:
+    .word  CARD_LIST_SCROLLBAR_COLUMN_VRAM @ 081011a0 60720106  OBJ tile 0x393: tile 0x3e2 is copied here and to the next three tile rows (+0x400).
+lit_card_list_scrollbar_tile2_vram_11a4:
+    .word  CARD_LIST_SCROLLBAR_TILE2_VRAM @ 081011a4 407c0106  OBJ tile 0x3e2, 32 bytes per copy.
+lit_card_list_bg_palette10_ram_11a8:
+    .word  CARD_LIST_BG_PALETTE10_RAM     @ 081011a8 40010005  BG palette 10 (CARD_LIST_TILEMAP_PAL10 tiles) receives card_mini_frame_pal_128.
+lit_card_mini_frame_pal_128_11ac:
+    .word  card_mini_frame_pal_128        @ 081011ac 5415e309  16 colors for BG palette 10 and OBJ palette 8.
+lit_card_list_obj_palette8_ram_11b0:
+    .word  CARD_LIST_OBJ_PALETTE8_RAM     @ 081011b0 00030005  OBJ palette 8 (digit sprites) receives card_mini_frame_pal_128.
+lit_card_list_obj_palette9_ram_11b4:
+    .word  CARD_LIST_OBJ_PALETTE9_RAM     @ 081011b4 20030005  OBJ palette 9 receives card_mini_frame_pal_144.
+lit_card_mini_frame_pal_144_11b8:
+    .word  card_mini_frame_pal_144        @ 081011b8 7415e309  16 colors for OBJ palette 9.
+lit_obj_palram_base_11bc:
+    .word  OBJ_PALRAM_BASE                @ 081011bc 00020005  OBJ palettes 0..7 receive 0x100 bytes of card_mini_frame_pal_main.
+lit_card_mini_frame_pal_main_11c0:
+    .word  card_mini_frame_pal_main       @ 081011c0 1416e309  128 colors for OBJ palettes 0..7.
 
-@ card-mini-frame: 卡列表小图 tile 渲染; 字面量池含 0x09326280(tile 基址) + 0x095B5C00(index 表)
-card_list_tile_renderer:
+@ Copy the 24x24 thumbnails of the listed cards (entries at gCardListView+0x74, low 12 bits card ID) to BG2 8bpp tiles at CARD_LIST_THUMBNAIL_BG_TILES_VRAM, 0x240 bytes per slot. The image is card_image_index[card ID * 2 + c] with c = 0 only when the ROM_REGION_CODE_ADDR high byte is 0x4a ('J') and the language (gSettings bits 2:0) is Japanese, otherwise 1; the source is card_mini_frame_tile_data + image * 0x480. Grid view (gCardListState+0x16 bit 0): slot row * 10 + column for rows 0..3 and columns 0..9 takes entry (top row +0x10 + row) * 10 + column when it is below the count at gCardListView+0x78, otherwise it is left as is. List view: slot i = 0..3 takes entry top row + i when i is below the count, otherwise it is cleared with zero_fill_by_halfword. Return 1.
+load_card_list_thumbnail_tiles:
     push {r4,r5,r6,r7,lr}                    @ 081011c4 f0b5
     .hword 0x4657    @ 081011c6 5746
     .hword 0x464e    @ 081011c8 4e46
     .hword 0x4645    @ 081011ca 4546
     push {r5,r6,r7}                          @ 081011cc e0b4
     sub sp,#0x4                              @ 081011ce 81b0
-    ldr r1, DAT_08101274                     @ 081011d0 2849
+    ldr r1, lit_gcardlistview_1274           @ 081011d0 2849
     ldr r0,[r1,#0x74]                        @ 081011d2 486f
     .hword 0x4681    @ 081011d4 8146
     movs r0,#0x1    @ 081011d6 0120
-    ldr r2, DAT_08101278                     @ 081011d8 274a
+    ldr r2, lit_gcardliststate_1278          @ 081011d8 274a
     ldrb r2,[r2,#0x16]                       @ 081011da 927d
     ands r0,r2    @ 081011dc 1040
     cmp r0,#0x0                              @ 081011de 0028
     beq LAB_08101294                         @ 081011e0 58d0
     movs r5,#0x0    @ 081011e2 0025
-    ldr r3, PTR_gSettings_0810127c           @ 081011e4 254b
+    ldr r3, lit_gsettings_127c               @ 081011e4 254b
     .hword 0x469a    @ 081011e6 9a46
 LAB_081011e8:
     movs r4,#0x0    @ 081011e8 0024
@@ -7012,7 +7012,7 @@ LAB_081011f2:
     adds r0,r1,r5    @ 081011f4 4819
     lsls r0,r0,#0x1    @ 081011f6 4000
     adds r2,r0,r4    @ 081011f8 0219
-    ldr r3, DAT_08101278                     @ 081011fa 1f4b
+    ldr r3, lit_gcardliststate_1278          @ 081011fa 1f4b
     movs r6,#0x10    @ 081011fc 1026
     ldrsh r1,[r3,r6]                         @ 081011fe 995f
     adds r1,r1,r5    @ 08101200 4919
@@ -7020,7 +7020,7 @@ LAB_081011f2:
     adds r0,r0,r1    @ 08101204 4018
     lsls r0,r0,#0x1    @ 08101206 4000
     adds r1,r0,r4    @ 08101208 0119
-    ldr r7, DAT_08101280                     @ 0810120a 1d4f
+    ldr r7, lit_card_list_entry_count_ptr_1280 @ 0810120a 1d4f
     movs r3,#0x0    @ 0810120c 0023
     ldrsh r0,[r7,r3]                         @ 0810120e f85e
     cmp r1,r0                                @ 08101210 8142
@@ -7032,13 +7032,13 @@ LAB_081011f2:
     lsls r0,r2,#0x3    @ 0810121c d000
     adds r0,r0,r2    @ 0810121e 8018
     lsls r0,r0,#0x6    @ 08101220 8001
-    ldr r6, DAT_08101284                     @ 08101222 184e
+    ldr r6, lit_card_list_thumbnail_bg_tiles_vram_1284 @ 08101222 184e
     adds r3,r0,r6    @ 08101224 8319
-    ldr r7, PTR_card_image_index_08101288    @ 08101226 184f
+    ldr r7, lit_card_image_index_1288        @ 08101226 184f
     .hword 0x46bc    @ 08101228 bc46
     lsrs r1,r1,#0x13    @ 0810122a c90c
     movs r2,#0x0    @ 0810122c 0022
-    ldr r0, DAT_0810128c                     @ 0810122e 1748
+    ldr r0, lit_rom_region_code_addr_128c    @ 0810122e 1748
     ldrh r0,[r0,#0x0]                        @ 08101230 0088
     lsrs r0,r0,#0x8    @ 08101232 000a
     cmp r0,#0x4a                             @ 08101234 4a28
@@ -7060,7 +7060,7 @@ LAB_08101246:
     adds r0,r7,#0x0    @ 08101250 381c
     adds r1,r1,r0    @ 08101252 0918
     lsls r1,r1,#0x7    @ 08101254 c901
-    ldr r0, PTR_card_mini_frame_tile_data_08101290 @ 08101256 0e48
+    ldr r0, lit_card_mini_frame_tile_data_1290 @ 08101256 0e48
     adds r1,r1,r0    @ 08101258 0918
     adds r0,r3,#0x0    @ 0810125a 181c
     movs r2,#0x90    @ 0810125c 9022
@@ -7075,34 +7075,34 @@ LAB_08101264:
     ble LAB_081011e8                         @ 0810126e bbdd
     b LAB_0810132a                           @ 08101270 5be0
     .zero  0x2
-DAT_08101274:
-    .word  0x0202f3c0                     @ 08101274 c0f30202
-DAT_08101278:
-    .word  0x0202a4d0                     @ 08101278 d0a40202
-PTR_gSettings_0810127c:
-    .word  gSettings                      @ 0810127c 2c6c0002
-DAT_08101280:
-    .word  0x0202f438                     @ 08101280 38f40202
-DAT_08101284:
-    .word  0x06000040                     @ 08101284 40000006
-PTR_card_image_index_08101288:
-    .word  card_image_index               @ 08101288 005c5b09
-DAT_0810128c:
-    .word  0x080000ae                     @ 0810128c ae000008
-PTR_card_mini_frame_tile_data_08101290:
-    .word  card_mini_frame_tile_data      @ 08101290 80623209
+lit_gcardlistview_1274:
+    .word  gCardListView                  @ 08101274 c0f30202  Entry array pointer at +0x74.
+lit_gcardliststate_1278:
+    .word  gCardListState                 @ 08101278 d0a40202  Grid flag +0x16 bit 0 and top row +0x10.
+lit_gsettings_127c:
+    .word  gSettings                      @ 0810127c 2c6c0002  Language bits 2:0; image column 0 needs Japanese and region byte 0x4a.
+lit_card_list_entry_count_ptr_1280:
+    .word  gCardListView+0x78             @ 08101280 38f40202  Address of the entry count at gCardListView+0x78.
+lit_card_list_thumbnail_bg_tiles_vram_1284:
+    .word  CARD_LIST_THUMBNAIL_BG_TILES_VRAM @ 08101284 40000006  Grid slot row * 10 + column at +slot * 0x240 (nine 8bpp tiles).
+lit_card_image_index_1288:
+    .word  card_image_index               @ 08101288 005c5b09  Halfword image index at card ID * 2 + column.
+lit_rom_region_code_addr_128c:
+    .word  ROM_REGION_CODE_ADDR           @ 0810128c ae000008  Header halfword 0xae; high byte 0x4a ('J') with Japanese selects column 0.
+lit_card_mini_frame_tile_data_1290:
+    .word  card_mini_frame_tile_data      @ 08101290 80623209  0x480 bytes per image; the first 0x240 bytes (24x24 portrait) are copied.
 LAB_08101294:
     movs r5,#0x0    @ 08101294 0025
-    ldr r0, PTR_gSettings_081012f8           @ 08101296 1848
+    ldr r0, lit_gsettings_12f8               @ 08101296 1848
     .hword 0x4680    @ 08101298 8046
-    ldr r4, DAT_081012fc                     @ 0810129a 184c
+    ldr r4, lit_card_list_thumbnail_bg_tiles_vram_12fc @ 0810129a 184c
 LAB_0810129c:
-    ldr r1, DAT_08101300                     @ 0810129c 1849
+    ldr r1, lit_card_list_entry_count_ptr_1300 @ 0810129c 1849
     movs r2,#0x0    @ 0810129e 0022
     ldrsh r0,[r1,r2]                         @ 081012a0 885e
     cmp r5,r0                                @ 081012a2 8542
     bge LAB_08101314                         @ 081012a4 36da
-    ldr r3, DAT_08101304                     @ 081012a6 174b
+    ldr r3, lit_gcardliststate_1304          @ 081012a6 174b
     movs r6,#0x10    @ 081012a8 1026
     ldrsh r0,[r3,r6]                         @ 081012aa 985f
     adds r0,r0,r5    @ 081012ac 4019
@@ -7111,11 +7111,11 @@ LAB_0810129c:
     ldr r0,[r0,#0x0]                         @ 081012b2 0068
     lsls r0,r0,#0x14    @ 081012b4 0005
     adds r3,r4,#0x0    @ 081012b6 231c
-    ldr r7, PTR_card_image_index_08101308    @ 081012b8 134f
+    ldr r7, lit_card_image_index_1308        @ 081012b8 134f
     .hword 0x46ba    @ 081012ba ba46
     lsrs r1,r0,#0x13    @ 081012bc c10c
     movs r2,#0x0    @ 081012be 0022
-    ldr r0, DAT_0810130c                     @ 081012c0 1248
+    ldr r0, lit_rom_region_code_addr_130c    @ 081012c0 1248
     ldrh r0,[r0,#0x0]                        @ 081012c2 0088
     lsrs r0,r0,#0x8    @ 081012c4 000a
     cmp r0,#0x4a                             @ 081012c6 4a28
@@ -7137,27 +7137,27 @@ LAB_081012d8:
     adds r0,r7,#0x0    @ 081012e2 381c
     adds r1,r1,r0    @ 081012e4 0918
     lsls r1,r1,#0x7    @ 081012e6 c901
-    ldr r0, PTR_card_mini_frame_tile_data_08101310 @ 081012e8 0948
+    ldr r0, lit_card_mini_frame_tile_data_1310 @ 081012e8 0948
     adds r1,r1,r0    @ 081012ea 0918
     adds r0,r3,#0x0    @ 081012ec 181c
     movs r2,#0x90    @ 081012ee 9022
     lsls r2,r2,#0x2    @ 081012f0 9200
     bl copy_bytes_by_halfword                @ 081012f2 f3f7d7fd
     b LAB_0810131e                           @ 081012f6 12e0
-PTR_gSettings_081012f8:
-    .word  gSettings                      @ 081012f8 2c6c0002
-DAT_081012fc:
-    .word  0x06000040                     @ 081012fc 40000006
-DAT_08101300:
-    .word  0x0202f438                     @ 08101300 38f40202
-DAT_08101304:
-    .word  0x0202a4d0                     @ 08101304 d0a40202
-PTR_card_image_index_08101308:
-    .word  card_image_index               @ 08101308 005c5b09
-DAT_0810130c:
-    .word  0x080000ae                     @ 0810130c ae000008
-PTR_card_mini_frame_tile_data_08101310:
-    .word  card_mini_frame_tile_data      @ 08101310 80623209
+lit_gsettings_12f8:
+    .word  gSettings                      @ 081012f8 2c6c0002  Language bits 2:0 for the list view image column.
+lit_card_list_thumbnail_bg_tiles_vram_12fc:
+    .word  CARD_LIST_THUMBNAIL_BG_TILES_VRAM @ 081012fc 40000006  List slot i at +i * 0x240; cleared when i is not below the count.
+lit_card_list_entry_count_ptr_1300:
+    .word  gCardListView+0x78             @ 08101300 38f40202  Address of the entry count at gCardListView+0x78.
+lit_gcardliststate_1304:
+    .word  gCardListState                 @ 08101304 d0a40202  Top row +0x10 gives entry top + i.
+lit_card_image_index_1308:
+    .word  card_image_index               @ 08101308 005c5b09  Halfword image index at card ID * 2 + column.
+lit_rom_region_code_addr_130c:
+    .word  ROM_REGION_CODE_ADDR           @ 0810130c ae000008  Header halfword 0xae; high byte 0x4a ('J') with Japanese selects column 0.
+lit_card_mini_frame_tile_data_1310:
+    .word  card_mini_frame_tile_data      @ 08101310 80623209  0x480 bytes per image; the first 0x240 bytes (24x24 portrait) are copied.
 LAB_08101314:
     adds r0,r4,#0x0    @ 08101314 201c
     movs r1,#0x90    @ 08101316 9021
@@ -7181,7 +7181,7 @@ LAB_0810132a:
     pop {r1}                                 @ 08101338 02bc
     bx r1                                    @ 0810133a 0847
 
-@ card_list 场景 BG2 tilemap 初始化函数. 检查 IWRAM 0x0202a4d0+0x16 的 bit0 启用标志; 若置位则先对 VRAM 0x0600f000 (r8 由 DAT_081013e0 = 0x0600f000 加载) 调用 zero_fill_by_halfword 清零 0x800 halfword (0x1000 字节), 再以双重循环 (外层 r4=0..3 共 4 列, 内层 r3=0..9 共 10 行) 计算 tilemap 序号并 strh 写入目标地址, 构建 4x10 卡片列表 tilemap. 若 bit0 未置位则走另一路径 (LAB_081013ec), 同样清零 0x800 halfword 后写 4x4 tilemap. 函数末尾将 BG2HOFS 设为 0xfffc 或 0xffd0 (含列方向偏移). 由 card_list_screen_init / FUN_080fe308 / FUN_080fffc4 调用.
+@ Clear BG2 screen block 30 (CARD_LIST_BG2_TILEMAP_VRAM, 0x800 bytes) and number the thumbnail cells from tile 1. Grid view (gCardListState+0x16 bit 0): for rows 0..3 and columns 0..9 whose entry (top row +0x10 + row) * 10 + column is below gCardListView+0x78, write a 3x3 block of consecutive tiles at map column 3 * column, rows 3 * row to 3 * row + 2; set BG2HOFS to 0 and BG2VOFS to CARD_LIST_BG2VOFS_INIT. List view: write four 3x3 blocks at column 0, rows 0..11, and set BG2HOFS to CARD_LIST_BG2HOFS_INIT and BG2VOFS to CARD_LIST_BG2VOFS_INIT. Return 1.
 setup_card_list_bg2_tilemap:
     push {r4,r5,r6,r7,lr}                    @ 0810133c f0b5
     .hword 0x4657    @ 0810133e 5746
@@ -7189,9 +7189,9 @@ setup_card_list_bg2_tilemap:
     .hword 0x4645    @ 08101342 4546
     push {r5,r6,r7}                          @ 08101344 e0b4
     sub sp,#0x4                              @ 08101346 81b0
-    ldr r6, DAT_081013d8                     @ 08101348 234e
-    ldr r7, DAT_081013dc                     @ 0810134a 244f
-    ldr r0, DAT_081013e0                     @ 0810134c 2448
+    ldr r6, lit_gcardliststate_13d8          @ 08101348 234e
+    ldr r7, lit_gcardlistview_13dc           @ 0810134a 244f
+    ldr r0, lit_card_list_bg2_tilemap_vram_13e0 @ 0810134c 2448
     .hword 0x4681    @ 0810134e 8146
     movs r0,#0x1    @ 08101350 0120
     ldrb r1,[r6,#0x16]                       @ 08101352 b17d
@@ -7257,24 +7257,24 @@ LAB_081013bc:
     .hword 0x4664    @ 081013c2 6446
     cmp r4,#0x3                              @ 081013c4 032c
     ble LAB_08101372                         @ 081013c6 d4dd
-    ldr r1, PTR_BG2HOFS_081013e4             @ 081013c8 0649
+    ldr r1, lit_bg2hofs_13e4                 @ 081013c8 0649
     movs r0,#0x0    @ 081013ca 0020
     strh r0,[r1,#0x0]                        @ 081013cc 0880
     adds r1,#0x2    @ 081013ce 0231
-    ldr r2, DAT_081013e8                     @ 081013d0 054a
+    ldr r2, lit_card_list_bg2vofs_init_13e8  @ 081013d0 054a
     adds r0,r2,#0x0    @ 081013d2 101c
     b LAB_08101432                           @ 081013d4 2de0
     .zero  0x2
-DAT_081013d8:
-    .word  0x0202a4d0                     @ 081013d8 d0a40202
-DAT_081013dc:
-    .word  0x0202f3c0                     @ 081013dc c0f30202
-DAT_081013e0:
-    .word  0x0600f000                     @ 081013e0 00f00006
-PTR_BG2HOFS_081013e4:
-    .word  BG2HOFS                        @ 081013e4 18000004
-DAT_081013e8:
-    .word  0x0000ffd0                     @ 081013e8 d0ff0000
+lit_gcardliststate_13d8:
+    .word  gCardListState                 @ 081013d8 d0a40202  Grid flag +0x16 bit 0 and top row +0x10.
+lit_gcardlistview_13dc:
+    .word  gCardListView                  @ 081013dc c0f30202  Entry count at +0x78 limits the grid cells.
+lit_card_list_bg2_tilemap_vram_13e0:
+    .word  CARD_LIST_BG2_TILEMAP_VRAM     @ 081013e0 00f00006  BG2 screen block 30: cleared (0x800 bytes), then 3x3 blocks of tiles 1, 2, ...
+lit_bg2hofs_13e4:
+    .word  BG2HOFS                        @ 081013e4 18000004  Grid view: BG2HOFS 0, then BG2VOFS.
+lit_card_list_bg2vofs_init_13e8:
+    .word  CARD_LIST_BG2VOFS_INIT         @ 081013e8 d0ff0000  Grid view BG2VOFS -48.
 LAB_081013ec:
     movs r1,#0x80    @ 081013ec 8021
     lsls r1,r1,#0x4    @ 081013ee 0901
@@ -7306,12 +7306,12 @@ LAB_0810140e:
     .hword 0x4664    @ 0810141e 6446
     cmp r4,#0x3                              @ 08101420 032c
     ble LAB_081013fa                         @ 08101422 eadd
-    ldr r1, PTR_BG2HOFS_08101448             @ 08101424 0849
-    ldr r2, DAT_0810144c                     @ 08101426 094a
+    ldr r1, lit_bg2hofs_1448                 @ 08101424 0849
+    ldr r2, lit_card_list_bg2hofs_init_144c  @ 08101426 094a
     adds r0,r2,#0x0    @ 08101428 101c
     strh r0,[r1,#0x0]                        @ 0810142a 0880
     adds r1,#0x2    @ 0810142c 0231
-    ldr r6, DAT_08101450                     @ 0810142e 084e
+    ldr r6, lit_card_list_bg2vofs_init_1450  @ 0810142e 084e
     adds r0,r6,#0x0    @ 08101430 301c
 LAB_08101432:
     strh r0,[r1,#0x0]                        @ 08101432 0880
@@ -7325,17 +7325,17 @@ LAB_08101432:
     pop {r1}                                 @ 08101442 02bc
     bx r1                                    @ 08101444 0847
     .zero  0x2
-PTR_BG2HOFS_08101448:
-    .word  BG2HOFS                        @ 08101448 18000004
-DAT_0810144c:
-    .word  0x0000fffc                     @ 0810144c fcff0000
-DAT_08101450:
-    .word  0x0000ffd0                     @ 08101450 d0ff0000
+lit_bg2hofs_1448:
+    .word  BG2HOFS                        @ 08101448 18000004  List view: BG2HOFS, then BG2VOFS.
+lit_card_list_bg2hofs_init_144c:
+    .word  CARD_LIST_BG2HOFS_INIT         @ 0810144c fcff0000  List view BG2HOFS -4.
+lit_card_list_bg2vofs_init_1450:
+    .word  CARD_LIST_BG2VOFS_INIT         @ 08101450 d0ff0000  List view BG2VOFS -48.
 
-@ card_list 界面的卡框 tile 行加载调度器. 读取 IWRAM 0x0202a4d0[+6] (card_frame_type, int16), 先调用 clear_all_card_list_slot_flags 重置所有槽, 再按 type 分支选择 frame_index([0..0xd]) 并调用 load_card_frame_tile_row_by_index. type==0: 根据 [+0]/[+8] 字段选 index 4/5; type==1: 根据 [+0] 选 3/6; type==2: 根据 foil bit 选 10/11; type==3: 根据 [+0x12] 选 12/13. 由 card_list_screen_init 及多个场景切换函数调用(indeg=5), 是卡框 tile 重载的统一入口.
-dispatch_card_frame_tile_load_by_type:
+@ Call clear_all_card_list_slot_flags, then pick a frame index from page gCardListState+6 and pass it to load_card_frame_tile_row_by_index. Page 0: mode 1 gives 4 when +8 is 0, otherwise 5; mode 3 gives 6; other modes 3. Page 1: +0xa = 0 gives 7, 3 gives 9, otherwise 8. Page 2: 10 in grid view (+0x16 bit 0), otherwise 11. Page 3: +0x12 nonzero gives 12, otherwise 13. Other pages load nothing. Return 1.
+load_card_frame_tiles_for_page:
     push {r4,lr}                             @ 08101454 10b5
-    ldr r4, DAT_08101470                     @ 08101456 064c
+    ldr r4, lit_gcardliststate_1470          @ 08101456 064c
     bl clear_all_card_list_slot_flags        @ 08101458 00f044f8
     movs r1,#0x6    @ 0810145c 0621
     ldrsh r0,[r4,r1]                         @ 0810145e 605e
@@ -7347,8 +7347,8 @@ dispatch_card_frame_tile_load_by_type:
     beq LAB_0810147e                         @ 0810146a 08d0
     b LAB_081014dc                           @ 0810146c 36e0
     .zero  0x2
-DAT_08101470:
-    .word  0x0202a4d0                     @ 08101470 d0a40202
+lit_gcardliststate_1470:
+    .word  gCardListState                 @ 08101470 d0a40202  Page +6, mode +0, cursor fields +8, +0xa, +0x12 and grid flag +0x16 bit 0.
 LAB_08101474:
     cmp r0,#0x2                              @ 08101474 0228
     beq LAB_081014b4                         @ 08101476 1dd0
@@ -7414,7 +7414,7 @@ LAB_081014dc:
     pop {r1}                                 @ 081014e0 02bc
     bx r1                                    @ 081014e2 0847
 
-@ card_list 场景槽位标志批量清零入口. 以 r4=0 到 r4=0xd(13) 为循环变量, 逐一调用 clear_card_list_slot_flag_by_index(r4), 共执行 14 次(索引 0..13). 被 init_card_list_display_and_objs 在场景初始化阶段调用, 也被 FUN_080ff434 / dispatch_card_frame_tile_load_by_type 在刷新/切换时调用. 函数体仅 6 条指令, 是典型的 batch-clear 包装.
+@ Call clear_card_list_slot_flag_by_index for indices 0..13, clearing bits 0..13 of gCardListState+0x30. Return 1.
 clear_all_card_list_slot_flags:
     push {r4,lr}                             @ 081014e4 10b5
     movs r4,#0x0    @ 081014e6 0024
@@ -7429,11 +7429,11 @@ LAB_081014e8:
     pop {r1}                                 @ 081014f8 02bc
     bx r1                                    @ 081014fa 0847
 
-@ card_list 场景 VRAM tile 初始化函数. 从 IWRAM 0x0202a4d0 (r7) 读取当前选中卡片字段, 调用 read_card_list_field_by_index / resolve_card_gfx_row_by_type / resolve_card_frame_palette_by_type 构成三级查表链, 再以 tile_2d_row_copy 将卡框 palette 数据拷贝到 VRAM 0x06010880 (r6). 外层循环 r4=0..5 执行 6 次, 每次偏移 VRAM 目标地址 r4*128 字节, 覆盖 6 行 tile 数据. 由 card_list_screen_init 和 FUN_080fffc4 调用, 是卡片列表界面卡框 tile 批量写入的核心.
-setup_card_list_tile_rows:
+@ Load the icons of section s = gCardListState+4 as 4x2-tile blocks (16x16 8bpp sprites) with tile_2d_row_copy. Map read_card_list_field_by_index(s) through resolve_card_gfx_row_by_type(2, value) and resolve_card_frame_palette_by_type(2, row) and copy it to CARD_LIST_SECTION_ICON_OBJ_TILES_VRAM. For i = 0..5 do the same with read_card_list_field_by_row_col(s, i + 1) and type i + 4, copying to CARD_LIST_FIELD_ICON_OBJ_TILES_VRAM + i * 0x80. Return 1.
+load_card_list_section_icon_tiles:
     push {r4,r5,r6,r7,lr}                    @ 081014fc f0b5
-    ldr r7, DAT_08101568                     @ 081014fe 1a4f
-    ldr r6, DAT_0810156c                     @ 08101500 1a4e
+    ldr r7, lit_gcardliststate_1568          @ 081014fe 1a4f
+    ldr r6, lit_card_list_section_icon_obj_tiles_vram_156c @ 08101500 1a4e
     movs r1,#0x4    @ 08101502 0421
     ldrsh r0,[r7,r1]                         @ 08101504 785e
     bl read_card_list_field_by_index         @ 08101506 01f09dfe
@@ -7451,7 +7451,7 @@ setup_card_list_tile_rows:
     movs r4,#0x0    @ 08101526 0024
 LAB_08101528:
     lsls r0,r4,#0x7    @ 08101528 e001
-    ldr r1, DAT_08101570                     @ 0810152a 1149
+    ldr r1, lit_card_list_field_icon_obj_tiles_vram_1570 @ 0810152a 1149
     adds r6,r0,r1    @ 0810152c 4618
     movs r1,#0x4    @ 0810152e 0421
     ldrsh r0,[r7,r1]                         @ 08101530 785e
@@ -7478,27 +7478,27 @@ LAB_08101528:
     pop {r1}                                 @ 08101562 02bc
     bx r1                                    @ 08101564 0847
     .zero  0x2
-DAT_08101568:
-    .word  0x0202a4d0                     @ 08101568 d0a40202
-DAT_0810156c:
-    .word  0x06010880                     @ 0810156c 80080106
-DAT_08101570:
-    .word  0x06010900                     @ 08101570 00090106
+lit_gcardliststate_1568:
+    .word  gCardListState                 @ 08101568 d0a40202  Section +4 selects the read_card_list_field_by_index / _by_row_col values.
+lit_card_list_section_icon_obj_tiles_vram_156c:
+    .word  CARD_LIST_SECTION_ICON_OBJ_TILES_VRAM @ 0810156c 80080106  4x2-tile section icon (type 2), 8bpp OBJ tile 0x22.
+lit_card_list_field_icon_obj_tiles_vram_1570:
+    .word  CARD_LIST_FIELD_ICON_OBJ_TILES_VRAM @ 08101570 00090106  Six 4x2-tile field icons at +i * 0x80, 8bpp OBJ tiles 0x24 + 2i.
 
-@ Called by render_card_list_frame_tail (0x080fefaa). Calls write_oam_entry_priority_aware(tile=0x40, y=0, ...) for row 0; outer loop r5=0..5 (6 rows): read_card_list_field_by_row_col, [0x0202f3c0+0x1f] bit5 -> priority flag, write_oam_entry_priority_aware per row (r2=0x24 step). Second pass col=0 entries: for r6>0 rows writes extra sprites at y=0xa8+row*0x10, x=0x2a.
-write_card_list_slot_oam_entries:
+@ Mode 0 sprites of section s = gCardListState+4. Draw the section icon CARD_LIST_SECTION_ICON_OAM_TILE at CARD_LIST_SECTION_ICON_OAM_XY and the six field icons, 8bpp tile 0x24 + 2i with priority bits 0xc00 at X 0x8e + 16i, Y 0x14, with write_oam_entry_priority_aware and flags 0x40 (16x16); a field icon passes r3 = 1 when gCardListView+0x1f bit 5 is set and read_card_list_field_by_row_col(s, i + 1) is negative. With n = read_card_list_field_by_row_col(s, 0), draw n 8x8 sprites CARD_LIST_FIELD0_PIP_OAM_TILE at X 0x2a + 6k, Y 0x15, then tile CARD_LIST_FIELD0_DIGIT_TILE_BASE + n with CARD_LIST_OAM_PAL9_PRIO3 at CARD_LIST_FIELD0_DIGIT_OAM_XY (X + 4 when n is 5) and, unless n is 5, CARD_LIST_FIELD0_SUFFIX_OAM_TILE at CARD_LIST_FIELD0_SUFFIX_OAM_XY, all through dispatch_oam_write_by_mode. Return 1.
+draw_card_list_section_icon_sprites:
     push {r4,r5,r6,r7,lr}                    @ 08101574 f0b5
     .hword 0x4657    @ 08101576 5746
     .hword 0x464e    @ 08101578 4e46
     .hword 0x4645    @ 0810157a 4546
     push {r5,r6,r7}                          @ 0810157c e0b4
     sub sp,#0x4                              @ 0810157e 81b0
-    ldr r0, DAT_0810167c                     @ 08101580 3e48
+    ldr r0, lit_gcardliststate_167c          @ 08101580 3e48
     .hword 0x4681    @ 08101582 8146
-    ldr r1, DAT_08101680                     @ 08101584 3e49
+    ldr r1, lit_gcardlistview_1680           @ 08101584 3e49
     .hword 0x468a    @ 08101586 8a46
-    ldr r0, DAT_08101684                     @ 08101588 3e48
-    ldr r2, DAT_08101688                     @ 0810158a 3f4a
+    ldr r0, lit_card_list_section_icon_oam_xy_1684 @ 08101588 3e48
+    ldr r2, lit_card_list_section_icon_oam_tile_1688 @ 0810158a 3f4a
     movs r1,#0x40    @ 0810158c 4021
     movs r3,#0x0    @ 0810158e 0023
     bl write_oam_entry_priority_aware        @ 08101590 06f0fefa
@@ -7579,7 +7579,7 @@ LAB_08101624:
     adds r0,r4,#0x0    @ 08101624 201c
     orrs r0,r7    @ 08101626 3843
     movs r1,#0x0    @ 08101628 0021
-    ldr r2, DAT_0810168c                     @ 0810162a 184a
+    ldr r2, lit_card_list_field0_pip_oam_tile_168c @ 0810162a 184a
     movs r3,#0x0    @ 0810162c 0023
     bl dispatch_oam_write_by_mode            @ 0810162e 06f08dfa
     adds r4,#0x6    @ 08101632 0634
@@ -7587,14 +7587,14 @@ LAB_08101624:
     cmp r5,#0x0                              @ 08101636 002d
     bne LAB_08101624                         @ 08101638 f4d1
 LAB_0810163a:
-    ldr r1, DAT_08101690                     @ 0810163a 1549
+    ldr r1, lit_card_list_field0_digit_oam_xy_1690 @ 0810163a 1549
     cmp r6,#0x5                              @ 0810163c 052e
     bne LAB_08101642                         @ 0810163e 00d1
     adds r1,#0x4    @ 08101640 0431
 LAB_08101642:
-    ldr r0, DAT_08101694                     @ 08101642 1448
+    ldr r0, lit_card_list_field0_digit_tile_base_1694 @ 08101642 1448
     adds r2,r6,r0    @ 08101644 3218
-    ldr r3, DAT_08101698                     @ 08101646 144b
+    ldr r3, lit_card_list_oam_pal9_prio3_1698 @ 08101646 144b
     adds r0,r3,#0x0    @ 08101648 181c
     orrs r2,r0    @ 0810164a 0243
     lsls r2,r2,#0x10    @ 0810164c 1204
@@ -7605,8 +7605,8 @@ LAB_08101642:
     bl dispatch_oam_write_by_mode            @ 08101656 06f079fa
     cmp r6,#0x5                              @ 0810165a 052e
     beq LAB_0810166a                         @ 0810165c 05d0
-    ldr r0, DAT_0810169c                     @ 0810165e 0f48
-    ldr r2, DAT_081016a0                     @ 08101660 0f4a
+    ldr r0, lit_card_list_field0_suffix_oam_xy_169c @ 0810165e 0f48
+    ldr r2, lit_card_list_field0_suffix_oam_tile_16a0 @ 08101660 0f4a
     movs r1,#0x0    @ 08101662 0021
     movs r3,#0x0    @ 08101664 0023
     bl dispatch_oam_write_by_mode            @ 08101666 06f071fa
@@ -7620,47 +7620,47 @@ LAB_0810166a:
     pop {r4,r5,r6,r7}                        @ 08101676 f0bc
     pop {r1}                                 @ 08101678 02bc
     bx r1                                    @ 0810167a 0847
-DAT_0810167c:
-    .word  0x0202a4d0                     @ 0810167c d0a40202
-DAT_08101680:
-    .word  0x0202f3c0                     @ 08101680 c0f30202
-DAT_08101684:
-    .word  0x00140060                     @ 08101684 60001400
-DAT_08101688:
-    .word  0x00000c22                     @ 08101688 220c0000
-DAT_0810168c:
-    .word  0x00009fc6                     @ 0810168c c69f0000
-DAT_08101690:
-    .word  0x001c0031                     @ 08101690 31001c00
-DAT_08101694:
-    .word  0x000003bf                     @ 08101694 bf030000
-DAT_08101698:
-    .word  0xffff9c00                     @ 08101698 009cffff
-DAT_0810169c:
-    .word  0x001c0039                     @ 0810169c 39001c00
-DAT_081016a0:
-    .word  0x00009fc5                     @ 081016a0 c59f0000
+lit_gcardliststate_167c:
+    .word  gCardListState                 @ 0810167c d0a40202  Section +4 for read_card_list_field_by_row_col.
+lit_gcardlistview_1680:
+    .word  gCardListView                  @ 08101680 c0f30202  +0x1f bit 5 makes empty fields pass r3 = 1.
+lit_card_list_section_icon_oam_xy_1684:
+    .word  CARD_LIST_SECTION_ICON_OAM_XY  @ 08101684 60001400  Mode 0 section icon at X 0x60, Y 0x14.
+lit_card_list_section_icon_oam_tile_1688:
+    .word  CARD_LIST_SECTION_ICON_OAM_TILE @ 08101688 220c0000  8bpp tile 0x22 (CARD_LIST_SECTION_ICON_OBJ_TILES_VRAM), priority bits 0xc00.
+lit_card_list_field0_pip_oam_tile_168c:
+    .word  CARD_LIST_FIELD0_PIP_OAM_TILE  @ 0810168c c69f0000  Tile 0x3c6 palette 9 priority 3, drawn n times at X 0x2a + 6k, Y 0x15.
+lit_card_list_field0_digit_oam_xy_1690:
+    .word  CARD_LIST_FIELD0_DIGIT_OAM_XY  @ 08101690 31001c00  X 0x31 (+4 when n is 5), Y 0x1c.
+lit_card_list_field0_digit_tile_base_1694:
+    .word  CARD_LIST_FIELD0_DIGIT_TILE_BASE @ 08101694 bf030000  Tile 0x3bf + n in the count glyph tiles.
+lit_card_list_oam_pal9_prio3_1698:
+    .word  CARD_LIST_OAM_PAL9_PRIO3       @ 08101698 009cffff  attr2 palette 9 and priority 3 (0x9c00).
+lit_card_list_field0_suffix_oam_xy_169c:
+    .word  CARD_LIST_FIELD0_SUFFIX_OAM_XY @ 0810169c 39001c00  X 0x39, Y 0x1c; skipped when n is 5.
+lit_card_list_field0_suffix_oam_tile_16a0:
+    .word  CARD_LIST_FIELD0_SUFFIX_OAM_TILE @ 081016a0 c59f0000  Tile 0x3c5 palette 9 priority 3.
 
-@ 由 FUN_080fefaa (display/blend/window/bg/card_frame/card_stats/font_jp/frame_counter 场景帧主循环) 唯一调用, 触发时机为每帧更新卡牌列表光标/指示图标的 OAM 属性. 函数以硬编码参数调用 write_oam_entry_priority_aware: r0=0x00020028 (attr0: y=0x28=40, 16x16 size), r1=0x40 (attr1: x=64), r2=0x0c22 (attr2: tile=0x22, palette=12), r3=0 (允许 priority 路径). 所有参数均为字面量, 推测为固定位置光标/箭头精灵的初始化写入.
-write_fixed_card_list_cursor_oam:
+@ Mode 1: draw the section icon sprite CARD_LIST_SECTION_ICON_OAM_TILE (16x16, flags 0x40) at CARD_LIST_SECTION_ICON_OAM_XY_MODE1 with write_oam_entry_priority_aware. Return 1.
+draw_card_list_section_icon_sprite_mode1:
     push {lr}                                @ 081016a4 00b5
-    ldr r0, DAT_081016b8                     @ 081016a6 0448
-    ldr r2, DAT_081016bc                     @ 081016a8 044a
+    ldr r0, lit_card_list_section_icon_oam_xy_mode1_16b8 @ 081016a6 0448
+    ldr r2, lit_card_list_section_icon_oam_tile_16bc @ 081016a8 044a
     movs r1,#0x40    @ 081016aa 4021
     movs r3,#0x0    @ 081016ac 0023
     bl write_oam_entry_priority_aware        @ 081016ae 06f06ffa
     movs r0,#0x1    @ 081016b2 0120
     pop {r1}                                 @ 081016b4 02bc
     bx r1                                    @ 081016b6 0847
-DAT_081016b8:
-    .word  0x00020028                     @ 081016b8 28000200
-DAT_081016bc:
-    .word  0x00000c22                     @ 081016bc 220c0000
+lit_card_list_section_icon_oam_xy_mode1_16b8:
+    .word  CARD_LIST_SECTION_ICON_OAM_XY_MODE1 @ 081016b8 28000200  Mode 1 section icon at X 0x28, Y 2.
+lit_card_list_section_icon_oam_tile_16bc:
+    .word  CARD_LIST_SECTION_ICON_OAM_TILE @ 081016bc 220c0000  8bpp tile 0x22, priority bits 0xc00.
 
-@ card_list 界面初始化时调用, 根据 IWRAM 0x0202a4d0[+0] (card_type, int16) 分 3 路分支: ==1 走小卡框路径(0x06016a80, 0x09e25934), ==3 走大卡框路径(0x06016a80, 0x09e25c34), 其余直接返回. 两路均循环 tile_2d_row_copy 将 ROM 卡框 tile 拷贝到 VRAM OBJ 区, 并以 copy_bytes_by_halfword 将对应调色板写入 PAL_OBJ(0x05000360). 由 card_list_screen_init(0x080fdef4) 唯一调用.
-load_card_mini_frame_tiles_by_type:
+@ Mode 1 (gCardListState+0): copy card_list_mode1_marker_tiles (12x2 tiles) to CARD_LIST_MODE_OBJ_TILES_VRAM, the eleven 1x2-tile glyphs of card_list_timer_digit_tiles to CARD_LIST_TIMER_DIGIT_OBJ_TILES_VRAM + k * 0x20, and card_mini_frame_pal_gap to OBJ palette 11. Mode 3: copy the six 2x2-tile blocks of card_list_mode3_marker_tiles to CARD_LIST_MODE_OBJ_TILES_VRAM + k * 0x40 and card_list_mode3_marker_palette to OBJ palette 11. Other modes copy nothing. Return 1.
+load_card_list_mode_obj_tiles:
     push {r4,r5,lr}                          @ 081016c0 30b5
-    ldr r0, DAT_081016d4                     @ 081016c2 0448
+    ldr r0, lit_gcardliststate_16d4          @ 081016c2 0448
     movs r1,#0x0    @ 081016c4 0021
     ldrsh r0,[r0,r1]                         @ 081016c6 405e
     cmp r0,#0x1                              @ 081016c8 0128
@@ -7669,19 +7669,19 @@ load_card_mini_frame_tiles_by_type:
     beq LAB_08101724                         @ 081016ce 29d0
     b LAB_0810174a                           @ 081016d0 3be0
     .zero  0x2
-DAT_081016d4:
-    .word  0x0202a4d0                     @ 081016d4 d0a40202
+lit_gcardliststate_16d4:
+    .word  gCardListState                 @ 081016d4 d0a40202  Mode +0: 1 or 3 load tiles, other modes return.
 LAB_081016d8:
-    ldr r0, DAT_0810170c                     @ 081016d8 0c48
-    ldr r1, DAT_08101710                     @ 081016da 0d49
+    ldr r0, lit_card_list_mode_obj_tiles_vram_170c @ 081016d8 0c48
+    ldr r1, lit_card_list_mode1_marker_tiles_1710 @ 081016da 0d49
     movs r2,#0xc    @ 081016dc 0c22
     movs r3,#0x2    @ 081016de 0223
     bl tile_2d_row_copy                      @ 081016e0 f5f7f8fe
     movs r4,#0x0    @ 081016e4 0024
-    ldr r5, DAT_08101714                     @ 081016e6 0b4d
+    ldr r5, lit_card_list_timer_digit_obj_tiles_vram_1714 @ 081016e6 0b4d
 LAB_081016e8:
     lsls r1,r4,#0x6    @ 081016e8 a101
-    ldr r0, DAT_08101718                     @ 081016ea 0b48
+    ldr r0, lit_card_list_timer_digit_tiles_1718 @ 081016ea 0b48
     adds r1,r1,r0    @ 081016ec 0918
     adds r0,r5,#0x0    @ 081016ee 281c
     movs r2,#0x1    @ 081016f0 0122
@@ -7691,29 +7691,29 @@ LAB_081016e8:
     adds r4,#0x1    @ 081016fa 0134
     cmp r4,#0xa                              @ 081016fc 0a2c
     ble LAB_081016e8                         @ 081016fe f3dd
-    ldr r0, DAT_0810171c                     @ 08101700 0648
-    ldr r1, PTR_card_mini_frame_pal_gap_08101720 @ 08101702 0749
+    ldr r0, lit_card_list_obj_palette11_ram_171c @ 08101700 0648
+    ldr r1, lit_card_mini_frame_pal_gap_1720 @ 08101702 0749
     movs r2,#0x20    @ 08101704 2022
     bl copy_bytes_by_halfword                @ 08101706 f3f7cdfb
     b LAB_0810174a                           @ 0810170a 1ee0
-DAT_0810170c:
-    .word  0x06016a80                     @ 0810170c 806a0106
-DAT_08101710:
-    .word  0x09e25934                     @ 08101710 3459e209
-DAT_08101714:
-    .word  0x060162a0                     @ 08101714 a0620106
-DAT_08101718:
-    .word  0x09e25674                     @ 08101718 7456e209
-DAT_0810171c:
-    .word  0x05000360                     @ 0810171c 60030005
-PTR_card_mini_frame_pal_gap_08101720:
-    .word  card_mini_frame_pal_gap        @ 08101720 9415e309
+lit_card_list_mode_obj_tiles_vram_170c:
+    .word  CARD_LIST_MODE_OBJ_TILES_VRAM  @ 0810170c 806a0106  OBJ tile 0x354: mode 1 copies 12x2 tiles of card_list_mode1_marker_tiles.
+lit_card_list_mode1_marker_tiles_1710:
+    .word  card_list_mode1_marker_tiles   @ 08101710 3459e209  12x2 tiles: three 32x16 sprites at tiles 0x354 + 4k.
+lit_card_list_timer_digit_obj_tiles_vram_1714:
+    .word  CARD_LIST_TIMER_DIGIT_OBJ_TILES_VRAM @ 08101714 a0620106  OBJ tile 0x315: eleven 1x2-tile glyphs, 0x20 bytes apart.
+lit_card_list_timer_digit_tiles_1718:
+    .word  card_list_timer_digit_tiles    @ 08101718 7456e209  Eleven 1x2-tile glyphs, 0x40 bytes each: digits 0..9 and the separator.
+lit_card_list_obj_palette11_ram_171c:
+    .word  CARD_LIST_OBJ_PALETTE11_RAM    @ 0810171c 60030005  Mode 1: card_mini_frame_pal_gap to OBJ palette 11.
+lit_card_mini_frame_pal_gap_1720:
+    .word  card_mini_frame_pal_gap        @ 08101720 9415e309  16 colors for OBJ palette 11 in mode 1.
 LAB_08101724:
     movs r4,#0x0    @ 08101724 0024
-    ldr r5, DAT_08101754                     @ 08101726 0b4d
+    ldr r5, lit_card_list_mode_obj_tiles_vram_1754 @ 08101726 0b4d
 LAB_08101728:
     lsls r1,r4,#0x7    @ 08101728 e101
-    ldr r0, DAT_08101758                     @ 0810172a 0b48
+    ldr r0, lit_card_list_mode3_marker_tiles_1758 @ 0810172a 0b48
     adds r1,r1,r0    @ 0810172c 0918
     adds r0,r5,#0x0    @ 0810172e 281c
     movs r2,#0x2    @ 08101730 0222
@@ -7723,8 +7723,8 @@ LAB_08101728:
     adds r4,#0x1    @ 0810173a 0134
     cmp r4,#0x5                              @ 0810173c 052c
     ble LAB_08101728                         @ 0810173e f3dd
-    ldr r0, DAT_0810175c                     @ 08101740 0648
-    ldr r1, DAT_08101760                     @ 08101742 0749
+    ldr r0, lit_card_list_obj_palette11_ram_175c @ 08101740 0648
+    ldr r1, lit_card_list_mode3_marker_palette_1760 @ 08101742 0749
     movs r2,#0x20    @ 08101744 2022
     bl copy_bytes_by_halfword                @ 08101746 f3f7adfb
 LAB_0810174a:
@@ -7733,17 +7733,17 @@ LAB_0810174a:
     pop {r1}                                 @ 0810174e 02bc
     bx r1                                    @ 08101750 0847
     .zero  0x2
-DAT_08101754:
-    .word  0x06016a80                     @ 08101754 806a0106
-DAT_08101758:
-    .word  0x09e25c34                     @ 08101758 345ce209
-DAT_0810175c:
-    .word  0x05000360                     @ 0810175c 60030005
-DAT_08101760:
-    .word  0x09e315b4                     @ 08101760 b415e309
+lit_card_list_mode_obj_tiles_vram_1754:
+    .word  CARD_LIST_MODE_OBJ_TILES_VRAM  @ 08101754 806a0106  Mode 3: six 2x2-tile blocks at +k * 0x40 (tiles 0x354 + 2k).
+lit_card_list_mode3_marker_tiles_1758:
+    .word  card_list_mode3_marker_tiles   @ 08101758 345ce209  Six 2x2-tile blocks, 0x80 bytes each.
+lit_card_list_obj_palette11_ram_175c:
+    .word  CARD_LIST_OBJ_PALETTE11_RAM    @ 0810175c 60030005  Mode 3: card_list_mode3_marker_palette to OBJ palette 11.
+lit_card_list_mode3_marker_palette_1760:
+    .word  card_list_mode3_marker_palette @ 08101760 b415e309  16 colors (card_mini_frame_pal_gap+0x20) for OBJ palette 11 in mode 3.
 
-@ Called by render_card_list_frame_tail (0x080fefaa). Outer loop r7=0..3. Reads display_mode from IWRAM 0x0202a4d0[0], branches on enum 0/1/2/3 to compute tile offsets and write OAM sprite attrs. Uses ROM table 0x09e60010 for tile/slot params. Maintains card_list slot highlight/selection OAM each frame.
-tick_card_list_slot_highlight_oam:
+@ For sections s = 0..3 (mode 1 skips 0 and 3, mode 2 skips 0) draw gCardListState+CARD_LIST_SECTION_COUNT_TABLE_OFFSET[s] as 8x8 digits 0x320 + d with CARD_LIST_OAM_PAL8_PRIO3 at X + 8k for the places 10000..1, leading zeros blank, using card_list_section_count_xy (modes 0 and 3), _mode1 or _mode2. When gCardListState+CARD_LIST_GRID_COUNT_TABLE_OFFSET[s] is below that count, the count moves down 1 pixel and the grid value is drawn at Y - 5 in digits 0x340 + d, 5 pixels apart from X + 3, followed by CARD_LIST_GRID_COUNT_SUFFIX_OAM_TILE at X + 5 * digits + 4. Mode 1 then draws a nonzero |gCardListState+CARD_LIST_DECK_COUNT_OFFSET - gCardListState+CARD_LIST_COUNT_SLOT5_OFFSET| as at most two digits 0x320 + d with CARD_LIST_OAM_PAL8_PRIO0 at Y 0x94 (X 0x71 and 0x78, or 0x75 for one digit) and three 32x16 sprites (flags 0x4080) tiles 0x354 + 4k at X 0x48 + 0x20k, Y 0x90; mode 3 draws six 16x16 sprites tiles 0x354 + 2k at card_list_mode3_marker_xy, both with CARD_LIST_OAM_PAL11_PRIO3. All through dispatch_oam_write_by_mode. Return 1.
+draw_card_list_section_count_sprites:
     push {r4,r5,r6,r7,lr}                    @ 08101764 f0b5
     .hword 0x4657    @ 08101766 5746
     .hword 0x464e    @ 08101768 4e46
@@ -7752,7 +7752,7 @@ tick_card_list_slot_highlight_oam:
     sub sp,#0x8                              @ 0810176e 82b0
     movs r7,#0x0    @ 08101770 0027
 LAB_08101772:
-    ldr r1, DAT_081017b0                     @ 08101772 0f49
+    ldr r1, lit_gcardliststate_17b0          @ 08101772 0f49
     movs r2,#0x0    @ 08101774 0022
     ldrsh r0,[r1,r2]                         @ 08101776 885e
     cmp r0,#0x1                              @ 08101778 0128
@@ -7775,7 +7775,7 @@ LAB_0810178c:
     bne LAB_0810179a                         @ 08101796 00d1
     b LAB_0810193a                           @ 08101798 cfe0
 LAB_0810179a:
-    ldr r1, DAT_081017b0                     @ 0810179a 0549
+    ldr r1, lit_gcardliststate_17b0          @ 0810179a 0549
     movs r2,#0x0    @ 0810179c 0022
     ldrsh r0,[r1,r2]                         @ 0810179e 885e
     cmp r0,#0x1                              @ 081017a0 0128
@@ -7786,8 +7786,8 @@ LAB_0810179a:
     beq LAB_081017bc                         @ 081017aa 07d0
     b LAB_081017dc                           @ 081017ac 16e0
     .zero  0x2
-DAT_081017b0:
-    .word  0x0202a4d0                     @ 081017b0 d0a40202
+lit_gcardliststate_17b0:
+    .word  gCardListState                 @ 081017b0 d0a40202  Mode +0 selects skipped sections and the position table.
 LAB_081017b4:
     cmp r0,#0x2                              @ 081017b4 0228
     beq LAB_081017d4                         @ 081017b6 0dd0
@@ -7795,21 +7795,21 @@ LAB_081017b4:
     bne LAB_081017dc                         @ 081017ba 0fd1
 LAB_081017bc:
     lsls r1,r7,#0x2    @ 081017bc b900
-    ldr r0, DAT_081017c4                     @ 081017be 0148
+    ldr r0, lit_card_list_section_count_xy_17c4 @ 081017be 0148
     b LAB_081017d8                           @ 081017c0 0ae0
     .zero  0x2
-DAT_081017c4:
-    .word  0x09e60010                     @ 081017c4 1000e609
+lit_card_list_section_count_xy_17c4:
+    .word  card_list_section_count_xy     @ 081017c4 1000e609  Modes 0 and 3: (X, Y) of section s at +4s.
 LAB_081017c8:
     lsls r1,r7,#0x2    @ 081017c8 b900
-    ldr r0, DAT_081017d0                     @ 081017ca 0148
+    ldr r0, lit_card_list_section_count_xy_mode1_17d0 @ 081017ca 0148
     b LAB_081017d8                           @ 081017cc 04e0
     .zero  0x2
-DAT_081017d0:
-    .word  0x09e60020                     @ 081017d0 2000e609
+lit_card_list_section_count_xy_mode1_17d0:
+    .word  card_list_section_count_xy_mode1 @ 081017d0 2000e609  Mode 1: (X, Y) of sections 1 and 2.
 LAB_081017d4:
     lsls r1,r7,#0x2    @ 081017d4 b900
-    ldr r0, DAT_08101834                     @ 081017d6 1748
+    ldr r0, lit_card_list_section_count_xy_mode2_1834 @ 081017d6 1748
 LAB_081017d8:
     adds r1,r1,r0    @ 081017d8 0918
     .hword 0x4689    @ 081017da 8946
@@ -7817,11 +7817,11 @@ LAB_081017dc:
     movs r3,#0x0    @ 081017dc 0023
     .hword 0x469a    @ 081017de 9a46
     lsls r0,r7,#0x1    @ 081017e0 7800
-    ldr r4, DAT_08101838                     @ 081017e2 154c
-    ldr r1, DAT_0810183c                     @ 081017e4 1549
+    ldr r4, lit_gcardliststate_1838          @ 081017e2 154c
+    ldr r1, lit_card_list_grid_count_table_offset_183c @ 081017e4 1549
     adds r2,r4,r1    @ 081017e6 6218
     adds r2,r2,r0    @ 081017e8 1218
-    ldr r3, DAT_08101840                     @ 081017ea 154b
+    ldr r3, lit_card_list_section_count_table_offset_1840 @ 081017ea 154b
     adds r1,r4,r3    @ 081017ec e118
     adds r1,r1,r0    @ 081017ee 0918
     str r0,[sp,#0x4]                         @ 081017f0 0190
@@ -7833,7 +7833,7 @@ LAB_081017dc:
     .hword 0x4682    @ 081017fc 8246
 LAB_081017fe:
     ldrh r6,[r1,#0x0]                        @ 081017fe 0e88
-    ldr r5, DAT_08101844                     @ 08101800 104d
+    ldr r5, lit_card_list_digit_place_10000_1844 @ 08101800 104d
     movs r1,#0x0    @ 08101802 0021
     .hword 0x4688    @ 08101804 8846
     adds r2,r7,#0x1    @ 08101806 7a1c
@@ -7861,16 +7861,16 @@ LAB_08101816:
     lsls r4,r0,#0x10    @ 0810182e 0404
     b LAB_0810184a                           @ 08101830 0be0
     .zero  0x2
-DAT_08101834:
-    .word  0x09e60030                     @ 08101834 3000e609
-DAT_08101838:
-    .word  0x0202a4d0                     @ 08101838 d0a40202
-DAT_0810183c:
-    .word  0x00004edc                     @ 0810183c dc4e0000
-DAT_08101840:
-    .word  0x00001a14                     @ 08101840 141a0000
-DAT_08101844:
-    .word  0x00002710                     @ 08101844 10270000
+lit_card_list_section_count_xy_mode2_1834:
+    .word  card_list_section_count_xy_mode2 @ 08101834 3000e609  Mode 2: (X, Y) of sections 1..3.
+lit_gcardliststate_1838:
+    .word  gCardListState                 @ 08101838 d0a40202  Base of the grid count and section count tables.
+lit_card_list_grid_count_table_offset_183c:
+    .word  CARD_LIST_GRID_COUNT_TABLE_OFFSET @ 0810183c dc4e0000  Halfword per section; below the section count it is drawn small above it.
+lit_card_list_section_count_table_offset_1840:
+    .word  CARD_LIST_SECTION_COUNT_TABLE_OFFSET @ 08101840 141a0000  Section count drawn as up to five 8x8 digits.
+lit_card_list_digit_place_10000_1844:
+    .word  CARD_LIST_DIGIT_PLACE_10000    @ 08101844 10270000  First place value of the five-digit section count.
 LAB_08101848:
     lsls r4,r2,#0x10    @ 08101848 1404
 LAB_0810184a:
@@ -7886,7 +7886,7 @@ LAB_0810184a:
     movs r0,#0xc8    @ 08101860 c820
     lsls r0,r0,#0x2    @ 08101862 8000
     adds r2,r2,r0    @ 08101864 1218
-    ldr r1, DAT_08101954                     @ 08101866 3b49
+    ldr r1, lit_card_list_oam_pal8_prio3_1954 @ 08101866 3b49
     adds r0,r1,#0x0    @ 08101868 081c
     orrs r2,r0    @ 0810186a 0243
     lsls r2,r2,#0x10    @ 0810186c 1204
@@ -7908,13 +7908,13 @@ LAB_0810187a:
     .hword 0x4654    @ 0810188e 5446
     cmp r4,#0x0                              @ 08101890 002c
     beq LAB_0810193a                         @ 08101892 52d0
-    ldr r1, DAT_08101958                     @ 08101894 3049
-    ldr r2, DAT_0810195c                     @ 08101896 314a
+    ldr r1, lit_gcardliststate_1958          @ 08101894 3049
+    ldr r2, lit_card_list_grid_count_table_offset_195c @ 08101896 314a
     adds r0,r1,r2    @ 08101898 8818
     ldr r3,[sp,#0x4]                         @ 0810189a 019b
     adds r0,r0,r3    @ 0810189c c018
     ldrh r6,[r0,#0x0]                        @ 0810189e 0688
-    ldr r5, DAT_08101960                     @ 081018a0 2f4d
+    ldr r5, lit_card_list_digit_place_10000_1960 @ 081018a0 2f4d
     movs r4,#0x0    @ 081018a2 0024
     .hword 0x46a2    @ 081018a4 a246
     movs r0,#0x4    @ 081018a6 0420
@@ -7934,7 +7934,7 @@ LAB_081018b8:
     adds r4,r4,r7    @ 081018be e419
     ldrh r3,[r1,#0x2]                        @ 081018c0 4b88
     lsls r0,r3,#0x10    @ 081018c2 1804
-    ldr r1, DAT_08101964                     @ 081018c4 2749
+    ldr r1, lit_card_list_grid_count_oam_y_offset_1964 @ 081018c4 2749
     adds r0,r0,r1    @ 081018c6 4018
     orrs r4,r0    @ 081018c8 0443
     lsls r1,r5,#0x2    @ 081018ca a900
@@ -7948,7 +7948,7 @@ LAB_081018b8:
     movs r3,#0xd0    @ 081018de d023
     lsls r3,r3,#0x2    @ 081018e0 9b00
     adds r2,r2,r3    @ 081018e2 d218
-    ldr r1, DAT_08101954                     @ 081018e4 1b49
+    ldr r1, lit_card_list_oam_pal8_prio3_1954 @ 081018e4 1b49
     adds r0,r1,#0x0    @ 081018e6 081c
     orrs r2,r0    @ 081018e8 0243
     lsls r2,r2,#0x10    @ 081018ea 1204
@@ -7982,11 +7982,11 @@ LAB_081018fe:
     .hword 0x464c    @ 08101924 4c46
     ldrh r4,[r4,#0x2]                        @ 08101926 6488
     lsls r1,r4,#0x10    @ 08101928 2104
-    ldr r2, DAT_08101964                     @ 0810192a 0e4a
+    ldr r2, lit_card_list_grid_count_oam_y_offset_1964 @ 0810192a 0e4a
     adds r1,r1,r2    @ 0810192c 8918
     orrs r0,r1    @ 0810192e 0843
     movs r1,#0x0    @ 08101930 0021
-    ldr r2, DAT_08101968                     @ 08101932 0d4a
+    ldr r2, lit_card_list_grid_count_suffix_oam_tile_1968 @ 08101932 0d4a
     movs r3,#0x0    @ 08101934 0023
     bl dispatch_oam_write_by_mode            @ 08101936 06f009f9
 LAB_0810193a:
@@ -7995,7 +7995,7 @@ LAB_0810193a:
     bgt LAB_08101942                         @ 0810193e 00dc
     b LAB_08101772                           @ 08101940 17e7
 LAB_08101942:
-    ldr r3, DAT_08101958                     @ 08101942 054b
+    ldr r3, lit_gcardliststate_1958          @ 08101942 054b
     movs r4,#0x0    @ 08101944 0024
     ldrsh r0,[r3,r4]                         @ 08101946 185f
     cmp r0,#0x1                              @ 08101948 0128
@@ -8004,25 +8004,25 @@ LAB_08101942:
     beq LAB_08101a3c                         @ 0810194e 75d0
     b LAB_08101a6e                           @ 08101950 8de0
     .zero  0x2
-DAT_08101954:
-    .word  0xffff8c00                     @ 08101954 008cffff
-DAT_08101958:
-    .word  0x0202a4d0                     @ 08101958 d0a40202
-DAT_0810195c:
-    .word  0x00004edc                     @ 0810195c dc4e0000
-DAT_08101960:
-    .word  0x00002710                     @ 08101960 10270000
-DAT_08101964:
-    .word  0xfffb0000                     @ 08101964 0000fbff
-DAT_08101968:
-    .word  0x00008f4e                     @ 08101968 4e8f0000
+lit_card_list_oam_pal8_prio3_1954:
+    .word  CARD_LIST_OAM_PAL8_PRIO3       @ 08101954 008cffff  Digit tiles 0x320 + d and 0x340 + d with palette 8, priority 3.
+lit_gcardliststate_1958:
+    .word  gCardListState                 @ 08101958 d0a40202  Base of the grid count table for the small digits.
+lit_card_list_grid_count_table_offset_195c:
+    .word  CARD_LIST_GRID_COUNT_TABLE_OFFSET @ 0810195c dc4e0000  Grid count of section s, drawn in small digits.
+lit_card_list_digit_place_10000_1960:
+    .word  CARD_LIST_DIGIT_PLACE_10000    @ 08101960 10270000  First place value of the small grid count.
+lit_card_list_grid_count_oam_y_offset_1964:
+    .word  CARD_LIST_GRID_COUNT_OAM_Y_OFFSET @ 08101964 0000fbff  Y - 5 for the small grid count digits.
+lit_card_list_grid_count_suffix_oam_tile_1968:
+    .word  CARD_LIST_GRID_COUNT_SUFFIX_OAM_TILE @ 08101968 4e8f0000  Tile 0x34e palette 8 priority 3 at X + 5 * digits + 4.
 LAB_0810196c:
-    ldr r1, DAT_081019ac                     @ 0810196c 0f49
-    ldr r2, DAT_081019b0                     @ 0810196e 104a
+    ldr r1, lit_gcardliststate_19ac          @ 0810196c 0f49
+    ldr r2, lit_card_list_deck_count_offset_19b0 @ 0810196e 104a
     adds r0,r1,r2    @ 08101970 8818
     ldrh r1,[r0,#0x0]                        @ 08101972 0188
-    ldr r3, DAT_081019ac                     @ 08101974 0d4b
-    ldr r4, DAT_081019b4                     @ 08101976 0f4c
+    ldr r3, lit_gcardliststate_19ac          @ 08101974 0d4b
+    ldr r4, lit_card_list_count_slot5_offset_19b4 @ 08101976 0f4c
     adds r0,r3,r4    @ 08101978 1819
     ldrh r0,[r0,#0x0]                        @ 0810197a 0088
     subs r6,r1,r0    @ 0810197c 0e1a
@@ -8051,12 +8051,12 @@ LAB_0810199a:
     orrs r4,r3    @ 081019a6 1c43
     b LAB_081019c0                           @ 081019a8 0ae0
     .zero  0x2
-DAT_081019ac:
-    .word  0x0202a4d0                     @ 081019ac d0a40202
-DAT_081019b0:
-    .word  0x00001a16                     @ 081019b0 161a0000
-DAT_081019b4:
-    .word  0x00001a1e                     @ 081019b4 1e1a0000
+lit_gcardliststate_19ac:
+    .word  gCardListState                 @ 081019ac d0a40202  Mode 1 deck count difference.
+lit_card_list_deck_count_offset_19b0:
+    .word  CARD_LIST_DECK_COUNT_OFFSET    @ 081019b0 161a0000  Deck count minus the slot 5 count gives the difference digits.
+lit_card_list_count_slot5_offset_19b4:
+    .word  CARD_LIST_COUNT_SLOT5_OFFSET   @ 081019b4 1e1a0000  Slot 5 count subtracted from the deck count.
 LAB_081019b8:
     .hword 0x4644    @ 081019b8 4446
     adds r4,#0x6e    @ 081019ba 6e34
@@ -8074,7 +8074,7 @@ LAB_081019c0:
     movs r1,#0xc8    @ 081019d4 c821
     lsls r1,r1,#0x2    @ 081019d6 8900
     adds r2,r2,r1    @ 081019d8 5218
-    ldr r3, DAT_08101a34                     @ 081019da 164b
+    ldr r3, lit_card_list_oam_pal8_prio0_1a34 @ 081019da 164b
     adds r0,r3,#0x0    @ 081019dc 181c
     orrs r2,r0    @ 081019de 0243
     lsls r2,r2,#0x10    @ 081019e0 1204
@@ -8105,7 +8105,7 @@ LAB_08101a08:
     movs r1,#0xd5    @ 08101a10 d521
     lsls r1,r1,#0x2    @ 08101a12 8900
     adds r2,r2,r1    @ 08101a14 5218
-    ldr r3, DAT_08101a38                     @ 08101a16 084b
+    ldr r3, lit_card_list_oam_pal11_prio3_1a38 @ 08101a16 084b
     adds r1,r3,#0x0    @ 08101a18 191c
     orrs r2,r1    @ 08101a1a 0a43
     lsls r2,r2,#0x10    @ 08101a1c 1204
@@ -8119,15 +8119,15 @@ LAB_08101a08:
     cmp r7,#0x2                              @ 08101a2e 022f
     ble LAB_08101a08                         @ 08101a30 eadd
     b LAB_08101a6e                           @ 08101a32 1ce0
-DAT_08101a34:
-    .word  0xffff8000                     @ 08101a34 0080ffff
-DAT_08101a38:
-    .word  0xffffbc00                     @ 08101a38 00bcffff
+lit_card_list_oam_pal8_prio0_1a34:
+    .word  CARD_LIST_OAM_PAL8_PRIO0       @ 08101a34 0080ffff  Difference digits 0x320 + d with palette 8, priority 0.
+lit_card_list_oam_pal11_prio3_1a38:
+    .word  CARD_LIST_OAM_PAL11_PRIO3      @ 08101a38 00bcffff  Mode 1: tiles 0x354 + 4k with palette 11, priority 3.
 LAB_08101a3c:
     movs r7,#0x0    @ 08101a3c 0027
 LAB_08101a3e:
     lsls r1,r7,#0x2    @ 08101a3e b900
-    ldr r0, DAT_08101a80                     @ 08101a40 0f48
+    ldr r0, lit_card_list_mode3_marker_xy_1a80 @ 08101a40 0f48
     adds r1,r1,r0    @ 08101a42 0918
     movs r4,#0x0    @ 08101a44 0024
     ldrsh r0,[r1,r4]                         @ 08101a46 085f
@@ -8138,7 +8138,7 @@ LAB_08101a3e:
     movs r1,#0xd5    @ 08101a50 d521
     lsls r1,r1,#0x2    @ 08101a52 8900
     adds r2,r2,r1    @ 08101a54 5218
-    ldr r3, DAT_08101a84                     @ 08101a56 0b4b
+    ldr r3, lit_card_list_oam_pal11_prio3_1a84 @ 08101a56 0b4b
     adds r1,r3,#0x0    @ 08101a58 191c
     orrs r2,r1    @ 08101a5a 0a43
     lsls r2,r2,#0x10    @ 08101a5c 1204
@@ -8159,32 +8159,32 @@ LAB_08101a6e:
     pop {r4,r5,r6,r7}                        @ 08101a7a f0bc
     pop {r1}                                 @ 08101a7c 02bc
     bx r1                                    @ 08101a7e 0847
-DAT_08101a80:
-    .word  0x09e60040                     @ 08101a80 4000e609
-DAT_08101a84:
-    .word  0xffffbc00                     @ 08101a84 00bcffff
+lit_card_list_mode3_marker_xy_1a80:
+    .word  card_list_mode3_marker_xy      @ 08101a80 4000e609  Mode 3: (X, Y) of six 16x16 sprites.
+lit_card_list_oam_pal11_prio3_1a84:
+    .word  CARD_LIST_OAM_PAL11_PRIO3      @ 08101a84 00bcffff  Mode 3: tiles 0x354 + 2k with palette 11, priority 3.
 
-@ 根据当前选中卡的属性 (attribute) 计算卡框调色板动画帧, 将对应调色板数据写入 OBJ 调色板区域 (0x05000360). 函数读取 [0x0202a4d0] game state 与 card_mini_frame_pal_gap 调色板数据; 通过 __divsi3/__modsi3 将属性值折算为 5 种旋转循环中的位置, 选出对应颜色写入目标 strh 序列. 最后更新 [0x0202f3c0+0xa] (帧计数) 并溢出归零. 被显示/blend/BG/card_frame 相关的帧更新函数调用.
-apply_card_frame_palette_animated:
+@ Mode 1 only (gCardListState+0). Copy card_mini_frame_pal_gap (16 colors) to a stack buffer; let d = gCardListState+CARD_LIST_DECK_COUNT_OFFSET minus gCardListState+CARD_LIST_COUNT_SLOT5_OFFSET and p = gCardListView+0xa / 6. d = 0: colors 1..10 take base color 2. d < 0: colors 3..7 take base color 7 - ((p + k - 3) mod 5) for k = 3..7, color 1 the new color 3 and color 2 base color 2. d > 0: the same five colors go to colors 7..3 in reverse, color 1 takes base color 2 and color 2 the new color 7. Write the buffer to CARD_LIST_OBJ_PALETTE11_RAM, increment gCardListView+0xa and wrap it to 0 after 29. Return 1.
+cycle_card_list_obj_palette11:
     push {r4,r5,r6,r7,lr}                    @ 08101a88 f0b5
     .hword 0x464f    @ 08101a8a 4f46
     .hword 0x4646    @ 08101a8c 4646
     push {r6,r7}                             @ 08101a8e c0b4
     sub sp,#0x20                             @ 08101a90 88b0
-    ldr r0, DAT_08101ad0                     @ 08101a92 0f48
-    ldr r1, DAT_08101ad4                     @ 08101a94 0f49
+    ldr r0, lit_gcardliststate_1ad0          @ 08101a92 0f48
+    ldr r1, lit_gcardlistview_1ad4           @ 08101a94 0f49
     .hword 0x4689    @ 08101a96 8946
     ldrh r2,[r0,#0x0]                        @ 08101a98 0288
     cmp r2,#0x1                              @ 08101a9a 012a
     bne LAB_08101b92                         @ 08101a9c 79d1
-    ldr r2, DAT_08101ad8                     @ 08101a9e 0e4a
+    ldr r2, lit_card_list_deck_count_offset_1ad8 @ 08101a9e 0e4a
     adds r1,r0,r2    @ 08101aa0 8118
     adds r2,#0x8    @ 08101aa2 0832
     adds r0,r0,r2    @ 08101aa4 8018
     ldrh r1,[r1,#0x0]                        @ 08101aa6 0988
     ldrh r0,[r0,#0x0]                        @ 08101aa8 0088
     subs r4,r1,r0    @ 08101aaa 0c1a
-    ldr r7, PTR_card_mini_frame_pal_gap_08101adc @ 08101aac 0b4f
+    ldr r7, lit_card_mini_frame_pal_gap_1adc @ 08101aac 0b4f
     .hword 0x4668    @ 08101aae 6846
     adds r1,r7,#0x0    @ 08101ab0 391c
     movs r2,#0x20    @ 08101ab2 2022
@@ -8202,14 +8202,14 @@ LAB_08101ac4:
     cmp r5,#0x0                              @ 08101aca 002d
     bge LAB_08101ac4                         @ 08101acc fada
     b LAB_08101b74                           @ 08101ace 51e0
-DAT_08101ad0:
-    .word  0x0202a4d0                     @ 08101ad0 d0a40202
-DAT_08101ad4:
-    .word  0x0202f3c0                     @ 08101ad4 c0f30202
-DAT_08101ad8:
-    .word  0x00001a16                     @ 08101ad8 161a0000
-PTR_card_mini_frame_pal_gap_08101adc:
-    .word  card_mini_frame_pal_gap        @ 08101adc 9415e309
+lit_gcardliststate_1ad0:
+    .word  gCardListState                 @ 08101ad0 d0a40202  Mode +0 must be 1; deck count difference sign picks the direction.
+lit_gcardlistview_1ad4:
+    .word  gCardListView                  @ 08101ad4 c0f30202  Counter +0xa: step = counter / 6, wraps after 29.
+lit_card_list_deck_count_offset_1ad8:
+    .word  CARD_LIST_DECK_COUNT_OFFSET    @ 08101ad8 161a0000  Deck count; +8 gives CARD_LIST_COUNT_SLOT5_OFFSET.
+lit_card_mini_frame_pal_gap_1adc:
+    .word  card_mini_frame_pal_gap        @ 08101adc 9415e309  Base colors; colors 3..7 rotate in the copy.
 LAB_08101ae0:
     cmp r4,#0x0                              @ 08101ae0 002c
     bge LAB_08101b2c                         @ 08101ae2 23da
@@ -8285,7 +8285,7 @@ LAB_08101b42:
     ldrh r0,[r0,#0xe]                        @ 08101b70 c089
     strh r0,[r1,#0x4]                        @ 08101b72 8880
 LAB_08101b74:
-    ldr r0, DAT_08101ba4                     @ 08101b74 0b48
+    ldr r0, lit_card_list_obj_palette11_ram_1ba4 @ 08101b74 0b48
     .hword 0x4669    @ 08101b76 6946
     movs r2,#0x20    @ 08101b78 2022
     bl copy_bytes_by_halfword                @ 08101b7a f3f793f9
@@ -8309,14 +8309,14 @@ LAB_08101b92:
     pop {r1}                                 @ 08101b9e 02bc
     bx r1                                    @ 08101ba0 0847
     .zero  0x2
-DAT_08101ba4:
-    .word  0x05000360                     @ 08101ba4 60030005
+lit_card_list_obj_palette11_ram_1ba4:
+    .word  CARD_LIST_OBJ_PALETTE11_RAM    @ 08101ba4 60030005  Write the 16-color buffer to OBJ palette 11.
 
-@ 由 FUN_080fefaa (display/blend/window/bg/card_frame/card_stats/font_jp/frame_counter 场景帧主循环) 唯一调用, 触发条件为: [0x0202a4d0+0x0] == 1 (card_type 字段为 1) 且 [0x0202a4d0+0x16] bit5 != 0 (计时器使能标志). 满足条件后调用 query_deck_timer_remaining 取剩余秒数, 依次以 /60 得到分钟数, %60 再 /10 / %10 得到秒十位/秒个位, 共 4 个十进制数字; 在 0x09e60058 ROM 字形表中按索引找到对应 halfword 属性, 循环 4 次调用 dispatch_oam_write_by_mode 将每位数字精灵写入 OAM. 若条件不满足则跳过, 直接返回 1.
+@ Mode 1 with the deck timer enabled (gCardListState+0x16 bit 5): t = query_deck_timer_remaining(). Draw four 8x16 sprites (flags 0x8000) at card_list_deck_timer_digit_xy with glyphs (t / 60) mod 10, 10 (separator), (t mod 60) / 10 and t mod 10 as tile CARD_LIST_TIMER_DIGIT_OBJ_TILE_BASE + glyph with CARD_LIST_OAM_PAL11_PRIO3 through dispatch_oam_write_by_mode. Return 1.
 render_deck_timer_digits_oam:
     push {r4,r5,lr}                          @ 08101ba8 30b5
     sub sp,#0x10                             @ 08101baa 84b0
-    ldr r1, DAT_08101c30                     @ 08101bac 2049
+    ldr r1, lit_gcardliststate_1c30          @ 08101bac 2049
     ldrh r0,[r1,#0x0]                        @ 08101bae 0888
     cmp r0,#0x1                              @ 08101bb0 0128
     bne LAB_08101c26                         @ 08101bb2 38d1
@@ -8349,7 +8349,7 @@ render_deck_timer_digits_oam:
     .hword 0x466d    @ 08101bf4 6d46
 LAB_08101bf6:
     lsls r1,r4,#0x2    @ 08101bf6 a100
-    ldr r0, DAT_08101c34                     @ 08101bf8 0e48
+    ldr r0, lit_card_list_deck_timer_digit_xy_1c34 @ 08101bf8 0e48
     adds r1,r1,r0    @ 08101bfa 0918
     movs r2,#0x0    @ 08101bfc 0022
     ldrsh r0,[r1,r2]                         @ 08101bfe 885e
@@ -8357,9 +8357,9 @@ LAB_08101bf6:
     lsls r1,r1,#0x10    @ 08101c02 0904
     orrs r0,r1    @ 08101c04 0843
     ldmia r5!,{r2}                           @ 08101c06 04cd
-    ldr r3, DAT_08101c38                     @ 08101c08 0b4b
+    ldr r3, lit_card_list_timer_digit_obj_tile_base_1c38 @ 08101c08 0b4b
     adds r2,r2,r3    @ 08101c0a d218
-    ldr r3, DAT_08101c3c                     @ 08101c0c 0b4b
+    ldr r3, lit_card_list_oam_pal11_prio3_1c3c @ 08101c0c 0b4b
     adds r1,r3,#0x0    @ 08101c0e 191c
     orrs r2,r1    @ 08101c10 0a43
     lsls r2,r2,#0x10    @ 08101c12 1204
@@ -8377,19 +8377,19 @@ LAB_08101c26:
     pop {r4,r5}                              @ 08101c2a 30bc
     pop {r1}                                 @ 08101c2c 02bc
     bx r1                                    @ 08101c2e 0847
-DAT_08101c30:
-    .word  0x0202a4d0                     @ 08101c30 d0a40202
-DAT_08101c34:
-    .word  0x09e60058                     @ 08101c34 5800e609
-DAT_08101c38:
-    .word  0x00000315                     @ 08101c38 15030000
-DAT_08101c3c:
-    .word  0xffffbc00                     @ 08101c3c 00bcffff
+lit_gcardliststate_1c30:
+    .word  gCardListState                 @ 08101c30 d0a40202  Mode 1 with +0x16 bit 5 (deck timer).
+lit_card_list_deck_timer_digit_xy_1c34:
+    .word  card_list_deck_timer_digit_xy  @ 08101c34 5800e609  (X, Y) of minutes, separator, tens and ones.
+lit_card_list_timer_digit_obj_tile_base_1c38:
+    .word  CARD_LIST_TIMER_DIGIT_OBJ_TILE_BASE @ 08101c38 15030000  Glyph v at tile 0x315 + v; v 10 is the separator.
+lit_card_list_oam_pal11_prio3_1c3c:
+    .word  CARD_LIST_OAM_PAL11_PRIO3      @ 08101c3c 00bcffff  8x16 timer glyphs with palette 11, priority 3.
 
-@ 当 gPrng+0x20e 处存有当前回合计时器值时, 计算距离一局结束还剩余多少秒. 被决斗/卡牌列表场景的多个 caller 在帧更新中调用, 用于控制倒计时显示. 若当前不满足[正在游戏]条件 (state!=1 或 bit5 未置) 则直接返回 0; 否则计算 (0x2a6b - timer_value) / 0x3c, 负数截断为 0 后返回.
+@ Return 0 unless gCardListState+0 is 1 and +0x16 bit 5 is set. Otherwise let e = u16 gPrng+GPRNG_FRAME_COUNTER_OFFSET - u16 gCardListState+0x14, plus 0x10000 when negative, and return max(0, (CARD_LIST_DECK_TIMER_LIMIT_FRAMES - e) / 60), the remaining seconds.
 query_deck_timer_remaining:
     push {lr}                                @ 08101c40 00b5
-    ldr r1, DAT_08101c58                     @ 08101c42 0549
+    ldr r1, lit_gcardliststate_1c58          @ 08101c42 0549
     ldrh r0,[r1,#0x0]                        @ 08101c44 0888
     cmp r0,#0x1                              @ 08101c46 0128
     bne LAB_08101c54                         @ 08101c48 04d1
@@ -8401,11 +8401,11 @@ query_deck_timer_remaining:
 LAB_08101c54:
     movs r0,#0x0    @ 08101c54 0020
     b LAB_08101c82                           @ 08101c56 14e0
-DAT_08101c58:
-    .word  0x0202a4d0                     @ 08101c58 d0a40202
+lit_gcardliststate_1c58:
+    .word  gCardListState                 @ 08101c58 d0a40202  Mode +0 = 1, +0x16 bit 5 and the start frame at +0x14.
 LAB_08101c5c:
-    ldr r0, PTR_gPrng_08101c88               @ 08101c5c 0a48
-    ldr r2, DAT_08101c8c                     @ 08101c5e 0b4a
+    ldr r0, lit_gprng_1c88                   @ 08101c5c 0a48
+    ldr r2, lit_gprng_frame_counter_offset_1c8c @ 08101c5e 0b4a
     adds r0,r0,r2    @ 08101c60 8018
     ldrh r0,[r0,#0x0]                        @ 08101c62 0088
     ldrh r1,[r1,#0x14]                       @ 08101c64 898a
@@ -8416,7 +8416,7 @@ LAB_08101c5c:
     lsls r0,r0,#0x9    @ 08101c6e 4002
     adds r1,r1,r0    @ 08101c70 0918
 LAB_08101c72:
-    ldr r0, DAT_08101c90                     @ 08101c72 0748
+    ldr r0, lit_card_list_deck_timer_limit_frames_1c90 @ 08101c72 0748
     subs r0,r0,r1    @ 08101c74 401a
     movs r1,#0x3c    @ 08101c76 3c21
     bl __divsi3                              @ 08101c78 0cf0c4fc
@@ -8427,19 +8427,19 @@ LAB_08101c82:
     pop {r1}                                 @ 08101c82 02bc
     bx r1                                    @ 08101c84 0847
     .zero  0x2
-PTR_gPrng_08101c88:
-    .word  gPrng                          @ 08101c88 40000003
-DAT_08101c8c:
-    .word  0x0000020e                     @ 08101c8c 0e020000
-DAT_08101c90:
-    .word  0x00002a6b                     @ 08101c90 6b2a0000
+lit_gprng_1c88:
+    .word  gPrng                          @ 08101c88 40000003  Frame counter halfword at gPrng+GPRNG_FRAME_COUNTER_OFFSET.
+lit_gprng_frame_counter_offset_1c8c:
+    .word  GPRNG_FRAME_COUNTER_OFFSET     @ 08101c8c 0e020000  Current frame minus gCardListState+0x14 (mod 0x10000) is the elapsed time.
+lit_card_list_deck_timer_limit_frames_1c90:
+    .word  CARD_LIST_DECK_TIMER_LIMIT_FRAMES @ 08101c90 6b2a0000  Remaining seconds = (0x2a6b - elapsed frames) / 60, at least 0.
 
-@ 根据 [0x0202f3c0+0xc] (卡属性值, s16) 计算当前帧应使用的调色板槽序号, 并将结果写入 OBJ 调色板区 (0x05000162). 属性值 <= 0x13 时, 直接取 round(attr/2)+0x15 作为槽号; 超过时取 0x1f - round((attr-0x14)/2). 随后从 card_mini_frame_pal_gap 基址拷贝 4 个 halfword 至 0x05000162, 并递增帧计数 [0x0202f3c0+0xc] 模 0x27+1 滚动. 由 FUN_080fefaa 在卡框调色板动画帧更新时调用.
-compute_card_frame_palette_index:
+@ Mode 0 only (gCardListState+0). With v = gCardListView+0xc, c = v / 2 + 0x15 for v <= 0x13, otherwise 0x1f - (v - 0x14) / 2; write the color c | c << 5 (equal red and green) and 0 to BG palette 11 colors 1 and 2. Increment gCardListView+0xc and wrap it to 0 after 0x27. Return 1.
+pulse_card_list_bg_palette11_color:
     push {r4,r5,lr}                          @ 08101c94 30b5
     sub sp,#0x4                              @ 08101c96 81b0
-    ldr r0, DAT_08101cb8                     @ 08101c98 0748
-    ldr r4, DAT_08101cbc                     @ 08101c9a 084c
+    ldr r0, lit_gcardliststate_1cb8          @ 08101c98 0748
+    ldr r4, lit_gcardlistview_1cbc           @ 08101c9a 084c
     movs r1,#0x0    @ 08101c9c 0021
     ldrsh r0,[r0,r1]                         @ 08101c9e 405e
     cmp r0,#0x0                              @ 08101ca0 0028
@@ -8454,10 +8454,10 @@ compute_card_frame_palette_index:
     adds r1,r0,#0x0    @ 08101cb2 011c
     adds r1,#0x15    @ 08101cb4 1531
     b LAB_08101cd0                           @ 08101cb6 0be0
-DAT_08101cb8:
-    .word  0x0202a4d0                     @ 08101cb8 d0a40202
-DAT_08101cbc:
-    .word  0x0202f3c0                     @ 08101cbc c0f30202
+lit_gcardliststate_1cb8:
+    .word  gCardListState                 @ 08101cb8 d0a40202  Mode +0 must be 0.
+lit_gcardlistview_1cbc:
+    .word  gCardListView                  @ 08101cbc c0f30202  Counter +0xc runs 0..0x27.
 LAB_08101cc0:
     movs r1,#0xc    @ 08101cc0 0c21
     ldrsh r0,[r4,r1]                         @ 08101cc2 605e
@@ -8477,7 +8477,7 @@ LAB_08101cd0:
     strh r0,[r2,#0x0]                        @ 08101cdc 1080
     .hword 0x4668    @ 08101cde 6846
     strh r5,[r0,#0x2]                        @ 08101ce0 4580
-    ldr r0, DAT_08101d08                     @ 08101ce2 0948
+    ldr r0, lit_bg_palram_slot_11_color1_1d08 @ 08101ce2 0948
     .hword 0x4669    @ 08101ce4 6946
     movs r2,#0x4    @ 08101ce6 0422
     bl copy_bytes_by_halfword                @ 08101ce8 f3f7dcf8
@@ -8496,11 +8496,11 @@ LAB_08101cfc:
     pop {r1}                                 @ 08101d02 02bc
     bx r1                                    @ 08101d04 0847
     .zero  0x2
-DAT_08101d08:
-    .word  0x05000162                     @ 08101d08 62010005
+lit_bg_palram_slot_11_color1_1d08:
+    .word  BG_PALRAM_SLOT_11_BASE+2       @ 08101d08 62010005  BG palette 11 colors 1 and 2: pulsing yellow, then 0.
 
-@ 在卡牌详情/决斗场景中, 遍历多个数值槽 (r4 in [0..8]), 从 ROM 数字 tile 表中取出对应数字 sprite 属性并调用 dispatch_oam_write_by_mode 写入 OAM. 每个槽读取 [0x09e60068 + slot*4] 中存储的 sprite 描述符, 并通过 mod/div 对数值 (0x0202a4d0+offset) 进行十进制拆位, 计算出在 VRAM tile 中的行列坐标后组装 OAM entry. 被 FUN_080fefaa (显示/BG/card_frame 帧更新) 调用.
-write_digit_sprites_for_score:
+@ For i = 0..8 with s = gCardListState+4 and position card_list_category_count_xy[i]: outside mode 3 a nonzero card_list_category_count_hidden_flags[s * 9 + i] draws CARD_LIST_CATEGORY_COUNT_HIDDEN_OAM_TILE there. Otherwise draw gCardListState+CARD_LIST_CATEGORY_COUNT_TABLE_OFFSET[s * 9 + i] as 8x8 digits 0x340 + d with CARD_LIST_OAM_PAL8_PRIO3, left aligned 4 pixels apart for the places 1000..1 with leading zeros skipped, starting 2 pixels further left when the value exceeds 99. All through dispatch_oam_write_by_mode. Return 1.
+draw_card_list_category_count_sprites:
     push {r4,r5,r6,r7,lr}                    @ 08101d0c f0b5
     .hword 0x4657    @ 08101d0e 5746
     .hword 0x464e    @ 08101d10 4e46
@@ -8510,15 +8510,15 @@ write_digit_sprites_for_score:
     movs r4,#0x0    @ 08101d18 0024
 LAB_08101d1a:
     lsls r1,r4,#0x2    @ 08101d1a a100
-    ldr r0, DAT_08101de4                     @ 08101d1c 3148
+    ldr r0, lit_card_list_category_count_xy_1de4 @ 08101d1c 3148
     adds r7,r1,r0    @ 08101d1e 0f18
     lsls r3,r4,#0x1    @ 08101d20 6300
-    ldr r0, DAT_08101de8                     @ 08101d22 3148
+    ldr r0, lit_gcardliststate_1de8          @ 08101d22 3148
     ldrh r0,[r0,#0x0]                        @ 08101d24 0088
     cmp r0,#0x3                              @ 08101d26 0328
     beq LAB_08101d44                         @ 08101d28 0cd0
-    ldr r2, DAT_08101dec                     @ 08101d2a 304a
-    ldr r5, DAT_08101de8                     @ 08101d2c 2e4d
+    ldr r2, lit_card_list_category_count_hidden_flags_1dec @ 08101d2a 304a
+    ldr r5, lit_gcardliststate_1de8          @ 08101d2c 2e4d
     movs r0,#0x4    @ 08101d2e 0420
     ldrsh r1,[r5,r0]                         @ 08101d30 295e
     lsls r0,r1,#0x3    @ 08101d32 c800
@@ -8531,14 +8531,14 @@ LAB_08101d1a:
     cmp r0,#0x0                              @ 08101d40 0028
     bne LAB_08101df8                         @ 08101d42 59d1
 LAB_08101d44:
-    ldr r2, DAT_08101de8                     @ 08101d44 284a
+    ldr r2, lit_gcardliststate_1de8          @ 08101d44 284a
     movs r5,#0x4    @ 08101d46 0425
     ldrsh r0,[r2,r5]                         @ 08101d48 505f
     lsls r1,r0,#0x3    @ 08101d4a c100
     adds r1,r1,r0    @ 08101d4c 0918
     lsls r1,r1,#0x1    @ 08101d4e 4900
     adds r1,r3,r1    @ 08101d50 5918
-    ldr r3, DAT_08101df0                     @ 08101d52 274b
+    ldr r3, lit_card_list_category_count_table_offset_1df0 @ 08101d52 274b
     adds r0,r2,r3    @ 08101d54 d018
     adds r0,r0,r1    @ 08101d56 4018
     ldrh r6,[r0,#0x0]                        @ 08101d58 0688
@@ -8587,7 +8587,7 @@ LAB_08101d84:
     movs r0,#0xd0    @ 08101dac d020
     lsls r0,r0,#0x2    @ 08101dae 8000
     adds r2,r2,r0    @ 08101db0 1218
-    ldr r1, DAT_08101df4                     @ 08101db2 1049
+    ldr r1, lit_card_list_oam_pal8_prio3_1df4 @ 08101db2 1049
     adds r0,r1,#0x0    @ 08101db4 081c
     orrs r2,r0    @ 08101db6 0243
     lsls r2,r2,#0x10    @ 08101db8 1204
@@ -8611,16 +8611,16 @@ LAB_08101dca:
     bge LAB_08101d78                         @ 08101dde cbda
     b LAB_08101e10                           @ 08101de0 16e0
     .zero  0x2
-DAT_08101de4:
-    .word  0x09e60068                     @ 08101de4 6800e609
-DAT_08101de8:
-    .word  0x0202a4d0                     @ 08101de8 d0a40202
-DAT_08101dec:
-    .word  0x09e6008c                     @ 08101dec 8c00e609
-DAT_08101df0:
-    .word  0x00001a24                     @ 08101df0 241a0000
-DAT_08101df4:
-    .word  0xffff8c00                     @ 08101df4 008cffff
+lit_card_list_category_count_xy_1de4:
+    .word  card_list_category_count_xy    @ 08101de4 6800e609  (X, Y) of the nine category counts.
+lit_gcardliststate_1de8:
+    .word  gCardListState                 @ 08101de8 d0a40202  Mode +0 and section +4.
+lit_card_list_category_count_hidden_flags_1dec:
+    .word  card_list_category_count_hidden_flags @ 08101dec 8c00e609  Nine halfwords per section; nonzero outside mode 3 draws tile 0x34f instead.
+lit_card_list_category_count_table_offset_1df0:
+    .word  CARD_LIST_CATEGORY_COUNT_TABLE_OFFSET @ 08101df0 241a0000  Nine halfword counts per section at +s * 18 + i * 2.
+lit_card_list_oam_pal8_prio3_1df4:
+    .word  CARD_LIST_OAM_PAL8_PRIO3       @ 08101df4 008cffff  Digit tiles 0x340 + d with palette 8, priority 3.
 LAB_08101df8:
     movs r1,#0x0    @ 08101df8 0021
     ldrsh r0,[r7,r1]                         @ 08101dfa 785e
@@ -8628,7 +8628,7 @@ LAB_08101df8:
     lsls r1,r7,#0x10    @ 08101dfe 3904
     orrs r0,r1    @ 08101e00 0843
     movs r1,#0x0    @ 08101e02 0021
-    ldr r2, DAT_08101e28                     @ 08101e04 084a
+    ldr r2, lit_card_list_category_count_hidden_oam_tile_1e28 @ 08101e04 084a
     movs r3,#0x0    @ 08101e06 0023
     bl dispatch_oam_write_by_mode            @ 08101e08 05f0a0fe
     adds r4,#0x1    @ 08101e0c 0134
@@ -8646,8 +8646,8 @@ LAB_08101e10:
     pop {r4,r5,r6,r7}                        @ 08101e22 f0bc
     pop {r1}                                 @ 08101e24 02bc
     bx r1                                    @ 08101e26 0847
-DAT_08101e28:
-    .word  0x00008f4f                     @ 08101e28 4f8f0000
+lit_card_list_category_count_hidden_oam_tile_1e28:
+    .word  CARD_LIST_CATEGORY_COUNT_HIDDEN_OAM_TILE @ 08101e28 4f8f0000  Tile 0x34f palette 8 priority 3 for a hidden count.
 
 @ 由 FUN_080fefaa (display/blend/window/bg/card_frame/card_stats/font_jp/frame_counter 场景帧主循环) 唯一调用, 每帧负责绘制卡牌列表滚动条的 OAM 精灵组. 首先检查 [0x0202f3c0+0x7a] 当前列表长度是否 > 4, 若否则跳过整个渲染. 满足条件后读取 [0x0202a4d0+0x10] 作为滚动位置基准, 从 [0x0202f3c0+0x7a] 减 4 得到可滚动范围, 以 SCROLLBAR_BASE_Y=0x52 * 4 / __divsi3 计算 thumb 块高度; 循环对 N 个 thumb tile 调用 dispatch_oam_write_by_mode, 并对两端固定端帽精灵 (top: 0x002f00ec, bot: 0x008900ec) 写固定 OAM 条目; 最终将 thumb 中心 x 坐标写入 [0x0202f3c0+0x1c].
 render_card_list_scrollbar_oam:
@@ -13977,7 +13977,7 @@ return_one_card_list_oam_stub:
     movs r0,#0x1    @ 08104458 0120
     bx lr                                    @ 0810445a 7047
 
-@ card_list 界面卡框 tile 行加载函数. 接收 r0=frame_index ([0..0xd]), 乘以 12(r0*3<<2) 计算 ROM 卡框数据偏移, 从 0x0202a4d0[+0] (card_type, int16) 查表取对应 tile 行数据地址, 调用 tile_2d_row_copy 将 4x4 tile 块写入 VRAM 目标行. 写完后对 0x0202a4d0[+0x30] 置对应位(orrs), 并清零 0x0202a4d0[+0x32] 触发刷新. 由 dispatch_card_frame_tile_load_by_type 按解析后的 frame_index 调用.
+@ card_list 界面卡框 tile 行加载函数. 接收 r0=frame_index ([0..0xd]), 乘以 12(r0*3<<2) 计算 ROM 卡框数据偏移, 从 0x0202a4d0[+0] (card_type, int16) 查表取对应 tile 行数据地址, 调用 tile_2d_row_copy 将 4x4 tile 块写入 VRAM 目标行. 写完后对 0x0202a4d0[+0x30] 置对应位(orrs), 并清零 0x0202a4d0[+0x32] 触发刷新. 由 load_card_frame_tiles_for_page 按解析后的 frame_index 调用.
 load_card_frame_tile_row_by_index:
     push {r4,r5,r6,lr}                       @ 0810445c 70b5
     adds r4,r0,#0x0    @ 0810445e 041c
