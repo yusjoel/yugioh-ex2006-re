@@ -111,3 +111,12 @@ b. `PLATES[0x08105520]`：`Shared tail of dispatch_card_list_scene_state, entere
 ## 状态: PASS
 
 ## Reviewer Verdict: F22-Seg-8 = PASS
+
+## 落地验收（2026-12-12）
+
+- 写入前完整备份工程（`.rep.bak-20261212-f22-seg8-db15`、`.gpr.bak-20261212-f22-seg8`），`ref_scan.py snapshot` 记录段内 3 个 `ROM_INCBIN`。只读检查通过后 `apply`：4 个代码区间反汇编并入 `dispatch_card_list_scene_state`，4 个池 word 建为数据，30 条长跳 BL 设分支覆盖；80 个池槽、24 个新标签、3 个函数改名（`0x08105520` 经 `setNameAndNamespace` 移入全局命名空间）、8 份 plate、6 处注释同步。
+- 重导出后模块 22、23 变化，投影冲突为零，21 项钉住。`render_card_list_scene_frame_tail:` 无命名空间前缀，14 个跳表项导出为该名；新池 word 与新表项均导出为符号。段内无数据自动名、原始块与原始数值 `.word`。
+- `carve.py` 拆出 `card_list_empty_name_str`；`constants/card_list.inc` 新增 6 个常量。ROM 标签候选经隔离构建 44 步 PASS；`export_all.py` 44/44，`fc /b` 无差异，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。`ref_scan.py diff` 落地前 3、落地后 0。
+- CSV 同步 3 行，`doc/dev/eval/` 写入 8 份段内 plate，段外 5 份记号同步。
+
+本地验收记录位于 `output/ghidra-runs/F22-Seg-8/`。
