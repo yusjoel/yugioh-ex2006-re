@@ -3076,7 +3076,93 @@ boot_sequence_step_handlers:
     .word tick_title_ex_scene_state_machine+1
     .word install_main_menu_or_new_game_handler+1
     .word 0
-	.incbin "roms/2343.gba", 0x1E5FDA0, 0x258
+card_list_bg3_panels:
+@ 卡表 BG3 面板：tilemap/tile/调色板指针，起始行、宽、高，首 tile、tile 数，调色板组偏移、调色板数；draw_card_list_bg3_panel 读取。
+    .word 0x09e18e14, 0x09e1c294, 0x09e312b4  @ [0]
+    .byte 0, 0, 30, 2
+    .hword 0x2, 27
+    .byte 0, 1, 0, 0
+    .word 0x09e18e8c, 0x09e1c5f4, 0x09e312d4  @ [1]
+    .byte 0, 0, 30, 2
+    .hword 0x2, 27
+    .byte 0, 1, 0, 0
+    .word 0x09e18f04, 0x09e1c954, 0x09e312f4  @ [2]
+    .byte 0, 0, 30, 2
+    .hword 0x2, 27
+    .byte 0, 1, 0, 0
+    .word 0x09e18f7c, 0x09e1ccb4, 0x09e31314  @ [3]
+    .byte 0, 2, 30, 3
+    .hword 0x1e, 55
+    .byte 1, 1, 0, 0
+    .word 0x09e19030, 0x09e1d394, 0x09e31334  @ [4]
+    .byte 0, 5, 30, 15
+    .hword 0x56, 68
+    .byte 2, 1, 0, 0
+    .word 0x09e193b4, 0x09e1dc14, 0x09e31354  @ [5]
+    .byte 0, 5, 30, 15
+    .hword 0x56, 68
+    .byte 2, 1, 0, 0
+    .word 0x09e19738, 0x09e1e494, 0x09e31374  @ [6]
+    .byte 0, 5, 30, 15
+    .hword 0x56, 68
+    .byte 2, 1, 0, 0
+    .word 0x09e19abc, 0x09e1ed14, 0x09e31394  @ [7]
+    .byte 0, 5, 30, 15
+    .hword 0x56, 68
+    .byte 2, 1, 0, 0
+    .word 0x09e19e40, 0x09e1f594, 0x09e313b4  @ [8]
+    .byte 0, 0, 30, 5
+    .hword 0x2, 46
+    .byte 0, 1, 0, 0
+    .word 0x09e19f6c, 0x09e1fb54, 0x09e313d4  @ [9]
+    .byte 0, 0, 30, 5
+    .hword 0x2, 52
+    .byte 0, 1, 0, 0
+    .word 0x09e1a098, 0x09e201d4, 0x09e313f4  @ [10]
+    .byte 0, 5, 30, 15
+    .hword 0x36, 55
+    .byte 2, 1, 0, 0
+    .word 0x09e1a41c, 0x09e208b4, 0x09e31414  @ [11]
+    .byte 0, 5, 30, 15
+    .hword 0x36, 56
+    .byte 2, 1, 0, 0
+    .word 0x09e1a7a0, 0x09e20fb4, 0x09e31434  @ [12]
+    .byte 0, 0, 30, 5
+    .hword 0x2, 9
+    .byte 0, 1, 0, 0
+    .word 0x09e1a8cc, 0x09e210d4, 0x09e31454  @ [13]
+    .byte 0, 5, 30, 15
+    .hword 0x56, 63
+    .byte 2, 1, 0, 0
+    .word 0x09e1ac50, 0x09e218b4, 0x09e31474  @ [14]
+    .byte 0, 5, 30, 15
+    .hword 0x56, 63
+    .byte 2, 1, 0, 0
+    .word 0x09e1afd4, 0x09e22094, 0x09e31494  @ [15]
+    .byte 0, 5, 30, 15
+    .hword 0x56, 63
+    .byte 2, 1, 0, 0
+    .word 0x09e1b358, 0x09e22874, 0x09e314b4  @ [16]
+    .byte 0, 0, 30, 5
+    .hword 0x2, 47
+    .byte 0, 1, 0, 0
+    .word 0x09e1b484, 0x09e22e54, 0x09e314d4  @ [17]
+    .byte 0, 5, 30, 15
+    .hword 0x32, 49
+    .byte 2, 1, 0, 0
+    .word 0x09e1b808, 0x09e23474, 0x09e314f4  @ [18]
+    .byte 0, 5, 30, 15
+    .hword 0x32, 49
+    .byte 2, 1, 0, 0
+    .word 0x09e1bb8c, 0x09e23a94, 0x09e31514  @ [19]
+    .byte 0, 5, 30, 15
+    .hword 0x32, 49
+    .byte 2, 1, 0, 0
+    .word 0x09e1bf10, 0x09e240b4, 0x09e31534  @ [20]
+    .byte 0, 5, 30, 15
+    .hword 0x32, 49
+    .byte 2, 1, 0, 0
+	.incbin "roms/2343.gba", 0x1E5FF98, 0x60
 card_list_text_tile_ranges:
 @ 卡表文字图块区间：(BG 字符块 2 起始 tile, tile 数)；card_list_screen_init 用第 4 项刷新标题。
     .hword 0x258, 0x2a, 0x282, 0x2a, 0x2ac, 0x2a, 0x2d6, 0x2a

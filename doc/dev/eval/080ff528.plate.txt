@@ -1,0 +1,1 @@
+In mode 1 with the deck timer enabled (gCardListState+0x16 bit 5) and query_deck_timer_remaining returning 0, set gCardListView+0x1e bit 5 and return 1. Otherwise call update_card_info_name_display and return gCardListView+0x1e bit 5.

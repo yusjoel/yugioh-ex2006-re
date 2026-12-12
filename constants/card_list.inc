@@ -15,3 +15,19 @@
 .equ CARD_LIST_PANEL_WIN0H,             0x000038b8  @ WIN0 X 56..184
 .equ CARD_LIST_PANEL_WIN0V,             0x00001888  @ WIN0 Y 24..136
 .equ CARD_LIST_BLDCNT_OBJ_DARKEN,       0x00002fd0  @ BLDCNT: OBJ 第一目标、变暗、BG0-3 与背景第二目标
+.equ CARD_LIST_CURSOR_CACHE_NONE,           0x0000ffff  @ gCardListView+0x12 缓存的空区段值
+.equ CARD_LIST_SECTION_COUNT_TABLE_OFFSET,  0x00001a14  @ gCardListState+0x1a14 每区段张数半字表；区段 1/2/3 上限 80/15/30（模式 1 为 256）
+.equ CARD_LIST_SECTION0_COUNT_OFFSET,       0x00004ed4  @ gCardListState 区段 0 计数
+.equ CARD_LIST_SECTION0_ENTRIES_OFFSET,     0x00002b9c  @ gCardListState 区段 0 条目数组
+.equ CARD_LIST_SECTION1_GRID_COUNT_OFFSET,  0x00004ede  @ gCardListState 区段 1 网格视图计数
+.equ CARD_LIST_SECTION1_COUNT_OFFSET,       0x00004ed6  @ gCardListState 区段 1 列表视图计数
+.equ CARD_LIST_SECTION1_GRID_ENTRIES_OFFSET, 0x000040cc  @ gCardListState 区段 1 网格视图条目数组
+.equ CARD_LIST_SECTION1_ENTRIES_OFFSET,     0x00003ecc  @ gCardListState 区段 1 列表视图条目数组
+.equ CARD_LIST_SECTION2_GRID_COUNT_OFFSET,  0x00004ee0  @ gCardListState 区段 2 网格视图计数
+.equ CARD_LIST_SECTION2_COUNT_OFFSET,       0x00004ed8  @ gCardListState 区段 2 列表视图计数
+.equ CARD_LIST_SECTION2_GRID_ENTRIES_OFFSET, 0x000046cc  @ gCardListState 区段 2 网格视图条目数组
+.equ CARD_LIST_SECTION2_ENTRIES_OFFSET,     0x000044cc  @ gCardListState 区段 2 列表视图条目数组
+.equ CARD_LIST_SECTION3_GRID_COUNT_OFFSET,  0x00004ee2  @ gCardListState 区段 3 网格视图计数
+.equ CARD_LIST_SECTION3_COUNT_OFFSET,       0x00004eda  @ gCardListState 区段 3 列表视图计数
+.equ CARD_LIST_SECTION3_GRID_ENTRIES_OFFSET, 0x00004ccc  @ gCardListState 区段 3 网格视图条目数组
+.equ CARD_LIST_SECTION3_ENTRIES_OFFSET,     0x00004acc  @ gCardListState 区段 3 列表视图条目数组

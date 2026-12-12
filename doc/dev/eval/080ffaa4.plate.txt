@@ -1,0 +1,1 @@
+Return the entry index under the cursor. In grid view (gCardListState+0x16 bit 0) it is (gCardListState+0x10 + +0xe) * 10 + +0xc, otherwise +0x10 + +0xe. Return -1 when the index is not below the entry count at gCardListView+0x78.

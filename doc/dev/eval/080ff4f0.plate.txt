@@ -1,0 +1,1 @@
+If get_card_list_cursor_entry_index finds an entry, call clear_card_stats_render_flags and reset_card_list_cursor_cache, then init_card_list_scroll_entry with the entry card ID and return 1. Return 0 when no entry is selected.

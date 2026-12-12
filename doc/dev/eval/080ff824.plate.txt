@@ -1,0 +1,1 @@
+Map message ID gCardListView+6 = 1..11 to frame IDs 0-5, 0x10-0x12, 0x19 and 0xf. For a mapped ID save gCardListState+6 at gCardListView+0x46, set the page to 5, call dispatch_card_frame_tile_load_by_type and render_card_frame_scene(frame, gCardListView+8) and return 1. Return 0 for other IDs.

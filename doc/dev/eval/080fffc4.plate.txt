@@ -1,0 +1,1 @@
+Call select_card_list_section_entries and draw BG3 panel 4, 9, 12 or 17 plus section gCardListState+4 for modes 0 to 3. Then call card_list_tile_renderer and setup_card_list_bg2_tilemap, redraw the visible slots and entry row with gCardListView+0, +2 and +4 set to 15, and reload the frame tiles and tile rows. Return 1.

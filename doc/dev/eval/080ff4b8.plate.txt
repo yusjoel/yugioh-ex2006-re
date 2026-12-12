@@ -1,0 +1,1 @@
+Card info subpage step of tick_card_list_input_and_render. In mode 1 with the deck timer enabled (gCardListState+0x16 bit 5) and query_deck_timer_remaining returning 0, or when tick_card_info_page_by_state returns nonzero, call card_list_screen_init and return 1. Otherwise return 0.

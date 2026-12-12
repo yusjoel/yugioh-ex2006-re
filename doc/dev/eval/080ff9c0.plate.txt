@@ -1,0 +1,1 @@
+Clear gCardListView+0xe, +0x10 and +0x14 through +0x1a and store CARD_LIST_CURSOR_CACHE_NONE at +0x12. Return 1.

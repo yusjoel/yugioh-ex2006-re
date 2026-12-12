@@ -1,0 +1,1 @@
+Select the entry array of section gCardListState+4. Section 0 uses CARD_LIST_SECTION0_ENTRIES_OFFSET; sections 1 to 3 use their list or grid arrays chosen by gCardListState+0x16 bit 0. Store the entry count at gCardListView+0x78 and the array pointer at +0x74; other sections keep both. Store the row count at +0x7a: (count + 9) / 10 in grid view, otherwise the count. Return 1.

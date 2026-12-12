@@ -575,7 +575,7 @@ LAB_080fe18c:
 LAB_080fe192:
     bl render_game_text_centered_label       @ 080fe192 02f0d1fe
 LAB_080fe196:
-    bl resolve_card_scroll_offset_by_mode    @ 080fe196 01f057ff
+    bl select_card_list_section_entries      @ 080fe196 01f057ff
     movs r1,#0x0    @ 080fe19a 0021
     ldrsh r0,[r5,r1]                         @ 080fe19c 685e
     cmp r0,#0x1                              @ 080fe19e 0128
@@ -639,13 +639,13 @@ LAB_080fe20e:
     movs r1,#0x0    @ 080fe20e 0021
 LAB_080fe210:
     adds r0,r1,#0x0    @ 080fe210 081c
-    bl write_card_list_slot_tiles_to_vram    @ 080fe212 01f0b3ff
+    bl draw_card_list_bg3_panel              @ 080fe212 01f0b3ff
     movs r0,#0x3    @ 080fe216 0320
-    bl write_card_list_slot_tiles_to_vram    @ 080fe218 01f0b0ff
+    bl draw_card_list_bg3_panel              @ 080fe218 01f0b0ff
     movs r1,#0x4    @ 080fe21c 0421
     ldrsh r0,[r5,r1]                         @ 080fe21e 685e
     adds r0,#0x4    @ 080fe220 0430
-    bl write_card_list_slot_tiles_to_vram    @ 080fe222 01f0abff
+    bl draw_card_list_bg3_panel              @ 080fe222 01f0abff
     b LAB_080fe26a                           @ 080fe226 20e0
 LAB_080fe228:
     movs r0,#0x20    @ 080fe228 2020
@@ -657,27 +657,27 @@ LAB_080fe228:
     movs r1,#0x9    @ 080fe234 0921
 LAB_080fe236:
     adds r0,r1,#0x0    @ 080fe236 081c
-    bl write_card_list_slot_tiles_to_vram    @ 080fe238 01f0a0ff
+    bl draw_card_list_bg3_panel              @ 080fe238 01f0a0ff
     movs r3,#0x4    @ 080fe23c 0423
     ldrsh r0,[r5,r3]                         @ 080fe23e e85e
     adds r0,#0x9    @ 080fe240 0930
-    bl write_card_list_slot_tiles_to_vram    @ 080fe242 01f09bff
+    bl draw_card_list_bg3_panel              @ 080fe242 01f09bff
     b LAB_080fe26a                           @ 080fe246 10e0
 LAB_080fe248:
     movs r0,#0xc    @ 080fe248 0c20
-    bl write_card_list_slot_tiles_to_vram    @ 080fe24a 01f097ff
+    bl draw_card_list_bg3_panel              @ 080fe24a 01f097ff
     movs r1,#0x4    @ 080fe24e 0421
     ldrsh r0,[r5,r1]                         @ 080fe250 685e
     adds r0,#0xc    @ 080fe252 0c30
-    bl write_card_list_slot_tiles_to_vram    @ 080fe254 01f092ff
+    bl draw_card_list_bg3_panel              @ 080fe254 01f092ff
     b LAB_080fe26a                           @ 080fe258 07e0
 LAB_080fe25a:
     movs r0,#0x10    @ 080fe25a 1020
-    bl write_card_list_slot_tiles_to_vram    @ 080fe25c 01f08eff
+    bl draw_card_list_bg3_panel              @ 080fe25c 01f08eff
     movs r2,#0x4    @ 080fe260 0422
     ldrsh r0,[r5,r2]                         @ 080fe262 a85e
     adds r0,#0x11    @ 080fe264 1130
-    bl write_card_list_slot_tiles_to_vram    @ 080fe266 01f089ff
+    bl draw_card_list_bg3_panel              @ 080fe266 01f089ff
 LAB_080fe26a:
     bl card_list_tile_renderer               @ 080fe26a 02f0abff
     bl setup_card_list_bg2_tilemap           @ 080fe26e 03f065f8
@@ -693,7 +693,7 @@ LAB_080fe26a:
     bl dispatch_card_frame_tile_load_by_type @ 080fe286 03f0e5f8
     bl setup_card_list_tile_rows             @ 080fe28a 03f037f9
     bl load_card_mini_frame_tiles_by_type    @ 080fe28e 03f017fa
-    bl reset_card_list_scroll_state          @ 080fe292 01f095fb
+    bl reset_card_list_cursor_cache          @ 080fe292 01f095fb
     movs r0,#0x0    @ 080fe296 0020
     ldr r3, lit_gcardlistview_e2b0           @ 080fe298 054b
     strh r0,[r3,#0xa]                        @ 080fe29a 5881
@@ -760,7 +760,7 @@ init_card_list_display_and_objs:
     bx r1                                    @ 080fe304 0847
     .zero  0x2
 
-@ Per-frame input handler of the card list screen. r6 is gCardListState and r7 is gCardListView. Read the key masks at gPrng+0x148, +0x14a and +0x14e. While gCardListView+0x1e bit 0 is set, run dispatch_card_info_list_tick_by_state, clear the bit when it returns nonzero and return 0. Otherwise handle key bits 1 and 3, the slot-type jump table indexed by gCardListView+0x38 and the input for page gCardListState+6 and mode gCardListState+0. Paths that leave the screen store an exit code at gCardListState+2 and return 1 through return_from_card_list_frame. Other paths continue in render_card_list_frame_tail. BL instructions to render_card_list_frame_tail, return_zero_from_card_list_frame and return_from_card_list_frame are long branches inside this function.
+@ Per-frame input handler of the card list screen. r6 is gCardListState and r7 is gCardListView. Read the key masks at gPrng+0x148, +0x14a and +0x14e. While gCardListView+0x1e bit 0 is set, run tick_card_info_page_then_restore_list, clear the bit when it returns nonzero and return 0. Otherwise handle key bits 1 and 3, the slot-type jump table indexed by gCardListView+0x38 and the input for page gCardListState+6 and mode gCardListState+0. Paths that leave the screen store an exit code at gCardListState+2 and return 1 through return_from_card_list_frame. Other paths continue in render_card_list_frame_tail. BL instructions to render_card_list_frame_tail, return_zero_from_card_list_frame and return_from_card_list_frame are long branches inside this function.
 tick_card_list_input_and_render:
     push {r4,r5,r6,r7,lr}                    @ 080fe308 f0b5
     .hword 0x4657    @ 080fe30a 5746
@@ -798,7 +798,7 @@ tick_card_list_input_and_render:
     ands r0,r1    @ 080fe34a 0840
     cmp r0,#0x0                              @ 080fe34c 0028
     beq LAB_080fe378                         @ 080fe34e 13d0
-    bl dispatch_card_info_list_tick_by_state @ 080fe350 01f0b2f8
+    bl tick_card_info_page_then_restore_list @ 080fe350 01f0b2f8
     cmp r0,#0x0                              @ 080fe354 0028
     bne LAB_080fe35c                         @ 080fe356 01d1
     bl return_zero_from_card_list_frame      @ 080fe358 01f05ef8
@@ -821,7 +821,7 @@ LAB_080fe378:
     ands r0,r1    @ 080fe37a 0840
     cmp r0,#0x0                              @ 080fe37c 0028
     beq LAB_080fe394                         @ 080fe37e 09d0
-    bl trigger_card_name_render_if_idle      @ 080fe380 01f0d2f8
+    bl update_card_name_display_unless_timed_out @ 080fe380 01f0d2f8
     cmp r0,#0x0                              @ 080fe384 0028
     bne LAB_080fe38c                         @ 080fe386 01d1
     bl render_card_list_frame_tail           @ 080fe388 00f00ffe
@@ -835,7 +835,7 @@ LAB_080fe394:
     bne LAB_080fe39e                         @ 080fe39a 00d1
     b LAB_080fe612                           @ 080fe39c 39e1
 LAB_080fe39e:
-    bl trigger_card_stats_render_on_timeout  @ 080fe39e 01f01ffa
+    bl render_card_stats_text_unless_timed_out @ 080fe39e 01f01ffa
     cmp r0,#0x0                              @ 080fe3a2 0028
     bne LAB_080fe3aa                         @ 080fe3a4 01d1
     bl render_card_list_frame_tail           @ 080fe3a6 00f000fe
@@ -890,7 +890,7 @@ card_list_slot_type_case_table:
 card_list_slot_type_case_scroll:
     cmp r4,#0x4                              @ 080fe430 042c
     bne LAB_080fe44c                         @ 080fe432 0bd1
-    bl apply_card_list_scroll_selection      @ 080fe434 00f0feff
+    bl open_card_info_for_selected_entry     @ 080fe434 00f0feff
     cmp r0,#0x0                              @ 080fe438 0028
     bne LAB_080fe440                         @ 080fe43a 01d1
     bl render_card_list_frame_tail           @ 080fe43c 00f0b5fd
@@ -901,10 +901,10 @@ LAB_080fe440:
     strb r0,[r7,#0x1e]                       @ 080fe446 b877
     bl render_card_list_frame_tail           @ 080fe448 00f0affd
 LAB_080fe44c:
-    bl update_card_list_scroll_position      @ 080fe44c 01f0cefb
+    bl add_selected_card_to_deck_section     @ 080fe44c 01f0cefb
     cmp r0,#0x0                              @ 080fe450 0028
     beq LAB_080fe46a                         @ 080fe452 0ad0
-    bl dispatch_card_list_render_by_scroll_mode @ 080fe454 01f0b6fd
+    bl refresh_card_list_display             @ 080fe454 01f0b6fd
     ldrh r3,[r6,#0x0]                        @ 080fe458 3388
     cmp r3,#0x1                              @ 080fe45a 012b
     beq LAB_080fe462                         @ 080fe45c 01d0
@@ -938,7 +938,7 @@ LAB_080fe48a:
 card_list_slot_type_case_entry:
     cmp r4,#0x5                              @ 080fe49a 052c
     bne LAB_080fe4b6                         @ 080fe49c 0bd1
-    bl apply_card_list_scroll_selection      @ 080fe49e 00f0c9ff
+    bl open_card_info_for_selected_entry     @ 080fe49e 00f0c9ff
     cmp r0,#0x0                              @ 080fe4a2 0028
     bne LAB_080fe4aa                         @ 080fe4a4 01d1
     bl render_card_list_frame_tail           @ 080fe4a6 00f080fd
@@ -949,12 +949,12 @@ LAB_080fe4aa:
     strb r0,[r7,#0x1e]                       @ 080fe4b0 b877
     bl render_card_list_frame_tail           @ 080fe4b2 00f07afd
 LAB_080fe4b6:
-    bl advance_card_list_scroll_entry        @ 080fe4b6 01f0bffc
+    bl assign_selected_card_category         @ 080fe4b6 01f0bffc
     cmp r0,#0x0                              @ 080fe4ba 0028
     bne LAB_080fe4c2                         @ 080fe4bc 01d1
     bl render_card_list_frame_tail           @ 080fe4be 00f074fd
 LAB_080fe4c2:
-    bl dispatch_card_list_render_by_scroll_mode @ 080fe4c2 01f07ffd
+    bl refresh_card_list_display             @ 080fe4c2 01f07ffd
     bl render_card_list_frame_tail           @ 080fe4c6 00f070fd
 card_list_slot_type_case_field_index:
     movs r0,#0x2    @ 080fe4ca 0220
@@ -1107,7 +1107,7 @@ LAB_080fe5fe:
     strh r0,[r6,#0xc]                        @ 080fe604 b081
     strh r0,[r6,#0xe]                        @ 080fe606 f081
     strh r0,[r6,#0x10]                       @ 080fe608 3082
-    bl dispatch_card_list_render_by_scroll_mode @ 080fe60a 01f0dbfc
+    bl refresh_card_list_display             @ 080fe60a 01f0dbfc
     bl render_card_list_frame_tail           @ 080fe60e 00f0ccfc
 LAB_080fe612:
     .hword 0x4640    @ 080fe612 4046
@@ -1115,7 +1115,7 @@ LAB_080fe612:
     ands r0,r3    @ 080fe616 1840
     cmp r0,#0x0                              @ 080fe618 0028
     beq LAB_080fe62e                         @ 080fe61a 08d0
-    bl dispatch_card_type_and_render_frame   @ 080fe61c 01f002f9
+    bl open_card_list_message_frame          @ 080fe61c 01f002f9
     movs r0,#0x2    @ 080fe620 0220
     rsbs r0,r0,#0    @ 080fe622 4042
     ldrb r4,[r7,#0x1f]                       @ 080fe624 fc7f
@@ -1127,7 +1127,7 @@ LAB_080fe62e:
     ands r0,r1    @ 080fe630 0840
     cmp r0,#0x0                              @ 080fe632 0028
     beq LAB_080fe69a                         @ 080fe634 31d0
-    bl dispatch_settings_card_display_by_mode @ 080fe636 01f04bf9
+    bl animate_slot_sprites_unless_timed_out @ 080fe636 01f04bf9
     cmp r0,#0x0                              @ 080fe63a 0028
     bne LAB_080fe642                         @ 080fe63c 01d1
     bl render_card_list_frame_tail           @ 080fe63e 00f0b4fc
@@ -1206,7 +1206,7 @@ LAB_080fe6c6:
     ldrh r3,[r6,#0x6]                        @ 080fe6ce f388
     cmp r3,#0x2                              @ 080fe6d0 022b
     bne LAB_080fe6f2                         @ 080fe6d2 0ed1
-    bl apply_card_list_scroll_selection      @ 080fe6d4 00f0aefe
+    bl open_card_info_for_selected_entry     @ 080fe6d4 00f0aefe
     cmp r0,#0x0                              @ 080fe6d8 0028
     bne LAB_080fe6e0                         @ 080fe6da 01d1
     bl render_card_list_frame_tail           @ 080fe6dc 00f065fc
@@ -1317,7 +1317,7 @@ LAB_080fe7a2:
     strh r0,[r6,#0xc]                        @ 080fe7a4 b081
     strh r0,[r6,#0xe]                        @ 080fe7a6 f081
     strh r0,[r6,#0x10]                       @ 080fe7a8 3082
-    bl dispatch_card_list_render_by_scroll_mode @ 080fe7aa 01f00bfc
+    bl refresh_card_list_display             @ 080fe7aa 01f00bfc
     ldrh r0,[r6,#0x0]                        @ 080fe7ae 3088
     cmp r0,#0x3                              @ 080fe7b0 0328
     beq LAB_080fe7b6                         @ 080fe7b2 00d0
@@ -1443,8 +1443,8 @@ LAB_080fe876:
     beq LAB_080fe88a                         @ 080fe87c 05d0
     b render_card_list_frame_tail            @ 080fe87e 94e3
 LAB_080fe880:
-    bl update_card_list_scroll_page_state    @ 080fe880 01f03af9
-    bl dispatch_card_list_render_by_scroll_mode @ 080fe884 01f09efb
+    bl toggle_card_list_grid_view            @ 080fe880 01f03af9
+    bl refresh_card_list_display             @ 080fe884 01f09efb
     b render_card_list_frame_tail            @ 080fe888 8fe3
 LAB_080fe88a:
     strh r1,[r6,#0x2]                        @ 080fe88a 7180
@@ -1503,7 +1503,7 @@ LAB_080fe8e0:
     beq LAB_080fe8ec                         @ 080fe8e8 00d0
     movs r0,#0x2    @ 080fe8ea 0220
 LAB_080fe8ec:
-    bl write_card_list_slot_tiles_to_vram    @ 080fe8ec 01f046fc
+    bl draw_card_list_bg3_panel              @ 080fe8ec 01f046fc
 LAB_080fe8f0:
     bl dispatch_card_frame_tile_load_by_type @ 080fe8f0 02f0b0fd
     b render_card_list_frame_tail            @ 080fe8f4 59e3
@@ -1760,7 +1760,7 @@ LAB_080feab2:
     bl request_sound_on_state_change         @ 080feab4 faf7feff
     strh r4,[r6,#0x6]                        @ 080feab8 f480
     movs r0,#0x0    @ 080feaba 0020
-    bl write_card_list_slot_tiles_to_vram    @ 080feabc 01f05efb
+    bl draw_card_list_bg3_panel              @ 080feabc 01f05efb
     b LAB_080fe8f0                           @ 080feac0 16e7
 LAB_080feac2:
     movs r0,#0x30    @ 080feac2 3020
@@ -1823,7 +1823,7 @@ LAB_080feb20:
     ands r0,r1    @ 080feb28 0840
     cmp r0,#0x0                              @ 080feb2a 0028
     beq LAB_080feb46                         @ 080feb2c 0bd0
-    bl dispatch_card_frame_render_by_mode    @ 080feb2e 00f01dfd
+    bl open_card_frame_view_for_page         @ 080feb2e 00f01dfd
     cmp r0,#0x0                              @ 080feb32 0028
     beq LAB_080feb3e                         @ 080feb34 03d0
     movs r0,#0x24    @ 080feb36 2420
@@ -2369,10 +2369,10 @@ LAB_080feeae:
     strh r5,[r6,#0xc]                        @ 080fef26 b581
     strh r5,[r6,#0xe]                        @ 080fef28 f581
     strh r5,[r6,#0x10]                       @ 080fef2a 3582
-    bl dispatch_card_list_render_by_scroll_mode @ 080fef2c 01f04af8
+    bl refresh_card_list_display             @ 080fef2c 01f04af8
     b render_card_list_frame_tail            @ 080fef30 3be0
 LAB_080fef32:
-    bl dispatch_card_frame_render_by_mode    @ 080fef32 00f01bfb
+    bl open_card_frame_view_for_page         @ 080fef32 00f01bfb
     b render_card_list_frame_tail            @ 080fef36 38e0
 LAB_080fef38:
     movs r0,#0x2    @ 080fef38 0220
@@ -2694,12 +2694,12 @@ LAB_080ff18e:
     ands r0,r2    @ 080ff192 1040
     cmp r0,#0x0                              @ 080ff194 0028
     bne LAB_080ff214                         @ 080ff196 3dd1
-    bl advance_card_list_frame_counter       @ 080ff198 00f022fc
+    bl update_card_list_cursor_idle_counters @ 080ff198 00f022fc
     movs r3,#0xe    @ 080ff19c 0e23
     ldrsh r0,[r7,r3]                         @ 080ff19e f85e
     cmp r0,#0x6                              @ 080ff1a0 0628
     bne LAB_080ff1b0                         @ 080ff1a2 05d1
-    bl render_card_stats_panel_if_scrolled   @ 080ff1a4 00f0b8fb
+    bl render_cursor_card_stats_panel        @ 080ff1a4 00f0b8fb
     b LAB_080ff1b8                           @ 080ff1a8 06e0
     .zero  0x2
 lit_card_list_page3_cursor_xy_f1ac:
@@ -2725,7 +2725,7 @@ LAB_080ff1ce:
     bl clear_card_display_flag_bits          @ 080ff1d2 08f06dfe
     b LAB_080ff1f8                           @ 080ff1d6 0fe0
 LAB_080ff1d8:
-    bl compute_card_list_scroll_position     @ 080ff1d8 00f064fc
+    bl get_card_list_cursor_entry_index      @ 080ff1d8 00f064fc
     cmp r0,#0x0                              @ 080ff1dc 0028
     bge LAB_080ff1e8                         @ 080ff1de 03da
     movs r0,#0x0    @ 080ff1e0 0020
@@ -3043,26 +3043,26 @@ return_from_card_list_frame:
 lit_bldcnt_f42c:
     .word  BLDCNT                         @ 080ff42c 50000004  Clear BLDCNT when no blend flag is set.
 
-@ scene_card_list 场景的固定返回值存根, 函数体仅 movs r0,#0x1 + bx lr 两条指令. 由四个高层场景容器 (FUN_08108788/08108cdc/08108fd8/0810af00) 调用, 语义为'当前帧无需进一步处理, 返回已完成状态 1'. 根据 release-noop-stub 指纹 (2字节体 + indeg>=4), 属于类型 B 零参数场景处理器占位.
+@ Return 1.
 return_one_scene_card_list:
     movs r0,#0x1    @ 080ff430 0120
     bx lr                                    @ 080ff432 7047
 
-@ Called by FUN_080fe308 (scene main loop). compute_card_list_scroll_position -> if <0 return 0. Read card_id from [0x0202f3c0+0x74] offset table (20-bit). card_list_on_select_to_info_page; [0x02006c2c] bit[2:0] lang -> strb update [0x0201afb0] bit1. strh 0 -> REG_DISPCNT (0x04000000), strh 0 -> PAL_RAM_BASE (0x05000000). clear_all_card_list_slot_flags. Returns 1.
-apply_card_list_scroll_selection:
+@ Return 0 when get_card_list_cursor_entry_index finds no entry. Otherwise read the card ID (low 12 bits) of the entry from the array at gCardListView+0x74 and call card_list_on_select_to_info_page(card, 0, gVijaState, gCardListFontBuf). In Japanese (gSettings bits 2:0 zero) copy gCardListState+0x16 bit 1 to bit 0 of gCardInfoPageState. Clear DISPCNT and BG palette color 0, call clear_all_card_list_slot_flags and return 1.
+open_card_info_for_selected_entry:
     push {r4,r5,lr}                          @ 080ff434 30b5
-    ldr r5, DAT_080ff448                     @ 080ff436 044d
-    ldr r4, DAT_080ff44c                     @ 080ff438 044c
-    bl compute_card_list_scroll_position     @ 080ff43a 00f033fb
+    ldr r5, lit_gcardliststate_f448          @ 080ff436 044d
+    ldr r4, lit_gcardlistview_f44c           @ 080ff438 044c
+    bl get_card_list_cursor_entry_index      @ 080ff43a 00f033fb
     cmp r0,#0x0                              @ 080ff43e 0028
     bge LAB_080ff450                         @ 080ff440 06da
     movs r0,#0x0    @ 080ff442 0020
     b LAB_080ff49e                           @ 080ff444 2be0
     .zero  0x2
-DAT_080ff448:
-    .word  0x0202a4d0                     @ 080ff448 d0a40202
-DAT_080ff44c:
-    .word  0x0202f3c0                     @ 080ff44c c0f30202
+lit_gcardliststate_f448:
+    .word  gCardListState                 @ 080ff448 d0a40202  Flags at +0x16; bit 1 is copied to gCardInfoPageState in Japanese.
+lit_gcardlistview_f44c:
+    .word  gCardListView                  @ 080ff44c c0f30202  Entry array pointer at +0x74 gives the card ID of the cursor entry.
 LAB_080ff450:
     lsls r1,r0,#0x1    @ 080ff450 4100
     ldr r0,[r4,#0x74]                        @ 080ff452 606f
@@ -3070,19 +3070,19 @@ LAB_080ff450:
     ldr r0,[r0,#0x0]                         @ 080ff456 0068
     lsls r0,r0,#0x14    @ 080ff458 0005
     lsrs r0,r0,#0x14    @ 080ff45a 000d
-    ldr r2, DAT_080ff4a4                     @ 080ff45c 114a
-    ldr r3, DAT_080ff4a8                     @ 080ff45e 124b
+    ldr r2, lit_gvijastate_f4a4              @ 080ff45c 114a
+    ldr r3, lit_gcardlistfontbuf_f4a8        @ 080ff45e 124b
     movs r1,#0x0    @ 080ff460 0021
     bl card_list_on_select_to_info_page      @ 080ff462 1ff7edf8
-    ldr r1, DAT_080ff4ac                     @ 080ff466 1149
-    ldr r0, DAT_080ff4b0                     @ 080ff468 1148
+    ldr r1, lit_ewram_base_f4ac              @ 080ff466 1149
+    ldr r0, lit_gsettings_offset_f4b0        @ 080ff468 1148
     adds r1,r1,r0    @ 080ff46a 0918
     movs r0,#0x7    @ 080ff46c 0720
     ldrb r1,[r1,#0x0]                        @ 080ff46e 0978
     ands r0,r1    @ 080ff470 0840
     cmp r0,#0x0                              @ 080ff472 0028
     bne LAB_080ff48a                         @ 080ff474 09d1
-    ldr r2, DAT_080ff4b4                     @ 080ff476 0f4a
+    ldr r2, lit_gcardinfopagestate_f4b4      @ 080ff476 0f4a
     ldrb r5,[r5,#0x16]                       @ 080ff478 ad7d
     lsls r1,r5,#0x1e    @ 080ff47a a907
     lsrs r1,r1,#0x1f    @ 080ff47c c90f
@@ -3106,21 +3106,21 @@ LAB_080ff49e:
     pop {r4,r5}                              @ 080ff49e 30bc
     pop {r1}                                 @ 080ff4a0 02bc
     bx r1                                    @ 080ff4a2 0847
-DAT_080ff4a4:
-    .word  0x02029eb0                     @ 080ff4a4 b09e0202
-DAT_080ff4a8:
-    .word  0x0202f440                     @ 080ff4a8 40f40202
-DAT_080ff4ac:
-    .word  0x02000000                     @ 080ff4ac 00000002
-DAT_080ff4b0:
-    .word  0x00006c2c                     @ 080ff4b0 2c6c0000
-DAT_080ff4b4:
-    .word  0x0201afb0                     @ 080ff4b4 b0af0102
+lit_gvijastate_f4a4:
+    .word  gVijaState                     @ 080ff4a4 b09e0202  Third argument of card_list_on_select_to_info_page.
+lit_gcardlistfontbuf_f4a8:
+    .word  gCardListFontBuf               @ 080ff4a8 40f40202  Fourth argument: the card list font buffer.
+lit_ewram_base_f4ac:
+    .word  EWRAM_BASE                     @ 080ff4ac 00000002  EWRAM base combined with GSETTINGS_OFFSET to read the language.
+lit_gsettings_offset_f4b0:
+    .word  GSETTINGS_OFFSET               @ 080ff4b0 2c6c0000  Offset of gSettings from EWRAM_BASE.
+lit_gcardinfopagestate_f4b4:
+    .word  gCardInfoPageState             @ 080ff4b4 b0af0102  Japanese only: bit 0 receives gCardListState+0x16 bit 1.
 
-@ Called by FUN_080fe308 (scene main loop). Reads IWRAM 0x0202a4d0[0] display_mode: !=1 -> tick_card_info_page_by_state. ==1: check [+0x16] bit5 deck_timer enable; not set -> tick_card_info_page_by_state. Set: query_deck_timer_remaining; !=0 -> tick_card_info_page_by_state. ==0 (timer done): card_list_screen_init, return 1 (scene switch).
-dispatch_card_info_list_tick_by_state:
+@ Card info subpage step of tick_card_list_input_and_render. In mode 1 with the deck timer enabled (gCardListState+0x16 bit 5) and query_deck_timer_remaining returning 0, or when tick_card_info_page_by_state returns nonzero, call card_list_screen_init and return 1. Otherwise return 0.
+tick_card_info_page_then_restore_list:
     push {lr}                                @ 080ff4b8 00b5
-    ldr r1, DAT_080ff4e0                     @ 080ff4ba 0949
+    ldr r1, lit_gcardliststate_f4e0          @ 080ff4ba 0949
     ldrh r0,[r1,#0x0]                        @ 080ff4bc 0888
     cmp r0,#0x1                              @ 080ff4be 0128
     bne LAB_080ff4d4                         @ 080ff4c0 08d1
@@ -3138,8 +3138,8 @@ LAB_080ff4d4:
     bne LAB_080ff4e4                         @ 080ff4da 03d1
     movs r0,#0x0    @ 080ff4dc 0020
     b LAB_080ff4ea                           @ 080ff4de 04e0
-DAT_080ff4e0:
-    .word  0x0202a4d0                     @ 080ff4e0 d0a40202
+lit_gcardliststate_f4e0:
+    .word  gCardListState                 @ 080ff4e0 d0a40202  Mode 1 with +0x16 bit 5 enables the deck timer check.
 LAB_080ff4e4:
     bl card_list_screen_init                 @ 080ff4e4 fef706fd
     movs r0,#0x1    @ 080ff4e8 0120
@@ -3148,16 +3148,16 @@ LAB_080ff4ea:
     bx r1                                    @ 080ff4ec 0847
     .zero  0x2
 
-@ 由 FUN_080fe308 (卡牌列表场景大型主循环) 唯一调用, 重新初始化滚动视图状态 (重新定位滚动位置 + 清除渲染脏标志 + 重置并初始化滚动条目). 函数首先调用 compute_card_list_scroll_position 计算滚动位置; 若返回值 <0 (无有效卡片) 则跳过后续操作返回 0. 位置有效时依次调用: clear_card_stats_render_flags (清除卡片统计渲染脏标志), reset_card_list_scroll_state (重置滚动状态), 然后从 [0x0202f3c0+0x74] 指针表读取 scroll_pos 对应的 card_id (lsls/lsrs 提取低 20 位), 最后调用 init_card_list_scroll_entry (08106b94) 写入目标 card_id 的显示坐标和滚动入口参数. 返回 1 表示重置完成.
+@ If get_card_list_cursor_entry_index finds an entry, call clear_card_stats_render_flags and reset_card_list_cursor_cache, then init_card_list_scroll_entry with the entry card ID and return 1. Return 0 when no entry is selected.
 reinit_card_list_scroll_view:
     push {r4,r5,lr}                          @ 080ff4f0 30b5
-    ldr r5, DAT_080ff51c                     @ 080ff4f2 0a4d
-    bl compute_card_list_scroll_position     @ 080ff4f4 00f0d6fa
+    ldr r5, lit_gcardlistview_f51c           @ 080ff4f2 0a4d
+    bl get_card_list_cursor_entry_index      @ 080ff4f4 00f0d6fa
     adds r4,r0,#0x0    @ 080ff4f8 041c
     cmp r4,#0x0                              @ 080ff4fa 002c
     blt LAB_080ff520                         @ 080ff4fc 10db
     bl clear_card_stats_render_flags         @ 080ff4fe 0bf0dff9
-    bl reset_card_list_scroll_state          @ 080ff502 00f05dfa
+    bl reset_card_list_cursor_cache          @ 080ff502 00f05dfa
     lsls r0,r4,#0x1    @ 080ff506 6000
     ldr r1,[r5,#0x74]                        @ 080ff508 696f
     adds r1,r1,r0    @ 080ff50a 0918
@@ -3168,8 +3168,8 @@ reinit_card_list_scroll_view:
     movs r0,#0x1    @ 080ff516 0120
     b LAB_080ff522                           @ 080ff518 03e0
     .zero  0x2
-DAT_080ff51c:
-    .word  0x0202f3c0                     @ 080ff51c c0f30202
+lit_gcardlistview_f51c:
+    .word  gCardListView                  @ 080ff51c c0f30202  Entry array pointer at +0x74 gives the card ID of the cursor entry.
 LAB_080ff520:
     movs r0,#0x0    @ 080ff520 0020
 LAB_080ff522:
@@ -3177,11 +3177,11 @@ LAB_080ff522:
     pop {r1}                                 @ 080ff524 02bc
     bx r1                                    @ 080ff526 0847
 
-@ 在卡牌列表/决斗场景帧更新中, 检查当前是否处于[游戏进行中且计时器未耗尽]状态, 若满足条件则调用 query_deck_timer_remaining 判断是否仍有时间; 若结果为 0 (时间归零) 则置 [0x0202f3c0+0x1e] bit5, 并在成功后调用 FUN_081067e0 驱动卡名区域刷新. 主要被卡牌列表总帧循环 (FUN_080fe308) 调用.
-trigger_card_name_render_if_idle:
+@ In mode 1 with the deck timer enabled (gCardListState+0x16 bit 5) and query_deck_timer_remaining returning 0, set gCardListView+0x1e bit 5 and return 1. Otherwise call update_card_info_name_display and return gCardListView+0x1e bit 5.
+update_card_name_display_unless_timed_out:
     push {r4,lr}                             @ 080ff528 10b5
-    ldr r1, DAT_080ff554                     @ 080ff52a 0a49
-    ldr r4, DAT_080ff558                     @ 080ff52c 0a4c
+    ldr r1, lit_gcardliststate_f554          @ 080ff52a 0a49
+    ldr r4, lit_gcardlistview_f558           @ 080ff52c 0a4c
     ldrh r0,[r1,#0x0]                        @ 080ff52e 0888
     cmp r0,#0x1                              @ 080ff530 0128
     bne LAB_080ff55c                         @ 080ff532 13d1
@@ -3200,10 +3200,10 @@ trigger_card_name_render_if_idle:
     movs r0,#0x1    @ 080ff54e 0120
     b LAB_080ff566                           @ 080ff550 09e0
     .zero  0x2
-DAT_080ff554:
-    .word  0x0202a4d0                     @ 080ff554 d0a40202
-DAT_080ff558:
-    .word  0x0202f3c0                     @ 080ff558 c0f30202
+lit_gcardliststate_f554:
+    .word  gCardListState                 @ 080ff554 d0a40202  Mode 1 with +0x16 bit 5 enables the deck timer check.
+lit_gcardlistview_f558:
+    .word  gCardListView                  @ 080ff558 c0f30202  Bit 5 of +0x1e marks the expired deck timer.
 LAB_080ff55c:
     bl update_card_info_name_display         @ 080ff55c 07f040f9
     ldrb r4,[r4,#0x1e]                       @ 080ff560 a47f
@@ -3214,11 +3214,11 @@ LAB_080ff566:
     pop {r1}                                 @ 080ff568 02bc
     bx r1                                    @ 080ff56a 0847
 
-@ 由 FUN_080fe308 (卡牌列表场景大型主循环) 唯一调用. 函数读取 [0x0202a4d0+6] (display_mode, s16) 作为一级 switch 分支键 ([0..3]): mode=0 进入子分支检查 [+0x8] 和 [+0x6], 分派到 render_card_frame_slot_to_vram (08109300) + compute_card_slot_size_bounds (08109608) + compute_card_slot_display_offset (081096d4); mode=1 检查 [+0x16] bit6 (扩展标志) 后调用 read_card_list_type_hi_nibble 并路由; mode=2 调用 compute_card_list_scroll_position 后对选中 card_id 定位 card_stats_table entry, 再按 [+0] 枚举 (0/1/2/3) 调用 render_card_frame_slot_to_vram + compute_card_slot_size_bounds + resolve_card_gfx_row_by_type + compute_card_slot_display_offset; mode=3 直接调用 dispatch_card_frame_tile_load_by_type. 每条路径末尾均置 [0x0202f3c0+0x1e] 相关 bit 并返回 1.
-dispatch_card_frame_render_by_mode:
+@ Open the card frame for page gCardListState+6: save the page at gCardListView+0x46, set the page to 4, call dispatch_card_frame_tile_load_by_type and render_card_frame_slot_to_vram, then place it with compute_card_slot_size_bounds. Page 0 needs mode 1 and gCardListState+8 = 1 (frame 0xb). Page 1 uses gCardListState+0xa = 1 or 2 (frames 0xc and 0xa) and resolve_card_gfx_row_by_type. Page 2 uses the cursor entry and picks frames 1 through 9 from the mode, section, gCardListState+0x16 bit 6 and the card category from card_stats_table field 8 and card_subtype_category_table. Page 3 maps gCardListState+0x12 = 1..6 to frames 0xd..0x12 placed from card_list_page3_cursor_xy. Return 1 when a frame opens, otherwise 0.
+open_card_frame_view_for_page:
     push {r4,r5,r6,r7,lr}                    @ 080ff56c f0b5
-    ldr r7, DAT_080ff584                     @ 080ff56e 054f
-    ldr r5, DAT_080ff588                     @ 080ff570 054d
+    ldr r7, lit_gcardliststate_f584          @ 080ff56e 054f
+    ldr r5, lit_gcardlistview_f588           @ 080ff570 054d
     movs r1,#0x6    @ 080ff572 0621
     ldrsh r0,[r7,r1]                         @ 080ff574 785e
     cmp r0,#0x1                              @ 080ff576 0128
@@ -3228,10 +3228,10 @@ dispatch_card_frame_render_by_mode:
     cmp r0,#0x0                              @ 080ff57e 0028
     beq LAB_080ff598                         @ 080ff580 0ad0
     b switchD_080ff75e__default              @ 080ff582 29e1
-DAT_080ff584:
-    .word  0x0202a4d0                     @ 080ff584 d0a40202
-DAT_080ff588:
-    .word  0x0202f3c0                     @ 080ff588 c0f30202
+lit_gcardliststate_f584:
+    .word  gCardListState                 @ 080ff584 d0a40202  Page +6 selects the frame; it is saved at gCardListView+0x46 and set to 4.
+lit_gcardlistview_f588:
+    .word  gCardListView                  @ 080ff588 c0f30202  Saved page at +0x46 and the entry array at +0x74.
 LAB_080ff58c:
     cmp r0,#0x2                              @ 080ff58c 0228
     beq LAB_080ff650                         @ 080ff58e 5fd0
@@ -3328,7 +3328,7 @@ LAB_080ff644:
     movs r0,#0x1    @ 080ff64c 0120
     b LAB_080ff7da                           @ 080ff64e c4e0
 LAB_080ff650:
-    bl compute_card_list_scroll_position     @ 080ff650 00f028fa
+    bl get_card_list_cursor_entry_index      @ 080ff650 00f028fa
     adds r4,r0,#0x0    @ 080ff654 041c
     cmp r4,#0x0                              @ 080ff656 002c
     bge LAB_080ff65c                         @ 080ff658 00da
@@ -3344,8 +3344,8 @@ LAB_080ff65c:
     ldr r1,[r5,#0x74]                        @ 080ff66c 696f
     lsls r0,r4,#0x1    @ 080ff66e 6000
     adds r1,r1,r0    @ 080ff670 0918
-    ldr r3, DAT_080ff6a4                     @ 080ff672 0c4b
-    ldr r2, PTR_card_stats_table_080ff6a8    @ 080ff674 0c4a
+    ldr r3, lit_card_subtype_category_table_f6a4 @ 080ff672 0c4b
+    ldr r2, lit_card_stats_table_f6a8        @ 080ff674 0c4a
     ldr r0,[r1,#0x0]                         @ 080ff676 0868
     lsls r5,r0,#0x14    @ 080ff678 0505
     lsrs r1,r5,#0x14    @ 080ff67a 290d
@@ -3369,10 +3369,10 @@ LAB_080ff65c:
     movs r0,#0x9    @ 080ff69e 0920
     b LAB_080ff714                           @ 080ff6a0 38e0
     .zero  0x2
-DAT_080ff6a4:
-    .word  0x09e4f1c4                     @ 080ff6a4 c4f1e409
-PTR_card_stats_table_080ff6a8:
-    .word  card_stats_table               @ 080ff6a8 b8698109
+lit_card_subtype_category_table_f6a4:
+    .word  card_subtype_category_table    @ 080ff6a4 c4f1e409  Category of the card, indexed by card_stats_table field 8.
+lit_card_stats_table_f6a8:
+    .word  card_stats_table               @ 080ff6a8 b8698109  Eleven halfwords per card; field 8 indexes the category table.
 LAB_080ff6ac:
     movs r0,#0x40    @ 080ff6ac 4020
     ldrb r2,[r7,#0x16]                       @ 080ff6ae ba7d
@@ -3472,20 +3472,20 @@ LAB_080ff74a:
     cmp r0,#0x5                              @ 080ff752 0528
     bhi switchD_080ff75e__default            @ 080ff754 40d8
     lsls r0,r0,#0x2    @ 080ff756 8000
-    ldr r1, PTR_switchdataD_080ff764_080ff760 @ 080ff758 0149
+    ldr r1, lit_card_frame_page3_switch_table_f760 @ 080ff758 0149
     adds r0,r0,r1    @ 080ff75a 4018
     ldr r0,[r0,#0x0]                         @ 080ff75c 0068
 switchD_080ff75e__switchD:
     .hword 0x4687    @ 080ff75e 8746
-PTR_switchdataD_080ff764_080ff760:
-    .word  0x080ff764                     @ 080ff760 64f70f08
+lit_card_frame_page3_switch_table_f760:
+    .word  switchD_080ff75e__switchdataD_080ff764 @ 080ff760 64f70f08  Six frame cases for gCardListState+0x12 values 1 through 6.
 switchD_080ff75e__switchdataD_080ff764:
-    .word  0x080ff77c                     @ 080ff764 7cf70f08
-    .word  0x080ff780                     @ 080ff768 80f70f08
-    .word  0x080ff784                     @ 080ff76c 84f70f08
-    .word  0x080ff788                     @ 080ff770 88f70f08
-    .word  0x080ff78c                     @ 080ff774 8cf70f08
-    .word  0x080ff790                     @ 080ff778 90f70f08
+    .word  switchD_080ff75e__caseD_0      @ 080ff764 7cf70f08
+    .word  switchD_080ff75e__caseD_1      @ 080ff768 80f70f08
+    .word  switchD_080ff75e__caseD_2      @ 080ff76c 84f70f08
+    .word  switchD_080ff75e__caseD_3      @ 080ff770 88f70f08
+    .word  switchD_080ff75e__caseD_4      @ 080ff774 8cf70f08
+    .word  switchD_080ff75e__caseD_5      @ 080ff778 90f70f08
 switchD_080ff75e__caseD_0:
     movs r6,#0xd    @ 080ff77c 0d26
     b LAB_080ff792                           @ 080ff77e 08e0
@@ -3514,7 +3514,7 @@ LAB_080ff792:
     movs r1,#0x12    @ 080ff7a2 1221
     ldrsh r0,[r7,r1]                         @ 080ff7a4 785e
     lsls r0,r0,#0x2    @ 080ff7a6 8000
-    ldr r1, DAT_080ff7d4                     @ 080ff7a8 0a49
+    ldr r1, lit_card_list_page3_cursor_xy_f7d4 @ 080ff7a8 0a49
     adds r0,r0,r1    @ 080ff7aa 4018
     movs r2,#0x0    @ 080ff7ac 0022
     ldrsh r1,[r0,r2]                         @ 080ff7ae 815e
@@ -3535,8 +3535,8 @@ LAB_080ff7c8:
     bl compute_card_slot_size_bounds         @ 080ff7cc 09f01cff
     movs r0,#0x1    @ 080ff7d0 0120
     b LAB_080ff7da                           @ 080ff7d2 02e0
-DAT_080ff7d4:
-    .word  0x09e600f4                     @ 080ff7d4 f400e609
+lit_card_list_page3_cursor_xy_f7d4:
+    .word  card_list_page3_cursor_xy      @ 080ff7d4 f400e609  Page 3 frame origin: X-8 and Y+10 from the cursor pair.
 switchD_080ff75e__default:
     movs r0,#0x0    @ 080ff7d8 0020
 LAB_080ff7da:
@@ -3544,11 +3544,11 @@ LAB_080ff7da:
     pop {r1}                                 @ 080ff7dc 02bc
     bx r1                                    @ 080ff7de 0847
 
-@ 由 FUN_080fe308 (卡牌列表场景大型主循环) 唯一调用. 函数首先读取 [0x0202a4d0+0] (display_mode) 与 [+0x16] bit5 (deck_timer_enable); 若 display_mode!=1 或 deck_timer 未启用则跳至 fallback 分支. 否则调用 query_deck_timer_remaining 查询剩余时间; 若仍有时间 (返回非 0) 则跳过渲染. 当计时器归零时对 [0x0202f3c0+0x1e] OR 0x20 (bit5) 置位, 标记卡片统计区需要渲染; 之后调用 dispatch_card_stats_text_render (0810903c) 触发文字渲染. Fallback 分支直接调用 dispatch_card_stats_text_render. 返回 dispatch_card_stats_text_render 的返回值 (r0), 或固定 1.
-trigger_card_stats_render_on_timeout:
+@ In mode 1 with the deck timer enabled (gCardListState+0x16 bit 5) and query_deck_timer_remaining returning 0, set gCardListView+0x1e bit 5 and return 1. Otherwise call dispatch_card_stats_text_render and return gCardListView+0x1e bit 5.
+render_card_stats_text_unless_timed_out:
     push {r4,lr}                             @ 080ff7e0 10b5
-    ldr r1, DAT_080ff80c                     @ 080ff7e2 0a49
-    ldr r4, DAT_080ff810                     @ 080ff7e4 0a4c
+    ldr r1, lit_gcardliststate_f80c          @ 080ff7e2 0a49
+    ldr r4, lit_gcardlistview_f810           @ 080ff7e4 0a4c
     ldrh r0,[r1,#0x0]                        @ 080ff7e6 0888
     cmp r0,#0x1                              @ 080ff7e8 0128
     bne LAB_080ff814                         @ 080ff7ea 13d1
@@ -3567,10 +3567,10 @@ trigger_card_stats_render_on_timeout:
     movs r0,#0x1    @ 080ff806 0120
     b LAB_080ff81e                           @ 080ff808 09e0
     .zero  0x2
-DAT_080ff80c:
-    .word  0x0202a4d0                     @ 080ff80c d0a40202
-DAT_080ff810:
-    .word  0x0202f3c0                     @ 080ff810 c0f30202
+lit_gcardliststate_f80c:
+    .word  gCardListState                 @ 080ff80c d0a40202  Mode 1 with +0x16 bit 5 enables the deck timer check.
+lit_gcardlistview_f810:
+    .word  gCardListView                  @ 080ff810 c0f30202  Bit 5 of +0x1e marks the expired deck timer.
 LAB_080ff814:
     bl dispatch_card_stats_text_render       @ 080ff814 09f012fc
     ldrb r4,[r4,#0x1e]                       @ 080ff818 a47f
@@ -3581,11 +3581,11 @@ LAB_080ff81e:
     pop {r1}                                 @ 080ff820 02bc
     bx r1                                    @ 080ff822 0847
 
-@ 由 FUN_080fe308 (大型 deck/card 场景主函数) 唯一调用. 函数读取 IWRAM 0x0202f3c0 偏移 +6 处的 halfword, 减 1 后作为 switch 索引 ([0..10]): 各 case 将内部枚举值 (0,1,2,3,4,5,0x10,0x11,0x12,0x19,0xf) 写入 r4 (对应卡片展示类型); 再读取 deck_slot [0x0202a4d0+6] 的当前类型值, 置 5, 然后调用 dispatch_card_frame_tile_load_by_type 加载对应帧 tile, 最后调用 render_card_frame_scene 渲染目标 slot. 用于将外部卡片类型 ID 映射为内部枚举再触发帧渲染.
-dispatch_card_type_and_render_frame:
+@ Map message ID gCardListView+6 = 1..11 to frame IDs 0-5, 0x10-0x12, 0x19 and 0xf. For a mapped ID save gCardListState+6 at gCardListView+0x46, set the page to 5, call dispatch_card_frame_tile_load_by_type and render_card_frame_scene(frame, gCardListView+8) and return 1. Return 0 for other IDs.
+open_card_list_message_frame:
     push {r4,r5,lr}                          @ 080ff824 30b5
-    ldr r2, DAT_080ff844                     @ 080ff826 074a
-    ldr r5, DAT_080ff848                     @ 080ff828 074d
+    ldr r2, lit_gcardliststate_f844          @ 080ff826 074a
+    ldr r5, lit_gcardlistview_f848           @ 080ff828 074d
     movs r4,#0x1    @ 080ff82a 0124
     rsbs r4,r4,#0    @ 080ff82c 6442
     ldrh r0,[r5,#0x6]                        @ 080ff82e e888
@@ -3595,29 +3595,29 @@ dispatch_card_type_and_render_frame:
     cmp r0,#0xa                              @ 080ff836 0a28
     bhi switchD_080ff842__default            @ 080ff838 35d8
     lsls r0,r0,#0x2    @ 080ff83a 8000
-    ldr r1, DAT_080ff84c                     @ 080ff83c 0349
+    ldr r1, lit_card_list_message_switch_table_f84c @ 080ff83c 0349
     adds r0,r0,r1    @ 080ff83e 4018
     ldr r0,[r0,#0x0]                         @ 080ff840 0068
 switchD_080ff842__switchD:
     .hword 0x4687    @ 080ff842 8746
-DAT_080ff844:
-    .word  0x0202a4d0                     @ 080ff844 d0a40202
-DAT_080ff848:
-    .word  0x0202f3c0                     @ 080ff848 c0f30202
-DAT_080ff84c:
-    .word  0x080ff850                     @ 080ff84c 50f80f08
+lit_gcardliststate_f844:
+    .word  gCardListState                 @ 080ff844 d0a40202  Page +6 is saved at gCardListView+0x46 and set to 5.
+lit_gcardlistview_f848:
+    .word  gCardListView                  @ 080ff848 c0f30202  Message ID at +6 and card ID at +8.
+lit_card_list_message_switch_table_f84c:
+    .word  switchD_080ff842__switchdataD_080ff850 @ 080ff84c 50f80f08  Eleven cases for message IDs 1 through 11.
 switchD_080ff842__switchdataD_080ff850:
-    .word  0x080ff87c                     @ 080ff850 7cf80f08
-    .word  0x080ff880                     @ 080ff854 80f80f08
-    .word  0x080ff884                     @ 080ff858 84f80f08
-    .word  0x080ff888                     @ 080ff85c 88f80f08
-    .word  0x080ff88c                     @ 080ff860 8cf80f08
-    .word  0x080ff890                     @ 080ff864 90f80f08
-    .word  0x080ff894                     @ 080ff868 94f80f08
-    .word  0x080ff898                     @ 080ff86c 98f80f08
-    .word  0x080ff89c                     @ 080ff870 9cf80f08
-    .word  0x080ff8a0                     @ 080ff874 a0f80f08
-    .word  0x080ff8a4                     @ 080ff878 a4f80f08
+    .word  switchD_080ff842__caseD_0      @ 080ff850 7cf80f08
+    .word  switchD_080ff842__caseD_1      @ 080ff854 80f80f08
+    .word  switchD_080ff842__caseD_2      @ 080ff858 84f80f08
+    .word  switchD_080ff842__caseD_3      @ 080ff85c 88f80f08
+    .word  switchD_080ff842__caseD_4      @ 080ff860 8cf80f08
+    .word  switchD_080ff842__caseD_5      @ 080ff864 90f80f08
+    .word  switchD_080ff842__caseD_6      @ 080ff868 94f80f08
+    .word  switchD_080ff842__caseD_7      @ 080ff86c 98f80f08
+    .word  switchD_080ff842__caseD_8      @ 080ff870 9cf80f08
+    .word  switchD_080ff842__caseD_9      @ 080ff874 a0f80f08
+    .word  switchD_080ff842__caseD_a      @ 080ff878 a4f80f08
 switchD_080ff842__caseD_0:
     movs r4,#0x0    @ 080ff87c 0024
     b LAB_080ff8aa                           @ 080ff87e 14e0
@@ -3674,11 +3674,11 @@ LAB_080ff8ca:
     pop {r1}                                 @ 080ff8cc 02bc
     bx r1                                    @ 080ff8ce 0847
 
-@ Called by FUN_080fe308 (scene main loop). Reads IWRAM 0x0202a4d0[0] display_mode: !=1 -> return 0. ==1: [+0x16] bit5 deck_timer enable; not set -> return 0. query_deck_timer_remaining: !=0 -> return 0. [0x0202f3c0+0x38]==0x12 -> return 0 (special state). Otherwise: orrs [0x0202f3c0+0x1e] bit5 (0x20), strb, tick_card_slot_sprite_animation. Returns 1.
-dispatch_settings_card_display_by_mode:
+@ In mode 1 with the deck timer enabled (gCardListState+0x16 bit 5), query_deck_timer_remaining returning 0 and gCardListView+0x38 not 0x12, set gCardListView+0x1e bit 5 and return 1. Otherwise call tick_card_slot_sprite_animation and return gCardListView+0x1e bit 5.
+animate_slot_sprites_unless_timed_out:
     push {r4,lr}                             @ 080ff8d0 10b5
-    ldr r1, DAT_080ff900                     @ 080ff8d2 0b49
-    ldr r4, DAT_080ff904                     @ 080ff8d4 0b4c
+    ldr r1, lit_gcardliststate_f900          @ 080ff8d2 0b49
+    ldr r4, lit_gcardlistview_f904           @ 080ff8d4 0b4c
     ldrh r0,[r1,#0x0]                        @ 080ff8d6 0888
     cmp r0,#0x1                              @ 080ff8d8 0128
     bne LAB_080ff908                         @ 080ff8da 15d1
@@ -3699,10 +3699,10 @@ dispatch_settings_card_display_by_mode:
     strb r0,[r4,#0x1e]                       @ 080ff8fa a077
     movs r0,#0x1    @ 080ff8fc 0120
     b LAB_080ff912                           @ 080ff8fe 08e0
-DAT_080ff900:
-    .word  0x0202a4d0                     @ 080ff900 d0a40202
-DAT_080ff904:
-    .word  0x0202f3c0                     @ 080ff904 c0f30202
+lit_gcardliststate_f900:
+    .word  gCardListState                 @ 080ff900 d0a40202  Mode 1 with +0x16 bit 5 enables the deck timer check.
+lit_gcardlistview_f904:
+    .word  gCardListView                  @ 080ff904 c0f30202  Skip the timeout when +0x38 is 0x12; bit 5 of +0x1e marks it.
 LAB_080ff908:
     bl tick_card_slot_sprite_animation       @ 080ff908 07f0d8fa
     ldrb r4,[r4,#0x1e]                       @ 080ff90c a47f
@@ -3713,13 +3713,13 @@ LAB_080ff912:
     pop {r1}                                 @ 080ff914 02bc
     bx r1                                    @ 080ff916 0847
 
-@ 由 FUN_080fefaa (display/blend/window/bg/card_stats/font_jp 场景帧主循环) 调用, 触发条件为卡牌列表帧更新时. 先重置 clear_card_stats_render_flags / clear_card_display_flag_bits 两项标志, 再调用 compute_card_list_scroll_position 取得当前滚动索引; 若滚动索引 >= 0, 以该索引 *2 偏移读取 [0x0202f3c0+0x74] 表中的卡牌 entry, 经 lsls/lsrs 20 位掩码提取 12 位字段后传入 render_card_stats_panel 渲染卡牌详情面板. 返回 1 表示成功渲染, 0 表示无有效滚动位置跳过渲染.
-render_card_stats_panel_if_scrolled:
+@ Call clear_card_stats_render_flags and clear_card_display_flag_bits. If get_card_list_cursor_entry_index finds an entry, call render_card_stats_panel with its card ID and return 1; otherwise return 0.
+render_cursor_card_stats_panel:
     push {r4,lr}                             @ 080ff918 10b5
-    ldr r4, DAT_080ff940                     @ 080ff91a 094c
+    ldr r4, lit_gcardlistview_f940           @ 080ff91a 094c
     bl clear_card_stats_render_flags         @ 080ff91c 0af0d0ff
     bl clear_card_display_flag_bits          @ 080ff920 08f0c6fa
-    bl compute_card_list_scroll_position     @ 080ff924 00f0bef8
+    bl get_card_list_cursor_entry_index      @ 080ff924 00f0bef8
     cmp r0,#0x0                              @ 080ff928 0028
     blt LAB_080ff944                         @ 080ff92a 0bdb
     lsls r0,r0,#0x1    @ 080ff92c 4000
@@ -3731,8 +3731,8 @@ render_card_stats_panel_if_scrolled:
     bl render_card_stats_panel               @ 080ff938 0af0f8fd
     movs r0,#0x1    @ 080ff93c 0120
     b LAB_080ff946                           @ 080ff93e 02e0
-DAT_080ff940:
-    .word  0x0202f3c0                     @ 080ff940 c0f30202
+lit_gcardlistview_f940:
+    .word  gCardListView                  @ 080ff940 c0f30202  Entry array pointer at +0x74 gives the card ID of the cursor entry.
 LAB_080ff944:
     movs r0,#0x0    @ 080ff944 0020
 LAB_080ff946:
@@ -3740,14 +3740,14 @@ LAB_080ff946:
     pop {r1}                                 @ 080ff948 02bc
     bx r1                                    @ 080ff94a 0847
 
-@ 由 FUN_080fefaa (display/blend/window/bg/card_frame/card_stats/font_jp/frame_counter 场景帧主循环) 唯一调用, 是图标路径的卡牌统计面板渲染编排函数, 与 render_card_stats_panel_if_scrolled 构成同一 caller 下的两变体. 函数先调用 clear_card_display_flag_bits 和 clear_card_stats_render_flags 重置标志, 再调用 init_card_icon_tile_slots 将图标 tile 复制到 VRAM 并初始化槽位; 调用 compute_card_list_scroll_position 取滚动索引, 若 >= 0 则以 index*2 偏移读取 [0x0202f3c0+0x74] 表中的 entry, lsls/lsrs 20 位提取卡牌 id 字段后传入 render_card_attribute_badge_oam 渲染属性徽章. 固定返回 1.
+@ Call clear_card_display_flag_bits, clear_card_stats_render_flags and init_card_icon_tile_slots. If get_card_list_cursor_entry_index finds an entry, call render_card_attribute_badge_oam with its card ID. Return 1.
 render_card_stats_panel_with_icon:
     push {r4,lr}                             @ 080ff94c 10b5
-    ldr r4, DAT_080ff97c                     @ 080ff94e 0b4c
+    ldr r4, lit_gcardlistview_f97c           @ 080ff94e 0b4c
     bl clear_card_display_flag_bits          @ 080ff950 08f0aefa
     bl clear_card_stats_render_flags         @ 080ff954 0af0b4ff
     bl init_card_icon_tile_slots             @ 080ff958 08f080fa
-    bl compute_card_list_scroll_position     @ 080ff95c 00f0a2f8
+    bl get_card_list_cursor_entry_index      @ 080ff95c 00f0a2f8
     cmp r0,#0x0                              @ 080ff960 0028
     blt LAB_080ff974                         @ 080ff962 07db
     lsls r0,r0,#0x1    @ 080ff964 4000
@@ -3762,26 +3762,19 @@ LAB_080ff974:
     pop {r4}                                 @ 080ff976 10bc
     pop {r1}                                 @ 080ff978 02bc
     bx r1                                    @ 080ff97a 0847
-DAT_080ff97c:
-    .word  0x0202f3c0                     @ 080ff97c c0f30202
+lit_gcardlistview_f97c:
+    .word  gCardListView                  @ 080ff97c c0f30202  Entry array pointer at +0x74 gives the card ID of the cursor entry.
 
-@ card_list scene scroll-select handler. Calls compute_card_list_scroll_position; if result negative returns 0 (no selection). Otherwise calls clear_card_stats_render_flags and reset_card_list_scroll_state, then reads card_id (low 12 bits) from IWRAM 0x0202f3c0[+0x74] slot table and writes to [+0x8]; writes 0xb to [+0x6]; sets [+0x1f] bit0; returns 1 on success.
-@ 
-@ Constants:
-@ - 0x0202f3c0 = card_list scene state struct base
-@ - [+0x8] = selected_card_id (halfword)
-@ - [+0x6] = display_mode (0xb = card detail page mode)
-@ - [+0x1f] bit0 = trigger detail refresh flag
-@ - lsls/lsrs #0x14 = low 20-bit extraction (card_id field)
-select_card_at_scroll_position:
+@ No direct calls or pointer words reference this entry. If get_card_list_cursor_entry_index finds an entry, call clear_card_stats_render_flags and reset_card_list_cursor_cache, store the card ID at gCardListView+8, set message ID 0xb at gCardListView+6 and gCardListView+0x1f bit 0, and return 1. Otherwise return 0.
+queue_cursor_card_message_frame:
     push {r4,r5,lr}                          @ 080ff980 30b5
-    ldr r5, DAT_080ff9b4                     @ 080ff982 0c4d
-    bl compute_card_list_scroll_position     @ 080ff984 00f08ef8
+    ldr r5, lit_gcardlistview_f9b4           @ 080ff982 0c4d
+    bl get_card_list_cursor_entry_index      @ 080ff984 00f08ef8
     adds r4,r0,#0x0    @ 080ff988 041c
     cmp r4,#0x0                              @ 080ff98a 002c
     blt LAB_080ff9b8                         @ 080ff98c 14db
     bl clear_card_stats_render_flags         @ 080ff98e 0af097ff
-    bl reset_card_list_scroll_state          @ 080ff992 00f015f8
+    bl reset_card_list_cursor_cache          @ 080ff992 00f015f8
     lsls r1,r4,#0x1    @ 080ff996 6100
     ldr r0,[r5,#0x74]                        @ 080ff998 686f
     adds r0,r0,r1    @ 080ff99a 4018
@@ -3797,8 +3790,8 @@ select_card_at_scroll_position:
     strb r0,[r5,#0x1f]                       @ 080ff9ae e877
     movs r0,#0x1    @ 080ff9b0 0120
     b LAB_080ff9ba                           @ 080ff9b2 02e0
-DAT_080ff9b4:
-    .word  0x0202f3c0                     @ 080ff9b4 c0f30202
+lit_gcardlistview_f9b4:
+    .word  gCardListView                  @ 080ff9b4 c0f30202  Store the card ID at +8, message 0xb at +6 and set +0x1f bit 0.
 LAB_080ff9b8:
     movs r0,#0x0    @ 080ff9b8 0020
 LAB_080ff9ba:
@@ -3806,13 +3799,13 @@ LAB_080ff9ba:
     pop {r1}                                 @ 080ff9bc 02bc
     bx r1                                    @ 080ff9be 0847
 
-@ card_list 场景滚动/选择状态重置函数. 将 IWRAM 0x0202f3c0 结构体中偏移 0xe-0x1a 共 7 个 halfword 字段清零, 唯独将偏移 0x12 设为 0xffff (无效/哨兵值). 随后返回 1. 被 card_list_screen_init 在初始化时调用一次, 也被 FUN_080ff4f0 / FUN_080ff980 / FUN_080ffaf8 (均为 scene_card_list) 在导航操作后调用, 说明这些字段记录当前滚动位置/光标/帧计数等状态, 每次切换显示模式时需整体归零并将某个字段置 sentinel.
-reset_card_list_scroll_state:
-    ldr r0, DAT_080ff9d8                     @ 080ff9c0 0548
+@ Clear gCardListView+0xe, +0x10 and +0x14 through +0x1a and store CARD_LIST_CURSOR_CACHE_NONE at +0x12. Return 1.
+reset_card_list_cursor_cache:
+    ldr r0, lit_gcardlistview_f9d8           @ 080ff9c0 0548
     movs r2,#0x0    @ 080ff9c2 0022
     strh r2,[r0,#0xe]                        @ 080ff9c4 c281
     strh r2,[r0,#0x10]                       @ 080ff9c6 0282
-    ldr r1, DAT_080ff9dc                     @ 080ff9c8 0449
+    ldr r1, lit_card_list_cursor_cache_none_f9dc @ 080ff9c8 0449
     strh r1,[r0,#0x12]                       @ 080ff9ca 4182
     strh r2,[r0,#0x14]                       @ 080ff9cc 8282
     strh r2,[r0,#0x16]                       @ 080ff9ce c282
@@ -3820,18 +3813,18 @@ reset_card_list_scroll_state:
     strh r2,[r0,#0x1a]                       @ 080ff9d2 4283
     movs r0,#0x1    @ 080ff9d4 0120
     bx lr                                    @ 080ff9d6 7047
-DAT_080ff9d8:
-    .word  0x0202f3c0                     @ 080ff9d8 c0f30202
-DAT_080ff9dc:
-    .word  0x0000ffff                     @ 080ff9dc ffff0000
+lit_gcardlistview_f9d8:
+    .word  gCardListView                  @ 080ff9d8 c0f30202  Cursor cache +0x12..+0x1a and the counters +0xe and +0x10.
+lit_card_list_cursor_cache_none_f9dc:
+    .word  CARD_LIST_CURSOR_CACHE_NONE    @ 080ff9dc ffff0000  Cached section at +0x12 that never matches gCardListState+4.
 
-@ Called by render_card_list_frame_tail (0x080fefaa) every frame. Reads IWRAM 0x0202a4d0[+6] display_mode; if !=2 zeroes frame_counter. If ==2, compares 5 fields ([+4]/[+0xe]/[+0x10] vs [0x0202f3c0+0x12]/[+0x18]/[+0x1a]); all match: increment [0x0202f3c0+0xe] frame_counter up to max 0x1d(29); any mismatch: zero it.
-advance_card_list_frame_counter:
+@ Compare section gCardListState+4, page +6 and cursor fields +0xc, +0xe and +0x10 with the cache at gCardListView+0x12..+0x1a. On page 2 an unchanged cursor increments gCardListView+0xe up to 30 and a changed one clears it, while a changed cursor increments gCardListView+0x10 up to 30 and an unchanged one clears it. Off page 2 both counters are cleared. Store the current fields in the cache and return 1.
+update_card_list_cursor_idle_counters:
     push {r4,r5,r6,r7,lr}                    @ 080ff9e0 f0b5
     .hword 0x4647    @ 080ff9e2 4746
     push {r7}                                @ 080ff9e4 80b4
-    ldr r1, DAT_080ffa30                     @ 080ff9e6 1249
-    ldr r2, DAT_080ffa34                     @ 080ff9e8 124a
+    ldr r1, lit_gcardliststate_fa30          @ 080ff9e6 1249
+    ldr r2, lit_gcardlistview_fa34           @ 080ff9e8 124a
     movs r0,#0x6    @ 080ff9ea 0620
     ldrsh r3,[r1,r0]                         @ 080ff9ec 0b5e
     cmp r3,#0x2                              @ 080ff9ee 022b
@@ -3867,10 +3860,10 @@ advance_card_list_frame_counter:
     adds r0,#0x1    @ 080ffa2a 0130
     strh r0,[r2,#0xe]                        @ 080ffa2c d081
     b LAB_080ffa46                           @ 080ffa2e 0ae0
-DAT_080ffa30:
-    .word  0x0202a4d0                     @ 080ffa30 d0a40202
-DAT_080ffa34:
-    .word  0x0202f3c0                     @ 080ffa34 c0f30202
+lit_gcardliststate_fa30:
+    .word  gCardListState                 @ 080ffa30 d0a40202  Section +4, page +6 and cursor fields +0xc, +0xe and +0x10.
+lit_gcardlistview_fa34:
+    .word  gCardListView                  @ 080ffa34 c0f30202  Idle counters at +0xe and +0x10, cache at +0x12..+0x1a.
 LAB_080ffa38:
     movs r0,#0x0    @ 080ffa38 0020
     strh r0,[r2,#0xe]                        @ 080ffa3a d081
@@ -3932,11 +3925,11 @@ LAB_080ffa8a:
     pop {r1}                                 @ 080ffaa0 02bc
     bx r1                                    @ 080ffaa2 0847
 
-@ 根据当前场景状态计算卡牌列表的滚动偏移量. 函数读取 [0x0202a4d0+0x10] 与 [+0x0e] 的两个 s16 值求和后乘以 5 再乘以 2 (公式: (a+b)*5*2), 得出列表行偏移; 再与 [0x0202f3c0+0x78] 处的最大行数比较截断; 若未激活 (bit0=0) 则直接取 [+0x10] 和 [+0x0e] 之和. 返回最终滚动偏移值 (可为负, 截断为 -1). indeg=10 高频工具函数, 被多个场景初始化和帧更新 caller 共用.
-compute_card_list_scroll_position:
+@ Return the entry index under the cursor. In grid view (gCardListState+0x16 bit 0) it is (gCardListState+0x10 + +0xe) * 10 + +0xc, otherwise +0x10 + +0xe. Return -1 when the index is not below the entry count at gCardListView+0x78.
+get_card_list_cursor_entry_index:
     push {r4,lr}                             @ 080ffaa4 10b5
-    ldr r2, DAT_080ffacc                     @ 080ffaa6 094a
-    ldr r3, DAT_080ffad0                     @ 080ffaa8 094b
+    ldr r2, lit_gcardliststate_facc          @ 080ffaa6 094a
+    ldr r3, lit_gcardlistview_fad0           @ 080ffaa8 094b
     movs r0,#0x1    @ 080ffaaa 0120
     ldrb r1,[r2,#0x16]                       @ 080ffaac 917d
     ands r0,r1    @ 080ffaae 0840
@@ -3954,10 +3947,10 @@ compute_card_list_scroll_position:
     ldrsh r1,[r2,r4]                         @ 080ffac6 115f
     adds r1,r0,r1    @ 080ffac8 4118
     b LAB_080ffade                           @ 080ffaca 08e0
-DAT_080ffacc:
-    .word  0x0202a4d0                     @ 080ffacc d0a40202
-DAT_080ffad0:
-    .word  0x0202f3c0                     @ 080ffad0 c0f30202
+lit_gcardliststate_facc:
+    .word  gCardListState                 @ 080ffacc d0a40202  Grid flag +0x16 bit 0, column +0xc, row +0xe and top row +0x10.
+lit_gcardlistview_fad0:
+    .word  gCardListView                  @ 080ffad0 c0f30202  Entry count of the current section at +0x78.
 LAB_080ffad4:
     movs r0,#0x10    @ 080ffad4 1020
     ldrsh r1,[r2,r0]                         @ 080ffad6 115e
@@ -3981,11 +3974,11 @@ LAB_080ffaf2:
     pop {r1}                                 @ 080ffaf4 02bc
     bx r1                                    @ 080ffaf6 0847
 
-@ 由场景主循环 tick_card_list_input_and_render (FUN_080fe308) 调用, 负责更新卡片列表的滚动/翻页状态. 检查 [r4+0x78] (scroll pending flag) 是否为零: 若为零则切换 [r6+0x16] bit0 (奇偶翻页标记), 并将 strh 0 写入 [r6+0xc/0xe/0x10] 三个状态字段; 若非零则调用 compute_card_list_scroll_position 计算滚动位置, 再调用 find_card_slot_by_id_and_mode 找到对应 slot 下标, 之后通过 __modsi3 / __divsi3 计算行内列偏移和行号, 分别 strh 到 [r6+0xc] (列) 和 [r6+0xe] (行). 最后调用 reset_card_list_scroll_state 并返回 1.
-update_card_list_scroll_page_state:
+@ Toggle grid view (gCardListState+0x16 bit 0). With no entries, also clear the cursor fields +0xc, +0xe and +0x10. Otherwise keep the card under the cursor, or the last entry, call select_card_list_section_entries and find_card_slot_by_id_and_mode and place the cursor on that card: column and row in grid view, row only in list view. Move rows into the top row +0x10 while more than four rows remain below it, call reset_card_list_cursor_cache and return 1.
+toggle_card_list_grid_view:
     push {r4,r5,r6,r7,lr}                    @ 080ffaf8 f0b5
-    ldr r6, DAT_080ffb28                     @ 080ffafa 0b4e
-    ldr r7, DAT_080ffb2c                     @ 080ffafc 0b4f
+    ldr r6, lit_gcardliststate_fb28          @ 080ffafa 0b4e
+    ldr r7, lit_gcardlistview_fb2c           @ 080ffafc 0b4f
     adds r4,r7,#0x0    @ 080ffafe 3c1c
     adds r4,#0x78    @ 080ffb00 7834
     movs r0,#0x0    @ 080ffb02 0020
@@ -4007,12 +4000,12 @@ update_card_list_scroll_page_state:
     strh r3,[r6,#0x10]                       @ 080ffb22 3382
     b LAB_080ffbe0                           @ 080ffb24 5ce0
     .zero  0x2
-DAT_080ffb28:
-    .word  0x0202a4d0                     @ 080ffb28 d0a40202
-DAT_080ffb2c:
-    .word  0x0202f3c0                     @ 080ffb2c c0f30202
+lit_gcardliststate_fb28:
+    .word  gCardListState                 @ 080ffb28 d0a40202  Toggle +0x16 bit 0 and rebuild the cursor fields.
+lit_gcardlistview_fb2c:
+    .word  gCardListView                  @ 080ffb2c c0f30202  Entry count +0x78, rows +0x7a and the entry array +0x74.
 LAB_080ffb30:
-    bl compute_card_list_scroll_position     @ 080ffb30 fff7b8ff
+    bl get_card_list_cursor_entry_index      @ 080ffb30 fff7b8ff
     adds r5,r0,#0x0    @ 080ffb34 051c
     cmp r5,#0x0                              @ 080ffb36 002d
     bge LAB_080ffb40                         @ 080ffb38 02da
@@ -4036,7 +4029,7 @@ LAB_080ffb40:
     ands r2,r1    @ 080ffb5a 0a40
     orrs r2,r0    @ 080ffb5c 0243
     strb r2,[r6,#0x16]                       @ 080ffb5e b275
-    bl resolve_card_scroll_offset_by_mode    @ 080ffb60 00f072fa
+    bl select_card_list_section_entries      @ 080ffb60 00f072fa
     movs r4,#0x1    @ 080ffb64 0124
     ldrb r2,[r6,#0x16]                       @ 080ffb66 b27d
     ands r4,r2    @ 080ffb68 1440
@@ -4100,37 +4093,27 @@ LAB_080ffbd6:
     cmp r0,#0x4                              @ 080ffbdc 0428
     bgt LAB_080ffbc0                         @ 080ffbde efdc
 LAB_080ffbe0:
-    bl reset_card_list_scroll_state          @ 080ffbe0 fff7eefe
+    bl reset_card_list_cursor_cache          @ 080ffbe0 fff7eefe
     movs r0,#0x1    @ 080ffbe4 0120
     pop {r4,r5,r6,r7}                        @ 080ffbe6 f0bc
     pop {r1}                                 @ 080ffbe8 02bc
     bx r1                                    @ 080ffbea 0847
 
-@ Card list scroll position update function. First calls compute_card_list_scroll_position; if returns negative immediately returns 0 (cannot scroll). Reads display_mode field [+0x44] (0..3 -> r7). Checks [0x0202f3c0+2] (link_battle flag): in link mode compares scroll delta with threshold 0x100; non-link mode uses different thresholds by mode (0/1/2/3): 0x50/0xf/0x1e. After threshold condition met calls count_valid_cards_by_slot_type (slot types 1/2/3), update_deck_slot_card_entry, __modsi3 (modulo). Normal completion returns 1. indeg=0, fn-ptr table entry.
-@ 
-@ Constants:
-@ CARD_LIST_CTX=0x0202a4d0 (card_list EWRAM context base address)
-@ CANDIDATE_BUF=0x0202f3c0 (card_list candidate buffer base address)
-@ LINK_FLAG_OFF=0x2 (link_battle flag byte offset)
-@ DISPLAY_MODE_OFF=0x44 (display_mode field offset, [0..3])
-@ LINK_SCROLL_THRESHOLD=0x100 (link mode scroll threshold)
-@ MODE1_THRESHOLD=0x50 (non-link mode 0 scroll threshold)
-@ MODE2_THRESHOLD=0xf (non-link mode 1 scroll threshold)
-@ MODE3_THRESHOLD=0x1e (non-link mode 2 scroll threshold)
-update_card_list_scroll_position:
+@ Add the card under the cursor to section gCardListView+0x44. With no cursor entry, clear message ID gCardListView+6 and return 0. Sections 1, 2 and 3 are full when their count at gCardListState+CARD_LIST_SECTION_COUNT_TABLE_OFFSET reaches 80, 15 or 30 (256 in mode 1); set message 4, 5 or 6 and return 0. When browsing section 0, a card with three copies in sections 1 to 3 sets message 1 and returns 0. Otherwise call update_deck_slot_card_entry(section, gCardListState+4, card, 1), adjust the cursor and top row when the last copy leaves the list and return 1.
+add_selected_card_to_deck_section:
     push {r4,r5,r6,r7,lr}                    @ 080ffbec f0b5
     .hword 0x4657    @ 080ffbee 5746
     .hword 0x464e    @ 080ffbf0 4e46
     .hword 0x4645    @ 080ffbf2 4546
     push {r5,r6,r7}                          @ 080ffbf4 e0b4
     sub sp,#0x10                             @ 080ffbf6 84b0
-    ldr r0, DAT_080ffc1c                     @ 080ffbf8 0848
+    ldr r0, lit_gcardliststate_fc1c          @ 080ffbf8 0848
     .hword 0x4681    @ 080ffbfa 8146
-    ldr r1, DAT_080ffc20                     @ 080ffbfc 0849
+    ldr r1, lit_gcardlistview_fc20           @ 080ffbfc 0849
     .hword 0x4688    @ 080ffbfe 8846
     movs r2,#0x0    @ 080ffc00 0022
     str r2,[sp,#0x8]                         @ 080ffc02 0292
-    bl compute_card_list_scroll_position     @ 080ffc04 fff74eff
+    bl get_card_list_cursor_entry_index      @ 080ffc04 fff74eff
     str r0,[sp,#0x0]                         @ 080ffc08 0090
     cmp r0,#0x0                              @ 080ffc0a 0028
     bge LAB_080ffc24                         @ 080ffc0c 0ada
@@ -4143,10 +4126,10 @@ LAB_080ffc16:
     movs r0,#0x0    @ 080ffc16 0020
     b LAB_080ffe28                           @ 080ffc18 06e1
     .zero  0x2
-DAT_080ffc1c:
-    .word  0x0202a4d0                     @ 080ffc1c d0a40202
-DAT_080ffc20:
-    .word  0x0202f3c0                     @ 080ffc20 c0f30202
+lit_gcardliststate_fc1c:
+    .word  gCardListState                 @ 080ffc1c d0a40202  Mode +0, section +4 and the count table at +0x1a14.
+lit_gcardlistview_fc20:
+    .word  gCardListView                  @ 080ffc20 c0f30202  Destination section at +0x44 and message ID at +6.
 LAB_080ffc24:
     .hword 0x4640    @ 080ffc24 4046
     adds r0,#0x44    @ 080ffc26 4430
@@ -4219,7 +4202,7 @@ LAB_080ffc90:
     cmp r7,#0x0                              @ 080ffc90 002f
     beq LAB_080ffcce                         @ 080ffc92 1cd0
     lsls r1,r7,#0x1    @ 080ffc94 7900
-    ldr r0, DAT_080ffcb0                     @ 080ffc96 0648
+    ldr r0, lit_card_list_section_count_table_off_fcb0 @ 080ffc96 0648
     add r0,r9                                @ 080ffc98 4844
     adds r0,r0,r1    @ 080ffc9a 4018
     ldrh r0,[r0,#0x0]                        @ 080ffc9c 0088
@@ -4232,8 +4215,8 @@ LAB_080ffc90:
     cmp r7,#0x1                              @ 080ffcaa 012f
     beq LAB_080ffcba                         @ 080ffcac 05d0
     b LAB_080ffc16                           @ 080ffcae b2e7
-DAT_080ffcb0:
-    .word  0x00001a14                     @ 080ffcb0 141a0000
+lit_card_list_section_count_table_off_fcb0:
+    .word  CARD_LIST_SECTION_COUNT_TABLE_OFFSET @ 080ffcb0 141a0000  Card count halfword per section; sections 1..3 are full at 80, 15 or 30.
 LAB_080ffcb4:
     cmp r7,#0x3                              @ 080ffcb4 032f
     beq LAB_080ffcc6                         @ 080ffcb6 06d0
@@ -4438,26 +4421,19 @@ LAB_080ffe28:
     pop {r1}                                 @ 080ffe34 02bc
     bx r1                                    @ 080ffe36 0847
 
-@ Handles type update and scroll-state maintenance for a single card entry during card_list scroll. Entry calls compute_card_list_scroll_position to get current scroll candidate index; if negative, returns 0 immediately. Otherwise checks candidate type: if type matches, zeroes [r5+0xc/0xe/0x10] (column/row/page counters); if not, calls write_deck_entry_type_nibble to update type nibble, then loops slot_idx=0..3 calling init_deck_slot_data to rebuild each slot. Then performs boundary decrement on [r5+0xe] (row_counter) and [r5+0x10] (page_counter) and [r5+0xc] (column_counter), using __modsi3 % 0xa to check column position within row. Returns r0=0 (early exit / invalid) or r0=1 (normal completion).
-@ 
-@ Constants:
-@ - IWRAM 0x0202a4d0 = card_list scene main state struct (deck/scroll state)
-@ - IWRAM 0x0202f3c0 = card_list candidate card buffer
-@ - IWRAM 0x0202f438 = card_list page upper limit (halfword)
-@ - 0xa = 10 (row width, used for modsi3 column offset calculation)
-@ - [r5+0xc] = column_counter, [r5+0xe] = row_counter, [r5+0x10] = page_counter
-advance_card_list_scroll_entry:
+@ Set the category nibble of the card under the cursor to gCardListView+0x44 + 1. Return 0 with no cursor entry or an unchanged category. Otherwise call write_deck_entry_type_nibble, rebuild sections 0 to 3 with init_deck_slot_data, call select_card_list_section_entries and either clear the cursor fields (when read_card_list_field_by_index(gCardListState+4) equals find_card_in_type_table_by_mode(2, 10)) or adjust the cursor and top row when the card leaves the current list. Return 1.
+assign_selected_card_category:
     push {r4,r5,r6,r7,lr}                    @ 080ffe38 f0b5
     .hword 0x4657    @ 080ffe3a 5746
     .hword 0x464e    @ 080ffe3c 4e46
     .hword 0x4645    @ 080ffe3e 4546
     push {r5,r6,r7}                          @ 080ffe40 e0b4
     sub sp,#0x8                              @ 080ffe42 82b0
-    ldr r5, DAT_080ffeb0                     @ 080ffe44 1a4d
-    ldr r6, DAT_080ffeb4                     @ 080ffe46 1b4e
+    ldr r5, lit_gcardliststate_feb0          @ 080ffe44 1a4d
+    ldr r6, lit_gcardlistview_feb4           @ 080ffe46 1b4e
     movs r0,#0x0    @ 080ffe48 0020
     .hword 0x4682    @ 080ffe4a 8246
-    bl compute_card_list_scroll_position     @ 080ffe4c fff72afe
+    bl get_card_list_cursor_entry_index      @ 080ffe4c fff72afe
     .hword 0x4680    @ 080ffe50 8046
     cmp r0,#0x0                              @ 080ffe52 0028
     blt LAB_080ffeaa                         @ 080ffe54 29db
@@ -4508,10 +4484,10 @@ LAB_080ffeaa:
     movs r0,#0x0    @ 080ffeaa 0020
     b LAB_080fffb4                           @ 080ffeac 82e0
     .zero  0x2
-DAT_080ffeb0:
-    .word  0x0202a4d0                     @ 080ffeb0 d0a40202
-DAT_080ffeb4:
-    .word  0x0202f3c0                     @ 080ffeb4 c0f30202
+lit_gcardliststate_feb0:
+    .word  gCardListState                 @ 080ffeb0 d0a40202  Section +4, cursor fields and the grid flag at +0x16.
+lit_gcardlistview_feb4:
+    .word  gCardListView                  @ 080ffeb4 c0f30202  Target category from +0x44 and the entry array at +0x74.
 LAB_080ffeb8:
     ldr r0,[r7,#0x0]                         @ 080ffeb8 3868
     lsls r0,r0,#0x14    @ 080ffeba 0005
@@ -4525,7 +4501,7 @@ LAB_080ffec6:
     adds r4,#0x1    @ 080ffecc 0134
     cmp r4,#0x3                              @ 080ffece 032c
     ble LAB_080ffec6                         @ 080ffed0 f9dd
-    bl resolve_card_scroll_offset_by_mode    @ 080ffed2 00f0b9f8
+    bl select_card_list_section_entries      @ 080ffed2 00f0b9f8
     movs r2,#0x4    @ 080ffed6 0422
     ldrsh r0,[r5,r2]                         @ 080ffed8 a85e
     bl read_card_list_field_by_index         @ 080ffeda 03f0b3f9
@@ -4578,7 +4554,7 @@ LAB_080fff3a:
     .hword 0x4682    @ 080fff3c 8246
 LAB_080fff3e:
     .hword 0x4644    @ 080fff3e 4446
-    ldr r1, DAT_080fff7c                     @ 080fff40 0e49
+    ldr r1, lit_card_list_entry_count_ptr_ff7c @ 080fff40 0e49
     movs r2,#0x0    @ 080fff42 0022
     ldrsh r0,[r1,r2]                         @ 080fff44 885e
     cmp r4,r0                                @ 080fff46 8442
@@ -4610,8 +4586,8 @@ LAB_080fff6e:
     bge LAB_080fff4c                         @ 080fff76 e9da
     b LAB_080fffb2                           @ 080fff78 1be0
     .zero  0x2
-DAT_080fff7c:
-    .word  0x0202f438                     @ 080fff7c 38f40202
+lit_card_list_entry_count_ptr_ff7c:
+    .word  gCardListView+0x78             @ 080fff7c 38f40202  Address of the entry count at gCardListView+0x78.
 LAB_080fff80:
     ldr r0,[sp,#0x0]                         @ 080fff80 0098
     cmp r0,#0x0                              @ 080fff82 0028
@@ -4651,12 +4627,12 @@ LAB_080fffb4:
     pop {r1}                                 @ 080fffc0 02bc
     bx r1                                    @ 080fffc2 0847
 
-@ Called by FUN_080fe308 (scene main loop). resolve_card_scroll_offset_by_mode updates [0x0202f3c0+0x74]/[+0x7a]. Reads IWRAM 0x0202a4d0[0] display_mode 0/1/2/3 -> write_card_list_slot_tiles_to_vram with mode-specific offset. Then: card_list_tile_renderer, setup_card_list_bg2_tilemap, strh 0xf dirty flag x3, render_card_list_visible_slots, render_card_list_entry_row, dispatch_card_frame_tile_load_by_type, setup_card_list_tile_rows. Returns 1.
-dispatch_card_list_render_by_scroll_mode:
+@ Call select_card_list_section_entries and draw BG3 panel 4, 9, 12 or 17 plus section gCardListState+4 for modes 0 to 3. Then call card_list_tile_renderer and setup_card_list_bg2_tilemap, redraw the visible slots and entry row with gCardListView+0, +2 and +4 set to 15, and reload the frame tiles and tile rows. Return 1.
+refresh_card_list_display:
     push {r4,r5,lr}                          @ 080fffc4 30b5
-    ldr r4, DAT_080fffe0                     @ 080fffc6 064c
-    ldr r5, DAT_080fffe4                     @ 080fffc8 064d
-    bl resolve_card_scroll_offset_by_mode    @ 080fffca 00f03df8
+    ldr r4, lit_gcardliststate_ffe0          @ 080fffc6 064c
+    ldr r5, lit_gcardlistview_ffe4           @ 080fffc8 064d
+    bl select_card_list_section_entries      @ 080fffca 00f03df8
     movs r1,#0x0    @ 080fffce 0021
     ldrsh r0,[r4,r1]                         @ 080fffd0 605e
     cmp r0,#0x1                              @ 080fffd2 0128
@@ -4666,10 +4642,10 @@ dispatch_card_list_render_by_scroll_mode:
     cmp r0,#0x0                              @ 080fffda 0028
     beq LAB_080ffff2                         @ 080fffdc 09d0
     b LAB_08100020                           @ 080fffde 1fe0
-DAT_080fffe0:
-    .word  0x0202a4d0                     @ 080fffe0 d0a40202
-DAT_080fffe4:
-    .word  0x0202f3c0                     @ 080fffe4 c0f30202
+lit_gcardliststate_ffe0:
+    .word  gCardListState                 @ 080fffe0 d0a40202  Mode +0 and section +4 select the BG3 panel.
+lit_gcardlistview_ffe4:
+    .word  gCardListView                  @ 080fffe4 c0f30202  Set the redraw masks at +0, +2 and +4 to 15.
 LAB_080fffe8:
     cmp r0,#0x2                              @ 080fffe8 0228
     beq LAB_0810000a                         @ 080fffea 0ed0
@@ -4680,25 +4656,25 @@ LAB_080ffff2:
     movs r1,#0x4    @ 080ffff2 0421
     ldrsh r0,[r4,r1]                         @ 080ffff4 605e
     adds r0,#0x4    @ 080ffff6 0430
-    bl write_card_list_slot_tiles_to_vram    @ 080ffff8 00f0c0f8
+    bl draw_card_list_bg3_panel              @ 080ffff8 00f0c0f8
     b LAB_08100020                           @ 080ffffc 10e0
 LAB_080ffffe:
     movs r1,#0x4    @ 080ffffe 0421
     ldrsh r0,[r4,r1]                         @ 08100000 605e
     adds r0,#0x9    @ 08100002 0930
-    bl write_card_list_slot_tiles_to_vram    @ 08100004 00f0baf8
+    bl draw_card_list_bg3_panel              @ 08100004 00f0baf8
     b LAB_08100020                           @ 08100008 0ae0
 LAB_0810000a:
     movs r1,#0x4    @ 0810000a 0421
     ldrsh r0,[r4,r1]                         @ 0810000c 605e
     adds r0,#0xc    @ 0810000e 0c30
-    bl write_card_list_slot_tiles_to_vram    @ 08100010 00f0b4f8
+    bl draw_card_list_bg3_panel              @ 08100010 00f0b4f8
     b LAB_08100020                           @ 08100014 04e0
 LAB_08100016:
     movs r1,#0x4    @ 08100016 0421
     ldrsh r0,[r4,r1]                         @ 08100018 605e
     adds r0,#0x11    @ 0810001a 1130
-    bl write_card_list_slot_tiles_to_vram    @ 0810001c 00f0aef8
+    bl draw_card_list_bg3_panel              @ 0810001c 00f0aef8
 LAB_08100020:
     bl card_list_tile_renderer               @ 08100020 01f0d0f8
     bl setup_card_list_bg2_tilemap           @ 08100024 01f08af9
@@ -4715,11 +4691,11 @@ LAB_08100020:
     pop {r1}                                 @ 08100044 02bc
     bx r1                                    @ 08100046 0847
 
-@ card_list 界面多处调用, 以 IWRAM 0x0202a4d0[+4] (display_mode, int16, [0..3]) 和 0x0202f3c0 (scroll_state) 为输入, 按 mode 分支查找或计算当前卡片列表的滚动偏移量并写回 0x0202f3c0[+0x74]. mode==0 直接取固定基础偏移 0x4acc; mode==1 按卡片 foil bit (ldrb [r2+0x16] & 1) 选 4ede/4ed6, 再用 __divsi3 计算水平像素偏移并写入 +0x7a; mode==2/3 同理选不同 offset 表. 最终将解析到的滚动目标指针存入 [r4+0x74], 像素偏移写入 [r4+0x7a].
-resolve_card_scroll_offset_by_mode:
+@ Select the entry array of section gCardListState+4. Section 0 uses CARD_LIST_SECTION0_ENTRIES_OFFSET; sections 1 to 3 use their list or grid arrays chosen by gCardListState+0x16 bit 0. Store the entry count at gCardListView+0x78 and the array pointer at +0x74; other sections keep both. Store the row count at +0x7a: (count + 9) / 10 in grid view, otherwise the count. Return 1.
+select_card_list_section_entries:
     push {r4,lr}                             @ 08100048 10b5
-    ldr r2, DAT_08100060                     @ 0810004a 054a
-    ldr r4, DAT_08100064                     @ 0810004c 054c
+    ldr r2, lit_gcardliststate_0060          @ 0810004a 054a
+    ldr r4, lit_gcardlistview_0064           @ 0810004c 054c
     movs r1,#0x4    @ 0810004e 0421
     ldrsh r0,[r2,r1]                         @ 08100050 505e
     cmp r0,#0x1                              @ 08100052 0128
@@ -4729,10 +4705,10 @@ resolve_card_scroll_offset_by_mode:
     cmp r0,#0x0                              @ 0810005a 0028
     beq LAB_08100076                         @ 0810005c 0bd0
     b LAB_08100070                           @ 0810005e 07e0
-DAT_08100060:
-    .word  0x0202a4d0                     @ 08100060 d0a40202
-DAT_08100064:
-    .word  0x0202f3c0                     @ 08100064 c0f30202
+lit_gcardliststate_0060:
+    .word  gCardListState                 @ 08100060 d0a40202  Section +4 and the grid flag at +0x16 select the entry array.
+lit_gcardlistview_0064:
+    .word  gCardListView                  @ 08100064 c0f30202  Store the array at +0x74, the count at +0x78 and the rows at +0x7a.
 LAB_08100068:
     cmp r0,#0x2                              @ 08100068 0228
     beq LAB_081000d0                         @ 0810006a 31d0
@@ -4743,32 +4719,32 @@ LAB_08100070:
     adds r1,#0x78    @ 08100072 7831
     b LAB_0810014e                           @ 08100074 6be0
 LAB_08100076:
-    ldr r3, DAT_08100088                     @ 08100076 044b
+    ldr r3, lit_card_list_section0_count_off_0088 @ 08100076 044b
     adds r0,r2,r3    @ 08100078 d018
     ldrh r0,[r0,#0x0]                        @ 0810007a 0088
     adds r1,r4,#0x0    @ 0810007c 211c
     adds r1,#0x78    @ 0810007e 7831
     strh r0,[r1,#0x0]                        @ 08100080 0880
-    ldr r3, DAT_0810008c                     @ 08100082 024b
+    ldr r3, lit_card_list_section0_entries_off_008c @ 08100082 024b
     b LAB_0810014a                           @ 08100084 61e0
     .zero  0x2
-DAT_08100088:
-    .word  0x00004ed4                     @ 08100088 d44e0000
-DAT_0810008c:
-    .word  0x00002b9c                     @ 0810008c 9c2b0000
+lit_card_list_section0_count_off_0088:
+    .word  CARD_LIST_SECTION0_COUNT_OFFSET @ 08100088 d44e0000  Entry count of section 0.
+lit_card_list_section0_entries_off_008c:
+    .word  CARD_LIST_SECTION0_ENTRIES_OFFSET @ 0810008c 9c2b0000  Halfword entry array of section 0.
 LAB_08100090:
     ldrb r1,[r2,#0x16]                       @ 08100090 917d
     ands r0,r1    @ 08100092 0840
     cmp r0,#0x0                              @ 08100094 0028
     beq LAB_081000a4                         @ 08100096 05d0
-    ldr r3, DAT_081000a0                     @ 08100098 014b
+    ldr r3, lit_card_list_section1_grid_count_off_00a0 @ 08100098 014b
     adds r0,r2,r3    @ 0810009a d018
     b LAB_081000a8                           @ 0810009c 04e0
     .zero  0x2
-DAT_081000a0:
-    .word  0x00004ede                     @ 081000a0 de4e0000
+lit_card_list_section1_grid_count_off_00a0:
+    .word  CARD_LIST_SECTION1_GRID_COUNT_OFFSET @ 081000a0 de4e0000  Section 1 entry count in grid view.
 LAB_081000a4:
-    ldr r1, DAT_081000c0                     @ 081000a4 0649
+    ldr r1, lit_card_list_section1_count_off_00c0 @ 081000a4 0649
     adds r0,r2,r1    @ 081000a6 5018
 LAB_081000a8:
     ldrh r0,[r0,#0x0]                        @ 081000a8 0088
@@ -4780,31 +4756,31 @@ LAB_081000a8:
     ands r0,r3    @ 081000b4 1840
     cmp r0,#0x0                              @ 081000b6 0028
     beq LAB_081000c8                         @ 081000b8 06d0
-    ldr r3, DAT_081000c4                     @ 081000ba 024b
+    ldr r3, lit_card_list_section1_grid_entries_off_00c4 @ 081000ba 024b
     b LAB_0810014a                           @ 081000bc 45e0
     .zero  0x2
-DAT_081000c0:
-    .word  0x00004ed6                     @ 081000c0 d64e0000
-DAT_081000c4:
-    .word  0x000040cc                     @ 081000c4 cc400000
+lit_card_list_section1_count_off_00c0:
+    .word  CARD_LIST_SECTION1_COUNT_OFFSET @ 081000c0 d64e0000  Section 1 entry count in list view.
+lit_card_list_section1_grid_entries_off_00c4:
+    .word  CARD_LIST_SECTION1_GRID_ENTRIES_OFFSET @ 081000c4 cc400000  Section 1 entry array in grid view.
 LAB_081000c8:
-    ldr r3, DAT_081000cc                     @ 081000c8 004b
+    ldr r3, lit_card_list_section1_entries_off_00cc @ 081000c8 004b
     b LAB_0810014a                           @ 081000ca 3ee0
-DAT_081000cc:
-    .word  0x00003ecc                     @ 081000cc cc3e0000
+lit_card_list_section1_entries_off_00cc:
+    .word  CARD_LIST_SECTION1_ENTRIES_OFFSET @ 081000cc cc3e0000  Section 1 entry array in list view.
 LAB_081000d0:
     movs r0,#0x1    @ 081000d0 0120
     ldrb r1,[r2,#0x16]                       @ 081000d2 917d
     ands r0,r1    @ 081000d4 0840
     cmp r0,#0x0                              @ 081000d6 0028
     beq LAB_081000e4                         @ 081000d8 04d0
-    ldr r3, DAT_081000e0                     @ 081000da 014b
+    ldr r3, lit_card_list_section2_grid_count_off_00e0 @ 081000da 014b
     adds r0,r2,r3    @ 081000dc d018
     b LAB_081000e8                           @ 081000de 03e0
-DAT_081000e0:
-    .word  0x00004ee0                     @ 081000e0 e04e0000
+lit_card_list_section2_grid_count_off_00e0:
+    .word  CARD_LIST_SECTION2_GRID_COUNT_OFFSET @ 081000e0 e04e0000  Section 2 entry count in grid view.
 LAB_081000e4:
-    ldr r1, DAT_08100100                     @ 081000e4 0649
+    ldr r1, lit_card_list_section2_count_off_0100 @ 081000e4 0649
     adds r0,r2,r1    @ 081000e6 5018
 LAB_081000e8:
     ldrh r0,[r0,#0x0]                        @ 081000e8 0088
@@ -4816,31 +4792,31 @@ LAB_081000e8:
     ands r0,r3    @ 081000f4 1840
     cmp r0,#0x0                              @ 081000f6 0028
     beq LAB_08100108                         @ 081000f8 06d0
-    ldr r3, DAT_08100104                     @ 081000fa 024b
+    ldr r3, lit_card_list_section2_grid_entries_off_0104 @ 081000fa 024b
     b LAB_0810014a                           @ 081000fc 25e0
     .zero  0x2
-DAT_08100100:
-    .word  0x00004ed8                     @ 08100100 d84e0000
-DAT_08100104:
-    .word  0x000046cc                     @ 08100104 cc460000
+lit_card_list_section2_count_off_0100:
+    .word  CARD_LIST_SECTION2_COUNT_OFFSET @ 08100100 d84e0000  Section 2 entry count in list view.
+lit_card_list_section2_grid_entries_off_0104:
+    .word  CARD_LIST_SECTION2_GRID_ENTRIES_OFFSET @ 08100104 cc460000  Section 2 entry array in grid view.
 LAB_08100108:
-    ldr r3, DAT_0810010c                     @ 08100108 004b
+    ldr r3, lit_card_list_section2_entries_off_010c @ 08100108 004b
     b LAB_0810014a                           @ 0810010a 1ee0
-DAT_0810010c:
-    .word  0x000044cc                     @ 0810010c cc440000
+lit_card_list_section2_entries_off_010c:
+    .word  CARD_LIST_SECTION2_ENTRIES_OFFSET @ 0810010c cc440000  Section 2 entry array in list view.
 LAB_08100110:
     movs r0,#0x1    @ 08100110 0120
     ldrb r1,[r2,#0x16]                       @ 08100112 917d
     ands r0,r1    @ 08100114 0840
     cmp r0,#0x0                              @ 08100116 0028
     beq LAB_08100124                         @ 08100118 04d0
-    ldr r3, DAT_08100120                     @ 0810011a 014b
+    ldr r3, lit_card_list_section3_grid_count_off_0120 @ 0810011a 014b
     adds r0,r2,r3    @ 0810011c d018
     b LAB_08100128                           @ 0810011e 03e0
-DAT_08100120:
-    .word  0x00004ee2                     @ 08100120 e24e0000
+lit_card_list_section3_grid_count_off_0120:
+    .word  CARD_LIST_SECTION3_GRID_COUNT_OFFSET @ 08100120 e24e0000  Section 3 entry count in grid view.
 LAB_08100124:
-    ldr r1, DAT_08100140                     @ 08100124 0649
+    ldr r1, lit_card_list_section3_count_off_0140 @ 08100124 0649
     adds r0,r2,r1    @ 08100126 5018
 LAB_08100128:
     ldrh r0,[r0,#0x0]                        @ 08100128 0088
@@ -4852,15 +4828,15 @@ LAB_08100128:
     ands r0,r3    @ 08100134 1840
     cmp r0,#0x0                              @ 08100136 0028
     beq LAB_08100148                         @ 08100138 06d0
-    ldr r3, DAT_08100144                     @ 0810013a 024b
+    ldr r3, lit_card_list_section3_grid_entries_off_0144 @ 0810013a 024b
     b LAB_0810014a                           @ 0810013c 05e0
     .zero  0x2
-DAT_08100140:
-    .word  0x00004eda                     @ 08100140 da4e0000
-DAT_08100144:
-    .word  0x00004ccc                     @ 08100144 cc4c0000
+lit_card_list_section3_count_off_0140:
+    .word  CARD_LIST_SECTION3_COUNT_OFFSET @ 08100140 da4e0000  Section 3 entry count in list view.
+lit_card_list_section3_grid_entries_off_0144:
+    .word  CARD_LIST_SECTION3_GRID_ENTRIES_OFFSET @ 08100144 cc4c0000  Section 3 entry array in grid view.
 LAB_08100148:
-    ldr r3, DAT_08100168                     @ 08100148 074b
+    ldr r3, lit_card_list_section3_entries_off_0168 @ 08100148 074b
 LAB_0810014a:
     adds r0,r2,r3    @ 0810014a d018
     str r0,[r4,#0x74]                        @ 0810014c 6067
@@ -4877,8 +4853,8 @@ LAB_0810014e:
     bl __divsi3                              @ 08100160 0ef050fa
     adds r1,r0,#0x0    @ 08100164 011c
     b LAB_0810016e                           @ 08100166 02e0
-DAT_08100168:
-    .word  0x00004acc                     @ 08100168 cc4a0000
+lit_card_list_section3_entries_off_0168:
+    .word  CARD_LIST_SECTION3_ENTRIES_OFFSET @ 08100168 cc4a0000  Section 3 entry array in list view.
 LAB_0810016c:
     ldrh r1,[r1,#0x0]                        @ 0810016c 0988
 LAB_0810016e:
@@ -4890,13 +4866,13 @@ LAB_0810016e:
     pop {r1}                                 @ 08100178 02bc
     bx r1                                    @ 0810017a 0847
 
-@ card_list 界面单槽 OBJ tile 写入函数. 接收 r0=slot_index ([0..N]), 以 r0*24(r0*3<<3) 计算到 ROM 数据表 (0x09e5fda0) 中该槽结构体偏移. 外层循环 r5=0 to [base+0xf]-1 (row_count), 内层循环 r3=0 to [base+0xe]-1 (col_count), 每次以 ldrh 取 tile_id, 加 [base+0x10](tile_base_offset) 再 OR [base+0x14](pal_idx)<<0xc, 用 strh 写入 VRAM OBJ 0x0600f800 目标行列偏移. 循环后以 copy_bytes_by_halfword 追加第二 tile 层.
-write_card_list_slot_tiles_to_vram:
+@ Draw panel r0 of card_list_bg3_panels. Each 24-byte record holds tilemap, tile and palette pointers, the first row, width and height, the first tile, tile count, palette bank and palette count. Write the tilemap rows to BG3 screen block 31 with the first tile added and palette bank 12 plus bank, copy the tiles to char block 2 at first_tile * 32 and the palettes to BG palette banks 12 plus bank onward. Return 1.
+draw_card_list_bg3_panel:
     push {r4,r5,r6,r7,lr}                    @ 0810017c f0b5
     lsls r1,r0,#0x1    @ 0810017e 4100
     adds r1,r1,r0    @ 08100180 0918
     lsls r1,r1,#0x3    @ 08100182 c900
-    ldr r0, DAT_081001d8                     @ 08100184 1448
+    ldr r0, lit_card_list_bg3_panels_01d8    @ 08100184 1448
     adds r4,r1,r0    @ 08100186 0c18
     movs r5,#0x0    @ 08100188 0025
     ldrb r0,[r4,#0xf]                        @ 0810018a e07b
@@ -4908,7 +4884,7 @@ LAB_08100190:
     adds r7,r5,#0x1    @ 08100194 6f1c
     cmp r3,r0                                @ 08100196 8342
     bge LAB_081001cc                         @ 08100198 18da
-    ldr r1, DAT_081001dc                     @ 0810019a 1049
+    ldr r1, lit_vram_bg_screenblock31_base_01dc @ 0810019a 1049
     .hword 0x468c    @ 0810019c 8c46
     ldr r6,[r4,#0x0]                         @ 0810019e 2668
 LAB_081001a0:
@@ -4942,15 +4918,15 @@ LAB_081001cc:
 LAB_081001d4:
     movs r5,#0x0    @ 081001d4 0025
     b LAB_081001f8                           @ 081001d6 0fe0
-DAT_081001d8:
-    .word  0x09e5fda0                     @ 081001d8 a0fde509
-DAT_081001dc:
-    .word  0x0600f800                     @ 081001dc 00f80006
+lit_card_list_bg3_panels_01d8:
+    .word  card_list_bg3_panels           @ 081001d8 a0fde509  Twenty-one 24-byte BG3 panel records.
+lit_vram_bg_screenblock31_base_01dc:
+    .word  vram_bg_screenblock31_base     @ 081001dc 00f80006  BG3 tilemap in screen block 31.
 LAB_081001e0:
     ldrh r1,[r4,#0x10]                       @ 081001e0 218a
     adds r0,r1,r5    @ 081001e2 4819
     lsls r0,r0,#0x5    @ 081001e4 4001
-    ldr r1, DAT_08100234                     @ 081001e6 1349
+    ldr r1, lit_bg_character_block2_base_0234 @ 081001e6 1349
     adds r0,r0,r1    @ 081001e8 4018
     lsls r2,r5,#0x5    @ 081001ea 6a01
     ldr r1,[r4,#0x4]                         @ 081001ec 6168
@@ -4990,8 +4966,8 @@ LAB_0810022a:
     pop {r1}                                 @ 0810022e 02bc
     bx r1                                    @ 08100230 0847
     .zero  0x2
-DAT_08100234:
-    .word  0x06008000                     @ 08100234 00800006
+lit_bg_character_block2_base_0234:
+    .word  bg_character_block2_base       @ 08100234 00800006  Panel tiles go to char block 2 at first_tile*32.
 
 @ Render the card list entry rows. Read the column mask at offset 2 of the state at 0x0202f3c0. Iterate four columns and up to nine entries per column. For enabled columns, clear tile storage with zero_fill_by_halfword, write the font tiles with commit_font_tiles_to_vram, and call dispatch_render_card_name_with_flags. Use search_card_list_subtable_by_key and read_card_list_type_hi_nibble for the card type. Callers include card_list_screen_init and the routine at 0x080fffc4.
 render_card_list_entry_row:
@@ -10045,7 +10021,7 @@ LAB_08102816:
 DAT_08102824:
     .word  0x02000006                     @ 08102824 06000002
 
-@ 被 update_card_list_scroll_page_state (scene_card_list) 调用, 以卡牌 ID (r1 经 0x0fff 掩码处理后的值) 在 IWRAM [0x0202a4d0] 的 deck slot 数组中 按模式 r3 (0-3) 查找匹配条目. 模式 0/1/2/3 各对应不同的 slot 起始偏移 (0x2b9c/0x3ecc/0x40cc/0x3ccc 等), 使用 bsearch_index_by_callback 进行二分查找; 找到则返回在 slot 中的下标, 否则返回 0. r0 经初始化后清零其指向的 halfword ([r0]=0); r2 为输出指针, 写入掩码后 card ID (strh). 配合 update_card_list_scroll_page_state 的滚动/分页逻辑使用.
+@ 被 toggle_card_list_grid_view (scene_card_list) 调用, 以卡牌 ID (r1 经 0x0fff 掩码处理后的值) 在 IWRAM [0x0202a4d0] 的 deck slot 数组中 按模式 r3 (0-3) 查找匹配条目. 模式 0/1/2/3 各对应不同的 slot 起始偏移 (0x2b9c/0x3ecc/0x40cc/0x3ccc 等), 使用 bsearch_index_by_callback 进行二分查找; 找到则返回在 slot 中的下标, 否则返回 0. r0 经初始化后清零其指向的 halfword ([r0]=0); r2 为输出指针, 写入掩码后 card ID (strh). 配合 toggle_card_list_grid_view 的滚动/分页逻辑使用.
 find_card_slot_by_id_and_mode:
     push {r4,r5,r6,r7,lr}                    @ 08102828 f0b5
     sub sp,#0x4                              @ 0810282a 81b0
@@ -19025,7 +19001,7 @@ PTR_BG1HOFS_08106b8c:
     .word  BG1HOFS                        @ 08106b8c 14000004
     .byte  0x01, 0x20, 0x70, 0x47
 
-@ 由 FUN_080ff4f0 (scene_card_list 场景重置协调器) 在 reset_card_list_scroll_state 之后唯一调用, 传入从 card_list 指针表读取的 card_id (20-bit 提取后的低 20 位). 函数向 scene_card_list 结构写入目标 card_id 的滚动入口参数: 对 [0x0202f3c0+0x64] 写入 r0 (card_id); 对 [0x0202f3c0+0x66]/[+0x68] 写入 0 (滚动偏移清零); 随后在 [0x0202f3c0+0x70..0x74] 区域 OR 写入 DAT_08106bf8 (0x0000ffff) 位掩码 (3 次循环, stride=2); 对 [0x0202f3c0+0x34] 写入 0x38 (初始 x 坐标); 根据 [0x0202f3c0+0x1e] bit2 选择 [+0x36] := 0x18 或 0x20 (y 坐标); 最后对 [+0x1e] OR 0x2 (bit1), AND ~0x11 (清除 bit0+bit4), 标记入口就绪并清除旧状态位. 返回 1.
+@ 由 FUN_080ff4f0 (scene_card_list 场景重置协调器) 在 reset_card_list_cursor_cache 之后唯一调用, 传入从 card_list 指针表读取的 card_id (20-bit 提取后的低 20 位). 函数向 scene_card_list 结构写入目标 card_id 的滚动入口参数: 对 [0x0202f3c0+0x64] 写入 r0 (card_id); 对 [0x0202f3c0+0x66]/[+0x68] 写入 0 (滚动偏移清零); 随后在 [0x0202f3c0+0x70..0x74] 区域 OR 写入 DAT_08106bf8 (0x0000ffff) 位掩码 (3 次循环, stride=2); 对 [0x0202f3c0+0x34] 写入 0x38 (初始 x 坐标); 根据 [0x0202f3c0+0x1e] bit2 选择 [+0x36] := 0x18 或 0x20 (y 坐标); 最后对 [+0x1e] OR 0x2 (bit1), AND ~0x11 (清除 bit0+bit4), 标记入口就绪并清除旧状态位. 返回 1.
 init_card_list_scroll_entry:
     push {r4,lr}                             @ 08106b94 10b5
     ldr r3, DAT_08106bf4                     @ 08106b96 174b
