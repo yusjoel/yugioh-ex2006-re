@@ -4,10 +4,10 @@
 
 ## 一、当前状态与下一任务
 
-- **主序进度**：00–21 共 22/25 个模块已完成主序；F05 另有 1 项历史正引用补漏，尚未闭合。
-- **当前模块**：`asm/22_cardlist_scene.s`，`[0x080fdd3c,0x081078d4)`，已完成 **9/10 段**。
-- **最近完成**：[F22-Seg-9](refine/F22-Seg-9.review.md) 已验收。订正 14 个函数名，清理 128 个数据自动名，结构化列表种类图形记录，登记 8 B 零引用桩。
-- **下一任务**：F22-Seg-10，`[0x081067e0,0x081078d4)`。
+- **主序进度**：00–22 共 23/25 个模块已完成主序；F05 另有 1 项历史正引用补漏，尚未闭合。
+- **当前模块**：`asm/22_cardlist_scene.s`，`[0x080fdd3c,0x081078d4)`，已完成 **10/10 段**。
+- **最近完成**：[F22-Seg-10](refine/F22-Seg-10.review.md) 已验收。订正 11 个函数名，确认说明面板与消息框，登记两处零引用桩；F22 十段全部完成。
+- **下一任务**：为 `asm/23_sound_cardlist_libc.s` 建立地址序分段路线图。F23 尚未开始。
 - **模块记录**：[F22 进度与路线图](refine/22_cardlist_scene.md)。
 - **待办保留**：[历史补漏与语义待证](refine/backlog.md)。正引用补漏计数仍为 1；OAM、R5 命名及 F20 跟进独立登记。
 - **最近 ROM 验证**：逐字节一致；SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。
@@ -38,7 +38,7 @@
 | `19_pack_eligibility_anim.s` | 10/10 | [模块记录](refine/19_pack_eligibility_anim.md) |
 | `20_anim_jp_tileblit.s` | 10/10 | [模块记录](refine/20_anim_jp_tileblit.md) |
 | `21_font_title_scene.s` | 10/10 | [模块记录](refine/21_font_title_scene.md) |
-| `22_cardlist_scene.s` | 9/10 | [模块记录](refine/22_cardlist_scene.md) |
+| `22_cardlist_scene.s` | 10/10 | [模块记录](refine/22_cardlist_scene.md) |
 | `23_sound_cardlist_libc.s` | 未开始 | — |
 | `24_libc_runtime.s` | 未开始 | — |
 

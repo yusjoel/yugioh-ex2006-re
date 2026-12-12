@@ -1,0 +1,1 @@
+Open the card description panel for card r0: gCardListView+0x64 = r0, scroll +0x66 and ring offset +0x68 = 0, OR CARD_LIST_DESC_STRIP_NONE into the strip cache +0x6e..+0x72, X +0x34 = 0x38, Y +0x36 = 0x20 (+0x1e bit 2) or 0x18, set +0x1e bit 1 and clear bits 4 and 5. Return 1. Called by open_card_list_desc_panel_for_cursor.

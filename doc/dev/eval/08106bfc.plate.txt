@@ -1,0 +1,1 @@
+Clear gCardListView+0x1e bit 1 (card description panel open) and return 1. Called by tick_card_list_input_and_render after update_card_list_desc_panel_unless_timed_out returns nonzero.

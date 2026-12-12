@@ -1,0 +1,1 @@
+Map the three description strip slots onto the BG1 tilemap BG_SCREENBLOCK_29_BASE: with cols = 7 (6 when gCardListView+0x1e bit 2 is set) and first = +0x66 / (cols * 8), panel strip i (0..2) shows slot s = (first + i) % 3, so tilemap row cols * i + r gets 16 entries tile 0xa0 + (cols * s + r) * 16 + k with CARD_LIST_TILEMAP_PAL9. Return 1.

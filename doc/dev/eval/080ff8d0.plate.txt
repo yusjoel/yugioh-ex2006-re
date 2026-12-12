@@ -1,1 +1,1 @@
-In mode 1 with the deck timer enabled (gCardListState+0x16 bit 5), query_deck_timer_remaining returning 0 and gCardListView+0x38 not 0x12, set gCardListView+0x1e bit 5 and return 1. Otherwise call tick_card_slot_sprite_animation and return gCardListView+0x1e bit 5.
+In mode 1 with the deck timer enabled (gCardListState+0x16 bit 5), query_deck_timer_remaining returning 0 and gCardListView+0x38 not 0x12, set gCardListView+0x1e bit 5 and return 1. Otherwise call handle_card_list_message_frame_input and return gCardListView+0x1e bit 5.

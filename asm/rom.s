@@ -980,7 +980,7 @@ name_o_shared_tiles:
 @ 已拆分：
 @   - 0x1DFF9E4..0x1E246D4 (0x24CF0 B): 启动位图、存档与图标选择背景、光标图块及保留区间
 @   - 0x1E246D4..0x1E25554 (0xE80 B):   HUD 数字/图标 sheet (FUN_08101068)
-@   - 0x1E25554..0x1E25674 (0x120 B):   gap
+@   - 0x1E25554..0x1E25674 (0x120 B):   卡表窗口框 3x3 tile（card_list_window_frame_tiles）
 @   - 0x1E25674..0x1E25F34 (0x8C0 B):   state sheets (FUN_081016c0 s1 small/big + s3)
 @   - 0x1E25F34..0x1E265B4 (0x680 B):   gap
 @   - 0x1E265B4..0x1E2FEB4 (0x9900 B):  switch sheets 13 cases (FUN_08109788)
@@ -1254,6 +1254,10 @@ icon_cursor_tiles:
 card_list_stat_icon_tiles:  @ 0x09e246d4 BG tile 0x21d 起 7 个统计图标；本文件内另有 row/grid mark、digit、small digit、obj_tiles_360/380/3a0、count glyph、scrollbar 子块（标签见 constants/rom_data.inc）
 	.incbin "graphics/bin/ui-misc/_MERGED_HUD_sheet_01E246D4_01E25554.bin"
 
+@ 卡表窗口框 tile（4bpp，3x3 tile = 9 个，0x120 B）：左上、上边、右上、左边、中心、右边、左下、下边、右下；
+@ draw_card_list_message_frame 复制到 BG tile 0xa0（CARD_LIST_BG1_PANEL_TILES_VRAM）拼消息框，
+@ 0x08109a44 / 0x0810a938 处的 F23 代码以 tile_2d_row_copy 3x3 载入
+card_list_window_frame_tiles:  @ 0x09e25554
 	.incbin "roms/2343.gba", 0x1E25554, 0x120
 
 @ 模式 1/3 OBJ sheets (load_card_list_mode_obj_tiles)
@@ -3589,7 +3593,184 @@ card_list_kind_gfx_sets:  @ 0x09e60600
     .word card_list_row_cursor_tiles_list, card_list_row_cursor_palette_list
     .word 0x09e34344, 0x09e3859c  @ 4bpp / 8bpp BG 资源包
     .hword 2, 192, 192, 109
-	.incbin "roms/2343.gba", 0x1E606E0, 0xAAC     @ ..0x1E6118C 文件路径表前
+@ 卡表消息框选项文字 game string ID（draw_card_list_message_frame 按记录 +0 种类取用）
+card_list_message_row_label_strs:  @ 0x09e606e0 种类 3 的三行行名：Card Name / Type/Attribute / Effect Type Icon
+    .hword 0x6b7, 0x6b8, 0x6b9
+card_list_message_yes_no_strs:  @ 0x09e606e6 种类 1：YES / NO
+    .hword 0x6ba, 0x6bb
+card_list_message_name_mode_strs:  @ 0x09e606ea 种类 2（卡名显示方式）：NORMAL / Kana
+    .hword 0x6bc, 0x6bd
+card_list_message_on_off_strs:  @ 0x09e606ee 种类 3 每行两列：ON / OFF
+    .hword 0x6be, 0x6bf
+    .hword 0  @ 对齐填充
+@ 卡表消息框记录 26 条 x 16 B（下标 = 消息框号，gCardListView+0x38）：
+@ +0 种类 (s16: 0 仅文字, 1 是/否, 2 卡名显示方式, 3 三行开/关, 4 数字 0..9)、+2 自动关闭帧数 (s16, 0 不关闭)、
+@ +4 宽、+5 高 (u8, tile)、+6/+8 文字 X/Y (s16, 像素)、+0xa/+0xc 文字区宽/高 (s16, 像素)、+0xe 正文 game string ID (s16, 0 = 用卡名)
+@ gSettings 位 2:0 为 0（日语）用 _ja 表，其余语言用 _intl 表
+card_list_message_frames_ja:  @ 0x09e606f4
+    .hword 0, 0
+    .byte 20, 5
+    .hword 12, 2, 146, 38, 0x6a6  @ 消息框 0x00
+    .hword 0, 0
+    .byte 24, 7
+    .hword 10, 4, 182, 50, 0x6a7  @ 消息框 0x01
+    .hword 0, 0
+    .byte 18, 4
+    .hword 10, 4, 134, 26, 0x6a8  @ 消息框 0x02
+    .hword 0, 0
+    .byte 18, 4
+    .hword 10, 4, 134, 26, 0x6a9  @ 消息框 0x03
+    .hword 0, 0
+    .byte 23, 4
+    .hword 12, 4, 170, 26, 0x6aa  @ 消息框 0x04
+    .hword 0, 0
+    .byte 21, 4
+    .hword 10, 4, 158, 26, 0x6ab  @ 消息框 0x05
+    .hword 1, 0
+    .byte 23, 7
+    .hword 12, 2, 170, 54, 0x6ac  @ 消息框 0x06
+    .hword 1, 0
+    .byte 18, 7
+    .hword 10, 2, 134, 54, 0x6ad  @ 消息框 0x07
+    .hword 1, 0
+    .byte 20, 7
+    .hword 12, 2, 146, 54, 0x6ae  @ 消息框 0x08
+    .hword 1, 0
+    .byte 21, 7
+    .hword 10, 2, 158, 54, 0x6b0  @ 消息框 0x09
+    .hword 1, 0
+    .byte 23, 7
+    .hword 12, 2, 170, 54, 0x6b1  @ 消息框 0x0a
+    .hword 1, 0
+    .byte 21, 10
+    .hword 10, 2, 158, 78, 0x6b2  @ 消息框 0x0b
+    .hword 0, 0
+    .byte 21, 5
+    .hword 10, 2, 158, 38, 0x6b3  @ 消息框 0x0c
+    .hword 2, 0
+    .byte 18, 7
+    .hword 10, 2, 134, 54, 0x6b4  @ 消息框 0x0d
+    .hword 3, 0
+    .byte 25, 10
+    .hword 6, 2, 194, 78, 0x6b5  @ 消息框 0x0e
+    .hword 4, 0
+    .byte 27, 6
+    .hword 3, 2, 210, 46, 0x000  @ 消息框 0x0f
+    .hword 1, 0
+    .byte 21, 8
+    .hword 10, 2, 158, 62, 0x6c4  @ 消息框 0x10
+    .hword 0, 0
+    .byte 20, 5
+    .hword 12, 2, 146, 38, 0x6c5  @ 消息框 0x11
+    .hword 0, 900
+    .byte 20, 5
+    .hword 12, 2, 146, 38, 0x6c6  @ 消息框 0x12
+    .hword 1, 0
+    .byte 17, 8
+    .hword 12, 2, 122, 62, 0x6cf  @ 消息框 0x13
+    .hword 1, 0
+    .byte 17, 8
+    .hword 12, 2, 122, 62, 0x6d1  @ 消息框 0x14
+    .hword 1, 0
+    .byte 17, 8
+    .hword 12, 2, 122, 62, 0x6d2  @ 消息框 0x15
+    .hword 1, 0
+    .byte 20, 8
+    .hword 12, 2, 146, 62, 0x6d3  @ 消息框 0x16
+    .hword 0, 0
+    .byte 20, 4
+    .hword 12, 4, 146, 26, 0x6d4  @ 消息框 0x17
+    .hword 0, 0
+    .byte 21, 5
+    .hword 10, 2, 158, 38, 0x6d5  @ 消息框 0x18
+    .hword 1, 0
+    .byte 24, 10
+    .hword 10, 2, 182, 78, 0x6d7  @ 消息框 0x19
+card_list_message_frames_intl:  @ 0x09e60894
+    .hword 0, 0
+    .byte 23, 5
+    .hword 12, 2, 170, 38, 0x6a6  @ 消息框 0x00
+    .hword 0, 0
+    .byte 26, 10
+    .hword 2, 4, 206, 74, 0x6a7  @ 消息框 0x01
+    .hword 0, 0
+    .byte 20, 4
+    .hword 12, 4, 146, 26, 0x6a8  @ 消息框 0x02
+    .hword 0, 0
+    .byte 23, 4
+    .hword 12, 4, 170, 26, 0x6a9  @ 消息框 0x03
+    .hword 0, 0
+    .byte 24, 4
+    .hword 10, 4, 182, 26, 0x6aa  @ 消息框 0x04
+    .hword 0, 0
+    .byte 24, 4
+    .hword 10, 4, 182, 26, 0x6ab  @ 消息框 0x05
+    .hword 1, 0
+    .byte 18, 7
+    .hword 10, 2, 134, 54, 0x6ac  @ 消息框 0x06
+    .hword 1, 0
+    .byte 18, 7
+    .hword 10, 2, 134, 54, 0x6ad  @ 消息框 0x07
+    .hword 1, 0
+    .byte 18, 7
+    .hword 10, 2, 134, 54, 0x6ae  @ 消息框 0x08
+    .hword 1, 0
+    .byte 18, 7
+    .hword 10, 2, 134, 54, 0x6b0  @ 消息框 0x09
+    .hword 1, 0
+    .byte 18, 7
+    .hword 10, 2, 134, 54, 0x6b1  @ 消息框 0x0a
+    .hword 1, 0
+    .byte 24, 10
+    .hword 10, 2, 182, 78, 0x6b2  @ 消息框 0x0b
+    .hword 0, 0
+    .byte 24, 7
+    .hword 10, 4, 182, 50, 0x6b3  @ 消息框 0x0c
+    .hword 2, 0
+    .byte 18, 7
+    .hword 10, 2, 134, 54, 0x6b4  @ 消息框 0x0d
+    .hword 3, 0
+    .byte 27, 10
+    .hword 0, 2, 216, 78, 0x6b5  @ 消息框 0x0e
+    .hword 4, 0
+    .byte 27, 6
+    .hword 3, 2, 210, 46, 0x000  @ 消息框 0x0f
+    .hword 1, 0
+    .byte 21, 8
+    .hword 10, 2, 158, 62, 0x6c4  @ 消息框 0x10
+    .hword 0, 0
+    .byte 25, 7
+    .hword 6, 4, 194, 50, 0x6c5  @ 消息框 0x11
+    .hword 0, 900
+    .byte 20, 5
+    .hword 12, 2, 146, 38, 0x6c6  @ 消息框 0x12
+    .hword 1, 0
+    .byte 25, 8
+    .hword 6, 2, 194, 62, 0x6cf  @ 消息框 0x13
+    .hword 1, 0
+    .byte 25, 8
+    .hword 6, 2, 194, 62, 0x6d1  @ 消息框 0x14
+    .hword 1, 0
+    .byte 25, 8
+    .hword 6, 2, 194, 62, 0x6d2  @ 消息框 0x15
+    .hword 1, 0
+    .byte 25, 10
+    .hword 6, 2, 194, 78, 0x6d3  @ 消息框 0x16
+    .hword 0, 0
+    .byte 21, 4
+    .hword 10, 4, 158, 26, 0x6d4  @ 消息框 0x17
+    .hword 0, 0
+    .byte 21, 5
+    .hword 10, 2, 158, 38, 0x6d5  @ 消息框 0x18
+    .hword 1, 0
+    .byte 26, 12
+    .hword 2, 2, 206, 92, 0x6d7  @ 消息框 0x19
+@ 每种语言（gSettings 位 2:0 = 0..5）一组 (dX, dY) s16：draw_card_list_message_frame 以标志 1 重绘高亮名称时相对文字起点的偏移
+card_list_message_card_name_offsets:  @ 0x09e60a34 卡名（卡号 > 0 时引号内的 %s）
+    .hword 0, 0, 0, 12, 0, 12, 0, 12, 0, 12, 0, 12
+card_list_message_banlist_name_offsets:  @ 0x09e60a4c 消息框 0x18 的自定义禁卡表名
+    .hword 0, 0, 0, 12, 0, 12, 0, 24, 0, 12, 0, 12
+	.incbin "roms/2343.gba", 0x1E60A64, 0x728     @ ..0x1E6118C 文件路径表前
 
 @ 内部文件路径表（ROM偏移 0x1E6118C - 0x1E63BE8）
 @ 339 条 null 终止 ASCII 文件路径（deck/*.ydc, titleEx/*.LZncgr 等），共 10,844 字节

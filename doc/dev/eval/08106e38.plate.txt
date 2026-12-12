@@ -1,0 +1,1 @@
+Load description strip r1 into slot r0 when r1 < gCardListView+0x6c. With cols = 7 (6 when +0x1e bit 2 is set) copy cols * 0x400 bytes from gFsDecompBuf + r1 * cols * 0x400 to gCardListFontBuf, clear cols * 0x200 bytes at CARD_LIST_BG1_PANEL_TILES_VRAM + r0 * cols * 0x200, commit_font_tiles_to_vram there with color 0 and record r1 in the strip cache +0x6e + r0 * 2. Return 1.

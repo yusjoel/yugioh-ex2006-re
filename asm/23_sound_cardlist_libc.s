@@ -20,7 +20,7 @@ clear_card_list_slots_and_anim_flag:
 DAT_081078f4:
     .word  0x0202f3c0                     @ 081078f4 c0f30202
 
-@ 由 render_card_frame_scene (banlist/card_frame/settings 综合渲染函数) 唯一调用, 负责在指定位置渲染一对日文字符串. 函数首先将 IWRAM 0x02006ed0+8 处的状态字节置位 bit1 (标记 'jp 渲染进行中'), 然后以 (r0+1, r1+1) 和宽度 0x104 (0x82<<1) 调用 text_render_wrapper 渲染第一行; 若 r2 非零则对第二次调用的宽度参数减去 7, 再次调用 text_render_wrapper 以 (r0, r1) 渲染第二行内容. r3 传入字符串指针或格式标识.
+@ 由 draw_card_list_message_frame (banlist/card_frame/settings 综合渲染函数) 唯一调用, 负责在指定位置渲染一对日文字符串. 函数首先将 IWRAM 0x02006ed0+8 处的状态字节置位 bit1 (标记 'jp 渲染进行中'), 然后以 (r0+1, r1+1) 和宽度 0x104 (0x82<<1) 调用 text_render_wrapper 渲染第一行; 若 r2 非零则对第二次调用的宽度参数减去 7, 再次调用 text_render_wrapper 以 (r0, r1) 渲染第二行内容. r3 传入字符串指针或格式标识.
 render_jp_text_pair_with_flag:
     push {r4,r5,r6,r7,lr}                    @ 081078f8 f0b5
     adds r5,r0,#0x0    @ 081078fa 051c
@@ -56,7 +56,7 @@ DAT_08107934:
 DAT_08107938:
     .word  0x0000010f                     @ 08107938 0f010000
 
-@ 由 render_card_frame_scene (banlist/card_frame/settings 综合渲染函数) 唯一调用, 负责将卡片迷你外框的 tile 数据和调色板一次性加载到 VRAM/CRAM. 函数调用 tile_2d_row_copy 将 ROM 中 9 行 x 1 列的 tile 数据 (步进=1) 复制到 VRAM 0x06017800; 再调用 copy_bytes_by_halfword 将 32 个 halfword (64 字节) 的 card_mini_frame_pal_144 调色板写入 CRAM 0x05000320 (BG/OBJ 调色板区). 整体用于切换到迷你框显示时的资源初始化.
+@ 由 draw_card_list_message_frame (banlist/card_frame/settings 综合渲染函数) 唯一调用, 负责将卡片迷你外框的 tile 数据和调色板一次性加载到 VRAM/CRAM. 函数调用 tile_2d_row_copy 将 ROM 中 9 行 x 1 列的 tile 数据 (步进=1) 复制到 VRAM 0x06017800; 再调用 copy_bytes_by_halfword 将 32 个 halfword (64 字节) 的 card_mini_frame_pal_144 调色板写入 CRAM 0x05000320 (BG/OBJ 调色板区). 整体用于切换到迷你框显示时的资源初始化.
 load_card_mini_frame_tile_and_pal:
     push {lr}                                @ 0810793c 00b5
     ldr r0, DAT_0810795c                     @ 0810793e 0748
@@ -81,7 +81,7 @@ DAT_08107964:
 PTR_card_mini_frame_pal_144_08107968:
     .word  card_mini_frame_pal_144        @ 08107968 7415e309
 
-@ Called by tick_card_slot_sprite_animation (0x08106ebc). Check [0x0202f3c0+0x1e] bit7 (render enable); return 0 if unset. [0x02000000+0x6c2c] bit[2:0] -> EN table 0x09e606f4 or JP table 0x09e60894. ldrsh [r5+0x38] slot type; switch(2/3/4) -> r6=1/3/1, r7=-19/-19/-10. Loop r4=0..r6-1: calc_card_stat_bonus_by_type + dispatch_oam_write_by_mode. Returns 1.
+@ Called by handle_card_list_message_frame_input (0x08106ebc). Check [0x0202f3c0+0x1e] bit7 (render enable); return 0 if unset. [0x02000000+0x6c2c] bit[2:0] -> EN table 0x09e606f4 or JP table 0x09e60894. ldrsh [r5+0x38] slot type; switch(2/3/4) -> r6=1/3/1, r7=-19/-19/-10. Loop r4=0..r6-1: calc_card_stat_bonus_by_type + dispatch_oam_write_by_mode. Returns 1.
 tick_card_stat_bonus_oam:
     push {r4,r5,r6,r7,lr}                    @ 0810796c f0b5
     .hword 0x4647    @ 0810796e 4746

@@ -155,3 +155,17 @@
 .equ CUSTOM_BANLIST_TABLE_OFFSET,           0x000053f8  @ EWRAM_BASE+0x53f8 = gRamBanlistTable：自定义禁卡表槽 j 在 +j*0x204
 .equ CARD_LIST_UP_ARROW_ATTR2,              0x00008f18  @ 卡表上滚动箭头 OAM attr2：tile 0x318、优先级 3、调色板 8（计时器 +0x2e 非 0 时 +4 → tile 0x31c）
 .equ CARD_LIST_DOWN_ARROW_ATTR2,            0x00008f1e  @ 卡表下滚动箭头 OAM attr2：tile 0x31e、优先级 3、调色板 8（计时器 +0x30 为 0 时 -4 → tile 0x31a）
+.equ CARD_LIST_DESC_STRIP_NONE,             0x0000ffff  @ 卡片说明面板条带缓存 gCardListView+0x6e..+0x72 的空值（init_card_list_desc_panel 或入）
+.equ CARD_LIST_MESSAGE_ANSWER_NONE,         0x0000ffff  @ 消息框回答 gCardListView+0x44 的取消值（B 键或自动关闭计时到期）
+.equ CARD_LIST_BG1_PANEL_TILES_VRAM,        0x06009400  @ BG 字符块 2 tile 0xa0：卡片说明面板条带槽（3 槽 x cols*16 tile）与消息框 9 个框 tile
+.equ CARD_LIST_MESSAGE_TEXT_TILES_VRAM,     0x06009800  @ BG 字符块 2 tile 0xc0：消息框内部 w x h tile（文字提交目标）
+.equ CARD_LIST_MSG_FRAME_TL_ENTRY,          0x0000b0a0  @ 消息框左上角 tilemap 项：tile 0xa0、调色板 11
+.equ CARD_LIST_MSG_FRAME_TOP_ENTRY,         0x0000b0a1  @ 消息框上边 tilemap 项：tile 0xa1、调色板 11
+.equ CARD_LIST_MSG_FRAME_TR_ENTRY,          0x0000b0a2  @ 消息框右上角 tilemap 项：tile 0xa2、调色板 11
+.equ CARD_LIST_MSG_FRAME_LEFT_ENTRY,        0x0000b0a3  @ 消息框左边 tilemap 项：tile 0xa3、调色板 11
+.equ CARD_LIST_MSG_FRAME_RIGHT_ENTRY,       0x0000b0a5  @ 消息框右边 tilemap 项：tile 0xa5、调色板 11
+.equ CARD_LIST_MSG_FRAME_BL_ENTRY,          0x0000b0a6  @ 消息框左下角 tilemap 项：tile 0xa6、调色板 11
+.equ CARD_LIST_MSG_FRAME_BOTTOM_ENTRY,      0x0000b0a7  @ 消息框下边 tilemap 项：tile 0xa7、调色板 11
+.equ CARD_LIST_MSG_FRAME_BR_ENTRY,          0x0000b0a8  @ 消息框右下角 tilemap 项：tile 0xa8、调色板 11
+.equ CARD_LIST_TILEMAP_PAL11,               0xffffb000  @ BG tilemap 调色板组 11 位（符号扩展，strh 写入 0xb000），消息框内部 tile 用
+.equ CARD_LIST_DESC_TEXT_STYLE,             0x00000107  @ 卡片说明面板首遍 text_render_wrapper 字形样式（小字重绘用立即数 7）

@@ -27,3 +27,11 @@
 ### F20：EE010 / EE15C 的旧名称
 
 状态 CLOSED。F20-Seg-5 依据 BG 字符区写入、调色板偏移和 tilemap 消费，把 `0x080ee010` 订正为 `load_bg_tiles_palette_and_tilemap_4bpp`，把 `0x080ee15c` 订正为 `load_bg_tiles_palette_and_tilemap_8bpp`。已同步调用并通过整 ROM 逐字节验证。此项不增减正引用补漏计数。 [F20-Seg-5 评审](F20-Seg-5.review.md) · [原记录](F19-Seg-8.proposal.md)
+
+### R5-F22-CROSS-MODULE-GLOBALS
+
+状态 OPEN。F22 消费者证明下列现有全局名与用途不符，因定义或主要用户在已完成模块，F22 只在 EOL/plate 写明用途，未改名：`run_campaign_card_select_handler_10_proto_row`（`0x02001138`，`gCardListDisplayBuf` 的别名，F22 用作 0x118 B 当前卡组记录）、`gCampaignSpriteCtxBase`（`0x02001250`，卡组配方数组，每条 0x118 B）、`IWRAM_OBJ_SCRATCH_BUF`（`0x03000288`，IWRAM 卡组记录）、`gMenuTextTileBuffer`（`0x0202a2c0`，F22 用作禁卡表密码输入缓冲）。改名须同步 Ghidra、源码钉住、常量与所有模块。证据见 [F22-Seg-5](F22-Seg-5.proposal.md)、[F22-Seg-8](F22-Seg-8.proposal.md)。本项不计入正引用补漏数。
+
+### F22→F23 跟进
+
+状态 OPEN，随 F23 细化处理：`tick_card_stat_bonus_oam`（`0x0810796c`）绘制消息框选项标记、`calc_card_stat_bonus_by_type`（`0x08107a48`）计算消息框选项坐标，两者名称与 plate 有误（plate 中两张语言表写反、地址有误）；`0x0810ad98`、`0x08108b38` 的 plate 在 F22 改名后措辞失准；`0x08109808/18/28` 三槽可接 F22-Seg-3 新建的图标表标签。另：`tools/asm-regen/ref_scan.py` 只索引 0x08200000 以下的 word，0x09e… 目标需另跑全 ROM word 扫描。
