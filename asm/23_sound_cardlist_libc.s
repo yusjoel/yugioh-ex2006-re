@@ -1745,7 +1745,7 @@ LAB_081085ca:
     pop {r1}                                 @ 081085cc 02bc
     bx r1                                    @ 081085ce 0847
 
-@ Initialize the card list through slot 0 of the enter_forb_ltd_lists_page table at 0x09e60a64, which holds 0x081085d1. Clear 0x80 bytes at 0x0202f3c0. If bit 0 at gPrng+0x244 is clear, clear 0x4ee4 bytes at 0x0202a4d0 and write 3 at offset 0. On both paths, test categories 0 through 9 with check_card_list_category_unlocked, store the unlocked IDs at 0x0202a4f6 and write their count at 0x0202a4d0+0x24. Call reset_obj_palette_vram_and_list(0x02029eb0) and store_ewram_ctx_ptr_and_clear_mode_flags(0x0202f440). Call populate_card_list_from_banlist only if bit 0 at gPrng+0x244 is clear. Call reset_card_list_scene_state, card_list_screen_init, reset_card_list_cursor_pulse, return_one_card_list_main_stub and return_one_card_list_scene_stub. Clear bit 0 at gPrng+0x244 and update the dispatch halfword at gPrng+0x204 to (old & 0xc03f) | 0x40. Return 1.
+@ Initialize the card list through slot 0 of the enter_forb_ltd_lists_page table at 0x09e60a64, which holds 0x081085d1. Clear 0x80 bytes at 0x0202f3c0. If bit 0 at gPrng+0x244 is clear, clear 0x4ee4 bytes at 0x0202a4d0 and write 3 at offset 0. On both paths, test built-in banlists 0 through 9 with check_builtin_banlist_unlocked, store the offered banlist numbers at 0x0202a4f6 and write their count at 0x0202a4d0+0x24. Call reset_obj_palette_vram_and_list(0x02029eb0) and store_ewram_ctx_ptr_and_clear_mode_flags(0x0202f440). Call populate_card_list_from_banlist only if bit 0 at gPrng+0x244 is clear. Call reset_card_list_scene_state, card_list_screen_init, reset_card_list_cursor_pulse, return_one_card_list_main_stub and return_one_card_list_scene_stub. Clear bit 0 at gPrng+0x244 and update the dispatch halfword at gPrng+0x204 to (old & 0xc03f) | 0x40. Return 1.
 init_card_list_scene_state:
     push {r4,r5,r6,lr}                       @ 081085d0 70b5
     ldr r0, DAT_081086d0                     @ 081085d2 3f48
@@ -1817,7 +1817,7 @@ LAB_08108654:
     ldr r6, DAT_081086e8                     @ 08108658 234e
 LAB_0810865a:
     adds r0,r4,#0x0    @ 0810865a 201c
-    bl check_card_list_category_unlocked     @ 0810865c fdf7f8f8
+    bl check_builtin_banlist_unlocked        @ 0810865c fdf7f8f8
     cmp r0,#0x0                              @ 08108660 0028
     beq LAB_0810866a                         @ 08108662 02d0
     adds r0,r5,r6    @ 08108664 a819
@@ -2297,7 +2297,7 @@ return_one_puzzle_deck_init_stub__081089d4:
     movs r0,#0x1    @ 081089d4 0120
     bx lr                                    @ 081089d6 7047
 
-@ Handle the transition from banlist password input through slot 7 of the enter_forb_ltd_lists_page table. The word at 0x09e60a80 holds 0x081089d9. Return 0 if dispatch_banlist_pass_input_frame(0x0202a2c0) returns zero. Otherwise call reset_obj_palette_vram_and_list(0x02029eb0) and store_ewram_ctx_ptr_and_clear_mode_flags(0x0202f440). Let list be 0x0202a4d0 and old be the dispatch halfword at gPrng+0x204. If bit 0 at gPrng+0x23a is clear, write 5 at list+0x18 and 0xffff at list+0x1a, then save list+4 at list+0x1c. Scan from signed halfword list+0x24 up to but excluding get_card_list_kind_entry_count() for the first index where check_card_index_in_format_range returns zero. Store that index or the original starting value at 0x0202f3c0+0x24, zero the next halfword and write (old & 0xc03f) | 0xc0 to that dispatch halfword. If bit 0 is set, restore list+4 from list+0x1c, set bit 0 at gPrng+0x244 and write old & 0xc03f to that dispatch halfword. Return 1 on either completed path.
+@ Handle the transition from banlist password input through slot 7 of the enter_forb_ltd_lists_page table. The word at 0x09e60a80 holds 0x081089d9. Return 0 if dispatch_banlist_pass_input_frame(0x0202a2c0) returns zero. Otherwise call reset_obj_palette_vram_and_list(0x02029eb0) and store_ewram_ctx_ptr_and_clear_mode_flags(0x0202f440). Let list be 0x0202a4d0 and old be the dispatch halfword at gPrng+0x204. If bit 0 at gPrng+0x23a is clear, write 5 at list+0x18 and 0xffff at list+0x1a, then save list+4 at list+0x1c. Scan from signed halfword list+0x24 up to but excluding get_card_list_kind_entry_count() for the first index where check_card_list_entry_valid returns zero. Store that index or the original starting value at 0x0202f3c0+0x24, zero the next halfword and write (old & 0xc03f) | 0xc0 to that dispatch halfword. If bit 0 is set, restore list+4 from list+0x1c, set bit 0 at gPrng+0x244 and write old & 0xc03f to that dispatch halfword. Return 1 on either completed path.
 transition_banlist_pass_to_card_list:
     push {r4,r5,r6,lr}                       @ 081089d8 70b5
     ldr r0, DAT_08108a1c                     @ 081089da 1048
@@ -2349,7 +2349,7 @@ LAB_08108a3a:
     cmp r4,r6                                @ 08108a3a b442
     bge LAB_08108a4a                         @ 08108a3c 05da
     adds r0,r4,#0x0    @ 08108a3e 201c
-    bl check_card_index_in_format_range      @ 08108a40 fcf7a0fe
+    bl check_card_list_entry_valid           @ 08108a40 fcf7a0fe
     cmp r0,#0x0                              @ 08108a44 0028
     bne LAB_08108a38                         @ 08108a46 f7d1
     movs r5,#0x1    @ 08108a48 0125
@@ -2791,7 +2791,7 @@ return_one_deck_edit_stub:
     movs r0,#0x1    @ 08108da0 0120
     bx lr                                    @ 08108da2 7047
 
-@ deck_edit 场景中卡牌列表页面的每帧驱动函数. 调用 dispatch_card_list_scene_state 执行状态机分派, draw_card_list_cursor_sprites 刷新 OAM. 若 dispatch 返回非零则读 [0x0202a4d0+0x1e] 场景状态字 (5 路 switch): 状态 1-4 各写 slot_type 1-4 至 [ctx+0x18] 并遍历 card_index 调用 check_card_index_in_format_range 筛选首条有效卡牌; 状态 0 执行退出/还原. 返回 0=无转换, 1=完成转换. 由 enter_deck_edit_page 注册为主帧处理器.
+@ deck_edit 场景中卡牌列表页面的每帧驱动函数. 调用 dispatch_card_list_scene_state 执行状态机分派, draw_card_list_cursor_sprites 刷新 OAM. 若 dispatch 返回非零则读 [0x0202a4d0+0x1e] 场景状态字 (5 路 switch): 状态 1-4 各写 slot_type 1-4 至 [ctx+0x18] 并遍历 card_index 调用 check_card_list_entry_valid 筛选首条有效卡牌; 状态 0 执行退出/还原. 返回 0=无转换, 1=完成转换. 由 enter_deck_edit_page 注册为主帧处理器.
 tick_deck_edit_card_list_frame:
     push {r4,r5,r6,lr}                       @ 08108da4 70b5
     bl dispatch_card_list_scene_state        @ 08108da6 fbf71ffd
@@ -2855,7 +2855,7 @@ LAB_08108e12:
     cmp r0,#0x1                              @ 08108e1a 0128
     bne LAB_08108e30                         @ 08108e1c 08d1
     adds r0,r4,#0x0    @ 08108e1e 201c
-    bl check_card_index_in_format_range      @ 08108e20 fcf7b0fc
+    bl check_card_list_entry_valid           @ 08108e20 fcf7b0fc
     cmp r0,#0x0                              @ 08108e24 0028
     bne LAB_08108e10                         @ 08108e26 f3d1
     b LAB_08108e3a                           @ 08108e28 07e0
@@ -2864,7 +2864,7 @@ DAT_08108e2c:
     .word  0x0202a4d0                     @ 08108e2c d0a40202
 LAB_08108e30:
     adds r0,r4,#0x0    @ 08108e30 201c
-    bl check_card_index_in_format_range      @ 08108e32 fcf7a7fc
+    bl check_card_list_entry_valid           @ 08108e32 fcf7a7fc
     cmp r0,#0x0                              @ 08108e36 0028
     beq LAB_08108e10                         @ 08108e38 ead0
 LAB_08108e3a:

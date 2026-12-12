@@ -1,0 +1,1 @@
+Load the scroll arrow graphics: tile_2d_row_copy(CARD_LIST_SCROLL_ARROW_OBJ_TILES_VRAM, card_list_scroll_arrow_tiles, 8, 2) and copy_bytes_by_halfword(CARD_LIST_OBJ_PALETTE8_RAM, card_list_scroll_arrow_palette, 0x20). Return 1. Called by init_card_list_scene_display_and_cursor for list kinds other than 0.

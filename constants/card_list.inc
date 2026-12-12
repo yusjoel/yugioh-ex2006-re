@@ -132,3 +132,26 @@
 .equ CUSTOM_BANLIST_VALID_BITS_FROM_TABLE,  0x00001830  @ 自定义禁卡表有效位图相对 gRamBanlistTable 的偏移 0x1830（12 槽 x 0x204 之后，= EWRAM_BASE+0x6c28）
 .equ GSETTINGS_FROM_RAM_BANLIST_TABLE,      0x00001834  @ gSettings 相对 gRamBanlistTable 的偏移 0x1834（= EWRAM_BASE+GSETTINGS_OFFSET）
 .equ CARD_LIST_SCENE_BLDCNT_BG0_ALPHA,      0x00003e41  @ 卡表选择场景淡入完成后的 BLDCNT：BG0 第一目标、alpha 混合、BG1-BG3/OBJ/背景第二目标
+.equ DECK_RULE_KEY_20038,                   0x00004e46  @ 挑战码 20038：check_builtin_banlist_unlocked 以 check_standard_challenge_unlock_condition 判定内建禁卡表 8 是否开放
+.equ DECK_RULE_KEY_20040,                   0x00004e48  @ 挑战码 20040：内建禁卡表 6 的开放条件（check_standard_challenge_unlock_condition）
+.equ DECK_RULE_KEY_20041,                   0x00004e49  @ 挑战码 20041：内建禁卡表 5 的开放条件（check_standard_challenge_unlock_condition）
+.equ CARD_LIST_PICKER_4BPP_BUNDLE_DEST,     0x00001f03  @ 卡表选择场景 4bpp BG 资源包目标：低字节字符页 3，高字节首屏幕块 31（load_bg_bundle_to_screen_blocks_4bpp 第 5 参数）
+.equ CARD_LIST_PICKER_8BPP_BUNDLE_DEST,     0x00001e03  @ 卡表选择场景 8bpp BG 资源包目标：低字节字符页 3，高字节首屏幕块 30（load_bg_bundle_to_screen_blocks_8bpp 第 5 参数）
+.equ CARD_LIST_PICKER_TITLE_TILES_VRAM,     0x06000040  @ 卡表选择场景 BG0 tile 2：标题行文字 30x2 tile（tilemap 第 0..1 行）
+.equ CARD_LIST_PICKER_ROW_TILES_VRAM,       0x06000800  @ 卡表选择场景 BG0 tile 0x40：8 个列表行槽，每槽 24x2 tile = 0x600 B（行底 + 文字）
+.equ CARD_LIST_PICKER_HINT_TILES_VRAM,      0x06003800  @ 卡表选择场景 BG0 tile 0x1c0：START 提示行 24x2 tile（tilemap 第 18..19 行）
+.equ CARD_LIST_SCROLL_ARROW_OBJ_TILES_VRAM, 0x06016300  @ OBJ tile 0x318：卡表滚动箭头 8x2 tile（card_list_scroll_arrow_tiles）
+.equ CARD_LIST_TITLE_TEXT_COLORS,           0x00030001  @ render_text_dual_pass_with_shadow 打包色：位 23:16 阴影色 3，位 7:0 文字色 1（牌组菜单标题）
+.equ CARD_LIST_ROW_TEXT_COLORS,             0x00010002  @ render_text_dual_pass_with_shadow 打包色：阴影色 1，文字色 2（牌组名、菜单项、START 提示）
+.equ CARD_LIST_STR_DECK_MENU,               0x00000699  @ game string 0x699 "Deck Menu"（种类 0 标题）
+.equ CARD_LIST_STR_UNUSED_SLOT,             0x0000069a  @ game string 0x69a "(not used)"（无效条目行）
+.equ CARD_LIST_STR_START_VIEW_CONTENTS,     0x0000069b  @ game string 0x69b "START: View contents"（种类 1..6 提示行）
+.equ CARD_LIST_MENU_ITEM_STR_BASE,          0x0000069c  @ 菜单条目 ID n 的 game string = 0x69c + n（0 Save Recipe .. 8 Card desc. display settings）
+.equ CARD_LIST_STR_SAVE_RECIPE,             0x0000069c  @ game string 0x69c "Save Recipe"（种类 1 标题）
+.equ CARD_LIST_STR_READ_RECIPE,             0x0000069d  @ game string 0x69d "Read Recipe"（种类 2、4 标题）
+.equ CARD_LIST_STR_CHANGE_RECIPE_NAME,      0x0000069e  @ game string 0x69e "Change Recipe Name"（种类 3 标题）
+.equ CARD_LIST_STR_CHANGE_BANLIST,          0x000006cc  @ game string 0x6cc "Change Forbidden/Limited Card List"（种类 6 标题）
+.equ CARD_LIST_STR_SAVE_BANLIST,            0x000006cd  @ game string 0x6cd "Save Forbidden/Limited Card List"（种类 5 标题）
+.equ CUSTOM_BANLIST_TABLE_OFFSET,           0x000053f8  @ EWRAM_BASE+0x53f8 = gRamBanlistTable：自定义禁卡表槽 j 在 +j*0x204
+.equ CARD_LIST_UP_ARROW_ATTR2,              0x00008f18  @ 卡表上滚动箭头 OAM attr2：tile 0x318、优先级 3、调色板 8（计时器 +0x2e 非 0 时 +4 → tile 0x31c）
+.equ CARD_LIST_DOWN_ARROW_ATTR2,            0x00008f1e  @ 卡表下滚动箭头 OAM attr2：tile 0x31e、优先级 3、调色板 8（计时器 +0x30 为 0 时 -4 → tile 0x31a）

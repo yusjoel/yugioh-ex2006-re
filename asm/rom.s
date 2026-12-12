@@ -984,8 +984,8 @@ name_o_shared_tiles:
 @   - 0x1E25674..0x1E25F34 (0x8C0 B):   state sheets (FUN_081016c0 s1 small/big + s3)
 @   - 0x1E25F34..0x1E265B4 (0x680 B):   gap
 @   - 0x1E265B4..0x1E2FEB4 (0x9900 B):  switch sheets 13 cases (FUN_08109788)
-@   - 0x1E2FEB4..0x1E310B4 (0x1200 B):  post-case9 未知格式 (FF/AA-dominant)
-@   - 0x1E310B4..0x1E312B4 (0x200 B):   aux OBJ 箭头 (FUN_081066fc)
+@   - 0x1E2FEB4..0x1E310B4 (0x1200 B):  卡表行底 tile 与行光标 tile（card_list_kind_gfx_sets）
+@   - 0x1E310B4..0x1E312B4 (0x200 B):   卡表滚动箭头 OBJ tile (load_card_list_scroll_arrow_gfx)
 @   - 0x1E312B4..0x1E31554 (0x2A0 B):   剩余未知
 boot_konami_bitmap:
     .hword 15, 0
@@ -1301,9 +1301,20 @@ card_spell_trap_icon_sheet:  @ 0x09e2cdb4 魔法/陷阱细分图标 8 项，每�
 card_status_sprite_sheet:  @ 0x09e2ddb4 (32+1 card status OBJ sprite items, 0x100B each, index 0..31 active)
 	.incbin "graphics/bin/ui-misc/switch_sheets/case_9_0x01E2DDB4.bin"
 
-	.incbin "roms/2343.gba", 0x1E2FEB4, 0x1200
+@ 卡表列表行底 tile（4bpp，24x2 tile = 0x600 B）：card_list_kind_gfx_sets +0，复制到 BG0 tile 0x40 + 槽*48
+card_list_row_bg_tiles_menu:  @ 0x09e2feb4 种类 0（牌组菜单）
+	.incbin "roms/2343.gba", 0x1E2FEB4, 0x600
+card_list_row_bg_tiles_list:  @ 0x09e304b4 种类 1..6
+	.incbin "roms/2343.gba", 0x1E304B4, 0x600
+@ 卡表行光标 OBJ tile（4bpp，12x2 tile，每行 0x180 B）：card_list_kind_gfx_sets +8，载入 OBJ tile 0x354
+card_list_row_cursor_tiles_menu:  @ 0x09e30ab4 种类 0
+	.incbin "roms/2343.gba", 0x1E30AB4, 0x300
+card_list_row_cursor_tiles_list:  @ 0x09e30db4 种类 1..6
+	.incbin "roms/2343.gba", 0x1E30DB4, 0x300
 
-@ aux OBJ 箭头 × 4 (FUN_081066fc, 16 tiles 4bpp)
+@ 卡表滚动箭头 OBJ tile（4bpp，8x2 tile）：load_card_list_scroll_arrow_gfx 载入 OBJ tile 0x318；
+@ 2x2 tile 块依次为上箭头、下箭头，以及计时器 +0x2e / +0x30 非 0 时替换显示的上、下箭头帧（draw_card_list_scroll_arrow_sprites）
+card_list_scroll_arrow_tiles:  @ 0x09e310b4
 	.incbin "graphics/bin/ui-misc/FUN081066fc_obj_01E310B4.bin"
 
 	.incbin "roms/2343.gba", 0x1E312B4, 0x2A0
@@ -1313,14 +1324,24 @@ card_status_sprite_sheet:  @ 0x09e2ddb4 (32+1 card status OBJ sprite items, 0x10
 
 @ 后 16MB 中间段后部：ROM偏移 0x1E31714 - 0x1E58D0D
 @ 已拆分：
-@   - 0x1E31714..0x1E31754 (0x40 B): 未知
-@   - 0x1E31754..0x1E31774 (0x20 B): 动画调色板 (FUN_081058c8)
-@   - 0x1E31774..0x1E31794 (0x20 B): 未知
-@   - 0x1E31794..0x1E317B4 (0x20 B): OBJ 辅助调色板 (FUN_081066fc)
+@   - 0x1E31714..0x1E31754 (0x40 B): 卡表 BG 调色板 10（菜单 / 列表）
+@   - 0x1E31754..0x1E31774 (0x20 B): 卡表行光标 OBJ 调色板 (cycle_card_list_row_cursor_palette)
+@   - 0x1E31774..0x1E31794 (0x20 B): 卡表行光标 OBJ 调色板（列表种类 1..6）
+@   - 0x1E31794..0x1E317B4 (0x20 B): 卡表滚动箭头 OBJ 调色板 (load_card_list_scroll_arrow_gfx)
 @   - 0x1E317B4..0x1E58D0B (0x27558 B) 含 demo 资源、SDK 断言、TitleEx 表与路径及后续数据，分界见下
-	.incbin "roms/2343.gba", 0x1E31714, 0x40
+@ 卡表 BG 调色板 10（card_list_kind_gfx_sets +4，复制到 CARD_LIST_BG_PALETTE10_RAM）
+card_list_bg_palette_menu:  @ 0x09e31714 种类 0
+	.incbin "roms/2343.gba", 0x1E31714, 0x20
+card_list_bg_palette_list:  @ 0x09e31734 种类 1..6
+	.incbin "roms/2343.gba", 0x1E31734, 0x20
+@ 卡表行光标 OBJ 调色板 11（card_list_kind_gfx_sets +0xc）；种类 0 的一份同时是
+@ cycle_card_list_row_cursor_palette 每帧循环色 11..14 的来源
+card_list_row_cursor_palette:  @ 0x09e31754
 	.incbin "graphics/bin/ui-misc/FUN081058c8_anim_pal_01E31754.bin"
+card_list_row_cursor_palette_list:  @ 0x09e31774 种类 1..6
 	.incbin "roms/2343.gba", 0x1E31774, 0x20
+@ 卡表滚动箭头 OBJ 调色板 8（load_card_list_scroll_arrow_gfx）
+card_list_scroll_arrow_palette:  @ 0x09e31794
 	.incbin "graphics/bin/ui-misc/FUN081066fc_obj_pal_01E31794.bin"
 	.incbin "roms/2343.gba", 0x1E317B4, 0x7F04      @ 0x1E317B4..0x1E396B8 demo 资源块前 (SDK 调试串等, 未结构化)
 @ demo/exodia 资源块 (0x1E396B8..0x1E398DC, 548B)，生成: tools/rom-export/export_demo_exodia_resources.py
@@ -3494,7 +3515,81 @@ card_list_menu_items_other_lang:  @ 0x09e60546 其它语言的菜单条目 ID（
 card_list_menu_item_lists:  @ 0x09e60558
     .word 9, card_list_menu_items_lang0
     .word 8, card_list_menu_items_other_lang
-	.incbin "roms/2343.gba", 0x1E60568, 0xC24     @ ..0x1E6118C 文件路径表前
+@ 卡表行光标精灵部件表（格式同 card_list_cursor_parts_*：tile 列 (u8)、tile 行 (u8)、dX、dY (s16)、OAM 形状/尺寸位 (u16)）；
+@ draw_card_list_row_cursor_sprites 以 OBJ tile 0x354 + 行*32 + 列、调色板 11 绘制
+card_list_row_cursor_parts_0:  @ 0x09e60568 组 0，8 个部件
+    .byte 0, 0
+    .hword -4, 0, 0x8000
+    .byte 1, 0
+    .hword 0, 0, 0x4080
+    .byte 1, 0
+    .hword 32, 0, 0x4080
+    .byte 1, 0
+    .hword 64, 0, 0x4080
+    .byte 1, 0
+    .hword 96, 0, 0x4080
+    .byte 1, 0
+    .hword 128, 0, 0x4080
+    .byte 1, 0
+    .hword 160, 0, 0x8000
+    .byte 2, 0
+    .hword 165, 0, 0x4080
+card_list_row_cursor_parts_1:  @ 0x09e605a8 组 1，8 个部件
+    .byte 6, 0
+    .hword -4, 0, 0x8000
+    .byte 7, 0
+    .hword 0, 0, 0x4080
+    .byte 7, 0
+    .hword 32, 0, 0x4080
+    .byte 7, 0
+    .hword 64, 0, 0x4080
+    .byte 7, 0
+    .hword 96, 0, 0x4080
+    .byte 7, 0
+    .hword 128, 0, 0x4080
+    .byte 7, 0
+    .hword 160, 0, 0x8000
+    .byte 8, 0
+    .hword 165, 0, 0x4080
+@ 卡表行光标精灵组 2 条 x 12 B：块号、dX、dY、部件数 (s16)，部件表指针；位置为 X 120、Y 行*16 + 24（种类 0）或 25
+card_list_row_cursor_sprite_groups:  @ 0x09e605e8
+    .hword 0, -97, -8, 8
+    .word card_list_row_cursor_parts_0  @ 组 0
+    .hword 0, -97, -8, 8
+    .word card_list_row_cursor_parts_1  @ 组 1
+@ 列表种类 0..6 的图形记录 7 条 x 32 B：+0 行底 tile、+4 BG 调色板 10、+8 行光标 tile、+0xc 行光标调色板、
+@ +0x10 4bpp BG 资源包（BG3 屏幕块 31）、+0x14 8bpp BG 资源包（BG2 屏幕块 30）、+0x18/+0x1a 两包的字符槽、
+@ +0x1c/+0x1e BG2HOFS/BG2VOFS 取负；init_card_list_picker_bg_and_text 等按 gCardListState+0x18 取用
+card_list_kind_gfx_sets:  @ 0x09e60600
+    .word card_list_row_bg_tiles_menu, card_list_bg_palette_menu  @ 种类 0
+    .word card_list_row_cursor_tiles_menu, card_list_row_cursor_palette
+    .word 0x09e317b4, 0x09e363bc  @ 4bpp / 8bpp BG 资源包
+    .hword 2, 128, 171, 124
+    .word card_list_row_bg_tiles_list, card_list_bg_palette_list  @ 种类 1
+    .word card_list_row_cursor_tiles_list, card_list_row_cursor_palette_list
+    .word 0x09e32bec, 0x09e36e74  @ 4bpp / 8bpp BG 资源包
+    .hword 2, 128, 188, 109
+    .word card_list_row_bg_tiles_list, card_list_bg_palette_list  @ 种类 2
+    .word card_list_row_cursor_tiles_list, card_list_row_cursor_palette_list
+    .word 0x09e32bec, 0x09e37690  @ 4bpp / 8bpp BG 资源包
+    .hword 2, 128, 182, 114
+    .word card_list_row_bg_tiles_list, card_list_bg_palette_list  @ 种类 3
+    .word card_list_row_cursor_tiles_list, card_list_row_cursor_palette_list
+    .word 0x09e32bec, 0x09e37ea0  @ 4bpp / 8bpp BG 资源包
+    .hword 2, 128, 183, 122
+    .word card_list_row_bg_tiles_list, card_list_bg_palette_list  @ 种类 4
+    .word card_list_row_cursor_tiles_list, card_list_row_cursor_palette_list
+    .word 0x09e32bec, 0x09e37690  @ 4bpp / 8bpp BG 资源包
+    .hword 2, 128, 182, 114
+    .word card_list_row_bg_tiles_list, card_list_bg_palette_list  @ 种类 5
+    .word card_list_row_cursor_tiles_list, card_list_row_cursor_palette_list
+    .word 0x09e34344, 0x09e3859c  @ 4bpp / 8bpp BG 资源包
+    .hword 2, 192, 192, 109
+    .word card_list_row_bg_tiles_list, card_list_bg_palette_list  @ 种类 6
+    .word card_list_row_cursor_tiles_list, card_list_row_cursor_palette_list
+    .word 0x09e34344, 0x09e3859c  @ 4bpp / 8bpp BG 资源包
+    .hword 2, 192, 192, 109
+	.incbin "roms/2343.gba", 0x1E606E0, 0xAAC     @ ..0x1E6118C 文件路径表前
 
 @ 内部文件路径表（ROM偏移 0x1E6118C - 0x1E63BE8）
 @ 339 条 null 终止 ASCII 文件路径（deck/*.ydc, titleEx/*.LZncgr 等），共 10,844 字节

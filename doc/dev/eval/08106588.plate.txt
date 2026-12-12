@@ -1,0 +1,1 @@
+Copy the 0x600-byte row background tiles (record +0 of card_list_kind_gfx_sets[gCardListState+0x18]) to row slot r0 at CARD_LIST_PICKER_ROW_TILES_VRAM + r0 * 0x600. Return 1.

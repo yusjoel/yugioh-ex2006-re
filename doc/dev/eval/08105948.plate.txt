@@ -1,0 +1,1 @@
+Increment the scroll arrow phase gCardListView+0x2a and reset it to 0 above 29 (30-frame period); draw_card_list_scroll_arrow_sprites derives the arrow offset from it. Return 1. Called by render_card_list_scene_frame_tail for list kinds other than 0.

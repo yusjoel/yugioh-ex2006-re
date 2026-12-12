@@ -1,0 +1,1 @@
+Map the 8 visible list rows onto the BG0 tilemap BG_SCREENBLOCK_28_BASE: screen row r (0..7) shows row slot s = (gCardListView+0x26 + r) % 8, tilemap rows 2 + 2r and 3 + 2r from column 3 get 24 entries each of tiles 0x40 + s * 48 + half * 24 + k with CARD_LIST_TILEMAP_PAL10. Return 1.

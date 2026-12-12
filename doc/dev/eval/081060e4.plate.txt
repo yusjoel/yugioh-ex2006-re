@@ -1,0 +1,1 @@
+Draw string r3 at X r0, Y r1 with text_render_wrapper twice: first with glyph style (bits 23:16 of r2) | 0x8100, then with (bits 7:0 of r2) | 0x100; the packed r2 holds the shadow color in bits 23:16 and the text color in bits 7:0. Return 1.
