@@ -1,6 +1,1 @@
-card_list scene BG register and scroll offset init function. Calls init_card_list_scene_display_and_cursor to configure background layer registers, then calls reset_card_list_cursor_pulse to reset scroll offset. Finally updates gPrng[0x81*4] = (existing & 0xffffc03f) | 0x100: writes BG0CNT screen_base field to 4 (0x100>>2=4). Returns 1. Called by enter_forb_ltd_lists_page indirect table on scene entry.
-
-Constants:
-- gPrng[0x81*4] (0x204 from gPrng) = BG0CNT mirror register
-- 0xffffc03f = non-screen_base bits mask
-- 0x100 = screen_base=4 (BG0CNT bits[12:8])
+Step 3 of forb_ltd_lists_page_step_fns: init_card_list_scene_display_and_cursor (picker display for list kind gCardListState+0x18, 6 Change or 5 Save banlist), reset_card_list_cursor_pulse, select step 4. Return 1.

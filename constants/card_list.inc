@@ -182,3 +182,13 @@
 .equ CARD_LIST_SORT_POPUP_FILL_OAM_TILE,    0x00009b98  @ 排序键浮窗中段精灵：tile 0x398、调色板 9、优先级 2（8/16/32 像素宽分段）
 .equ CARD_LIST_STATE_SIZE,                  0x00004ee4  @ gCardListState 字节数（init_card_list_scene_state 清零长度）
 .equ CARD_LIST_OPTIONS_SAVE_OFFSET,         0x00006c30  @ EWRAM_BASE+0x6c30 存档字节：位 0..4 = gCardListState+0x16 位 0..4（卡表显示选项），位 7:5 保留
+.equ CARD_LIST_PREV_KIND_NONE,              0x0000ffff  @ gCardListState+0x1a 无前一列表种类：init_card_list_scene_display_and_cursor 不按 +0x1a 预置菜单行
+.equ CARD_LIST_CUSTOM_BANLIST_SLOT_BIAS,    0x0000fff6  @ u16 -10：gSettings 位 9:4 的禁卡表号 b（10 起为自定义槽）换算为自定义槽 b-10，再加内建表数得选择列表行
+.equ CARD_LIST_OPTION_GRID_ICON_OBJ_TILES_VRAM, 0x06011000  @ OBJ tile 0x80：选项格框各格 16x16 8bpp 图标（格 i 在 +(i/8)*0x800+(i%8)*0x80，4x2 tile）
+.equ CARD_LIST_OPTION_GRID_TL_ENTRY,        0x0000b0a0  @ 选项格框左上角 BG1 tilemap 项：tile 0xa0、调色板 11（+1 为右上角 0xa1）
+.equ CARD_LIST_OPTION_GRID_BL_ENTRY,        0x0000b0a2  @ 选项格框左下角 tilemap 项：tile 0xa2、调色板 11（+1 为右下角 0xa3）
+.equ CARD_LIST_OPTION_GRID_TOP_ENTRY,       0x0000b0a4  @ 选项格框上边 tilemap 项：tile 0xa4、调色板 11
+.equ CARD_LIST_OPTION_GRID_BOTTOM_ENTRY,    0x0000b0a5  @ 选项格框下边 tilemap 项：tile 0xa5、调色板 11
+.equ CARD_LIST_OPTION_GRID_LEFT_ENTRY,      0x0000b0a6  @ 选项格框左边 tilemap 项：tile 0xa6、调色板 11
+.equ CARD_LIST_OPTION_GRID_RIGHT_ENTRY,     0x0000b0a7  @ 选项格框右边 tilemap 项：tile 0xa7、调色板 11
+.equ CARD_LIST_BG_PALETTE11_COLOR3_RAM,     0x05000166  @ BG 调色板 11 第 3 色：选项格框载入 13 色（card_mini_frame_pal_gap+0x66）到色 3..15

@@ -760,7 +760,7 @@ init_card_list_display_and_objs:
     bx r1                                    @ 080fe304 0847
     .zero  0x2
 
-@ Per-frame input handler of the card list screen. r6 is gCardListState and r7 is gCardListView. Read the key masks at gPrng+0x148, +0x14a and +0x14e. While gCardListView+0x1e bit 0 is set, run tick_card_info_page_then_restore_list, clear the bit when it returns nonzero and return 0. Otherwise handle gCardListView+0x1e bit 1 (card description panel) and bit 3, the slot-type jump table indexed by gCardListView+0x38 and the input for page gCardListState+6 and mode gCardListState+0. Paths that leave the screen store an exit code at gCardListState+2 and return 1 through return_from_card_list_frame. Other paths continue in render_card_list_frame_tail. BL instructions to render_card_list_frame_tail, return_zero_from_card_list_frame and return_from_card_list_frame are long branches inside this function.
+@ Per-frame input handler of the card list screen. r6 is gCardListState and r7 is gCardListView. Read the key masks at gPrng+0x148, +0x14a and +0x14e. While gCardListView+0x1e bit 0 is set, run tick_card_info_page_then_restore_list, clear the bit when it returns nonzero and return 0. Otherwise handle gCardListView+0x1e bit 1 (card description panel) and bit 3 (option grid; its answer runs card_list_option_grid_case_table indexed by the frame number gCardListView+0x38) and the input for page gCardListState+6 and mode gCardListState+0. Paths that leave the screen store an exit code at gCardListState+2 and return 1 through return_from_card_list_frame. Other paths continue in render_card_list_frame_tail. BL instructions to render_card_list_frame_tail, return_zero_from_card_list_frame and return_from_card_list_frame are long branches inside this function.
 tick_card_list_input_and_render:
     push {r4,r5,r6,r7,lr}                    @ 080fe308 f0b5
     .hword 0x4657    @ 080fe30a 5746
@@ -813,7 +813,7 @@ LAB_080fe35c:
 lit_gcardliststate_e36c:
     .word  gCardListState                 @ 080fe36c d0a40202  r6: mode +0, exit code +2, entry +4, page +6 and cursor fields.
 lit_gcardlistview_e370:
-    .word  gCardListView                  @ 080fe370 c0f30202  r7: view flags +0x1e and +0x1f, slot type +0x38.
+    .word  gCardListView                  @ 080fe370 c0f30202  r7: view flags +0x1e and +0x1f, option grid frame number +0x38.
 lit_gprng_e374:
     .word  gPrng                          @ 080fe374 40000003  Key masks at gPrng+0x148, +0x14a and +0x14e.
 LAB_080fe378:
@@ -835,7 +835,7 @@ LAB_080fe394:
     bne LAB_080fe39e                         @ 080fe39a 00d1
     b LAB_080fe612                           @ 080fe39c 39e1
 LAB_080fe39e:
-    bl render_card_stats_text_unless_timed_out @ 080fe39e 01f01ffa
+    bl handle_card_list_option_grid_unless_timed_out @ 080fe39e 01f01ffa
     cmp r0,#0x0                              @ 080fe3a2 0028
     bne LAB_080fe3aa                         @ 080fe3a4 01d1
     bl render_card_list_frame_tail           @ 080fe3a6 00f000fe
@@ -844,7 +844,7 @@ LAB_080fe3aa:
     adds r0,#0x44    @ 080fe3ac 4430
     movs r5,#0x0    @ 080fe3ae 0025
     ldrsh r4,[r0,r5]                         @ 080fe3b0 445f
-    bl clear_card_list_slot0_and_mode_bits   @ 080fe3b2 0bf019f9
+    bl close_card_list_option_grid           @ 080fe3b2 0bf019f9
     adds r0,r7,#0x0    @ 080fe3b6 381c
     adds r0,#0x46    @ 080fe3b8 4630
     ldrh r0,[r0,#0x0]                        @ 080fe3ba 0088
@@ -861,33 +861,33 @@ LAB_080fe3ca:
     bl render_card_list_frame_tail           @ 080fe3d2 00f0eafd
 LAB_080fe3d6:
     lsls r0,r0,#0x2    @ 080fe3d6 8000
-    ldr r1, lit_card_list_slot_type_case_table_e3e0 @ 080fe3d8 0149
+    ldr r1, lit_card_list_option_grid_case_table_e3e0 @ 080fe3d8 0149
     adds r0,r0,r1    @ 080fe3da 4018
     ldr r0,[r0,#0x0]                         @ 080fe3dc 0068
     .hword 0x4687    @ 080fe3de 8746
-lit_card_list_slot_type_case_table_e3e0:
-    .word  card_list_slot_type_case_table @ 080fe3e0 e4e30f08  19-entry jump table indexed by gCardListView+0x38.
-card_list_slot_type_case_table:
-    .word  card_list_slot_type_case_scroll @ 080fe3e4 30e40f08
-    .word  card_list_slot_type_case_scroll @ 080fe3e8 30e40f08
-    .word  card_list_slot_type_case_scroll @ 080fe3ec 30e40f08
-    .word  card_list_slot_type_case_scroll @ 080fe3f0 30e40f08
-    .word  card_list_slot_type_case_scroll @ 080fe3f4 30e40f08
-    .word  card_list_slot_type_case_scroll @ 080fe3f8 30e40f08
-    .word  card_list_slot_type_case_scroll @ 080fe3fc 30e40f08
-    .word  card_list_slot_type_case_scroll @ 080fe400 30e40f08
-    .word  card_list_slot_type_case_entry @ 080fe404 9ae40f08
-    .word  card_list_slot_type_case_scroll @ 080fe408 30e40f08
-    .word  card_list_slot_type_case_field_index @ 080fe40c cae40f08
-    .word  card_list_slot_type_case_field_index @ 080fe410 cae40f08
-    .word  card_list_slot_type_case_row_col_0 @ 080fe414 f4e40f08
-    .word  card_list_slot_type_case_row_col_1 @ 080fe418 18e50f08
-    .word  card_list_slot_type_case_row_col_2 @ 080fe41c 3ce50f08
-    .word  card_list_slot_type_case_row_col_3 @ 080fe420 60e50f08
-    .word  card_list_slot_type_case_row_col_4 @ 080fe424 84e50f08
-    .word  card_list_slot_type_case_row_col_5 @ 080fe428 a8e50f08
-    .word  card_list_slot_type_case_row_col_6 @ 080fe42c d2e50f08
-card_list_slot_type_case_scroll:
+lit_card_list_option_grid_case_table_e3e0:
+    .word  card_list_option_grid_case_table @ 080fe3e0 e4e30f08  19-entry jump table indexed by gCardListView+0x38.
+card_list_option_grid_case_table:
+    .word  card_list_option_grid_case_scroll @ 080fe3e4 30e40f08
+    .word  card_list_option_grid_case_scroll @ 080fe3e8 30e40f08
+    .word  card_list_option_grid_case_scroll @ 080fe3ec 30e40f08
+    .word  card_list_option_grid_case_scroll @ 080fe3f0 30e40f08
+    .word  card_list_option_grid_case_scroll @ 080fe3f4 30e40f08
+    .word  card_list_option_grid_case_scroll @ 080fe3f8 30e40f08
+    .word  card_list_option_grid_case_scroll @ 080fe3fc 30e40f08
+    .word  card_list_option_grid_case_scroll @ 080fe400 30e40f08
+    .word  card_list_option_grid_case_entry @ 080fe404 9ae40f08
+    .word  card_list_option_grid_case_scroll @ 080fe408 30e40f08
+    .word  card_list_option_grid_case_field_index @ 080fe40c cae40f08
+    .word  card_list_option_grid_case_field_index @ 080fe410 cae40f08
+    .word  card_list_option_grid_case_row_col_0 @ 080fe414 f4e40f08
+    .word  card_list_option_grid_case_row_col_1 @ 080fe418 18e50f08
+    .word  card_list_option_grid_case_row_col_2 @ 080fe41c 3ce50f08
+    .word  card_list_option_grid_case_row_col_3 @ 080fe420 60e50f08
+    .word  card_list_option_grid_case_row_col_4 @ 080fe424 84e50f08
+    .word  card_list_option_grid_case_row_col_5 @ 080fe428 a8e50f08
+    .word  card_list_option_grid_case_row_col_6 @ 080fe42c d2e50f08
+card_list_option_grid_case_scroll:
     cmp r4,#0x4                              @ 080fe430 042c
     bne LAB_080fe44c                         @ 080fe432 0bd1
     bl open_card_info_for_selected_entry     @ 080fe434 00f0feff
@@ -935,7 +935,7 @@ LAB_080fe48a:
     strb r0,[r7,#0x1f]                       @ 080fe490 f877
     bl hide_all_card_list_cursor_sprites     @ 080fe492 03f027f8
     bl render_card_list_frame_tail           @ 080fe496 00f088fd
-card_list_slot_type_case_entry:
+card_list_option_grid_case_entry:
     cmp r4,#0x5                              @ 080fe49a 052c
     bne LAB_080fe4b6                         @ 080fe49c 0bd1
     bl open_card_info_for_selected_entry     @ 080fe49e 00f0c9ff
@@ -956,7 +956,7 @@ LAB_080fe4b6:
 LAB_080fe4c2:
     bl refresh_card_list_display             @ 080fe4c2 01f07ffd
     bl render_card_list_frame_tail           @ 080fe4c6 00f070fd
-card_list_slot_type_case_field_index:
+card_list_option_grid_case_field_index:
     movs r0,#0x2    @ 080fe4ca 0220
     adds r1,r4,#0x0    @ 080fe4cc 211c
     bl find_card_in_type_table_by_mode       @ 080fe4ce 0bf025fa
@@ -975,7 +975,7 @@ LAB_080fe4e4:
     movs r4,#0x4    @ 080fe4ee 0424
     ldrsh r0,[r6,r4]                         @ 080fe4f0 305f
     b LAB_080fe5fe                           @ 080fe4f2 84e0
-card_list_slot_type_case_row_col_0:
+card_list_option_grid_case_row_col_0:
     movs r0,#0x3    @ 080fe4f4 0320
     adds r1,r4,#0x0    @ 080fe4f6 211c
     bl find_card_in_type_table_by_mode       @ 080fe4f8 0bf010fa
@@ -992,7 +992,7 @@ LAB_080fe510:
     ldrsh r0,[r6,r1]                         @ 080fe512 705e
     movs r1,#0x0    @ 080fe514 0021
     b LAB_080fe5ca                           @ 080fe516 58e0
-card_list_slot_type_case_row_col_1:
+card_list_option_grid_case_row_col_1:
     movs r0,#0x4    @ 080fe518 0420
     adds r1,r4,#0x0    @ 080fe51a 211c
     bl find_card_in_type_table_by_mode       @ 080fe51c 0bf0fef9
@@ -1009,7 +1009,7 @@ LAB_080fe534:
     ldrsh r0,[r6,r3]                         @ 080fe536 f05e
     movs r1,#0x1    @ 080fe538 0121
     b LAB_080fe5ca                           @ 080fe53a 46e0
-card_list_slot_type_case_row_col_2:
+card_list_option_grid_case_row_col_2:
     movs r0,#0x5    @ 080fe53c 0520
     adds r1,r4,#0x0    @ 080fe53e 211c
     bl find_card_in_type_table_by_mode       @ 080fe540 0bf0ecf9
@@ -1026,7 +1026,7 @@ LAB_080fe558:
     ldrsh r0,[r6,r1]                         @ 080fe55a 705e
     movs r1,#0x2    @ 080fe55c 0221
     b LAB_080fe5ca                           @ 080fe55e 34e0
-card_list_slot_type_case_row_col_3:
+card_list_option_grid_case_row_col_3:
     movs r0,#0x6    @ 080fe560 0620
     adds r1,r4,#0x0    @ 080fe562 211c
     bl find_card_in_type_table_by_mode       @ 080fe564 0bf0daf9
@@ -1043,7 +1043,7 @@ LAB_080fe57c:
     ldrsh r0,[r6,r3]                         @ 080fe57e f05e
     movs r1,#0x3    @ 080fe580 0321
     b LAB_080fe5ca                           @ 080fe582 22e0
-card_list_slot_type_case_row_col_4:
+card_list_option_grid_case_row_col_4:
     movs r0,#0x7    @ 080fe584 0720
     adds r1,r4,#0x0    @ 080fe586 211c
     bl find_card_in_type_table_by_mode       @ 080fe588 0bf0c8f9
@@ -1060,7 +1060,7 @@ LAB_080fe5a0:
     ldrsh r0,[r6,r1]                         @ 080fe5a2 705e
     movs r1,#0x4    @ 080fe5a4 0421
     b LAB_080fe5ca                           @ 080fe5a6 10e0
-card_list_slot_type_case_row_col_5:
+card_list_option_grid_case_row_col_5:
     movs r0,#0x8    @ 080fe5a8 0820
     adds r1,r4,#0x0    @ 080fe5aa 211c
     bl find_card_in_type_table_by_mode       @ 080fe5ac 0bf0b6f9
@@ -1080,7 +1080,7 @@ LAB_080fe5ca:
     adds r2,r4,#0x0    @ 080fe5ca 221c
     bl write_card_list_field_by_row_col      @ 080fe5cc 04f046fe
     b LAB_080fe5fa                           @ 080fe5d0 13e0
-card_list_slot_type_case_row_col_6:
+card_list_option_grid_case_row_col_6:
     movs r0,#0x9    @ 080fe5d2 0920
     adds r1,r4,#0x0    @ 080fe5d4 211c
     bl find_card_in_type_table_by_mode       @ 080fe5d6 0bf0a1f9
@@ -1823,7 +1823,7 @@ LAB_080feb20:
     ands r0,r1    @ 080feb28 0840
     cmp r0,#0x0                              @ 080feb2a 0028
     beq LAB_080feb46                         @ 080feb2c 0bd0
-    bl open_card_frame_view_for_page         @ 080feb2e 00f01dfd
+    bl open_card_list_option_grid_for_page   @ 080feb2e 00f01dfd
     cmp r0,#0x0                              @ 080feb32 0028
     beq LAB_080feb3e                         @ 080feb34 03d0
     movs r0,#0x24    @ 080feb36 2420
@@ -2372,7 +2372,7 @@ LAB_080feeae:
     bl refresh_card_list_display             @ 080fef2c 01f04af8
     b render_card_list_frame_tail            @ 080fef30 3be0
 LAB_080fef32:
-    bl open_card_frame_view_for_page         @ 080fef32 00f01bfb
+    bl open_card_list_option_grid_for_page   @ 080fef32 00f01bfb
     b render_card_list_frame_tail            @ 080fef36 38e0
 LAB_080fef38:
     movs r0,#0x2    @ 080fef38 0220
@@ -3214,8 +3214,8 @@ LAB_080ff566:
     pop {r1}                                 @ 080ff568 02bc
     bx r1                                    @ 080ff56a 0847
 
-@ Open the card frame for page gCardListState+6: save the page at gCardListView+0x46, set the page to 4, call show_card_list_cursor_for_page and render_card_frame_slot_to_vram, then place it with compute_card_slot_size_bounds. Page 0 needs mode 1 and gCardListState+8 = 1 (frame 0xb). Page 1 uses gCardListState+0xa = 1 or 2 (frames 0xc and 0xa) and resolve_card_gfx_row_by_type. Page 2 uses the cursor entry and picks frames 1 through 9 from the mode, section, gCardListState+0x16 bit 6 and the card category from card_stats_table field 8 and card_subtype_category_table. Page 3 maps gCardListState+0x12 = 1..6 to frames 0xd..0x12 placed from card_list_page3_cursor_xy. Return 1 when a frame opens, otherwise 0.
-open_card_frame_view_for_page:
+@ Open the option grid frame for page gCardListState+6: save the page at gCardListView+0x46, set the page to 4, call show_card_list_cursor_for_page and open_card_list_option_grid, then place it with compute_card_slot_size_bounds. Page 0 needs mode 1 and gCardListState+8 = 1 (frame 0xb). Page 1 uses gCardListState+0xa = 1 or 2 (frames 0xc and 0xa) and resolve_card_gfx_row_by_type. Page 2 uses the cursor entry and picks frames 1 through 9 from the mode, section, gCardListState+0x16 bit 6 and the card category from card_stats_table field 8 and card_subtype_category_table. Page 3 maps gCardListState+0x12 = 1..6 to frames 0xd..0x12 placed from card_list_page3_cursor_xy. Return 1 when a frame opens, otherwise 0.
+open_card_list_option_grid_for_page:
     push {r4,r5,r6,r7,lr}                    @ 080ff56c f0b5
     ldr r7, lit_gcardliststate_f584          @ 080ff56e 054f
     ldr r5, lit_gcardlistview_f588           @ 080ff570 054d
@@ -3262,7 +3262,7 @@ LAB_080ff5a8:
     rsbs r2,r2,#0    @ 080ff5ba 5242
     movs r0,#0xb    @ 080ff5bc 0b20
     adds r1,r2,#0x0    @ 080ff5be 111c
-    bl render_card_frame_slot_to_vram        @ 080ff5c0 09f09efe
+    bl open_card_list_option_grid            @ 080ff5c0 09f09efe
     movs r0,#0x18    @ 080ff5c4 1820
     movs r1,#0x14    @ 080ff5c6 1421
     bl compute_card_slot_size_bounds         @ 080ff5c8 0af01ef8
@@ -3289,7 +3289,7 @@ LAB_080ff5e0:
     rsbs r2,r2,#0    @ 080ff5f2 5242
     movs r0,#0xc    @ 080ff5f4 0c20
     adds r1,r2,#0x0    @ 080ff5f6 111c
-    bl render_card_frame_slot_to_vram        @ 080ff5f8 09f082fe
+    bl open_card_list_option_grid            @ 080ff5f8 09f082fe
     movs r0,#0x30    @ 080ff5fc 3020
     movs r1,#0x26    @ 080ff5fe 2621
     bl compute_card_slot_size_bounds         @ 080ff600 0af002f8
@@ -3312,7 +3312,7 @@ LAB_080ff614:
     rsbs r2,r2,#0    @ 080ff626 5242
     movs r0,#0xa    @ 080ff628 0a20
     adds r1,r2,#0x0    @ 080ff62a 111c
-    bl render_card_frame_slot_to_vram        @ 080ff62c 09f068fe
+    bl open_card_list_option_grid            @ 080ff62c 09f068fe
     movs r0,#0x50    @ 080ff630 5020
     movs r1,#0x26    @ 080ff632 2621
     bl compute_card_slot_size_bounds         @ 080ff634 09f0e8ff
@@ -3438,7 +3438,7 @@ LAB_080ff70e:
 LAB_080ff714:
     movs r1,#0x1    @ 080ff714 0121
     rsbs r1,r1,#0    @ 080ff716 4942
-    bl render_card_frame_slot_to_vram        @ 080ff718 09f0f2fd
+    bl open_card_list_option_grid            @ 080ff718 09f0f2fd
     movs r0,#0x1    @ 080ff71c 0120
     ldrb r2,[r7,#0x16]                       @ 080ff71e ba7d
     ands r0,r2    @ 080ff720 1040
@@ -3472,12 +3472,12 @@ LAB_080ff74a:
     cmp r0,#0x5                              @ 080ff752 0528
     bhi switchD_080ff75e__default            @ 080ff754 40d8
     lsls r0,r0,#0x2    @ 080ff756 8000
-    ldr r1, lit_card_frame_page3_switch_table_f760 @ 080ff758 0149
+    ldr r1, lit_option_grid_page3_frame_switch_table_f760 @ 080ff758 0149
     adds r0,r0,r1    @ 080ff75a 4018
     ldr r0,[r0,#0x0]                         @ 080ff75c 0068
 switchD_080ff75e__switchD:
     .hword 0x4687    @ 080ff75e 8746
-lit_card_frame_page3_switch_table_f760:
+lit_option_grid_page3_frame_switch_table_f760:
     .word  switchD_080ff75e__switchdataD_080ff764 @ 080ff760 64f70f08  Six frame cases for gCardListState+0x12 values 1 through 6.
 switchD_080ff75e__switchdataD_080ff764:
     .word  switchD_080ff75e__caseD_0      @ 080ff764 7cf70f08
@@ -3528,7 +3528,7 @@ LAB_080ff792:
     rsbs r2,r2,#0    @ 080ff7be 5242
     adds r0,r6,#0x0    @ 080ff7c0 301c
     adds r1,r2,#0x0    @ 080ff7c2 111c
-    bl render_card_frame_slot_to_vram        @ 080ff7c4 09f09cfd
+    bl open_card_list_option_grid            @ 080ff7c4 09f09cfd
 LAB_080ff7c8:
     adds r0,r5,#0x0    @ 080ff7c8 281c
     adds r1,r4,#0x0    @ 080ff7ca 211c
@@ -3544,8 +3544,8 @@ LAB_080ff7da:
     pop {r1}                                 @ 080ff7dc 02bc
     bx r1                                    @ 080ff7de 0847
 
-@ In mode 1 with the deck timer enabled (gCardListState+0x16 bit 5) and query_deck_timer_remaining returning 0, set gCardListView+0x1e bit 5 and return 1. Otherwise call dispatch_card_stats_text_render and return gCardListView+0x1e bit 5.
-render_card_stats_text_unless_timed_out:
+@ In mode 1 with the deck timer enabled (gCardListState+0x16 bit 5) and query_deck_timer_remaining returning 0, set gCardListView+0x1e bit 5 and return 1. Otherwise call handle_card_list_option_grid_input and return gCardListView+0x1e bit 5.
+handle_card_list_option_grid_unless_timed_out:
     push {r4,lr}                             @ 080ff7e0 10b5
     ldr r1, lit_gcardliststate_f80c          @ 080ff7e2 0a49
     ldr r4, lit_gcardlistview_f810           @ 080ff7e4 0a4c
@@ -3572,7 +3572,7 @@ lit_gcardliststate_f80c:
 lit_gcardlistview_f810:
     .word  gCardListView                  @ 080ff810 c0f30202  Bit 5 of +0x1e marks the expired deck timer.
 LAB_080ff814:
-    bl dispatch_card_stats_text_render       @ 080ff814 09f012fc
+    bl handle_card_list_option_grid_input    @ 080ff814 09f012fc
     ldrb r4,[r4,#0x1e]                       @ 080ff818 a47f
     lsls r0,r4,#0x1a    @ 080ff81a a006
     lsrs r0,r0,#0x1f    @ 080ff81c c00f
@@ -16436,7 +16436,7 @@ return_one_from_scene_dispatch:
 lit_card_list_scene_bldalpha_5750:
     .word  BLDALPHA                       @ 08105750 52000004  Kinds other than 0: BLDALPHA 0x510.
 
-@ Return 1 without side effects. Called next to dispatch_card_list_scene_state by tick_card_list_scene_mode0_exit, tick_deck_edit_card_list_frame and tick_deck_edit_name_input_frame.
+@ Return 1 without side effects. Called next to dispatch_card_list_scene_state by tick_banlist_picker_frame, tick_deck_menu_picker_frame and tick_deck_recipe_picker_frame.
 return_one_scene_stub:
     movs r0,#0x1    @ 08105754 0120
     bx lr                                    @ 08105756 7047
@@ -16468,7 +16468,7 @@ LAB_08105780:
     pop {r1}                                 @ 08105780 02bc
     bx r1                                    @ 08105782 0847
 
-@ Return nonzero when entry i (r0) of list kind k = gCardListState+0x18 exists and is valid, else 0: 1 for kinds 4, 5 and 6, the masked bitmap bit for the recipe kinds. Range: i < get_card_data_format_id() for k 4, i < gCardListState+0x24 + 12 for k 5 and 6, i <= 59 otherwise. Entry i is valid: kind 4 needs 0 <= i < get_card_data_format_id(); kinds 5 and 6 need 0 <= i < gCardListState+0x24 or bit i - gCardListState+0x24 of the u32 bitmap at EWRAM_BASE+CUSTOM_BANLIST_VALID_BITS_OFFSET; other kinds need bit i at EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET. F23 callers scan entries with it: transition_banlist_pass_to_card_list and tick_deck_edit_card_list_frame (kind 1) stop at the first entry where it returns 0 (first free slot); tick_deck_edit_card_list_frame for kinds 2..4 stops at the first nonzero.
+@ Return nonzero when entry i (r0) of list kind k = gCardListState+0x18 exists and is valid, else 0: 1 for kinds 4, 5 and 6, the masked bitmap bit for the recipe kinds. Range: i < get_card_data_format_id() for k 4, i < gCardListState+0x24 + 12 for k 5 and 6, i <= 59 otherwise. Entry i is valid: kind 4 needs 0 <= i < get_card_data_format_id(); kinds 5 and 6 need 0 <= i < gCardListState+0x24 or bit i - gCardListState+0x24 of the u32 bitmap at EWRAM_BASE+CUSTOM_BANLIST_VALID_BITS_OFFSET; other kinds need bit i at EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET. F23 callers scan entries with it: tick_banlist_pass_input_frame and tick_deck_menu_picker_frame (kind 1) stop at the first entry where it returns 0 (first free slot); tick_deck_menu_picker_frame for kinds 2..4 stops at the first nonzero.
 check_card_list_entry_valid:
     push {r4,r5,r6,lr}                       @ 08105784 70b5
     adds r4,r0,#0x0    @ 08105786 041c
@@ -19571,8 +19571,8 @@ return_one_card_list_scene_stub:
     movs r0,#0x1    @ 08106eb4 0120
     bx lr                                    @ 08106eb6 7047
 
-@ Return 1 (movs r0, #1; bx lr). Called by finish_card_list_page_and_save_options, init_puzzle_deck_edit_card_list and init_puzzle_card_list_display.
-return_one_puzzle_card_list_stub:
+@ Return 1 (movs r0, #1; bx lr). Called by finish_card_list_page_and_save_options, finish_deck_edit_page_and_save_deck and init_puzzle_card_list_display.
+return_one_card_list_exit_first_stub:
     movs r0,#0x1    @ 08106eb8 0120
     bx lr                                    @ 08106eba 7047
 

@@ -39,3 +39,7 @@
 ### F23-Seg-1 跟进
 
 状态 OPEN：`gPuzzleCursorState`（`0x02006c30`，`constants/ewram.inc`）实为卡表选项保存字节（`finish_card_list_page_and_save_options` 写入 `EWRAM_BASE+0x6c30`），与 F21 用法冲突，改名须跨模块同步；`copy_card_icon_tiles_to_vram`（F23-Seg-4）加载的是排序键浮窗边框 tile；`set_card_stats_sprite_position`（`0x0810a8d4`，F23-Seg-4）与 `set_card_list_panel_position` 功能相同。见 [F23-Seg-1 提案](F23-Seg-1.proposal.md)。
+
+### F23-Seg-2 跟进
+
+状态 OPEN：`0x0810aeb4 init_puzzle_card_list_display` 函数体为出口/保存序列，名称有误，于其所属 F23 段订正；选项网格记录 +2 半字、+8/+9 字节与 `0x09e60fc0` 表由 Seg-3 函数读取，留 Seg-3；`gPrng+0x244` bit 2 的读取者未找到。见 [F23-Seg-2 提案](F23-Seg-2.proposal.md)。

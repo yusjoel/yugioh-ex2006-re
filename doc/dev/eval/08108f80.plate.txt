@@ -1,0 +1,1 @@
+Step 9 of deck_edit_page_step_fns: open the recipe contents view. gCardListState mode +0 = 2, section +4 = 1; load_deck_record_into_card_list(kind +0x18 == 4, entry +0x22); reset_card_list_scene_state, card_list_screen_init, reset_card_list_cursor_pulse; select step 10. Return 1.

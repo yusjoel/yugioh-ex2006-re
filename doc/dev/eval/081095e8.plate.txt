@@ -1,0 +1,1 @@
+Close the option grid: hide_card_list_cursor_sprite(0), clear gCardListView+0x1e bits 0 and 3. Return 1. Called by tick_card_list_input_and_render after reading the answer gCardListView+0x44.

@@ -1,1 +1,1 @@
-Return 1 (movs r0, #1; bx lr). Called by finish_card_list_page_and_save_options, init_puzzle_deck_edit_card_list and init_puzzle_card_list_display.
+Return 1 (movs r0, #1; bx lr). Called by finish_card_list_page_and_save_options, finish_deck_edit_page_and_save_deck and init_puzzle_card_list_display.

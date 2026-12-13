@@ -1,0 +1,1 @@
+Return 1 (movs r0, #1; bx lr). Entry 11 of deck_edit_page_step_fns, the third slot of the init/tick/exit group of steps 9..11; no step function of the table selects step 11.

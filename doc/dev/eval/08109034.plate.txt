@@ -1,0 +1,1 @@
+Return 1 (movs r0, #1; bx lr). Called by init_card_list_scene_state, init_deck_edit_card_list_scene and init_card_list_main_scene after reset_card_list_cursor_pulse, next to return_one_card_list_scene_stub.

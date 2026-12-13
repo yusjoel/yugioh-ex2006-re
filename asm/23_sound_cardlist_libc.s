@@ -1889,11 +1889,11 @@ lit_gcardlistfontbuf_86f0:
 lit_gprng_step_ctr_mask_86f4:
     .word  GPRNG_STEP_CTR_MASK            @ 081086f4 3fc0ffff  Halfword gPrng+0x204 = (old & 0xc03f) | 0x40: step 1.
 
-@ Step 2 of forb_ltd_lists_page_step_fns. Call return_one_puzzle_card_list_stub, return_one_puzzle_deck_init_stub, return_one_card_list_stub, init_card_list_display_and_objs and return_one_card_list_slot_stub; copy gCardListState+0x16 bits 0..4 into bits 0..4 of the saved options byte EWRAM_BASE+CARD_LIST_OPTIONS_SAVE_OFFSET (bits 7:5 kept), write_save_image_to_sram, set step 9 ((old & 0xc03f) | 0x240 at gPrng+0x204), the null entry that ends the page. Return 1.
+@ Step 2 of forb_ltd_lists_page_step_fns. Call return_one_card_list_exit_first_stub, return_one_card_list_exit_second_stub, return_one_card_list_stub, init_card_list_display_and_objs and return_one_card_list_slot_stub; copy gCardListState+0x16 bits 0..4 into bits 0..4 of the saved options byte EWRAM_BASE+CARD_LIST_OPTIONS_SAVE_OFFSET (bits 7:5 kept), write_save_image_to_sram, set step 9 ((old & 0xc03f) | 0x240 at gPrng+0x204), the null entry that ends the page. Return 1.
 finish_card_list_page_and_save_options:
     push {r4,lr}                             @ 081086f8 10b5
-    bl return_one_puzzle_card_list_stub      @ 081086fa fef7ddfb
-    bl return_one_puzzle_deck_init_stub      @ 081086fe 00f09bfc
+    bl return_one_card_list_exit_first_stub  @ 081086fa fef7ddfb
+    bl return_one_card_list_exit_second_stub @ 081086fe 00f09bfc
     bl return_one_card_list_stub             @ 08108702 fbf711fe
     bl init_card_list_display_and_objs       @ 08108706 f5f7effd
     bl return_one_card_list_slot_stub        @ 0810870a f9f7c1fe
@@ -1958,14 +1958,8 @@ lit_gprng_8780:
 lit_gprng_step_ctr_mask_8784:
     .word  GPRNG_STEP_CTR_MASK            @ 08108784 3fc0ffff  (old & 0xc03f) | 0x240: step 9, the null entry that ends the page.
 
-@ card_list scene variant entry, handles mode=2 (init) and mode=3 (fadeout) initialization phases. Calls tick_card_list_input_and_render + draw_card_list_cursor_sprites + return_one_scene_card_list + return_one_card_list_oam_stub; if frame returns 0 returns 0. Otherwise reads [0x0202a4d0+2] (mode field): mode=2 calls return_one_card_list_stub + init_card_list_display_and_objs, writes [+0x18]=6 / [+0x1a]=0xffff / [+0x1c]=current selected card_id; looks up 0x02000000[+0x6c2c] language byte to match language region slot, writes [0x0202f3c0+0x24]; mode=3 calls apply_blend_fadeout_flat, writes gPrng[0x81*4] = (existing & 0xffffc03f) | 0x180; mode=0/1 writes gPrng[0x91*4] bit2=1.
-@ 
-@ Constants:
-@ - 0x0202a4d0 = card_list main state struct; [+2]=mode; [+0x18]=sub_state; [+0x1a]=0xffff sentinel; [+0x1c]=preview_card_id
-@ - gPrng[0x81*4] (offset 0x204 from gPrng) = BG0CNT mirror register
-@ - 0xffffc03f = BG0CNT field mask (preserve non screen_base/char_base bits)
-@ - 0x180 = screen_base field = 6 (0x180>>2)
-tick_card_list_scene_mode2_init:
+@ Step 1 of forb_ltd_lists_page_step_fns: per-frame banlist card list (mode 3). Call tick_card_list_input_and_render, draw_card_list_cursor_sprites, return_one_scene_card_list and return_one_card_list_oam_stub; return 0 while the tick returns 0. Exit code gCardListState+2: 1 sets gPrng+0x244 bit 2 and selects step 2. 2 opens the Change banlist picker: return_one_card_list_stub, init_card_list_display_and_objs, kind +0x18 = 6, +0x1a = CARD_LIST_PREV_KIND_NONE, +0x1c = section +4; with b = gSettings bits 9:4 the cursor row gCardListView+0x24 is the index of b in the offered built-in banlist bytes +0x26 (count +0x24, row 0 if absent) for b <= 9, else b - 10 + count (CARD_LIST_CUSTOM_BANLIST_SLOT_BIAS); top row +0x26 = 0; step 3. 3: return_one_card_list_stub, init_card_list_display_and_objs, apply_blend_fadeout_flat, step 6 (password input). Other codes clear gPrng+0x244 bit 2 and select step 2. Steps are written (halfword gPrng+0x204 = (old & 0xc03f) | step << 6). Return 1.
+tick_forb_ltd_lists_card_list_scene:
     push {r4,r5,r6,r7,lr}                    @ 08108788 f0b5
     bl tick_card_list_input_and_render       @ 0810878a f5f7bdfd
     adds r4,r0,#0x0    @ 0810878e 041c
@@ -1976,7 +1970,7 @@ tick_card_list_scene_mode2_init:
     bne LAB_081087a2                         @ 0810879e 00d1
     b LAB_08108904                           @ 081087a0 b0e0
 LAB_081087a2:
-    ldr r5, DAT_081087c0                     @ 081087a2 074d
+    ldr r5, lit_gcardliststate_87c0          @ 081087a2 074d
     movs r1,#0x2    @ 081087a4 0221
     ldrsh r0,[r5,r1]                         @ 081087a6 685e
     cmp r0,#0x1                              @ 081087a8 0128
@@ -1993,19 +1987,19 @@ LAB_081087b4:
     beq LAB_08108890                         @ 081087ba 69d0
     b LAB_081088d4                           @ 081087bc 8ae0
     .zero  0x2
-DAT_081087c0:
-    .word  0x0202a4d0                     @ 081087c0 d0a40202
+lit_gcardliststate_87c0:
+    .word  gCardListState                 @ 081087c0 d0a40202  r5: exit code +2; code 2 sets kind +0x18 = 6, +0x1a, +0x1c = section +4; +0x24 offered banlist count, +0x26 their numbers.
 LAB_081087c4:
     bl return_one_card_list_stub             @ 081087c4 fbf7b0fd
     bl init_card_list_display_and_objs       @ 081087c8 f5f78efd
     movs r0,#0x6    @ 081087cc 0620
     strh r0,[r5,#0x18]                       @ 081087ce 2883
-    ldr r0, DAT_08108804                     @ 081087d0 0c48
+    ldr r0, lit_card_list_prev_kind_none_8804 @ 081087d0 0c48
     strh r0,[r5,#0x1a]                       @ 081087d2 6883
     ldrh r0,[r5,#0x4]                        @ 081087d4 a888
     strh r0,[r5,#0x1c]                       @ 081087d6 a883
-    ldr r0, DAT_08108808                     @ 081087d8 0b48
-    ldr r2, DAT_0810880c                     @ 081087da 0c4a
+    ldr r0, lit_ewram_base_8808              @ 081087d8 0b48
+    ldr r2, lit_gsettings_offset_880c        @ 081087da 0c4a
     adds r0,r0,r2    @ 081087dc 8018
     ldrh r0,[r0,#0x0]                        @ 081087de 0088
     lsls r3,r0,#0x16    @ 081087e0 8305
@@ -2016,8 +2010,8 @@ LAB_081087c4:
     movs r4,#0x0    @ 081087ea 0024
     movs r1,#0x24    @ 081087ec 2421
     ldrsh r0,[r5,r1]                         @ 081087ee 685e
-    ldr r6, DAT_08108810                     @ 081087f0 074e
-    ldr r7, PTR_gPrng_08108814               @ 081087f2 084f
+    ldr r6, lit_gcardlistview_8810           @ 081087f0 074e
+    ldr r7, lit_gprng_8814                   @ 081087f2 084f
     cmp r4,r0                                @ 081087f4 8442
     bge LAB_08108840                         @ 081087f6 23da
     adds r0,r5,#0x0    @ 081087f8 281c
@@ -2026,19 +2020,19 @@ LAB_081087c4:
     ldrsb r1,[r0,r1]                         @ 081087fe 4156
     lsrs r0,r3,#0x1a    @ 08108800 980e
     b LAB_0810883a                           @ 08108802 1ae0
-DAT_08108804:
-    .word  0x0000ffff                     @ 08108804 ffff0000
-DAT_08108808:
-    .word  0x02000000                     @ 08108808 00000002
-DAT_0810880c:
-    .word  0x00006c2c                     @ 0810880c 2c6c0000
-DAT_08108810:
-    .word  0x0202f3c0                     @ 08108810 c0f30202
-PTR_gPrng_08108814:
-    .word  gPrng                          @ 08108814 40000003
+lit_card_list_prev_kind_none_8804:
+    .word  CARD_LIST_PREV_KIND_NONE       @ 08108804 ffff0000  Exit code 2: +0x1a = none, so the Change banlist picker presets no menu row.
+lit_ewram_base_8808:
+    .word  EWRAM_BASE                     @ 08108808 00000002  Current banlist: EWRAM base of gSettings.
+lit_gsettings_offset_880c:
+    .word  GSETTINGS_OFFSET               @ 0810880c 2c6c0000  Current banlist b = gSettings bits 9:4 (0..9 built-in, 10+ custom slot b - 10).
+lit_gcardlistview_8810:
+    .word  gCardListView                  @ 08108810 c0f30202  r6: cursor row +0x24 = index of b among the offered built-in banlists (0 if absent), top row +0x26 = 0.
+lit_gprng_8814:
+    .word  gPrng                          @ 08108814 40000003  r7: step field halfword at +0x204.
 LAB_08108818:
     adds r4,#0x1    @ 08108818 0134
-    ldr r1, DAT_0810884c                     @ 0810881a 0c49
+    ldr r1, lit_gcardliststate_884c          @ 0810881a 0c49
     movs r3,#0x24    @ 0810881c 2423
     ldrsh r0,[r1,r3]                         @ 0810881e c85e
     cmp r4,r0                                @ 08108820 8442
@@ -2048,8 +2042,8 @@ LAB_08108818:
     adds r0,r4,r0    @ 08108828 2018
     movs r1,#0x0    @ 0810882a 0021
     ldrsb r1,[r0,r1]                         @ 0810882c 4156
-    ldr r0, DAT_08108850                     @ 0810882e 0848
-    ldr r3, DAT_08108854                     @ 08108830 084b
+    ldr r0, lit_ewram_base_8850              @ 0810882e 0848
+    ldr r3, lit_gsettings_offset_8854        @ 08108830 084b
     adds r0,r0,r3    @ 08108832 c018
     ldrh r0,[r0,#0x0]                        @ 08108834 0088
     lsls r0,r0,#0x16    @ 08108836 8005
@@ -2066,51 +2060,51 @@ LAB_08108840:
 LAB_08108848:
     strh r0,[r6,#0x24]                       @ 08108848 b084
     b LAB_0810886a                           @ 0810884a 0ee0
-DAT_0810884c:
-    .word  0x0202a4d0                     @ 0810884c d0a40202
-DAT_08108850:
-    .word  0x02000000                     @ 08108850 00000002
-DAT_08108854:
-    .word  0x00006c2c                     @ 08108854 2c6c0000
+lit_gcardliststate_884c:
+    .word  gCardListState                 @ 0810884c d0a40202  Scan loop: +0x24 count and byte list +0x26 of the offered built-in banlist numbers.
+lit_ewram_base_8850:
+    .word  EWRAM_BASE                     @ 08108850 00000002  Scan loop: EWRAM base of gSettings.
+lit_gsettings_offset_8854:
+    .word  GSETTINGS_OFFSET               @ 08108854 2c6c0000  Scan loop: compare each offered number with gSettings bits 9:4.
 LAB_08108858:
-    ldr r1, DAT_08108880                     @ 08108858 0949
+    ldr r1, lit_gcardlistview_8880           @ 08108858 0949
     lsrs r0,r3,#0x1a    @ 0810885a 980e
-    ldr r2, DAT_08108884                     @ 0810885c 094a
+    ldr r2, lit_card_list_custom_banlist_slot_bias_8884 @ 0810885c 094a
     adds r0,r0,r2    @ 0810885e 8018
     ldrh r5,[r5,#0x24]                       @ 08108860 ad8c
     adds r0,r5,r0    @ 08108862 2818
     strh r0,[r1,#0x24]                       @ 08108864 8884
     adds r6,r1,#0x0    @ 08108866 0e1c
-    ldr r7, PTR_gPrng_08108888               @ 08108868 074f
+    ldr r7, lit_gprng_8888                   @ 08108868 074f
 LAB_0810886a:
     movs r0,#0x0    @ 0810886a 0020
     strh r0,[r6,#0x26]                       @ 0810886c f084
     movs r3,#0x81    @ 0810886e 8123
     lsls r3,r3,#0x2    @ 08108870 9b00
     adds r2,r7,r3    @ 08108872 fa18
-    ldr r0, DAT_0810888c                     @ 08108874 0548
+    ldr r0, lit_gprng_step_ctr_mask_888c     @ 08108874 0548
     ldrh r1,[r2,#0x0]                        @ 08108876 1188
     ands r0,r1    @ 08108878 0840
     movs r1,#0xc0    @ 0810887a c021
     b LAB_081088f4                           @ 0810887c 3ae0
     .zero  0x2
-DAT_08108880:
-    .word  0x0202f3c0                     @ 08108880 c0f30202
-DAT_08108884:
-    .word  0x0000fff6                     @ 08108884 f6ff0000
-PTR_gPrng_08108888:
-    .word  gPrng                          @ 08108888 40000003
-DAT_0810888c:
-    .word  0xffffc03f                     @ 0810888c 3fc0ffff
+lit_gcardlistview_8880:
+    .word  gCardListView                  @ 08108880 c0f30202  b above 9: cursor row +0x24 = b - 10 + gCardListState+0x24 (custom slot row).
+lit_card_list_custom_banlist_slot_bias_8884:
+    .word  CARD_LIST_CUSTOM_BANLIST_SLOT_BIAS @ 08108884 f6ff0000  u16 -10: banlist number b (gSettings bits 9:4) to custom slot b - 10, added to the built-in count.
+lit_gprng_8888:
+    .word  gPrng                          @ 08108888 40000003  r7: step field halfword at +0x204 (path b above 9).
+lit_gprng_step_ctr_mask_888c:
+    .word  GPRNG_STEP_CTR_MASK            @ 0810888c 3fc0ffff  Exit code 2: (old & 0xc03f) | 0xc0 = step 3 (init_banlist_picker_display).
 LAB_08108890:
     bl return_one_card_list_stub             @ 08108890 fbf74afd
     bl init_card_list_display_and_objs       @ 08108894 f5f728fd
     bl apply_blend_fadeout_flat              @ 08108898 ecf79aff
-    ldr r0, PTR_gPrng_081088b8               @ 0810889c 0648
+    ldr r0, lit_gprng_88b8                   @ 0810889c 0648
     movs r2,#0x81    @ 0810889e 8122
     lsls r2,r2,#0x2    @ 081088a0 9200
     adds r0,r0,r2    @ 081088a2 8018
-    ldr r1, DAT_081088bc                     @ 081088a4 0549
+    ldr r1, lit_gprng_step_ctr_mask_88bc     @ 081088a4 0549
     ldrh r3,[r0,#0x0]                        @ 081088a6 0388
     ands r1,r3    @ 081088a8 1940
     movs r3,#0xc0    @ 081088aa c023
@@ -2120,12 +2114,12 @@ LAB_08108890:
     strh r1,[r0,#0x0]                        @ 081088b2 0180
     b LAB_081088f8                           @ 081088b4 20e0
     .zero  0x2
-PTR_gPrng_081088b8:
-    .word  gPrng                          @ 081088b8 40000003
-DAT_081088bc:
-    .word  0xffffc03f                     @ 081088bc 3fc0ffff
+lit_gprng_88b8:
+    .word  gPrng                          @ 081088b8 40000003  Exit code 3: step field halfword at +0x204.
+lit_gprng_step_ctr_mask_88bc:
+    .word  GPRNG_STEP_CTR_MASK            @ 081088bc 3fc0ffff  Exit code 3: (old & 0xc03f) | 0x180 = step 6 (clear_banlist_pass_input_buffer).
 LAB_081088c0:
-    ldr r2, PTR_gPrng_081088d0               @ 081088c0 034a
+    ldr r2, lit_gprng_88d0                   @ 081088c0 034a
     movs r0,#0x91    @ 081088c2 9120
     lsls r0,r0,#0x2    @ 081088c4 8000
     adds r1,r2,r0    @ 081088c6 1118
@@ -2133,10 +2127,10 @@ LAB_081088c0:
     ldrb r3,[r1,#0x0]                        @ 081088ca 0b78
     orrs r0,r3    @ 081088cc 1843
     b LAB_081088e4                           @ 081088ce 09e0
-PTR_gPrng_081088d0:
-    .word  gPrng                          @ 081088d0 40000003
+lit_gprng_88d0:
+    .word  gPrng                          @ 081088d0 40000003  Exit code 1: set byte +0x244 bit 2, then step 2.
 LAB_081088d4:
-    ldr r2, PTR_gPrng_081088fc               @ 081088d4 094a
+    ldr r2, lit_gprng_88fc                   @ 081088d4 094a
     movs r3,#0x91    @ 081088d6 9123
     lsls r3,r3,#0x2    @ 081088d8 9b00
     adds r1,r2,r3    @ 081088da d118
@@ -2149,7 +2143,7 @@ LAB_081088e4:
     movs r0,#0x81    @ 081088e6 8120
     lsls r0,r0,#0x2    @ 081088e8 8000
     adds r2,r2,r0    @ 081088ea 1218
-    ldr r0, DAT_08108900                     @ 081088ec 0448
+    ldr r0, lit_gprng_step_ctr_mask_8900     @ 081088ec 0448
     ldrh r1,[r2,#0x0]                        @ 081088ee 1188
     ands r0,r1    @ 081088f0 0840
     movs r1,#0x80    @ 081088f2 8021
@@ -2159,10 +2153,10 @@ LAB_081088f4:
 LAB_081088f8:
     movs r0,#0x1    @ 081088f8 0120
     b LAB_08108906                           @ 081088fa 04e0
-PTR_gPrng_081088fc:
-    .word  gPrng                          @ 081088fc 40000003
-DAT_08108900:
-    .word  0xffffc03f                     @ 08108900 3fc0ffff
+lit_gprng_88fc:
+    .word  gPrng                          @ 081088fc 40000003  Other exit codes: clear byte +0x244 bit 2, then step 2.
+lit_gprng_step_ctr_mask_8900:
+    .word  GPRNG_STEP_CTR_MASK            @ 08108900 3fc0ffff  (old & 0xc03f) | 0x80 = step 2 (finish_card_list_page_and_save_options).
 LAB_08108904:
     movs r0,#0x0    @ 08108904 0020
 LAB_08108906:
@@ -2170,21 +2164,16 @@ LAB_08108906:
     pop {r1}                                 @ 08108908 02bc
     bx r1                                    @ 0810890a 0847
 
-@ card_list scene BG register and scroll offset init function. Calls init_card_list_scene_display_and_cursor to configure background layer registers, then calls reset_card_list_cursor_pulse to reset scroll offset. Finally updates gPrng[0x81*4] = (existing & 0xffffc03f) | 0x100: writes BG0CNT screen_base field to 4 (0x100>>2=4). Returns 1. Called by enter_forb_ltd_lists_page indirect table on scene entry.
-@ 
-@ Constants:
-@ - gPrng[0x81*4] (0x204 from gPrng) = BG0CNT mirror register
-@ - 0xffffc03f = non-screen_base bits mask
-@ - 0x100 = screen_base=4 (BG0CNT bits[12:8])
-init_card_list_bg_scroll:
+@ Step 3 of forb_ltd_lists_page_step_fns: init_card_list_scene_display_and_cursor (picker display for list kind gCardListState+0x18, 6 Change or 5 Save banlist), reset_card_list_cursor_pulse, select step 4. Return 1.
+init_banlist_picker_display:
     push {lr}                                @ 0810890c 00b5
     bl init_card_list_scene_display_and_cursor @ 0810890e fbf759fe
     bl reset_card_list_cursor_pulse          @ 08108912 fbf701fd
-    ldr r0, PTR_gPrng_08108934               @ 08108916 0748
+    ldr r0, lit_gprng_8934                   @ 08108916 0748
     movs r1,#0x81    @ 08108918 8121
     lsls r1,r1,#0x2    @ 0810891a 8900
     adds r0,r0,r1    @ 0810891c 4018
-    ldr r1, DAT_08108938                     @ 0810891e 0649
+    ldr r1, lit_gprng_step_ctr_mask_8938     @ 0810891e 0649
     ldrh r2,[r0,#0x0]                        @ 08108920 0288
     ands r1,r2    @ 08108922 1140
     movs r3,#0x80    @ 08108924 8023
@@ -2195,23 +2184,18 @@ init_card_list_bg_scroll:
     movs r0,#0x1    @ 0810892e 0120
     pop {r1}                                 @ 08108930 02bc
     bx r1                                    @ 08108932 0847
-PTR_gPrng_08108934:
-    .word  gPrng                          @ 08108934 40000003
-DAT_08108938:
-    .word  0xffffc03f                     @ 08108938 3fc0ffff
+lit_gprng_8934:
+    .word  gPrng                          @ 08108934 40000003  Step field halfword at +0x204.
+lit_gprng_step_ctr_mask_8938:
+    .word  GPRNG_STEP_CTR_MASK            @ 08108938 3fc0ffff  (old & 0xc03f) | 0x100 = step 4 (tick_banlist_picker_frame).
 
-@ Duel puzzle card list scene-specific no-op stub. Function body is only movs r0,#1; bx lr (2 instructions). Called via the indirect call table of enter_forb_ltd_lists_page (0x08108558) and by finish_card_list_page_and_save_options (0x081086f8) in its initialization sequence. Acts as a fixed-return placeholder requiring no action in a specific state; returns 1 to indicate handled/continue. Per release-noop-stub fingerprint (2-byte body + indirect table caller), this is a type B zero-argument scene handler placeholder.
-return_one_puzzle_card_list_stub__0810893c:
+@ Return 1 (movs r0, #1; bx lr). Entry 5 of forb_ltd_lists_page_step_fns, the third slot of the init/tick/exit group of steps 3..5; no step function of the table selects step 5.
+return_one_forb_ltd_lists_step5_stub:
     movs r0,#0x1    @ 0810893c 0120
     bx lr                                    @ 0810893e 7047
 
-@ card_list scene variant entry, handles mode=0 exit/end phase. Calls dispatch_card_list_scene_state + draw_card_list_cursor_sprites + return_one_scene_stub + return_one_card_list_oam_stub; if dispatch returns 0 returns 0. Otherwise: copies [0x0202a4d0+4] := [+0x1c] (restores preview_card_id to current_card_id), calls return_one_card_list_stub + clear_dispcnt_backdrop_and_obj_list to clear display state; sets gPrng[0x91*4] bit0; clears gPrng[0x81*4] to (existing & 0xffffc03f). Returns 0 (dispatch=0 path) or 1.
-@ 
-@ Constants:
-@ - 0x0202a4d0 = card_list main state struct; [+4]=current_card_id; [+0x1c]=preview_card_id
-@ - gPrng[0x91*4] = scene control byte; bit0 = exit confirmed flag
-@ - gPrng[0x81*4] = BG0CNT mirror; cleared on screen clear
-tick_card_list_scene_mode0_exit:
+@ Step 4 of forb_ltd_lists_page_step_fns: banlist picker frame. Call dispatch_card_list_scene_state, draw_card_list_cursor_sprites, return_one_scene_stub and return_one_card_list_oam_stub; return 0 while dispatch returns 0. Then section gCardListState+4 = +0x1c, return_one_card_list_stub, clear_dispcnt_backdrop_and_obj_list, set gPrng+0x244 bit 0 (step 0 keeps the card list state) and select step 0. Return 1.
+tick_banlist_picker_frame:
     push {r4,lr}                             @ 08108940 10b5
     bl dispatch_card_list_scene_state        @ 08108942 fbf751ff
     adds r4,r0,#0x0    @ 08108946 041c
@@ -2223,12 +2207,12 @@ tick_card_list_scene_mode0_exit:
     movs r0,#0x0    @ 08108958 0020
     b LAB_0810898a                           @ 0810895a 16e0
 LAB_0810895c:
-    ldr r1, DAT_08108990                     @ 0810895c 0c49
+    ldr r1, lit_gcardliststate_8990          @ 0810895c 0c49
     ldrh r0,[r1,#0x1c]                       @ 0810895e 888b
     strh r0,[r1,#0x4]                        @ 08108960 8880
     bl return_one_card_list_stub             @ 08108962 fbf7e1fc
     bl clear_dispcnt_backdrop_and_obj_list   @ 08108966 fbf731ff
-    ldr r2, PTR_gPrng_08108994               @ 0810896a 0a4a
+    ldr r2, lit_gprng_8994                   @ 0810896a 0a4a
     movs r0,#0x91    @ 0810896c 9120
     lsls r0,r0,#0x2    @ 0810896e 8000
     adds r1,r2,r0    @ 08108970 1118
@@ -2239,7 +2223,7 @@ LAB_0810895c:
     movs r0,#0x81    @ 0810897a 8120
     lsls r0,r0,#0x2    @ 0810897c 8000
     adds r1,r2,r0    @ 0810897e 1118
-    ldr r0, DAT_08108998                     @ 08108980 0548
+    ldr r0, lit_gprng_step_ctr_mask_8998     @ 08108980 0548
     ldrh r2,[r1,#0x0]                        @ 08108982 0a88
     ands r0,r2    @ 08108984 1040
     strh r0,[r1,#0x0]                        @ 08108986 0880
@@ -2248,31 +2232,24 @@ LAB_0810898a:
     pop {r4}                                 @ 0810898a 10bc
     pop {r1}                                 @ 0810898c 02bc
     bx r1                                    @ 0810898e 0847
-DAT_08108990:
-    .word  0x0202a4d0                     @ 08108990 d0a40202
-PTR_gPrng_08108994:
-    .word  gPrng                          @ 08108994 40000003
-DAT_08108998:
-    .word  0xffffc03f                     @ 08108998 3fc0ffff
+lit_gcardliststate_8990:
+    .word  gCardListState                 @ 08108990 d0a40202  Picker closed: section +4 = saved section +0x1c.
+lit_gprng_8994:
+    .word  gPrng                          @ 08108994 40000003  Set byte +0x244 bit 0 (step 0 keeps the card list state), then the step field at +0x204.
+lit_gprng_step_ctr_mask_8998:
+    .word  GPRNG_STEP_CTR_MASK            @ 08108998 3fc0ffff  old & 0xc03f = step 0 (init_card_list_scene_state rebuilds the banlist list display).
 
-@ card_list scene card display work buffer zero-fill and set BG0CNT function. Calls zero_fill_by_halfword to zero 0x81*4=516 bytes from 0x0202a2c0 (card display work region). Then updates gPrng[0x81*4] = (existing & 0xffffc03f) | 0xe000: writes BG0CNT screen_base field to 0x38 (0xe000>>6). Returns 1. Called by enter_forb_ltd_lists_page indirect table on scene reset.
-@ 
-@ Constants:
-@ - 0x0202a2c0 = card display work buffer base
-@ - 0x81*4=0x204 = zero-fill byte count (516 bytes)
-@ - gPrng[0x81*4] = BG0CNT mirror
-@ - 0xffffc03f = non-screen_base mask
-@ - 0xe000 = screen_base field (bits[12:8]=0x38=56)
-clear_card_display_work_buf:
+@ Step 6 of forb_ltd_lists_page_step_fns: zero_fill_by_halfword(gMenuTextTileBuffer, 0x204) clears the banlist block filled by the password input, select step 7. Return 1.
+clear_banlist_pass_input_buffer:
     push {r4,lr}                             @ 0810899c 10b5
-    ldr r0, DAT_081089c8                     @ 0810899e 0a48
+    ldr r0, lit_gmenutexttilebuffer_89c8     @ 0810899e 0a48
     movs r4,#0x81    @ 081089a0 8124
     lsls r4,r4,#0x2    @ 081089a2 a400
     adds r1,r4,#0x0    @ 081089a4 211c
     bl zero_fill_by_halfword                 @ 081089a6 ecf765fa
-    ldr r2, PTR_gPrng_081089cc               @ 081089aa 084a
+    ldr r2, lit_gprng_89cc                   @ 081089aa 084a
     adds r2,r2,r4    @ 081089ac 1219
-    ldr r0, DAT_081089d0                     @ 081089ae 0848
+    ldr r0, lit_gprng_step_ctr_mask_89d0     @ 081089ae 0848
     ldrh r1,[r2,#0x0]                        @ 081089b0 1188
     ands r0,r1    @ 081089b2 0840
     movs r3,#0xe0    @ 081089b4 e023
@@ -2285,41 +2262,41 @@ clear_card_display_work_buf:
     pop {r1}                                 @ 081089c2 02bc
     bx r1                                    @ 081089c4 0847
     .zero  0x2
-DAT_081089c8:
-    .word  0x0202a2c0                     @ 081089c8 c0a20202
-PTR_gPrng_081089cc:
-    .word  gPrng                          @ 081089cc 40000003
-DAT_081089d0:
-    .word  0xffffc03f                     @ 081089d0 3fc0ffff
+lit_gmenutexttilebuffer_89c8:
+    .word  gMenuTextTileBuffer            @ 081089c8 c0a20202  0x204 bytes cleared: banlist block filled by the password input (dispatch_banlist_pass_input_frame).
+lit_gprng_89cc:
+    .word  gPrng                          @ 081089cc 40000003  Step field halfword at +0x204.
+lit_gprng_step_ctr_mask_89d0:
+    .word  GPRNG_STEP_CTR_MASK            @ 081089d0 3fc0ffff  (old & 0xc03f) | 0x1c0 = step 7 (tick_banlist_pass_input_frame).
 
-@ No-op stub placeholder in the duel puzzle card list initialization sequence. Function body is only movs r0,#1; bx lr (2 instructions). Called via the indirect call table of enter_forb_ltd_lists_page (0x08108558) and by finish_card_list_page_and_save_options (0x081086f8) in its initialization sequence. Acts as a fixed placeholder return indicating deck initialization phase done/continue. Together with return_one_puzzle_card_list_stub (0x0810893c), forms the puzzle scene initialization stub family.
-return_one_puzzle_deck_init_stub__081089d4:
+@ Return 1 (movs r0, #1; bx lr). Entry 8 of forb_ltd_lists_page_step_fns, the third slot of the init/tick/exit group of steps 6..8; no step function of the table selects step 8.
+return_one_forb_ltd_lists_step8_stub:
     movs r0,#0x1    @ 081089d4 0120
     bx lr                                    @ 081089d6 7047
 
-@ Handle the transition from banlist password input through slot 7 of the enter_forb_ltd_lists_page table. The word at 0x09e60a80 holds 0x081089d9. Return 0 if dispatch_banlist_pass_input_frame(0x0202a2c0) returns zero. Otherwise call reset_obj_palette_vram_and_list(0x02029eb0) and store_ewram_ctx_ptr_and_clear_mode_flags(0x0202f440). Let list be 0x0202a4d0 and old be the dispatch halfword at gPrng+0x204. If bit 0 at gPrng+0x23a is clear, write 5 at list+0x18 and 0xffff at list+0x1a, then save list+4 at list+0x1c. Scan from signed halfword list+0x24 up to but excluding get_card_list_kind_entry_count() for the first index where check_card_list_entry_valid returns zero. Store that index or the original starting value at 0x0202f3c0+0x24, zero the next halfword and write (old & 0xc03f) | 0xc0 to that dispatch halfword. If bit 0 is set, restore list+4 from list+0x1c, set bit 0 at gPrng+0x244 and write old & 0xc03f to that dispatch halfword. Return 1 on either completed path.
-transition_banlist_pass_to_card_list:
+@ Step 7 of forb_ltd_lists_page_step_fns: banlist password input frame. Return 0 while dispatch_banlist_pass_input_frame(gMenuTextTileBuffer) returns 0. Then reset_obj_palette_vram_and_list(gVijaState) and store_ewram_ctx_ptr_and_clear_mode_flags(gCardListFontBuf). gPrng+0x23a bit 0 clear: open the Save banlist picker: kind gCardListState+0x18 = 5, +0x1a = CARD_LIST_PREV_KIND_NONE, +0x1c = section +4; cursor row gCardListView+0x24 = first i from gCardListState+0x24 below get_card_list_kind_entry_count() with check_card_list_entry_valid(i) == 0 (first unsaved custom slot), else +0x24; top row +0x26 = 0; step 3. Bit 0 set (input not committed): section +4 = +0x1c, set gPrng+0x244 bit 0, step 0. Return 1.
+tick_banlist_pass_input_frame:
     push {r4,r5,r6,lr}                       @ 081089d8 70b5
-    ldr r0, DAT_08108a1c                     @ 081089da 1048
+    ldr r0, lit_gmenutexttilebuffer_8a1c     @ 081089da 1048
     bl dispatch_banlist_pass_input_frame     @ 081089dc 12f760fe
     cmp r0,#0x0                              @ 081089e0 0028
     beq LAB_08108ab8                         @ 081089e2 69d0
-    ldr r0, DAT_08108a20                     @ 081089e4 0e48
+    ldr r0, lit_gvijastate_8a20              @ 081089e4 0e48
     bl reset_obj_palette_vram_and_list       @ 081089e6 eef745fe
-    ldr r0, DAT_08108a24                     @ 081089ea 0e48
+    ldr r0, lit_gcardlistfontbuf_8a24        @ 081089ea 0e48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 081089ec ebf758fc
-    ldr r2, PTR_gPrng_08108a28               @ 081089f0 0d4a
-    ldr r0, DAT_08108a2c                     @ 081089f2 0e48
+    ldr r2, lit_gprng_8a28                   @ 081089f0 0d4a
+    ldr r0, lit_gprng_input_flags_offset_8a2c @ 081089f2 0e48
     adds r1,r2,r0    @ 081089f4 1118
     movs r0,#0x1    @ 081089f6 0120
     ldrb r1,[r1,#0x0]                        @ 081089f8 0978
     ands r0,r1    @ 081089fa 0840
     cmp r0,#0x0                              @ 081089fc 0028
     bne LAB_08108a88                         @ 081089fe 43d1
-    ldr r4, DAT_08108a30                     @ 08108a00 0b4c
+    ldr r4, lit_gcardliststate_8a30          @ 08108a00 0b4c
     movs r0,#0x5    @ 08108a02 0520
     strh r0,[r4,#0x18]                       @ 08108a04 2083
-    ldr r0, DAT_08108a34                     @ 08108a06 0b48
+    ldr r0, lit_card_list_prev_kind_none_8a34 @ 08108a06 0b48
     strh r0,[r4,#0x1a]                       @ 08108a08 6083
     ldrh r0,[r4,#0x4]                        @ 08108a0a a088
     strh r0,[r4,#0x1c]                       @ 08108a0c a083
@@ -2329,20 +2306,20 @@ transition_banlist_pass_to_card_list:
     movs r1,#0x24    @ 08108a16 2421
     ldrsh r4,[r4,r1]                         @ 08108a18 645e
     b LAB_08108a3a                           @ 08108a1a 0ee0
-DAT_08108a1c:
-    .word  0x0202a2c0                     @ 08108a1c c0a20202
-DAT_08108a20:
-    .word  0x02029eb0                     @ 08108a20 b09e0202
-DAT_08108a24:
-    .word  0x0202f440                     @ 08108a24 40f40202
-PTR_gPrng_08108a28:
-    .word  gPrng                          @ 08108a28 40000003
-DAT_08108a2c:
-    .word  0x0000023a                     @ 08108a2c 3a020000
-DAT_08108a30:
-    .word  0x0202a4d0                     @ 08108a30 d0a40202
-DAT_08108a34:
-    .word  0x0000ffff                     @ 08108a34 ffff0000
+lit_gmenutexttilebuffer_8a1c:
+    .word  gMenuTextTileBuffer            @ 08108a1c c0a20202  Argument of dispatch_banlist_pass_input_frame: the 0x204-byte banlist block being entered.
+lit_gvijastate_8a20:
+    .word  gVijaState                     @ 08108a20 b09e0202  OBJ shadow pointer argument of reset_obj_palette_vram_and_list.
+lit_gcardlistfontbuf_8a24:
+    .word  gCardListFontBuf               @ 08108a24 40f40202  Stored at gFontJpCtx+0 by store_ewram_ctx_ptr_and_clear_mode_flags.
+lit_gprng_8a28:
+    .word  gPrng                          @ 08108a28 40000003  r2: input flag byte +0x23a; step field +0x204, byte +0x244.
+lit_gprng_input_flags_offset_8a2c:
+    .word  GPRNG_MAIN_MENU_LAYOUT_FLAGS_OFFSET @ 08108a2c 3a020000  Bit 0 set: input not committed, back to step 0; clear: open the Save banlist picker.
+lit_gcardliststate_8a30:
+    .word  gCardListState                 @ 08108a30 d0a40202  r4: kind +0x18 = 5, +0x1a, +0x1c = section +4; scan starts at +0x24 (first custom slot).
+lit_card_list_prev_kind_none_8a34:
+    .word  CARD_LIST_PREV_KIND_NONE       @ 08108a34 ffff0000  +0x1a = none: the Save banlist picker presets no menu row.
 LAB_08108a38:
     adds r4,#0x1    @ 08108a38 0134
 LAB_08108a3a:
@@ -2354,28 +2331,28 @@ LAB_08108a3a:
     bne LAB_08108a38                         @ 08108a46 f7d1
     movs r5,#0x1    @ 08108a48 0125
 LAB_08108a4a:
-    ldr r2, DAT_08108a58                     @ 08108a4a 034a
+    ldr r2, lit_gcardlistview_8a58           @ 08108a4a 034a
     adds r3,r2,#0x0    @ 08108a4c 131c
     cmp r5,#0x0                              @ 08108a4e 002d
     bne LAB_08108a60                         @ 08108a50 06d1
-    ldr r0, DAT_08108a5c                     @ 08108a52 0248
+    ldr r0, lit_gcardliststate_8a5c          @ 08108a52 0248
     ldrh r1,[r0,#0x24]                       @ 08108a54 818c
     b LAB_08108a62                           @ 08108a56 04e0
-DAT_08108a58:
-    .word  0x0202f3c0                     @ 08108a58 c0f30202
-DAT_08108a5c:
-    .word  0x0202a4d0                     @ 08108a5c d0a40202
+lit_gcardlistview_8a58:
+    .word  gCardListView                  @ 08108a58 c0f30202  Cursor row +0x24 = first unsaved custom slot (else gCardListState+0x24), top row +0x26 = 0.
+lit_gcardliststate_8a5c:
+    .word  gCardListState                 @ 08108a5c d0a40202  No free slot: the row falls back to +0x24 (the built-in count).
 LAB_08108a60:
     adds r1,r4,#0x0    @ 08108a60 211c
 LAB_08108a62:
     movs r0,#0x0    @ 08108a62 0020
     strh r1,[r3,#0x24]                       @ 08108a64 9984
     strh r0,[r2,#0x26]                       @ 08108a66 d084
-    ldr r2, PTR_gPrng_08108a80               @ 08108a68 054a
+    ldr r2, lit_gprng_8a80                   @ 08108a68 054a
     movs r3,#0x81    @ 08108a6a 8123
     lsls r3,r3,#0x2    @ 08108a6c 9b00
     adds r2,r2,r3    @ 08108a6e d218
-    ldr r0, DAT_08108a84                     @ 08108a70 0448
+    ldr r0, lit_gprng_step_ctr_mask_8a84     @ 08108a70 0448
     ldrh r1,[r2,#0x0]                        @ 08108a72 1188
     ands r0,r1    @ 08108a74 0840
     movs r1,#0xc0    @ 08108a76 c021
@@ -2383,12 +2360,12 @@ LAB_08108a62:
     strh r0,[r2,#0x0]                        @ 08108a7a 1080
     b LAB_08108aaa                           @ 08108a7c 15e0
     .zero  0x2
-PTR_gPrng_08108a80:
-    .word  gPrng                          @ 08108a80 40000003
-DAT_08108a84:
-    .word  0xffffc03f                     @ 08108a84 3fc0ffff
+lit_gprng_8a80:
+    .word  gPrng                          @ 08108a80 40000003  Step field halfword at +0x204.
+lit_gprng_step_ctr_mask_8a84:
+    .word  GPRNG_STEP_CTR_MASK            @ 08108a84 3fc0ffff  (old & 0xc03f) | 0xc0 = step 3 (init_banlist_picker_display).
 LAB_08108a88:
-    ldr r1, DAT_08108ab0                     @ 08108a88 0949
+    ldr r1, lit_gcardliststate_8ab0          @ 08108a88 0949
     ldrh r0,[r1,#0x1c]                       @ 08108a8a 888b
     strh r0,[r1,#0x4]                        @ 08108a8c 8880
     movs r3,#0x91    @ 08108a8e 9123
@@ -2401,7 +2378,7 @@ LAB_08108a88:
     movs r0,#0x81    @ 08108a9c 8120
     lsls r0,r0,#0x2    @ 08108a9e 8000
     adds r1,r2,r0    @ 08108aa0 1118
-    ldr r0, DAT_08108ab4                     @ 08108aa2 0448
+    ldr r0, lit_gprng_step_ctr_mask_8ab4     @ 08108aa2 0448
     ldrh r2,[r1,#0x0]                        @ 08108aa4 0a88
     ands r0,r2    @ 08108aa6 1040
     strh r0,[r1,#0x0]                        @ 08108aa8 0880
@@ -2409,10 +2386,10 @@ LAB_08108aaa:
     movs r0,#0x1    @ 08108aaa 0120
     b LAB_08108aba                           @ 08108aac 05e0
     .zero  0x2
-DAT_08108ab0:
-    .word  0x0202a4d0                     @ 08108ab0 d0a40202
-DAT_08108ab4:
-    .word  0xffffc03f                     @ 08108ab4 3fc0ffff
+lit_gcardliststate_8ab0:
+    .word  gCardListState                 @ 08108ab0 d0a40202  Not committed: section +4 = saved section +0x1c.
+lit_gprng_step_ctr_mask_8ab4:
+    .word  GPRNG_STEP_CTR_MASK            @ 08108ab4 3fc0ffff  After setting gPrng+0x244 bit 0: old & 0xc03f = step 0.
 LAB_08108ab8:
     movs r0,#0x0    @ 08108ab8 0020
 LAB_08108aba:
@@ -2420,11 +2397,11 @@ LAB_08108aba:
     pop {r1}                                 @ 08108abc 02bc
     bx r1                                    @ 08108abe 0847
 
-@ 主菜单 'Deck Edit' (0x0bba) 子页入口. main_menu_page_table entry[0]/[6] init_fn (无 sub-row, init_fn 直接进入). 待 runtime 验证具体行为.
+@ Main menu page callback for Deck Edit (init callback of main_menu_page_table entry 0 and main_menu_alt_page_table entry 6). Step s = gPrng+0x204 bits 13:6; call deck_edit_page_step_fns[s] with invoke_r0. A null entry (step 12) returns 1 (page finished). A nonzero result clears bits 21:14 of the word at gPrng+0x204, bits 13:6 of the halfword at +0x206, bits 7:6 of byte +0x207 and bits 5:0 of byte +0x208; return 0.
 enter_deck_edit_page:
     push {r4,r5,lr}                          @ 08108ac0 30b5
-    ldr r1, DAT_08108b18                     @ 08108ac2 1549
-    ldr r5, PTR_gPrng_08108b1c               @ 08108ac4 154d
+    ldr r1, lit_deck_edit_page_step_fns_8b18 @ 08108ac2 1549
+    ldr r5, lit_gprng_8b1c                   @ 08108ac4 154d
     movs r0,#0x81    @ 08108ac6 8120
     lsls r0,r0,#0x2    @ 08108ac8 8000
     adds r4,r5,r0    @ 08108aca 2c18
@@ -2440,16 +2417,16 @@ enter_deck_edit_page:
     cmp r0,#0x0                              @ 08108ae0 0028
     beq LAB_08108b14                         @ 08108ae2 17d0
     ldr r0,[r4,#0x0]                         @ 08108ae4 2068
-    ldr r1, DAT_08108b20                     @ 08108ae6 0e49
+    ldr r1, lit_name_input_page_state_clear_8b20 @ 08108ae6 0e49
     ands r0,r1    @ 08108ae8 0840
     str r0,[r4,#0x0]                         @ 08108aea 2060
-    ldr r0, DAT_08108b24                     @ 08108aec 0d48
+    ldr r0, lit_gprng_pack_page_high_u16_offset_8b24 @ 08108aec 0d48
     adds r1,r5,r0    @ 08108aee 2918
-    ldr r0, DAT_08108b28                     @ 08108af0 0d48
+    ldr r0, lit_gprng_step_ctr_mask_8b28     @ 08108af0 0d48
     ldrh r2,[r1,#0x0]                        @ 08108af2 0a88
     ands r0,r2    @ 08108af4 1040
     strh r0,[r1,#0x0]                        @ 08108af6 0880
-    ldr r0, DAT_08108b2c                     @ 08108af8 0c48
+    ldr r0, lit_gprng_pack_page_high_u8_offset_8b2c @ 08108af8 0c48
     adds r1,r5,r0    @ 08108afa 2918
     movs r0,#0x3f    @ 08108afc 3f20
     ldrb r2,[r1,#0x0]                        @ 08108afe 0a78
@@ -2466,18 +2443,18 @@ enter_deck_edit_page:
 LAB_08108b14:
     movs r0,#0x0    @ 08108b14 0020
     b LAB_08108b32                           @ 08108b16 0ce0
-DAT_08108b18:
-    .word  0x09e60a8c                     @ 08108b18 8c0ae609
-PTR_gPrng_08108b1c:
-    .word  gPrng                          @ 08108b1c 40000003
-DAT_08108b20:
-    .word  0xffc03fff                     @ 08108b20 ff3fc0ff
-DAT_08108b24:
-    .word  0x00000206                     @ 08108b24 06020000
-DAT_08108b28:
-    .word  0xffffc03f                     @ 08108b28 3fc0ffff
-DAT_08108b2c:
-    .word  0x00000207                     @ 08108b2c 07020000
+lit_deck_edit_page_step_fns_8b18:
+    .word  deck_edit_page_step_fns        @ 08108b18 8c0ae609  Step function = table[gPrng+0x204 bits 13:6]; the null entry 12 returns 1.
+lit_gprng_8b1c:
+    .word  gPrng                          @ 08108b1c 40000003  r5: page step fields at +0x204..+0x208.
+lit_name_input_page_state_clear_8b20:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 08108b20 ff3fc0ff  Step returned nonzero: clear bits 21:14 of the word at gPrng+0x204.
+lit_gprng_pack_page_high_u16_offset_8b24:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 08108b24 06020000  Then the halfword at gPrng+0x206.
+lit_gprng_step_ctr_mask_8b28:
+    .word  GPRNG_STEP_CTR_MASK            @ 08108b28 3fc0ffff  Clear bits 13:6 of the gPrng+0x206 halfword.
+lit_gprng_pack_page_high_u8_offset_8b2c:
+    .word  GPRNG_PACK_PAGE_HIGH_U8_OFFSET @ 08108b2c 07020000  Byte gPrng+0x207 &= 0x3f, then byte gPrng+0x208 &= 0xc0.
 LAB_08108b30:
     movs r0,#0x1    @ 08108b30 0120
 LAB_08108b32:
@@ -2485,16 +2462,16 @@ LAB_08108b32:
     pop {r1}                                 @ 08108b34 02bc
     bx r1                                    @ 08108b36 0847
 
-@ deck_edit 场景状态机的 state-0 初始化处理器, 由 enter_deck_edit_page (0x08108ac0) 通过函数指针表 (ROM 0x09e60a8c[0]) 间接调用. 负责零填充 EWRAM 场景上下文 (0x0202f3c0, 256 halfword), 按 gPrng+0x244 的 bit0 决定是否调用 load_card_list_from_current_deck 初始化卡片属性显示域, 依次调用 reset_card_list_scene_state/card_list_screen_init/reset_card_list_cursor_pulse 完成卡牌列表场景的完整初始化序列, 注册两个无操作占位存根, 清除 gPrng+0x244 的 bit1 标志, 并通过 set_channel_if_changed(6) 切换 BGM 通道. 最终向 gPrng+0x204 写入 OR 0x40 将调度状态推进到 state-1 (tick_deck_edit_card_list_scene), 返回 1.
+@ Step 0 of deck_edit_page_step_fns. Clear 0x80 bytes of gCardListView. When gPrng+0x244 bit 0 is clear: clear CARD_LIST_STATE_SIZE bytes of gCardListState, mode +0 = 0, section +4 = 1 and +0x16 bits 0..4 = bits 0..4 of the saved options byte EWRAM_BASE+CARD_LIST_OPTIONS_SAVE_OFFSET. reset_obj_palette_vram_and_list(gVijaState), store_ewram_ctx_ptr_and_clear_mode_flags(gCardListFontBuf), load_card_list_from_current_deck (only with gPrng+0x244 bit 0 clear), reset_card_list_scene_state, card_list_screen_init, reset_card_list_cursor_pulse, return_one_card_list_main_stub, return_one_card_list_scene_stub. Clear gPrng+0x244 bit 0, set_channel_if_changed(6), select step 1 (halfword gPrng+0x204 = (old & 0xc03f) | step << 6). Return 1.
 init_deck_edit_card_list_scene:
     push {r4,r5,r6,r7,lr}                    @ 08108b38 f0b5
     .hword 0x464f    @ 08108b3a 4f46
     .hword 0x4646    @ 08108b3c 4646
     push {r6,r7}                             @ 08108b3e c0b4
-    ldr r0, DAT_08108c28                     @ 08108b40 3948
+    ldr r0, lit_gcardlistview_8c28           @ 08108b40 3948
     movs r1,#0x80    @ 08108b42 8021
     bl zero_fill_by_halfword                 @ 08108b44 ecf796f9
-    ldr r0, PTR_gPrng_08108c2c               @ 08108b48 3848
+    ldr r0, lit_gprng_8c2c                   @ 08108b48 3848
     .hword 0x4681    @ 08108b4a 8146
     movs r7,#0x91    @ 08108b4c 9127
     lsls r7,r7,#0x2    @ 08108b4e bf00
@@ -2507,15 +2484,15 @@ init_deck_edit_card_list_scene:
     ands r5,r2    @ 08108b5c 1540
     cmp r5,#0x0                              @ 08108b5e 002d
     bne LAB_08108bc8                         @ 08108b60 32d1
-    ldr r4, DAT_08108c30                     @ 08108b62 334c
-    ldr r1, DAT_08108c34                     @ 08108b64 3349
+    ldr r4, lit_gcardliststate_8c30          @ 08108b62 334c
+    ldr r1, lit_card_list_state_size_8c34    @ 08108b64 3349
     adds r0,r4,#0x0    @ 08108b66 201c
     bl zero_fill_by_halfword                 @ 08108b68 ecf784f9
     strh r5,[r4,#0x0]                        @ 08108b6c 2580
     .hword 0x4640    @ 08108b6e 4046
     strh r0,[r4,#0x4]                        @ 08108b70 a080
-    ldr r0, DAT_08108c38                     @ 08108b72 3148
-    ldr r1, DAT_08108c3c                     @ 08108b74 3149
+    ldr r0, lit_ewram_base_8c38              @ 08108b72 3148
+    ldr r1, lit_card_list_options_save_offset_8c3c @ 08108b74 3149
     adds r0,r0,r1    @ 08108b76 4018
     ldrb r3,[r0,#0x0]                        @ 08108b78 0378
     lsls r0,r3,#0x1f    @ 08108b7a d807
@@ -2558,9 +2535,9 @@ init_deck_edit_card_list_scene:
     orrs r1,r3    @ 08108bc4 1943
     strb r1,[r4,#0x16]                       @ 08108bc6 a175
 LAB_08108bc8:
-    ldr r0, DAT_08108c40                     @ 08108bc8 1d48
+    ldr r0, lit_gvijastate_8c40              @ 08108bc8 1d48
     bl reset_obj_palette_vram_and_list       @ 08108bca eef753fd
-    ldr r0, DAT_08108c44                     @ 08108bce 1d48
+    ldr r0, lit_gcardlistfontbuf_8c44        @ 08108bce 1d48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 08108bd0 ebf766fb
     .hword 0x4640    @ 08108bd4 4046
     ldrb r1,[r7,#0x0]                        @ 08108bd6 3978
@@ -2584,7 +2561,7 @@ LAB_08108be2:
     movs r2,#0x81    @ 08108c06 8122
     lsls r2,r2,#0x2    @ 08108c08 9200
     add r2,r9                                @ 08108c0a 4a44
-    ldr r0, DAT_08108c48                     @ 08108c0c 0e48
+    ldr r0, lit_gprng_step_ctr_mask_8c48     @ 08108c0c 0e48
     ldrh r1,[r2,#0x0]                        @ 08108c0e 1188
     ands r0,r1    @ 08108c10 0840
     movs r1,#0x40    @ 08108c12 4021
@@ -2598,38 +2575,38 @@ LAB_08108be2:
     pop {r1}                                 @ 08108c22 02bc
     bx r1                                    @ 08108c24 0847
     .zero  0x2
-DAT_08108c28:
-    .word  0x0202f3c0                     @ 08108c28 c0f30202
-PTR_gPrng_08108c2c:
-    .word  gPrng                          @ 08108c2c 40000003
-DAT_08108c30:
-    .word  0x0202a4d0                     @ 08108c30 d0a40202
-DAT_08108c34:
-    .word  0x00004ee4                     @ 08108c34 e44e0000
-DAT_08108c38:
-    .word  0x02000000                     @ 08108c38 00000002
-DAT_08108c3c:
-    .word  0x00006c30                     @ 08108c3c 306c0000
-DAT_08108c40:
-    .word  0x02029eb0                     @ 08108c40 b09e0202
-DAT_08108c44:
-    .word  0x0202f440                     @ 08108c44 40f40202
-DAT_08108c48:
-    .word  0xffffc03f                     @ 08108c48 3fc0ffff
+lit_gcardlistview_8c28:
+    .word  gCardListView                  @ 08108c28 c0f30202  0x80 bytes cleared.
+lit_gprng_8c2c:
+    .word  gPrng                          @ 08108c2c 40000003  r9: byte +0x244 bit 0 set keeps the card list state (cleared at the end); +0x204 step field.
+lit_gcardliststate_8c30:
+    .word  gCardListState                 @ 08108c30 d0a40202  Fresh state: cleared, mode +0 = 0, section +4 = 1, +0x16 bits 0..4 from the saved options.
+lit_card_list_state_size_8c34:
+    .word  CARD_LIST_STATE_SIZE           @ 08108c34 e44e0000  zero_fill_by_halfword byte count of gCardListState.
+lit_ewram_base_8c38:
+    .word  EWRAM_BASE                     @ 08108c38 00000002  Saved card list options byte at EWRAM_BASE+0x6c30.
+lit_card_list_options_save_offset_8c3c:
+    .word  CARD_LIST_OPTIONS_SAVE_OFFSET  @ 08108c3c 306c0000  Bits 0..4 copied to gCardListState+0x16 bits 0..4.
+lit_gvijastate_8c40:
+    .word  gVijaState                     @ 08108c40 b09e0202  OBJ shadow pointer argument of reset_obj_palette_vram_and_list.
+lit_gcardlistfontbuf_8c44:
+    .word  gCardListFontBuf               @ 08108c44 40f40202  Stored at gFontJpCtx+0 by store_ewram_ctx_ptr_and_clear_mode_flags.
+lit_gprng_step_ctr_mask_8c48:
+    .word  GPRNG_STEP_CTR_MASK            @ 08108c48 3fc0ffff  Halfword gPrng+0x204 = (old & 0xc03f) | 0x40: step 1.
 
-@ Initialize the duel puzzle deck editing card list from enter_deck_edit_page. Run the startup stubs at 0x08106eb8 and 0x08109038, return_one_card_list_stub, init_card_list_display_and_objs and save_card_list_to_current_deck. Repack the option bits from 0x0202a4d0+0x16 into EWRAM_BASE+0x6c30. Call write_save_image_to_sram, update the gPrng+0x204 scene field and return 1.
-init_puzzle_deck_edit_card_list:
+@ Step 2 of deck_edit_page_step_fns. Call return_one_card_list_exit_first_stub, return_one_card_list_exit_second_stub, return_one_card_list_stub, init_card_list_display_and_objs and save_card_list_to_current_deck; copy gCardListState+0x16 bits 0..4 into bits 0..4 of the saved options byte EWRAM_BASE+CARD_LIST_OPTIONS_SAVE_OFFSET (bits 7:5 kept), write_save_image_to_sram, select step 12, the null entry that ends the page. Return 1.
+finish_deck_edit_page_and_save_deck:
     push {r4,lr}                             @ 08108c4c 10b5
-    bl return_one_puzzle_card_list_stub      @ 08108c4e fef733f9
-    bl return_one_puzzle_deck_init_stub      @ 08108c52 00f0f1f9
+    bl return_one_card_list_exit_first_stub  @ 08108c4e fef733f9
+    bl return_one_card_list_exit_second_stub @ 08108c52 00f0f1f9
     bl return_one_card_list_stub             @ 08108c56 fbf767fb
     bl init_card_list_display_and_objs       @ 08108c5a f5f745fb
     bl save_card_list_to_current_deck        @ 08108c5e f9f73ffa
-    ldr r4, DAT_08108cc8                     @ 08108c62 194c
-    ldr r0, DAT_08108ccc                     @ 08108c64 1948
+    ldr r4, lit_ewram_base_8cc8              @ 08108c62 194c
+    ldr r0, lit_gcardliststate_8ccc          @ 08108c64 1948
     ldrb r3,[r0,#0x16]                       @ 08108c66 837d
     lsls r1,r3,#0x1f    @ 08108c68 d907
-    ldr r0, DAT_08108cd0                     @ 08108c6a 1948
+    ldr r0, lit_card_list_options_save_offset_8cd0 @ 08108c6a 1948
     adds r4,r4,r0    @ 08108c6c 2418
     lsrs r1,r1,#0x1f    @ 08108c6e c90f
     movs r0,#0x2    @ 08108c70 0220
@@ -2660,11 +2637,11 @@ init_puzzle_deck_edit_card_list:
     orrs r1,r0    @ 08108ca2 0143
     strb r1,[r4,#0x0]                        @ 08108ca4 2170
     bl write_save_image_to_sram              @ 08108ca6 f0f7efff
-    ldr r2, PTR_gPrng_08108cd4               @ 08108caa 0a4a
+    ldr r2, lit_gprng_8cd4                   @ 08108caa 0a4a
     movs r3,#0x81    @ 08108cac 8123
     lsls r3,r3,#0x2    @ 08108cae 9b00
     adds r2,r2,r3    @ 08108cb0 d218
-    ldr r0, DAT_08108cd8                     @ 08108cb2 0948
+    ldr r0, lit_gprng_step_ctr_mask_8cd8     @ 08108cb2 0948
     ldrh r1,[r2,#0x0]                        @ 08108cb4 1188
     ands r0,r1    @ 08108cb6 0840
     adds r3,#0xfc    @ 08108cb8 fc33
@@ -2675,18 +2652,18 @@ init_puzzle_deck_edit_card_list:
     pop {r4}                                 @ 08108cc2 10bc
     pop {r1}                                 @ 08108cc4 02bc
     bx r1                                    @ 08108cc6 0847
-DAT_08108cc8:
-    .word  0x02000000                     @ 08108cc8 00000002
-DAT_08108ccc:
-    .word  0x0202a4d0                     @ 08108ccc d0a40202
-DAT_08108cd0:
-    .word  0x00006c30                     @ 08108cd0 306c0000
-PTR_gPrng_08108cd4:
-    .word  gPrng                          @ 08108cd4 40000003
-DAT_08108cd8:
-    .word  0xffffc03f                     @ 08108cd8 3fc0ffff
+lit_ewram_base_8cc8:
+    .word  EWRAM_BASE                     @ 08108cc8 00000002  Saved card list options byte at EWRAM_BASE+0x6c30.
+lit_gcardliststate_8ccc:
+    .word  gCardListState                 @ 08108ccc d0a40202  +0x16 bits 0..4 copied to the saved options byte (bits 7:5 kept).
+lit_card_list_options_save_offset_8cd0:
+    .word  CARD_LIST_OPTIONS_SAVE_OFFSET  @ 08108cd0 306c0000  Saved options byte receiving gCardListState+0x16 bits 0..4.
+lit_gprng_8cd4:
+    .word  gPrng                          @ 08108cd4 40000003  Halfword +0x204 page step field.
+lit_gprng_step_ctr_mask_8cd8:
+    .word  GPRNG_STEP_CTR_MASK            @ 08108cd8 3fc0ffff  (old & 0xc03f) | 0x300: step 12, the null entry that ends the page.
 
-@ deck_edit 场景状态机的 state-1 帧驱动处理器, 由 enter_deck_edit_page 通过函数指针表 (ROM 0x09e60a8c[1]) 间接调用, 每帧运行一次. 调用 tick_card_list_input_and_render/draw_card_list_cursor_sprites 完成帧推进与 OAM 刷新. 若 tick 返回非零则读 [0x0202a4d0+0x2] 场景跳转码: ==1 时重新初始化显示对象并写 gPrng+0x204 OR 0xc0 (state-3); 其他非零值写 OR 0x80 (state-2). 返回 1 表示跳转完成, 0 表示继续.
+@ Step 1 of deck_edit_page_step_fns: per-frame deck card list (mode 0). Call tick_card_list_input_and_render, draw_card_list_cursor_sprites, return_one_scene_card_list and return_one_card_list_oam_stub; return 0 while the tick returns 0. Exit code gCardListState+2 = 1 opens the Deck Menu: return_one_card_list_stub, init_card_list_display_and_objs, kind +0x18 = 0, +0x1a = CARD_LIST_PREV_KIND_NONE, +0x1c = section +4, gCardListView+0x24 = +0x26 = 0, step 3. Other codes select step 2 (save and leave). Return 1.
 tick_deck_edit_card_list_scene:
     push {r4,lr}                             @ 08108cdc 10b5
     bl tick_card_list_input_and_render       @ 08108cde f5f713fb
@@ -2696,7 +2673,7 @@ tick_deck_edit_card_list_scene:
     bl return_one_card_list_oam_stub         @ 08108cec fbf7b4fb
     cmp r4,#0x0                              @ 08108cf0 002c
     beq LAB_08108d68                         @ 08108cf2 39d0
-    ldr r4, DAT_08108d34                     @ 08108cf4 0f4c
+    ldr r4, lit_gcardliststate_8d34          @ 08108cf4 0f4c
     movs r1,#0x2    @ 08108cf6 0221
     ldrsh r0,[r4,r1]                         @ 08108cf8 605e
     cmp r0,#0x0                              @ 08108cfa 0028
@@ -2707,18 +2684,18 @@ tick_deck_edit_card_list_scene:
     bl init_card_list_display_and_objs       @ 08108d06 f5f7effa
     movs r1,#0x0    @ 08108d0a 0021
     strh r1,[r4,#0x18]                       @ 08108d0c 2183
-    ldr r0, DAT_08108d38                     @ 08108d0e 0a48
+    ldr r0, lit_card_list_prev_kind_none_8d38 @ 08108d0e 0a48
     strh r0,[r4,#0x1a]                       @ 08108d10 6083
     ldrh r0,[r4,#0x4]                        @ 08108d12 a088
     strh r0,[r4,#0x1c]                       @ 08108d14 a083
-    ldr r0, DAT_08108d3c                     @ 08108d16 0948
+    ldr r0, lit_gcardlistview_8d3c           @ 08108d16 0948
     strh r1,[r0,#0x24]                       @ 08108d18 8184
     strh r1,[r0,#0x26]                       @ 08108d1a c184
-    ldr r2, PTR_gPrng_08108d40               @ 08108d1c 084a
+    ldr r2, lit_gprng_8d40                   @ 08108d1c 084a
     movs r0,#0x81    @ 08108d1e 8120
     lsls r0,r0,#0x2    @ 08108d20 8000
     adds r2,r2,r0    @ 08108d22 1218
-    ldr r0, DAT_08108d44                     @ 08108d24 0748
+    ldr r0, lit_gprng_step_ctr_mask_8d44     @ 08108d24 0748
     ldrh r1,[r2,#0x0]                        @ 08108d26 1188
     ands r0,r1    @ 08108d28 0840
     movs r1,#0xc0    @ 08108d2a c021
@@ -2726,22 +2703,22 @@ tick_deck_edit_card_list_scene:
     strh r0,[r2,#0x0]                        @ 08108d2e 1080
     b LAB_08108d5c                           @ 08108d30 14e0
     .zero  0x2
-DAT_08108d34:
-    .word  0x0202a4d0                     @ 08108d34 d0a40202
-DAT_08108d38:
-    .word  0x0000ffff                     @ 08108d38 ffff0000
-DAT_08108d3c:
-    .word  0x0202f3c0                     @ 08108d3c c0f30202
-PTR_gPrng_08108d40:
-    .word  gPrng                          @ 08108d40 40000003
-DAT_08108d44:
-    .word  0xffffc03f                     @ 08108d44 3fc0ffff
+lit_gcardliststate_8d34:
+    .word  gCardListState                 @ 08108d34 d0a40202  r4: exit code +2; code 1 sets kind +0x18 = 0 (Deck Menu), +0x1a, +0x1c = section +4.
+lit_card_list_prev_kind_none_8d38:
+    .word  CARD_LIST_PREV_KIND_NONE       @ 08108d38 ffff0000  Exit code 1: +0x1a = none, the Deck Menu cursor starts on row 0.
+lit_gcardlistview_8d3c:
+    .word  gCardListView                  @ 08108d3c c0f30202  Cursor row +0x24 = 0 and top row +0x26 = 0.
+lit_gprng_8d40:
+    .word  gPrng                          @ 08108d40 40000003  Exit code 1: step field halfword at +0x204.
+lit_gprng_step_ctr_mask_8d44:
+    .word  GPRNG_STEP_CTR_MASK            @ 08108d44 3fc0ffff  Exit code 1: (old & 0xc03f) | 0xc0 = step 3 (init_deck_menu_picker_display).
 LAB_08108d48:
-    ldr r0, PTR_gPrng_08108d60               @ 08108d48 0548
+    ldr r0, lit_gprng_8d60                   @ 08108d48 0548
     movs r2,#0x81    @ 08108d4a 8122
     lsls r2,r2,#0x2    @ 08108d4c 9200
     adds r0,r0,r2    @ 08108d4e 8018
-    ldr r1, DAT_08108d64                     @ 08108d50 0449
+    ldr r1, lit_gprng_step_ctr_mask_8d64     @ 08108d50 0449
     ldrh r2,[r0,#0x0]                        @ 08108d52 0288
     ands r1,r2    @ 08108d54 1140
     movs r2,#0x80    @ 08108d56 8022
@@ -2750,10 +2727,10 @@ LAB_08108d48:
 LAB_08108d5c:
     movs r0,#0x1    @ 08108d5c 0120
     b LAB_08108d6a                           @ 08108d5e 04e0
-PTR_gPrng_08108d60:
-    .word  gPrng                          @ 08108d60 40000003
-DAT_08108d64:
-    .word  0xffffc03f                     @ 08108d64 3fc0ffff
+lit_gprng_8d60:
+    .word  gPrng                          @ 08108d60 40000003  Other exit codes: step field halfword at +0x204.
+lit_gprng_step_ctr_mask_8d64:
+    .word  GPRNG_STEP_CTR_MASK            @ 08108d64 3fc0ffff  (old & 0xc03f) | 0x80 = step 2 (finish_deck_edit_page_and_save_deck).
 LAB_08108d68:
     movs r0,#0x0    @ 08108d68 0020
 LAB_08108d6a:
@@ -2761,16 +2738,16 @@ LAB_08108d6a:
     pop {r1}                                 @ 08108d6c 02bc
     bx r1                                    @ 08108d6e 0847
 
-@ deck_edit 卡牌列表场景初始化时设置 BG 寄存器与滚动偏移的变体函数. 依次调用 init_card_list_scene_display_and_cursor 配置 BG 硬件寄存器, 然后 reset_card_list_cursor_pulse 归零滚动, 最后向 gPrng+0x204 写入 0x100 (0x80<<1) 作为下一场景状态编码, 返回 1. 与 08108eb8 结构完全同构, 唯一区别是写入的状态目标值不同 (0x100 vs 0x1c0). 由 enter_deck_edit_page 调用.
-init_card_list_scene_bg_for_deck_edit:
+@ Step 3 of deck_edit_page_step_fns: init_card_list_scene_display_and_cursor (Deck Menu, kind 0), reset_card_list_cursor_pulse, select step 4. Return 1.
+init_deck_menu_picker_display:
     push {lr}                                @ 08108d70 00b5
     bl init_card_list_scene_display_and_cursor @ 08108d72 fbf727fc
     bl reset_card_list_cursor_pulse          @ 08108d76 fbf7cffa
-    ldr r0, PTR_gPrng_08108d98               @ 08108d7a 0748
+    ldr r0, lit_gprng_8d98                   @ 08108d7a 0748
     movs r1,#0x81    @ 08108d7c 8121
     lsls r1,r1,#0x2    @ 08108d7e 8900
     adds r0,r0,r1    @ 08108d80 4018
-    ldr r1, DAT_08108d9c                     @ 08108d82 0649
+    ldr r1, lit_gprng_step_ctr_mask_8d9c     @ 08108d82 0649
     ldrh r2,[r0,#0x0]                        @ 08108d84 0288
     ands r1,r2    @ 08108d86 1140
     movs r3,#0x80    @ 08108d88 8023
@@ -2781,18 +2758,18 @@ init_card_list_scene_bg_for_deck_edit:
     movs r0,#0x1    @ 08108d92 0120
     pop {r1}                                 @ 08108d94 02bc
     bx r1                                    @ 08108d96 0847
-PTR_gPrng_08108d98:
-    .word  gPrng                          @ 08108d98 40000003
-DAT_08108d9c:
-    .word  0xffffc03f                     @ 08108d9c 3fc0ffff
+lit_gprng_8d98:
+    .word  gPrng                          @ 08108d98 40000003  Step field halfword at +0x204.
+lit_gprng_step_ctr_mask_8d9c:
+    .word  GPRNG_STEP_CTR_MASK            @ 08108d9c 3fc0ffff  (old & 0xc03f) | 0x100 = step 4 (tick_deck_menu_picker_frame).
 
-@ deck_edit 页面专用空操作占位函数. 函数体仅 movs r0,#1; bx lr. 由 enter_deck_edit_page (0x08108ac0) 唯一调用, 在 deck_edit 场景状态机的某一分支中作为无操作处理器占位, 返回 1 表示继续.
-return_one_deck_edit_stub:
+@ Return 1 (movs r0, #1; bx lr). Entry 5 of deck_edit_page_step_fns, the third slot of the init/tick/exit group of steps 3..5; no step function of the table selects step 5.
+return_one_deck_edit_step5_stub:
     movs r0,#0x1    @ 08108da0 0120
     bx lr                                    @ 08108da2 7047
 
-@ deck_edit 场景中卡牌列表页面的每帧驱动函数. 调用 dispatch_card_list_scene_state 执行状态机分派, draw_card_list_cursor_sprites 刷新 OAM. 若 dispatch 返回非零则读 [0x0202a4d0+0x1e] 场景状态字 (5 路 switch): 状态 1-4 各写 slot_type 1-4 至 [ctx+0x18] 并遍历 card_index 调用 check_card_list_entry_valid 筛选首条有效卡牌; 状态 0 执行退出/还原. 返回 0=无转换, 1=完成转换. 由 enter_deck_edit_page 注册为主帧处理器.
-tick_deck_edit_card_list_frame:
+@ Step 4 of deck_edit_page_step_fns: Deck Menu frame. Call dispatch_card_list_scene_state, draw_card_list_cursor_sprites, return_one_scene_stub and return_one_card_list_oam_stub; return 0 while dispatch returns 0. Menu result r = gCardListState+0x1e through a 5-entry jump table: r 1..4 open the recipe list of kind r (+0x18 = r, +0x1a = 0) with the cursor row gCardListView+0x24 = first entry i < get_card_list_kind_entry_count() that check_card_list_entry_valid reports invalid (kind 1, a free slot to save into) or valid (kinds 2..4), else 0; top row +0x26 = 0; return_one_card_list_stub, clear_dispcnt_backdrop_and_obj_list, step 6. r outside 1..4 (bhi is an unsigned compare, so 0, negative values and values above 4): section +4 = +0x1c, return_one_card_list_stub, clear_dispcnt_backdrop_and_obj_list, set gPrng+0x244 bit 0, step 0 (deck card list with its state kept). Return 1.
+tick_deck_menu_picker_frame:
     push {r4,r5,r6,lr}                       @ 08108da4 70b5
     bl dispatch_card_list_scene_state        @ 08108da6 fbf71ffd
     adds r4,r0,#0x0    @ 08108daa 041c
@@ -2803,28 +2780,28 @@ tick_deck_edit_card_list_frame:
     bne LAB_08108dbe                         @ 08108dba 00d1
     b LAB_08108eb0                           @ 08108dbc 78e0
 LAB_08108dbe:
-    ldr r0, DAT_08108dd4                     @ 08108dbe 0548
+    ldr r0, lit_gcardliststate_8dd4          @ 08108dbe 0548
     movs r2,#0x1e    @ 08108dc0 1e22
     ldrsh r1,[r0,r2]                         @ 08108dc2 815e
     adds r2,r0,#0x0    @ 08108dc4 021c
     cmp r1,#0x4                              @ 08108dc6 0429
     bhi switchD_08108dd2__caseD_0            @ 08108dc8 56d8
     lsls r0,r1,#0x2    @ 08108dca 8800
-    ldr r1, DAT_08108dd8                     @ 08108dcc 0249
+    ldr r1, lit_deck_menu_result_switch_table_8dd8 @ 08108dcc 0249
     adds r0,r0,r1    @ 08108dce 4018
     ldr r0,[r0,#0x0]                         @ 08108dd0 0068
 switchD_08108dd2__switchD:
     .hword 0x4687    @ 08108dd2 8746
-DAT_08108dd4:
-    .word  0x0202a4d0                     @ 08108dd4 d0a40202
-DAT_08108dd8:
-    .word  0x08108ddc                     @ 08108dd8 dc8d1008
+lit_gcardliststate_8dd4:
+    .word  gCardListState                 @ 08108dd4 d0a40202  Menu result +0x1e (0..4 through the jump table); kind +0x18, +0x1a, section +4 / +0x1c.
+lit_deck_menu_result_switch_table_8dd8:
+    .word  switchD_08108dd2__switchdataD_08108ddc @ 08108dd8 dc8d1008  5 cases for menu result +0x1e = 0..4; others take case 0.
 switchD_08108dd2__switchdataD_08108ddc:
-    .word  0x08108e78                     @ 08108ddc 788e1008
-    .word  0x08108df0                     @ 08108de0 f08d1008
-    .word  0x08108df4                     @ 08108de4 f48d1008
-    .word  0x08108df8                     @ 08108de8 f88d1008
-    .word  0x08108dfc                     @ 08108dec fc8d1008
+    .word  switchD_08108dd2__caseD_0      @ 08108ddc 788e1008
+    .word  switchD_08108dd2__caseD_1      @ 08108de0 f08d1008
+    .word  switchD_08108dd2__caseD_2      @ 08108de4 f48d1008
+    .word  switchD_08108dd2__caseD_3      @ 08108de8 f88d1008
+    .word  switchD_08108dd2__caseD_4      @ 08108dec fc8d1008
 switchD_08108dd2__caseD_1:
     movs r0,#0x1    @ 08108df0 0120
     b LAB_08108dfe                           @ 08108df2 04e0
@@ -2850,7 +2827,7 @@ LAB_08108e10:
 LAB_08108e12:
     cmp r4,r6                                @ 08108e12 b442
     bge LAB_08108e3c                         @ 08108e14 12da
-    ldr r0, DAT_08108e2c                     @ 08108e16 0548
+    ldr r0, lit_gcardliststate_8e2c          @ 08108e16 0548
     ldrh r0,[r0,#0x18]                       @ 08108e18 008b
     cmp r0,#0x1                              @ 08108e1a 0128
     bne LAB_08108e30                         @ 08108e1c 08d1
@@ -2860,8 +2837,8 @@ LAB_08108e12:
     bne LAB_08108e10                         @ 08108e26 f3d1
     b LAB_08108e3a                           @ 08108e28 07e0
     .zero  0x2
-DAT_08108e2c:
-    .word  0x0202a4d0                     @ 08108e2c d0a40202
+lit_gcardliststate_8e2c:
+    .word  gCardListState                 @ 08108e2c d0a40202  Scan loop: kind +0x18 = 1 stops at the first invalid entry, kinds 2..4 at the first valid entry.
 LAB_08108e30:
     adds r0,r4,#0x0    @ 08108e30 201c
     bl check_card_list_entry_valid           @ 08108e32 fcf7a7fc
@@ -2870,7 +2847,7 @@ LAB_08108e30:
 LAB_08108e3a:
     movs r5,#0x1    @ 08108e3a 0125
 LAB_08108e3c:
-    ldr r2, DAT_08108e6c                     @ 08108e3c 0b4a
+    ldr r2, lit_gcardlistview_8e6c           @ 08108e3c 0b4a
     movs r1,#0x0    @ 08108e3e 0021
     cmp r5,#0x0                              @ 08108e40 002d
     beq LAB_08108e46                         @ 08108e42 00d0
@@ -2881,11 +2858,11 @@ LAB_08108e46:
     strh r0,[r2,#0x26]                       @ 08108e4a d084
     bl return_one_card_list_stub             @ 08108e4c fbf76cfa
     bl clear_dispcnt_backdrop_and_obj_list   @ 08108e50 fbf7bcfc
-    ldr r2, PTR_gPrng_08108e70               @ 08108e54 064a
+    ldr r2, lit_gprng_8e70                   @ 08108e54 064a
     movs r3,#0x81    @ 08108e56 8123
     lsls r3,r3,#0x2    @ 08108e58 9b00
     adds r2,r2,r3    @ 08108e5a d218
-    ldr r0, DAT_08108e74                     @ 08108e5c 0548
+    ldr r0, lit_gprng_step_ctr_mask_8e74     @ 08108e5c 0548
     ldrh r1,[r2,#0x0]                        @ 08108e5e 1188
     ands r0,r1    @ 08108e60 0840
     subs r3,#0x84    @ 08108e62 843b
@@ -2893,18 +2870,18 @@ LAB_08108e46:
     orrs r0,r1    @ 08108e66 0843
     strh r0,[r2,#0x0]                        @ 08108e68 1080
     b LAB_08108ea2                           @ 08108e6a 1ae0
-DAT_08108e6c:
-    .word  0x0202f3c0                     @ 08108e6c c0f30202
-PTR_gPrng_08108e70:
-    .word  gPrng                          @ 08108e70 40000003
-DAT_08108e74:
-    .word  0xffffc03f                     @ 08108e74 3fc0ffff
+lit_gcardlistview_8e6c:
+    .word  gCardListView                  @ 08108e6c c0f30202  Cursor row +0x24 = the entry found (else 0), top row +0x26 = 0.
+lit_gprng_8e70:
+    .word  gPrng                          @ 08108e70 40000003  Results 1..4: step field halfword at +0x204.
+lit_gprng_step_ctr_mask_8e74:
+    .word  GPRNG_STEP_CTR_MASK            @ 08108e74 3fc0ffff  Results 1..4: (old & 0xc03f) | 0x180 = step 6 (init_deck_recipe_picker_display).
 switchD_08108dd2__caseD_0:
     ldrh r0,[r2,#0x1c]                       @ 08108e78 908b
     strh r0,[r2,#0x4]                        @ 08108e7a 9080
     bl return_one_card_list_stub             @ 08108e7c fbf754fa
     bl clear_dispcnt_backdrop_and_obj_list   @ 08108e80 fbf7a4fc
-    ldr r2, PTR_gPrng_08108ea8               @ 08108e84 084a
+    ldr r2, lit_gprng_8ea8                   @ 08108e84 084a
     movs r0,#0x91    @ 08108e86 9120
     lsls r0,r0,#0x2    @ 08108e88 8000
     adds r1,r2,r0    @ 08108e8a 1118
@@ -2915,7 +2892,7 @@ switchD_08108dd2__caseD_0:
     movs r0,#0x81    @ 08108e94 8120
     lsls r0,r0,#0x2    @ 08108e96 8000
     adds r1,r2,r0    @ 08108e98 1118
-    ldr r0, DAT_08108eac                     @ 08108e9a 0448
+    ldr r0, lit_gprng_step_ctr_mask_8eac     @ 08108e9a 0448
     ldrh r2,[r1,#0x0]                        @ 08108e9c 0a88
     ands r0,r2    @ 08108e9e 1040
     strh r0,[r1,#0x0]                        @ 08108ea0 0880
@@ -2923,10 +2900,10 @@ LAB_08108ea2:
     movs r0,#0x1    @ 08108ea2 0120
     b LAB_08108eb2                           @ 08108ea4 05e0
     .zero  0x2
-PTR_gPrng_08108ea8:
-    .word  gPrng                          @ 08108ea8 40000003
-DAT_08108eac:
-    .word  0xffffc03f                     @ 08108eac 3fc0ffff
+lit_gprng_8ea8:
+    .word  gPrng                          @ 08108ea8 40000003  Result 0: set byte +0x244 bit 0, then the step field at +0x204.
+lit_gprng_step_ctr_mask_8eac:
+    .word  GPRNG_STEP_CTR_MASK            @ 08108eac 3fc0ffff  Result 0: old & 0xc03f = step 0 (back to the deck card list, state kept).
 LAB_08108eb0:
     movs r0,#0x0    @ 08108eb0 0020
 LAB_08108eb2:
@@ -2934,16 +2911,16 @@ LAB_08108eb2:
     pop {r1}                                 @ 08108eb4 02bc
     bx r1                                    @ 08108eb6 0847
 
-@ card_list 场景背景寄存器初始化函数 (含滚动归零). 调用 init_card_list_scene_display_and_cursor 设置 BG 控制寄存器, 然后 reset_card_list_cursor_pulse 归零列表滚动偏移. 读 gPrng+0x204 场景调度字, 用掩码 0xffffc03f 清除旧状态域并写入 0x1c0 (0xe0<<1) 作为下一状态编码. 与 08108d70 (写 0x100) 为同族变体, 唯一区别是目标状态值不同. 由 enter_deck_edit_page 调用. 返回 1.
-init_card_list_scene_bg_with_scroll_reset:
+@ Step 6 of deck_edit_page_step_fns: init_card_list_scene_display_and_cursor (recipe list kind gCardListState+0x18 = 1..4), reset_card_list_cursor_pulse, select step 7. Return 1.
+init_deck_recipe_picker_display:
     push {lr}                                @ 08108eb8 00b5
     bl init_card_list_scene_display_and_cursor @ 08108eba fbf783fb
     bl reset_card_list_cursor_pulse          @ 08108ebe fbf72bfa
-    ldr r0, PTR_gPrng_08108ee0               @ 08108ec2 0748
+    ldr r0, lit_gprng_8ee0                   @ 08108ec2 0748
     movs r1,#0x81    @ 08108ec4 8121
     lsls r1,r1,#0x2    @ 08108ec6 8900
     adds r0,r0,r1    @ 08108ec8 4018
-    ldr r1, DAT_08108ee4                     @ 08108eca 0649
+    ldr r1, lit_gprng_step_ctr_mask_8ee4     @ 08108eca 0649
     ldrh r2,[r0,#0x0]                        @ 08108ecc 0288
     ands r1,r2    @ 08108ece 1140
     movs r3,#0xe0    @ 08108ed0 e023
@@ -2954,18 +2931,18 @@ init_card_list_scene_bg_with_scroll_reset:
     movs r0,#0x1    @ 08108eda 0120
     pop {r1}                                 @ 08108edc 02bc
     bx r1                                    @ 08108ede 0847
-PTR_gPrng_08108ee0:
-    .word  gPrng                          @ 08108ee0 40000003
-DAT_08108ee4:
-    .word  0xffffc03f                     @ 08108ee4 3fc0ffff
+lit_gprng_8ee0:
+    .word  gPrng                          @ 08108ee0 40000003  Step field halfword at +0x204.
+lit_gprng_step_ctr_mask_8ee4:
+    .word  GPRNG_STEP_CTR_MASK            @ 08108ee4 3fc0ffff  (old & 0xc03f) | 0x1c0 = step 7 (tick_deck_recipe_picker_frame).
 
-@ deck_edit 页面专用空操作输入处理占位函数. 函数体仅 movs r0,#1; bx lr. 由 enter_deck_edit_page (0x08108ac0) 唯一调用, 注册为 deck_edit 某状态分支的输入处理器占位, 返回 1 表示已处理/继续.
-return_one_deck_edit_input_stub:
+@ Return 1 (movs r0, #1; bx lr). Entry 8 of deck_edit_page_step_fns, the third slot of the init/tick/exit group of steps 6..8; no step function of the table selects step 8.
+return_one_deck_edit_step8_stub:
     movs r0,#0x1    @ 08108ee8 0120
     bx lr                                    @ 08108eea 7047
 
-@ deck_edit 场景中含 name_input 子页面的每帧驱动函数. 调用 dispatch_card_list_scene_state 执行状态分派, draw_card_list_cursor_sprites 刷新 OAM. 若转换发生则读 [0x0202a4d0+0x20] 场景子状态 (s16): ==1 则 return_one_card_list_stub + clear_dispcnt_backdrop_and_obj_list + gPrng+0x204 OR 0x240 (切换到 name_input); !=1 则清屏 + 备份 [ctx+0x18] 至 [ctx+0x1a] + gPrng+0x204 OR 0xc0 (切回主列表). 返回 0=无切换, 1=完成切换. 由 enter_deck_edit_page 注册为含 name_input 的分支帧处理器.
-tick_deck_edit_name_input_frame:
+@ Step 7 of deck_edit_page_step_fns: recipe list frame. Call dispatch_card_list_scene_state, draw_card_list_cursor_sprites, return_one_scene_stub and return_one_card_list_oam_stub; return 0 while dispatch returns 0. Picker result gCardListState+0x20 = 1 (Start on entry +0x22): return_one_card_list_stub, clear_dispcnt_backdrop_and_obj_list, step 9. Other results: the same two calls, +0x1a = kind +0x18, kind +0x18 = 0 (Deck Menu; init_card_list_scene_display_and_cursor presets its row from +0x1a), step 3. Return 1.
+tick_deck_recipe_picker_frame:
     push {r4,lr}                             @ 08108eec 10b5
     bl dispatch_card_list_scene_state        @ 08108eee fbf77bfc
     adds r4,r0,#0x0    @ 08108ef2 041c
@@ -2974,7 +2951,7 @@ tick_deck_edit_name_input_frame:
     bl return_one_card_list_oam_stub         @ 08108efc fbf7acfa
     cmp r4,#0x0                              @ 08108f00 002c
     beq LAB_08108f78                         @ 08108f02 39d0
-    ldr r0, DAT_08108f34                     @ 08108f04 0b48
+    ldr r0, lit_gcardliststate_8f34          @ 08108f04 0b48
     movs r1,#0x20    @ 08108f06 2021
     ldrsh r0,[r0,r1]                         @ 08108f08 405e
     cmp r0,#0x0                              @ 08108f0a 0028
@@ -2983,11 +2960,11 @@ tick_deck_edit_name_input_frame:
     bne LAB_08108f40                         @ 08108f10 16d1
     bl return_one_card_list_stub             @ 08108f12 fbf709fa
     bl clear_dispcnt_backdrop_and_obj_list   @ 08108f16 fbf759fc
-    ldr r0, PTR_gPrng_08108f38               @ 08108f1a 0748
+    ldr r0, lit_gprng_8f38                   @ 08108f1a 0748
     movs r2,#0x81    @ 08108f1c 8122
     lsls r2,r2,#0x2    @ 08108f1e 9200
     adds r0,r0,r2    @ 08108f20 8018
-    ldr r1, DAT_08108f3c                     @ 08108f22 0649
+    ldr r1, lit_gprng_step_ctr_mask_8f3c     @ 08108f22 0649
     ldrh r3,[r0,#0x0]                        @ 08108f24 0388
     ands r1,r3    @ 08108f26 1940
     movs r3,#0x90    @ 08108f28 9023
@@ -2996,25 +2973,25 @@ tick_deck_edit_name_input_frame:
     orrs r1,r2    @ 08108f2e 1143
     strh r1,[r0,#0x0]                        @ 08108f30 0180
     b LAB_08108f66                           @ 08108f32 18e0
-DAT_08108f34:
-    .word  0x0202a4d0                     @ 08108f34 d0a40202
-PTR_gPrng_08108f38:
-    .word  gPrng                          @ 08108f38 40000003
-DAT_08108f3c:
-    .word  0xffffc03f                     @ 08108f3c 3fc0ffff
+lit_gcardliststate_8f34:
+    .word  gCardListState                 @ 08108f34 d0a40202  Picker result +0x20: 1 (Start on entry +0x22) opens the contents view.
+lit_gprng_8f38:
+    .word  gPrng                          @ 08108f38 40000003  Result 1: step field halfword at +0x204.
+lit_gprng_step_ctr_mask_8f3c:
+    .word  GPRNG_STEP_CTR_MASK            @ 08108f3c 3fc0ffff  Result 1: (old & 0xc03f) | 0x240 = step 9 (init_deck_recipe_contents_view).
 LAB_08108f40:
     bl return_one_card_list_stub             @ 08108f40 fbf7f2f9
     bl clear_dispcnt_backdrop_and_obj_list   @ 08108f44 fbf742fc
-    ldr r0, DAT_08108f6c                     @ 08108f48 0848
+    ldr r0, lit_gcardliststate_8f6c          @ 08108f48 0848
     ldrh r1,[r0,#0x18]                       @ 08108f4a 018b
     movs r2,#0x0    @ 08108f4c 0022
     strh r1,[r0,#0x1a]                       @ 08108f4e 4183
     strh r2,[r0,#0x18]                       @ 08108f50 0283
-    ldr r2, PTR_gPrng_08108f70               @ 08108f52 074a
+    ldr r2, lit_gprng_8f70                   @ 08108f52 074a
     movs r0,#0x81    @ 08108f54 8120
     lsls r0,r0,#0x2    @ 08108f56 8000
     adds r2,r2,r0    @ 08108f58 1218
-    ldr r0, DAT_08108f74                     @ 08108f5a 0648
+    ldr r0, lit_gprng_step_ctr_mask_8f74     @ 08108f5a 0648
     ldrh r1,[r2,#0x0]                        @ 08108f5c 1188
     ands r0,r1    @ 08108f5e 0840
     movs r1,#0xc0    @ 08108f60 c021
@@ -3024,12 +3001,12 @@ LAB_08108f66:
     movs r0,#0x1    @ 08108f66 0120
     b LAB_08108f7a                           @ 08108f68 07e0
     .zero  0x2
-DAT_08108f6c:
-    .word  0x0202a4d0                     @ 08108f6c d0a40202
-PTR_gPrng_08108f70:
-    .word  gPrng                          @ 08108f70 40000003
-DAT_08108f74:
-    .word  0xffffc03f                     @ 08108f74 3fc0ffff
+lit_gcardliststate_8f6c:
+    .word  gCardListState                 @ 08108f6c d0a40202  Other results: +0x1a = kind +0x18, kind +0x18 = 0 (Deck Menu).
+lit_gprng_8f70:
+    .word  gPrng                          @ 08108f70 40000003  Other results: step field halfword at +0x204.
+lit_gprng_step_ctr_mask_8f74:
+    .word  GPRNG_STEP_CTR_MASK            @ 08108f74 3fc0ffff  Other results: (old & 0xc03f) | 0xc0 = step 3 (init_deck_menu_picker_display).
 LAB_08108f78:
     movs r0,#0x0    @ 08108f78 0020
 LAB_08108f7a:
@@ -3037,10 +3014,10 @@ LAB_08108f7a:
     pop {r1}                                 @ 08108f7c 02bc
     bx r1                                    @ 08108f7e 0847
 
-@ 为卡牌列表场景执行完整初始化流程, 适用于 deck_edit 页面中某个具体卡组槽位. 向场景上下文 [0x0202a4d0+0x0] 写 2 (场景类型 ID), [+0x4] 写 1 (子模式标志); 检查槽类型 [+0x18]: 若为 4 则 r0=1 否则 r0=0, 连同 [+0x22] 调用 load_deck_record_into_card_list. 依次调用 reset_card_list_scene_state/card_list_screen_init/reset_card_list_cursor_pulse, 最后写 gPrng+0x204 场景调度字 (OR 0x280) 触发状态机切换. 由 enter_deck_edit_page 调用.
-init_card_list_scene_for_deck_slot:
+@ Step 9 of deck_edit_page_step_fns: open the recipe contents view. gCardListState mode +0 = 2, section +4 = 1; load_deck_record_into_card_list(kind +0x18 == 4, entry +0x22); reset_card_list_scene_state, card_list_screen_init, reset_card_list_cursor_pulse; select step 10. Return 1.
+init_deck_recipe_contents_view:
     push {lr}                                @ 08108f80 00b5
-    ldr r1, DAT_08108fc8                     @ 08108f82 1149
+    ldr r1, lit_gcardliststate_8fc8          @ 08108f82 1149
     movs r0,#0x2    @ 08108f84 0220
     strh r0,[r1,#0x0]                        @ 08108f86 0880
     movs r0,#0x1    @ 08108f88 0120
@@ -3057,11 +3034,11 @@ LAB_08108f96:
     bl reset_card_list_scene_state           @ 08108f9e f5f789f9
     bl card_list_screen_init                 @ 08108fa2 f4f7a7ff
     bl reset_card_list_cursor_pulse          @ 08108fa6 fbf7b7f9
-    ldr r2, PTR_gPrng_08108fcc               @ 08108faa 084a
+    ldr r2, lit_gprng_8fcc                   @ 08108faa 084a
     movs r0,#0x81    @ 08108fac 8120
     lsls r0,r0,#0x2    @ 08108fae 8000
     adds r2,r2,r0    @ 08108fb0 1218
-    ldr r0, DAT_08108fd0                     @ 08108fb2 0748
+    ldr r0, lit_gprng_step_ctr_mask_8fd0     @ 08108fb2 0748
     ldrh r1,[r2,#0x0]                        @ 08108fb4 1188
     ands r0,r1    @ 08108fb6 0840
     movs r3,#0xa0    @ 08108fb8 a023
@@ -3072,20 +3049,20 @@ LAB_08108f96:
     movs r0,#0x1    @ 08108fc2 0120
     pop {r1}                                 @ 08108fc4 02bc
     bx r1                                    @ 08108fc6 0847
-DAT_08108fc8:
-    .word  0x0202a4d0                     @ 08108fc8 d0a40202
-PTR_gPrng_08108fcc:
-    .word  gPrng                          @ 08108fcc 40000003
-DAT_08108fd0:
-    .word  0xffffc03f                     @ 08108fd0 3fc0ffff
+lit_gcardliststate_8fc8:
+    .word  gCardListState                 @ 08108fc8 d0a40202  Mode +0 = 2, section +4 = 1; kind +0x18 = 4 selects record kind 1, entry +0x22.
+lit_gprng_8fcc:
+    .word  gPrng                          @ 08108fcc 40000003  Step field halfword at +0x204.
+lit_gprng_step_ctr_mask_8fd0:
+    .word  GPRNG_STEP_CTR_MASK            @ 08108fd0 3fc0ffff  (old & 0xc03f) | 0x280 = step 10 (tick_deck_recipe_contents_view).
 
-@ card_info 显示页面专用空操作占位函数. 函数体仅 movs r0,#1; bx lr. 由 enter_deck_edit_page (0x08108ac0) 唯一调用, 在 deck_edit 状态机中作为 card_info 某分支的无操作处理器占位, 返回 1 表示已处理/继续. 地址紧邻 FUN_08108fd8 (tick_card_info_display_frame), 构成占位+实体对.
-return_one_card_info_stub:
+@ Return 1 (movs r0, #1; bx lr). Entry 11 of deck_edit_page_step_fns, the third slot of the init/tick/exit group of steps 9..11; no step function of the table selects step 11.
+return_one_deck_edit_step11_stub:
     movs r0,#0x1    @ 08108fd4 0120
     bx lr                                    @ 08108fd6 7047
 
-@ card_info 子页面的每帧驱动函数. 由 enter_deck_edit_page 注册为 card_info 分支帧处理器. 调用 tick_card_list_input_and_render 推进场景时序, draw_card_list_cursor_sprites 刷新 OAM, return_one_scene_card_list 统一帧结束. 若 tick 返回非零则调用 return_one_card_list_stub/init_card_list_display_and_objs/restore_card_list_from_deck_snapshot, 清零 [0x0202a4d0+0x0], 写 gPrng+0x204 OR 0x180 (0xc0<<1) 返回主列表. 返回 0=展示中, 1=完成退出.
-tick_card_info_display_frame:
+@ Step 10 of deck_edit_page_step_fns: recipe contents view frame. Call tick_card_list_input_and_render, draw_card_list_cursor_sprites, return_one_scene_card_list and return_one_card_list_oam_stub; return 0 while the tick returns 0. Then return_one_card_list_stub, init_card_list_display_and_objs, restore_card_list_from_deck_snapshot, mode gCardListState+0 = 0 and step 6 (back to the recipe list). Return 1.
+tick_deck_recipe_contents_view:
     push {r4,lr}                             @ 08108fd8 10b5
     bl tick_card_list_input_and_render       @ 08108fda f5f795f9
     adds r4,r0,#0x0    @ 08108fde 041c
@@ -3100,14 +3077,14 @@ LAB_08108ff4:
     bl return_one_card_list_stub             @ 08108ff4 fbf798f9
     bl init_card_list_display_and_objs       @ 08108ff8 f5f776f9
     bl restore_card_list_from_deck_snapshot  @ 08108ffc f9f786f9
-    ldr r1, DAT_08109028                     @ 08109000 0949
+    ldr r1, lit_gcardliststate_9028          @ 08109000 0949
     movs r0,#0x0    @ 08109002 0020
     strh r0,[r1,#0x0]                        @ 08109004 0880
-    ldr r2, PTR_gPrng_0810902c               @ 08109006 094a
+    ldr r2, lit_gprng_902c                   @ 08109006 094a
     movs r0,#0x81    @ 08109008 8120
     lsls r0,r0,#0x2    @ 0810900a 8000
     adds r2,r2,r0    @ 0810900c 1218
-    ldr r0, DAT_08109030                     @ 0810900e 0848
+    ldr r0, lit_gprng_step_ctr_mask_9030     @ 0810900e 0848
     ldrh r1,[r2,#0x0]                        @ 08109010 1188
     ands r0,r1    @ 08109012 0840
     movs r3,#0xc0    @ 08109014 c023
@@ -3121,33 +3098,33 @@ LAB_08109020:
     pop {r1}                                 @ 08109022 02bc
     bx r1                                    @ 08109024 0847
     .zero  0x2
-DAT_08109028:
-    .word  0x0202a4d0                     @ 08109028 d0a40202
-PTR_gPrng_0810902c:
-    .word  gPrng                          @ 0810902c 40000003
-DAT_08109030:
-    .word  0xffffc03f                     @ 08109030 3fc0ffff
+lit_gcardliststate_9028:
+    .word  gCardListState                 @ 08109028 d0a40202  View closed: mode +0 = 0.
+lit_gprng_902c:
+    .word  gPrng                          @ 0810902c 40000003  Step field halfword at +0x204.
+lit_gprng_step_ctr_mask_9030:
+    .word  GPRNG_STEP_CTR_MASK            @ 08109030 3fc0ffff  (old & 0xc03f) | 0x180 = step 6 (back to the recipe picker).
 
-@ card_list 主场景专用空操作占位函数. 函数体仅 movs r0,#1; bx lr. 由三个 card_list/deck_edit/banlist 场景帧调度器调用 (FUN_081085d0/FUN_08108b38/FUN_0810ad98), 与 return_one_card_list_scene_stub (0x08106eb4) 共享完全相同的 caller 集合但地址不同. 在对应场景的某一帧处理分支中作为无需特殊处理返回 1 的占位.
+@ Return 1 (movs r0, #1; bx lr). Called by init_card_list_scene_state, init_deck_edit_card_list_scene and init_card_list_main_scene after reset_card_list_cursor_pulse, next to return_one_card_list_scene_stub.
 return_one_card_list_main_stub:
     movs r0,#0x1    @ 08109034 0120
     bx lr                                    @ 08109036 7047
 
-@ 决斗谜题卡牌列表初始化序列中的空操作占位函数. 函数体仅 movs r0,#1; bx lr. 由三个 caller 调用: FUN_081086f8 (scene_duel_puzzle/card_list 帧调度器), FUN_08108c4c (puzzle deck_edit 场景初始化), FUN_0810aeb4 (与 08106eb8 共享相同 caller 集合). 在 puzzle 场景初始化/帧调度流程中充当初始化已完成/继续的固定占位返回.
-return_one_puzzle_deck_init_stub:
+@ Return 1 (movs r0, #1; bx lr). Called by finish_card_list_page_and_save_options, finish_deck_edit_page_and_save_deck and init_puzzle_card_list_display, right after return_one_card_list_exit_first_stub.
+return_one_card_list_exit_second_stub:
     movs r0,#0x1    @ 08109038 0120
     bx lr                                    @ 0810903a 7047
 
-@ 由 FUN_080ff7e0 (card_stats/font_jp/game_str 场景帧更新器) 唯一调用. 函数入口检查 [0x0202f3c0+0x1e] bit3 (0x8) 是否置位; 若未置位则尝试置 bit4 (0x10) 并返回; 满足条件后加载 gPrng 偏移处的两个 halfword (偏移 0xA4*2 和 0xA7*2) 做 BIC 运算得到渲染区域掩码. 随后检查 [0x0202f3c0+0x1e] bit3 再次确认, 按条件分派调用两个渲染子函数: render_card_jp_text_to_vram (08109a50) 和 render_card_stats_text_full (08109e08), 分别负责日文 VRAM 渲染和 card_stats 文字渲染.
-dispatch_card_stats_text_render:
+@ Per-frame input and sprites of the open option grid; return 1. gCardListView+0x1e bit 3 clear: nothing. Bit 4 clear: set it and stop (first frame). R = card_list_option_grid_frames_ja (Japanese, gSettings bits 2:0 zero) or card_list_option_grid_frames_intl entry gCardListView+0x38 (20 bytes: +0 icon group, +4/+5 cell background normal/current, +6 cols, +7 rows, +0xa/+0xb initial col/row, +0xc cell values, +0x10 cell game string IDs). Keys k = gPrng+0x148, A and B tested on k & ~gPrng+0x14e. A: v = R+0xc[row * cols + col] (row +0x42, col +0x40); v >= 0 plays sound 0x24, answer +0x44 = v and sets bit 5, v < 0 plays sound 2. B: sound 1, answer = CARD_LIST_MESSAGE_ANSWER_NONE, set bit 5. Else up/down (rows > 1) or left/right (cols > 1) play sound 0, move the row or column with wrap and set bit 6. Unless bit 5 is set: each cell i with value >= 0 gets dispatch_8bpp_oam_write_by_mode 16x16 (flags 0x40) tile ((i / 8) * 64 + (i % 8) * 4 + 0x80) / 2 with priority 1 at (+0x34 + col * 16, +0x36 + row * 16); bit 6 runs render_card_jp_text_to_vram and clears it; then render_card_stats_text_full and set_card_list_cursor_sprite_xy(0, +0x34 + col * 16 + 8, +0x36 + row * 16 + 8). Called by handle_card_list_option_grid_unless_timed_out.
+handle_card_list_option_grid_input:
     push {r4,r5,r6,r7,lr}                    @ 0810903c f0b5
     .hword 0x4657    @ 0810903e 5746
     .hword 0x464e    @ 08109040 4e46
     .hword 0x4645    @ 08109042 4546
     push {r5,r6,r7}                          @ 08109044 e0b4
     sub sp,#0x4                              @ 08109046 81b0
-    ldr r5, DAT_08109080                     @ 08109048 0d4d
-    ldr r1, PTR_gPrng_08109084               @ 0810904a 0e49
+    ldr r5, lit_gcardlistview_9080           @ 08109048 0d4d
+    ldr r1, lit_gprng_9084                   @ 0810904a 0e49
     movs r2,#0xa4    @ 0810904c a422
     lsls r2,r2,#0x1    @ 0810904e 5200
     adds r0,r1,r2    @ 08109050 8818
@@ -3175,13 +3152,13 @@ LAB_0810906e:
     strb r0,[r5,#0x1e]                       @ 0810907a a877
     b LAB_081092ea                           @ 0810907c 35e1
     .zero  0x2
-DAT_08109080:
-    .word  0x0202f3c0                     @ 08109080 c0f30202
-PTR_gPrng_08109084:
-    .word  gPrng                          @ 08109084 40000003
+lit_gcardlistview_9080:
+    .word  gCardListView                  @ 08109080 c0f30202  r5: +0x1e bits 3..6, frame +0x38, col +0x40, row +0x42, answer +0x44, XY +0x34/+0x36.
+lit_gprng_9084:
+    .word  gPrng                          @ 08109084 40000003  Keys k = u16 +0x148; A and B use k & ~u16 +0x14e, directions use k.
 LAB_08109088:
-    ldr r1, DAT_081090a8                     @ 08109088 0749
-    ldr r0, DAT_081090ac                     @ 0810908a 0848
+    ldr r1, lit_ewram_base_90a8              @ 08109088 0749
+    ldr r0, lit_gsettings_offset_90ac        @ 0810908a 0848
     adds r1,r1,r0    @ 0810908c 0918
     movs r0,#0x7    @ 0810908e 0720
     ldrb r1,[r1,#0x0]                        @ 08109090 0978
@@ -3193,22 +3170,22 @@ LAB_08109088:
     lsls r1,r0,#0x2    @ 0810909c 8100
     adds r1,r1,r0    @ 0810909e 0918
     lsls r1,r1,#0x2    @ 081090a0 8900
-    ldr r0, DAT_081090b0                     @ 081090a2 0348
+    ldr r0, lit_card_list_option_grid_frames_ja_90b0 @ 081090a2 0348
     b LAB_081090c0                           @ 081090a4 0ce0
     .zero  0x2
-DAT_081090a8:
-    .word  0x02000000                     @ 081090a8 00000002
-DAT_081090ac:
-    .word  0x00006c2c                     @ 081090ac 2c6c0000
-DAT_081090b0:
-    .word  0x09e60cc8                     @ 081090b0 c80ce609
+lit_ewram_base_90a8:
+    .word  EWRAM_BASE                     @ 081090a8 00000002  Frame table select: EWRAM base of gSettings.
+lit_gsettings_offset_90ac:
+    .word  GSETTINGS_OFFSET               @ 081090ac 2c6c0000  Frame table select: gSettings bits 2:0 = language (0 Japanese).
+lit_card_list_option_grid_frames_ja_90b0:
+    .word  card_list_option_grid_frames_ja @ 081090b0 c80ce609  Japanese: record R = table + frame * 20; +6 cols, +7 rows, +0xc cell values.
 LAB_081090b4:
     movs r3,#0x38    @ 081090b4 3823
     ldrsh r0,[r5,r3]                         @ 081090b6 e85e
     lsls r1,r0,#0x2    @ 081090b8 8100
     adds r1,r1,r0    @ 081090ba 0918
     lsls r1,r1,#0x2    @ 081090bc 8900
-    ldr r0, DAT_0810910c                     @ 081090be 1348
+    ldr r0, lit_card_list_option_grid_frames_intl_910c @ 081090be 1348
 LAB_081090c0:
     adds r7,r1,r0    @ 081090c0 0f18
     movs r0,#0x1    @ 081090c2 0120
@@ -3247,8 +3224,8 @@ LAB_081090c0:
     orrs r0,r2    @ 08109106 1043
     b LAB_081091e4                           @ 08109108 6ce0
     .zero  0x2
-DAT_0810910c:
-    .word  0x09e60e44                     @ 0810910c 440ee609
+lit_card_list_option_grid_frames_intl_910c:
+    .word  card_list_option_grid_frames_intl @ 0810910c 440ee609  Other languages: record R = table + frame * 20.
 LAB_08109110:
     movs r0,#0x2    @ 08109110 0220
     bl request_sound_on_state_change         @ 08109112 f0f7cffc
@@ -3262,15 +3239,15 @@ LAB_08109118:
     bl request_sound_on_state_change         @ 08109122 f0f7c7fc
     adds r1,r5,#0x0    @ 08109126 291c
     adds r1,#0x44    @ 08109128 4431
-    ldr r0, DAT_08109138                     @ 0810912a 0348
+    ldr r0, lit_card_list_message_answer_none_9138 @ 0810912a 0348
     strh r0,[r1,#0x0]                        @ 0810912c 0880
     movs r0,#0x20    @ 0810912e 2020
     ldrb r3,[r5,#0x1e]                       @ 08109130 ab7f
     orrs r0,r3    @ 08109132 1843
     b LAB_081091e4                           @ 08109134 56e0
     .zero  0x2
-DAT_08109138:
-    .word  0x0000ffff                     @ 08109138 ffff0000
+lit_card_list_message_answer_none_9138:
+    .word  CARD_LIST_MESSAGE_ANSWER_NONE  @ 08109138 ffff0000  B: answer +0x44 = none, then +0x1e bit 5 (answered).
 LAB_0810913c:
     movs r0,#0xf0    @ 0810913c f020
     ands r0,r4    @ 0810913e 2040
@@ -3510,8 +3487,8 @@ LAB_081092ea:
     bx r1                                    @ 081092fa 0847
     .byte  0x01, 0x20, 0x70, 0x47
 
-@ 由 FUN_080ff56c (card_stats+settings 场景) 唯一调用, 负责将指定卡帧槽位的 tile 数据和调色板写入 VRAM. 函数接收三个参数 (r0=slot_index, r1=palette_id, r2=card_type), 保存至栈; 读取 [0x02006c2c] bit[2:0] 选择两套 ROM 查找表 (DAT_08109340=0x09e60cc8 或 DAT_081094c0=0x09e60e44); 按 slot_index*5*4 定位目标 slot_entry. 调用 copy_bytes_by_halfword 复制 0x280 字节 tile 数据至 VRAM 0x06009400; 对 slot_entry 的每个 col/row 调用 resolve_card_frame_palette_by_type + tile_2d_row_copy 将调色板索引写入 VRAM 0x06011000. 最后调用 copy_bytes_by_halfword 向 VRAM 0x0600E800 写入 OAM tile 头信息, 再调用 show_card_list_cursor_sprite 和 copy_card_frame_tile_rows_to_vram (081099f0) 完成 tile 行复制; 对 [0x0202f3c0+0x1e] OR 0x8 (bit3) 置位标记渲染完成. r2==-1 (无效 slot) 时直接返回 0.
-render_card_frame_slot_to_vram:
+@ Open option grid frame f (r0) with current value r2. R = card_list_option_grid_frames_ja (Japanese, gSettings bits 2:0 zero) or card_list_option_grid_frames_intl entry f (20 bytes: +0 icon group, +4/+5 cell background normal/current, +6 cols, +7 rows, +0xa/+0xb initial col/row, +0xc cell values, +0x10 cell game string IDs). Copy 0x280 bytes of card_list_option_grid_frame_tiles to CARD_LIST_BG1_PANEL_TILES_VRAM (BG tiles 0xa0..0xb3). For each cell i with value v >= 0 copy the icon resolve_card_frame_palette_by_type(R+0, v) (tile_2d_row_copy 4 x 2) to CARD_LIST_OPTION_GRID_ICON_OBJ_TILES_VRAM + (i / 8) * 0x800 + (i % 8) * 0x80. BG1 tilemap BG_SCREENBLOCK_29_BASE: clear 0x800 bytes, border of (2 * cols + 2) x (2 * rows + 2) entries (CARD_LIST_OPTION_GRID_TL_ENTRY and +1, CARD_LIST_OPTION_GRID_BL_ENTRY and +1 at the corners, CARD_LIST_OPTION_GRID_TOP_ENTRY, CARD_LIST_OPTION_GRID_BOTTOM_ENTRY, CARD_LIST_OPTION_GRID_LEFT_ENTRY and CARD_LIST_OPTION_GRID_RIGHT_ENTRY edges), and per cell a 2x2 block 0xa8 + 4k + 0..3 with CARD_LIST_TILEMAP_PAL11 at row 2 * row + 1, column 2 * col + 1, k = R+5 when the value equals r2, else R+4. Copy 13 colors from card_mini_frame_pal_gap+0x66 to CARD_LIST_BG_PALETTE11_COLOR3_RAM, show_card_list_cursor_sprite(0), copy_card_frame_tile_rows_to_vram. gCardListView+0x38 = f, +0x40 = R+0xa, +0x42 = R+0xb; +0x1e: set bits 3 and 6, clear bits 0, 4 and 5. r1 >= 0 calls compute_card_slot_display_offset. Return 1. Called by open_card_list_option_grid_for_page.
+open_card_list_option_grid:
     push {r4,r5,r6,r7,lr}                    @ 08109300 f0b5
     .hword 0x4657    @ 08109302 5746
     .hword 0x464e    @ 08109304 4e46
@@ -3521,10 +3498,10 @@ render_card_frame_slot_to_vram:
     str r0,[sp,#0x0]                         @ 0810930c 0090
     str r1,[sp,#0x4]                         @ 0810930e 0191
     str r2,[sp,#0x8]                         @ 08109310 0292
-    ldr r0, DAT_08109334                     @ 08109312 0848
+    ldr r0, lit_gcardlistview_9334           @ 08109312 0848
     str r0,[sp,#0xc]                         @ 08109314 0390
-    ldr r1, DAT_08109338                     @ 08109316 0849
-    ldr r2, DAT_0810933c                     @ 08109318 084a
+    ldr r1, lit_ewram_base_9338              @ 08109316 0849
+    ldr r2, lit_gsettings_offset_933c        @ 08109318 084a
     adds r1,r1,r2    @ 0810931a 8918
     movs r0,#0x7    @ 0810931c 0720
     ldrb r1,[r1,#0x0]                        @ 0810931e 0978
@@ -3535,27 +3512,27 @@ render_card_frame_slot_to_vram:
     lsls r0,r3,#0x2    @ 08109328 9800
     adds r0,r0,r3    @ 0810932a c018
     lsls r0,r0,#0x2    @ 0810932c 8000
-    ldr r1, DAT_08109340                     @ 0810932e 0449
+    ldr r1, lit_card_list_option_grid_frames_ja_9340 @ 0810932e 0449
     b LAB_0810934e                           @ 08109330 0de0
     .zero  0x2
-DAT_08109334:
-    .word  0x0202f3c0                     @ 08109334 c0f30202
-DAT_08109338:
-    .word  0x02000000                     @ 08109338 00000002
-DAT_0810933c:
-    .word  0x00006c2c                     @ 0810933c 2c6c0000
-DAT_08109340:
-    .word  0x09e60cc8                     @ 08109340 c80ce609
+lit_gcardlistview_9334:
+    .word  gCardListView                  @ 08109334 c0f30202  Kept at sp+0xc: frame +0x38, col +0x40, row +0x42, flags +0x1e.
+lit_ewram_base_9338:
+    .word  EWRAM_BASE                     @ 08109338 00000002  Frame table select: EWRAM base of gSettings.
+lit_gsettings_offset_933c:
+    .word  GSETTINGS_OFFSET               @ 0810933c 2c6c0000  Frame table select: gSettings bits 2:0 = language (0 Japanese).
+lit_card_list_option_grid_frames_ja_9340:
+    .word  card_list_option_grid_frames_ja @ 08109340 c80ce609  Japanese: record R = table + frame * 20.
 LAB_08109344:
     ldr r4,[sp,#0x0]                         @ 08109344 009c
     lsls r0,r4,#0x2    @ 08109346 a000
     adds r0,r0,r4    @ 08109348 0019
     lsls r0,r0,#0x2    @ 0810934a 8000
-    ldr r1, DAT_081094c0                     @ 0810934c 5c49
+    ldr r1, lit_card_list_option_grid_frames_intl_94c0 @ 0810934c 5c49
 LAB_0810934e:
     adds r5,r0,r1    @ 0810934e 4518
-    ldr r0, DAT_081094c4                     @ 08109350 5c48
-    ldr r1, DAT_081094c8                     @ 08109352 5d49
+    ldr r0, lit_card_list_bg1_panel_tiles_vram_94c4 @ 08109350 5c48
+    ldr r1, lit_card_list_option_grid_frame_tiles_94c8 @ 08109352 5d49
     movs r2,#0xa0    @ 08109354 a022
     lsls r2,r2,#0x2    @ 08109356 9200
     bl copy_bytes_by_halfword                @ 08109358 ebf7a4fd
@@ -3596,7 +3573,7 @@ LAB_08109396:
     lsls r0,r0,#0x3    @ 0810939a c000
     subs r0,r2,r0    @ 0810939c 101a
     lsls r0,r0,#0x7    @ 0810939e c001
-    ldr r2, DAT_081094cc                     @ 081093a0 4a4a
+    ldr r2, lit_card_list_option_grid_icon_obj_tiles_vram_94cc @ 081093a0 4a4a
     adds r0,r0,r2    @ 081093a2 8018
     adds r4,r4,r0    @ 081093a4 2418
     movs r3,#0x0    @ 081093a6 0023
@@ -3622,17 +3599,17 @@ LAB_081093c6:
 LAB_081093ce:
     movs r1,#0x80    @ 081093ce 8021
     lsls r1,r1,#0x4    @ 081093d0 0901
-    ldr r0, DAT_081094d0                     @ 081093d2 3f48
+    ldr r0, lit_bg_screenblock_29_base_94d0  @ 081093d2 3f48
     bl zero_fill_by_halfword                 @ 081093d4 ebf74efd
-    ldr r4, DAT_081094d4                     @ 081093d8 3e4c
+    ldr r4, lit_card_list_option_grid_tl_entry_94d4 @ 081093d8 3e4c
     adds r0,r4,#0x0    @ 081093da 201c
-    ldr r1, DAT_081094d0                     @ 081093dc 3c49
+    ldr r1, lit_bg_screenblock_29_base_94d0  @ 081093dc 3c49
     strh r0,[r1,#0x0]                        @ 081093de 0880
     ldrb r2,[r5,#0x6]                        @ 081093e0 aa79
     lsls r0,r2,#0x1    @ 081093e2 5000
     adds r1,r0,#0x1    @ 081093e4 411c
     lsls r0,r1,#0x1    @ 081093e6 4800
-    ldr r3, DAT_081094d0                     @ 081093e8 394b
+    ldr r3, lit_bg_screenblock_29_base_94d0  @ 081093e8 394b
     adds r0,r0,r3    @ 081093ea c018
     adds r4,#0x1    @ 081093ec 0134
     adds r1,r4,#0x0    @ 081093ee 211c
@@ -3642,7 +3619,7 @@ LAB_081093ce:
     adds r0,#0x1    @ 081093f6 0130
     lsls r0,r0,#0x6    @ 081093f8 8001
     adds r0,r0,r3    @ 081093fa c018
-    ldr r2, DAT_081094d8                     @ 081093fc 364a
+    ldr r2, lit_card_list_option_grid_bl_entry_94d8 @ 081093fc 364a
     adds r1,r2,#0x0    @ 081093fe 111c
     strh r1,[r0,#0x0]                        @ 08109400 0180
     ldrb r3,[r5,#0x7]                        @ 08109402 eb79
@@ -3654,7 +3631,7 @@ LAB_081093ce:
     lsls r1,r4,#0x1    @ 0810940e 6100
     adds r1,r0,r1    @ 08109410 4118
     lsls r0,r1,#0x1    @ 08109412 4800
-    ldr r1, DAT_081094d0                     @ 08109414 2e49
+    ldr r1, lit_bg_screenblock_29_base_94d0  @ 08109414 2e49
     adds r0,r0,r1    @ 08109416 4018
     adds r2,#0x1    @ 08109418 0132
     adds r1,r2,#0x0    @ 0810941a 111c
@@ -3663,9 +3640,9 @@ LAB_081093ce:
     ldrb r3,[r5,#0x6]                        @ 08109420 ab79
     cmp r6,r3                                @ 08109422 9e42
     bge LAB_0810943c                         @ 08109424 0ada
-    ldr r4, DAT_081094dc                     @ 08109426 2d4c
+    ldr r4, lit_card_list_option_grid_top_entry_94dc @ 08109426 2d4c
     adds r1,r4,#0x0    @ 08109428 211c
-    ldr r0, DAT_081094d0                     @ 0810942a 2948
+    ldr r0, lit_bg_screenblock_29_base_94d0  @ 0810942a 2948
     adds r0,#0x2    @ 0810942c 0230
 LAB_0810942e:
     strh r1,[r0,#0x0]                        @ 0810942e 0180
@@ -3685,10 +3662,10 @@ LAB_0810943c:
     ldrb r4,[r5,#0x6]                        @ 08109448 ac79
     cmp r6,r4                                @ 0810944a a642
     bge LAB_08109466                         @ 0810944c 0bda
-    ldr r0, DAT_081094e0                     @ 0810944e 2448
+    ldr r0, lit_card_list_option_grid_bottom_entry_94e0 @ 0810944e 2448
     adds r2,r0,#0x0    @ 08109450 021c
     lsls r0,r1,#0x1    @ 08109452 4800
-    ldr r1, DAT_081094d0                     @ 08109454 1e49
+    ldr r1, lit_bg_screenblock_29_base_94d0  @ 08109454 1e49
     adds r0,r0,r1    @ 08109456 4018
 LAB_08109458:
     strh r2,[r0,#0x0]                        @ 08109458 0280
@@ -3703,11 +3680,11 @@ LAB_08109466:
     ldrb r4,[r5,#0x7]                        @ 08109468 ec79
     cmp r7,r4                                @ 0810946a a742
     bge LAB_0810948a                         @ 0810946c 0dda
-    ldr r0, DAT_081094e4                     @ 0810946e 1d48
+    ldr r0, lit_card_list_option_grid_left_entry_94e4 @ 0810946e 1d48
     adds r2,r0,#0x0    @ 08109470 021c
-    ldr r1, DAT_081094d0                     @ 08109472 1749
+    ldr r1, lit_bg_screenblock_29_base_94d0  @ 08109472 1749
     adds r1,#0x80    @ 08109474 8031
-    ldr r0, DAT_081094d0                     @ 08109476 1648
+    ldr r0, lit_bg_screenblock_29_base_94d0  @ 08109476 1648
     adds r0,#0x40    @ 08109478 4030
 LAB_0810947a:
     strh r2,[r0,#0x0]                        @ 0810947a 0280
@@ -3727,12 +3704,12 @@ LAB_0810948a:
     ldrb r0,[r5,#0x7]                        @ 08109494 e879
     cmp r7,r0                                @ 08109496 8742
     bge LAB_081094ba                         @ 08109498 0fda
-    ldr r2, DAT_081094e8                     @ 0810949a 134a
+    ldr r2, lit_card_list_option_grid_right_entry_94e8 @ 0810949a 134a
     adds r3,r2,#0x0    @ 0810949c 131c
     lsls r1,r1,#0x1    @ 0810949e 4900
     adds r0,r1,#0x0    @ 081094a0 081c
     adds r0,#0x40    @ 081094a2 4030
-    ldr r4, DAT_081094d0                     @ 081094a4 0a4c
+    ldr r4, lit_bg_screenblock_29_base_94d0  @ 081094a4 0a4c
     adds r2,r0,r4    @ 081094a6 0219
     adds r0,r1,r4    @ 081094a8 0819
 LAB_081094aa:
@@ -3748,28 +3725,28 @@ LAB_081094ba:
     movs r7,#0x0    @ 081094ba 0027
     b LAB_0810957a                           @ 081094bc 5de0
     .zero  0x2
-DAT_081094c0:
-    .word  0x09e60e44                     @ 081094c0 440ee609
-DAT_081094c4:
-    .word  0x06009400                     @ 081094c4 00940006
-DAT_081094c8:
-    .word  0x09e26334                     @ 081094c8 3463e209
-DAT_081094cc:
-    .word  0x06011000                     @ 081094cc 00100106
-DAT_081094d0:
-    .word  0x0600e800                     @ 081094d0 00e80006
-DAT_081094d4:
-    .word  0x0000b0a0                     @ 081094d4 a0b00000
-DAT_081094d8:
-    .word  0x0000b0a2                     @ 081094d8 a2b00000
-DAT_081094dc:
-    .word  0x0000b0a4                     @ 081094dc a4b00000
-DAT_081094e0:
-    .word  0x0000b0a5                     @ 081094e0 a5b00000
-DAT_081094e4:
-    .word  0x0000b0a6                     @ 081094e4 a6b00000
-DAT_081094e8:
-    .word  0x0000b0a7                     @ 081094e8 a7b00000
+lit_card_list_option_grid_frames_intl_94c0:
+    .word  card_list_option_grid_frames_intl @ 081094c0 440ee609  Other languages: record R = table + frame * 20.
+lit_card_list_bg1_panel_tiles_vram_94c4:
+    .word  CARD_LIST_BG1_PANEL_TILES_VRAM @ 081094c4 00940006  0x280 bytes: 20 frame and cell tiles at BG tile 0xa0.
+lit_card_list_option_grid_frame_tiles_94c8:
+    .word  card_list_option_grid_frame_tiles @ 081094c8 3463e209  Tiles 0xa0..0xa7 border, 0xa8..0xb3 three 2x2 cell backgrounds.
+lit_card_list_option_grid_icon_obj_tiles_vram_94cc:
+    .word  CARD_LIST_OPTION_GRID_ICON_OBJ_TILES_VRAM @ 081094cc 00100106  Icon of cell i at + (i / 8) * 0x800 + (i % 8) * 0x80 (4x2 tiles).
+lit_bg_screenblock_29_base_94d0:
+    .word  BG_SCREENBLOCK_29_BASE         @ 081094d0 00e80006  BG1 tilemap: 0x800 bytes cleared, then the frame border of (2 * cols + 2) x (2 * rows + 2) entries.
+lit_card_list_option_grid_tl_entry_94d4:
+    .word  CARD_LIST_OPTION_GRID_TL_ENTRY @ 081094d4 a0b00000  (0, 0); +1 = top-right corner at column 2 * cols + 1.
+lit_card_list_option_grid_bl_entry_94d8:
+    .word  CARD_LIST_OPTION_GRID_BL_ENTRY @ 081094d8 a2b00000  Row 2 * rows + 1, column 0; +1 = bottom-right corner.
+lit_card_list_option_grid_top_entry_94dc:
+    .word  CARD_LIST_OPTION_GRID_TOP_ENTRY @ 081094dc a4b00000  Row 0, columns 1..2 * cols.
+lit_card_list_option_grid_bottom_entry_94e0:
+    .word  CARD_LIST_OPTION_GRID_BOTTOM_ENTRY @ 081094e0 a5b00000  Row 2 * rows + 1, columns 1..2 * cols.
+lit_card_list_option_grid_left_entry_94e4:
+    .word  CARD_LIST_OPTION_GRID_LEFT_ENTRY @ 081094e4 a6b00000  Column 0, rows 1..2 * rows.
+lit_card_list_option_grid_right_entry_94e8:
+    .word  CARD_LIST_OPTION_GRID_RIGHT_ENTRY @ 081094e8 a7b00000  Column 2 * cols + 1, rows 1..2 * rows.
 LAB_081094ec:
     lsls r0,r7,#0x1    @ 081094ec 7800
     adds r0,#0x1    @ 081094ee 0130
@@ -3782,7 +3759,7 @@ LAB_081094ec:
     bge LAB_08109578                         @ 081094fc 3cda
     ldr r4,[r5,#0xc]                         @ 081094fe ec68
     .hword 0x46a1    @ 08109500 a146
-    ldr r0, DAT_08109534                     @ 08109502 0c48
+    ldr r0, lit_card_list_tilemap_pal11_9534 @ 08109502 0c48
     adds r4,r0,#0x0    @ 08109504 041c
     movs r1,#0x1    @ 08109506 0121
     .hword 0x468c    @ 08109508 8c46
@@ -3808,8 +3785,8 @@ LAB_0810950a:
     lsls r0,r3,#0x2    @ 0810952e 9800
     b LAB_0810953c                           @ 08109530 04e0
     .zero  0x2
-DAT_08109534:
-    .word  0xffffb000                     @ 08109534 00b0ffff
+lit_card_list_tilemap_pal11_9534:
+    .word  CARD_LIST_TILEMAP_PAL11        @ 08109534 00b0ffff  Cell 2x2 entries 0xa8 + 4k + 0..3 with palette 11; k = R+5 for the current value r2, else R+4.
 LAB_08109538:
     ldrb r2,[r5,#0x4]                        @ 08109538 2a79
     lsls r0,r2,#0x2    @ 0810953a 9000
@@ -3817,7 +3794,7 @@ LAB_0810953c:
     adds r3,r0,#0x0    @ 0810953c 031c
     adds r3,#0x8    @ 0810953e 0833
     lsls r1,r1,#0x1    @ 08109540 4900
-    ldr r0, DAT_081095dc                     @ 08109542 2648
+    ldr r0, lit_bg_screenblock_29_base_95dc  @ 08109542 2648
     adds r1,r1,r0    @ 08109544 0918
     adds r0,r3,#0x0    @ 08109546 181c
     adds r0,#0xa0    @ 08109548 a030
@@ -3850,8 +3827,8 @@ LAB_0810957a:
     ldrb r2,[r5,#0x7]                        @ 0810957a ea79
     cmp r7,r2                                @ 0810957c 9742
     blt LAB_081094ec                         @ 0810957e b5db
-    ldr r0, DAT_081095e0                     @ 08109580 1748
-    ldr r1, DAT_081095e4                     @ 08109582 1849
+    ldr r0, lit_card_list_bg_palette11_color3_ram_95e0 @ 08109580 1748
+    ldr r1, lit_card_mini_frame_pal_gap_colors_95e4 @ 08109582 1849
     movs r2,#0x1a    @ 08109584 1a22
     bl copy_bytes_by_halfword                @ 08109586 ebf78dfc
     movs r0,#0x0    @ 0810958a 0020
@@ -3893,17 +3870,17 @@ LAB_081095ca:
     pop {r4,r5,r6,r7}                        @ 081095d6 f0bc
     pop {r1}                                 @ 081095d8 02bc
     bx r1                                    @ 081095da 0847
-DAT_081095dc:
-    .word  0x0600e800                     @ 081095dc 00e80006
-DAT_081095e0:
-    .word  0x05000166                     @ 081095e0 66010005
-DAT_081095e4:
-    .word  0x09e315fa                     @ 081095e4 fa15e309
+lit_bg_screenblock_29_base_95dc:
+    .word  BG_SCREENBLOCK_29_BASE         @ 081095dc 00e80006  Cell (row, col) entries at tilemap row 2 * row + 1, column 2 * col + 1.
+lit_card_list_bg_palette11_color3_ram_95e0:
+    .word  CARD_LIST_BG_PALETTE11_COLOR3_RAM @ 081095e0 66010005  0x1a bytes: BG palette 11 colors 3..15.
+lit_card_mini_frame_pal_gap_colors_95e4:
+    .word  card_mini_frame_pal_gap+0x66   @ 081095e4 fa15e309  13 colors from card_mini_frame_pal_gap+0x66 (its fourth 16-color palette, colors 3..15).
 
-@ 由 FUN_080fe308 (卡牌列表场景主循环) 在 render_card_list_frame_tail 之后唯一调用, 用于场景状态切换时清理 slot=0 及模式标志. 函数以 slot_index=0 调用 hide_card_list_cursor_sprite 清除第 0 槽; 随后对 [0x0202f3c0+0x1e] 执行 rsbs #0 生成掩码 ~0x9 = 0xFFFFFFF6, 即 AND 清除 bit0 (slot_active) 和 bit3 (render_en); 返回 r0=1. 与 081078d4 构成同 family 的对称清除操作 (081078d4 清除 slot=1+2 及 bit7; 本函数清除 slot=0 及 bit0+bit3).
-clear_card_list_slot0_and_mode_bits:
+@ Close the option grid: hide_card_list_cursor_sprite(0), clear gCardListView+0x1e bits 0 and 3. Return 1. Called by tick_card_list_input_and_render after reading the answer gCardListView+0x44.
+close_card_list_option_grid:
     push {r4,lr}                             @ 081095e8 10b5
-    ldr r4, DAT_08109604                     @ 081095ea 064c
+    ldr r4, lit_gcardlistview_9604           @ 081095ea 064c
     movs r0,#0x0    @ 081095ec 0020
     bl hide_card_list_cursor_sprite          @ 081095ee faf75dff
     movs r0,#0x9    @ 081095f2 0920
@@ -3915,10 +3892,10 @@ clear_card_list_slot0_and_mode_bits:
     pop {r4}                                 @ 081095fe 10bc
     pop {r1}                                 @ 08109600 02bc
     bx r1                                    @ 08109602 0847
-DAT_08109604:
-    .word  0x0202f3c0                     @ 08109604 c0f30202
+lit_gcardlistview_9604:
+    .word  gCardListView                  @ 08109604 c0f30202  Clear +0x1e bits 0 and 3 (option grid open) after hiding cursor sprite 0.
 
-@ 由 FUN_080ff56c (card_stats+settings 场景) 唯一调用, 在 render_card_frame_slot_to_vram (08109300) 之后调用. 函数接收 r0=x_pos, r1=y_pos 两个坐标参数, 检查 [0x0202f3c0+0x1e] bit3; 未置位则直接返回 0. 满足条件后读取 [0x02006c2c] bit[2:0] 选择查找表 (0x09e60cc8 或 0x09e60e44), 按 [0x0202f3c0+0x38]*20 定位 slot_entry. 从 slot_entry [+0x8] / [+0x9] 读取 tile_w / tile_h (各 4 位), 计算 x_bound = x_pos - tile_w*16 (clamped >= 4); y_bound = y_pos - tile_h*16 (clamped >= 4), 写入 [0x0202f3c0+0x34] 和 [0x0202f3c0+0x36] (各 halfword). 若 bit3 仍置位则调用 set_card_list_cursor_sprite_xy 写出最终坐标. 返回 1.
+@ 由 FUN_080ff56c (card_stats+settings 场景) 唯一调用, 在 open_card_list_option_grid (08109300) 之后调用. 函数接收 r0=x_pos, r1=y_pos 两个坐标参数, 检查 [0x0202f3c0+0x1e] bit3; 未置位则直接返回 0. 满足条件后读取 [0x02006c2c] bit[2:0] 选择查找表 (0x09e60cc8 或 0x09e60e44), 按 [0x0202f3c0+0x38]*20 定位 slot_entry. 从 slot_entry [+0x8] / [+0x9] 读取 tile_w / tile_h (各 4 位), 计算 x_bound = x_pos - tile_w*16 (clamped >= 4); y_bound = y_pos - tile_h*16 (clamped >= 4), 写入 [0x0202f3c0+0x34] 和 [0x0202f3c0+0x36] (各 halfword). 若 bit3 仍置位则调用 set_card_list_cursor_sprite_xy 写出最终坐标. 返回 1.
 compute_card_slot_size_bounds:
     push {r4,r5,lr}                          @ 08109608 30b5
     adds r3,r0,#0x0    @ 0810960a 031c
@@ -7290,7 +7267,7 @@ DAT_0810aeac:
 DAT_0810aeb0:
     .word  0xffffc03f                     @ 0810aeb0 3fc0ffff
 
-@ Called via the indirect call table of tick_card_list_hub_by_bg0cnt (0x0810ad20); is the display initialization entry for the duel puzzle card list. Sequentially calls four stubs: return_one_puzzle_card_list_stub / return_one_puzzle_deck_init_stub / return_one_card_list_stub / init_card_list_display_and_objs. Then reads [0x0202a4d0+2] (mode field), computes a non-zero flag for (mode XOR 1) using rsbs/orrs/lsrs sign bit, and calls save_card_list_to_iwram_deck_record with this flag. Finally writes gPrng[0x81*4] = (existing & 0xffffc03f) | 0xc0 to set BG0CNT screen_base field to 3. Returns r0=1.
+@ Called via the indirect call table of tick_card_list_hub_by_bg0cnt (0x0810ad20); is the display initialization entry for the duel puzzle card list. Sequentially calls four stubs: return_one_card_list_exit_first_stub / return_one_card_list_exit_second_stub / return_one_card_list_stub / init_card_list_display_and_objs. Then reads [0x0202a4d0+2] (mode field), computes a non-zero flag for (mode XOR 1) using rsbs/orrs/lsrs sign bit, and calls save_card_list_to_iwram_deck_record with this flag. Finally writes gPrng[0x81*4] = (existing & 0xffffc03f) | 0xc0 to set BG0CNT screen_base field to 3. Returns r0=1.
 @ 
 @ Constants:
 @ - IWRAM 0x0202a4d0 = card_list scene main state; [+2] = mode field
@@ -7299,8 +7276,8 @@ DAT_0810aeb0:
 @ - 0xc0 = screen_base=3 (bits[9:8] = 0b11)
 init_puzzle_card_list_display:
     push {lr}                                @ 0810aeb4 00b5
-    bl return_one_puzzle_card_list_stub      @ 0810aeb6 fbf7ffff
-    bl return_one_puzzle_deck_init_stub      @ 0810aeba fef7bdf8
+    bl return_one_card_list_exit_first_stub  @ 0810aeb6 fbf7ffff
+    bl return_one_card_list_exit_second_stub @ 0810aeba fef7bdf8
     bl return_one_card_list_stub             @ 0810aebe f9f733fa
     bl init_card_list_display_and_objs       @ 0810aec2 f3f711fa
     ldr r0, DWORD_0810aef4                   @ 0810aec6 0b48

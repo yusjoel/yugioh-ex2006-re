@@ -1271,7 +1271,10 @@ card_list_mode3_marker_tiles:  @ 0x09e25c34 模式 3 六个 2x2 tile 块，每�
 @ 卡表光标精灵 tile：两块 4x4 tile（4bpp，各 0x200 B），show_card_list_cursor_sprite 按记录半字 0 选块复制到 OBJ tile 0x39c
 card_list_cursor_sprite_tiles:  @ 0x09e25f34
 	.incbin "roms/2343.gba", 0x1E25F34, 0x400
-	.incbin "roms/2343.gba", 0x1E26334, 0x280     @ 0x09e26334 起由 0x081094c8 引用（F23），未结构化
+@ 选项格框 BG tile（4bpp 20 个）：open_card_list_option_grid 复制到 BG tile 0xa0..0xb3；
+@ 0xa0..0xa7 框角与边，0xa8..0xb3 三组 2x2 格底（记录 +4/+5 选组）
+card_list_option_grid_frame_tiles:  @ 0x09e26334
+	.incbin "roms/2343.gba", 0x1E26334, 0x280
 
 @ 13 个 switch case sprite sheet (FUN_08109788, 8bpp 16×16 px item)
 @ case 0: 5 items 菜单 action
@@ -3774,16 +3777,282 @@ card_list_message_banlist_name_offsets:  @ 0x09e60a4c 消息框 0x18 的自定�
 @ 函数返回非 0 时清子步骤位；空项令页面结束（enter_forb_ltd_lists_page 返回 1）
 forb_ltd_lists_page_step_fns:  @ 0x09e60a64
     .word init_card_list_scene_state+1  @ 步骤 0：初始化卡表状态（模式 3）
-    .word tick_card_list_scene_mode2_init+1  @ 步骤 1
+    .word tick_forb_ltd_lists_card_list_scene+1  @ 步骤 1：禁卡表卡表逐帧；出口码选步骤 2/3/6
     .word finish_card_list_page_and_save_options+1  @ 步骤 2：保存选项并结束（置步骤 9）
-    .word init_card_list_bg_scroll+1  @ 步骤 3
-    .word tick_card_list_scene_mode0_exit+1  @ 步骤 4
-    .word return_one_puzzle_card_list_stub__0810893c+1  @ 步骤 5
-    .word clear_card_display_work_buf+1  @ 步骤 6
-    .word transition_banlist_pass_to_card_list+1  @ 步骤 7
-    .word return_one_puzzle_deck_init_stub__081089d4+1  @ 步骤 8
+    .word init_banlist_picker_display+1  @ 步骤 3：禁卡表选择列表显示初始化（种类 6 或 5）
+    .word tick_banlist_picker_frame+1  @ 步骤 4：禁卡表选择列表逐帧；关闭后回步骤 0
+    .word return_one_forb_ltd_lists_step5_stub+1  @ 步骤 5：返回 1 桩（无步骤选中 5）
+    .word clear_banlist_pass_input_buffer+1  @ 步骤 6：清密码输入禁卡表块（gMenuTextTileBuffer 0x204 B）
+    .word tick_banlist_pass_input_frame+1  @ 步骤 7：密码输入逐帧；确认后开保存选择列表（种类 5）
+    .word return_one_forb_ltd_lists_step8_stub+1  @ 步骤 8：返回 1 桩（无步骤选中 8）
     .word 0  @ 步骤 9：页面结束（空项，返回 1）
-	.incbin "roms/2343.gba", 0x1E60A8C, 0x700     @ ..0x1E6118C 文件路径表前（0x09e60a8c 起为另一组步骤表，F23-Seg-2 处理）
+@ Deck Edit 页面步骤函数表：enter_deck_edit_page 取 gPrng+0x204 位 13:6 为步骤号调用对应 Thumb 函数；
+@ 各组 init/逐帧/返回 1 桩三项（步骤 0..2 / 3..5 / 6..8 / 9..11），步骤 2 置 12（空项）结束页面
+deck_edit_page_step_fns:  @ 0x09e60a8c
+    .word init_deck_edit_card_list_scene+1  @ 步骤 0：初始化卡组卡表（模式 0）
+    .word tick_deck_edit_card_list_scene+1  @ 步骤 1：卡组卡表逐帧；出口码 1 开 Deck Menu
+    .word finish_deck_edit_page_and_save_deck+1  @ 步骤 2：保存卡组与选项并结束（置步骤 12）
+    .word init_deck_menu_picker_display+1  @ 步骤 3：Deck Menu 显示初始化（种类 0）
+    .word tick_deck_menu_picker_frame+1  @ 步骤 4：Deck Menu 逐帧；结果 1..4 开配方列表
+    .word return_one_deck_edit_step5_stub+1  @ 步骤 5：返回 1 桩（无步骤选中 5）
+    .word init_deck_recipe_picker_display+1  @ 步骤 6：配方列表显示初始化（种类 1..4）
+    .word tick_deck_recipe_picker_frame+1  @ 步骤 7：配方列表逐帧；START 开内容浏览
+    .word return_one_deck_edit_step8_stub+1  @ 步骤 8：返回 1 桩（无步骤选中 8）
+    .word init_deck_recipe_contents_view+1  @ 步骤 9：配方内容浏览初始化（模式 2）
+    .word tick_deck_recipe_contents_view+1  @ 步骤 10：配方内容浏览逐帧；结束回步骤 6
+    .word return_one_deck_edit_step11_stub+1  @ 步骤 11：返回 1 桩（无步骤选中 11）
+    .word 0  @ 步骤 12：页面结束（空项，返回 1）
+@ 选项格框各格回答值（s16，行优先 row*cols+col；负值格不可选、不画图标），A 键写入 gCardListView+0x44
+card_list_option_grid_cell_values:  @ 0x09e60ac0
+    @ +0x0：框 0x0，4 列 x 1 行
+    .hword 4, 1, 2, 3
+    @ +0x8：框 0x1，3 列 x 1 行
+    .hword 4, 1, 2
+    @ +0xe：框 0x2，2 列 x 1 行
+    .hword 4, 3
+    @ +0x12：框 0x3，3 列 x 1 行
+    .hword 0, 4, 2
+    @ +0x18：框 0x4，3 列 x 1 行
+    .hword 0, 1, 4
+    @ +0x1e：框 0x5，2 列 x 1 行
+    .hword 0, 4
+    @ +0x22：框 0x6，2 列 x 1 行
+    .hword 4, 2
+    @ +0x26：框 0x7，2 列 x 1 行
+    .hword 1, 4
+    @ +0x2a：框 0x8，6 列 x 1 行
+    .hword 5, 0, 1, 2, 3, 4
+    @ +0x36：框 0x9，1 列 x 1 行
+    .hword 4
+    @ +0x38：框 0xa/0xb，2 列 x 6 行
+    .hword 0, 2, 1, 3, 6, 8, 4, 9
+    .hword 5, 10, 7, -1
+    @ +0x50：框 0xc，1 列 x 5 行
+    .hword 0, 1, 2, 3, 4
+    @ +0x5a：框 0xd，2 列 x 5 行
+    .hword 0, -1, 1, 4, 2, 5, 3, 6
+    .hword 8, 7
+    @ +0x6e：框 0xe，1 列 x 4 行
+    .hword 0, 1, 2, 3
+    @ +0x76：框 0xf，1 列 x 7 行
+    .hword 0, 4, 1, 6, 2, 3, 5
+    @ +0x84：框 0x10，3 列 x 7 行
+    .hword 11, 6, 0, 15, 5, 1, 16, 7
+    .hword 2, 10, 13, 3, 18, 17, 4, 14
+    .hword 12, 8, 19, 20, 9
+    @ +0xae：框 0x11，2 列 x 4 行
+    .hword 5, 0, 1, 4, 6, 3, 7, 2
+    @ +0xbe：框 0x12，5 列 x 7 行
+    .hword 15, 25, 7, 3, 0, 14, 26, 8
+    .hword 2, 20, 16, 23, 9, 5, 21, 29
+    .hword 24, 6, 4, 22, 30, 31, 12, 1
+    .hword 19, -1, 32, 10, 17, 28, -1, 13
+    .hword 11, 18, 27
+@ 选项格框各格 game string ID（0xffff 无文字），与回答值数组逐格平行（记录 +0x10）
+card_list_option_grid_cell_strs:  @ 0x09e60bc4
+    @ +0x0：框 0x0，4 列 x 1 行
+    .hword 0x642, 0x644, 0x645, 0x646
+    @ +0x8：框 0x1，3 列 x 1 行
+    .hword 0x642, 0x644, 0x645
+    @ +0xe：框 0x2，2 列 x 1 行
+    .hword 0x642, 0x646
+    @ +0x12：框 0x3，3 列 x 1 行
+    .hword 0x643, 0x642, 0x645
+    @ +0x18：框 0x4，3 列 x 1 行
+    .hword 0x643, 0x644, 0x642
+    @ +0x1e：框 0x5，2 列 x 1 行
+    .hword 0x643, 0x642
+    @ +0x22：框 0x6，2 列 x 1 行
+    .hword 0x642, 0x645
+    @ +0x26：框 0x7，2 列 x 1 行
+    .hword 0x644, 0x642
+    @ +0x2a：框 0x8，6 列 x 1 行
+    .hword 0x648, 0x649, 0x64a, 0x64b, 0x64c, 0x64d
+    @ +0x36：框 0x9，1 列 x 1 行
+    .hword 0x642
+    @ +0x38：框 0xa/0xb，2 列 x 6 行
+    .hword 0x64f, 0x655, 0x650, 0x656, 0x651, 0x657, 0x652, 0x658
+    .hword 0x653, 0x659, 0x654, 0xffff
+    @ +0x50：框 0xc，1 列 x 5 行
+    .hword 0x65d, 0x65e, 0x65f, 0x660, 0x661
+    @ +0x5a：框 0xd，2 列 x 5 行
+    .hword 0x65b, 0xffff, 0x663, 0x667, 0x664, 0x668, 0x669, 0x66a
+    .hword 0x665, 0x666
+    @ +0x6e：框 0xe，1 列 x 4 行
+    .hword 0x65b, 0x66c, 0x66d, 0x66e
+    @ +0x76：框 0xf，1 列 x 7 行
+    .hword 0x65b, 0x213, 0x214, 0x217, 0x215, 0x216, 0x218
+    @ +0x84：框 0x10，3 列 x 7 行
+    .hword 0x1f5, 0x202, 0x65b, 0x1ff, 0x1f8, 0x203, 0x200, 0x1fa
+    .hword 0x206, 0x1fd, 0x204, 0x205, 0x1fc, 0x201, 0x1f7, 0x1f9
+    .hword 0x1fe, 0x1f6, 0x208, 0x207, 0x1fb
+    @ +0xae：框 0x11，2 列 x 4 行
+    .hword 0x670, 0x65b, 0x674, 0x672, 0x675, 0x671, 0x676, 0x673
+    @ +0xbe：框 0x12，5 列 x 7 行
+    .hword 0x684, 0x67a, 0x68d, 0x680, 0x65b, 0x685, 0x688, 0x68e
+    .hword 0x681, 0x693, 0x68c, 0x686, 0x68f, 0x694, 0x67e, 0x68b
+    .hword 0x687, 0x690, 0x695, 0x67f, 0x689, 0x67c, 0x692, 0x682
+    .hword 0x683, 0xffff, 0x67d, 0x68a, 0x696, 0x678, 0xffff, 0x67b
+    .hword 0x691, 0x697, 0x679
+@ 选项格框记录（日文（gSettings 位 2:0 为 0）），20 B：+0 图标组（resolve_card_frame_palette_by_type 第 1 参）、+2 半字、
+@ +4/+5 格底 2x2 块序号（普通/当前值）、+6 列数、+7 行数、+8..+9、+0xa/+0xb 初始列/行、+0xc 回答值、+0x10 文字 ID
+card_list_option_grid_frames_ja:  @ 0x09e60cc8
+    @ 框 0x0
+    .hword 0, 0
+    .byte  0, 0, 4, 1, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x0, card_list_option_grid_cell_strs+0x0
+    @ 框 0x1
+    .hword 0, 0
+    .byte  0, 0, 3, 1, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x8, card_list_option_grid_cell_strs+0x8
+    @ 框 0x2
+    .hword 0, 0
+    .byte  0, 0, 2, 1, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0xe, card_list_option_grid_cell_strs+0xe
+    @ 框 0x3
+    .hword 0, 0
+    .byte  0, 0, 3, 1, 1, 0, 1, 0
+    .word  card_list_option_grid_cell_values+0x12, card_list_option_grid_cell_strs+0x12
+    @ 框 0x4
+    .hword 0, 0
+    .byte  0, 0, 3, 1, 2, 0, 2, 0
+    .word  card_list_option_grid_cell_values+0x18, card_list_option_grid_cell_strs+0x18
+    @ 框 0x5
+    .hword 0, 0
+    .byte  0, 0, 2, 1, 1, 0, 1, 0
+    .word  card_list_option_grid_cell_values+0x1e, card_list_option_grid_cell_strs+0x1e
+    @ 框 0x6
+    .hword 0, 0
+    .byte  0, 0, 2, 1, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x22, card_list_option_grid_cell_strs+0x22
+    @ 框 0x7
+    .hword 0, 0
+    .byte  0, 0, 2, 1, 1, 0, 1, 0
+    .word  card_list_option_grid_cell_values+0x26, card_list_option_grid_cell_strs+0x26
+    @ 框 0x8
+    .hword 1, 0
+    .byte  0, 2, 6, 1, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x2a, card_list_option_grid_cell_strs+0x2a
+    @ 框 0x9
+    .hword 0, 0
+    .byte  0, 0, 1, 1, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x36, card_list_option_grid_cell_strs+0x36
+    @ 框 0xa
+    .hword 2, 4
+    .byte  1, 1, 2, 6, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x38, card_list_option_grid_cell_strs+0x38
+    @ 框 0xb
+    .hword 2, 3
+    .byte  1, 1, 2, 6, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x38, card_list_option_grid_cell_strs+0x38
+    @ 框 0xc
+    .hword 3, 3
+    .byte  1, 1, 1, 5, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x50, card_list_option_grid_cell_strs+0x50
+    @ 框 0xd
+    .hword 4, 4
+    .byte  1, 1, 2, 5, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x5a, card_list_option_grid_cell_strs+0x5a
+    @ 框 0xe
+    .hword 5, 3
+    .byte  1, 1, 1, 4, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x6e, card_list_option_grid_cell_strs+0x6e
+    @ 框 0xf
+    .hword 6, 3
+    .byte  1, 1, 1, 7, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x76, card_list_option_grid_cell_strs+0x76
+    @ 框 0x10
+    .hword 7, 2
+    .byte  1, 1, 3, 7, 2, 0, 2, 0
+    .word  card_list_option_grid_cell_values+0x84, card_list_option_grid_cell_strs+0x84
+    @ 框 0x11
+    .hword 8, 2
+    .byte  1, 1, 2, 4, 1, 0, 1, 0
+    .word  card_list_option_grid_cell_values+0xae, card_list_option_grid_cell_strs+0xae
+    @ 框 0x12
+    .hword 9, 2
+    .byte  1, 1, 5, 7, 4, 0, 4, 0
+    .word  card_list_option_grid_cell_values+0xbe, card_list_option_grid_cell_strs+0xbe
+@ 选项格框记录（其他语言），20 B：+0 图标组（resolve_card_frame_palette_by_type 第 1 参）、+2 半字、
+@ +4/+5 格底 2x2 块序号（普通/当前值）、+6 列数、+7 行数、+8..+9、+0xa/+0xb 初始列/行、+0xc 回答值、+0x10 文字 ID
+card_list_option_grid_frames_intl:  @ 0x09e60e44
+    @ 框 0x0
+    .hword 0, 0
+    .byte  0, 0, 4, 1, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x0, card_list_option_grid_cell_strs+0x0
+    @ 框 0x1
+    .hword 0, 0
+    .byte  0, 0, 3, 1, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x8, card_list_option_grid_cell_strs+0x8
+    @ 框 0x2
+    .hword 0, 0
+    .byte  0, 0, 2, 1, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0xe, card_list_option_grid_cell_strs+0xe
+    @ 框 0x3
+    .hword 0, 0
+    .byte  0, 0, 3, 1, 1, 0, 1, 0
+    .word  card_list_option_grid_cell_values+0x12, card_list_option_grid_cell_strs+0x12
+    @ 框 0x4
+    .hword 0, 0
+    .byte  0, 0, 3, 1, 2, 0, 2, 0
+    .word  card_list_option_grid_cell_values+0x18, card_list_option_grid_cell_strs+0x18
+    @ 框 0x5
+    .hword 0, 0
+    .byte  0, 0, 2, 1, 1, 0, 1, 0
+    .word  card_list_option_grid_cell_values+0x1e, card_list_option_grid_cell_strs+0x1e
+    @ 框 0x6
+    .hword 0, 0
+    .byte  0, 0, 2, 1, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x22, card_list_option_grid_cell_strs+0x22
+    @ 框 0x7
+    .hword 0, 0
+    .byte  0, 0, 2, 1, 1, 0, 1, 0
+    .word  card_list_option_grid_cell_values+0x26, card_list_option_grid_cell_strs+0x26
+    @ 框 0x8
+    .hword 1, 0
+    .byte  0, 2, 6, 1, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x2a, card_list_option_grid_cell_strs+0x2a
+    @ 框 0x9
+    .hword 0, 0
+    .byte  0, 0, 1, 1, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x36, card_list_option_grid_cell_strs+0x36
+    @ 框 0xa
+    .hword 2, 3
+    .byte  1, 1, 2, 6, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x38, card_list_option_grid_cell_strs+0x38
+    @ 框 0xb
+    .hword 2, 3
+    .byte  1, 1, 2, 6, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x38, card_list_option_grid_cell_strs+0x38
+    @ 框 0xc
+    .hword 3, 3
+    .byte  1, 1, 1, 5, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x50, card_list_option_grid_cell_strs+0x50
+    @ 框 0xd
+    .hword 4, 2
+    .byte  1, 1, 2, 5, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x5a, card_list_option_grid_cell_strs+0x5a
+    @ 框 0xe
+    .hword 5, 2
+    .byte  1, 1, 1, 4, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x6e, card_list_option_grid_cell_strs+0x6e
+    @ 框 0xf
+    .hword 6, 2
+    .byte  1, 1, 1, 7, 0, 0, 0, 0
+    .word  card_list_option_grid_cell_values+0x76, card_list_option_grid_cell_strs+0x76
+    @ 框 0x10
+    .hword 7, 2
+    .byte  1, 1, 3, 7, 2, 0, 2, 0
+    .word  card_list_option_grid_cell_values+0x84, card_list_option_grid_cell_strs+0x84
+    @ 框 0x11
+    .hword 8, 2
+    .byte  1, 1, 2, 4, 1, 0, 1, 0
+    .word  card_list_option_grid_cell_values+0xae, card_list_option_grid_cell_strs+0xae
+    @ 框 0x12
+    .hword 9, 2
+    .byte  1, 1, 5, 7, 4, 0, 4, 0
+    .word  card_list_option_grid_cell_values+0xbe, card_list_option_grid_cell_strs+0xbe
+	.incbin "roms/2343.gba", 0x1E60FC0, 0x1CC     @ ..0x1E6118C 文件路径表前（0x09e60fc0 起由 0x08109898 等引用，未结构化）
 
 @ 内部文件路径表（ROM偏移 0x1E6118C - 0x1E63BE8）
 @ 339 条 null 终止 ASCII 文件路径（deck/*.ydc, titleEx/*.LZncgr 等），共 10,844 字节
