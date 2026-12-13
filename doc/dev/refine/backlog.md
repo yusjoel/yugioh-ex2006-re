@@ -43,3 +43,7 @@
 ### F23-Seg-2 跟进
 
 状态 OPEN：`0x0810aeb4 init_puzzle_card_list_display` 函数体为出口/保存序列，名称有误，于其所属 F23 段订正；选项网格记录 +2 半字、+8/+9 字节与 `0x09e60fc0` 表由 Seg-3 函数读取，留 Seg-3；`gPrng+0x244` bit 2 的读取者未找到。见 [F23-Seg-2 提案](F23-Seg-2.proposal.md)。
+
+### F23-Seg-3 跟进
+
+状态 OPEN：Seg-4 `copy_card_icon_tiles_to_vram`（`0x0810a8e4`）与 `build_card_list_popup_frame_obj_tiles` 逐条指令相同，名称有误，可复用三个浮窗 tile 常量；`gCardListView` +0x4e/+0x52/+0x54/+0x56/+0x58 在 Seg-4 写入，待该段确认；图标表 0/1/3/4/5 与映射表 3/4/5 暂按编号命名。见 [F23-Seg-3 提案](F23-Seg-3.proposal.md)。

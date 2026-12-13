@@ -1,0 +1,1 @@
+bsearch_index_by_callback comparator: return swap16(*r0) - swap16(*r1), the difference of two Shift-JIS codes stored high byte first. Used by map_card_name_initial_to_sjis.

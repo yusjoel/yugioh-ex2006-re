@@ -1,0 +1,1 @@
+Format r1 into the buffer r0 with expand_format_decimal_to_buf(r0, decimal_format_str, r1) (language 0 gives Shift-JIS fullwidth digits, others ASCII). Return 1. Called by draw_card_list_message_frame and render_deck_count_diff_label for languages other than Japanese (or the non-Japanese font).

@@ -959,7 +959,7 @@ LAB_080fe4c2:
 card_list_option_grid_case_field_index:
     movs r0,#0x2    @ 080fe4ca 0220
     adds r1,r4,#0x0    @ 080fe4cc 211c
-    bl find_card_in_type_table_by_mode       @ 080fe4ce 0bf025fa
+    bl map_card_list_icon_item_to_value      @ 080fe4ce 0bf025fa
     adds r4,r0,#0x0    @ 080fe4d2 041c
     movs r2,#0x4    @ 080fe4d4 0422
     ldrsh r0,[r6,r2]                         @ 080fe4d6 b05e
@@ -978,7 +978,7 @@ LAB_080fe4e4:
 card_list_option_grid_case_row_col_0:
     movs r0,#0x3    @ 080fe4f4 0320
     adds r1,r4,#0x0    @ 080fe4f6 211c
-    bl find_card_in_type_table_by_mode       @ 080fe4f8 0bf010fa
+    bl map_card_list_icon_item_to_value      @ 080fe4f8 0bf010fa
     adds r4,r0,#0x0    @ 080fe4fc 041c
     movs r5,#0x4    @ 080fe4fe 0425
     ldrsh r0,[r6,r5]                         @ 080fe500 705f
@@ -995,7 +995,7 @@ LAB_080fe510:
 card_list_option_grid_case_row_col_1:
     movs r0,#0x4    @ 080fe518 0420
     adds r1,r4,#0x0    @ 080fe51a 211c
-    bl find_card_in_type_table_by_mode       @ 080fe51c 0bf0fef9
+    bl map_card_list_icon_item_to_value      @ 080fe51c 0bf0fef9
     adds r4,r0,#0x0    @ 080fe520 041c
     movs r2,#0x4    @ 080fe522 0422
     ldrsh r0,[r6,r2]                         @ 080fe524 b05e
@@ -1012,7 +1012,7 @@ LAB_080fe534:
 card_list_option_grid_case_row_col_2:
     movs r0,#0x5    @ 080fe53c 0520
     adds r1,r4,#0x0    @ 080fe53e 211c
-    bl find_card_in_type_table_by_mode       @ 080fe540 0bf0ecf9
+    bl map_card_list_icon_item_to_value      @ 080fe540 0bf0ecf9
     adds r4,r0,#0x0    @ 080fe544 041c
     movs r5,#0x4    @ 080fe546 0425
     ldrsh r0,[r6,r5]                         @ 080fe548 705f
@@ -1029,7 +1029,7 @@ LAB_080fe558:
 card_list_option_grid_case_row_col_3:
     movs r0,#0x6    @ 080fe560 0620
     adds r1,r4,#0x0    @ 080fe562 211c
-    bl find_card_in_type_table_by_mode       @ 080fe564 0bf0daf9
+    bl map_card_list_icon_item_to_value      @ 080fe564 0bf0daf9
     adds r4,r0,#0x0    @ 080fe568 041c
     movs r2,#0x4    @ 080fe56a 0422
     ldrsh r0,[r6,r2]                         @ 080fe56c b05e
@@ -1046,7 +1046,7 @@ LAB_080fe57c:
 card_list_option_grid_case_row_col_4:
     movs r0,#0x7    @ 080fe584 0720
     adds r1,r4,#0x0    @ 080fe586 211c
-    bl find_card_in_type_table_by_mode       @ 080fe588 0bf0c8f9
+    bl map_card_list_icon_item_to_value      @ 080fe588 0bf0c8f9
     adds r4,r0,#0x0    @ 080fe58c 041c
     movs r5,#0x4    @ 080fe58e 0425
     ldrsh r0,[r6,r5]                         @ 080fe590 705f
@@ -1063,7 +1063,7 @@ LAB_080fe5a0:
 card_list_option_grid_case_row_col_5:
     movs r0,#0x8    @ 080fe5a8 0820
     adds r1,r4,#0x0    @ 080fe5aa 211c
-    bl find_card_in_type_table_by_mode       @ 080fe5ac 0bf0b6f9
+    bl map_card_list_icon_item_to_value      @ 080fe5ac 0bf0b6f9
     adds r4,r0,#0x0    @ 080fe5b0 041c
     movs r2,#0x4    @ 080fe5b2 0422
     ldrsh r0,[r6,r2]                         @ 080fe5b4 b05e
@@ -1083,7 +1083,7 @@ LAB_080fe5ca:
 card_list_option_grid_case_row_col_6:
     movs r0,#0x9    @ 080fe5d2 0920
     adds r1,r4,#0x0    @ 080fe5d4 211c
-    bl find_card_in_type_table_by_mode       @ 080fe5d6 0bf0a1f9
+    bl map_card_list_icon_item_to_value      @ 080fe5d6 0bf0a1f9
     adds r4,r0,#0x0    @ 080fe5da 041c
     movs r5,#0x4    @ 080fe5dc 0425
     ldrsh r0,[r6,r5]                         @ 080fe5de 705f
@@ -2745,7 +2745,7 @@ LAB_080ff1f8:
     ands r0,r1    @ 080ff1fc 0840
     cmp r0,#0x0                              @ 080ff1fe 0028
     beq LAB_080ff206                         @ 080ff200 01d0
-    bl render_card_name_panel                @ 080ff202 0bf013f8
+    bl tick_card_stats_panel_sprites         @ 080ff202 0bf013f8
 LAB_080ff206:
     movs r0,#0x8    @ 080ff206 0820
     ldrb r2,[r7,#0x1f]                       @ 080ff208 fa7f
@@ -3214,7 +3214,7 @@ LAB_080ff566:
     pop {r1}                                 @ 080ff568 02bc
     bx r1                                    @ 080ff56a 0847
 
-@ Open the option grid frame for page gCardListState+6: save the page at gCardListView+0x46, set the page to 4, call show_card_list_cursor_for_page and open_card_list_option_grid, then place it with compute_card_slot_size_bounds. Page 0 needs mode 1 and gCardListState+8 = 1 (frame 0xb). Page 1 uses gCardListState+0xa = 1 or 2 (frames 0xc and 0xa) and resolve_card_gfx_row_by_type. Page 2 uses the cursor entry and picks frames 1 through 9 from the mode, section, gCardListState+0x16 bit 6 and the card category from card_stats_table field 8 and card_subtype_category_table. Page 3 maps gCardListState+0x12 = 1..6 to frames 0xd..0x12 placed from card_list_page3_cursor_xy. Return 1 when a frame opens, otherwise 0.
+@ Open the option grid frame for page gCardListState+6: save the page at gCardListView+0x46, set the page to 4, call show_card_list_cursor_for_page and open_card_list_option_grid, then place it with place_card_list_option_grid_at_xy. Page 0 needs mode 1 and gCardListState+8 = 1 (frame 0xb). Page 1 uses gCardListState+0xa = 1 or 2 (frames 0xc and 0xa) and map_value_to_card_list_icon_item. Page 2 uses the cursor entry and picks frames 1 through 9 from the mode, section, gCardListState+0x16 bit 6 and the card category from card_stats_table field 8 and card_subtype_category_table. Page 3 maps gCardListState+0x12 = 1..6 to frames 0xd..0x12 placed from card_list_page3_cursor_xy. Return 1 when a frame opens, otherwise 0.
 open_card_list_option_grid_for_page:
     push {r4,r5,r6,r7,lr}                    @ 080ff56c f0b5
     ldr r7, lit_gcardliststate_f584          @ 080ff56e 054f
@@ -3265,7 +3265,7 @@ LAB_080ff5a8:
     bl open_card_list_option_grid            @ 080ff5c0 09f09efe
     movs r0,#0x18    @ 080ff5c4 1820
     movs r1,#0x14    @ 080ff5c6 1421
-    bl compute_card_slot_size_bounds         @ 080ff5c8 0af01ef8
+    bl place_card_list_option_grid_at_xy     @ 080ff5c8 0af01ef8
     movs r1,#0x4    @ 080ff5cc 0421
     ldrsh r0,[r7,r1]                         @ 080ff5ce 785e
     b LAB_080ff63c                           @ 080ff5d0 34e0
@@ -3292,7 +3292,7 @@ LAB_080ff5e0:
     bl open_card_list_option_grid            @ 080ff5f8 09f082fe
     movs r0,#0x30    @ 080ff5fc 3020
     movs r1,#0x26    @ 080ff5fe 2621
-    bl compute_card_slot_size_bounds         @ 080ff600 0af002f8
+    bl place_card_list_option_grid_at_xy     @ 080ff600 0af002f8
     movs r1,#0x4    @ 080ff604 0421
     ldrsh r0,[r7,r1]                         @ 080ff606 785e
     movs r1,#0x0    @ 080ff608 0021
@@ -3315,7 +3315,7 @@ LAB_080ff614:
     bl open_card_list_option_grid            @ 080ff62c 09f068fe
     movs r0,#0x50    @ 080ff630 5020
     movs r1,#0x26    @ 080ff632 2621
-    bl compute_card_slot_size_bounds         @ 080ff634 09f0e8ff
+    bl place_card_list_option_grid_at_xy     @ 080ff634 09f0e8ff
     movs r2,#0x4    @ 080ff638 0422
     ldrsh r0,[r7,r2]                         @ 080ff63a b85e
 LAB_080ff63c:
@@ -3323,8 +3323,8 @@ LAB_080ff63c:
     adds r1,r0,#0x0    @ 080ff640 011c
     movs r0,#0x2    @ 080ff642 0220
 LAB_080ff644:
-    bl resolve_card_gfx_row_by_type          @ 080ff644 0af000f9
-    bl compute_card_slot_display_offset      @ 080ff648 0af044f8
+    bl map_value_to_card_list_icon_item      @ 080ff644 0af000f9
+    bl select_card_list_option_grid_cell_by_value @ 080ff648 0af044f8
     movs r0,#0x1    @ 080ff64c 0120
     b LAB_080ff7da                           @ 080ff64e c4e0
 LAB_080ff650:
@@ -3532,7 +3532,7 @@ LAB_080ff792:
 LAB_080ff7c8:
     adds r0,r5,#0x0    @ 080ff7c8 281c
     adds r1,r4,#0x0    @ 080ff7ca 211c
-    bl compute_card_slot_size_bounds         @ 080ff7cc 09f01cff
+    bl place_card_list_option_grid_at_xy     @ 080ff7cc 09f01cff
     movs r0,#0x1    @ 080ff7d0 0120
     b LAB_080ff7da                           @ 080ff7d2 02e0
 lit_card_list_page3_cursor_xy_f7d4:
@@ -4421,7 +4421,7 @@ LAB_080ffe28:
     pop {r1}                                 @ 080ffe34 02bc
     bx r1                                    @ 080ffe36 0847
 
-@ Set the category nibble of the card under the cursor to gCardListView+0x44 + 1. Return 0 with no cursor entry or an unchanged category. Otherwise call write_card_inventory_category_nibble, rebuild the view lists of sections 0 to 3 with rebuild_section_view_list, call select_card_list_section_entries and either clear the cursor fields (when read_card_list_field_by_index(gCardListState+4) equals find_card_in_type_table_by_mode(2, 10)) or adjust the cursor and top row when the card leaves the current list. Return 1.
+@ Set the category nibble of the card under the cursor to gCardListView+0x44 + 1. Return 0 with no cursor entry or an unchanged category. Otherwise call write_card_inventory_category_nibble, rebuild the view lists of sections 0 to 3 with rebuild_section_view_list, call select_card_list_section_entries and either clear the cursor fields (when read_card_list_field_by_index(gCardListState+4) equals map_card_list_icon_item_to_value(2, 10)) or adjust the cursor and top row when the card leaves the current list. Return 1.
 assign_selected_card_category:
     push {r4,r5,r6,r7,lr}                    @ 080ffe38 f0b5
     .hword 0x4657    @ 080ffe3a 5746
@@ -4508,7 +4508,7 @@ LAB_080ffec6:
     adds r4,r0,#0x0    @ 080ffede 041c
     movs r0,#0x2    @ 080ffee0 0220
     movs r1,#0xa    @ 080ffee2 0a21
-    bl find_card_in_type_table_by_mode       @ 080ffee4 09f01afd
+    bl map_card_list_icon_item_to_value      @ 080ffee4 09f01afd
     cmp r4,r0                                @ 080ffee8 8442
     bne LAB_080ffef6                         @ 080ffeea 04d1
     movs r0,#0x0    @ 080ffeec 0020
@@ -4969,7 +4969,7 @@ LAB_0810022a:
 lit_bg_character_block2_base_0234:
     .word  bg_character_block2_base       @ 08100234 00800006  Panel tiles go to char block 2 at first_tile*32.
 
-@ Redraw the four entry rows flagged in gCardListView+2 (text tiles) and +4 (tilemap). Entries come from gCardListView+0x74 (low 12 bits card ID) and row positions from card_list_text_xy_mode0. Grid view (gCardListState+0x16 bit 0): a +2 bit clears text range i of card_list_text_tile_ranges; a +4 bit clears screen block 28 rows y and y+2 and draws up to ten cards three tiles apart (index (top row +0x10 + i) * 10 + k, below the count at gCardListView+0x78): mark tiles 0x228+2m and CARD_LIST_GRID_MARK_TILE_RIGHT+2m for player_card_inventory_base byte 1 bits 1:0 = m <= 2, in mode 0 CARD_LIST_GRID_FLAG_TILE when byte 1 bit 4 is set, and in mode 0 section 0 tile 0x210+copies on row y+2 when the entry copies (bits 15:12) exceed 1. List view uses ring slot s = (top row + i) mod 4. A +2 bit with i below the count: set gFontJpCtx+8 bit 0 when the language (gSettings bits 2:0) is not Japanese and set bit 1, call setup_line_buf_pos_and_font(0x15, 2) and dispatch_render_card_name_with_flags, clear text range s and commit_font_tiles_to_vram into it, then tile_2d_row_copy two 4x2 icons to OBJ_TILE_VRAM_BASE and OBJ_TILE_VRAM_BASE_PAGE2 plus s*0x80: card_attribute_icon_sheet and card_race_icon_sheet rows from resolve_card_gfx_row_by_type types 6 and 7 (race 0x15 uses attribute 7); races 0x16 and 0x17 use attribute 8 or 9 and a card_spell_trap_icon_sheet row for field 9 (type 8), or clear the block when field 9 is 0. Without an entry only the text range is cleared. A +4 bit clears parts of rows y and y+2; with an entry it draws tile 0x224+m at x-3, the flag tiles CARD_LIST_ROW_FLAG_TILE_LEFT/RIGHT in mode 0, and outside mode 3 the card copies in sections 0, 1+3 and 2 (search_card_list_subtable_by_key) with their icons plus five pips from read_card_list_type_hi_nibble on row y+2. Spells or traps (race 0x16/0x17) then clear x+7..x+19 of row y+2 and stop; other cards, in every mode, show the level icon and digit, then ATK and DEF as four digits with blank leading zeros, or CARD_LIST_ROW_STAT_UNKNOWN_TILE when bit 15 is set. Finally clear gCardListView+2 and +4 and return 1.
+@ Redraw the four entry rows flagged in gCardListView+2 (text tiles) and +4 (tilemap). Entries come from gCardListView+0x74 (low 12 bits card ID) and row positions from card_list_text_xy_mode0. Grid view (gCardListState+0x16 bit 0): a +2 bit clears text range i of card_list_text_tile_ranges; a +4 bit clears screen block 28 rows y and y+2 and draws up to ten cards three tiles apart (index (top row +0x10 + i) * 10 + k, below the count at gCardListView+0x78): mark tiles 0x228+2m and CARD_LIST_GRID_MARK_TILE_RIGHT+2m for player_card_inventory_base byte 1 bits 1:0 = m <= 2, in mode 0 CARD_LIST_GRID_FLAG_TILE when byte 1 bit 4 is set, and in mode 0 section 0 tile 0x210+copies on row y+2 when the entry copies (bits 15:12) exceed 1. List view uses ring slot s = (top row + i) mod 4. A +2 bit with i below the count: set gFontJpCtx+8 bit 0 when the language (gSettings bits 2:0) is not Japanese and set bit 1, call setup_line_buf_pos_and_font(0x15, 2) and dispatch_render_card_name_with_flags, clear text range s and commit_font_tiles_to_vram into it, then tile_2d_row_copy two 4x2 icons to OBJ_TILE_VRAM_BASE and OBJ_TILE_VRAM_BASE_PAGE2 plus s*0x80: card_attribute_icon_sheet and card_race_icon_sheet rows from map_value_to_card_list_icon_item types 6 and 7 (race 0x15 uses attribute 7); races 0x16 and 0x17 use attribute 8 or 9 and a card_spell_trap_icon_sheet row for field 9 (type 8), or clear the block when field 9 is 0. Without an entry only the text range is cleared. A +4 bit clears parts of rows y and y+2; with an entry it draws tile 0x224+m at x-3, the flag tiles CARD_LIST_ROW_FLAG_TILE_LEFT/RIGHT in mode 0, and outside mode 3 the card copies in sections 0, 1+3 and 2 (search_card_list_subtable_by_key) with their icons plus five pips from read_card_list_type_hi_nibble on row y+2. Spells or traps (race 0x16/0x17) then clear x+7..x+19 of row y+2 and stop; other cards, in every mode, show the level icon and digit, then ATK and DEF as four digits with blank leading zeros, or CARD_LIST_ROW_STAT_UNKNOWN_TILE when bit 15 is set. Finally clear gCardListView+2 and +4 and return 1.
 redraw_card_list_entry_rows:
     push {r4,r5,r6,r7,lr}                    @ 08100238 f0b5
     .hword 0x4657    @ 0810023a 5746
@@ -5330,12 +5330,12 @@ LAB_0810043e:
     movs r1,#0x8    @ 081004f0 0821
 LAB_081004f2:
     movs r0,#0x6    @ 081004f2 0620
-    bl resolve_card_gfx_row_by_type          @ 081004f4 09f0a8f9
+    bl map_value_to_card_list_icon_item      @ 081004f4 09f0a8f9
     lsls r0,r0,#0x10    @ 081004f8 0004
     lsrs r6,r0,#0x10    @ 081004fa 060c
     movs r0,#0x8    @ 081004fc 0820
     .hword 0x4649    @ 081004fe 4946
-    bl resolve_card_gfx_row_by_type          @ 08100500 09f0a2f9
+    bl map_value_to_card_list_icon_item      @ 08100500 09f0a2f9
     lsls r0,r0,#0x10    @ 08100504 0004
     lsrs r7,r0,#0x10    @ 08100506 070c
     lsls r4,r4,#0x7    @ 08100508 e401
@@ -5378,11 +5378,11 @@ lit_card_stats_table_0550:
 lit_obj_tile_vram_base_0554:
     .word  OBJ_TILE_VRAM_BASE             @ 08100554 00000106  First icon (attribute) at ring slot * 0x80.
 lit_card_attribute_icon_sheet_0558:
-    .word  card_attribute_icon_sheet      @ 08100558 b48de209  0x100 bytes per row from resolve_card_gfx_row_by_type(6, attribute).
+    .word  card_attribute_icon_sheet      @ 08100558 b48de209  0x100 bytes per row from map_value_to_card_list_icon_item(6, attribute).
 lit_obj_tile_vram_base_page2_055c:
     .word  OBJ_TILE_VRAM_BASE_PAGE2       @ 0810055c 00020106  Second icon (race or spell/trap type) at ring slot * 0x80.
 lit_card_spell_trap_icon_sheet_0560:
-    .word  card_spell_trap_icon_sheet     @ 08100560 b4cde209  Spell/trap type row from resolve_card_gfx_row_by_type(8, field 9).
+    .word  card_spell_trap_icon_sheet     @ 08100560 b4cde209  Spell/trap type row from map_value_to_card_list_icon_item(8, field 9).
 LAB_08100564:
     adds r0,r5,#0x0    @ 08100564 281c
     movs r1,#0x0    @ 08100566 0021
@@ -5390,7 +5390,7 @@ LAB_08100564:
 LAB_0810056a:
     movs r0,#0x6    @ 0810056a 0620
     movs r1,#0x7    @ 0810056c 0721
-    bl resolve_card_gfx_row_by_type          @ 0810056e 09f06bf9
+    bl map_value_to_card_list_icon_item      @ 0810056e 09f06bf9
     lsls r0,r0,#0x10    @ 08100572 0004
     lsrs r6,r0,#0x10    @ 08100574 060c
     movs r0,#0x7    @ 08100576 0720
@@ -5399,13 +5399,13 @@ LAB_0810056a:
 LAB_0810057c:
     movs r0,#0x6    @ 0810057c 0620
     adds r1,r2,#0x0    @ 0810057e 111c
-    bl resolve_card_gfx_row_by_type          @ 08100580 09f062f9
+    bl map_value_to_card_list_icon_item      @ 08100580 09f062f9
     lsls r0,r0,#0x10    @ 08100584 0004
     lsrs r6,r0,#0x10    @ 08100586 060c
     movs r0,#0x7    @ 08100588 0720
     .hword 0x4641    @ 0810058a 4146
 LAB_0810058c:
-    bl resolve_card_gfx_row_by_type          @ 0810058c 09f05cf9
+    bl map_value_to_card_list_icon_item      @ 0810058c 09f05cf9
     lsls r0,r0,#0x10    @ 08100590 0004
     lsrs r7,r0,#0x10    @ 08100592 070c
     lsls r4,r4,#0x7    @ 08100594 e401
@@ -5433,11 +5433,11 @@ LAB_081005b6:
 lit_obj_tile_vram_base_05c0:
     .word  OBJ_TILE_VRAM_BASE             @ 081005c0 00000106  First icon (attribute) at ring slot * 0x80.
 lit_card_attribute_icon_sheet_05c4:
-    .word  card_attribute_icon_sheet      @ 081005c4 b48de209  0x100 bytes per row from resolve_card_gfx_row_by_type(6, attribute).
+    .word  card_attribute_icon_sheet      @ 081005c4 b48de209  0x100 bytes per row from map_value_to_card_list_icon_item(6, attribute).
 lit_obj_tile_vram_base_page2_05c8:
     .word  OBJ_TILE_VRAM_BASE_PAGE2       @ 081005c8 00020106  Second icon (race or spell/trap type) at ring slot * 0x80.
 lit_card_race_icon_sheet_05cc:
-    .word  card_race_icon_sheet           @ 081005cc b4a1e209  Race row from resolve_card_gfx_row_by_type(7, race).
+    .word  card_race_icon_sheet           @ 081005cc b4a1e209  Race row from map_value_to_card_list_icon_item(7, race).
 LAB_081005d0:
     movs r1,#0x0    @ 081005d0 0021
     ldrsh r0,[r6,r1]                         @ 081005d2 705e
@@ -6442,7 +6442,7 @@ lit_gcardlistview_0d68:
 lit_card_list_text_xy_mode0_0d6c:
     .word  card_list_text_xy_mode0        @ 08100d6c 98ffe509  Sprites at X (column + 0x17) * 8 and (column + 0x15) * 8, Y row * 8.
 
-@ Mode 1 only (gCardListState+0). Let d = gCardListState+CARD_LIST_DECK_COUNT_OFFSET minus +CARD_LIST_COUNT_SLOT5_OFFSET; set gFontJpCtx+8 bit 0 when the language (gSettings bits 2:0) is not Japanese, clear bit 1 and call setup_line_buf_pos_and_font(0x19, 2). d = 0 selects CARD_LIST_SIDE_DECK_EXCHANGE_GAME_STR. Otherwise format |d| with format_decimal_with_sign_neg (Japanese) or format_decimal_with_sign_pos and expand CARD_LIST_MOVE_TO_DECK_GAME_STR (d < 0) or CARD_LIST_MOVE_TO_SIDE_DECK_GAME_STR (d > 0) with expand_format_text_to_buf. Center at X 0x60 - strlen*5/2 + 2 (+3 in Japanese, at least 1), draw at X-1 and X+1 style 8 and X style 0xe on Y 1, then clear range 5 of card_list_text_tile_ranges and commit_font_tiles_to_vram into it. Return 1.
+@ Mode 1 only (gCardListState+0). Let d = gCardListState+CARD_LIST_DECK_COUNT_OFFSET minus +CARD_LIST_COUNT_SLOT5_OFFSET; set gFontJpCtx+8 bit 0 when the language (gSettings bits 2:0) is not Japanese, clear bit 1 and call setup_line_buf_pos_and_font(0x19, 2). d = 0 selects CARD_LIST_SIDE_DECK_EXCHANGE_GAME_STR. Otherwise format |d| with format_signed_decimal_fullwidth_sjis (Japanese) or format_decimal_with_percent_d and expand CARD_LIST_MOVE_TO_DECK_GAME_STR (d < 0) or CARD_LIST_MOVE_TO_SIDE_DECK_GAME_STR (d > 0) with expand_format_text_to_buf. Center at X 0x60 - strlen*5/2 + 2 (+3 in Japanese, at least 1), draw at X-1 and X+1 style 8 and X style 0xe on Y 1, then clear range 5 of card_list_text_tile_ranges and commit_font_tiles_to_vram into it. Return 1.
 render_deck_count_diff_label:
     push {r4,r5,r6,lr}                       @ 08100d70 70b5
     sub sp,#0x60                             @ 08100d72 98b0
@@ -6540,13 +6540,13 @@ LAB_08100e1c:
     add r4,sp,#0x40                          @ 08100e2a 10ac
     rsbs r1,r5,#0    @ 08100e2c 6942
     adds r0,r4,#0x0    @ 08100e2e 201c
-    bl format_decimal_with_sign_neg          @ 08100e30 09f064f9
+    bl format_signed_decimal_fullwidth_sjis  @ 08100e30 09f064f9
     b LAB_08100e40                           @ 08100e34 04e0
 LAB_08100e36:
     add r4,sp,#0x40                          @ 08100e36 10ac
     rsbs r1,r5,#0    @ 08100e38 6942
     adds r0,r4,#0x0    @ 08100e3a 201c
-    bl format_decimal_with_sign_pos          @ 08100e3c 09f054f9
+    bl format_decimal_with_percent_d         @ 08100e3c 09f054f9
 LAB_08100e40:
     ldr r0, lit_card_list_move_to_deck_game_str_0e44 @ 08100e40 0048
     b LAB_08100e6a                           @ 08100e42 12e0
@@ -6561,13 +6561,13 @@ LAB_08100e48:
     add r4,sp,#0x40                          @ 08100e52 10ac
     adds r0,r4,#0x0    @ 08100e54 201c
     adds r1,r5,#0x0    @ 08100e56 291c
-    bl format_decimal_with_sign_neg          @ 08100e58 09f050f9
+    bl format_signed_decimal_fullwidth_sjis  @ 08100e58 09f050f9
     b LAB_08100e68                           @ 08100e5c 04e0
 LAB_08100e5e:
     add r4,sp,#0x40                          @ 08100e5e 10ac
     adds r0,r4,#0x0    @ 08100e60 201c
     adds r1,r5,#0x0    @ 08100e62 291c
-    bl format_decimal_with_sign_pos          @ 08100e64 09f040f9
+    bl format_decimal_with_percent_d         @ 08100e64 09f040f9
 LAB_08100e68:
     ldr r0, lit_card_list_move_to_side_deck_game_str_0f1c @ 08100e68 2c48
 LAB_08100e6a:
@@ -7429,7 +7429,7 @@ LAB_081014e8:
     pop {r1}                                 @ 081014f8 02bc
     bx r1                                    @ 081014fa 0847
 
-@ Load the icons of section s = gCardListState+4 as 4x2-tile blocks (16x16 8bpp sprites) with tile_2d_row_copy. Map read_card_list_field_by_index(s) through resolve_card_gfx_row_by_type(2, value) and resolve_card_frame_palette_by_type(2, row) and copy it to CARD_LIST_SECTION_ICON_OBJ_TILES_VRAM. For i = 0..5 do the same with read_card_list_field_by_row_col(s, i + 1) and type i + 4, copying to CARD_LIST_FIELD_ICON_OBJ_TILES_VRAM + i * 0x80. Return 1.
+@ Load the icons of section s = gCardListState+4 as 4x2-tile blocks (16x16 8bpp sprites) with tile_2d_row_copy. Map read_card_list_field_by_index(s) through map_value_to_card_list_icon_item(2, value) and get_card_list_icon_sheet_item_ptr(2, row) and copy it to CARD_LIST_SECTION_ICON_OBJ_TILES_VRAM. For i = 0..5 do the same with read_card_list_field_by_row_col(s, i + 1) and type i + 4, copying to CARD_LIST_FIELD_ICON_OBJ_TILES_VRAM + i * 0x80. Return 1.
 load_card_list_section_icon_tiles:
     push {r4,r5,r6,r7,lr}                    @ 081014fc f0b5
     ldr r7, lit_gcardliststate_1568          @ 081014fe 1a4f
@@ -7439,10 +7439,10 @@ load_card_list_section_icon_tiles:
     bl read_card_list_field_by_index         @ 08101506 01f09dfe
     adds r1,r0,#0x0    @ 0810150a 011c
     movs r0,#0x2    @ 0810150c 0220
-    bl resolve_card_gfx_row_by_type          @ 0810150e 08f09bf9
+    bl map_value_to_card_list_icon_item      @ 0810150e 08f09bf9
     adds r1,r0,#0x0    @ 08101512 011c
     movs r0,#0x2    @ 08101514 0220
-    bl resolve_card_frame_palette_by_type    @ 08101516 08f037f9
+    bl get_card_list_icon_sheet_item_ptr     @ 08101516 08f037f9
     adds r1,r0,#0x0    @ 0810151a 011c
     adds r0,r6,#0x0    @ 0810151c 301c
     movs r2,#0x4    @ 0810151e 0422
@@ -7461,10 +7461,10 @@ LAB_08101528:
     adds r1,r0,#0x0    @ 0810153a 011c
     adds r4,#0x4    @ 0810153c 0434
     adds r0,r4,#0x0    @ 0810153e 201c
-    bl resolve_card_gfx_row_by_type          @ 08101540 08f082f9
+    bl map_value_to_card_list_icon_item      @ 08101540 08f082f9
     adds r1,r0,#0x0    @ 08101544 011c
     adds r0,r4,#0x0    @ 08101546 201c
-    bl resolve_card_frame_palette_by_type    @ 08101548 08f01ef9
+    bl get_card_list_icon_sheet_item_ptr     @ 08101548 08f01ef9
     adds r1,r0,#0x0    @ 0810154c 011c
     adds r0,r6,#0x0    @ 0810154e 301c
     movs r2,#0x4    @ 08101550 0422
@@ -19966,7 +19966,7 @@ LAB_08107184:
     bx r1                                    @ 08107190 0847
     .byte  0x00, 0x00, 0x01, 0x20, 0x70, 0x47
 
-@ Open message frame f (r0) for card c (r1); R = card_list_message_frames_ja (Japanese, gSettings bits 2:0 zero) or card_list_message_frames_intl entry f (16 bytes). Copy card_list_window_frame_tiles to CARD_LIST_BG1_PANEL_TILES_VRAM (tiles 0xa0..0xa8), fill the R+4 by R+5 interior tiles at CARD_LIST_MESSAGE_TEXT_TILES_VRAM with the center tile, clear BG_SCREENBLOCK_29_BASE and map the frame with the CARD_LIST_MSG_FRAME_TL_ENTRY .. CARD_LIST_MSG_FRAME_BR_ENTRY corners and edges and interior tiles 0xc0 + row * w + col (CARD_LIST_TILEMAP_PAL11). Palette 11 = card_mini_frame_pal_144 (mode gCardListState+0 = 0: colors 3..15 only). Text = game string R+0xe in the gSettings language, or get_localized_card_name(c) when R+0xe is 0 and c > 0; without text (R+0xe is 0 and c <= 0, or a null string) skip the text, options and commit and continue at load_card_list_count_glyph_obj_tiles_and_pal. setup_line_buf_font_with_char_index(w, h, R+6 + R+0xa, R+8 + R+0xc, 1, 0), then draw the text at (R+6, R+8) with draw_card_list_message_text_shadowed, its %s replaced by the name of card c > 0 or, for frame 0x18, by the banlist name resolve_prhlist_entry_name_ptr(gMenuTextTileBuffer); redraw the quoted card name, or the banlist name, with flag 1 at the language offset from card_list_message_card_name_offsets or card_list_message_banlist_name_offsets. Options by kind R+0, centered at calc_card_list_message_option_xy(f, 0, col, row): 1 card_list_message_yes_no_strs, 2 card_list_message_name_mode_strs, 3 card_list_message_row_label_strs rows with card_list_message_on_off_strs, 4 digits 0..9 (format_decimal_with_sign_neg in Japanese, format_decimal_with_sign_pos otherwise); commit_font_tiles_to_vram(CARD_LIST_MESSAGE_TEXT_TILES_VRAM, 0). Then load_card_list_count_glyph_obj_tiles_and_pal, gCardListView+0x38 = f, option +0x40, row +0x42 and timer +0x48 = 0, X +0x34 = 120 - 4 * w, Y +0x36 = 80 - 4 * h, set +0x1e bit 7, clear bits 4 and 5. Initial option: kind 1 0, kind 2 gCardListState+0x16 bit 1, kind 3 inverted bits 2..4 per row in +0x3a..+0x3e (cursor sprite 1); kind 4 low 4 bits of the word at player_card_inventory_base + c * 2 in +0x3a (cursor sprite 2); the cursor is shown and parked at Y 0xb0 with set_card_list_cursor_sprite_xy. Return 1.
+@ Open message frame f (r0) for card c (r1); R = card_list_message_frames_ja (Japanese, gSettings bits 2:0 zero) or card_list_message_frames_intl entry f (16 bytes). Copy card_list_window_frame_tiles to CARD_LIST_BG1_PANEL_TILES_VRAM (tiles 0xa0..0xa8), fill the R+4 by R+5 interior tiles at CARD_LIST_MESSAGE_TEXT_TILES_VRAM with the center tile, clear BG_SCREENBLOCK_29_BASE and map the frame with the CARD_LIST_MSG_FRAME_TL_ENTRY .. CARD_LIST_MSG_FRAME_BR_ENTRY corners and edges and interior tiles 0xc0 + row * w + col (CARD_LIST_TILEMAP_PAL11). Palette 11 = card_mini_frame_pal_144 (mode gCardListState+0 = 0: colors 3..15 only). Text = game string R+0xe in the gSettings language, or get_localized_card_name(c) when R+0xe is 0 and c > 0; without text (R+0xe is 0 and c <= 0, or a null string) skip the text, options and commit and continue at load_card_list_count_glyph_obj_tiles_and_pal. setup_line_buf_font_with_char_index(w, h, R+6 + R+0xa, R+8 + R+0xc, 1, 0), then draw the text at (R+6, R+8) with draw_card_list_message_text_shadowed, its %s replaced by the name of card c > 0 or, for frame 0x18, by the banlist name resolve_prhlist_entry_name_ptr(gMenuTextTileBuffer); redraw the quoted card name, or the banlist name, with flag 1 at the language offset from card_list_message_card_name_offsets or card_list_message_banlist_name_offsets. Options by kind R+0, centered at calc_card_list_message_option_xy(f, 0, col, row): 1 card_list_message_yes_no_strs, 2 card_list_message_name_mode_strs, 3 card_list_message_row_label_strs rows with card_list_message_on_off_strs, 4 digits 0..9 (format_signed_decimal_fullwidth_sjis in Japanese, format_decimal_with_percent_d otherwise); commit_font_tiles_to_vram(CARD_LIST_MESSAGE_TEXT_TILES_VRAM, 0). Then load_card_list_count_glyph_obj_tiles_and_pal, gCardListView+0x38 = f, option +0x40, row +0x42 and timer +0x48 = 0, X +0x34 = 120 - 4 * w, Y +0x36 = 80 - 4 * h, set +0x1e bit 7, clear bits 4 and 5. Initial option: kind 1 0, kind 2 gCardListState+0x16 bit 1, kind 3 inverted bits 2..4 per row in +0x3a..+0x3e (cursor sprite 1); kind 4 low 4 bits of the word at player_card_inventory_base + c * 2 in +0x3a (cursor sprite 2); the cursor is shown and parked at Y 0xb0 with set_card_list_cursor_sprite_xy. Return 1.
 draw_card_list_message_frame:
     push {r4,r5,r6,r7,lr}                    @ 08107198 f0b5
     .hword 0x4657    @ 0810719a 5746
@@ -20745,14 +20745,14 @@ LAB_08107774:
     bne LAB_0810778c                         @ 0810777c 06d1
     add r0,sp,#0x8                           @ 0810777e 02a8
     adds r1,r6,#0x0    @ 08107780 311c
-    bl format_decimal_with_sign_neg          @ 08107782 02f0bbfc
+    bl format_signed_decimal_fullwidth_sjis  @ 08107782 02f0bbfc
     b LAB_08107794                           @ 08107786 05e0
 lit_gsettings_7788:
-    .word  gSettings                      @ 08107788 2c6c0002  Kind 4 digits: language 0 uses format_decimal_with_sign_neg, others the _pos variant.
+    .word  gSettings                      @ 08107788 2c6c0002  Kind 4 digits: language 0 uses format_signed_decimal_fullwidth_sjis, others format_decimal_with_percent_d.
 LAB_0810778c:
     add r0,sp,#0x8                           @ 0810778c 02a8
     adds r1,r6,#0x0    @ 0810778e 311c
-    bl format_decimal_with_sign_pos          @ 08107790 02f0aafc
+    bl format_decimal_with_percent_d         @ 08107790 02f0aafc
 LAB_08107794:
     add r0,sp,#0x8                           @ 08107794 02a8
     bl strlen                                @ 08107796 07f0a1fc

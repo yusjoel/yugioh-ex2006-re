@@ -192,3 +192,9 @@
 .equ CARD_LIST_OPTION_GRID_LEFT_ENTRY,      0x0000b0a6  @ 选项格框左边 tilemap 项：tile 0xa6、调色板 11
 .equ CARD_LIST_OPTION_GRID_RIGHT_ENTRY,     0x0000b0a7  @ 选项格框右边 tilemap 项：tile 0xa7、调色板 11
 .equ CARD_LIST_BG_PALETTE11_COLOR3_RAM,     0x05000166  @ BG 调色板 11 第 3 色：选项格框载入 13 色（card_mini_frame_pal_gap+0x66）到色 3..15
+.equ CARD_LIST_POPUP_FRAME_OBJ_TILES_VRAM,  0x06017280  @ OBJ tile 0x394：浮窗框 4x4 tile 区（清零后放 card_list_window_frame_tiles 3x3；0x394 左端、0x396 右端，8x32 精灵）
+.equ CARD_LIST_POPUP_FRAME_EDGE_OBJ_TILES_VRAM, 0x060172a0  @ OBJ tile 0x395：浮窗框中列（4 行），复制为中段填充 tile 的源
+.equ CARD_LIST_POPUP_FILL_OBJ_TILES_VRAM,   0x06017300  @ OBJ tile 0x398..0x39b：浮窗中段填充 tile（tile 0x395 列的四份副本）
+.equ CARD_LIST_OPTION_GRID_CAPTION_ABOVE_DY, 0x0000ffe7  @ u16 -25：选项格框说明框在上方（记录 +2 = 0）时相对格框 Y 的偏移
+.equ CARD_LIST_OPTION_GRID_CAPTION_SIDE_DY, 0xfffc0000  @ 高半字 -4：(row<<20)+本值 再 >>16 得 row*16-4，说明框在左/右侧（+2 = 2/3）时的 Y 偏移
+.equ CARD_LIST_OPTION_GRID_CAPTION_X_1FC_SUBST, 0x000001fd  @ 说明框左端精灵 X 回绕后为 0x1fc 时改写为 0x1fd
