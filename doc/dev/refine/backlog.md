@@ -35,3 +35,7 @@
 ### F22→F23 跟进
 
 状态 OPEN，随 F23 细化处理：`tick_card_stat_bonus_oam`（`0x0810796c`）绘制消息框选项标记、`calc_card_stat_bonus_by_type`（`0x08107a48`）计算消息框选项坐标，两者名称与 plate 有误（plate 中两张语言表写反、地址有误）；`0x0810ad98`、`0x08108b38` 的 plate 在 F22 改名后措辞失准；`0x08109808/18/28` 三槽可接 F22-Seg-3 新建的图标表标签。另：`tools/asm-regen/ref_scan.py` 只索引 0x08200000 以下的 word，0x09e… 目标需另跑全 ROM word 扫描。
+
+### F23-Seg-1 跟进
+
+状态 OPEN：`gPuzzleCursorState`（`0x02006c30`，`constants/ewram.inc`）实为卡表选项保存字节（`finish_card_list_page_and_save_options` 写入 `EWRAM_BASE+0x6c30`），与 F21 用法冲突，改名须跨模块同步；`copy_card_icon_tiles_to_vram`（F23-Seg-4）加载的是排序键浮窗边框 tile；`set_card_stats_sprite_position`（`0x0810a8d4`，F23-Seg-4）与 `set_card_list_panel_position` 功能相同。见 [F23-Seg-1 提案](F23-Seg-1.proposal.md)。

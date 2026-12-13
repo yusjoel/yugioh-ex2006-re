@@ -1,0 +1,1 @@
+Hide the scrollbar sort key popup: clear gCardListView+0x1f bits 0 and 3. Return 1.

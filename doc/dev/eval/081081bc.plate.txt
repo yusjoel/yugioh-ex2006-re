@@ -1,0 +1,1 @@
+Return 0 unless gCardListView+0x1f bit 3 (sort key popup) is set. Clear the BG1 tilemap BG_SCREENBLOCK_29_BASE (0x800 bytes), map rows 0..1, columns 0..1 to tiles 0xc0 + row * 2 + col with CARD_LIST_TILEMAP_PAL9, clear 0x800 bytes at CARD_LIST_MESSAGE_TEXT_TILES_VRAM. Return 1.

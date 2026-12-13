@@ -1,0 +1,1 @@
+8bpp variant of dispatch_oam_write_by_mode: packed XY in r0, flags u16(r1), tile and priority u16(r2). When u16 gCardListView+0x1e & CARD_LIST_OBJ_ALPHA_FLAGS_MASK equals 0x6000 and r3 = 0 call append_8bpp_alpha_obj, otherwise append_8bpp_obj. Return 1.

@@ -169,3 +169,16 @@
 .equ CARD_LIST_MSG_FRAME_BR_ENTRY,          0x0000b0a8  @ 消息框右下角 tilemap 项：tile 0xa8、调色板 11
 .equ CARD_LIST_TILEMAP_PAL11,               0xffffb000  @ BG tilemap 调色板组 11 位（符号扩展，strh 写入 0xb000），消息框内部 tile 用
 .equ CARD_LIST_DESC_TEXT_STYLE,             0x00000107  @ 卡片说明面板首遍 text_render_wrapper 字形样式（小字重绘用立即数 7）
+.equ CARD_LIST_MESSAGE_TEXT_STYLE,          0x0000010f  @ 消息框文字主遍 text_render_wrapper 样式（高亮减 7 得 0x108，阴影遍用 0x104 于 x+1/y+1）
+.equ CARD_LIST_MESSAGE_SETTING_MARK_OAM_TILE, 0x000097c8  @ 消息框当前设定标记：OBJ tile 0x3c8、调色板 9、优先级 1（种类 2..4，各行 +0x3a+i*2 所指选项旁）
+.equ CARD_LIST_OBJ_ALPHA_FLAGS_MASK,        0x00006002  @ u16 gCardListView+0x1e 位 1/13/14；与之相与等于 0x6000 且 r3 = 0 时卡表精灵走半透明写入
+.equ CARD_LIST_OAM_PAL8_PRIO1,              0xffff8400  @ OBJ attr2 调色板 8、优先级 1（符号扩展，低半 0x8400），排序键浮窗数字用
+.equ CARD_LIST_SORT_POPUP_LEVEL_OAM_TILE,   0x000097c7  @ 排序键浮窗键 6（等级）前置精灵：tile 0x3c7、调色板 9、优先级 1
+.equ CARD_LIST_SORT_POPUP_PIP_OAM_TILE,     0x000097c6  @ 排序键浮窗键 10（库存字节 0 位 7:4）前置精灵：tile 0x3c6、调色板 9、优先级 1
+.equ CARD_LIST_PACKED_XY_UP_1,              0xffff0000  @ 打包 XY（X 低半、Y 高半）的 Y-1 加数，排序键浮窗图标精灵用
+.equ CARD_LIST_SORT_POPUP_ICON_OBJ_TILES_VRAM, 0x06011000  @ OBJ tile 0x80：排序键浮窗属性/种族/魔陷细分图标 4x2 tile（8bpp tile 0x40 画 16x16）
+.equ CARD_LIST_SORT_POPUP_LEFT_OAM_TILE,    0x00009b94  @ 排序键浮窗左端 8x32 精灵：tile 0x394、调色板 9、优先级 2
+.equ CARD_LIST_SORT_POPUP_RIGHT_OAM_TILE,   0x00009b96  @ 排序键浮窗右端 8x32 精灵：tile 0x396、调色板 9、优先级 2
+.equ CARD_LIST_SORT_POPUP_FILL_OAM_TILE,    0x00009b98  @ 排序键浮窗中段精灵：tile 0x398、调色板 9、优先级 2（8/16/32 像素宽分段）
+.equ CARD_LIST_STATE_SIZE,                  0x00004ee4  @ gCardListState 字节数（init_card_list_scene_state 清零长度）
+.equ CARD_LIST_OPTIONS_SAVE_OFFSET,         0x00006c30  @ EWRAM_BASE+0x6c30 存档字节：位 0..4 = gCardListState+0x16 位 0..4（卡表显示选项），位 7:5 保留

@@ -1,0 +1,1 @@
+Close the message frame: hide_card_list_cursor_sprite(1) and (2), clear gCardListView+0x1e bit 7. Return 1. Called by tick_card_list_input_and_render and dispatch_card_list_scene_state.

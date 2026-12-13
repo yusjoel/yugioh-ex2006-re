@@ -1,1 +1,1 @@
-Call clear_card_display_flag_bits, clear_card_stats_render_flags and init_card_icon_tile_slots. If get_card_list_cursor_entry_index finds an entry, call render_card_attribute_badge_oam with its card ID. Return 1.
+Call hide_card_list_sort_key_popup, clear_card_stats_render_flags and open_card_list_sort_key_popup. If get_card_list_cursor_entry_index finds an entry, call set_card_list_sort_key_popup_card with its card ID. Return 1.

@@ -1,0 +1,1 @@
+Append one 4bpp OBJ for the card list: packed XY in r0 (X low, Y high), flags u16(r1), attr2 u16(r2). When u16 gCardListView+0x1e & CARD_LIST_OBJ_ALPHA_FLAGS_MASK equals 0x6000 (+0x1f bits 5 and 6 set, +0x1e bit 1 clear) and r3 = 0, call write_obj_attr_packed (attr0 bit 10 semi-transparent); otherwise write_oam_entry_from_packed_args. Return 1.

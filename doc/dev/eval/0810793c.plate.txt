@@ -1,0 +1,1 @@
+Copy 9 tiles of card_list_count_glyph_tiles to OBJ tiles 0x3c0..0x3c8 (CARD_LIST_OBJ_COUNT_GLYPH_TILES_VRAM, tile_2d_row_copy 9 x 1) and 0x20 bytes of card_mini_frame_pal_144 to OBJ palette 9 (CARD_LIST_OBJ_PALETTE9_RAM). Return 1. Called at the end of draw_card_list_message_frame; tile 0x3c8 is the setting mark of draw_card_list_message_setting_marks.

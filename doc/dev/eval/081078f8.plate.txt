@@ -1,0 +1,1 @@
+Draw text r3 with a drop shadow for draw_card_list_message_frame: set gFontJpCtx+8 bit 1, text_render_wrapper(x + 1, y + 1, style 0x104, r3), then text_render_wrapper(x, y, CARD_LIST_MESSAGE_TEXT_STYLE, r3), style 0x108 when r2 is nonzero (highlighted card or banlist name). x = r0, y = r1. Return 1.

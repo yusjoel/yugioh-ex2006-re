@@ -1,0 +1,1 @@
+Set the panel position: gCardListView+0x34 = r0 (X), +0x36 = r1 (Y). Return 1. render_card_list_frame_tail anchors the sort key popup at X 0xf0, Y = scrollbar thumb centre +0x1c - 7 (more than 4 rows) or 0x19.

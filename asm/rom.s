@@ -3770,7 +3770,20 @@ card_list_message_card_name_offsets:  @ 0x09e60a34 卡名（卡号 > 0 时引号
     .hword 0, 0, 0, 12, 0, 12, 0, 12, 0, 12, 0, 12
 card_list_message_banlist_name_offsets:  @ 0x09e60a4c 消息框 0x18 的自定义禁卡表名
     .hword 0, 0, 0, 12, 0, 12, 0, 24, 0, 12, 0, 12
-	.incbin "roms/2343.gba", 0x1E60A64, 0x728     @ ..0x1E6118C 文件路径表前
+@ 卡表页面步骤函数表：enter_forb_ltd_lists_page 取 gPrng+0x204 位 13:6 为步骤号调用对应 Thumb 函数，
+@ 函数返回非 0 时清子步骤位；空项令页面结束（enter_forb_ltd_lists_page 返回 1）
+forb_ltd_lists_page_step_fns:  @ 0x09e60a64
+    .word init_card_list_scene_state+1  @ 步骤 0：初始化卡表状态（模式 3）
+    .word tick_card_list_scene_mode2_init+1  @ 步骤 1
+    .word finish_card_list_page_and_save_options+1  @ 步骤 2：保存选项并结束（置步骤 9）
+    .word init_card_list_bg_scroll+1  @ 步骤 3
+    .word tick_card_list_scene_mode0_exit+1  @ 步骤 4
+    .word return_one_puzzle_card_list_stub__0810893c+1  @ 步骤 5
+    .word clear_card_display_work_buf+1  @ 步骤 6
+    .word transition_banlist_pass_to_card_list+1  @ 步骤 7
+    .word return_one_puzzle_deck_init_stub__081089d4+1  @ 步骤 8
+    .word 0  @ 步骤 9：页面结束（空项，返回 1）
+	.incbin "roms/2343.gba", 0x1E60A8C, 0x700     @ ..0x1E6118C 文件路径表前（0x09e60a8c 起为另一组步骤表，F23-Seg-2 处理）
 
 @ 内部文件路径表（ROM偏移 0x1E6118C - 0x1E63BE8）
 @ 339 条 null 终止 ASCII 文件路径（deck/*.ydc, titleEx/*.LZncgr 等），共 10,844 字节

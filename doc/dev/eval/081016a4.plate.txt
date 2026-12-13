@@ -1,1 +1,1 @@
-Mode 1: draw the section icon sprite CARD_LIST_SECTION_ICON_OAM_TILE (16x16, flags 0x40) at CARD_LIST_SECTION_ICON_OAM_XY_MODE1 with write_oam_entry_priority_aware. Return 1.
+Mode 1: draw the section icon sprite CARD_LIST_SECTION_ICON_OAM_TILE (16x16, flags 0x40) at CARD_LIST_SECTION_ICON_OAM_XY_MODE1 with dispatch_8bpp_oam_write_by_mode. Return 1.

@@ -1,1 +1,1 @@
-Call clear_card_stats_render_flags and clear_card_display_flag_bits. If get_card_list_cursor_entry_index finds an entry, call render_card_stats_panel with its card ID and return 1; otherwise return 0.
+Call clear_card_stats_render_flags and hide_card_list_sort_key_popup. If get_card_list_cursor_entry_index finds an entry, call render_card_stats_panel with its card ID and return 1; otherwise return 0.

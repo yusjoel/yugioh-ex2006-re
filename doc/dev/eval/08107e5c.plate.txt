@@ -1,0 +1,1 @@
+Open the scrollbar sort key popup: copy_card_icon_tiles_to_vram (frame tiles at OBJ tile 0x394), gCardListView+0x5a..+0x5d = 0xff, clear +0x50, +0x56, +0x58 and +0x62 (cached initial glyph), set +0x1f bit 3 and +0x1e bit 6, clear +0x1f bits 0 and 4. Return 1. Called by open_card_list_sort_key_popup_for_cursor when the list cursor counter gCardListView+0x10 reaches 3.
