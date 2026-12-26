@@ -32,7 +32,7 @@ sp_sys_init:
 sp_irq_init:
     .word  0x03007e00                     @ 080000f8 007e0003
 
-@ ARM 模式中断主处理器 (AGB IntrMain). 被 crt0 注册进 BIOS IRQ 向量 [0x03007ffc], 每次硬件 IRQ 由 BIOS 跳入. 流程: 读 REG_IE/IF(0x4000200)/REG_IME(0x4000208)+SPSR 入栈; 按优先级扫描挂起中断求 gIntrTable(@0x03000000) 槽偏移; 写 REG_IF 应答; 设 REG_IE=允许嵌套子集(0x26c0); 切 System 模式开嵌套; 取 gIntrTable[槽] 的 Thumb ISR 指针; 尾段 (dispatch_thumb_isr_from_arm @0x1f0) 调用之并恢复现场返回. GamePak(卡带拔出)中断 → 关声音(SOUNDCNT_X)后死循环.
+@ ARM IRQ dispatcher installed at the BIOS IRQ vector. Save IE, IF, IME, SPSR and LR, select the pending interrupt in priority order, acknowledge it through IF and restrict IE for nesting. Switch to System mode and read the selected handler from gIntrTable. BX uses bit 0 of the handler address to select the instruction state. DMA1 uses the copied ARM mixer in IWRAM. The GamePak path disables sound and spins.
 IntrMain:
     mov r3,#REG_BASE                         @ 080000fc 0133a0e3
     add r3,r3,#0x200                         @ 08000100 023c83e2
@@ -96,20 +96,15 @@ LAB_080001c0:
     msr cpsr_cf,r3                           @ 080001e0 03f029e1
     ldr r1, ptr_gIntrTable                   @ 080001e4 48109fe5
     add r1,r1,r12                            @ 080001e8 0c1081e0
-    ldr r0,[r1,#0x0]                         @ 080001ec 000091e5  -- r0 = gIntrTable[槽] = 该中断的 Thumb ISR 指针
+    ldr r0,[r1,#0x0]                         @ 080001ec 000091e5  -- Load the selected IRQ handler pointer. DMA1 selects the IWRAM ARM mixer.
 
-@ ARM-mode bridge invoked by IntrMain (0x080000fc) on every IRQ. Pushes lr, sets lr=IntrMain_RetAddr (0x080001fc), then bx r0 to the Thumb ISR. When the ISR returns it lands in the IntrMain_RetAddr stub (NOT in this bridge), which restores IRQ mode via cpsr manipulation and rewrites the IE/IF/IME IO registers. No game-layer callers (indeg=0); activated by the hardware IRQ mechanism only.
-@ 
-@ Params: r0=Thumb ISR func_ptr (loaded by IntrMain before the call)
-@ Returns: void (Thumb ISR returns through lr=IntrMain_RetAddr)
-@ Side effects (this bridge only): pushes lr onto the IRQ stack; sets lr=IntrMain_RetAddr. The IE/IF/IME restore and cpsr mode-switch happen in IntrMain_RetAddr (0x080001fc), not in these three instructions.
-@ Constants: 0x92=IRQ mode (bits[4:0]=0b10010) | IRQ-disable (bit7); 0xdf=BIC mask clearing bits[7:6:4:3:2:1:0] (preserves Thumb bit5)
+@ Bridge from the ARM IRQ dispatcher to the handler in r0. Push the current LR and set LR to IntrMain_RetAddr. BX selects ARM or Thumb from bit 0 of the handler address. The handler returns through IntrMain_RetAddr, which restores the saved IRQ state and interrupt controls.
 dispatch_thumb_isr_from_arm:
     stmdb sp!,{lr}                           @ 080001f0 00402de9
     adr lr, IntrMain_RetAddr                 @ 080001f4 00e08fe2
     bx r0                                    @ 080001f8 10ff2fe1
 
-@ IntrMain 返回入口. Thumb ISR (经 dispatch_thumb_isr_from_arm 的 adr lr) 执行完返回到此: ldmia 弹出 lr; 恢复 CPSR 回 IRQ 模式(0x92=I_BIT|IRQ_MODE); ldmia 还原 r0-r3/lr; 写回 REG_IE/REG_IME; 恢复 SPSR; bx lr 返回 BIOS. 其后 0x224 两条 mov r0,r0 为对齐填充, 再后为 init_cpu/IntrMain 的字面量池 (ptr_intr_vector/ptr_run_game_main/ptr_gIntrTable).
+@ Resume in ARM state after an IRQ handler returns through LR. Pop the saved System-mode LR, switch to IRQ mode with IRQ disabled, and restore the saved registers. Restore IE, IME and SPSR, then branch back to the BIOS IRQ caller.
 IntrMain_RetAddr:
     ldmia sp!,{lr}                           @ 080001fc 0040bde8
     mrs r3,cpsr                              @ 08000200 00300fe1

@@ -1415,7 +1415,7 @@ lit_scene_frame_ready_clear_mask_4c0c:
 lit_tick_main_menu_scene_4c10:
     .word  tick_main_menu_scene+1         @ 080f4c10 0d7e0e08  Default Thumb handler installed in the page dispatch loop.
 
-@ Clear EWRAM and startup IWRAM through fixed-source DMA3 fills. Initialize the SRAM routines and the interrupt table, installing the VBlank and fallback Thumb callbacks. Copy the ARM interrupt image from IntrMain to gIwramIntrMain, then configure the BIOS vector, IE, DISPSTAT, IME and WAITCNT. Initialize the active page handler, clear key history, save BIOS checksum parity and initialize the audio engine.
+@ Clear EWRAM and startup IWRAM through fixed-source DMA3 fills. Initialize the SRAM routines and the interrupt table, installing the VBlank and fallback Thumb callbacks. Copy the ARM interrupt image from IntrMain to gIwramIntrMain, then configure the BIOS vector, IE, DISPSTAT, IME and WAITCNT. Initialize the active page handler, clear key history, save BIOS checksum parity and initialize the audio engine with gSoundMixerDma1IrqHandler as its output IRQ slot.
 init_system_hardware_and_drivers:
     push {r4,r5,r6,lr}                       @ 080f4c14 70b5
     sub sp,#0x4                              @ 080f4c16 81b0
@@ -1540,7 +1540,7 @@ LAB_080f4ca0:
     ands r0,r3    @ 080f4d10 1840
     orrs r0,r1    @ 080f4d12 0843
     strb r0,[r2,#0x0]                        @ 080f4d14 1070
-    ldr r0, lit_gsoundenginestateptr_4d88    @ 080f4d16 1c48
+    ldr r0, lit_sound_mixer_dma1_irq_handler_4d88 @ 080f4d16 1c48
     adds r1,r0,#0x4    @ 080f4d18 011d
     ldr r2, lit_gsoundenginelargefreqbuffer_4d8c @ 080f4d1a 1c4a
     bl init_sound_engine_with_large_buf      @ 080f4d1c 16f060fb
@@ -1596,8 +1596,8 @@ lit_gprng_field_anim_mask_4d80:
     .word  GPRNG_FIELD_ANIM_MASK          @ 080f4d80 1ffcffff  Clear bits 5 through 9 before installing the initial packed field value.
 lit_iwram_irq_base_bios_parity_offset_4d84:
     .word  IWRAM_IRQ_BASE_BIOS_PARITY_OFFSET @ 080f4d84 36020000  Offset from the RAM IRQ image base to the BIOS parity flags byte.
-lit_gsoundenginestateptr_4d88:
-    .word  gSoundEngineStatePtr           @ 080f4d88 20000003  IWRAM slot that receives the sound engine state pointer during large-buffer initialization.
+lit_sound_mixer_dma1_irq_handler_4d88:
+    .word  gSoundMixerDma1IrqHandler      @ 080f4d88 20000003  DMA1 IRQ table slot. The sound initializer writes the entry address of the IWRAM ARM mixer here.
 lit_gsoundenginelargefreqbuffer_4d8c:
     .word  gSoundEngineLargeFreqBuffer    @ 080f4d8c 106f0002  EWRAM frequency buffer passed to the large-buffer audio initializer.
 

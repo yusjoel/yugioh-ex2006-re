@@ -49,7 +49,7 @@
 .equ gSioLinkPollPackets, 0x030007d6
 
 @ F21-Seg-1 初始化、输入历史和显存写入
-.equ gSoundEngineStatePtr, 0x03000020
+.equ gSoundMixerDma1IrqHandler, gIntrTable + 0x20  @ DMA1 IRQ 的 IWRAM ARM 混音器入口槽
 .equ gIwramIntrMain, 0x03000044
 .equ gSceneFrameFlags, 0x03000184
 .equ gInputHistoryControl, 0x03000193

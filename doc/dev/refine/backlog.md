@@ -48,4 +48,4 @@
 
 ### F23-Seg-4 跟进
 
-状态 OPEN。`gSoundEngineStatePtr`（`0x03000020`）由 F21 的调用者传给 `init_sound_engine_with_large_buf`，F23-Seg-4 确认写入值为 IWRAM 混音器 ARM 镜像地址 `gSoundMixerArmImage`。跨模块核对该符号的全部生产者与消费者后同步命名。见 [F23-Seg-4 提案](F23-Seg-4.proposal.md)。
+状态 CLOSED。确认 0x03000020 是 DMA1 IRQ 的 ARM 混音器入口槽，已同步槽、启动池和中断相关说明。见 [F23-Seg-4b 评审与验收](F23-Seg-4b.review.md)。
