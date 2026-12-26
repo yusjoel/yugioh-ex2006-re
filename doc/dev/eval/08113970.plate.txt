@@ -1,0 +1,1 @@
+Unpack the binary64 high/low word pair in r0/r1, toggle the parts sign, and repack with __pack_d. Return high and low words in r0 and r1.

@@ -6062,6 +6062,9 @@ LAB_081138f4:
     pop {r4,r5,pc}                           @ 081138f6 30bd
 lit_binary64_internal_high_unnormalized_limit_38f8:
     .word  BINARY64_INTERNAL_HIGH_UNNORMALIZED_LIMIT @ 081138f8 ffffff0f  Shift the integer magnitude left until its high word exceeds this limit.
+
+@ Convert the binary64 high/low word pair in r0/r1 to a signed 32-bit integer in r0, truncating finite in-range values toward zero.
+@ Return zero for NaN, zero, or a finite exponent below zero. For infinity or an exponent above 30, select the corresponding signed 32-bit bound. Otherwise right-shift the internal significand by 60 minus the unbiased exponent and apply the input sign.
 __fixdfsi:
     push {lr}                                @ 081138fc 00b5
     sub sp,#0x1c                             @ 081138fe 87b0
@@ -6094,14 +6097,14 @@ LAB_0811392e:
     beq LAB_08113944                         @ 08113930 08d0
 LAB_08113932:
     ldr r0,[sp,#0x4]                         @ 08113932 0198
-    ldr r1, DAT_08113940                     @ 08113934 0249
+    ldr r1, lit_newlib_signed_long_max_3940  @ 08113934 0249
     cmp r0,#0x0                              @ 08113936 0028
     beq LAB_08113968                         @ 08113938 16d0
     adds r1,#0x1    @ 0811393a 0131
     b LAB_08113968                           @ 0811393c 14e0
     .zero  0x2
-DAT_08113940:
-    .word  0x7fffffff                     @ 08113940 ffffff7f
+lit_newlib_signed_long_max_3940:
+    .word  NEWLIB_SIGNED_LONG_MAX         @ 08113940 ffffff7f  Return this positive signed 32-bit bound directly, or add one for the negative bound.
 LAB_08113944:
     ldr r0,[sp,#0x8]                         @ 08113944 0298
     cmp r0,#0x0                              @ 08113946 0028
@@ -6128,6 +6131,8 @@ LAB_0811396a:
     add sp,#0x1c                             @ 0811396a 07b0
     pop {pc}                                 @ 0811396c 00bd
     .zero  0x2
+
+@ Unpack the binary64 high/low word pair in r0/r1, toggle the parts sign, and repack with __pack_d. Return high and low words in r0 and r1.
 __negdf2:
     push {lr}                                @ 08113970 00b5
     sub sp,#0x1c                             @ 08113972 87b0
@@ -6148,6 +6153,8 @@ LAB_0811398a:
     add sp,#0x1c                             @ 08113992 07b0
     pop {pc}                                 @ 08113994 00bd
     .zero  0x2
+
+@ Build a binary64 parts record from kind in r0, sign in r1, exponent in r2, low significand word in r3, and high significand word on the incoming stack. Pack the record with __pack_d and return the high/low word pair in r0/r1.
 __make_dp:
     sub sp,#0x4                              @ 08113998 81b0
     push {r4,lr}                             @ 0811399a 10b5
@@ -6168,6 +6175,9 @@ __make_dp:
     add sp,#0x4                              @ 081139ba 01b0
     bx r3                                    @ 081139bc 1847
     .zero  0x2
+
+@ Narrow the binary64 high/low word pair in r0/r1 to a packed binary32 value in r0.
+@ Unpack the input and form the binary32 significand by shifting the internal double significand right by 30. Fold the discarded low bits into a sticky bit and pass kind, sign, exponent, and significand to __make_fp.
 __truncdfsf2:
     push {r4,r5,lr}                          @ 081139c0 30b5
     sub sp,#0x1c                             @ 081139c2 87b0
@@ -6183,7 +6193,7 @@ __truncdfsf2:
     adds r0,r5,#0x0    @ 081139d8 281c
     orrs r0,r4    @ 081139da 2043
     adds r5,r0,#0x0    @ 081139dc 051c
-    ldr r4, DAT_08113a00                     @ 081139de 084c
+    ldr r4, lit_binary64_to_binary32_discarded_low_bits_mask_3a00 @ 081139de 084c
     adds r0,r2,#0x0    @ 081139e0 101c
     ands r0,r4    @ 081139e2 2040
     movs r1,#0x0    @ 081139e4 0021
@@ -6200,8 +6210,11 @@ LAB_081139f0:
     bl __make_fp                             @ 081139f8 00f088fc
     add sp,#0x1c                             @ 081139fc 07b0
     pop {r4,r5,pc}                           @ 081139fe 30bd
-DAT_08113a00:
-    .word  0x3fffffff                     @ 08113a00 ffffff3f
+lit_binary64_to_binary32_discarded_low_bits_mask_3a00:
+    .word  BINARY64_TO_BINARY32_DISCARDED_LOW_BITS_MASK @ 08113a00 ffffff3f  Check the 30 discarded low bits for a sticky bit before packing binary32.
+
+@ Pack the binary32 parts record at r0 into a word in r0. The parts fields are kind at +0, sign at +4, exponent at +8, and significand at +0xc.
+@ Handle NaN, infinity, and signed zero. For finite values, branch on the exponent to pack a subnormal, zero, a normal value, or infinity. On the normal path, round the seven guard bits with a tie-to-even test. Pack fraction, exponent, and sign into their binary32 fields.
 __pack_f:
     push {r4,r5,r6,lr}                       @ 08113a04 70b5
     ldr r2,[r0,#0xc]                         @ 08113a06 c268
@@ -6283,31 +6296,34 @@ LAB_08113a80:
 LAB_08113a88:
     lsrs r2,r2,#0x7    @ 08113a88 d209
 LAB_08113a8a:
-    ldr r0, DAT_08113aac                     @ 08113a8a 0848
+    ldr r0, lit_binary32_fraction_mask_3aac  @ 08113a8a 0848
     ands r2,r0    @ 08113a8c 0240
-    ldr r0, DAT_08113ab0                     @ 08113a8e 0848
+    ldr r0, lit_binary32_sign_exponent_mask_3ab0 @ 08113a8e 0848
     ands r4,r0    @ 08113a90 0440
     orrs r4,r2    @ 08113a92 1443
     movs r0,#0xff    @ 08113a94 ff20
     ands r5,r0    @ 08113a96 0540
     lsls r1,r5,#0x17    @ 08113a98 e905
-    ldr r0, DAT_08113ab4                     @ 08113a9a 0648
+    ldr r0, lit_binary32_sign_fraction_mask_3ab4 @ 08113a9a 0648
     ands r4,r0    @ 08113a9c 0440
     orrs r4,r1    @ 08113a9e 0c43
     lsls r1,r6,#0x1f    @ 08113aa0 f107
-    ldr r0, DAT_08113ab8                     @ 08113aa2 0548
+    ldr r0, lit_binary32_magnitude_mask_3ab8 @ 08113aa2 0548
     ands r4,r0    @ 08113aa4 0440
     orrs r4,r1    @ 08113aa6 0c43
     adds r0,r4,#0x0    @ 08113aa8 201c
     pop {r4,r5,r6,pc}                        @ 08113aaa 70bd
-DAT_08113aac:
-    .word  0x007fffff                     @ 08113aac ffff7f00
-DAT_08113ab0:
-    .word  0xff800000                     @ 08113ab0 000080ff
-DAT_08113ab4:
-    .word  0x807fffff                     @ 08113ab4 ffff7f80
-DAT_08113ab8:
-    .word  0x7fffffff                     @ 08113ab8 ffffff7f
+lit_binary32_fraction_mask_3aac:
+    .word  BINARY32_FRACTION_MASK         @ 08113aac ffff7f00  Keep bits 0 through 22 of the packed fraction.
+lit_binary32_sign_exponent_mask_3ab0:
+    .word  BINARY32_SIGN_EXPONENT_MASK    @ 08113ab0 000080ff  Clear the destination fraction field before inserting the fraction.
+lit_binary32_sign_fraction_mask_3ab4:
+    .word  BINARY32_SIGN_FRACTION_MASK    @ 08113ab4 ffff7f80  Clear the destination exponent field before inserting the encoded exponent.
+lit_binary32_magnitude_mask_3ab8:
+    .word  BINARY32_MAGNITUDE_MASK        @ 08113ab8 ffffff7f  Clear the destination sign bit before inserting the parts sign.
+
+@ Read the binary32 word at r0 and unpack it into the parts record at r1. The fields are kind, sign, exponent, and significand at +0, +4, +8, and +0xc.
+@ Classify zeros, infinities, and NaNs. Preserve the NaN payload, left-normalize subnormals, and add the implicit leading bit to the normal significand after its seven-bit shift.
 __unpack_f:
     push {r4,lr}                             @ 08113abc 10b5
     adds r3,r1,#0x0    @ 08113abe 0b1c
@@ -6332,7 +6348,7 @@ LAB_08113adc:
     lsls r2,r2,#0x7    @ 08113ae2 d201
     movs r0,#0x3    @ 08113ae4 0320
     str r0,[r3,#0x0]                         @ 08113ae6 1860
-    ldr r1, DAT_08113afc                     @ 08113ae8 0449
+    ldr r1, lit_binary32_internal_unnormalized_limit_3afc @ 08113ae8 0449
     cmp r2,r1                                @ 08113aea 8a42
     bhi LAB_08113b1c                         @ 08113aec 16d8
     adds r0,r4,#0x0    @ 08113aee 201c
@@ -6343,8 +6359,8 @@ LAB_08113af0:
     bls LAB_08113af0                         @ 08113af6 fbd9
     str r0,[r3,#0x8]                         @ 08113af8 9860
     b LAB_08113b1c                           @ 08113afa 0fe0
-DAT_08113afc:
-    .word  0x3fffffff                     @ 08113afc ffffff3f
+lit_binary32_internal_unnormalized_limit_3afc:
+    .word  BINARY32_INTERNAL_UNNORMALIZED_LIMIT @ 08113afc ffffff3f  Left-shift the internal subnormal significand while it is at or below this limit.
 LAB_08113b00:
     cmp r1,#0xff                             @ 08113b00 ff29
     bne LAB_08113b20                         @ 08113b02 0dd1
@@ -6380,13 +6396,8 @@ LAB_08113b34:
     pop {r4,pc}                              @ 08113b34 10bd
     .zero  0x2
 
-@ newlib/libgcc single-precision floating-point add/subtract core: receives two unpacked float component structs (r0=A, r1=B, r2=result), performs NaN/Inf/zero propagation checks, aligns mantissas (max 0x1f shift), executes 32-bit sub/add and normalizes, writes result components.
-@ Called by __addsf3 (0x08113cb4) and __subsf3 (0x08113ce0); both share this core after unpacking float.
-@ Single-precision version symmetric with exec_addsubdf3_core (0x08112e88) but operates on 32-bit mantissa (not 64-bit).
-@ 
-@ Constants:
-@ - MAX_EXP_DIFF_SF=0x1f (exponent difference threshold; operand with smaller exponent is zeroed if exceeded)
-@ - MANTISSA_BOUND=0x3ffffffe (normalized mantissa upper bound)
+@ Combine binary32 parts records at r0 and r1 using result storage at r2. Return the selected parts-record pointer.
+@ Handle NaNs, infinities, and signed zeros before finite arithmetic. Align significands with sticky bits for exponent gaps up to 31. Add equal-sign significands or subtract opposite-sign ones, then normalize as needed.
 exec_addsubsf3_core:
     push {r4,r5,r6,r7,lr}                    @ 08113b38 f0b5
     .hword 0x4647    @ 08113b3a 4746
@@ -6432,10 +6443,10 @@ LAB_08113b78:
     ldr r0,[r7,#0x4]                         @ 08113b7e 7868
     cmp r1,r0                                @ 08113b80 8142
     beq LAB_08113b52                         @ 08113b82 e6d0
-    ldr r0, DAT_08113b88                     @ 08113b84 0048
+    ldr r0, lit_libgcc_invalid_float_parts_3b88 @ 08113b84 0048
     b LAB_08113cac                           @ 08113b86 91e0
-DAT_08113b88:
-    .word  0x03005840                     @ 08113b88 40580003
+lit_libgcc_invalid_float_parts_3b88:
+    .word  gLibgccInvalidFloatParts       @ 08113b88 40580003  Use the shared binary32 result-parts record for opposite-signed infinities.
 LAB_08113b8c:
     movs r1,#0x0    @ 08113b8c 0021
     cmp r0,#0x4                              @ 08113b8e 0428
@@ -6566,7 +6577,7 @@ LAB_08113c5a:
 LAB_08113c64:
     ldr r1,[r5,#0xc]                         @ 08113c64 e968
     subs r0,r1,#0x1    @ 08113c66 481e
-    ldr r2, DAT_08113c84                     @ 08113c68 064a
+    ldr r2, lit_binary32_internal_difference_minus_one_limit_3c84 @ 08113c68 064a
     cmp r0,r2                                @ 08113c6a 9042
     bhi LAB_08113c90                         @ 08113c6c 10d8
 LAB_08113c6e:
@@ -6581,8 +6592,8 @@ LAB_08113c6e:
     bls LAB_08113c6e                         @ 08113c7e f6d9
     b LAB_08113c90                           @ 08113c80 06e0
     .zero  0x2
-DAT_08113c84:
-    .word  0x3ffffffe                     @ 08113c84 feffff3f
+lit_binary32_internal_difference_minus_one_limit_3c84:
+    .word  BINARY32_INTERNAL_DIFFERENCE_MINUS_ONE_LIMIT @ 08113c84 feffff3f  Compare the difference magnitude minus one before a left normalization shift.
 LAB_08113c88:
     str r6,[r5,#0x4]                         @ 08113c88 6e60
     str r1,[r5,#0x8]                         @ 08113c8a a960
@@ -6609,6 +6620,8 @@ LAB_08113cac:
     .hword 0x4698    @ 08113cae 9846
     pop {r4,r5,r6,r7,pc}                     @ 08113cb0 f0bd
     .zero  0x2
+
+@ Add packed binary32 operands in r0 and r1. Unpack both, call exec_addsubsf3_core, and return the packed binary32 result from __pack_f in r0.
 __addsf3:
     push {r4,lr}                             @ 08113cb4 10b5
     sub sp,#0x38                             @ 08113cb6 8eb0
@@ -6628,6 +6641,8 @@ __addsf3:
     bl __pack_f                              @ 08113cd8 fff794fe
     add sp,#0x38                             @ 08113cdc 0eb0
     pop {r4,pc}                              @ 08113cde 10bd
+
+@ Subtract packed binary32 r1 from packed binary32 r0. Unpack both operands, toggle the sign of the second parts record, and call exec_addsubsf3_core. Return the packed binary32 result from __pack_f in r0.
 __subsf3:
     push {r4,lr}                             @ 08113ce0 10b5
     sub sp,#0x38                             @ 08113ce2 8eb0
@@ -6651,6 +6666,9 @@ __subsf3:
     bl __pack_f                              @ 08113d0c fff77afe
     add sp,#0x38                             @ 08113d10 0eb0
     pop {r4,pc}                              @ 08113d12 10bd
+
+@ Multiply packed binary32 operands in r0 and r1, returning the packed result in r0.
+@ Unpack both operands and handle NaNs, infinities, and zeros. Use the shared invalid-result record for zero times infinity. Multiply the finite significands with __muldi3, normalize the product, and adjust the halfway case using the low product word before calling __pack_f.
 __mulsf3:
     push {r4,r5,r6,r7,lr}                    @ 08113d14 f0b5
     .hword 0x464f    @ 08113d16 4f46
@@ -6720,11 +6738,11 @@ LAB_08113d8a:
     cmp r0,#0x0                              @ 08113d8a 0028
     beq LAB_08113dc2                         @ 08113d8c 19d0
 LAB_08113d8e:
-    ldr r0, DAT_08113d94                     @ 08113d8e 0148
+    ldr r0, lit_libgcc_invalid_float_parts_3d94 @ 08113d8e 0148
     b LAB_08113e66                           @ 08113d90 69e0
     .zero  0x2
-DAT_08113d94:
-    .word  0x03005840                     @ 08113d94 40580003
+lit_libgcc_invalid_float_parts_3d94:
+    .word  gLibgccInvalidFloatParts       @ 08113d94 40580003  Pass the shared binary32 result-parts record to __pack_f for zero times infinity.
 LAB_08113d98:
     movs r2,#0x0    @ 08113d98 0022
     cmp r1,#0x2                              @ 08113d9a 0229
@@ -6803,7 +6821,7 @@ LAB_08113e18:
     blt LAB_08113e0a                         @ 08113e1c f5db
     str r4,[sp,#0x28]                        @ 08113e1e 0a94
 LAB_08113e20:
-    ldr r0, DAT_08113e74                     @ 08113e20 1448
+    ldr r0, lit_binary32_internal_unnormalized_limit_3e74 @ 08113e20 1448
     cmp r5,r0                                @ 08113e22 8542
     bhi LAB_08113e46                         @ 08113e24 0fd8
     movs r4,#0x80    @ 08113e26 8024
@@ -6850,8 +6868,8 @@ LAB_08113e66:
     .hword 0x4698    @ 08113e6e 9846
     .hword 0x46a1    @ 08113e70 a146
     pop {r4,r5,r6,r7,pc}                     @ 08113e72 f0bd
-DAT_08113e74:
-    .word  0x3fffffff                     @ 08113e74 ffffff3f
+lit_binary32_internal_unnormalized_limit_3e74:
+    .word  BINARY32_INTERNAL_UNNORMALIZED_LIMIT @ 08113e74 ffffff3f  Left-shift the product while its upper word is at or below this limit.
 __divsf3:
     push {r4,r5,r6,lr}                       @ 08113e78 70b5
     sub sp,#0x28                             @ 08113e7a 8ab0

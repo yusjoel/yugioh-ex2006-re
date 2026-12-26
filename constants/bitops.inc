@@ -102,3 +102,12 @@
 
 @ F24-Seg-8
 .equ BINARY64_INT32_MIN_HIGH_WORD, 0xc1e00000  @ 有符号 32 位最小值转换成 binary64 后的高 word，低 word 为零。
+
+@ F24-Seg-9
+.equ BINARY64_TO_BINARY32_DISCARDED_LOW_BITS_MASK, 0x3fffffff  @ binary64 收窄时，检测丢弃的低 30 位以合入 sticky 位。
+.equ BINARY32_FRACTION_MASK, 0x7fffff  @ binary32 编码中的低 23 位小数字段。
+.equ BINARY32_SIGN_EXPONENT_MASK, 0xff800000  @ 装入 binary32 小数前保留符号和指数字段。
+.equ BINARY32_SIGN_FRACTION_MASK, 0x807fffff  @ 装入 binary32 指数前保留符号和小数字段。
+.equ BINARY32_MAGNITUDE_MASK, 0x7fffffff  @ 装入 binary32 符号前保留指数和小数字段。
+.equ BINARY32_INTERNAL_UNNORMALIZED_LIMIT, 0x3fffffff  @ binary32 内部有效数未达到隐含最高位 bit 30 时的最大值。
+.equ BINARY32_INTERNAL_DIFFERENCE_MINUS_ONE_LIMIT, 0x3ffffffe  @ binary32 异号加减比较有效数差的幅值减一时的左规限值。

@@ -144,3 +144,6 @@
 
 @ F24-Seg-7
 .equ gLibgccInvalidDoubleParts, 0x3005828  @ libgcc binary64 无效运算路径交给 __pack_d 的共享 parts 记录。
+
+@ F24-Seg-9
+.equ gLibgccInvalidFloatParts, 0x3005840  @ libgcc binary32 无效运算路径交给 __pack_f 的共享 parts 记录。

@@ -1,0 +1,2 @@
+Narrow the binary64 high/low word pair in r0/r1 to a packed binary32 value in r0.
+Unpack the input and form the binary32 significand by shifting the internal double significand right by 30. Fold the discarded low bits into a sticky bit and pass kind, sign, exponent, and significand to __make_fp.

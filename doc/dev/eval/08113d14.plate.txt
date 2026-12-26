@@ -1,0 +1,2 @@
+Multiply packed binary32 operands in r0 and r1, returning the packed result in r0.
+Unpack both operands and handle NaNs, infinities, and zeros. Use the shared invalid-result record for zero times infinity. Multiply the finite significands with __muldi3, normalize the product, and adjust the halfway case using the low product word before calling __pack_f.
