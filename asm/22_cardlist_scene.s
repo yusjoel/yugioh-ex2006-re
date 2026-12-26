@@ -2643,7 +2643,7 @@ LAB_080ff106:
 LAB_080ff130:
     adds r0,r1,#0x0    @ 080ff130 081c
     adds r1,r4,#0x0    @ 080ff132 211c
-    bl set_card_stats_sprite_position        @ 080ff134 0bf0cefb
+    bl set_card_list_stats_panel_position    @ 080ff134 0bf0cefb
     b LAB_080ff18e                           @ 080ff138 29e0
 LAB_080ff13a:
     movs r4,#0x10    @ 080ff13a 1024
@@ -2707,7 +2707,7 @@ lit_card_list_page3_cursor_xy_f1ac:
 LAB_080ff1b0:
     cmp r0,#0x5                              @ 080ff1b0 0528
     bgt LAB_080ff1b8                         @ 080ff1b2 01dc
-    bl clear_card_stats_render_flags         @ 080ff1b4 0bf084fb
+    bl clear_card_list_message_and_stats_flags @ 080ff1b4 0bf084fb
 LAB_080ff1b8:
     movs r4,#0x0    @ 080ff1b8 0024
     ldrsh r0,[r6,r4]                         @ 080ff1ba 305f
@@ -3148,7 +3148,7 @@ LAB_080ff4ea:
     bx r1                                    @ 080ff4ec 0847
     .zero  0x2
 
-@ If get_card_list_cursor_entry_index finds an entry, call clear_card_stats_render_flags and reset_card_list_cursor_cache, then init_card_list_desc_panel with the entry card ID and return 1. Return 0 when no entry is selected.
+@ If get_card_list_cursor_entry_index finds an entry, call clear_card_list_message_and_stats_flags and reset_card_list_cursor_cache, then init_card_list_desc_panel with the entry card ID and return 1. Return 0 when no entry is selected.
 open_card_list_desc_panel_for_cursor:
     push {r4,r5,lr}                          @ 080ff4f0 30b5
     ldr r5, lit_gcardlistview_f51c           @ 080ff4f2 0a4d
@@ -3156,7 +3156,7 @@ open_card_list_desc_panel_for_cursor:
     adds r4,r0,#0x0    @ 080ff4f8 041c
     cmp r4,#0x0                              @ 080ff4fa 002c
     blt LAB_080ff520                         @ 080ff4fc 10db
-    bl clear_card_stats_render_flags         @ 080ff4fe 0bf0dff9
+    bl clear_card_list_message_and_stats_flags @ 080ff4fe 0bf0dff9
     bl reset_card_list_cursor_cache          @ 080ff502 00f05dfa
     lsls r0,r4,#0x1    @ 080ff506 6000
     ldr r1,[r5,#0x74]                        @ 080ff508 696f
@@ -3713,11 +3713,11 @@ LAB_080ff912:
     pop {r1}                                 @ 080ff914 02bc
     bx r1                                    @ 080ff916 0847
 
-@ Call clear_card_stats_render_flags and hide_card_list_sort_key_popup. If get_card_list_cursor_entry_index finds an entry, call render_card_stats_panel with its card ID and return 1; otherwise return 0.
+@ Call clear_card_list_message_and_stats_flags and hide_card_list_sort_key_popup. If get_card_list_cursor_entry_index finds an entry, call prepare_card_list_stats_panel with its card ID and return 1; otherwise return 0.
 render_cursor_card_stats_panel:
     push {r4,lr}                             @ 080ff918 10b5
     ldr r4, lit_gcardlistview_f940           @ 080ff91a 094c
-    bl clear_card_stats_render_flags         @ 080ff91c 0af0d0ff
+    bl clear_card_list_message_and_stats_flags @ 080ff91c 0af0d0ff
     bl hide_card_list_sort_key_popup         @ 080ff920 08f0c6fa
     bl get_card_list_cursor_entry_index      @ 080ff924 00f0bef8
     cmp r0,#0x0                              @ 080ff928 0028
@@ -3728,7 +3728,7 @@ render_cursor_card_stats_panel:
     ldr r0,[r1,#0x0]                         @ 080ff932 0868
     lsls r0,r0,#0x14    @ 080ff934 0005
     lsrs r0,r0,#0x14    @ 080ff936 000d
-    bl render_card_stats_panel               @ 080ff938 0af0f8fd
+    bl prepare_card_list_stats_panel         @ 080ff938 0af0f8fd
     movs r0,#0x1    @ 080ff93c 0120
     b LAB_080ff946                           @ 080ff93e 02e0
 lit_gcardlistview_f940:
@@ -3740,12 +3740,12 @@ LAB_080ff946:
     pop {r1}                                 @ 080ff948 02bc
     bx r1                                    @ 080ff94a 0847
 
-@ Call hide_card_list_sort_key_popup, clear_card_stats_render_flags and open_card_list_sort_key_popup. If get_card_list_cursor_entry_index finds an entry, call set_card_list_sort_key_popup_card with its card ID. Return 1.
+@ Call hide_card_list_sort_key_popup, clear_card_list_message_and_stats_flags and open_card_list_sort_key_popup. If get_card_list_cursor_entry_index finds an entry, call set_card_list_sort_key_popup_card with its card ID. Return 1.
 open_card_list_sort_key_popup_for_cursor:
     push {r4,lr}                             @ 080ff94c 10b5
     ldr r4, lit_gcardlistview_f97c           @ 080ff94e 0b4c
     bl hide_card_list_sort_key_popup         @ 080ff950 08f0aefa
-    bl clear_card_stats_render_flags         @ 080ff954 0af0b4ff
+    bl clear_card_list_message_and_stats_flags @ 080ff954 0af0b4ff
     bl open_card_list_sort_key_popup         @ 080ff958 08f080fa
     bl get_card_list_cursor_entry_index      @ 080ff95c 00f0a2f8
     cmp r0,#0x0                              @ 080ff960 0028
@@ -3765,7 +3765,7 @@ LAB_080ff974:
 lit_gcardlistview_f97c:
     .word  gCardListView                  @ 080ff97c c0f30202  Entry array pointer at +0x74 gives the card ID of the cursor entry.
 
-@ No direct calls or pointer words reference this entry. If get_card_list_cursor_entry_index finds an entry, call clear_card_stats_render_flags and reset_card_list_cursor_cache, store the card ID at gCardListView+8, set message ID 0xb at gCardListView+6 and gCardListView+0x1f bit 0, and return 1. Otherwise return 0.
+@ No direct calls or pointer words reference this entry. If get_card_list_cursor_entry_index finds an entry, call clear_card_list_message_and_stats_flags and reset_card_list_cursor_cache, store the card ID at gCardListView+8, set message ID 0xb at gCardListView+6 and gCardListView+0x1f bit 0, and return 1. Otherwise return 0.
 queue_cursor_card_message_frame:
     push {r4,r5,lr}                          @ 080ff980 30b5
     ldr r5, lit_gcardlistview_f9b4           @ 080ff982 0c4d
@@ -3773,7 +3773,7 @@ queue_cursor_card_message_frame:
     adds r4,r0,#0x0    @ 080ff988 041c
     cmp r4,#0x0                              @ 080ff98a 002c
     blt LAB_080ff9b8                         @ 080ff98c 14db
-    bl clear_card_stats_render_flags         @ 080ff98e 0af097ff
+    bl clear_card_list_message_and_stats_flags @ 080ff98e 0af097ff
     bl reset_card_list_cursor_cache          @ 080ff992 00f015f8
     lsls r1,r4,#0x1    @ 080ff996 6100
     ldr r0,[r5,#0x74]                        @ 080ff998 686f
@@ -19571,7 +19571,7 @@ return_one_card_list_scene_stub:
     movs r0,#0x1    @ 08106eb4 0120
     bx lr                                    @ 08106eb6 7047
 
-@ Return 1 (movs r0, #1; bx lr). Called by finish_card_list_page_and_save_options, finish_deck_edit_page_and_save_deck and init_puzzle_card_list_display.
+@ Return 1 (movs r0, #1; bx lr). Called by finish_card_list_page_and_save_options, finish_deck_edit_page_and_save_deck and finish_card_list_main_page_and_save_deck.
 return_one_card_list_exit_first_stub:
     movs r0,#0x1    @ 08106eb8 0120
     bx lr                                    @ 08106eba 7047

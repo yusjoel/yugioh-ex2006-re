@@ -28691,7 +28691,7 @@ DWORD_0802a85c:
 DWORD_0802a860:
     .word  0xffffc03f                     @ 0802a860 3fc0ffff
 LAB_0802a864:
-    bl tick_card_list_scene_frame_with_bg0cnt @ 0802a864 e0f04cfb
+    bl tick_card_list_main_page_frame        @ 0802a864 e0f04cfb
     cmp r0,#0x0                              @ 0802a868 0028
     bne LAB_0802a870                         @ 0802a86a 01d1
     bl SUB_08029bb2                          @ 0802a86c fff7a1f9
@@ -28741,7 +28741,7 @@ DWORD_0802a8bc:
 DWORD_0802a8c0:
     .word  0xffffc03f                     @ 0802a8c0 3fc0ffff
 LAB_0802a8c4:
-    bl init_puzzle_card_list_display         @ 0802a8c4 e0f0f6fa
+    bl finish_card_list_main_page_and_save_deck @ 0802a8c4 e0f0f6fa
     cmp r0,#0x0                              @ 0802a8c8 0028
     bne LAB_0802a8d0                         @ 0802a8ca 01d1
     bl SUB_08029bb2                          @ 0802a8cc fff771f9

@@ -1,0 +1,1 @@
+Build shared frame tiles for the stats and scrollbar sort key popups. Clear a 4 by 4 OBJ tile area, copy 3 by 3 card_list_window_frame_tiles, then replicate the middle column into each of four fill columns for four rows, with 0x400 bytes between rows. The instruction sequence matches build_card_list_popup_frame_obj_tiles.

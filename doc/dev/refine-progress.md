@@ -1,13 +1,13 @@
 # 细化总进度
 
-更新时间：2026-12-12。本文件只维护进度和续接入口；逐段计划、评审与验收见各模块文档。
+更新时间：2026-12-26。本文件只维护进度和续接入口；逐段计划、评审与验收见各模块文档。
 
 ## 一、当前状态与下一任务
 
 - **主序进度**：00–22 共 23/25 个模块已完成主序；F05 另有 1 项历史正引用补漏，尚未闭合。
-- **当前模块**：`asm/23_sound_cardlist_libc.s`，`[0x081078d4,0x08110dc8)`，已完成 **3/10 段**。
-- **最近完成**：[F23-Seg-3](refine/F23-Seg-3.review.md) 已验收。订正 12 个函数名，补全选项网格字段并结构化图标映射表与 Shift-JIS 表，登记两处零引用桩。
-- **下一任务**：F23-Seg-4，`[0x0810a52c,0x0810b4a8)`。
+- **当前模块**：`asm/23_sound_cardlist_libc.s`，`[0x081078d4,0x08110dc8)`，已完成 **4/10 段**。
+- **最近完成**：[F23-Seg-4](refine/F23-Seg-4.review.md) 已验收。订正 9 个函数名，细化统计浮窗和 Direct Sound 初始化，结构化旗标顺序表与卡表主页面回调表。
+- **下一任务**：F23-Seg-5，`[0x0810b4a8,0x0810c6a6)`。
 - **模块记录**：[F23 进度与路线图](refine/23_sound_cardlist_libc.md)。
 - **待办保留**：[历史补漏与语义待证](refine/backlog.md)。正引用补漏计数仍为 1；OAM、R5 命名及 F20 跟进独立登记。
 - **最近 ROM 验证**：逐字节一致；SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。
@@ -39,7 +39,7 @@
 | `20_anim_jp_tileblit.s` | 10/10 | [模块记录](refine/20_anim_jp_tileblit.md) |
 | `21_font_title_scene.s` | 10/10 | [模块记录](refine/21_font_title_scene.md) |
 | `22_cardlist_scene.s` | 10/10 | [模块记录](refine/22_cardlist_scene.md) |
-| `23_sound_cardlist_libc.s` | 3/10 | [模块记录](refine/23_sound_cardlist_libc.md) |
+| `23_sound_cardlist_libc.s` | 4/10 | [模块记录](refine/23_sound_cardlist_libc.md) |
 | `24_libc_runtime.s` | 未开始 | — |
 
 ## 三、推进顺序

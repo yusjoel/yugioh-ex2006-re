@@ -135,3 +135,15 @@
 .equ DISPCNT_WIN1_OBJWIN_CLEAR_MASK, 0x00003fff
 .equ DISPCNT_OBJWIN_CLEAR_MASK, 0x00007fff
 .equ DISPCNT_WIN0_WIN1_CLEAR_MASK, 0x00009fff
+
+@ F23-Seg-4
+.equ DMA3_COPY_8_HALFWORDS, 0x80000008  @ DMA3 立即递增复制 8 个半字。
+.equ SOUND_DMA3_MIXER_ARM_COPY_CONTROL, 0x84000130  @ DMA3 立即递增复制混音器 ARM 镜像 0x130 个字。
+.equ SOUNDCNT_H_FIFO_ROUTE_CLEAR_MASK, 0xffffccff  @ 清 Direct Sound FIFO A/B 左右输出路由四个位。
+.equ IE_TIMER0_DMA1_CLEAR_MASK, 0xfdf7  @ IE 清 Timer 0 与 DMA1 中断许可（位 3、9）。
+.equ SOUND_DMA_PRIME_COPY_CONTROL, 0x84400004  @ 声音 FIFO DMA 启动前立即递增读取四个字，目标固定。
+.equ SOUND_FIFO_A_DMA_CONTROL, 0xf6000004  @ FIFO A DMA1 特殊时序、重复、32 位、启用及中断。
+.equ SOUND_FIFO_B_DMA_CONTROL, 0xb6000004  @ FIFO B DMA2 特殊时序、重复、32 位、启用。
+.equ SOUNDCNT_L_ENGINE_INIT, 0xbb77  @ 声音引擎初始化的 PSG 音量与输出路由。
+.equ SOUNDCNT_H_ENGINE_INIT, 0xa90e  @ 声音引擎初始化的 Direct Sound 配置与 PSG 混音比例。
+.equ SOUNDBIAS_PWM_CLEAR_MASK, 0x3fff  @ 保留 SOUNDBIAS 低 14 位，清 PWM 采样模式位。

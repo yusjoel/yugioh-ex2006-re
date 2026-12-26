@@ -1,0 +1,1 @@
+Store r0 and r1 as halfwords at gCardListView + 0x34 and +0x36, the shared panel X and Y coordinates. Leaf variant of set_card_list_panel_position, called by the card list frame tail.

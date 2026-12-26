@@ -34,16 +34,20 @@
 
 ### F22→F23 跟进
 
-状态 OPEN，随 F23 细化处理：`tick_card_stat_bonus_oam`（`0x0810796c`）绘制消息框选项标记、`calc_card_stat_bonus_by_type`（`0x08107a48`）计算消息框选项坐标，两者名称与 plate 有误（plate 中两张语言表写反、地址有误）；`0x0810ad98`、`0x08108b38` 的 plate 在 F22 改名后措辞失准；`0x08109808/18/28` 三槽可接 F22-Seg-3 新建的图标表标签。另：`tools/asm-regen/ref_scan.py` 只索引 0x08200000 以下的 word，0x09e… 目标需另跑全 ROM word 扫描。
+状态 CLOSED。F23-Seg-1 订正 `0x0810796c` 与 `0x08107a48` 的名称、消息框选项语义及语言表说明。F23-Seg-2 和 Seg-4 分别订正 `0x08108b38`、`0x0810ad98` 的初始化 plate。F23-Seg-3 接通 `0x08109808/18/28` 的图标表标签。对 `0x08200000` 以上的目标仍以全 ROM word 扫描补齐 `ref_scan.py` 的索引覆盖。
 
 ### F23-Seg-1 跟进
 
-状态 OPEN：`gPuzzleCursorState`（`0x02006c30`，`constants/ewram.inc`）实为卡表选项保存字节（`finish_card_list_page_and_save_options` 写入 `EWRAM_BASE+0x6c30`），与 F21 用法冲突，改名须跨模块同步；`copy_card_icon_tiles_to_vram`（F23-Seg-4）加载的是排序键浮窗边框 tile；`set_card_stats_sprite_position`（`0x0810a8d4`，F23-Seg-4）与 `set_card_list_panel_position` 功能相同。见 [F23-Seg-1 提案](F23-Seg-1.proposal.md)。
+状态 OPEN。`gPuzzleCursorState`（`0x02006c30`，`constants/ewram.inc`）实为卡表选项保存字节（`finish_card_list_page_and_save_options` 写入 `EWRAM_BASE+0x6c30`），与 F21 用法冲突，改名须跨模块同步。F23-Seg-4 已订正浮窗框 tile 函数 `0x0810a8e4` 和统计面板坐标函数 `0x0810a8d4`。
 
 ### F23-Seg-2 跟进
 
-状态 OPEN：`0x0810aeb4 init_puzzle_card_list_display` 函数体为出口/保存序列，名称有误，于其所属 F23 段订正；选项网格记录 +2 半字、+8/+9 字节与 `0x09e60fc0` 表由 Seg-3 函数读取，留 Seg-3；`gPrng+0x244` bit 2 的读取者未找到。见 [F23-Seg-2 提案](F23-Seg-2.proposal.md)。
+状态 OPEN。`gPrng+0x244` bit 2 的读取者仍待查。F23-Seg-3 已细化选项网格记录的 +2/+8/+9 字段及图标映射表。F23-Seg-4 将 `0x0810aeb4` 订正为 `finish_card_list_main_page_and_save_deck`。
 
 ### F23-Seg-3 跟进
 
-状态 OPEN：Seg-4 `copy_card_icon_tiles_to_vram`（`0x0810a8e4`）与 `build_card_list_popup_frame_obj_tiles` 逐条指令相同，名称有误，可复用三个浮窗 tile 常量；`gCardListView` +0x4e/+0x52/+0x54/+0x56/+0x58 在 Seg-4 写入，待该段确认；图标表 0/1/3/4/5 与映射表 3/4/5 暂按编号命名。见 [F23-Seg-3 提案](F23-Seg-3.proposal.md)。
+状态 OPEN。图标表 0/1/3/4/5 与映射表 3/4/5 按编号命名，仍待消费者提供语义。F23-Seg-4 已订正 `0x0810a8e4` 并复用三个浮窗 tile 常量，确认 `gCardListView` +0x4e/+0x52/+0x54/+0x56/+0x58 对应图标计数、卡名总字节数、可见字节数、滚动偏移和计时字段。见 [F23-Seg-4 提案](F23-Seg-4.proposal.md)。
+
+### F23-Seg-4 跟进
+
+状态 OPEN。`gSoundEngineStatePtr`（`0x03000020`）由 F21 的调用者传给 `init_sound_engine_with_large_buf`，F23-Seg-4 确认写入值为 IWRAM 混音器 ARM 镜像地址 `gSoundMixerArmImage`。跨模块核对该符号的全部生产者与消费者后同步命名。见 [F23-Seg-4 提案](F23-Seg-4.proposal.md)。

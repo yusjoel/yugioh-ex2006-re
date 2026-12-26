@@ -754,11 +754,11 @@ lit_card_list_packed_xy_up_1_7e54:
     .word  CARD_LIST_PACKED_XY_UP_1       @ 08107e54 0000ffff  Keys 4, 5, 7: 16x16 8bpp tile 0x40 (OBJ tile 0x80) at (X - 2, Y - 1).
     .byte  0x01, 0x20, 0x70, 0x47
 
-@ Open the scrollbar sort key popup: copy_card_icon_tiles_to_vram (frame tiles at OBJ tile 0x394), gCardListView+0x5a..+0x5d = 0xff, clear +0x50, +0x56, +0x58 and +0x62 (cached initial glyph), set +0x1f bit 3 and +0x1e bit 6, clear +0x1f bits 0 and 4. Return 1. Called by open_card_list_sort_key_popup_for_cursor when the list cursor counter gCardListView+0x10 reaches 3.
+@ Open the scrollbar sort key popup: build_card_list_stats_and_sort_popup_frame_obj_tiles (frame tiles at OBJ tile 0x394), gCardListView+0x5a..+0x5d = 0xff, clear +0x50, +0x56, +0x58 and +0x62 (cached initial glyph), set +0x1f bit 3 and +0x1e bit 6, clear +0x1f bits 0 and 4. Return 1. Called by open_card_list_sort_key_popup_for_cursor when the list cursor counter gCardListView+0x10 reaches 3.
 open_card_list_sort_key_popup:
     push {r4,r5,lr}                          @ 08107e5c 30b5
     ldr r4, lit_gcardlistview_7eac           @ 08107e5e 134c
-    bl copy_card_icon_tiles_to_vram          @ 08107e60 02f040fd
+    bl build_card_list_stats_and_sort_popup_frame_obj_tiles @ 08107e60 02f040fd
     movs r2,#0x0    @ 08107e64 0022
     adds r5,r4,#0x0    @ 08107e66 251c
     adds r5,#0x5a    @ 08107e68 5a35
@@ -3110,7 +3110,7 @@ return_one_card_list_main_stub:
     movs r0,#0x1    @ 08109034 0120
     bx lr                                    @ 08109036 7047
 
-@ Return 1 (movs r0, #1; bx lr). Called by finish_card_list_page_and_save_options, finish_deck_edit_page_and_save_deck and init_puzzle_card_list_display, right after return_one_card_list_exit_first_stub.
+@ Return 1 (movs r0, #1; bx lr). Called by finish_card_list_page_and_save_options, finish_deck_edit_page_and_save_deck and finish_card_list_main_page_and_save_deck, right after return_one_card_list_exit_first_stub.
 return_one_card_list_exit_second_stub:
     movs r0,#0x1    @ 08109038 0120
     bx lr                                    @ 0810903a 7047
@@ -5573,7 +5573,7 @@ compare_sjis_code_halfwords:
     bx lr                                    @ 0810a222 7047
     .byte  0x01, 0x20, 0x70, 0x47, 0x01, 0x20, 0x70, 0x47
 
-@ Per-frame sprites of the card stats panel; return 1. Nothing when gCardListView+0x1f bit 1 is clear. +0x1e bit 6 set: render_card_name_text_to_vram and clear it. render_card_type_icon_oam. With +0x1f bit 2 (level): X = +0x34 + +0x4a + 5 * gCardListView+0x54 + 2, Y = +0x36 + +0x4c (wrapped); L = halfword 5 of the card_stats_table record of card +0x50; CARD_LIST_SORT_POPUP_LEVEL_OAM_TILE at (X, Y + 1), tile 0x360 + L | CARD_LIST_OAM_PAL8_PRIO1 at (X, X - 1 for L > 9; Y + 6); bytes +0x5a..+0x5d and +0x5e..+0x61 not negative give digit tiles 0x3a0 + d (line 0) and 0x380 + d (line 1) at (X + 6 + 4 * i, Y + 6 * line). Then +0x4e icons i: 8bpp 16x16 tile ((i / 8) * 64 + (i % 8) * 4 + 0x80) / 2, priority 1, at (+0x34 + +0x4a + 5 * width + 3 + 14 * i (+0x16 with bit 2, -8 unless gCardListState+0x16 & 5 is 5), +0x36 + +0x4c - 1). Name scroll when +0x52 exceeds the width: d = (+0x52 - width) * 10, timer +0x58 counts up and wraps to 0 at d + 0xb4; timer <= 0x3c gives scroll +0x56 = 0, up to d + 0x3c gives (timer - 0x3c) / 2. Called by render_card_list_frame_tail when +0x1f bit 1 is set.
+@ Per-frame sprites of the card stats panel; return 1. Nothing when gCardListView+0x1f bit 1 is clear. +0x1e bit 6 set: render_card_name_text_to_vram and clear it. draw_card_list_stats_popup_frame. With +0x1f bit 2 (level): X = +0x34 + +0x4a + 5 * gCardListView+0x54 + 2, Y = +0x36 + +0x4c (wrapped); L = halfword 5 of the card_stats_table record of card +0x50; CARD_LIST_SORT_POPUP_LEVEL_OAM_TILE at (X, Y + 1), tile 0x360 + L | CARD_LIST_OAM_PAL8_PRIO1 at (X, X - 1 for L > 9; Y + 6); bytes +0x5a..+0x5d and +0x5e..+0x61 not negative give digit tiles 0x3a0 + d (line 0) and 0x380 + d (line 1) at (X + 6 + 4 * i, Y + 6 * line). Then +0x4e icons i: 8bpp 16x16 tile ((i / 8) * 64 + (i % 8) * 4 + 0x80) / 2, priority 1, at (+0x34 + +0x4a + 5 * width + 3 + 14 * i (+0x16 with bit 2, -8 unless gCardListState+0x16 & 5 is 5), +0x36 + +0x4c - 1). Name scroll when +0x52 exceeds the width: d = (+0x52 - width) * 10, timer +0x58 counts up and wraps to 0 at d + 0xb4; timer <= 0x3c gives scroll +0x56 = 0, up to d + 0x3c gives (timer - 0x3c) / 2. Called by render_card_list_frame_tail when +0x1f bit 1 is set.
 tick_card_stats_panel_sprites:
     push {r4,r5,r6,r7,lr}                    @ 0810a22c f0b5
     .hword 0x4657    @ 0810a22e 5746
@@ -5606,7 +5606,7 @@ LAB_0810a24a:
     .hword 0x4645    @ 0810a264 4546
     strb r0,[r5,#0x1e]                       @ 0810a266 a877
 LAB_0810a268:
-    bl render_card_type_icon_oam             @ 0810a268 00f092fc
+    bl draw_card_list_stats_popup_frame      @ 0810a268 00f092fc
     movs r0,#0x4    @ 0810a26c 0420
     .hword 0x4641    @ 0810a26e 4146
     ldrb r1,[r1,#0x1f]                       @ 0810a270 c97f
@@ -5976,8 +5976,8 @@ LAB_0810a514:
     bx r1                                    @ 0810a524 0847
     .byte  0x00, 0x00, 0x01, 0x20, 0x70, 0x47
 
-@ 渲染卡牌统计面板 (ATK/DEF/Level 等数值及图标). 函数接受卡牌列表行序号作为参数, 从 card_stats_table 中读取对应卡的属性字段; 通过 read_card_list_field_by_row_col 和 test_card_flag_bit 获取卡牌标志位; 然后对 ATK/DEF 数值进行十进制拆位 (mod/div 循环), 将拆出的数字写入显示缓冲区; 根据卡型是否含特殊 Level 字段决定渲染路径, 最终调用 copy_card_icon_tiles_to_vram 更新图标区域, 并刷新 card_stats 相关 flag 字节.
-render_card_stats_panel:
+@ Prepare the stats popup for catalog row r0. When gCardListState + 0x16 bit 4 is set, collect set status flags in card_attr_order_table order, putting the selected filter flag first when present. When (options & 5) == 5 and the card class is outside 0x16..0x17, write the ATK and DEF digits at gCardListView + 0x5a..0x61 and set +0x1f bit 2. Clear that bit otherwise. Build the shared popup frame tiles. When (options & 9) == 9, load the type and attribute icons, with special cases for classes 0x15..0x17. Append the status icons. Return 0 when (options & 5) != 5 and no icons were loaded. Otherwise store icon count at +0x4e and the catalog row at +0x50, clear scrolling fields +0x56 and +0x58, set +0x1f bit 1 and +0x1e bit 6, and return 1.
+prepare_card_list_stats_panel:
     push {r4,r5,r6,r7,lr}                    @ 0810a52c f0b5
     .hword 0x4657    @ 0810a52e 5746
     .hword 0x464e    @ 0810a530 4e46
@@ -5985,9 +5985,9 @@ render_card_stats_panel:
     push {r5,r6,r7}                          @ 0810a534 e0b4
     sub sp,#0x90                             @ 0810a536 a4b0
     str r0,[sp,#0x80]                        @ 0810a538 2090
-    ldr r0, DAT_0810a660                     @ 0810a53a 4948
+    ldr r0, lit_card_list_view_a660          @ 0810a53a 4948
     .hword 0x4680    @ 0810a53c 8046
-    ldr r1, PTR_card_stats_table_0810a664    @ 0810a53e 4949
+    ldr r1, lit_card_stats_table_a664        @ 0810a53e 4949
     movs r0,#0x16    @ 0810a540 1620
     ldr r2,[sp,#0x80]                        @ 0810a542 209a
     muls r0,r2    @ 0810a544 5043
@@ -5996,12 +5996,12 @@ render_card_stats_panel:
     movs r3,#0x0    @ 0810a54a 0023
     str r3,[sp,#0x84]                        @ 0810a54c 2193
     movs r0,#0x10    @ 0810a54e 1020
-    ldr r1, DAT_0810a668                     @ 0810a550 4549
+    ldr r1, lit_card_list_state_a668         @ 0810a550 4549
     ldrb r1,[r1,#0x16]                       @ 0810a552 897d
     ands r0,r1    @ 0810a554 0840
     cmp r0,#0x0                              @ 0810a556 0028
     beq LAB_0810a5c6                         @ 0810a558 35d0
-    ldr r2, DAT_0810a668                     @ 0810a55a 434a
+    ldr r2, lit_card_list_state_a668         @ 0810a55a 434a
     movs r3,#0x4    @ 0810a55c 0423
     ldrsh r0,[r2,r3]                         @ 0810a55e d05e
     movs r1,#0x6    @ 0810a560 0621
@@ -6027,7 +6027,7 @@ LAB_0810a57e:
     .hword 0x46a1    @ 0810a58a a146
     movs r6,#0x1f    @ 0810a58c 1f26
 LAB_0810a58e:
-    ldr r1, DAT_0810a66c                     @ 0810a58e 3749
+    ldr r1, lit_card_attr_order_table_a66c   @ 0810a58e 3749
     cmp r5,#0x0                              @ 0810a590 002d
     blt LAB_0810a59c                         @ 0810a592 03db
     adds r0,r7,r1    @ 0810a594 7818
@@ -6058,14 +6058,14 @@ LAB_0810a5be:
     bge LAB_0810a58e                         @ 0810a5c4 e3da
 LAB_0810a5c6:
     movs r0,#0x5    @ 0810a5c6 0520
-    ldr r1, DAT_0810a668                     @ 0810a5c8 2749
+    ldr r1, lit_card_list_state_a668         @ 0810a5c8 2749
     ldrb r1,[r1,#0x16]                       @ 0810a5ca 897d
     ands r0,r1    @ 0810a5cc 0840
     cmp r0,#0x5                              @ 0810a5ce 0528
     beq LAB_0810a5d4                         @ 0810a5d0 00d0
     b LAB_0810a708                           @ 0810a5d2 99e0
 LAB_0810a5d4:
-    ldr r1, PTR_card_stats_table_0810a664    @ 0810a5d4 2349
+    ldr r1, lit_card_stats_table_a664        @ 0810a5d4 2349
     movs r0,#0xb    @ 0810a5d6 0b20
     ldr r2,[sp,#0x80]                        @ 0810a5d8 209a
     muls r0,r2    @ 0810a5da 5043
@@ -6086,7 +6086,7 @@ LAB_0810a5ee:
     adds r0,r3,#0x3    @ 0810a5f6 d81c
     lsls r0,r0,#0x1    @ 0810a5f8 4000
     adds r2,r0,r1    @ 0810a5fa 4218
-    ldr r4, DAT_0810a670                     @ 0810a5fc 1c4c
+    ldr r4, lit_card_stat_value_missing_a670 @ 0810a5fc 1c4c
     movs r7,#0x0    @ 0810a5fe 0027
     ldrh r0,[r2,#0x0]                        @ 0810a600 1088
     cmp r0,r4                                @ 0810a602 a042
@@ -6139,16 +6139,16 @@ LAB_0810a63a:
     strb r0,[r1,#0x0]                        @ 0810a65a 0870
     b LAB_0810a6ae                           @ 0810a65c 27e0
     .zero  0x2
-DAT_0810a660:
-    .word  0x0202f3c0                     @ 0810a660 c0f30202
-PTR_card_stats_table_0810a664:
-    .word  card_stats_table               @ 0810a664 b8698109
-DAT_0810a668:
-    .word  0x0202a4d0                     @ 0810a668 d0a40202
-DAT_0810a66c:
-    .word  0x09e4f204                     @ 0810a66c 04f2e409
-DAT_0810a670:
-    .word  0x0000ffff                     @ 0810a670 ffff0000
+lit_card_list_view_a660:
+    .word  gCardListView                  @ 0810a660 c0f30202  Shared card list display state.
+lit_card_stats_table_a664:
+    .word  card_stats_table               @ 0810a664 b8698109  Card catalog records, 22 bytes each.
+lit_card_list_state_a668:
+    .word  gCardListState                 @ 0810a668 d0a40202  Card list state, including the display options byte at +0x16.
+lit_card_attr_order_table_a66c:
+    .word  card_attr_order_table          @ 0810a66c 04f2e409  32 status flag IDs in stats popup display order.
+lit_card_stat_value_missing_a670:
+    .word  CARD_STAT_VALUE_MISSING        @ 0810a670 ffff0000  Halfword sentinel for a missing ATK or DEF value.
 LAB_0810a674:
     movs r5,#0xfa    @ 0810a674 fa25
     lsls r5,r5,#0x2    @ 0810a676 ad00
@@ -6236,16 +6236,16 @@ LAB_0810a708:
     .hword 0x4641    @ 0810a712 4146
     strb r0,[r1,#0x1f]                       @ 0810a714 c877
 LAB_0810a716:
-    bl copy_card_icon_tiles_to_vram          @ 0810a716 00f0e5f8
+    bl build_card_list_stats_and_sort_popup_frame_obj_tiles @ 0810a716 00f0e5f8
     movs r2,#0x0    @ 0810a71a 0022
     .hword 0x4691    @ 0810a71c 9146
     movs r0,#0x9    @ 0810a71e 0920
-    ldr r3, DAT_0810a7ac                     @ 0810a720 224b
+    ldr r3, lit_card_list_state_a7ac         @ 0810a720 224b
     ldrb r3,[r3,#0x16]                       @ 0810a722 9b7d
     ands r0,r3    @ 0810a724 1840
     cmp r0,#0x9                              @ 0810a726 0928
     bne LAB_0810a808                         @ 0810a728 6ed1
-    ldr r2, PTR_card_stats_table_0810a7b0    @ 0810a72a 214a
+    ldr r2, lit_card_stats_table_a7b0        @ 0810a72a 214a
     movs r0,#0xb    @ 0810a72c 0b20
     ldr r3,[sp,#0x80]                        @ 0810a72e 209b
     adds r1,r3,#0x0    @ 0810a730 191c
@@ -6273,7 +6273,7 @@ LAB_0810a716:
     movs r0,#0xc    @ 0810a75c 0c20
     bl map_value_to_card_list_icon_item      @ 0810a75e fff773f8
     adds r1,r0,#0x0    @ 0810a762 011c
-    ldr r4, DAT_0810a7b4                     @ 0810a764 134c
+    ldr r4, lit_card_list_sort_popup_icon_obj_tiles_vram_a7b4 @ 0810a764 134c
     movs r0,#0x1    @ 0810a766 0120
     .hword 0x4681    @ 0810a768 8146
     movs r0,#0xc    @ 0810a76a 0c20
@@ -6294,7 +6294,7 @@ LAB_0810a784:
     adds r1,r0,#0x0    @ 0810a78a 011c
     .hword 0x464a    @ 0810a78c 4a46
     lsls r4,r2,#0x7    @ 0810a78e d401
-    ldr r3, DAT_0810a7b4                     @ 0810a790 084b
+    ldr r3, lit_card_list_sort_popup_icon_obj_tiles_vram_a7b4 @ 0810a790 084b
     adds r4,r4,r3    @ 0810a792 e418
     movs r0,#0x1    @ 0810a794 0120
     add r9,r0                                @ 0810a796 8144
@@ -6306,12 +6306,12 @@ LAB_0810a784:
     movs r3,#0x2    @ 0810a7a4 0223
     bl tile_2d_row_copy                      @ 0810a7a6 ecf795fe
     b LAB_0810a808                           @ 0810a7aa 2de0
-DAT_0810a7ac:
-    .word  0x0202a4d0                     @ 0810a7ac d0a40202
-PTR_card_stats_table_0810a7b0:
-    .word  card_stats_table               @ 0810a7b0 b8698109
-DAT_0810a7b4:
-    .word  0x06011000                     @ 0810a7b4 00100106
+lit_card_list_state_a7ac:
+    .word  gCardListState                 @ 0810a7ac d0a40202  Card list state, including the display options byte at +0x16.
+lit_card_stats_table_a7b0:
+    .word  card_stats_table               @ 0810a7b0 b8698109  Card catalog records, 22 bytes each.
+lit_card_list_sort_popup_icon_obj_tiles_vram_a7b4:
+    .word  CARD_LIST_SORT_POPUP_ICON_OBJ_TILES_VRAM @ 0810a7b4 00100106  OBJ tile 0x80 begins the stats popup icon tiles.
 LAB_0810a7b8:
     movs r6,#0x7    @ 0810a7b8 0726
 LAB_0810a7ba:
@@ -6321,7 +6321,7 @@ LAB_0810a7ba:
     adds r1,r0,#0x0    @ 0810a7c2 011c
     .hword 0x464a    @ 0810a7c4 4a46
     lsls r4,r2,#0x7    @ 0810a7c6 d401
-    ldr r5, DAT_0810a874                     @ 0810a7c8 2a4d
+    ldr r5, lit_card_list_sort_popup_icon_obj_tiles_vram_a874 @ 0810a7c8 2a4d
     adds r4,r4,r5    @ 0810a7ca 6419
     movs r3,#0x1    @ 0810a7cc 0123
     add r9,r3                                @ 0810a7ce 9944
@@ -6373,7 +6373,7 @@ LAB_0810a828:
     lsls r0,r0,#0x1    @ 0810a830 4000
     adds r4,r4,r0    @ 0810a832 2418
     lsls r4,r4,#0x6    @ 0810a834 a401
-    ldr r2, DAT_0810a874                     @ 0810a836 0f4a
+    ldr r2, lit_card_list_sort_popup_icon_obj_tiles_vram_a874 @ 0810a836 0f4a
     adds r4,r4,r2    @ 0810a838 a418
     movs r0,#0x9    @ 0810a83a 0920
     bl get_card_list_icon_sheet_item_ptr     @ 0810a83c fef7a4ff
@@ -6389,7 +6389,7 @@ LAB_0810a828:
     blt LAB_0810a812                         @ 0810a854 dddb
 LAB_0810a856:
     movs r0,#0x5    @ 0810a856 0520
-    ldr r1, DAT_0810a878                     @ 0810a858 0749
+    ldr r1, lit_card_list_state_a878         @ 0810a858 0749
     ldrb r1,[r1,#0x16]                       @ 0810a85a 897d
     ands r0,r1    @ 0810a85c 0840
     cmp r0,#0x5                              @ 0810a85e 0528
@@ -6403,10 +6403,10 @@ LAB_0810a856:
     movs r0,#0x0    @ 0810a86e 0020
     b LAB_0810a8b0                           @ 0810a870 1ee0
     .zero  0x2
-DAT_0810a874:
-    .word  0x06011000                     @ 0810a874 00100106
-DAT_0810a878:
-    .word  0x0202a4d0                     @ 0810a878 d0a40202
+lit_card_list_sort_popup_icon_obj_tiles_vram_a874:
+    .word  CARD_LIST_SORT_POPUP_ICON_OBJ_TILES_VRAM @ 0810a874 00100106  OBJ tile 0x80 begins the stats popup icon tiles.
+lit_card_list_state_a878:
+    .word  gCardListState                 @ 0810a878 d0a40202  Card list state, including the display options byte at +0x16.
 LAB_0810a87c:
     ldr r0,[sp,#0x84]                        @ 0810a87c 2198
     add r0,r9                                @ 0810a87e 4844
@@ -6444,9 +6444,9 @@ LAB_0810a8b0:
     pop {r1}                                 @ 0810a8bc 02bc
     bx r1                                    @ 0810a8be 0847
 
-@ 清除 [0x0202f3c0+0x1f] 中的 bit0+bit1 (掩码 0x3 取反写回), 复位卡牌统计面板的渲染就绪标志. 函数体极小 (6 指令叶子, 无 push/pop), indeg=5, 被多个 scene_card_list/card_stats caller 在场景切换或面板清理时调用. 与 hide_card_list_sort_key_popup (0x08107eb0) 操作同一 flag 字节但清除不同位.
-clear_card_stats_render_flags:
-    ldr r1, DAT_0810a8d0                     @ 0810a8c0 0349
+@ Clear message box and stats panel enable bits 0 and 1 of gCardListView + 0x1f before switching the active card list panel.
+clear_card_list_message_and_stats_flags:
+    ldr r1, lit_card_list_view_a8d0          @ 0810a8c0 0349
     movs r0,#0x3    @ 0810a8c2 0320
     rsbs r0,r0,#0    @ 0810a8c4 4042
     ldrb r2,[r1,#0x1f]                       @ 0810a8c6 ca7f
@@ -6454,30 +6454,30 @@ clear_card_stats_render_flags:
     strb r0,[r1,#0x1f]                       @ 0810a8ca c877
     movs r0,#0x1    @ 0810a8cc 0120
     bx lr                                    @ 0810a8ce 7047
-DAT_0810a8d0:
-    .word  0x0202f3c0                     @ 0810a8d0 c0f30202
+lit_card_list_view_a8d0:
+    .word  gCardListView                  @ 0810a8d0 c0f30202  Shared card list display state.
 
-@ 由 FUN_080fefaa (display/blend/window/bg/card_frame/card_stats/font_jp/frame_counter 场景帧主循环) 唯一调用, 将 r0 (x) 和 r1 (y) 以 strh 写入 [0x0202f3c0+0x34] 和 [0x0202f3c0+0x36]. 与 0x081081a0 (set_card_list_panel_position) 为写相同偏移对的两个叶子函数变体: 本函数无 push/pop (纯叶子, bx lr 直接返回), 0x081081a0 有 lr push 但逻辑等价. 0x0202f3c0 是卡牌统计显示状态结构体基地址, +0x34/+0x36 halfword 对统一表示精灵显示坐标.
-set_card_stats_sprite_position:
-    ldr r2, DAT_0810a8e0                     @ 0810a8d4 024a
+@ Store r0 and r1 as halfwords at gCardListView + 0x34 and +0x36, the shared panel X and Y coordinates. Leaf variant of set_card_list_panel_position, called by the card list frame tail.
+set_card_list_stats_panel_position:
+    ldr r2, lit_card_list_view_a8e0          @ 0810a8d4 024a
     strh r0,[r2,#0x34]                       @ 0810a8d6 9086
     strh r1,[r2,#0x36]                       @ 0810a8d8 d186
     movs r0,#0x1    @ 0810a8da 0120
     bx lr                                    @ 0810a8dc 7047
     .zero  0x2
-DAT_0810a8e0:
-    .word  0x0202f3c0                     @ 0810a8e0 c0f30202
+lit_card_list_view_a8e0:
+    .word  gCardListView                  @ 0810a8e0 c0f30202  Shared card list display state.
 
-@ 将卡牌图标 tile 数据从 ROM (0x06017280 区域) 分两批通过 tile_2d_row_copy 写入 sprite VRAM, 再在 4 行 x 4 列的迭代中对每行以 copy_bytes_by_halfword 将 0x20 halfword 块 从 0x060172a0 复制至 0x06017300. 被 FUN_0810a52c (渲染卡牌 stats 时) 和 FUN_08107e5c 调用, 属 vram 图标贴图工具函数.
-copy_card_icon_tiles_to_vram:
+@ Build shared frame tiles for the stats and scrollbar sort key popups. Clear a 4 by 4 OBJ tile area, copy 3 by 3 card_list_window_frame_tiles, then replicate the middle column into each of four fill columns for four rows, with 0x400 bytes between rows. The instruction sequence matches build_card_list_popup_frame_obj_tiles.
+build_card_list_stats_and_sort_popup_frame_obj_tiles:
     push {r4,r5,r6,r7,lr}                    @ 0810a8e4 f0b5
-    ldr r4, DAT_0810a934                     @ 0810a8e6 134c
+    ldr r4, lit_card_list_popup_frame_obj_tiles_vram_a934 @ 0810a8e6 134c
     adds r0,r4,#0x0    @ 0810a8e8 201c
     movs r1,#0x0    @ 0810a8ea 0021
     movs r2,#0x4    @ 0810a8ec 0422
     movs r3,#0x4    @ 0810a8ee 0423
     bl tile_2d_row_copy                      @ 0810a8f0 ecf7f0fd
-    ldr r1, DAT_0810a938                     @ 0810a8f4 1049
+    ldr r1, lit_card_list_window_frame_tiles_a938 @ 0810a8f4 1049
     adds r0,r4,#0x0    @ 0810a8f6 201c
     movs r2,#0x3    @ 0810a8f8 0322
     movs r3,#0x3    @ 0810a8fa 0323
@@ -6485,9 +6485,9 @@ copy_card_icon_tiles_to_vram:
     movs r0,#0x0    @ 0810a900 0020
 LAB_0810a902:
     adds r7,r0,#0x1    @ 0810a902 471c
-    ldr r6, DAT_0810a93c                     @ 0810a904 0d4e
+    ldr r6, lit_card_list_popup_frame_edge_obj_tiles_vram_a93c @ 0810a904 0d4e
     lsls r0,r0,#0x5    @ 0810a906 4001
-    ldr r1, DAT_0810a940                     @ 0810a908 0d49
+    ldr r1, lit_card_list_popup_fill_obj_tiles_vram_a940 @ 0810a908 0d49
     adds r4,r0,r1    @ 0810a90a 4418
     movs r5,#0x3    @ 0810a90c 0325
 LAB_0810a90e:
@@ -6509,16 +6509,16 @@ LAB_0810a90e:
     pop {r4,r5,r6,r7}                        @ 0810a92e f0bc
     pop {r1}                                 @ 0810a930 02bc
     bx r1                                    @ 0810a932 0847
-DAT_0810a934:
-    .word  0x06017280                     @ 0810a934 80720106
-DAT_0810a938:
-    .word  0x09e25554                     @ 0810a938 5455e209
-DAT_0810a93c:
-    .word  0x060172a0                     @ 0810a93c a0720106
-DAT_0810a940:
-    .word  0x06017300                     @ 0810a940 00730106
+lit_card_list_popup_frame_obj_tiles_vram_a934:
+    .word  CARD_LIST_POPUP_FRAME_OBJ_TILES_VRAM @ 0810a934 80720106  Base of the cleared 4 by 4 OBJ tile frame.
+lit_card_list_window_frame_tiles_a938:
+    .word  card_list_window_frame_tiles   @ 0810a938 5455e209  3 by 3 tiles for the popup frame.
+lit_card_list_popup_frame_edge_obj_tiles_vram_a93c:
+    .word  CARD_LIST_POPUP_FRAME_EDGE_OBJ_TILES_VRAM @ 0810a93c a0720106  Source column for the center strip.
+lit_card_list_popup_fill_obj_tiles_vram_a940:
+    .word  CARD_LIST_POPUP_FILL_OBJ_TILES_VRAM @ 0810a940 00730106  Destination of the four replicated center columns.
 
-@ Choose the encoded or localized name for the current catalog index. Read the render flags and language, call get_encoded_card_name or get_localized_card_name, and draw the returned string to the card display's VRAM.
+@ Return 0 if gCardListView + 0x1f bit 1 is clear. Clear 0x800 bytes each of the name tilemap and glyph tiles. Set up the line buffer and clear gFontJpCtx + 8 bit 1. Read the catalog row at gCardListView + 0x50. Use get_encoded_card_name when option bit 1 is set and the language is 0, or get_localized_card_name otherwise. Truncate to 50 bytes. When (gCardListState + 0x16 & 5) == 5, store the truncated length at +0x52 and the visible byte count at +0x54, capped by 40 and twice trunc((204 or 226 - 14 * icon count) / 10), using 204 when gCardListView + 0x1f bit 2 is set, 226 otherwise. Render and commit the name glyphs. In other modes clear both lengths. Compute panel width and clamp its X offset (+0x4a); set Y offset (+0x4c) to -29. Fill two name tilemap rows with palette 9 tiles 0xc0..0xff and return 1.
 render_card_name_text_to_vram:
     push {r4,r5,r6,r7,lr}                    @ 0810a944 f0b5
     .hword 0x4657    @ 0810a946 5746
@@ -6526,10 +6526,10 @@ render_card_name_text_to_vram:
     .hword 0x4645    @ 0810a94a 4546
     push {r5,r6,r7}                          @ 0810a94c e0b4
     sub sp,#0x34                             @ 0810a94e 8db0
-    ldr r0, DAT_0810a96c                     @ 0810a950 0648
+    ldr r0, lit_card_list_state_a96c         @ 0810a950 0648
     .hword 0x4680    @ 0810a952 8046
-    ldr r5, DAT_0810a970                     @ 0810a954 064d
-    ldr r1, DAT_0810a974                     @ 0810a956 0749
+    ldr r5, lit_card_list_view_a970          @ 0810a954 064d
+    ldr r1, lit_bg_screenblock_29_base_a974  @ 0810a956 0749
     .hword 0x4689    @ 0810a958 8946
     movs r6,#0x2    @ 0810a95a 0226
     adds r0,r6,#0x0    @ 0810a95c 301c
@@ -6540,19 +6540,19 @@ render_card_name_text_to_vram:
     movs r0,#0x0    @ 0810a966 0020
     b LAB_0810ab7a                           @ 0810a968 07e1
     .zero  0x2
-DAT_0810a96c:
-    .word  0x0202a4d0                     @ 0810a96c d0a40202
-DAT_0810a970:
-    .word  0x0202f3c0                     @ 0810a970 c0f30202
-DAT_0810a974:
-    .word  0x0600e800                     @ 0810a974 00e80006
+lit_card_list_state_a96c:
+    .word  gCardListState                 @ 0810a96c d0a40202  Card list state, including the display options byte at +0x16.
+lit_card_list_view_a970:
+    .word  gCardListView                  @ 0810a970 c0f30202  Shared card list display state.
+lit_bg_screenblock_29_base_a974:
+    .word  BG_SCREENBLOCK_29_BASE         @ 0810a974 00e80006  Stats popup name tilemap base, cleared for 0x800 bytes.
 LAB_0810a978:
     movs r4,#0x80    @ 0810a978 8024
     lsls r4,r4,#0x4    @ 0810a97a 2401
     .hword 0x4648    @ 0810a97c 4846
     adds r1,r4,#0x0    @ 0810a97e 211c
     bl zero_fill_by_halfword                 @ 0810a980 eaf778fa
-    ldr r3, DAT_0810a9d0                     @ 0810a984 124b
+    ldr r3, lit_card_list_message_text_tiles_vram_a9d0 @ 0810a984 124b
     .hword 0x469a    @ 0810a986 9a46
     .hword 0x4650    @ 0810a988 5046
     adds r1,r4,#0x0    @ 0810a98a 211c
@@ -6560,7 +6560,7 @@ LAB_0810a978:
     movs r0,#0x20    @ 0810a990 2020
     movs r1,#0x2    @ 0810a992 0221
     bl setup_line_buf_pos_and_font           @ 0810a994 e6f70ef9
-    ldr r1, DAT_0810a9d4                     @ 0810a998 0e49
+    ldr r1, lit_font_jp_ctx_a9d4             @ 0810a998 0e49
     movs r0,#0x3    @ 0810a99a 0320
     rsbs r0,r0,#0    @ 0810a99c 4042
     ldrb r4,[r1,#0x8]                        @ 0810a99e 0c7a
@@ -6576,8 +6576,8 @@ LAB_0810a978:
     ands r0,r3    @ 0810a9b2 1840
     cmp r0,#0x0                              @ 0810a9b4 0028
     beq LAB_0810a9e0                         @ 0810a9b6 13d0
-    ldr r1, DAT_0810a9d8                     @ 0810a9b8 0749
-    ldr r4, DAT_0810a9dc                     @ 0810a9ba 084c
+    ldr r1, lit_ewram_base_a9d8              @ 0810a9b8 0749
+    ldr r4, lit_gsettings_offset_a9dc        @ 0810a9ba 084c
     adds r1,r1,r4    @ 0810a9bc 0919
     movs r0,#0x7    @ 0810a9be 0720
     ldrb r1,[r1,#0x0]                        @ 0810a9c0 0978
@@ -6587,17 +6587,17 @@ LAB_0810a978:
     adds r0,r2,#0x0    @ 0810a9c8 101c
     bl get_encoded_card_name                 @ 0810a9ca e3f7ddff
     b LAB_0810a9f2                           @ 0810a9ce 10e0
-DAT_0810a9d0:
-    .word  0x06009800                     @ 0810a9d0 00980006
-DAT_0810a9d4:
-    .word  0x02006ed0                     @ 0810a9d4 d06e0002
-DAT_0810a9d8:
-    .word  0x02000000                     @ 0810a9d8 00000002
-DAT_0810a9dc:
-    .word  0x00006c2c                     @ 0810a9dc 2c6c0000
+lit_card_list_message_text_tiles_vram_a9d0:
+    .word  CARD_LIST_MESSAGE_TEXT_TILES_VRAM @ 0810a9d0 00980006  Stats popup name glyph tiles at BG tile 0xc0, cleared for 0x800 bytes.
+lit_font_jp_ctx_a9d4:
+    .word  gFontJpCtx                     @ 0810a9d4 d06e0002  Clear font context +8 bit 1.
+lit_ewram_base_a9d8:
+    .word  EWRAM_BASE                     @ 0810a9d8 00000002  Base of saved settings and options bytes.
+lit_gsettings_offset_a9dc:
+    .word  GSETTINGS_OFFSET               @ 0810a9dc 2c6c0000  gSettings - EWRAM_BASE, language in bits 0..2.
 LAB_0810a9e0:
-    ldr r0, DAT_0810aa44                     @ 0810a9e0 1848
-    ldr r1, DAT_0810aa48                     @ 0810a9e2 1949
+    ldr r0, lit_ewram_base_aa44              @ 0810a9e0 1848
+    ldr r1, lit_gsettings_offset_aa48        @ 0810a9e2 1949
     adds r0,r0,r1    @ 0810a9e4 4018
     ldrb r0,[r0,#0x0]                        @ 0810a9e6 0078
     lsls r1,r0,#0x1d    @ 0810a9e8 4107
@@ -6644,10 +6644,10 @@ LAB_0810aa16:
     ble LAB_0810aa5c                         @ 0810aa3e 0ddd
     b LAB_0810aa82                           @ 0810aa40 1fe0
     .zero  0x2
-DAT_0810aa44:
-    .word  0x02000000                     @ 0810aa44 00000002
-DAT_0810aa48:
-    .word  0x00006c2c                     @ 0810aa48 2c6c0000
+lit_ewram_base_aa44:
+    .word  EWRAM_BASE                     @ 0810aa44 00000002  Base of saved settings and options bytes.
+lit_gsettings_offset_aa48:
+    .word  GSETTINGS_OFFSET               @ 0810aa48 2c6c0000  gSettings - EWRAM_BASE, language in bits 0..2.
 LAB_0810aa4c:
     movs r0,#0xe2    @ 0810aa4c e220
     subs r0,r0,r1    @ 0810aa4e 401a
@@ -6749,7 +6749,7 @@ LAB_0810aaf6:
     strh r0,[r3,#0x0]                        @ 0810ab02 1880
     adds r1,r5,#0x0    @ 0810ab04 291c
     adds r1,#0x4c    @ 0810ab06 4c31
-    ldr r0, DAT_0810ab24                     @ 0810ab08 0648
+    ldr r0, lit_card_list_stats_popup_y_offset_ab24 @ 0810ab08 0648
     strh r0,[r1,#0x0]                        @ 0810ab0a 0880
     movs r4,#0x34    @ 0810ab0c 3424
     ldrsh r1,[r5,r4]                         @ 0810ab0e 295f
@@ -6763,8 +6763,8 @@ LAB_0810aaf6:
     ldrh r5,[r5,#0x34]                       @ 0810ab1e ad8e
     subs r0,r0,r5    @ 0810ab20 401b
     b LAB_0810ab38                           @ 0810ab22 09e0
-DAT_0810ab24:
-    .word  0x0000ffe3                     @ 0810ab24 e3ff0000
+lit_card_list_stats_popup_y_offset_ab24:
+    .word  CARD_LIST_STATS_POPUP_Y_OFFSET @ 0810ab24 e3ff0000  Signed halfword -29, stored as the panel Y offset.
 LAB_0810ab28:
     adds r0,r1,r2    @ 0810ab28 8818
     adds r0,#0x9    @ 0810ab2a 0930
@@ -6778,7 +6778,7 @@ LAB_0810ab38:
     strh r0,[r3,#0x0]                        @ 0810ab38 1880
 LAB_0810ab3a:
     movs r4,#0x0    @ 0810ab3a 0024
-    ldr r0, DAT_0810ab8c                     @ 0810ab3c 1348
+    ldr r0, lit_card_list_tilemap_pal9_ab8c  @ 0810ab3c 1348
     adds r6,r0,#0x0    @ 0810ab3e 061c
 LAB_0810ab40:
     movs r2,#0x0    @ 0810ab40 0022
@@ -6823,19 +6823,19 @@ LAB_0810ab7a:
     pop {r1}                                 @ 0810ab86 02bc
     bx r1                                    @ 0810ab88 0847
     .zero  0x2
-DAT_0810ab8c:
-    .word  0xffff9000                     @ 0810ab8c 0090ffff
+lit_card_list_tilemap_pal9_ab8c:
+    .word  CARD_LIST_TILEMAP_PAL9         @ 0810ab8c 0090ffff  Name tilemap palette 9 attribute bits.
 
-@ 由 FUN_0810a22c (card_stats/font_jp) 唯一调用, 用于在卡牌统计面板中渲染卡牌属性图标 OAM 精灵组. 函数首先检查 [0x0202f3c0+0x1f] bit1 是否置位; 若未置位则直接返回 0. 通过 [0x0202f3c0+0x54] (card_type s16) 计算 x 偏移: type * 5 OAM slots per type group, 再加 [+0x4e] * 14 bytes 行偏移; bit2 置位时额外加 0x16 (=22) 行间距校正. 检查 [0x0202a4d0+0x16] bits[0:2]==5 则 r10 减 8. 最终以两次 dispatch_oam_write_by_mode 写 OAM slot 0x9b94/0x9b96 (图标主体), 再循环写 0x9b98 (N 个附加 tile), 返回 1.
-render_card_type_icon_oam:
+@ Draw the stats popup frame while gCardListView + 0x1f bit 1 is set. Width = 5 * visible name bytes (+0x54) + 14 * icon count (+0x4e), plus 22 when bit 2 is set, minus 8 when (gCardListState + 0x16 & 5) != 5. Draw the 8-by-32-pixel end pieces at X = +0x34 + +0x4a - 8 and X plus width plus 8, with Y = +0x36 + +0x4c - 5. Fill between them with 8-, 16- or 32-pixel strips and return 1. Return 0 when the panel is hidden.
+draw_card_list_stats_popup_frame:
     push {r4,r5,r6,r7,lr}                    @ 0810ab90 f0b5
     .hword 0x4657    @ 0810ab92 5746
     .hword 0x464e    @ 0810ab94 4e46
     .hword 0x4645    @ 0810ab96 4546
     push {r5,r6,r7}                          @ 0810ab98 e0b4
     sub sp,#0x44                             @ 0810ab9a 91b0
-    ldr r5, DAT_0810abb0                     @ 0810ab9c 044d
-    ldr r3, DAT_0810abb4                     @ 0810ab9e 054b
+    ldr r5, lit_card_list_state_abb0         @ 0810ab9c 044d
+    ldr r3, lit_card_list_view_abb4          @ 0810ab9e 054b
     ldrb r4,[r3,#0x1f]                       @ 0810aba0 dc7f
     movs r0,#0x2    @ 0810aba2 0220
     ands r0,r4    @ 0810aba4 2040
@@ -6844,10 +6844,10 @@ render_card_type_icon_oam:
     movs r0,#0x0    @ 0810abaa 0020
     b LAB_0810ad0a                           @ 0810abac ade0
     .zero  0x2
-DAT_0810abb0:
-    .word  0x0202a4d0                     @ 0810abb0 d0a40202
-DAT_0810abb4:
-    .word  0x0202f3c0                     @ 0810abb4 c0f30202
+lit_card_list_state_abb0:
+    .word  gCardListState                 @ 0810abb0 d0a40202  Card list state, including the display options byte at +0x16.
+lit_card_list_view_abb4:
+    .word  gCardListView                  @ 0810abb4 c0f30202  Shared card list display state.
 LAB_0810abb8:
     adds r0,r3,#0x0    @ 0810abb8 181c
     adds r0,#0x54    @ 0810abba 5430
@@ -6927,7 +6927,7 @@ LAB_0810ac34:
     cmp r7,#0xf                              @ 0810ac40 0f2f
     ble LAB_0810ac1c                         @ 0810ac42 ebdd
 LAB_0810ac44:
-    ldr r2, DAT_0810accc                     @ 0810ac44 214a
+    ldr r2, lit_card_list_stats_popup_x_offset_addr_accc @ 0810ac44 214a
     ldrh r2,[r2,#0x0]                        @ 0810ac46 1288
     adds r1,r2,r6    @ 0810ac48 9119
     subs r1,#0x8    @ 0810ac4a 0839
@@ -6963,15 +6963,15 @@ LAB_0810ac7e:
     lsls r7,r2,#0x10    @ 0810ac82 1704
     adds r0,r5,#0x0    @ 0810ac84 281c
     orrs r0,r7    @ 0810ac86 3843
-    ldr r4, DAT_0810acd0                     @ 0810ac88 114c
-    ldr r2, DAT_0810acd4                     @ 0810ac8a 124a
+    ldr r4, lit_obj_shape_size_vertical_8_x32_acd0 @ 0810ac88 114c
+    ldr r2, lit_card_list_sort_popup_left_oam_tile_acd4 @ 0810ac8a 124a
     adds r1,r4,#0x0    @ 0810ac8c 211c
     movs r3,#0x0    @ 0810ac8e 0023
     bl dispatch_oam_write_by_mode            @ 0810ac90 fcf75cff
     .hword 0x4641    @ 0810ac94 4146
     adds r0,r5,r1    @ 0810ac96 6818
     orrs r0,r7    @ 0810ac98 3843
-    ldr r2, DAT_0810acd8                     @ 0810ac9a 0f4a
+    ldr r2, lit_card_list_sort_popup_right_oam_tile_acd8 @ 0810ac9a 0f4a
     adds r1,r4,#0x0    @ 0810ac9c 211c
     movs r3,#0x0    @ 0810ac9e 0023
     bl dispatch_oam_write_by_mode            @ 0810aca0 fcf754ff
@@ -6996,32 +6996,32 @@ LAB_0810acb8:
     ldr r2,[sp,#0x40]                        @ 0810acc6 109a
     adds r0,r2,r0    @ 0810acc8 1018
     b LAB_0810acde                           @ 0810acca 08e0
-DAT_0810accc:
-    .word  0x0202f40a                     @ 0810accc 0af40202
-DAT_0810acd0:
-    .word  0x00008040                     @ 0810acd0 40800000
-DAT_0810acd4:
-    .word  0x00009b94                     @ 0810acd4 949b0000
-DAT_0810acd8:
-    .word  0x00009b96                     @ 0810acd8 969b0000
+lit_card_list_stats_popup_x_offset_addr_accc:
+    .word  gCardListView + 0x4a                     @ 0810accc 0af40202  gCardListView + 0x4a, signed X offset of the stats popup.
+lit_obj_shape_size_vertical_8_x32_acd0:
+    .word  OBJ_SHAPE_SIZE_VERTICAL_8X32   @ 0810acd0 40800000  Shape and size bits for the vertical 8 by 32 frame strip.
+lit_card_list_sort_popup_left_oam_tile_acd4:
+    .word  CARD_LIST_SORT_POPUP_LEFT_OAM_TILE @ 0810acd4 949b0000  Left frame edge attr2 at OBJ tile 0x394.
+lit_card_list_sort_popup_right_oam_tile_acd8:
+    .word  CARD_LIST_SORT_POPUP_RIGHT_OAM_TILE @ 0810acd8 969b0000  Right frame edge attr2 at OBJ tile 0x396.
 LAB_0810acdc:
     .hword 0x4650    @ 0810acdc 5046
 LAB_0810acde:
     orrs r0,r7    @ 0810acde 3843
     cmp r4,#0x4                              @ 0810ace0 042c
     beq LAB_0810acf4                         @ 0810ace2 07d0
-    ldr r1, DAT_0810acf0                     @ 0810ace4 0249
+    ldr r1, lit_obj_shape_size_vertical_8_x32_acf0 @ 0810ace4 0249
     cmp r4,#0x2                              @ 0810ace6 022c
     bne LAB_0810acf6                         @ 0810ace8 05d1
     adds r1,#0x40    @ 0810acea 4031
     b LAB_0810acf6                           @ 0810acec 03e0
     .zero  0x2
-DAT_0810acf0:
-    .word  0x00008040                     @ 0810acf0 40800000
+lit_obj_shape_size_vertical_8_x32_acf0:
+    .word  OBJ_SHAPE_SIZE_VERTICAL_8X32   @ 0810acf0 40800000  Shape and size bits for the vertical 8 by 32 frame strip.
 LAB_0810acf4:
     movs r1,#0x80    @ 0810acf4 8021
 LAB_0810acf6:
-    ldr r2, DAT_0810ad1c                     @ 0810acf6 094a
+    ldr r2, lit_card_list_sort_popup_fill_oam_tile_ad1c @ 0810acf6 094a
     movs r3,#0x0    @ 0810acf8 0023
     bl dispatch_oam_write_by_mode            @ 0810acfa fcf727ff
     add r8,r4                                @ 0810acfe a044
@@ -7041,22 +7041,14 @@ LAB_0810ad0a:
     pop {r1}                                 @ 0810ad16 02bc
     bx r1                                    @ 0810ad18 0847
     .zero  0x2
-DAT_0810ad1c:
-    .word  0x00009b98                     @ 0810ad1c 989b0000
+lit_card_list_sort_popup_fill_oam_tile_ad1c:
+    .word  CARD_LIST_SORT_POPUP_FILL_OAM_TILE @ 0810ad1c 989b0000  Center strip attr2 at OBJ tile 0x398.
 
-@ Called by the main dispatch hub of the indirect call table (enter_forb_ltd_lists_page / banlist scene frame dispatch chain); is the main frame tick dispatch function for the card_list scene. Extracts bits[9:2] (screen_base field) of gPrng[0x81*4] (BG0CNT mirror) multiplied by 4 as function pointer table index, reads the corresponding function pointer from ROM table 0x09e61168, then calls invoke_r0 to execute it. If the return value is non-zero, clears the BG0CNT[9:2] field (zeroes screen_base), and also clears gPrng[0x82*4][bit6] and gPrng[0x207][bit6], indicating scene frame end. If the function pointer is 0 (no handler), returns 1 immediately. Returns r0=0 (frame incomplete) or r0=1 (frame complete / no handler).
-@ 
-@ Constants:
-@ - gPrng = IWRAM gPrng base
-@ - gPrng[0x81*4=0x204] = BG0CNT mirror (bits[9:2] = screen_base field)
-@ - 0xffc03fff = BG0CNT mask (clears bits[21:14])
-@ - gPrng[0x82*4=0x208] bit6 = scene active flag
-@ - gPrng[0x207] bit6 = extra clear target
-@ - ROM 0x09e61168 = card_list frame handler function pointer table
-tick_card_list_hub_by_bg0cnt:
+@ Use bits 6..13 of the halfword gPrng + 0x204 to index card_list_main_page_step_fns. Return 1 for a null entry. Invoke a non-null callback and return 0. If its return is nonzero, clear bits 14..21 of the word at +0x204, bits 6..13 of the halfword at +0x206, bits 6..7 of the byte at +0x207 and bits 0..5 of the byte at +0x208. These writes retain the selected step. Static call and pointer scans find no incoming reference to this dispatcher.
+tick_card_list_main_page:
     push {r4,r5,lr}                          @ 0810ad20 30b5
-    ldr r1, DAT_0810ad78                     @ 0810ad22 1549
-    ldr r5, PTR_gPrng_0810ad7c               @ 0810ad24 154d
+    ldr r1, lit_card_list_main_page_step_fns_ad78 @ 0810ad22 1549
+    ldr r5, lit_prng_ad7c                    @ 0810ad24 154d
     movs r0,#0x81    @ 0810ad26 8120
     lsls r0,r0,#0x2    @ 0810ad28 8000
     adds r4,r5,r0    @ 0810ad2a 2c18
@@ -7072,16 +7064,16 @@ tick_card_list_hub_by_bg0cnt:
     cmp r0,#0x0                              @ 0810ad40 0028
     beq LAB_0810ad74                         @ 0810ad42 17d0
     ldr r0,[r4,#0x0]                         @ 0810ad44 2068
-    ldr r1, DAT_0810ad80                     @ 0810ad46 0e49
+    ldr r1, lit_name_input_page_state_clear_ad80 @ 0810ad46 0e49
     ands r0,r1    @ 0810ad48 0840
     str r0,[r4,#0x0]                         @ 0810ad4a 2060
-    ldr r0, DAT_0810ad84                     @ 0810ad4c 0d48
+    ldr r0, lit_gprng_pack_page_high_u16_offset_ad84 @ 0810ad4c 0d48
     adds r1,r5,r0    @ 0810ad4e 2918
-    ldr r0, DAT_0810ad88                     @ 0810ad50 0d48
+    ldr r0, lit_gprng_step_ctr_mask_ad88     @ 0810ad50 0d48
     ldrh r2,[r1,#0x0]                        @ 0810ad52 0a88
     ands r0,r2    @ 0810ad54 1040
     strh r0,[r1,#0x0]                        @ 0810ad56 0880
-    ldr r0, DAT_0810ad8c                     @ 0810ad58 0c48
+    ldr r0, lit_gprng_pack_page_high_u8_offset_ad8c @ 0810ad58 0c48
     adds r1,r5,r0    @ 0810ad5a 2918
     movs r0,#0x3f    @ 0810ad5c 3f20
     ldrb r2,[r1,#0x0]                        @ 0810ad5e 0a78
@@ -7098,18 +7090,18 @@ tick_card_list_hub_by_bg0cnt:
 LAB_0810ad74:
     movs r0,#0x0    @ 0810ad74 0020
     b LAB_0810ad92                           @ 0810ad76 0ce0
-DAT_0810ad78:
-    .word  0x09e61168                     @ 0810ad78 6811e609
-PTR_gPrng_0810ad7c:
-    .word  gPrng                          @ 0810ad7c 40000003
-DAT_0810ad80:
-    .word  0xffc03fff                     @ 0810ad80 ff3fc0ff
-DAT_0810ad84:
-    .word  0x00000206                     @ 0810ad84 06020000
-DAT_0810ad88:
-    .word  0xffffc03f                     @ 0810ad88 3fc0ffff
-DAT_0810ad8c:
-    .word  0x00000207                     @ 0810ad8c 07020000
+lit_card_list_main_page_step_fns_ad78:
+    .word  card_list_main_page_step_fns   @ 0810ad78 6811e609  Three Thumb callbacks followed by the null exit step.
+lit_prng_ad7c:
+    .word  gPrng                          @ 0810ad7c 40000003  Base of the shared packed scene state.
+lit_name_input_page_state_clear_ad80:
+    .word  NAME_INPUT_PAGE_STATE_CLEAR    @ 0810ad80 ff3fc0ff  Clear packed scene word bits 14..21 at gPrng + 0x204.
+lit_gprng_pack_page_high_u16_offset_ad84:
+    .word  GPRNG_PACK_PAGE_HIGH_U16_OFFSET @ 0810ad84 06020000  High halfword of the packed scene state to clear.
+lit_gprng_step_ctr_mask_ad88:
+    .word  GPRNG_STEP_CTR_MASK            @ 0810ad88 3fc0ffff  Clear packed step halfword bits 6..13.
+lit_gprng_pack_page_high_u8_offset_ad8c:
+    .word  GPRNG_PACK_PAGE_HIGH_U8_OFFSET @ 0810ad8c 07020000  High byte of the packed scene state to clear.
 LAB_0810ad90:
     movs r0,#0x1    @ 0810ad90 0120
 LAB_0810ad92:
@@ -7117,25 +7109,15 @@ LAB_0810ad92:
     pop {r1}                                 @ 0810ad94 02bc
     bx r1                                    @ 0810ad96 0847
 
-@ Called via the indirect call table of tick_card_list_hub_by_bg0cnt (0x0810ad20); is the complete initialization entry for the card_list main scene. First zeroes 0x80 halfwords starting at 0x0202f3c0; reads gPrng[0x91*4] bit0 to check if deck data is already present: if bit0=0 calls load_card_list_from_iwram_deck_record to rebuild all slots. Then sequentially calls: reset_card_list_scene_state / card_list_screen_init / reset_card_list_cursor_pulse / return_one_card_list_main_stub / return_one_card_list_scene_stub. Then clears gPrng[0x91*4] bit1, reads scene language byte (0x02000000+0x6c30), reconstructs the 5-bit mode flag in [0x0202a4d0+0x16] (same 5-bit rearrangement logic). Calls set_channel_if_changed(6) to set audio channel. Finally writes gPrng[0x81*4] = (existing & 0xffffc03f) | 0x40 to set BG0CNT screen_base. Returns r0=1.
-@ 
-@ Constants:
-@ - IWRAM 0x0202f3c0 = card_list candidate card buffer (zeroing 0x80 halfwords)
-@ - gPrng[0x91*4=0x244] = scene control byte; bit0=deck data ready, bit1=mode flag
-@ - 0x02000000+0x6c30 = game language region byte
-@ - IWRAM 0x0202a4d0+0x16 = card_list scene display_mode byte
-@ - gPrng[0x81*4=0x204] = BG0CNT mirror
-@ - 0xffffc03f = BG0CNT field mask
-@ - 0x40 = BG0CNT screen_base initial value field
-@ - 6 = set_channel_if_changed audio channel parameter
+@ Step 0 of card_list_main_page_step_fns. Clear 0x80 bytes of gCardListView. If gPrng + 0x244 bit 0 is clear, clear CARD_LIST_STATE_SIZE bytes of gCardListState, set mode and section to 1, copy the frame counter to +0x14, and copy saved options bits 0..4 to +0x16 while setting bit 5. Reset OBJ state with gVijaState and install gCardListFontBuf. If the same flag is clear, load_card_list_from_iwram_deck_record. Call reset_card_list_scene_state, card_list_screen_init, reset_card_list_cursor_pulse, return_one_card_list_main_stub and return_one_card_list_scene_stub. Clear gPrng + 0x244 bit 0, set_channel_if_changed(6), select step 1 and return 1.
 init_card_list_main_scene:
     push {r4,r5,r6,r7,lr}                    @ 0810ad98 f0b5
     .hword 0x4647    @ 0810ad9a 4746
     push {r7}                                @ 0810ad9c 80b4
-    ldr r0, DAT_0810ae8c                     @ 0810ad9e 3b48
+    ldr r0, lit_card_list_view_ae8c          @ 0810ad9e 3b48
     movs r1,#0x80    @ 0810ada0 8021
     bl zero_fill_by_halfword                 @ 0810ada2 eaf767f8
-    ldr r0, PTR_gPrng_0810ae90               @ 0810ada6 3a48
+    ldr r0, lit_prng_ae90                    @ 0810ada6 3a48
     .hword 0x4680    @ 0810ada8 8046
     movs r7,#0x91    @ 0810adaa 9127
     lsls r7,r7,#0x2    @ 0810adac bf00
@@ -7147,18 +7129,18 @@ init_card_list_main_scene:
     ands r0,r1    @ 0810adb8 0840
     cmp r0,#0x0                              @ 0810adba 0028
     bne LAB_0810ae2e                         @ 0810adbc 37d1
-    ldr r4, DAT_0810ae94                     @ 0810adbe 354c
-    ldr r1, DAT_0810ae98                     @ 0810adc0 3549
+    ldr r4, lit_card_list_state_ae94         @ 0810adbe 354c
+    ldr r1, lit_card_list_state_size_ae98    @ 0810adc0 3549
     adds r0,r4,#0x0    @ 0810adc2 201c
     bl zero_fill_by_halfword                 @ 0810adc4 eaf756f8
     strh r6,[r4,#0x0]                        @ 0810adc8 2680
     strh r6,[r4,#0x4]                        @ 0810adca a680
-    ldr r0, DAT_0810ae9c                     @ 0810adcc 3348
+    ldr r0, lit_gprng_frame_counter_offset_ae9c @ 0810adcc 3348
     add r0,r8                                @ 0810adce 4044
     ldrh r0,[r0,#0x0]                        @ 0810add0 0088
     strh r0,[r4,#0x14]                       @ 0810add2 a082
-    ldr r0, DAT_0810aea0                     @ 0810add4 3248
-    ldr r2, DAT_0810aea4                     @ 0810add6 334a
+    ldr r0, lit_ewram_base_aea0              @ 0810add4 3248
+    ldr r2, lit_card_list_options_save_offset_aea4 @ 0810add6 334a
     adds r0,r0,r2    @ 0810add8 8018
     ldrb r3,[r0,#0x0]                        @ 0810adda 0378
     lsls r0,r3,#0x1f    @ 0810addc d807
@@ -7203,9 +7185,9 @@ init_card_list_main_scene:
     orrs r1,r0    @ 0810ae2a 0143
     strb r1,[r4,#0x16]                       @ 0810ae2c a175
 LAB_0810ae2e:
-    ldr r0, DAT_0810aea8                     @ 0810ae2e 1e48
+    ldr r0, lit_vija_state_aea8              @ 0810ae2e 1e48
     bl reset_obj_palette_vram_and_list       @ 0810ae30 ecf720fc
-    ldr r0, DAT_0810aeac                     @ 0810ae34 1d48
+    ldr r0, lit_card_list_font_buf_aeac      @ 0810ae34 1d48
     bl store_ewram_ctx_ptr_and_clear_mode_flags @ 0810ae36 e9f733fa
     adds r0,r6,#0x0    @ 0810ae3a 301c
     ldrb r1,[r7,#0x0]                        @ 0810ae3c 3978
@@ -7229,7 +7211,7 @@ LAB_0810ae48:
     movs r2,#0x81    @ 0810ae6c 8122
     lsls r2,r2,#0x2    @ 0810ae6e 9200
     add r2,r8                                @ 0810ae70 4244
-    ldr r0, DAT_0810aeb0                     @ 0810ae72 0f48
+    ldr r0, lit_gprng_step_ctr_mask_aeb0     @ 0810ae72 0f48
     ldrh r1,[r2,#0x0]                        @ 0810ae74 1188
     ands r0,r1    @ 0810ae76 0840
     movs r1,#0x40    @ 0810ae78 4021
@@ -7242,41 +7224,35 @@ LAB_0810ae48:
     pop {r1}                                 @ 0810ae86 02bc
     bx r1                                    @ 0810ae88 0847
     .zero  0x2
-DAT_0810ae8c:
-    .word  0x0202f3c0                     @ 0810ae8c c0f30202
-PTR_gPrng_0810ae90:
-    .word  gPrng                          @ 0810ae90 40000003
-DAT_0810ae94:
-    .word  0x0202a4d0                     @ 0810ae94 d0a40202
-DAT_0810ae98:
-    .word  0x00004ee4                     @ 0810ae98 e44e0000
-DAT_0810ae9c:
-    .word  0x0000020e                     @ 0810ae9c 0e020000
-DAT_0810aea0:
-    .word  0x02000000                     @ 0810aea0 00000002
-DAT_0810aea4:
-    .word  0x00006c30                     @ 0810aea4 306c0000
-DAT_0810aea8:
-    .word  0x02029eb0                     @ 0810aea8 b09e0202
-DAT_0810aeac:
-    .word  0x0202f440                     @ 0810aeac 40f40202
-DAT_0810aeb0:
-    .word  0xffffc03f                     @ 0810aeb0 3fc0ffff
+lit_card_list_view_ae8c:
+    .word  gCardListView                  @ 0810ae8c c0f30202  Shared card list display state.
+lit_prng_ae90:
+    .word  gPrng                          @ 0810ae90 40000003  Base of the shared packed scene state.
+lit_card_list_state_ae94:
+    .word  gCardListState                 @ 0810ae94 d0a40202  Card list state, including the display options byte at +0x16.
+lit_card_list_state_size_ae98:
+    .word  CARD_LIST_STATE_SIZE           @ 0810ae98 e44e0000  Byte count of the card list state cleared on entry.
+lit_gprng_frame_counter_offset_ae9c:
+    .word  GPRNG_FRAME_COUNTER_OFFSET     @ 0810ae9c 0e020000  Halfword frame counter copied to gCardListState + 0x14.
+lit_ewram_base_aea0:
+    .word  EWRAM_BASE                     @ 0810aea0 00000002  Base of saved settings and options bytes.
+lit_card_list_options_save_offset_aea4:
+    .word  CARD_LIST_OPTIONS_SAVE_OFFSET  @ 0810aea4 306c0000  EWRAM offset of the saved card list display options byte.
+lit_vija_state_aea8:
+    .word  gVijaState                     @ 0810aea8 b09e0202  State passed to reset_obj_palette_vram_and_list.
+lit_card_list_font_buf_aeac:
+    .word  gCardListFontBuf               @ 0810aeac 40f40202  Font buffer passed to store_ewram_ctx_ptr_and_clear_mode_flags.
+lit_gprng_step_ctr_mask_aeb0:
+    .word  GPRNG_STEP_CTR_MASK            @ 0810aeb0 3fc0ffff  Clear packed step halfword bits 6..13.
 
-@ Called via the indirect call table of tick_card_list_hub_by_bg0cnt (0x0810ad20); is the display initialization entry for the duel puzzle card list. Sequentially calls four stubs: return_one_card_list_exit_first_stub / return_one_card_list_exit_second_stub / return_one_card_list_stub / init_card_list_display_and_objs. Then reads [0x0202a4d0+2] (mode field), computes a non-zero flag for (mode XOR 1) using rsbs/orrs/lsrs sign bit, and calls save_card_list_to_iwram_deck_record with this flag. Finally writes gPrng[0x81*4] = (existing & 0xffffc03f) | 0xc0 to set BG0CNT screen_base field to 3. Returns r0=1.
-@ 
-@ Constants:
-@ - IWRAM 0x0202a4d0 = card_list scene main state; [+2] = mode field
-@ - gPrng[0x81*4=0x204] = BG0CNT mirror
-@ - 0xffffc03f = BG0CNT field mask
-@ - 0xc0 = screen_base=3 (bits[9:8] = 0b11)
-init_puzzle_card_list_display:
+@ Step 2 of card_list_main_page_step_fns. Call return_one_card_list_exit_first_stub, return_one_card_list_exit_second_stub, return_one_card_list_stub and init_card_list_display_and_objs. Call save_card_list_to_iwram_deck_record with (gCardListState + 2 exit code != 1). Select step 3 and return 1.
+finish_card_list_main_page_and_save_deck:
     push {lr}                                @ 0810aeb4 00b5
     bl return_one_card_list_exit_first_stub  @ 0810aeb6 fbf7ffff
     bl return_one_card_list_exit_second_stub @ 0810aeba fef7bdf8
     bl return_one_card_list_stub             @ 0810aebe f9f733fa
     bl init_card_list_display_and_objs       @ 0810aec2 f3f711fa
-    ldr r0, DWORD_0810aef4                   @ 0810aec6 0b48
+    ldr r0, lit_card_list_state_aef4         @ 0810aec6 0b48
     movs r2,#0x2    @ 0810aec8 0222
     ldrsh r1,[r0,r2]                         @ 0810aeca 815e
     movs r0,#0x1    @ 0810aecc 0120
@@ -7285,11 +7261,11 @@ init_puzzle_card_list_display:
     orrs r0,r1    @ 0810aed2 0843
     lsrs r0,r0,#0x1f    @ 0810aed4 c00f
     bl save_card_list_to_iwram_deck_record   @ 0810aed6 f7f769f9
-    ldr r2, DWORD_0810aef8                   @ 0810aeda 074a
+    ldr r2, lit_prng_aef8                    @ 0810aeda 074a
     movs r0,#0x81    @ 0810aedc 8120
     lsls r0,r0,#0x2    @ 0810aede 8000
     adds r2,r2,r0    @ 0810aee0 1218
-    ldr r0, DWORD_0810aefc                   @ 0810aee2 0648
+    ldr r0, lit_gprng_step_ctr_mask_aefc     @ 0810aee2 0648
     ldrh r1,[r2,#0x0]                        @ 0810aee4 1188
     ands r0,r1    @ 0810aee6 0840
     movs r1,#0xc0    @ 0810aee8 c021
@@ -7298,20 +7274,15 @@ init_puzzle_card_list_display:
     movs r0,#0x1    @ 0810aeee 0120
     pop {r1}                                 @ 0810aef0 02bc
     bx r1                                    @ 0810aef2 0847
-DWORD_0810aef4:
-    .word  0x0202a4d0                     @ 0810aef4 d0a40202
-DWORD_0810aef8:
-    .word  gPrng                          @ 0810aef8 40000003
-DWORD_0810aefc:
-    .word  0xffffc03f                     @ 0810aefc 3fc0ffff
+lit_card_list_state_aef4:
+    .word  gCardListState                 @ 0810aef4 d0a40202  Card list state, including the display options byte at +0x16.
+lit_prng_aef8:
+    .word  gPrng                          @ 0810aef8 40000003  Base of the shared packed scene state.
+lit_gprng_step_ctr_mask_aefc:
+    .word  GPRNG_STEP_CTR_MASK            @ 0810aefc 3fc0ffff  Clear packed step halfword bits 6..13.
 
-@ Called via the indirect call table of tick_card_list_hub_by_bg0cnt (0x0810ad20); is the generic frame handler entry for the card_list scene (mode=normal). Sequentially calls four standard frame functions: tick_card_list_input_and_render (main tick) / draw_card_list_cursor_sprites (OAM render) / return_one_scene_card_list (scene container stub) / return_one_card_list_oam_stub (OAM stub). If tick returns 0, returns 0 (frame incomplete). Otherwise sets gPrng[0x81*4] = (existing & 0xffffc03f) | 0x80 to set BG0CNT screen_base=2. Returns r0=0 or r0=1.
-@ 
-@ Constants:
-@ - gPrng[0x81*4=0x204] = BG0CNT mirror
-@ - 0xffffc03f = BG0CNT field mask
-@ - 0x80 = screen_base=2 (bit[8]=1)
-tick_card_list_scene_frame_with_bg0cnt:
+@ Step 1 of card_list_main_page_step_fns. Call tick_card_list_input_and_render, draw_card_list_cursor_sprites, return_one_scene_card_list and return_one_card_list_oam_stub. Return 0 if the first call returns 0. Otherwise select step 2 and return 1.
+tick_card_list_main_page_frame:
     push {r4,lr}                             @ 0810af00 10b5
     bl tick_card_list_input_and_render       @ 0810af02 f3f701fa
     adds r4,r0,#0x0    @ 0810af06 041c
@@ -7320,11 +7291,11 @@ tick_card_list_scene_frame_with_bg0cnt:
     bl return_one_card_list_oam_stub         @ 0810af10 f9f7a2fa
     cmp r4,#0x0                              @ 0810af14 002c
     beq LAB_0810af38                         @ 0810af16 0fd0
-    ldr r0, DWORD_0810af30                   @ 0810af18 0548
+    ldr r0, lit_prng_af30                    @ 0810af18 0548
     movs r1,#0x81    @ 0810af1a 8121
     lsls r1,r1,#0x2    @ 0810af1c 8900
     adds r0,r0,r1    @ 0810af1e 4018
-    ldr r1, DWORD_0810af34                   @ 0810af20 0449
+    ldr r1, lit_gprng_step_ctr_mask_af34     @ 0810af20 0449
     ldrh r2,[r0,#0x0]                        @ 0810af22 0288
     ands r1,r2    @ 0810af24 1140
     movs r2,#0x80    @ 0810af26 8022
@@ -7332,10 +7303,10 @@ tick_card_list_scene_frame_with_bg0cnt:
     strh r1,[r0,#0x0]                        @ 0810af2a 0180
     movs r0,#0x1    @ 0810af2c 0120
     b LAB_0810af3a                           @ 0810af2e 04e0
-DWORD_0810af30:
-    .word  gPrng                          @ 0810af30 40000003
-DWORD_0810af34:
-    .word  0xffffc03f                     @ 0810af34 3fc0ffff
+lit_prng_af30:
+    .word  gPrng                          @ 0810af30 40000003  Base of the shared packed scene state.
+lit_gprng_step_ctr_mask_af34:
+    .word  GPRNG_STEP_CTR_MASK            @ 0810af34 3fc0ffff  Clear packed step halfword bits 6..13.
 LAB_0810af38:
     movs r0,#0x0    @ 0810af38 0020
 LAB_0810af3a:
@@ -7343,27 +7314,16 @@ LAB_0810af3a:
     pop {r1}                                 @ 0810af3c 02bc
     bx r1                                    @ 0810af3e 0847
 
-@ Sound system DMA transfer buffer init function. First zeros 12 entries from IWRAM 0x0300546c ([+0xe] and [+0xc] each zeroed, stride 0x1c); then zeros 0x40 bytes from 0x030055c0. Then two DMA3 transfers: first copies ROM 0x084c7624 (8 words) in fill mode to 0x03005648 (CNT=0x80000008); second copies ROM 0x0810df38 (0x130 halfwords) to 0x03004c0c (CNT=0x84000130); polls DMA3CNT bit31 after each to wait for completion. No return value (pop{r4-r7};pop{r0};bx r0 -- Sub-case E void).
-@ 
-@ Constants:
-@ - 0x0300546c = DMA source entry table base (stride=0x1c, 12 entries)
-@ - 0x030055c0 = DMA workspace (0x40 bytes)
-@ - 0x084c7624 = ROM DMA init data source 1 (8 words)
-@ - 0x03005648 = DMA target 1
-@ - DMA3CNT=0x80000008: bit31=enable, count=8, 32-bit, src-fixed (fill)
-@ - 0x0810df38 = ROM DMA init data source 2
-@ - 0x03004c0c = DMA target 2
-@ - DMA3CNT=0x84000130: bit31=enable, bit26=src-increment, count=0x130
-@ - DMA3SAD (0x040000D4) / DMA3DAD (0x040000D8) / DMA3CNT (0x040000DC)
+@ Clear +0xc (halfword) and +0xe (byte) of all 12 gSoundDmaSourceSlots records at stride 0x1c, then clear 0x40 bytes of gSoundFifoDmaBuffer. Use DMA3 to copy 8 halfwords from sound_dma_reset_data to gSoundDmaResetData and 0x130 words from sound_mixer_arm_image to gSoundMixerArmImage. Both transfers increment source and destination, start immediately and wait for DMA3 enable to clear.
 init_sound_dma_transfer_buffers:
     push {r4,r5,r6,r7,lr}                    @ 0810af40 f0b5
-    ldr r1, DAT_0810afb0                     @ 0810af42 1b49
+    ldr r1, lit_sound_dma_source_slots_afb0  @ 0810af42 1b49
     movs r0,#0xc    @ 0810af44 0c20
-    ldr r3, DAT_0810afb4                     @ 0810af46 1b4b
-    ldr r4, DAT_0810afb8                     @ 0810af48 1b4c
-    ldr r5, DAT_0810afbc                     @ 0810af4a 1c4d
-    ldr r6, DAT_0810afc0                     @ 0810af4c 1c4e
-    ldr r7, DAT_0810afc4                     @ 0810af4e 1d4f
+    ldr r3, lit_sound_fifo_dma_buffer_afb4   @ 0810af46 1b4b
+    ldr r4, lit_sound_dma_reset_data_afb8    @ 0810af48 1b4c
+    ldr r5, lit_sound_dma_reset_data_afbc    @ 0810af4a 1c4d
+    ldr r6, lit_sound_mixer_arm_image_afc0   @ 0810af4c 1c4e
+    ldr r7, lit_sound_mixer_arm_image_afc4   @ 0810af4e 1d4f
     movs r2,#0x0    @ 0810af50 0022
 LAB_0810af52:
     strb r2,[r1,#0xe]                        @ 0810af52 8a73
@@ -7380,10 +7340,10 @@ LAB_0810af62:
     adds r0,#0x1    @ 0810af66 0130
     cmp r0,#0x3f                             @ 0810af68 3f28
     bls LAB_0810af62                         @ 0810af6a fad9
-    ldr r1, PTR_DMA3SAD_0810afc8             @ 0810af6c 1649
+    ldr r1, lit_dma3_sad_afc8                @ 0810af6c 1649
     str r4,[r1,#0x0]                         @ 0810af6e 0c60
     str r5,[r1,#0x4]                         @ 0810af70 4d60
-    ldr r0, DAT_0810afcc                     @ 0810af72 1648
+    ldr r0, lit_dma3_copy_8_halfwords_afcc   @ 0810af72 1648
     str r0,[r1,#0x8]                         @ 0810af74 8860
     ldr r0,[r1,#0x8]                         @ 0810af76 8868
     ldr r0,[r1,#0x8]                         @ 0810af78 8868
@@ -7397,10 +7357,10 @@ LAB_0810af82:
     cmp r0,#0x0                              @ 0810af86 0028
     bne LAB_0810af82                         @ 0810af88 fbd1
 LAB_0810af8a:
-    ldr r1, PTR_DMA3SAD_0810afc8             @ 0810af8a 0f49
+    ldr r1, lit_dma3_sad_afc8                @ 0810af8a 0f49
     str r6,[r1,#0x0]                         @ 0810af8c 0e60
     str r7,[r1,#0x4]                         @ 0810af8e 4f60
-    ldr r0, DAT_0810afd0                     @ 0810af90 0f48
+    ldr r0, lit_sound_dma3_mixer_arm_copy_control_afd0 @ 0810af90 0f48
     str r0,[r1,#0x8]                         @ 0810af92 8860
     ldr r0,[r1,#0x8]                         @ 0810af94 8868
     ldr r0,[r1,#0x8]                         @ 0810af96 8868
@@ -7418,46 +7378,37 @@ LAB_0810afa8:
     pop {r0}                                 @ 0810afaa 01bc
     bx r0                                    @ 0810afac 0047
     .zero  0x2
-DAT_0810afb0:
-    .word  0x0300546c                     @ 0810afb0 6c540003
-DAT_0810afb4:
-    .word  0x030055c0                     @ 0810afb4 c0550003
-DAT_0810afb8:
-    .word  0x084c7624                     @ 0810afb8 24764c08
-DAT_0810afbc:
-    .word  0x03005648                     @ 0810afbc 48560003
-DAT_0810afc0:
-    .word  0x0810df38                     @ 0810afc0 38df1008
-DAT_0810afc4:
-    .word  0x03004c0c                     @ 0810afc4 0c4c0003
-PTR_DMA3SAD_0810afc8:
-    .word  DMA3SAD                        @ 0810afc8 d4000004
-DAT_0810afcc:
-    .word  0x80000008                     @ 0810afcc 08000080
-DAT_0810afd0:
-    .word  0x84000130                     @ 0810afd0 30010084
+lit_sound_dma_source_slots_afb0:
+    .word  gSoundDmaSourceSlots           @ 0810afb0 6c540003  12 DMA source records at stride 0x1c.
+lit_sound_fifo_dma_buffer_afb4:
+    .word  gSoundFifoDmaBuffer            @ 0810afb4 c0550003  Two 0x20-byte FIFO DMA source buffers.
+lit_sound_dma_reset_data_afb8:
+    .word  sound_dma_reset_data           @ 0810afb8 24764c08  ROM source for the eight-halfword reset copy.
+lit_sound_dma_reset_data_afbc:
+    .word  gSoundDmaResetData             @ 0810afbc 48560003  IWRAM destination for the eight-halfword reset copy.
+lit_sound_mixer_arm_image_afc0:
+    .word  sound_mixer_arm_image          @ 0810afc0 38df1008  ROM source of the ARM mixer image copied to IWRAM.
+lit_sound_mixer_arm_image_afc4:
+    .word  gSoundMixerArmImage            @ 0810afc4 0c4c0003  IWRAM destination and entry of the copied ARM mixer image.
+lit_dma3_sad_afc8:
+    .word  DMA3SAD                        @ 0810afc8 d4000004  DMA3 source register, adjacent to destination and control.
+lit_dma3_copy_8_halfwords_afcc:
+    .word  DMA3_COPY_8_HALFWORDS          @ 0810afcc 08000080  Immediate DMA3 transfer of 8 halfwords, source and destination increment.
+lit_sound_dma3_mixer_arm_copy_control_afd0:
+    .word  SOUND_DMA3_MIXER_ARM_COPY_CONTROL @ 0810afd0 30010084  Immediate DMA3 transfer of 0x130 words, source and destination increment.
 
-@ Sound channel 3 wave pattern write function. Takes one 16-byte entry from ROM wave data table by instrument index and mode slot, writes to GBA WAVE_RAM (0x04000090), then switches SOUND3CNT_L (0x04000070) selected bank and re-enables channel 3. Implements double-buffering: writes data to non-playing bank then switches to that bank for playback. If wave_slot==0 takes silent path, writes all zeros to WAVE_RAM. r1 bit7=1 uses alternate instrument table (0x081143a0) with low 7 bits as instrument index; bit7=0 uses main table (0x084be710). All three callers invoke before channel 3 playback, role is wave switching.
-@ 
-@ Constants:
-@ - WAVE_RAM (0x04000090) = channel 3 wave RAM, 16 bytes/bank (GBA dual bank)
-@ - SOUND3CNT_L (0x04000070) = NR30: bit7=ch3 enable, bit6=bank select
-@ - 0x084be710 = main instrument wave data table (each instrument 16 patterns x 16 bytes = 256 bytes)
-@ - 0x081143a0 = alternate instrument wave data table (same structure)
-@ - offset formula: (instr_idx * 16 + wave_slot) * 16 bytes
-@ - 0x200 = [snd_ctx+0x364] bit9 = current playing bank tracking bit
-@ - 0x80 = SOUND3CNT_L: ch3 enable + bank0; 0xC0 = ch3 enable + bank1
+@ Write a 16-byte channel 3 wave pattern to WAVE_RAM. Write zeros for slot r2 == 0. Otherwise read the pattern at 16 * (16 * instrument + slot); instrument r1 bit 7 selects sound_wave_pattern_bank_alt and selects the index from bits 0..6, with sound_wave_pattern_bank used when bit 7 is clear. Toggle sound state r0 + 0x364 bit 9 and write SOUND3CNT_L with bit 7 and the new bank bit at bit 6.
 write_wave_pattern_to_ch3:
     push {r4,lr}                             @ 0810afd4 10b5
     adds r4,r0,#0x0    @ 0810afd6 041c
-    ldr r3, DAT_0810b010                     @ 0810afd8 0d4b
+    ldr r3, lit_sound_wave_pattern_bank_b010 @ 0810afd8 0d4b
     cmp r2,#0x0                              @ 0810afda 002a
     beq LAB_0810b01c                         @ 0810afdc 1ed0
     movs r0,#0x80    @ 0810afde 8020
     ands r0,r1    @ 0810afe0 0840
     cmp r0,#0x0                              @ 0810afe2 0028
     beq LAB_0810afec                         @ 0810afe4 02d0
-    ldr r3, DAT_0810b014                     @ 0810afe6 0b4b
+    ldr r3, lit_sound_wave_pattern_bank_alt_b014 @ 0810afe6 0b4b
     movs r0,#0x7f    @ 0810afe8 7f20
     ands r1,r0    @ 0810afea 0140
 LAB_0810afec:
@@ -7465,7 +7416,7 @@ LAB_0810afec:
     adds r0,r0,r2    @ 0810afee 8018
     lsls r0,r0,#0x4    @ 0810aff0 0001
     adds r3,r3,r0    @ 0810aff2 1b18
-    ldr r1, PTR_WAVE_RAM_0810b018            @ 0810aff4 0849
+    ldr r1, lit_wave_ram_b018                @ 0810aff4 0849
     ldr r0,[r3,#0x0]                         @ 0810aff6 1868
     str r0,[r1,#0x0]                         @ 0810aff8 0860
     adds r1,#0x4    @ 0810affa 0431
@@ -7479,14 +7430,14 @@ LAB_0810afec:
     str r0,[r1,#0x0]                         @ 0810b00a 0860
     b LAB_0810b02c                           @ 0810b00c 0ee0
     .zero  0x2
-DAT_0810b010:
-    .word  0x084be710                     @ 0810b010 10e74b08
-DAT_0810b014:
-    .word  0x081143a0                     @ 0810b014 a0431108
-PTR_WAVE_RAM_0810b018:
-    .word  WAVE_RAM                       @ 0810b018 90000004
+lit_sound_wave_pattern_bank_b010:
+    .word  sound_wave_pattern_bank        @ 0810b010 10e74b08  Default channel 3 wave pattern bank.
+lit_sound_wave_pattern_bank_alt_b014:
+    .word  sound_wave_pattern_bank_alt    @ 0810b014 a0431108  Alternate channel 3 wave bank selected by instrument bit 7.
+lit_wave_ram_b018:
+    .word  WAVE_RAM                       @ 0810b018 90000004  Channel 3 wave RAM write base.
 LAB_0810b01c:
-    ldr r0, PTR_WAVE_RAM_0810b058            @ 0810b01c 0e48
+    ldr r0, lit_wave_ram_b058                @ 0810b01c 0e48
     str r2,[r0,#0x0]                         @ 0810b01e 0260
     adds r0,#0x4    @ 0810b020 0430
     str r2,[r0,#0x0]                         @ 0810b022 0260
@@ -7511,40 +7462,31 @@ LAB_0810b044:
     adds r0,r4,#0x0    @ 0810b044 201c
     eors r0,r1    @ 0810b046 4840
     strh r0,[r3,#0x0]                        @ 0810b048 1880
-    ldr r1, PTR_SOUND3CNT_L_0810b05c         @ 0810b04a 0449
+    ldr r1, lit_sound3_cnt_l_b05c            @ 0810b04a 0449
     movs r0,#0x80    @ 0810b04c 8020
     orrs r2,r0    @ 0810b04e 0243
     strh r2,[r1,#0x0]                        @ 0810b050 0a80
     pop {r4}                                 @ 0810b052 10bc
     pop {r0}                                 @ 0810b054 01bc
     bx r0                                    @ 0810b056 0047
-PTR_WAVE_RAM_0810b058:
-    .word  WAVE_RAM                       @ 0810b058 90000004
-PTR_SOUND3CNT_L_0810b05c:
-    .word  SOUND3CNT_L                    @ 0810b05c 70000004
+lit_wave_ram_b058:
+    .word  WAVE_RAM                       @ 0810b058 90000004  Channel 3 wave RAM write base.
+lit_sound3_cnt_l_b05c:
+    .word  SOUND3CNT_L                    @ 0810b05c 70000004  Select bank and enable channel 3.
 
-@ Called by FUN_0810b1d0 (audio engine main init) and FUN_0810b408 (audio engine reset); is the complete reset entry for audio engine IWRAM state struct 0x030050cc. Zeroes/initializes fields: [+0xd9*4=0x364]=0 (DMA channel state); [+0x366]=0xffff; [+0xda*4=0x368]=-1 (0xffffffff); [+0x37e]=0; [+0x37f]=0x10; [+0x381]=0x10; [+0x380]=0x10; [+0x389]=0x10; [+0x18]=-1; [+0x20]=0; [+0x1c]=0. Then iterates 16 note slots ([+0x24+i*0x20+0x14]:=0, stride 0x20, i=0..15); then iterates 8 frequency slots ([+0xcf*4+j*(-0x28)] clears [+0x1f] and [+0x0]), stride 0x28, j=7..0. Calls write_wave_pattern_to_ch3(base,0,0) to write waveform; writes SOUND3CNT_X=0x8000 (stop ch3); calls init_sound_dma_transfer_buffers. Exit: pop{r4}; pop{r0}; bx r0 -> Pattern B, no return value.
-@ 
-@ Constants:
-@ - IWRAM 0x030050cc = audio engine control struct base
-@ - [+0x364=0xd9*4] = DMA channel state halfword
-@ - [+0x366] = initialized to 0xffff
-@ - [+0x368=0xda*4] = initialized to -1 (0xffffffff)
-@ - [+0x18] = initialized to -1
-@ - [+0x37e/0x37f/0x380/0x381/0x389] = initialized to 0 or 0x10
-@ - SOUND3CNT_X (0x04000074) = wave channel control register; 0x8000 = stop ch3
+@ Initialize gSoundEngineState: clear halfword +0x364; set halfwords +0x366 and +0x368 to 0xffff. Clear byte +0x37e, set bytes +0x37f, +0x380, +0x381 and +0x389 to 0x10, set word +0x18 to -1 and clear words +0x1c and +0x20. Clear byte +0x14 of the 16 records starting at +0x24 at stride 0x20. Clear word +0 and byte +0x1f of eight records from +0x33c down to +0x224 at stride 0x28. Write a zero wave pattern, write 0x8000 to SOUND3CNT_X, and initialize the sound DMA transfer buffers.
 reset_sound_engine_state:
     push {r4,lr}                             @ 0810b060 10b5
-    ldr r4, DAT_0810b0f4                     @ 0810b062 244c
+    ldr r4, lit_sound_engine_state_b0f4      @ 0810b062 244c
     movs r1,#0xd9    @ 0810b064 d921
     lsls r1,r1,#0x2    @ 0810b066 8900
     adds r0,r4,r1    @ 0810b068 6018
     movs r3,#0x0    @ 0810b06a 0023
     movs r2,#0x0    @ 0810b06c 0022
     strh r2,[r0,#0x0]                        @ 0810b06e 0280
-    ldr r0, DAT_0810b0f8                     @ 0810b070 2148
+    ldr r0, lit_sound_engine_reset_halfword_offset_b0f8 @ 0810b070 2148
     adds r1,r4,r0    @ 0810b072 2118
-    ldr r0, DAT_0810b0fc                     @ 0810b074 2148
+    ldr r0, lit_sound_engine_reset_halfword_value_b0fc @ 0810b074 2148
     strh r0,[r1,#0x0]                        @ 0810b076 0880
     movs r0,#0xda    @ 0810b078 da20
     lsls r0,r0,#0x2    @ 0810b07a 8000
@@ -7552,10 +7494,10 @@ reset_sound_engine_state:
     movs r0,#0x1    @ 0810b07e 0120
     rsbs r0,r0,#0    @ 0810b080 4042
     strh r0,[r1,#0x0]                        @ 0810b082 0880
-    ldr r1, DAT_0810b100                     @ 0810b084 1e49
+    ldr r1, lit_sound_engine_reset_zero_byte_offset_b100 @ 0810b084 1e49
     adds r0,r4,r1    @ 0810b086 6018
     strb r3,[r0,#0x0]                        @ 0810b088 0370
-    ldr r3, DAT_0810b104                     @ 0810b08a 1e4b
+    ldr r3, lit_sound_engine_reset_default_byte_offset_b104 @ 0810b08a 1e4b
     adds r0,r4,r3    @ 0810b08c e018
     movs r1,#0x10    @ 0810b08e 1021
     strb r1,[r0,#0x0]                        @ 0810b090 0170
@@ -7598,7 +7540,7 @@ LAB_0810b0c8:
     movs r1,#0x0    @ 0810b0d6 0021
     movs r2,#0x0    @ 0810b0d8 0022
     bl write_wave_pattern_to_ch3             @ 0810b0da fff77bff
-    ldr r1, PTR_SOUND3CNT_X_0810b108         @ 0810b0de 0a49
+    ldr r1, lit_sound3_cnt_x_b108            @ 0810b0de 0a49
     movs r2,#0x80    @ 0810b0e0 8022
     lsls r2,r2,#0x8    @ 0810b0e2 1202
     adds r0,r2,#0x0    @ 0810b0e4 101c
@@ -7608,34 +7550,24 @@ LAB_0810b0c8:
     pop {r0}                                 @ 0810b0ee 01bc
     bx r0                                    @ 0810b0f0 0047
     .zero  0x2
-DAT_0810b0f4:
-    .word  0x030050cc                     @ 0810b0f4 cc500003
-DAT_0810b0f8:
-    .word  0x00000366                     @ 0810b0f8 66030000
-DAT_0810b0fc:
-    .word  0x0000ffff                     @ 0810b0fc ffff0000
-DAT_0810b100:
-    .word  0x0000037e                     @ 0810b100 7e030000
-DAT_0810b104:
-    .word  0x0000037f                     @ 0810b104 7f030000
-PTR_SOUND3CNT_X_0810b108:
-    .word  SOUND3CNT_X                    @ 0810b108 74000004
+lit_sound_engine_state_b0f4:
+    .word  gSoundEngineState              @ 0810b0f4 cc500003  IWRAM sound engine state.
+lit_sound_engine_reset_halfword_offset_b0f8:
+    .word  0x00000366                     @ 0810b0f8 66030000  Sound state halfword +0x366, set to 0xffff.
+lit_sound_engine_reset_halfword_value_b0fc:
+    .word  0x0000ffff                     @ 0810b0fc ffff0000  Reset value 0xffff for gSoundEngineState + 0x366.
+lit_sound_engine_reset_zero_byte_offset_b100:
+    .word  0x0000037e                     @ 0810b100 7e030000  Sound state byte +0x37e, cleared at reset.
+lit_sound_engine_reset_default_byte_offset_b104:
+    .word  0x0000037f                     @ 0810b104 7f030000  Sound state byte +0x37f, set to 0x10; also anchors +0x381, +0x380 and +0x389.
+lit_sound3_cnt_x_b108:
+    .word  SOUND3CNT_X                    @ 0810b108 74000004  Channel 3 frequency and control register.
 
-@ Sound DMA mix channel A/B configure function. r0=channel_select (0=enable channel A, non-zero=switch to channel B). Reads current sound state halfword r4 from IWRAM 0x030050cc[+0xd9*4]; extracts bit4 (was_playing_flag) as r2. If r0==0: SOUNDCNT_H |= 0xcc00 (enable DMA channel A, vol x1; clear state bit4); if r0!=0: SOUNDCNT_H = (existing & 0xffffccff) | 0x8400 (switch to channel B vol x1/2, enable ch B). Both paths toggle bit4 of state halfword and write back to [+0xd9*4]; returns r2 (was_playing_flag). pop{r4,r5,r6};pop{r1};bx r1 -- Sub-case E, r0=r2 passthrough.
-@ 
-@ Constants:
-@ - 0x030050cc = sound context IWRAM base
-@ - 0x030050cc[+0xd9*4=0x364] = DMA channel state halfword
-@ - SOUNDCNT_H (0x04000082) = sound DMA control register
-@ - 0xcc00 = SOUNDCNT_H: DMA A = Timer0, vol x1, ch A reset + enable (bits[15:8])
-@ - 0xffffccff = SOUNDCNT_H mask (clear bits[15:8])
-@ - 0x8400 = SOUNDCNT_H: ch B vol x1/2, Timer0, ch B enable (bits[15:8])
-@ - 0xffef = state word mask (clear bit4)
-@ - bit4 = was_playing_flag
-configure_sound_dma_channel:
+@ Set Direct Sound routing from r0 and return the former value of gSoundEngineState + 0x364 bit 4 as 0 or 1. For r0 == 0, OR 0x3300 into SOUNDCNT_H to route both FIFOs to both sides and clear state bit 4. Otherwise keep SOUNDCNT_H bits under mask 0xccff, set 0x2100 to route FIFO A to the right and FIFO B to the left, and set state bit 4.
+set_direct_sound_stereo_routing:
     push {r4,r5,r6,lr}                       @ 0810b10c 70b5
     adds r6,r0,#0x0    @ 0810b10e 061c
-    ldr r0, DAT_0810b140                     @ 0810b110 0b48
+    ldr r0, lit_sound_engine_state_b140      @ 0810b110 0b48
     movs r1,#0xd9    @ 0810b112 d921
     lsls r1,r1,#0x2    @ 0810b114 8900
     adds r5,r0,r1    @ 0810b116 4518
@@ -7648,7 +7580,7 @@ configure_sound_dma_channel:
     beq LAB_0810b128                         @ 0810b124 00d0
     movs r2,#0x1    @ 0810b126 0122
 LAB_0810b128:
-    ldr r3, PTR_SOUNDCNT_H_0810b144          @ 0810b128 064b
+    ldr r3, lit_soundcnt_h_b144              @ 0810b128 064b
     ldrh r1,[r3,#0x0]                        @ 0810b12a 1988
     cmp r6,#0x0                              @ 0810b12c 002e
     bne LAB_0810b14c                         @ 0810b12e 0dd1
@@ -7657,17 +7589,17 @@ LAB_0810b128:
     adds r0,r6,#0x0    @ 0810b134 301c
     orrs r1,r0    @ 0810b136 0143
     strh r1,[r3,#0x0]                        @ 0810b138 1980
-    ldr r0, DAT_0810b148                     @ 0810b13a 0348
+    ldr r0, lit_sound_engine_dma_route_flag_clear_b148 @ 0810b13a 0348
     ands r0,r4    @ 0810b13c 2040
     b LAB_0810b15e                           @ 0810b13e 0ee0
-DAT_0810b140:
-    .word  0x030050cc                     @ 0810b140 cc500003
-PTR_SOUNDCNT_H_0810b144:
-    .word  SOUNDCNT_H                     @ 0810b144 82000004
-DAT_0810b148:
-    .word  0x0000ffef                     @ 0810b148 efff0000
+lit_sound_engine_state_b140:
+    .word  gSoundEngineState              @ 0810b140 cc500003  IWRAM sound engine state.
+lit_soundcnt_h_b144:
+    .word  SOUNDCNT_H                     @ 0810b144 82000004  Direct Sound control register.
+lit_sound_engine_dma_route_flag_clear_b148:
+    .word  SOUND_ENGINE_DMA_ROUTE_FLAG_CLEAR @ 0810b148 efff0000  Clear bit 4 of sound state halfword +0x364.
 LAB_0810b14c:
-    ldr r0, DAT_0810b168                     @ 0810b14c 0648
+    ldr r0, lit_soundcnt_h_fifo_route_clear_mask_b168 @ 0810b14c 0648
     ands r1,r0    @ 0810b14e 0140
     movs r6,#0x84    @ 0810b150 8426
     lsls r6,r6,#0x6    @ 0810b152 b601
@@ -7682,20 +7614,10 @@ LAB_0810b15e:
     pop {r4,r5,r6}                           @ 0810b162 70bc
     pop {r1}                                 @ 0810b164 02bc
     bx r1                                    @ 0810b166 0847
-DAT_0810b168:
-    .word  0xffffccff                     @ 0810b168 ffccffff
+lit_soundcnt_h_fifo_route_clear_mask_b168:
+    .word  SOUNDCNT_H_FIFO_ROUTE_CLEAR_MASK @ 0810b168 ffccffff  Clear the A and B left/right routing bits set by the 0x3300 configuration.
 
-@ Sound system Timer0 playback rate set function. r0=rate_index [0..4]; if greater than 4 clamps to 0. Writes rate_index to 0x030050cc[+0x38a]; clears TM0CNT_L (stops timer); loads rate constant from ROM table 0x084c7634[rate*4], OR-masks 0x80000000 (auto-reload bit) then writes to TM0CNT_L to start. Then loops 3 times updating IWRAM 0x03005608 first 3 frequency slots: loads multiplier from 0x084c7568[rate*2], multiplies with slot [+0x0] then right-shifts 0xc and writes to [+0x8]. No return value (pop{r4};pop{r0};bx r0 -- Sub-case E void).
-@ 
-@ Constants:
-@ - 0x030050cc[+0x38a] = current rate_index field
-@ - TM0CNT_L (0x04000100) = Timer0 count/reload register
-@ - 0x084c7634 = rate constant table (5 entries x 4 bytes)
-@ - 0x80000000 = TM0CNT auto-reload bit
-@ - 0x03005608 = frequency slot IWRAM base (3 slots, stride 0x14)
-@ - 0x084c7568 = frequency multiplier table (2 bytes per entry)
-@ - asrs r0,r0,#0xc = fixed-point Q12 right shift (extract high bits after multiply)
-@ - rate_index [0..4]; >4 -> clamp to 0
+@ Clamp an unsigned rate index above 4 to 0 and store it at gSoundEngineState + 0x38a. Clear the combined Timer 0 register, then load sound_timer0_reload_values[index] with bit 23 set to start Timer 0. For each of the three gSoundFreqSlots records, write 2 * ((slot[9] * sound_timer_rate_q12_scales[index]) >> 12) to byte +8.
 set_sound_timer_rate:
     push {r4,lr}                             @ 0810b16c 10b5
     adds r3,r0,#0x0    @ 0810b16e 031c
@@ -7703,14 +7625,14 @@ set_sound_timer_rate:
     bls LAB_0810b176                         @ 0810b172 00d9
     movs r3,#0x0    @ 0810b174 0023
 LAB_0810b176:
-    ldr r0, DAT_0810b1b8                     @ 0810b176 1048
-    ldr r1, DAT_0810b1bc                     @ 0810b178 1049
+    ldr r0, lit_sound_engine_state_b1b8      @ 0810b176 1048
+    ldr r1, lit_sound_engine_timer_rate_offset_b1bc @ 0810b178 1049
     adds r0,r0,r1    @ 0810b17a 4018
     movs r1,#0x0    @ 0810b17c 0021
     strb r3,[r0,#0x0]                        @ 0810b17e 0370
-    ldr r2, PTR_TM0CNT_L_0810b1c0            @ 0810b180 0f4a
+    ldr r2, lit_tm0_cnt_l_b1c0               @ 0810b180 0f4a
     str r1,[r2,#0x0]                         @ 0810b182 1160
-    ldr r1, DAT_0810b1c4                     @ 0810b184 0f49
+    ldr r1, lit_sound_timer0_reload_values_b1c4 @ 0810b184 0f49
     lsls r0,r3,#0x2    @ 0810b186 9800
     adds r0,r0,r1    @ 0810b188 4018
     ldr r0,[r0,#0x0]                         @ 0810b18a 0068
@@ -7718,9 +7640,9 @@ LAB_0810b176:
     lsls r1,r1,#0x10    @ 0810b18e 0904
     orrs r0,r1    @ 0810b190 0843
     str r0,[r2,#0x0]                         @ 0810b192 1060
-    ldr r2, DAT_0810b1c8                     @ 0810b194 0c4a
+    ldr r2, lit_sound_freq_slots_b1c8        @ 0810b194 0c4a
     lsls r1,r3,#0x1    @ 0810b196 5900
-    ldr r0, DAT_0810b1cc                     @ 0810b198 0c48
+    ldr r0, lit_sound_timer_rate_q12_scales_b1cc @ 0810b198 0c48
     adds r4,r1,r0    @ 0810b19a 0c18
     movs r3,#0x2    @ 0810b19c 0223
 LAB_0810b19e:
@@ -7737,53 +7659,36 @@ LAB_0810b19e:
     pop {r4}                                 @ 0810b1b2 10bc
     pop {r0}                                 @ 0810b1b4 01bc
     bx r0                                    @ 0810b1b6 0047
-DAT_0810b1b8:
-    .word  0x030050cc                     @ 0810b1b8 cc500003
-DAT_0810b1bc:
-    .word  0x0000038a                     @ 0810b1bc 8a030000
-PTR_TM0CNT_L_0810b1c0:
-    .word  TM0CNT_L                       @ 0810b1c0 00010004
-DAT_0810b1c4:
-    .word  0x084c7634                     @ 0810b1c4 34764c08
-DAT_0810b1c8:
-    .word  0x03005608                     @ 0810b1c8 08560003
-DAT_0810b1cc:
-    .word  0x084c7568                     @ 0810b1cc 68754c08
+lit_sound_engine_state_b1b8:
+    .word  gSoundEngineState              @ 0810b1b8 cc500003  IWRAM sound engine state.
+lit_sound_engine_timer_rate_offset_b1bc:
+    .word  SOUND_ENGINE_TIMER_RATE_OFFSET @ 0810b1bc 8a030000  Sound state byte +0x38a, Timer 0 rate index.
+lit_tm0_cnt_l_b1c0:
+    .word  TM0CNT_L                       @ 0810b1c0 00010004  Timer 0 reload and control via 32-bit stores.
+lit_sound_timer0_reload_values_b1c4:
+    .word  sound_timer0_reload_values     @ 0810b1c4 34764c08  Five 32-bit entries for Timer 0 rate indices 0..4.
+lit_sound_freq_slots_b1c8:
+    .word  gSoundFreqSlots                @ 0810b1c8 08560003  Three frequency slot records at stride 0x14.
+lit_sound_timer_rate_q12_scales_b1cc:
+    .word  sound_timer_rate_q12_scales    @ 0810b1cc 68754c08  Q12 multipliers indexed by the Timer 0 rate.
 
-@ GBA sound hardware full initialization function. Execution order: (1) IE &= ~0x0208 (mask Timer0/SIO interrupts); (2) DMA1SAD=0x030055c0, DMA1DAD=0x030055bc, DMA1CNT_H=0x440 (DMA1 sound FIFO transfer setup); (3) DMA2 same config; (4) clear DMA1CNT_L; (5) SOUNDCNT_X=0x80 (enable Gameboy sound); (6) SOUNDCNT_L=0; SOUNDCNT_H=0x8800; (7) clear SOUND1..3 related registers; (8) FIFO_A/FIFO_B each written zero x8; (9) call reset_sound_engine_state; (10) call set_sound_timer_rate([0x030050cc+0x38a]); (11) configure SOUNDCNT_L=0xbb77, SOUNDCNT_H=0xa90e; (12) configure_sound_dma_channel(1); (13) IE |= 0x200. Called by FUN_0810b310 (sound engine outer init, tags: [sound_engine]).
-@ 
-@ Constants:
-@ DMA1SAD=0x040000bc (DMA1 source address register)
-@ DMA1DAD=0x040000c0 (DMA1 destination address register)
-@ DMA1CNT_H=0x040000c6 (DMA1 control high word)
-@ DMA2CNT_H=0x040000d2 (DMA2 control high word)
-@ DMA_SOUND_CNT=0x440 (DMA sound mode control word: repeat+32-bit+special-timing)
-@ SOUNDCNT_X=0x04000084 (sound master control register, :=0x80 enable)
-@ SOUNDCNT_L=0x04000080 (channel volume/enable register, init:=0, final:=0xbb77)
-@ SOUNDCNT_H=0x04000082 (direct sound control, init:=0x8800, final:=0xa90e)
-@ FIFO_A=0x040000a0 (direct sound FIFO A)
-@ FIFO_B=0x040000a4 (direct sound FIFO B)
-@ IE=0x04000200 (interrupt enable register)
-@ IE_CLEAR_MASK=0xfdf7 (mask bit3=Timer0 + bit9=SIO interrupts)
-@ IE_ENABLE_BITS=0x200 (bit9=SIO interrupt re-enable)
-@ SOUND_BUF_A=0x030055c0 (IWRAM sound DMA buffer A)
-@ SOUND_BUF_B=0x030055bc (IWRAM sound DMA buffer B)
+@ Clear IE Timer 0 and DMA1 bits. Prime DMA1 and DMA2 with four words each from gSoundFifoDmaBuffer and +0x20 to the fixed gSoundDmaPrimeSink. Clear DMA1 control, enable sound, initialize PSG and Direct Sound registers, and reset the sound engine state. Zero FIFO A and B with eight word writes each. Configure DMA1 to feed FIFO_A with IRQ and DMA2 to feed FIFO_B. Set IE DMA1, set_sound_timer_rate using state byte +0x38a, set SOUNDCNT_L to 0xbb77 and SOUNDCNT_H to 0xa90e, then call set_direct_sound_stereo_routing(1).
 init_sound_hardware_full:
     push {r4,r5,r6,lr}                       @ 0810b1d0 70b5
-    ldr r2, PTR_IE_0810b2c0                  @ 0810b1d2 3b4a
+    ldr r2, lit_ie_b2c0                      @ 0810b1d2 3b4a
     ldrh r1,[r2,#0x0]                        @ 0810b1d4 1188
-    ldr r0, DAT_0810b2c4                     @ 0810b1d6 3b48
+    ldr r0, lit_ie_timer0_dma1_clear_mask_b2c4 @ 0810b1d6 3b48
     ands r0,r1    @ 0810b1d8 0840
     strh r0,[r2,#0x0]                        @ 0810b1da 1080
-    ldr r0, PTR_DMA1SAD_0810b2c8             @ 0810b1dc 3a48
-    ldr r2, DAT_0810b2cc                     @ 0810b1de 3b4a
+    ldr r0, lit_dma1_sad_b2c8                @ 0810b1dc 3a48
+    ldr r2, lit_sound_fifo_dma_buffer_b2cc   @ 0810b1de 3b4a
     str r2,[r0,#0x0]                         @ 0810b1e0 0260
-    ldr r5, DAT_0810b2d0                     @ 0810b1e2 3b4d
+    ldr r5, lit_sound_dma_prime_sink_b2d0    @ 0810b1e2 3b4d
     str r5,[r0,#0x4]                         @ 0810b1e4 4560
-    ldr r4, DAT_0810b2d4                     @ 0810b1e6 3b4c
+    ldr r4, lit_sound_dma_prime_copy_control_b2d4 @ 0810b1e6 3b4c
     str r4,[r0,#0x8]                         @ 0810b1e8 8460
     ldr r1,[r0,#0x8]                         @ 0810b1ea 8168
-    ldr r1, PTR_DMA1CNT_H_0810b2d8           @ 0810b1ec 3a49
+    ldr r1, lit_dma1_cnt_h_b2d8              @ 0810b1ec 3a49
     movs r6,#0x88    @ 0810b1ee 8826
     lsls r6,r6,#0x3    @ 0810b1f0 f600
     adds r3,r6,#0x0    @ 0810b1f2 331c
@@ -7795,23 +7700,23 @@ init_sound_hardware_full:
     str r5,[r1,#0x4]                         @ 0810b1fe 4d60
     str r4,[r1,#0x8]                         @ 0810b200 8c60
     ldr r0,[r1,#0x8]                         @ 0810b202 8868
-    ldr r0, PTR_DMA2CNT_H_0810b2dc           @ 0810b204 3548
+    ldr r0, lit_dma2_cnt_h_b2dc              @ 0810b204 3548
     strh r3,[r0,#0x0]                        @ 0810b206 0380
     ldr r0,[r1,#0x8]                         @ 0810b208 8868
-    ldr r0, PTR_DMA1CNT_L_0810b2e0           @ 0810b20a 3548
+    ldr r0, lit_dma1_cnt_l_b2e0              @ 0810b20a 3548
     movs r1,#0x0    @ 0810b20c 0021
     str r1,[r0,#0x0]                         @ 0810b20e 0160
-    ldr r2, PTR_SOUNDCNT_X_0810b2e4          @ 0810b210 344a
+    ldr r2, lit_soundcnt_x_b2e4              @ 0810b210 344a
     movs r0,#0x80    @ 0810b212 8020
     strh r0,[r2,#0x0]                        @ 0810b214 1080
-    ldr r0, PTR_SOUNDCNT_L_0810b2e8          @ 0810b216 3448
+    ldr r0, lit_soundcnt_l_b2e8              @ 0810b216 3448
     strh r1,[r0,#0x0]                        @ 0810b218 0180
     subs r2,#0x2    @ 0810b21a 023a
     movs r3,#0x88    @ 0810b21c 8823
     lsls r3,r3,#0x8    @ 0810b21e 1b02
     adds r0,r3,#0x0    @ 0810b220 181c
     strh r0,[r2,#0x0]                        @ 0810b222 1080
-    ldr r0, PTR_SOUND1CNT_L_0810b2ec         @ 0810b224 3148
+    ldr r0, lit_sound1_cnt_l_b2ec            @ 0810b224 3148
     strh r1,[r0,#0x0]                        @ 0810b226 0180
     adds r0,#0x2    @ 0810b228 0230
     strh r1,[r0,#0x0]                        @ 0810b22a 0180
@@ -7836,127 +7741,125 @@ init_sound_hardware_full:
     strh r1,[r0,#0x0]                        @ 0810b250 0180
     bl reset_sound_engine_state              @ 0810b252 fff705ff
     movs r1,#0x8    @ 0810b256 0821
-    ldr r3, PTR_FIFO_A_0810b2f0              @ 0810b258 254b
+    ldr r3, lit_fifo_a_b2f0                  @ 0810b258 254b
     movs r0,#0x0    @ 0810b25a 0020
-    ldr r2, PTR_FIFO_B_0810b2f4              @ 0810b25c 254a
+    ldr r2, lit_fifo_b_b2f4                  @ 0810b25c 254a
 LAB_0810b25e:
     str r0,[r3,#0x0]                         @ 0810b25e 1860
     str r0,[r2,#0x0]                         @ 0810b260 1060
     subs r1,#0x1    @ 0810b262 0139
     cmp r1,#0x0                              @ 0810b264 0029
     bne LAB_0810b25e                         @ 0810b266 fad1
-    ldr r1, PTR_DMA1SAD_0810b2c8             @ 0810b268 1749
-    ldr r2, DAT_0810b2cc                     @ 0810b26a 184a
+    ldr r1, lit_dma1_sad_b2c8                @ 0810b268 1749
+    ldr r2, lit_sound_fifo_dma_buffer_b2cc   @ 0810b26a 184a
     str r2,[r1,#0x0]                         @ 0810b26c 0a60
-    ldr r0, PTR_FIFO_A_0810b2f0              @ 0810b26e 2048
+    ldr r0, lit_fifo_a_b2f0                  @ 0810b26e 2048
     str r0,[r1,#0x4]                         @ 0810b270 4860
-    ldr r0, DAT_0810b2f8                     @ 0810b272 2148
+    ldr r0, lit_sound_fifo_a_dma_control_b2f8 @ 0810b272 2148
     str r0,[r1,#0x8]                         @ 0810b274 8860
     ldr r0,[r1,#0x8]                         @ 0810b276 8868
     adds r1,#0xc    @ 0810b278 0c31
     adds r2,#0x20    @ 0810b27a 2032
     str r2,[r1,#0x0]                         @ 0810b27c 0a60
-    ldr r0, PTR_FIFO_B_0810b2f4              @ 0810b27e 1d48
+    ldr r0, lit_fifo_b_b2f4                  @ 0810b27e 1d48
     str r0,[r1,#0x4]                         @ 0810b280 4860
-    ldr r0, DAT_0810b2fc                     @ 0810b282 1e48
+    ldr r0, lit_sound_fifo_b_dma_control_b2fc @ 0810b282 1e48
     str r0,[r1,#0x8]                         @ 0810b284 8860
     ldr r0,[r1,#0x8]                         @ 0810b286 8868
-    ldr r2, PTR_IE_0810b2c0                  @ 0810b288 0d4a
+    ldr r2, lit_ie_b2c0                      @ 0810b288 0d4a
     ldrh r0,[r2,#0x0]                        @ 0810b28a 1088
     movs r3,#0x80    @ 0810b28c 8023
     lsls r3,r3,#0x2    @ 0810b28e 9b00
     adds r1,r3,#0x0    @ 0810b290 191c
     orrs r0,r1    @ 0810b292 0843
     strh r0,[r2,#0x0]                        @ 0810b294 1080
-    ldr r0, DAT_0810b300                     @ 0810b296 1a48
-    ldr r6, DAT_0810b304                     @ 0810b298 1a4e
+    ldr r0, lit_sound_engine_state_b300      @ 0810b296 1a48
+    ldr r6, lit_sound_engine_timer_rate_offset_b304 @ 0810b298 1a4e
     adds r0,r0,r6    @ 0810b29a 8019
     ldrb r0,[r0,#0x0]                        @ 0810b29c 0078
     bl set_sound_timer_rate                  @ 0810b29e fff765ff
-    ldr r1, PTR_SOUNDCNT_L_0810b2e8          @ 0810b2a2 1149
-    ldr r2, DAT_0810b308                     @ 0810b2a4 184a
+    ldr r1, lit_soundcnt_l_b2e8              @ 0810b2a2 1149
+    ldr r2, lit_soundcnt_l_engine_init_b308  @ 0810b2a4 184a
     adds r0,r2,#0x0    @ 0810b2a6 101c
     strh r0,[r1,#0x0]                        @ 0810b2a8 0880
     adds r1,#0x2    @ 0810b2aa 0231
-    ldr r3, DAT_0810b30c                     @ 0810b2ac 174b
+    ldr r3, lit_soundcnt_h_engine_init_b30c  @ 0810b2ac 174b
     adds r0,r3,#0x0    @ 0810b2ae 181c
     strh r0,[r1,#0x0]                        @ 0810b2b0 0880
     movs r0,#0x1    @ 0810b2b2 0120
-    bl configure_sound_dma_channel           @ 0810b2b4 fff72aff
+    bl set_direct_sound_stereo_routing       @ 0810b2b4 fff72aff
     pop {r4,r5,r6}                           @ 0810b2b8 70bc
     pop {r0}                                 @ 0810b2ba 01bc
     bx r0                                    @ 0810b2bc 0047
     .zero  0x2
-PTR_IE_0810b2c0:
-    .word  IE                             @ 0810b2c0 00020004
-DAT_0810b2c4:
-    .word  0x0000fdf7                     @ 0810b2c4 f7fd0000
-PTR_DMA1SAD_0810b2c8:
-    .word  DMA1SAD                        @ 0810b2c8 bc000004
-DAT_0810b2cc:
-    .word  0x030055c0                     @ 0810b2cc c0550003
-DAT_0810b2d0:
-    .word  0x030055bc                     @ 0810b2d0 bc550003
-DAT_0810b2d4:
-    .word  0x84400004                     @ 0810b2d4 04004084
-PTR_DMA1CNT_H_0810b2d8:
-    .word  DMA1CNT_H                      @ 0810b2d8 c6000004
-PTR_DMA2CNT_H_0810b2dc:
-    .word  DMA2CNT_H                      @ 0810b2dc d2000004
-PTR_DMA1CNT_L_0810b2e0:
-    .word  DMA1CNT_L                      @ 0810b2e0 c4000004
-PTR_SOUNDCNT_X_0810b2e4:
-    .word  SOUNDCNT_X                     @ 0810b2e4 84000004
-PTR_SOUNDCNT_L_0810b2e8:
-    .word  SOUNDCNT_L                     @ 0810b2e8 80000004
-PTR_SOUND1CNT_L_0810b2ec:
-    .word  SOUND1CNT_L                    @ 0810b2ec 60000004
-PTR_FIFO_A_0810b2f0:
-    .word  FIFO_A                         @ 0810b2f0 a0000004
-PTR_FIFO_B_0810b2f4:
-    .word  FIFO_B                         @ 0810b2f4 a4000004
-DAT_0810b2f8:
-    .word  0xf6000004                     @ 0810b2f8 040000f6
-DAT_0810b2fc:
-    .word  0xb6000004                     @ 0810b2fc 040000b6
-DAT_0810b300:
-    .word  0x030050cc                     @ 0810b300 cc500003
-DAT_0810b304:
-    .word  0x0000038a                     @ 0810b304 8a030000
-DAT_0810b308:
-    .word  0x0000bb77                     @ 0810b308 77bb0000
-DAT_0810b30c:
-    .word  0x0000a90e                     @ 0810b30c 0ea90000
+lit_ie_b2c0:
+    .word  IE                             @ 0810b2c0 00020004  Interrupt enable register.
+lit_ie_timer0_dma1_clear_mask_b2c4:
+    .word  IE_TIMER0_DMA1_CLEAR_MASK      @ 0810b2c4 f7fd0000  Clear IE bits 3 (Timer 0) and 9 (DMA1).
+lit_dma1_sad_b2c8:
+    .word  DMA1SAD                        @ 0810b2c8 bc000004  DMA1 source register, adjacent to destination and control.
+lit_sound_fifo_dma_buffer_b2cc:
+    .word  gSoundFifoDmaBuffer            @ 0810b2cc c0550003  Two 0x20-byte FIFO DMA source buffers.
+lit_sound_dma_prime_sink_b2d0:
+    .word  gSoundDmaPrimeSink             @ 0810b2d0 bc550003  Fixed IWRAM destination of both four-word priming transfers.
+lit_sound_dma_prime_copy_control_b2d4:
+    .word  SOUND_DMA_PRIME_COPY_CONTROL   @ 0810b2d4 04004084  Immediate four-word DMA transfer with fixed destination and incrementing source.
+lit_dma1_cnt_h_b2d8:
+    .word  DMA1CNT_H                      @ 0810b2d8 c6000004  DMA1 control high halfword.
+lit_dma2_cnt_h_b2dc:
+    .word  DMA2CNT_H                      @ 0810b2dc d2000004  DMA2 control high halfword.
+lit_dma1_cnt_l_b2e0:
+    .word  DMA1CNT_L                      @ 0810b2e0 c4000004  DMA1 count and control via a 32-bit clear.
+lit_soundcnt_x_b2e4:
+    .word  SOUNDCNT_X                     @ 0810b2e4 84000004  Sound master control register.
+lit_soundcnt_l_b2e8:
+    .word  SOUNDCNT_L                     @ 0810b2e8 80000004  PSG master volume and stereo routing.
+lit_sound1_cnt_l_b2ec:
+    .word  SOUND1CNT_L                    @ 0810b2ec 60000004  First PSG register in the initialization sequence.
+lit_fifo_a_b2f0:
+    .word  FIFO_A                         @ 0810b2f0 a0000004  Direct Sound FIFO A write address.
+lit_fifo_b_b2f4:
+    .word  FIFO_B                         @ 0810b2f4 a4000004  Direct Sound FIFO B write address.
+lit_sound_fifo_a_dma_control_b2f8:
+    .word  SOUND_FIFO_A_DMA_CONTROL       @ 0810b2f8 040000f6  Enabled special-timing repeat word DMA for FIFO A with IRQ.
+lit_sound_fifo_b_dma_control_b2fc:
+    .word  SOUND_FIFO_B_DMA_CONTROL       @ 0810b2fc 040000b6  Enabled special-timing repeat word DMA for FIFO B.
+lit_sound_engine_state_b300:
+    .word  gSoundEngineState              @ 0810b300 cc500003  IWRAM sound engine state.
+lit_sound_engine_timer_rate_offset_b304:
+    .word  SOUND_ENGINE_TIMER_RATE_OFFSET @ 0810b304 8a030000  Sound state byte +0x38a, Timer 0 rate index.
+lit_soundcnt_l_engine_init_b308:
+    .word  SOUNDCNT_L_ENGINE_INIT         @ 0810b308 77bb0000  PSG volume and routing halfword after sound hardware reset.
+lit_soundcnt_h_engine_init_b30c:
+    .word  SOUNDCNT_H_ENGINE_INIT         @ 0810b30c 0ea90000  PSG ratio and Direct Sound control before selecting the route.
 
-@ 声音引擎硬件初始化外层入口, 供两个变体包装器 (大/小 freq slot 缓冲) 共同调用.
-@ 操作流程: (1) 读 SOUNDBIAS(0x04000088), 保留低 14 位, 置 bit14(0x4000), 写回; (2) 将 SOUNDCNT_X(0x04000084) 写入 0x4000(启用声音主开关); (3) 配置 DMA1(SAD=0x030055c0, DAD=0x030055bc, CNT_H=0x440) 和 DMA2 为同一对 IWRAM 音频 FIFO 缓冲; (4) 清零 DMA1CNT_L; (5) 若 r0 非空, 在 [r0] 写入 freq_slot 数组基址 0x03004c0c; (6) 写 IWRAM 音量/速率字段 [0x03005456]=0x40; (7) 清零 SOUNDCNT_H 控制槽(0x03005644); (8) 循环初始化 3 个 freq_slot 结构体(0x03005608, 步长 0x14); (9) 调用 init_sound_hardware_full 完成完整声音硬件重置.
-@ 副作用覆盖 APU 寄存器与 IWRAM 声音引擎状态区, 调用后声音 DMA 即激活.
+@ Preserve the low 14 bits of SOUNDBIAS and set bit 14. Write 0 to SOUNDCNT_X. Prime DMA1 and DMA2 with four words each from gSoundFifoDmaBuffer and +0x20 to gSoundDmaPrimeSink, then clear DMA1 control. Store gSoundMixerArmImage at *r0 when r0 is non-null. Clear the Timer 0 rate index and gSoundMixerControl. Initialize three gSoundFreqSlots records with byte +9 and +0x11 set to 0x7f and selected other fields zero. Call init_sound_hardware_full.
 init_sound_engine_hardware:
     push {r4,r5,r6,r7,lr}                    @ 0810b310 f0b5
     adds r6,r0,#0x0    @ 0810b312 061c
-    ldr r2, PTR_SOUNDBIAS_0810b3a8           @ 0810b314 244a
+    ldr r2, lit_soundbias_b3a8               @ 0810b314 244a
     ldrh r1,[r2,#0x0]                        @ 0810b316 1188
-    ldr r0, DAT_0810b3ac                     @ 0810b318 2448
+    ldr r0, lit_soundbias_pwm_clear_mask_b3ac @ 0810b318 2448
     ands r0,r1    @ 0810b31a 0840
     movs r3,#0x80    @ 0810b31c 8023
     lsls r3,r3,#0x7    @ 0810b31e db01
     adds r1,r3,#0x0    @ 0810b320 191c
     orrs r0,r1    @ 0810b322 0843
     strh r0,[r2,#0x0]                        @ 0810b324 1080
-    ldr r0, PTR_SOUNDCNT_X_0810b3b0          @ 0810b326 2248
+    ldr r0, lit_soundcnt_x_b3b0              @ 0810b326 2248
     movs r7,#0x0    @ 0810b328 0027
     .hword 0x46bc    @ 0810b32a bc46
     .hword 0x4661    @ 0810b32c 6146
     strh r1,[r0,#0x0]                        @ 0810b32e 0180
     adds r0,#0x38    @ 0810b330 3830
-    ldr r2, DAT_0810b3b4                     @ 0810b332 204a
+    ldr r2, lit_sound_fifo_dma_buffer_b3b4   @ 0810b332 204a
     str r2,[r0,#0x0]                         @ 0810b334 0260
-    ldr r5, DAT_0810b3b8                     @ 0810b336 204d
+    ldr r5, lit_sound_dma_prime_sink_b3b8    @ 0810b336 204d
     str r5,[r0,#0x4]                         @ 0810b338 4560
-    ldr r4, DAT_0810b3bc                     @ 0810b33a 204c
+    ldr r4, lit_sound_dma_prime_copy_control_b3bc @ 0810b33a 204c
     str r4,[r0,#0x8]                         @ 0810b33c 8460
     ldr r1,[r0,#0x8]                         @ 0810b33e 8168
-    ldr r1, PTR_DMA1CNT_H_0810b3c0           @ 0810b340 1f49
+    ldr r1, lit_dma1_cnt_h_b3c0              @ 0810b340 1f49
     movs r7,#0x88    @ 0810b342 8827
     lsls r7,r7,#0x3    @ 0810b344 ff00
     adds r3,r7,#0x0    @ 0810b346 3b1c
@@ -7968,25 +7871,25 @@ init_sound_engine_hardware:
     str r5,[r1,#0x4]                         @ 0810b352 4d60
     str r4,[r1,#0x8]                         @ 0810b354 8c60
     ldr r0,[r1,#0x8]                         @ 0810b356 8868
-    ldr r0, PTR_DMA2CNT_H_0810b3c4           @ 0810b358 1a48
+    ldr r0, lit_dma2_cnt_h_b3c4              @ 0810b358 1a48
     strh r3,[r0,#0x0]                        @ 0810b35a 0380
     ldr r0,[r1,#0x8]                         @ 0810b35c 8868
-    ldr r0, PTR_DMA1CNT_L_0810b3c8           @ 0810b35e 1a48
+    ldr r0, lit_dma1_cnt_l_b3c8              @ 0810b35e 1a48
     movs r1,#0x0    @ 0810b360 0021
     str r1,[r0,#0x0]                         @ 0810b362 0160
     cmp r6,#0x0                              @ 0810b364 002e
     beq LAB_0810b36c                         @ 0810b366 01d0
-    ldr r0, DAT_0810b3cc                     @ 0810b368 1848
+    ldr r0, lit_sound_mixer_arm_image_b3cc   @ 0810b368 1848
     str r0,[r6,#0x0]                         @ 0810b36a 3060
 LAB_0810b36c:
-    ldr r0, DAT_0810b3d0                     @ 0810b36c 1848
-    ldr r2, DAT_0810b3d4                     @ 0810b36e 194a
+    ldr r0, lit_sound_engine_state_b3d0      @ 0810b36c 1848
+    ldr r2, lit_sound_engine_timer_rate_offset_b3d4 @ 0810b36e 194a
     adds r0,r0,r2    @ 0810b370 8018
     .hword 0x4663    @ 0810b372 6346
     strb r3,[r0,#0x0]                        @ 0810b374 0370
-    ldr r0, DAT_0810b3d8                     @ 0810b376 1848
+    ldr r0, lit_sound_mixer_control_b3d8     @ 0810b376 1848
     str r1,[r0,#0x0]                         @ 0810b378 0160
-    ldr r0, DAT_0810b3dc                     @ 0810b37a 1848
+    ldr r0, lit_sound_freq_slots_b3dc        @ 0810b37a 1848
     movs r1,#0x0    @ 0810b37c 0021
     movs r3,#0x7f    @ 0810b37e 7f23
     movs r2,#0x2    @ 0810b380 0222
@@ -8009,36 +7912,36 @@ LAB_0810b382:
     pop {r0}                                 @ 0810b3a2 01bc
     bx r0                                    @ 0810b3a4 0047
     .zero  0x2
-PTR_SOUNDBIAS_0810b3a8:
-    .word  SOUNDBIAS                      @ 0810b3a8 88000004
-DAT_0810b3ac:
-    .word  0x00003fff                     @ 0810b3ac ff3f0000
-PTR_SOUNDCNT_X_0810b3b0:
-    .word  SOUNDCNT_X                     @ 0810b3b0 84000004
-DAT_0810b3b4:
-    .word  0x030055c0                     @ 0810b3b4 c0550003
-DAT_0810b3b8:
-    .word  0x030055bc                     @ 0810b3b8 bc550003
-DAT_0810b3bc:
-    .word  0x84400004                     @ 0810b3bc 04004084
-PTR_DMA1CNT_H_0810b3c0:
-    .word  DMA1CNT_H                      @ 0810b3c0 c6000004
-PTR_DMA2CNT_H_0810b3c4:
-    .word  DMA2CNT_H                      @ 0810b3c4 d2000004
-PTR_DMA1CNT_L_0810b3c8:
-    .word  DMA1CNT_L                      @ 0810b3c8 c4000004
-DAT_0810b3cc:
-    .word  0x03004c0c                     @ 0810b3cc 0c4c0003
-DAT_0810b3d0:
-    .word  0x030050cc                     @ 0810b3d0 cc500003
-DAT_0810b3d4:
-    .word  0x0000038a                     @ 0810b3d4 8a030000
-DAT_0810b3d8:
-    .word  0x03005644                     @ 0810b3d8 44560003
-DAT_0810b3dc:
-    .word  0x03005608                     @ 0810b3dc 08560003
+lit_soundbias_b3a8:
+    .word  SOUNDBIAS                      @ 0810b3a8 88000004  Sound bias and PWM resolution control.
+lit_soundbias_pwm_clear_mask_b3ac:
+    .word  SOUNDBIAS_PWM_CLEAR_MASK       @ 0810b3ac ff3f0000  Preserve lower 14 bits while clearing the two PWM mode bits.
+lit_soundcnt_x_b3b0:
+    .word  SOUNDCNT_X                     @ 0810b3b0 84000004  Sound master control register.
+lit_sound_fifo_dma_buffer_b3b4:
+    .word  gSoundFifoDmaBuffer            @ 0810b3b4 c0550003  Two 0x20-byte FIFO DMA source buffers.
+lit_sound_dma_prime_sink_b3b8:
+    .word  gSoundDmaPrimeSink             @ 0810b3b8 bc550003  Fixed IWRAM destination of both four-word priming transfers.
+lit_sound_dma_prime_copy_control_b3bc:
+    .word  SOUND_DMA_PRIME_COPY_CONTROL   @ 0810b3bc 04004084  Immediate four-word DMA transfer with fixed destination and incrementing source.
+lit_dma1_cnt_h_b3c0:
+    .word  DMA1CNT_H                      @ 0810b3c0 c6000004  DMA1 control high halfword.
+lit_dma2_cnt_h_b3c4:
+    .word  DMA2CNT_H                      @ 0810b3c4 d2000004  DMA2 control high halfword.
+lit_dma1_cnt_l_b3c8:
+    .word  DMA1CNT_L                      @ 0810b3c8 c4000004  DMA1 count and control via a 32-bit clear.
+lit_sound_mixer_arm_image_b3cc:
+    .word  gSoundMixerArmImage            @ 0810b3cc 0c4c0003  IWRAM destination and entry of the copied ARM mixer image.
+lit_sound_engine_state_b3d0:
+    .word  gSoundEngineState              @ 0810b3d0 cc500003  IWRAM sound engine state.
+lit_sound_engine_timer_rate_offset_b3d4:
+    .word  SOUND_ENGINE_TIMER_RATE_OFFSET @ 0810b3d4 8a030000  Sound state byte +0x38a, Timer 0 rate index.
+lit_sound_mixer_control_b3d8:
+    .word  gSoundMixerControl             @ 0810b3d8 44560003  IWRAM mixer control word cleared before slot initialization.
+lit_sound_freq_slots_b3dc:
+    .word  gSoundFreqSlots                @ 0810b3dc 08560003  Three frequency slot records at stride 0x14.
 
-@ Combined entry to initialize sound engine with large frequency-slot buffer. Called by system init/display reset FUN_080f4c14 (tags: [dma,sys,display]). Receives r0=sound_engine_ptr (audio engine IWRAM base) and r2=freq_slot_buf_ptr (large buffer ptr). First calls init_sound_engine_hardware(r0) to configure hardware regs; then calls init_freq_slot_buf_large(r2) to initialize large freq slot buffer (0x03000020 + 0x4000 bytes spec). Sibling pair with init_sound_engine_with_small_buf (0x0810b3f4), symmetric structure differing only in buffer size. Returns void (Pattern B: pop{r0};bx r0).
+@ Call init_sound_engine_hardware with r0 as the optional output pointer for the IWRAM mixer. Then call init_freq_slot_buf_large with r2 as the buffer base for the 0x4000-byte clear.
 init_sound_engine_with_large_buf:
     push {r4,lr}                             @ 0810b3e0 10b5
     adds r4,r2,#0x0    @ 0810b3e2 141c
@@ -8049,7 +7952,7 @@ init_sound_engine_with_large_buf:
     pop {r0}                                 @ 0810b3f0 01bc
     bx r0                                    @ 0810b3f2 0047
 
-@ Combined entry to initialize sound engine with small frequency-slot buffer. indeg=0, Sub-type A (no callgraph in-edges, no fn-ptr refs). Symmetric structure with init_sound_engine_with_large_buf (0x0810b3e0), only last step calls init_freq_slot_buf_small instead of init_freq_slot_buf_large. Receives r0=sound_engine_ptr and r2=freq_slot_buf_ptr (small buffer). First calls init_sound_engine_hardware(r0) to configure hardware; then calls init_freq_slot_buf_small(r2) to initialize small freq slot buffer. Returns void (Pattern B: pop{r0};bx r0).
+@ Call init_sound_engine_hardware with r0 as the optional output pointer for the IWRAM mixer. Then call init_freq_slot_buf_small with r2 as the buffer base for the 0x2000-byte clear.
 init_sound_engine_with_small_buf:
     push {r4,lr}                             @ 0810b3f4 10b5
     adds r4,r2,#0x0    @ 0810b3f6 141c
@@ -8060,32 +7963,19 @@ init_sound_engine_with_small_buf:
     pop {r0}                                 @ 0810b404 01bc
     bx r0                                    @ 0810b406 0047
 
-@ Sound engine DMA channel fast re-initialization function (lighter than init_sound_hardware_full). Calls reset_sound_engine_state to zero engine state; configures DMA1SAD=0x030055c0, DMA1DAD=0x030055bc, DMA1CNT_H=0x440 (same constants as full init); same config DMA2CNT_H=0x440; clears DMA1CNT_L and offset +0x3c same register; IE &= 0xfdf7 (mask Timer0/SIO interrupts); SOUNDCNT_H=0x8800, SOUNDCNT_L=0, [sound_engine+4]=0; calls set_freq_slot_note_byte(0,0,0) and set_freq_slot_note_byte(1,0,0) to clear two frequency slots. Pattern B void. indeg=0.
-@ 
-@ Constants:
-@ DMA1SAD=0x040000bc (DMA1 source address)
-@ DMA1DAD=0x040000c0 (DMA1 destination address)
-@ DMA1CNT_H=0x040000c6 (DMA1 control high word)
-@ DMA2CNT_H=0x040000d2 (DMA2 control high word)
-@ DMA_SOUND_CNT=0x440 (sound DMA control word)
-@ SOUNDCNT_H=0x04000082 (:=0x8800)
-@ SOUNDCNT_L=0x04000080 (:=0)
-@ IE_CLEAR_MASK=0xfdf7 (mask bit3+bit9)
-@ SOUND_BUF_A=0x030055c0 (IWRAM DMA buffer A)
-@ SOUND_BUF_B=0x030055bc (IWRAM DMA buffer B)
-@ FREQ_SLOT_COUNT=2 (set_freq_slot_note_byte call count)
+@ Reset the sound engine state. Prime DMA1 and DMA2 with four words each from gSoundFifoDmaBuffer and +0x20 to gSoundDmaPrimeSink. Write zero words at DMA1CNT_L and TM0CNT_L. Clear IE Timer 0 and DMA1 bits. Write 0x8800 to SOUNDCNT_H, clear SOUNDCNT_L and SOUNDCNT_X, and call set_freq_slot_note_byte for slots 0 and 1 with zero note and mode.
 reinit_sound_dma_channels:
     push {r4,r5,r6,lr}                       @ 0810b408 70b5
     bl reset_sound_engine_state              @ 0810b40a fff729fe
-    ldr r0, DWORD_0810b47c                   @ 0810b40e 1b48
-    ldr r2, DWORD_0810b480                   @ 0810b410 1b4a
+    ldr r0, lit_dma1_sad_b47c                @ 0810b40e 1b48
+    ldr r2, lit_sound_fifo_dma_buffer_b480   @ 0810b410 1b4a
     str r2,[r0,#0x0]                         @ 0810b412 0260
-    ldr r5, DWORD_0810b484                   @ 0810b414 1b4d
+    ldr r5, lit_sound_dma_prime_sink_b484    @ 0810b414 1b4d
     str r5,[r0,#0x4]                         @ 0810b416 4560
-    ldr r4, DWORD_0810b488                   @ 0810b418 1b4c
+    ldr r4, lit_sound_dma_prime_copy_control_b488 @ 0810b418 1b4c
     str r4,[r0,#0x8]                         @ 0810b41a 8460
     ldr r1,[r0,#0x8]                         @ 0810b41c 8168
-    ldr r1, DWORD_0810b48c                   @ 0810b41e 1b49
+    ldr r1, lit_dma1_cnt_h_b48c              @ 0810b41e 1b49
     movs r6,#0x88    @ 0810b420 8826
     lsls r6,r6,#0x3    @ 0810b422 f600
     adds r3,r6,#0x0    @ 0810b424 331c
@@ -8097,25 +7987,25 @@ reinit_sound_dma_channels:
     str r5,[r1,#0x4]                         @ 0810b430 4d60
     str r4,[r1,#0x8]                         @ 0810b432 8c60
     ldr r0,[r1,#0x8]                         @ 0810b434 8868
-    ldr r0, DWORD_0810b490                   @ 0810b436 1648
+    ldr r0, lit_dma2_cnt_h_b490              @ 0810b436 1648
     strh r3,[r0,#0x0]                        @ 0810b438 0380
     ldr r0,[r1,#0x8]                         @ 0810b43a 8868
-    ldr r0, DWORD_0810b494                   @ 0810b43c 1548
+    ldr r0, lit_dma1_cnt_l_b494              @ 0810b43c 1548
     movs r3,#0x0    @ 0810b43e 0023
     str r3,[r0,#0x0]                         @ 0810b440 0360
     adds r0,#0x3c    @ 0810b442 3c30
     str r3,[r0,#0x0]                         @ 0810b444 0360
-    ldr r2, DWORD_0810b498                   @ 0810b446 144a
+    ldr r2, lit_ie_b498                      @ 0810b446 144a
     ldrh r1,[r2,#0x0]                        @ 0810b448 1188
-    ldr r0, DWORD_0810b49c                   @ 0810b44a 1448
+    ldr r0, lit_ie_timer0_dma1_clear_mask_b49c @ 0810b44a 1448
     ands r0,r1    @ 0810b44c 0840
     strh r0,[r2,#0x0]                        @ 0810b44e 1080
-    ldr r1, DWORD_0810b4a0                   @ 0810b450 1349
+    ldr r1, lit_soundcnt_h_b4a0              @ 0810b450 1349
     movs r2,#0x88    @ 0810b452 8822
     lsls r2,r2,#0x8    @ 0810b454 1202
     adds r0,r2,#0x0    @ 0810b456 101c
     strh r0,[r1,#0x0]                        @ 0810b458 0880
-    ldr r0, DWORD_0810b4a4                   @ 0810b45a 1248
+    ldr r0, lit_soundcnt_l_b4a4              @ 0810b45a 1248
     strh r3,[r0,#0x0]                        @ 0810b45c 0380
     adds r0,#0x4    @ 0810b45e 0430
     strh r3,[r0,#0x0]                        @ 0810b460 0380
@@ -8130,28 +8020,28 @@ reinit_sound_dma_channels:
     pop {r4,r5,r6}                           @ 0810b476 70bc
     pop {r0}                                 @ 0810b478 01bc
     bx r0                                    @ 0810b47a 0047
-DWORD_0810b47c:
-    .word  DMA1SAD                        @ 0810b47c bc000004
-DWORD_0810b480:
-    .word  0x030055c0                     @ 0810b480 c0550003
-DWORD_0810b484:
-    .word  0x030055bc                     @ 0810b484 bc550003
-DWORD_0810b488:
-    .word  0x84400004                     @ 0810b488 04004084
-DWORD_0810b48c:
-    .word  DMA1CNT_H                      @ 0810b48c c6000004
-DWORD_0810b490:
-    .word  DMA2CNT_H                      @ 0810b490 d2000004
-DWORD_0810b494:
-    .word  DMA1CNT_L                      @ 0810b494 c4000004
-DWORD_0810b498:
-    .word  IE                             @ 0810b498 00020004
-DWORD_0810b49c:
-    .word  0x0000fdf7                     @ 0810b49c f7fd0000
-DWORD_0810b4a0:
-    .word  SOUNDCNT_H                     @ 0810b4a0 82000004
-DWORD_0810b4a4:
-    .word  SOUNDCNT_L                     @ 0810b4a4 80000004
+lit_dma1_sad_b47c:
+    .word  DMA1SAD                        @ 0810b47c bc000004  DMA1 source register, adjacent to destination and control.
+lit_sound_fifo_dma_buffer_b480:
+    .word  gSoundFifoDmaBuffer            @ 0810b480 c0550003  Two 0x20-byte FIFO DMA source buffers.
+lit_sound_dma_prime_sink_b484:
+    .word  gSoundDmaPrimeSink             @ 0810b484 bc550003  Fixed IWRAM destination of both four-word priming transfers.
+lit_sound_dma_prime_copy_control_b488:
+    .word  SOUND_DMA_PRIME_COPY_CONTROL   @ 0810b488 04004084  Immediate four-word DMA transfer with fixed destination and incrementing source.
+lit_dma1_cnt_h_b48c:
+    .word  DMA1CNT_H                      @ 0810b48c c6000004  DMA1 control high halfword.
+lit_dma2_cnt_h_b490:
+    .word  DMA2CNT_H                      @ 0810b490 d2000004  DMA2 control high halfword.
+lit_dma1_cnt_l_b494:
+    .word  DMA1CNT_L                      @ 0810b494 c4000004  DMA1 count and control via a 32-bit clear.
+lit_ie_b498:
+    .word  IE                             @ 0810b498 00020004  Interrupt enable register.
+lit_ie_timer0_dma1_clear_mask_b49c:
+    .word  IE_TIMER0_DMA1_CLEAR_MASK      @ 0810b49c f7fd0000  Clear IE bits 3 (Timer 0) and 9 (DMA1).
+lit_soundcnt_h_b4a0:
+    .word  SOUNDCNT_H                     @ 0810b4a0 82000004  Direct Sound control register.
+lit_soundcnt_l_b4a4:
+    .word  SOUNDCNT_L                     @ 0810b4a4 80000004  PSG master volume and stereo routing.
 
 @ Called by FUN_0810c6a6 (audio engine main tick outer loop) with r1=0..7; processes sequence data for a single audio channel. Reads channel control block at IWRAM 0x030050cc + r1 offset ([+0x89*4+r1*0x28*4]): current sequence pointer r6 ([+0x0]) and OBJ output slot pointer r7 (r2). If channel not active ([+0x1f] bit7=0), returns immediately. Active path: decrements pending-play count ([+0xc] strh); checks bit0 (loop restart), bit1 (pending stop), bit4 (trigger note) flags; reads opcodes byte-by-byte from sequence r6 and dispatches via large switch: 0xef=stop/rest, 0xf9=loop_restart, 0xf8=set_volume, 0xf7=set_pitch_flag, 0xf6=sequence_jump, 0xf5=set_soundcnt, 0xf4=set_transpose, 0xf3=set_freq, 0xf2=set_note_and_pitch, 0xfc=loop_control, 0xfd=end_sequence; non-control bytes (<=0xef) dispatch by pitch range to set_freq_slot_note_byte / set_freq_slot_volume_pitch / set_freq_slot_note_mask_bit. Exit: pop{r2..r7}; pop{r1}; bx r1 -> Sub-case E void.
 @ 
@@ -14668,7 +14558,7 @@ LAB_0810df2e:
     pop {r1}                                 @ 0810df32 02bc
     bx r1                                    @ 0810df34 0847
     .zero  0x2
-DWORD_0810df38:
+sound_mixer_arm_image:
     .word  0xe92d5ff0                     @ 0810df38 f05f2de9
 .arm
     sub sp,sp,#0xd8                          @ 0810df3c d8d04de2

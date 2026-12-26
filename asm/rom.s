@@ -2579,7 +2579,11 @@ card_subtype_category_table:
     .word 0, 1, 3, 3, 2, 2, 1, 1
     .word 1, 0, 4, 5, 6, 7, 8, 9
 card_attr_order_table:  @ 0x09e4f204 (32 u32 card attr flag IDs, indexed by display slot)
-    .incbin "roms/2343.gba", 0x1E4F204, 0x144
+    .word 21, 22, 23, 24, 26, 18, 25, 3
+    .word 4, 5, 27, 6, 7, 11, 10, 8
+    .word 9, 28, 29, 12, 13, 20, 2, 16
+    .word 14, 15, 0, 1, 30, 31, 19, 17
+    .incbin "roms/2343.gba", 0x1E4F284, 0xC4
 empty_game_text_string:
     .asciz ""
     .incbin "roms/2343.gba", 0x1E4F349, 0xD9
@@ -4180,7 +4184,12 @@ card_name_initial_fold_table:  @ 0x09e6115c
     .word  card_name_initial_fold_chars  @ +4 折叠结果
 sjis_fullwidth_digits_ptr:  @ 0x09e61164
     .word  sjis_fullwidth_digits  @ format_signed_decimal_fullwidth_sjis 读：全角数字与负号
-	.incbin "roms/2343.gba", 0x1E61168, 0x24     @ ..0x1E6118C 文件路径表前（0x09e61168 由 0x0810ad78 引用，0x09e61178 由 0x08015084 引用，未结构化）
+card_list_main_page_step_fns:  @ 0x09e61168
+    .word init_card_list_main_scene + 1
+    .word tick_card_list_main_page_frame + 1
+    .word finish_card_list_main_page_and_save_deck + 1
+    .word 0
+    .incbin "roms/2343.gba", 0x1E61178, 0x14
 
 @ 内部文件路径表（ROM偏移 0x1E6118C - 0x1E63BE8）
 @ 339 条 null 终止 ASCII 文件路径（deck/*.ydc, titleEx/*.LZncgr 等），共 10,844 字节

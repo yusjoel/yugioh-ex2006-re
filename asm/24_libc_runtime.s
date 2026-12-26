@@ -7622,7 +7622,7 @@ LAB_08114392:
     adds r0,r3,#0x0    @ 08114396 181c
     pop {r4,pc}                              @ 08114398 10bd
     .zero  0x6
-DWORD_081143a0:
+sound_wave_pattern_bank_alt:
     .word  0x00000000                     @ 081143a0 00000000
 DWORD_081143a4:
     .word  0x00000000                     @ 081143a4 00000000
@@ -10635,7 +10635,7 @@ LAB_083615d2:
     .word  0x02020202                     @ 084bb748 02020202
     .word  0x02020202                     @ 084bb74c 02020202
     ROM_INCBIN 0x4bb750, 0x2fc0
-DWORD_084be710:
+sound_wave_pattern_bank:
     .word  0x00000000                     @ 084be710 00000000
 DWORD_084be714:
     .word  0x00000000                     @ 084be714 00000000
@@ -10786,16 +10786,16 @@ DWORD_084c5928:
 DWORD_084c7368:
     .word  0x00640000                     @ 084c7368 00006400
     ROM_INCBIN 0x4c736c, 0x1fc
-DAT_084c7568:
+sound_timer_rate_q12_scales:
     .hword 0x1000                         @ 084c7568 0010
     .byte  0xd1, 0x0d, 0x00, 0x0c, 0x2e, 0x0a, 0x00, 0x08
 DAT_084c7572:
     .hword 0x0007                         @ 084c7572 0700
     ROM_INCBIN 0x4c7574, 0xb0
-DWORD_084c7624:
+sound_dma_reset_data:
     .word  0xffffffff                     @ 084c7624 ffffffff
     .byte  0x02, 0x04, 0x06, 0x08, 0xff, 0xff, 0xff, 0xff, 0x02, 0x04, 0x06, 0x08
-DAT_084c7634:
+sound_timer0_reload_values:
     .word  0x0000fce2                     @ 084c7634 e2fc0000
 
 /* End */

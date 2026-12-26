@@ -1,6 +1,1 @@
-Called via the indirect call table of tick_card_list_hub_by_bg0cnt (0x0810ad20); is the generic frame handler entry for the card_list scene (mode=normal). Sequentially calls four standard frame functions: tick_card_list_input_and_render (main tick) / draw_card_list_cursor_sprites (OAM render) / return_one_scene_card_list (scene container stub) / return_one_card_list_oam_stub (OAM stub). If tick returns 0, returns 0 (frame incomplete). Otherwise sets gPrng[0x81*4] = (existing & 0xffffc03f) | 0x80 to set BG0CNT screen_base=2. Returns r0=0 or r0=1.
-
-Constants:
-- gPrng[0x81*4=0x204] = BG0CNT mirror
-- 0xffffc03f = BG0CNT field mask
-- 0x80 = screen_base=2 (bit[8]=1)
+Step 1 of card_list_main_page_step_fns. Call tick_card_list_input_and_render, draw_card_list_cursor_sprites, return_one_scene_card_list and return_one_card_list_oam_stub. Return 0 if the first call returns 0. Otherwise select step 2 and return 1.

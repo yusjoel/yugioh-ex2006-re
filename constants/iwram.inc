@@ -62,3 +62,15 @@
 
 @ F21-Seg-2 字面量
 .equ gCallbackSearchLastIndex, 0x030001b6
+
+@ F23-Seg-4
+.equ SOUND_ENGINE_DMA_ROUTE_FLAG_CLEAR, 0xffef  @ 清声音引擎 +0x364 半字 bit 4 的路由标记。
+.equ SOUND_ENGINE_TIMER_RATE_OFFSET, 0x38a  @ gSoundEngineState 的 Timer 0 速率索引字节偏移。
+.equ gSoundDmaSourceSlots, 0x300546c  @ 12 个 DMA 源记录，步长 0x1c。
+.equ gSoundFifoDmaBuffer, 0x30055c0  @ FIFO DMA 两段连续源缓冲，每段 0x20 字节。
+.equ gSoundDmaResetData, 0x3005648  @ DMA3 复制 8 个半字的声音重置数据目标。
+.equ gSoundMixerArmImage, 0x3004c0c  @ DMA3 装载的 ARM 混音镜像入口。
+.equ gSoundEngineState, 0x30050cc  @ IWRAM 声音引擎状态，+0x364 控制半字。
+.equ gSoundFreqSlots, 0x3005608  @ 三个频率槽，步长 0x14。
+.equ gSoundDmaPrimeSink, 0x30055bc  @ 声音 DMA1/2 启动前的固定写入目标。
+.equ gSoundMixerControl, 0x3005644  @ 声音混音控制字，初始化频率槽前清零。

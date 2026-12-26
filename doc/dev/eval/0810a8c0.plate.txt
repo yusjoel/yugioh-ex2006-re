@@ -1,0 +1,1 @@
+Clear message box and stats panel enable bits 0 and 1 of gCardListView + 0x1f before switching the active card list panel.

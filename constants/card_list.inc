@@ -198,3 +198,6 @@
 .equ CARD_LIST_OPTION_GRID_CAPTION_ABOVE_DY, 0x0000ffe7  @ u16 -25：选项格框说明框在上方（记录 +2 = 0）时相对格框 Y 的偏移
 .equ CARD_LIST_OPTION_GRID_CAPTION_SIDE_DY, 0xfffc0000  @ 高半字 -4：(row<<20)+本值 再 >>16 得 row*16-4，说明框在左/右侧（+2 = 2/3）时的 Y 偏移
 .equ CARD_LIST_OPTION_GRID_CAPTION_X_1FC_SUBST, 0x000001fd  @ 说明框左端精灵 X 回绕后为 0x1fc 时改写为 0x1fd
+
+@ F23-Seg-4
+.equ CARD_LIST_STATS_POPUP_Y_OFFSET, 0xffe3  @ 统计浮窗相对 Y 偏移（有符号半字 -29）。
