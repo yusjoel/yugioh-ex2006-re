@@ -17,3 +17,8 @@
 .equ POPCOUNT_MASK_HI8,   0xff00ff00  @ hi-8 mask (upper byte of each halfword); 1 use
 .equ POPCOUNT_MASK_LO8,   0x00ff00ff  @ lo-8 mask (lower byte of each halfword); 1 use
 @ Step 5: final merge -- OAM_ATTR0_HIDDEN (0x0000ffff, oam_attr.inc) reused for MASK_LO16
+
+@ F23-Seg-8
+.equ LIBGCC_MULTIPLY_LOW_HALF_MASK, 0xffff  @ 64 位乘法的 16 位分量掩码。
+.equ WORD_ZERO_BYTE_BIAS, 0xfefefeff  @ 按字检测零字节，先加此值再与原值反码和每字节高位相与。
+.equ WORD_BYTE_HIGH_BITS, 0x80808080  @ 每字节最高位，供按字检测零字节。

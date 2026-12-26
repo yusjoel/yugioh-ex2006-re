@@ -1,0 +1,1 @@
+ROM source of the 0x4c-byte verifier copied into IWRAM. Set SRAM wait bits to 3 and compare r2 bytes at r0 and r1. Return zero when the bytes match or the byte count is zero. On a mismatch return the address in the second buffer.

@@ -1,0 +1,1 @@
+Set WAITCNT SRAM wait bits to 3 and copy r2 bytes from r0 to r1. A zero count skips the byte loop. Used by the SRAM copy and verify retry loop.

@@ -1,0 +1,1 @@
+Invoke BIOS Div (SVC 6) and return its signed quotient in r0. The BIOS also leaves the remainder in r1.

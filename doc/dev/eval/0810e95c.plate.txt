@@ -1,0 +1,1 @@
+Copy r2 bytes from r1 to r0 and return the original destination. Use aligned word copies when source, destination and remaining length permit.

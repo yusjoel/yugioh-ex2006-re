@@ -127,3 +127,7 @@
 .equ SOUND_DELAY_LARGE_BUFFER_LAST_BYTE, 0x3fff  @ 两个 0x2000 字节环形延迟缓冲的合计清零上界。
 .equ SOUND_DELAY_SMALL_BUFFER_LAST_BYTE, 0x1fff  @ 单个 0x2000 字节延迟缓冲的最后字节下标。
 .equ SOUND_ADPCM_SAMPLE_MAX, 0x7fff  @ IMA ADPCM 解码器有符号半字上饱和值。
+
+@ F23-Seg-8
+.equ gIwramSramReadRoutine, 0x30056f8  @ 从 ROM 复制的 SRAM 读取 Thumb 存放地址，入口标记另加一。
+.equ gIwramSramVerifyRoutine, 0x3005658  @ 从 ROM 复制的 SRAM 验证 Thumb 存放地址，入口标记另加一。

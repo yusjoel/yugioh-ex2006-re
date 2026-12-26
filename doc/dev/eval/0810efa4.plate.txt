@@ -1,0 +1,1 @@
+Prepare a memory-backed input stream for the NUL-terminated source, the format, and the variadic argument list. Install sscanf_empty_stream_read as the refill callback and pass the stream to __svfscanf.

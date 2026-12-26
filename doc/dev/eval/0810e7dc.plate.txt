@@ -1,0 +1,1 @@
+Return the unsigned quotient of r0 divided by r1 using shifts and conditional subtraction. Dispatch a zero divisor to ignore_div_by_zero and return zero.

@@ -1,0 +1,1 @@
+Compare up to r2 bytes at r0 and r1 as unsigned bytes. Return zero for equality or the difference between the first differing bytes.

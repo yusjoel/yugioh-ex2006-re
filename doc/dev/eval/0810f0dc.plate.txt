@@ -1,0 +1,1 @@
+Return the bytes before the first NUL at r0. Use a zero-byte test on aligned words before checking the terminating bytes.

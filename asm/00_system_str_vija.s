@@ -3800,7 +3800,7 @@ LAB_0801503c:
     bls LAB_080150a4                         @ 08015070 18d9
     adds r0,r4,#0x0    @ 08015072 201c
     .hword 0x4641    @ 08015074 4146
-    bl bios_huff_uncomp                      @ 08015076 f9f0cff9
+    bl bios_lz77_uncomp_vram                 @ 08015076 f9f0cff9
     b LAB_080150f8                           @ 0801507a 3de0
 fs_load_ptr_key_hash:
     .word  fs_key_hash                    @ 0801507c 8099e309
@@ -3836,7 +3836,7 @@ LAB_080150a4:
 LAB_080150ba:
     adds r0,r4,#0x0    @ 080150ba 201c
     adds r1,r5,#0x0    @ 080150bc 291c
-    bl bios_lz77_uncomp                      @ 080150be f9f0adf9
+    bl bios_lz77_uncomp_wram                 @ 080150be f9f0adf9
     adds r0,r5,#0x4    @ 080150c2 281d
     .hword 0x4641    @ 080150c4 4146
     cmp r1,#0x0                              @ 080150c6 0029

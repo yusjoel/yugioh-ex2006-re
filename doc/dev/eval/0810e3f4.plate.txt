@@ -1,0 +1,1 @@
+Invoke BIOS CpuFastSet (SVC 0x0c) using r0 source, r1 destination, and r2 transfer control.

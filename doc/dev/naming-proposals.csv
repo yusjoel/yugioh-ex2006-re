@@ -4926,12 +4926,13 @@ address,name,proposed_name,score,tags
 0x0810e3fc,bios_div,,,
 0x0810e400,get_bios_div_remainder,,,
 0x0810e408,check_bios_checksum_parity,,,
-0x0810e418,bios_huff_uncomp,,,
-0x0810e41c,bios_lz77_uncomp,,,
+0x0810e418,bios_lz77_uncomp_vram,,,
+0x0810e41c,bios_lz77_uncomp_wram,,,
 0x0810e420,copy_bytes_with_waitcnt_rom_stub,,,sys
 0x0810e460,copy_bytes_with_waitcnt,,,sys;scene_duel_puzzle
+0x0810e4a0,verify_sram_bytes_with_waitcnt_rom_stub,,,
 0x0810e4ec,init_sram_stubs_in_iwram,,,sys
-0x0810e588,copy_with_waitcnt_and_verify_loop,,,scene_duel_puzzle
+0x0810e588,copy_sram_bytes_and_verify,,,scene_duel_puzzle
 0x0810e5c8,invoke_r0,,,
 0x0810e5cc,invoke_r1,,,
 0x0810e5d0,invoke_r2,,,

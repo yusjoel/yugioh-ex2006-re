@@ -1,0 +1,1 @@
+Compare up to r2 bytes of the two strings as unsigned bytes. Return zero on equality within the limit or the difference between the first differing bytes.

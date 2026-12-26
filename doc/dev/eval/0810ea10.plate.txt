@@ -1,0 +1,1 @@
+Sort the r1 elements of width r2 at r0 using the comparator in r3. Partition longer ranges and use insertion sorting on short ranges.

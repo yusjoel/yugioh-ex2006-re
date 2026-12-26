@@ -1,0 +1,1 @@
+Copy up to r2 bytes from r1 to r0, padding the remaining destination bytes with NUL if the source terminates early. Return the original destination.

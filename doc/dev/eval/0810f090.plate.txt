@@ -1,0 +1,1 @@
+Copy the NUL-terminated string from r1 into r0, including the terminator, and return the original destination.

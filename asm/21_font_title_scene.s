@@ -12566,7 +12566,7 @@ lit_ewram_base_9c80:
 lit_save_checksum_ewram_offset_9c84:
     .word  SAVE_CHECKSUM_EWRAM_OFFSET     @ 080f9c84 cc6e0000  Byte offset of the checksum halfword, also the exclusive end of the covered save bytes.
 
-@ Call refresh_save_signature_and_checksum and then copy_with_waitcnt_and_verify_loop with source EWRAM_BASE, destination 0x0e000000 and byte count 0x6ed0. The wrapper restores its caller's return address through r0 after the transfer.
+@ Call refresh_save_signature_and_checksum and then copy_sram_bytes_and_verify with source EWRAM_BASE, destination 0x0e000000 and byte count 0x6ed0. The wrapper restores its caller's return address through r0 after the transfer.
 write_save_image_to_sram:
     push {lr}                                @ 080f9c88 00b5
     bl refresh_save_signature_and_checksum   @ 080f9c8a fff7edff
@@ -12574,7 +12574,7 @@ write_save_image_to_sram:
     movs r1,#0xe0    @ 080f9c90 e021
     lsls r1,r1,#0x14    @ 080f9c92 0905
     ldr r2, lit_puzzle_low_ewram_state_size_9ca4 @ 080f9c94 034a
-    bl copy_with_waitcnt_and_verify_loop     @ 080f9c96 14f077fc
+    bl copy_sram_bytes_and_verify            @ 080f9c96 14f077fc
     pop {r0}                                 @ 080f9c9a 01bc
     bx r0                                    @ 080f9c9c 0047
     .zero  0x2

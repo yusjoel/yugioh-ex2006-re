@@ -1,0 +1,1 @@
+Call refresh_save_signature_and_checksum and then copy_sram_bytes_and_verify with source EWRAM_BASE, destination 0x0e000000 and byte count 0x6ed0. The wrapper restores its caller's return address through r0 after the transfer.

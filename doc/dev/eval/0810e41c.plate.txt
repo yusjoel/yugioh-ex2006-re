@@ -1,0 +1,1 @@
+Invoke the BIOS LZ77 decompressor with byte destination writes (SVC 0x11). The source is r0 and the destination is r1.

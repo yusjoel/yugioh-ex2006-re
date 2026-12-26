@@ -1,0 +1,1 @@
+Find the NUL terminator of r0, append the NUL-terminated string from r1 including its terminator, and return the original destination.

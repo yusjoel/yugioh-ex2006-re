@@ -792,3 +792,6 @@ gDuelPhaseFlags_criteria_arr_base = 0x0201b850  @ gDuelPhaseFlags+0x5c0: base ad
 @ F21-Seg-8 字面量
 .equ gSaveChoiceState, 0x020297e4
 .equ gStarterDeckSavedRow, 0x02001368
+
+@ F23-Seg-8
+.equ gSramVerifyRoutinePtr, 0x2029ea4  @ 指向已复制到 IWRAM 的 SRAM 验证例程。

@@ -1,0 +1,1 @@
+Compare two NUL-terminated strings as unsigned bytes. Return zero at a shared terminator or the difference between the first differing bytes.

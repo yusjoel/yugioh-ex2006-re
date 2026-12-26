@@ -1,0 +1,1 @@
+Fill r2 bytes at r0 with the low byte of r1. Use repeated-byte words for a sufficiently long aligned destination and return the original destination.

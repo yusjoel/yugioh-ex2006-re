@@ -1,0 +1,1 @@
+Multiply the two 64-bit register pairs r0:r1 and r2:r3, with the low word first in each pair. Use 16-bit partial products and return the low 64 bits in r0:r1.

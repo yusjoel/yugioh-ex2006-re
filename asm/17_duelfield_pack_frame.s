@@ -18792,17 +18792,17 @@ LAB_080d4cbc:
 tick_pack_card_image_scroll_back_pack_scene_record_index_rel_off_4d18:
     .word  PACK_SCENE_RECORD_INDEX_REL_OFF @ 080d4d18 ee060000  Current descriptor index relative to scene subcontext pack_ui_state+0xc; +0x6ee reaches absolute+0x6fa.
 
-@ Load pack-scene BG resource index3. Decompress LZ77 tiles to0x0600d000 and the LZ77 map to0x0600f000 through the actual SVC0x12 VRAM wrapper, retaining its historical bios_huff_uncomp symbol name. Both ROM headers are0x10. Copy32 palette bytes from resource index3 to BG palette bank13. No Huffman resource is decoded here.
+@ Load pack scene BG resource index 3. Decompress the LZ77 tiles to 0x0600d000 and map to 0x0600f000 via bios_lz77_uncomp_vram. Copy 32 palette bytes to BG palette bank 13.
 load_pack_bg_tiles_and_palette:
     push {lr}                                @ 080d4d1c 00b5
     ldr r0, load_pack_bg_tiles_and_palette_pack_scene_bg_tile_ptrs_4d44 @ 080d4d1e 0948
     ldr r0,[r0,#0xc]                         @ 080d4d20 c068
     ldr r1, load_pack_bg_tiles_and_palette_pack_scene_bg_tiles_4d48 @ 080d4d22 0949
-    bl bios_huff_uncomp                      @ 080d4d24 39f078fb
+    bl bios_lz77_uncomp_vram                 @ 080d4d24 39f078fb
     ldr r0, load_pack_bg_tiles_and_palette_pack_scene_bg_map_ptrs_4d4c @ 080d4d28 0848
     ldr r0,[r0,#0xc]                         @ 080d4d2a c068
     ldr r1, load_pack_bg_tiles_and_palette_card_display_frame_bg_map_4d50 @ 080d4d2c 0849
-    bl bios_huff_uncomp                      @ 080d4d2e 39f073fb
+    bl bios_lz77_uncomp_vram                 @ 080d4d2e 39f073fb
     ldr r0, load_pack_bg_tiles_and_palette_pack_scene_bg_palette_bank13_4d54 @ 080d4d32 0848
     ldr r1, load_pack_bg_tiles_and_palette_pack_scene_bg_palette_ptrs_4d58 @ 080d4d34 0849
     ldr r1,[r1,#0xc]                         @ 080d4d36 c968

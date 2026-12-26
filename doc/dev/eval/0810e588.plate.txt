@@ -1,0 +1,1 @@
+Copy r2 bytes from r0 to r1 with copy_bytes_with_waitcnt, then call the IWRAM verifier through gSramVerifyRoutinePtr with the same arguments. Retry on a nonzero result, for at most three attempts. Return zero on a full match or the first mismatching address in the destination from the final attempt.

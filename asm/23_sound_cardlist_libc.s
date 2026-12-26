@@ -14340,71 +14340,59 @@ lit_sound_adpcm_sample_max_e3ec:
 lit_sound_dma_reset_data_e3f0:
     .word  gSoundDmaResetData             @ 0810e3f0 48560003  Initialised IWRAM table of signed IMA ADPCM step-index deltas.
 
-@ BIOS SWI 0xC = CpuFastSet (32 B chunks)
+@ Invoke BIOS CpuFastSet (SVC 0x0c) using r0 source, r1 destination, and r2 transfer control.
 bios_cpu_fast_set:
 .thumb
     svc 0xc                                  @ 0810e3f4 0cdf
     bx lr                                    @ 0810e3f6 7047
 
-@ BIOS SWI 0xB = CpuSet (word/halfword)
+@ Invoke BIOS CpuSet (SVC 0x0b) using r0 source, r1 destination, and r2 transfer control.
 bios_cpu_set:
     svc 0xb                                  @ 0810e3f8 0bdf
     bx lr                                    @ 0810e3fa 7047
 
-@ BIOS SWI 0x6 = Div
+@ Invoke BIOS Div (SVC 6) and return its signed quotient in r0. The BIOS also leaves the remainder in r1.
 bios_div:
     svc 0x6                                  @ 0810e3fc 06df
     bx lr                                    @ 0810e3fe 7047
 
-@ Invokes BIOS SVC 0x6 (Div, r0/r1 inputs); BIOS writes quotient to r0 and remainder to r1. Then `adds r0,r1,#0` overwrites r0 with r1 (remainder) and returns the remainder. Sibling of bios_div (0x0810e3fc, returns quotient directly); bios_div preserves the quotient, this function discards it and returns the remainder. Heavily called (~33 callers) by scene_pack / card_image regions for modulo operations such as sprite row/column coordinate computation.
-@ 
-@ Constants:
-@ BIOS_DIV=SVC 0x6 (Div: r0=numerator, r1=denominator -> r0=quotient, r1=remainder)
+@ Invoke BIOS Div (SVC 6), copy the remainder from r1 to r0 and return.
 get_bios_div_remainder:
     svc 0x6                                  @ 0810e400 06df
     adds r0,r1,#0x0    @ 0810e402 081c
     bx lr                                    @ 0810e404 7047
     .zero  0x2
 
-@ Invokes BIOS SVC 0xd (BiosCheckSum), subtracts the official GBA BIOS checksum constant 0xbaae187f from the return value, then ANDs with 0x1 to extract bit0 parity. Returns 0 if BIOS is intact and unmodified; returns 1 otherwise. Used for runtime BIOS integrity verification. Called by FUN_080f4c14 (dma;sys;display region) during DMA / display system initialization.
-@ 
-@ Constants:
-@ BIOS_CHECKSUM_SVC=SVC 0xd (BiosCheckSum)
-@ OFFICIAL_CRC=0xbaae187f (official GBA BIOS checksum constant)
-@ PARITY_MASK=0x1 (bit0 parity mask)
+@ Invoke BIOS CheckSum (SVC 0x0d). Return bit 0 of the BIOS value minus BIOS_CHECKSUM_PARITY_REFERENCE.
 check_bios_checksum_parity:
     svc 0xd                                  @ 0810e408 0ddf
-    ldr r1, DAT_0810e414                     @ 0810e40a 0249
+    ldr r1, lit_bios_checksum_parity_reference_e414 @ 0810e40a 0249
     subs r0,r0,r1    @ 0810e40c 401a
     movs r1,#0x1    @ 0810e40e 0121
     ands r0,r1    @ 0810e410 0840
     bx lr                                    @ 0810e412 7047
-DAT_0810e414:
-    .word  0xbaae187f                     @ 0810e414 7f18aeba
+lit_bios_checksum_parity_reference_e414:
+    .word  BIOS_CHECKSUM_PARITY_REFERENCE @ 0810e414 7f18aeba  Subtract this reference before testing only bit 0 of the BIOS checksum.
 
-@ BIOS SWI 0x12 = HuffUnComp
-bios_huff_uncomp:
+@ Invoke the BIOS LZ77 decompressor with halfword destination writes (SVC 0x12). The source is r0 and the destination is r1.
+bios_lz77_uncomp_vram:
     svc 0x12                                 @ 0810e418 12df
     bx lr                                    @ 0810e41a 7047
 
-@ BIOS SWI 0x11 = LZ77UnCompReadNormalWrite8bit
-bios_lz77_uncomp:
+@ Invoke the BIOS LZ77 decompressor with byte destination writes (SVC 0x11). The source is r0 and the destination is r1.
+bios_lz77_uncomp_wram:
     svc 0x11                                 @ 0810e41c 11df
     bx lr                                    @ 0810e41e 7047
 
-@ ROM stub for byte copy with WAITCNT setup, structurally identical to copy_bytes_with_waitcnt (0x0810e460). init_sram_stubs_in_iwram (0x0810e4ec) copies this stub's machine code from ROM address 0x0810e421 to IWRAM 0x030056f8 for faster execution. Logic: sets WAITCNT (0x04000204) bits[1:0]=3 (SRAM 8-cycle wait), then copies r2(count) bytes from r0(src) to r1(dst) one byte at a time. SRAM requires 8-bit access; WAITCNT ensures correct bus timing. No direct callers; address referenced as ROM source data via DAT_0810e500 inside init_sram_stubs_in_iwram.
-@ 
-@ Constants:
-@ - WAITCNT=0x04000204 (wait state control register)
-@ - SRAM_WAIT_MASK=0x0000fffc (clear bits[1:0])
-@ - SRAM_WAIT_8CYCLES=0x3 (8 wait cycles)
+@ ROM source of the 64-byte Thumb routine copied by init_sram_stubs_in_iwram. Set SRAM wait bits to 3, then copy r2 bytes from r0 to r1. A zero count skips the byte loop.
 copy_bytes_with_waitcnt_rom_stub:
-    .word  0x1c05b530                     @ 0810e420 30b5051c
+    push {r4,r5,lr}                          @ 0810e420 30b5
+    adds r5,r0,#0x0    @ 0810e422 051c
     adds r4,r1,#0x0    @ 0810e424 0c1c
     adds r3,r2,#0x0    @ 0810e426 131c
-    ldr r2, PTR_WAITCNT_0810e458             @ 0810e428 0b4a
+    ldr r2, lit_waitcnt_e458                 @ 0810e428 0b4a
     ldrh r0,[r2,#0x0]                        @ 0810e42a 1088
-    ldr r1, DAT_0810e45c                     @ 0810e42c 0b49
+    ldr r1, lit_waitcnt_sram_wait_clear_mask_e45c @ 0810e42c 0b49
     ands r0,r1    @ 0810e42e 0840
     movs r1,#0x3    @ 0810e430 0321
     orrs r0,r1    @ 0810e432 0843
@@ -14428,20 +14416,20 @@ LAB_0810e450:
     pop {r0}                                 @ 0810e452 01bc
     bx r0                                    @ 0810e454 0047
     .zero  0x2
-PTR_WAITCNT_0810e458:
-    .word  WAITCNT                        @ 0810e458 04020004
-DAT_0810e45c:
-    .word  0x0000fffc                     @ 0810e45c fcff0000
+lit_waitcnt_e458:
+    .word  WAITCNT                        @ 0810e458 04020004  Preserve other WAITCNT fields and set SRAM wait bits 0 and 1.
+lit_waitcnt_sram_wait_clear_mask_e45c:
+    .word  WAITCNT_SRAM_WAIT_CLEAR_MASK   @ 0810e45c fcff0000  Clear WAITCNT SRAM wait control bits 0 and 1 before setting them to 3.
 
-@ copy_bytes_with_waitcnt: configures WAITCNT (0x04000204) bits[1:0]:=3 (SRAM 8 wait cycles) before byte-by-byte copy of r2 bytes from r0 (src) to r1 (dst). r2==-1 skips copy. SRAM requires 8-bit-only access; WAITCNT setup ensures correct timing. Called 3 times by FUN_0810e588 (scene_duel_puzzle) for SRAM save-data write.
+@ Set WAITCNT SRAM wait bits to 3 and copy r2 bytes from r0 to r1. A zero count skips the byte loop. Used by the SRAM copy and verify retry loop.
 copy_bytes_with_waitcnt:
     push {r4,r5,lr}                          @ 0810e460 30b5
     adds r5,r0,#0x0    @ 0810e462 051c
     adds r4,r1,#0x0    @ 0810e464 0c1c
     adds r3,r2,#0x0    @ 0810e466 131c
-    ldr r2, PTR_WAITCNT_0810e498             @ 0810e468 0b4a
+    ldr r2, lit_waitcnt_e498                 @ 0810e468 0b4a
     ldrh r0,[r2,#0x0]                        @ 0810e46a 1088
-    ldr r1, DAT_0810e49c                     @ 0810e46c 0b49
+    ldr r1, lit_waitcnt_sram_wait_clear_mask_e49c @ 0810e46c 0b49
     ands r0,r1    @ 0810e46e 0840
     movs r1,#0x3    @ 0810e470 0321
     orrs r0,r1    @ 0810e472 0843
@@ -14465,43 +14453,74 @@ LAB_0810e490:
     pop {r0}                                 @ 0810e492 01bc
     bx r0                                    @ 0810e494 0047
     .zero  0x2
-PTR_WAITCNT_0810e498:
-    .word  WAITCNT                        @ 0810e498 04020004
-DAT_0810e49c:
-    .word  0x0000fffc                     @ 0810e49c fcff0000
-DAT_0810e4a0:
-    .hword 0xb530                         @ 0810e4a0 30b5
-    ROM_INCBIN 0x10e4a2, 0x4a
+lit_waitcnt_e498:
+    .word  WAITCNT                        @ 0810e498 04020004  Preserve other WAITCNT fields and set SRAM wait bits 0 and 1.
+lit_waitcnt_sram_wait_clear_mask_e49c:
+    .word  WAITCNT_SRAM_WAIT_CLEAR_MASK   @ 0810e49c fcff0000  Clear WAITCNT SRAM wait control bits 0 and 1 before setting them to 3.
 
-@ System init path: copies two SRAM access stubs from ROM to IWRAM so that SRAM read/write operations run from faster IWRAM. Stub 1: ROM 0x0810e421..0x0810e460 (64 bytes, byte-copy stub) -> IWRAM 0x030056f8; writes IWRAM entry (THUMB ptr 0x030056f9) to [0x02029ea0]. Stub 2: ROM 0x0810e4a1..0x0810e4ec (76 bytes, another copy stub) -> IWRAM 0x03005658; writes IWRAM entry (THUMB ptr 0x03005659) to [0x02029ea4]. Finally sets WAITCNT bits[1:0]=3 (SRAM 8-cycle wait). Called once by FUN_080f4c14 (tags: dma;sys;display) during DMA/display system init.
-@ 
-@ Constants:
-@ - ROM_STUB1_START=0x0810e421 (copy_bytes_with_waitcnt_rom_stub THUMB ptr)
-@ - ROM_STUB1_END=0x0810e461
-@ - IWRAM_STUB1=0x030056f8
-@ - PTR_STUB1=[0x02029ea0]:=0x030056f9
-@ - ROM_STUB2_START=0x0810e4a1
-@ - ROM_STUB2_END=0x0810e4ed
-@ - IWRAM_STUB2=0x03005658
-@ - PTR_STUB2=[0x02029ea4]:=0x03005659
-@ - WAITCNT=0x04000204, SRAM_WAIT_8CYCLES=0x3
+@ ROM source of the 0x4c-byte verifier copied into IWRAM. Set SRAM wait bits to 3 and compare r2 bytes at r0 and r1. Return zero when the bytes match or the byte count is zero. On a mismatch return the address in the second buffer.
+verify_sram_bytes_with_waitcnt_rom_stub:
+    push {r4,r5,lr}                          @ 0810e4a0 30b5
+    adds r5,r0,#0x0    @ 0810e4a2 051c
+    adds r4,r1,#0x0    @ 0810e4a4 0c1c
+    adds r3,r2,#0x0    @ 0810e4a6 131c
+    ldr r2, lit_waitcnt_e4d4                 @ 0810e4a8 0a4a
+    ldrh r0,[r2,#0x0]                        @ 0810e4aa 1088
+    ldr r1, lit_waitcnt_sram_wait_clear_mask_e4d8 @ 0810e4ac 0a49
+    ands r0,r1    @ 0810e4ae 0840
+    movs r1,#0x3    @ 0810e4b0 0321
+    orrs r0,r1    @ 0810e4b2 0843
+    strh r0,[r2,#0x0]                        @ 0810e4b4 1080
+    subs r3,#0x1    @ 0810e4b6 013b
+    movs r0,#0x1    @ 0810e4b8 0120
+    rsbs r0,r0,#0    @ 0810e4ba 4042
+    cmp r3,r0                                @ 0810e4bc 8342
+    beq LAB_0810e4e2                         @ 0810e4be 10d0
+    adds r2,r0,#0x0    @ 0810e4c0 021c
+LAB_0810e4c2:
+    ldrb r1,[r4,#0x0]                        @ 0810e4c2 2178
+    ldrb r0,[r5,#0x0]                        @ 0810e4c4 2878
+    adds r5,#0x1    @ 0810e4c6 0135
+    adds r4,#0x1    @ 0810e4c8 0134
+    cmp r1,r0                                @ 0810e4ca 8142
+    beq LAB_0810e4dc                         @ 0810e4cc 06d0
+    subs r0,r4,#0x1    @ 0810e4ce 601e
+    b LAB_0810e4e4                           @ 0810e4d0 08e0
+    .zero  0x2
+lit_waitcnt_e4d4:
+    .word  WAITCNT                        @ 0810e4d4 04020004  Preserve other WAITCNT fields and set SRAM wait bits 0 and 1.
+lit_waitcnt_sram_wait_clear_mask_e4d8:
+    .word  WAITCNT_SRAM_WAIT_CLEAR_MASK   @ 0810e4d8 fcff0000  Clear WAITCNT SRAM wait control bits 0 and 1 before setting them to 3.
+LAB_0810e4dc:
+    subs r3,#0x1    @ 0810e4dc 013b
+    cmp r3,r2                                @ 0810e4de 9342
+    bne LAB_0810e4c2                         @ 0810e4e0 efd1
+LAB_0810e4e2:
+    movs r0,#0x0    @ 0810e4e2 0020
+LAB_0810e4e4:
+    pop {r4,r5}                              @ 0810e4e4 30bc
+    pop {r1}                                 @ 0810e4e6 02bc
+    bx r1                                    @ 0810e4e8 0847
+    .zero  0x2
+
+@ Clear the Thumb bit from the two source entries. Copy the 0x40-byte read routine and the 0x4c-byte verifier into gIwramSramReadRoutine and gIwramSramVerifyRoutine. Publish the Thumb-marked entries through gSramReadRoutinePtr and gSramVerifyRoutinePtr, then set the WAITCNT SRAM wait bits to 3.
 init_sram_stubs_in_iwram:
     push {lr}                                @ 0810e4ec 00b5
-    ldr r2, DAT_0810e500                     @ 0810e4ee 044a
+    ldr r2, lit_copy_bytes_with_waitcnt_rom_stub_plus_1_e500 @ 0810e4ee 044a
     movs r0,#0x1    @ 0810e4f0 0120
     bics r2,r0    @ 0810e4f2 8243
-    ldr r3, DAT_0810e504                     @ 0810e4f4 034b
-    ldr r0, DAT_0810e508                     @ 0810e4f6 0448
-    ldr r1, DAT_0810e500                     @ 0810e4f8 0149
+    ldr r3, lit_iwram_sram_read_routine_e504 @ 0810e4f4 034b
+    ldr r0, lit_copy_bytes_with_waitcnt_plus_1_e508 @ 0810e4f6 0448
+    ldr r1, lit_copy_bytes_with_waitcnt_rom_stub_plus_1_e500 @ 0810e4f8 0149
     subs r0,r0,r1    @ 0810e4fa 401a
     lsls r0,r0,#0xf    @ 0810e4fc c003
     b LAB_0810e518                           @ 0810e4fe 0be0
-DAT_0810e500:
-    .word  0x0810e421                     @ 0810e500 21e41008
-DAT_0810e504:
-    .word  0x030056f8                     @ 0810e504 f8560003
-DAT_0810e508:
-    .word  0x0810e461                     @ 0810e508 61e41008
+lit_copy_bytes_with_waitcnt_rom_stub_plus_1_e500:
+    .word  copy_bytes_with_waitcnt_rom_stub + 1                     @ 0810e500 21e41008  Thumb source entry for the SRAM read routine. Clear bit 0 before copying.
+lit_iwram_sram_read_routine_e504:
+    .word  gIwramSramReadRoutine          @ 0810e504 f8560003  IWRAM destination of the 0x40-byte SRAM read routine image.
+lit_copy_bytes_with_waitcnt_plus_1_e508:
+    .word  copy_bytes_with_waitcnt + 1                     @ 0810e508 61e41008  Exclusive Thumb-marked end of the SRAM read routine image.
 LAB_0810e50c:
     ldrh r0,[r2,#0x0]                        @ 0810e50c 1088
     strh r0,[r3,#0x0]                        @ 0810e50e 1880
@@ -14513,29 +14532,29 @@ LAB_0810e518:
     lsrs r1,r0,#0x10    @ 0810e518 010c
     cmp r1,#0x0                              @ 0810e51a 0029
     bne LAB_0810e50c                         @ 0810e51c f6d1
-    ldr r1, DAT_0810e538                     @ 0810e51e 0649
-    ldr r0, DAT_0810e53c                     @ 0810e520 0648
+    ldr r1, lit_sram_read_routine_ptr_e538   @ 0810e51e 0649
+    ldr r0, lit_iwram_sram_read_routine_plus_1_e53c @ 0810e520 0648
     str r0,[r1,#0x0]                         @ 0810e522 0860
-    ldr r2, DAT_0810e540                     @ 0810e524 064a
+    ldr r2, lit_verify_sram_bytes_with_waitcnt_rom_stub_plus_1_e540 @ 0810e524 064a
     movs r0,#0x1    @ 0810e526 0120
     bics r2,r0    @ 0810e528 8243
-    ldr r3, DAT_0810e544                     @ 0810e52a 064b
-    ldr r0, DAT_0810e548                     @ 0810e52c 0648
-    ldr r1, DAT_0810e540                     @ 0810e52e 0449
+    ldr r3, lit_iwram_sram_verify_routine_e544 @ 0810e52a 064b
+    ldr r0, lit_init_sram_stubs_in_iwram_plus_1_e548 @ 0810e52c 0648
+    ldr r1, lit_verify_sram_bytes_with_waitcnt_rom_stub_plus_1_e540 @ 0810e52e 0449
     subs r0,r0,r1    @ 0810e530 401a
     lsls r0,r0,#0xf    @ 0810e532 c003
     b LAB_0810e558                           @ 0810e534 10e0
     .zero  0x2
-DAT_0810e538:
-    .word  0x02029ea0                     @ 0810e538 a09e0202
-DAT_0810e53c:
-    .word  0x030056f9                     @ 0810e53c f9560003
-DAT_0810e540:
-    .word  0x0810e4a1                     @ 0810e540 a1e41008
-DAT_0810e544:
-    .word  0x03005658                     @ 0810e544 58560003
-DAT_0810e548:
-    .word  0x0810e4ed                     @ 0810e548 ede41008
+lit_sram_read_routine_ptr_e538:
+    .word  gSramReadRoutinePtr            @ 0810e538 a09e0202  Publish the Thumb entry of the IWRAM SRAM read routine.
+lit_iwram_sram_read_routine_plus_1_e53c:
+    .word  gIwramSramReadRoutine + 1                     @ 0810e53c f9560003  Thumb entry stored in gSramReadRoutinePtr.
+lit_verify_sram_bytes_with_waitcnt_rom_stub_plus_1_e540:
+    .word  verify_sram_bytes_with_waitcnt_rom_stub + 1                     @ 0810e540 a1e41008  Thumb source entry of the 0x4c-byte verifier. Clear bit 0 before copying.
+lit_iwram_sram_verify_routine_e544:
+    .word  gIwramSramVerifyRoutine        @ 0810e544 58560003  IWRAM destination of the 0x4c-byte verifier image.
+lit_init_sram_stubs_in_iwram_plus_1_e548:
+    .word  init_sram_stubs_in_iwram + 1                     @ 0810e548 ede41008  Exclusive Thumb-marked end of the verifier image.
 LAB_0810e54c:
     ldrh r0,[r2,#0x0]                        @ 0810e54c 1088
     strh r0,[r3,#0x0]                        @ 0810e54e 1880
@@ -14547,12 +14566,12 @@ LAB_0810e558:
     lsrs r1,r0,#0x10    @ 0810e558 010c
     cmp r1,#0x0                              @ 0810e55a 0029
     bne LAB_0810e54c                         @ 0810e55c f6d1
-    ldr r1, DAT_0810e578                     @ 0810e55e 0649
-    ldr r0, DAT_0810e57c                     @ 0810e560 0648
+    ldr r1, lit_sram_verify_routine_ptr_e578 @ 0810e55e 0649
+    ldr r0, lit_iwram_sram_verify_routine_plus_1_e57c @ 0810e560 0648
     str r0,[r1,#0x0]                         @ 0810e562 0860
-    ldr r2, PTR_WAITCNT_0810e580             @ 0810e564 064a
+    ldr r2, lit_waitcnt_e580                 @ 0810e564 064a
     ldrh r0,[r2,#0x0]                        @ 0810e566 1088
-    ldr r1, DAT_0810e584                     @ 0810e568 0649
+    ldr r1, lit_waitcnt_sram_wait_clear_mask_e584 @ 0810e568 0649
     ands r0,r1    @ 0810e56a 0840
     movs r1,#0x3    @ 0810e56c 0321
     orrs r0,r1    @ 0810e56e 0843
@@ -14560,17 +14579,17 @@ LAB_0810e558:
     pop {r0}                                 @ 0810e572 01bc
     bx r0                                    @ 0810e574 0047
     .zero  0x2
-DAT_0810e578:
-    .word  0x02029ea4                     @ 0810e578 a49e0202
-DAT_0810e57c:
-    .word  0x03005659                     @ 0810e57c 59560003
-PTR_WAITCNT_0810e580:
-    .word  WAITCNT                        @ 0810e580 04020004
-DAT_0810e584:
-    .word  0x0000fffc                     @ 0810e584 fcff0000
+lit_sram_verify_routine_ptr_e578:
+    .word  gSramVerifyRoutinePtr          @ 0810e578 a49e0202  Indirect Thumb function pointer to the IWRAM SRAM verifier.
+lit_iwram_sram_verify_routine_plus_1_e57c:
+    .word  gIwramSramVerifyRoutine + 1                     @ 0810e57c 59560003  Thumb entry stored in gSramVerifyRoutinePtr.
+lit_waitcnt_e580:
+    .word  WAITCNT                        @ 0810e580 04020004  Preserve other WAITCNT fields and set SRAM wait bits 0 and 1.
+lit_waitcnt_sram_wait_clear_mask_e584:
+    .word  WAITCNT_SRAM_WAIT_CLEAR_MASK   @ 0810e584 fcff0000  Clear WAITCNT SRAM wait control bits 0 and 1 before setting them to 3.
 
-@ 在 duel_puzzle 场景初始化路径下被 FUN_080f9c88 调用, 以固定源地址 r0 (EWRAM 0x02000000) 向目标 r1 (SRAM 0x0E000000) 拷贝 r2 (0x6ed0) 字节, 拷贝完成后调用 FUN_0810e5d4 进行校验; 若校验失败则重试, 最多循环 3 次 (r7 从 0 到 2). 副作用: 写入 r1 目标内存区域, 并通过 [0x02029ea4] 读取某计数/校验辅助状态. 拷贝通过 copy_bytes_with_waitcnt 完成, 保证等待总线就绪.
-copy_with_waitcnt_and_verify_loop:
+@ Copy r2 bytes from r0 to r1 with copy_bytes_with_waitcnt, then call the IWRAM verifier through gSramVerifyRoutinePtr with the same arguments. Retry on a nonzero result, for at most three attempts. Return zero on a full match or the first mismatching address in the destination from the final attempt.
+copy_sram_bytes_and_verify:
     push {r4,r5,r6,r7,lr}                    @ 0810e588 f0b5
     adds r6,r0,#0x0    @ 0810e58a 061c
     adds r5,r1,#0x0    @ 0810e58c 0d1c
@@ -14588,7 +14607,7 @@ LAB_0810e59a:
     adds r1,r5,#0x0    @ 0810e5a0 291c
     adds r2,r4,#0x0    @ 0810e5a2 221c
     bl copy_bytes_with_waitcnt               @ 0810e5a4 fff75cff
-    ldr r0, DAT_0810e5c4                     @ 0810e5a8 0648
+    ldr r0, lit_sram_verify_routine_ptr_e5c4 @ 0810e5a8 0648
     ldr r3,[r0,#0x0]                         @ 0810e5aa 0368
     adds r0,r6,#0x0    @ 0810e5ac 301c
     adds r1,r5,#0x0    @ 0810e5ae 291c
@@ -14602,48 +14621,50 @@ LAB_0810e5bc:
     pop {r4,r5,r6,r7}                        @ 0810e5be f0bc
     pop {r1}                                 @ 0810e5c0 02bc
     bx r1                                    @ 0810e5c2 0847
-DAT_0810e5c4:
-    .word  0x02029ea4                     @ 0810e5c4 a49e0202
+lit_sram_verify_routine_ptr_e5c4:
+    .word  gSramVerifyRoutinePtr          @ 0810e5c4 a49e0202  Indirect Thumb function pointer to the IWRAM SRAM verifier.
 
-@ Single-instruction function pointer trampoline: executes bx r0 to jump to the address in r0 (THUMB mode bit0=1). Callers load the target function pointer into r0 before bl-ing here; r1..r3 carry arguments passed through to the target. Called from 34 distinct sites covering scene-switch callbacks, card-effect table indirect calls, and display subsystem dispatch. Together with invoke_r1/r2/r3 (0x0810e5cc/d0/d4) forms the GBA ROM APCS-register function-pointer dispatch cluster.
+@ Branch through r0, preserving the return address from the caller. The target low bit selects Thumb or ARM state.
 invoke_r0:
     bx r0                                    @ 0810e5c8 0047
     .byte  0xc0, 0x46
 
-@ Single-instruction function pointer trampoline: executes bx r1 to jump to the target function held in r1. Caller places function pointer in r1; r0/r2/r3 carry arguments. Called from 15 sites, common in card-effect/OBJ-layer/equip handling paths where r1 is used as a non-APCS function pointer slot. Part of the invoke_r0/r1/r2/r3/r6/r7/r8/r10 sibling family.
+@ Branch through r1, preserving the return address from the caller. The target low bit selects Thumb or ARM state.
 invoke_r1:
     bx r1                                    @ 0810e5cc 0847
     .byte  0xc0, 0x46
 
-@ Single-instruction function pointer trampoline: executes bx r2 to jump to the target function held in r2. Caller places function pointer in r2; other registers carry arguments. Called from 14 sites, common in equip-effect and duel_field computation paths. Part of the invoke_r0/r1/r2/r3 GBA function-pointer dispatch trampoline cluster.
+@ Branch through r2, preserving the return address from the caller. The target low bit selects Thumb or ARM state.
 invoke_r2:
     bx r2                                    @ 0810e5d0 1047
     .byte  0xc0, 0x46
 
-@ Single-instruction function pointer trampoline: executes bx r3 to jump to the target function held in r3. Caller places function pointer in r3 before bl-ing here; r0/r1/r2 carry arguments. Called from 17 sites; key uses: (1) dispatch_effect_handler_by_card_id loads card handler fn ptr from effect table [ptr+4] and calls via this trampoline; (2) copy_with_waitcnt_and_verify_loop loads IWRAM verify stub from [0x02029ea4] and calls via this; (3) __srefill (stdio) calls FILE._read method pointer via this. Most semantically rich member of the trampoline family.
+@ Branch through r3, preserving the return address from the caller. The target low bit selects Thumb or ARM state.
 invoke_r3:
     bx r3                                    @ 0810e5d4 1847
     .byte  0xc0, 0x46, 0x20, 0x47, 0xc0, 0x46, 0x28, 0x47, 0xc0, 0x46
 
-@ Single-instruction function pointer trampoline: executes bx r6 to jump to the target function held in r6. r6 is a non-APCS callee-save register; caller sets it via non-standard means (direct write or callee-save passing). indeg=1; sole caller is 0x080b70ac (select_equip_target_slot_by_card_id, tags: card_ids;duel_field) which uses r6 as a predicate function pointer during equip target selection. Part of the invoke_rN sibling family.
+@ Branch through r6, preserving the return address from the caller. The target low bit selects Thumb or ARM state.
 invoke_r6:
     bx r6                                    @ 0810e5e0 3047
     .byte  0xc0, 0x46
 
-@ Single-instruction function-pointer trampoline: executes bx r7 to jump to the target held in r7. r7 is a non-APCS callee-save register set by callers. Called from duel-field zone-slot chain traversal at 0x08030048/0x0803009c, count_matching_monster_zone_slots at 0x08033214, and check_banisher_sensitive_summon_allowed at 0x080a3c2c. Confidence: high.
+@ Branch through r7, preserving the return address from the caller. The target low bit selects Thumb or ARM state.
 invoke_r7:
     bx r7                                    @ 0810e5e4 3847
     .byte  0xc0, 0x46
 
-@ Single-instruction function pointer trampoline: executes bx r8 to jump to the target function held in r8. r8 is a high non-APCS register; callers load it via .hword 0x4680 (mov r8,r0) or similar instructions. Called from 5 sites including equip zone bitmap construction (build_equip_zone_bitmap_for_player, 0x080906cc) and IWRAM init cluster (0x08111398, _fwalk). ASM comment labels this as "invoker thunk (r0=player_id, r1=side, r2=slot)".
+@ Branch through r8, preserving the return address from the caller. The target low bit selects Thumb or ARM state.
 invoke_r8:
     bx r8                                    @ 0810e5e8 4047
     .byte  0xc0, 0x46, 0x48, 0x47, 0xc0, 0x46
 
-@ Single-instruction function pointer trampoline: executes bx r10 to jump to the target function held in r10. r10 is a high non-APCS register. Called from 3 sites: 0x080b4f68 (find_best_slot_from_bitmap_by_comparator, duel_field) and 0x080f5d1c (bsearch_index_by_callback, display path). Sibling of invoke_r8 (0x0810e5e8) in the high-register trampoline sub-family.
+@ Branch through r10, preserving the return address from the caller. The target low bit selects Thumb or ARM state.
 invoke_r10:
     bx r10                                   @ 0810e5f0 5047
     ROM_INCBIN 0x10e5f2, 0x12
+
+@ Return the signed quotient of r0 divided by r1 with truncation toward zero. Dispatch a zero divisor to ignore_div_by_zero and return zero.
 __divsi3:
     cmp r1,#0x0                              @ 0810e604 0029
     beq LAB_0810e68c                         @ 0810e606 41d0
@@ -14732,10 +14753,12 @@ LAB_0810e68c:
     pop {pc}                                 @ 0810e694 00bd
     .zero  0x2
 
-@ Divide-by-zero handler stub for software integer division library (__divsi3/__modsi3/__udivsi3/__umodsi3): returns immediately via mov pc,lr (0x46f7) without doing anything. Callers check r1==0 and bl here before setting r0:=0 and returning, so the actual "return 0 on divide-by-zero" semantic is handled by the caller after return. All 4 callers are soft integer division/modulo functions. Acts as a replaceable divide-by-zero callback placeholder.
+@ Return immediately to the Thumb caller. The division helpers supply their zero result separately.
 ignore_div_by_zero:
     .hword 0x46f7    @ 0810e698 f746
     .zero  0x2
+
+@ Return the signed remainder of r0 divided by r1 with the sign of the dividend. Dispatch a zero divisor to ignore_div_by_zero and return zero.
 __modsi3:
     movs r3,#0x1    @ 0810e69c 0123
     cmp r1,#0x0                              @ 0810e69e 0029
@@ -14856,6 +14879,8 @@ LAB_0810e760:
     movs r0,#0x0    @ 0810e766 0020
     pop {pc}                                 @ 0810e768 00bd
     .zero  0x2
+
+@ Multiply the two 64-bit register pairs r0:r1 and r2:r3, with the low word first in each pair. Use 16-bit partial products and return the low 64 bits in r0:r1.
 __muldi3:
     push {r4,r5,r6,r7,lr}                    @ 0810e76c f0b5
     sub sp,#0x10                             @ 0810e76e 84b0
@@ -14864,7 +14889,7 @@ __muldi3:
     str r2,[sp,#0x8]                         @ 0810e774 0292
     str r3,[sp,#0xc]                         @ 0810e776 0393
     ldr r3,[sp,#0x0]                         @ 0810e778 009b
-    ldr r0, DAT_0810e7d8                     @ 0810e77a 1748
+    ldr r0, lit_libgcc_multiply_low_half_mask_e7d8 @ 0810e77a 1748
     .hword 0x4684    @ 0810e77c 8446
     adds r2,r3,#0x0    @ 0810e77e 1a1c
     ands r2,r0    @ 0810e780 0240
@@ -14912,8 +14937,10 @@ LAB_0810e7ac:
     adds r1,r7,r2    @ 0810e7d2 b918
     add sp,#0x10                             @ 0810e7d4 04b0
     pop {r4,r5,r6,r7,pc}                     @ 0810e7d6 f0bd
-DAT_0810e7d8:
-    .word  0x0000ffff                     @ 0810e7d8 ffff0000
+lit_libgcc_multiply_low_half_mask_e7d8:
+    .word  LIBGCC_MULTIPLY_LOW_HALF_MASK  @ 0810e7d8 ffff0000  Extract the low 16 bits of each word for the wide product.
+
+@ Return the unsigned quotient of r0 divided by r1 using shifts and conditional subtraction. Dispatch a zero divisor to ignore_div_by_zero and return zero.
 __udivsi3:
     cmp r1,#0x0                              @ 0810e7dc 0029
     beq LAB_0810e84a                         @ 0810e7de 34d0
@@ -14984,6 +15011,8 @@ LAB_0810e84a:
     bl ignore_div_by_zero                    @ 0810e84c fff724ff
     movs r0,#0x0    @ 0810e850 0020
     pop {pc}                                 @ 0810e852 00bd
+
+@ Return the unsigned remainder of r0 divided by r1 using shifts and conditional subtraction. Dispatch a zero divisor to ignore_div_by_zero and return zero.
 __umodsi3:
     cmp r1,#0x0                              @ 0810e854 0029
     beq LAB_0810e90a                         @ 0810e856 58d0
@@ -15095,6 +15124,8 @@ LAB_0810e90a:
     bl ignore_div_by_zero                    @ 0810e90c fff7c4fe
     movs r0,#0x0    @ 0810e910 0020
     pop {pc}                                 @ 0810e912 00bd
+
+@ Compare up to r2 bytes at r0 and r1 as unsigned bytes. Return zero for equality or the difference between the first differing bytes.
 memcmp:
     push {r4,lr}                             @ 0810e914 10b5
     adds r4,r2,#0x0    @ 0810e916 141c
@@ -15138,6 +15169,8 @@ LAB_0810e950:
     movs r0,#0x0    @ 0810e958 0020
 LAB_0810e95a:
     pop {r4,pc}                              @ 0810e95a 10bd
+
+@ Copy r2 bytes from r1 to r0 and return the original destination. Use aligned word copies when source, destination and remaining length permit.
 memcpy:
     push {r4,r5,lr}                          @ 0810e95c 30b5
     adds r5,r0,#0x0    @ 0810e95e 051c
@@ -15193,6 +15226,8 @@ LAB_0810e9b6:
     adds r0,r5,#0x0    @ 0810e9b6 281c
     pop {r4,r5,pc}                           @ 0810e9b8 30bd
     .zero  0x2
+
+@ Fill r2 bytes at r0 with the low byte of r1. Use repeated-byte words for a sufficiently long aligned destination and return the original destination.
 memset:
     push {r4,r5,lr}                          @ 0810e9bc 30b5
     adds r5,r0,#0x0    @ 0810e9be 051c
@@ -15241,6 +15276,8 @@ LAB_0810ea02:
     adds r0,r5,#0x0    @ 0810ea0a 281c
     pop {r4,r5,pc}                           @ 0810ea0c 30bd
     .zero  0x2
+
+@ Sort the r1 elements of width r2 at r0 using the comparator in r3. Partition longer ranges and use insertion sorting on short ranges.
 qsort:
     push {r4,r5,r6,r7,lr}                    @ 0810ea10 f0b5
     .hword 0x4657    @ 0810ea12 5746
@@ -16007,8 +16044,11 @@ LAB_0810ef94:
     .hword 0x46a1    @ 0810ef9a a146
     .hword 0x46aa    @ 0810ef9c aa46
     pop {r4,r5,r6,r7,pc}                     @ 0810ef9e f0bd
+sscanf_empty_stream_read:
     movs r0,#0x0    @ 0810efa0 0020
     bx lr                                    @ 0810efa2 7047
+
+@ Prepare a memory-backed input stream for the NUL-terminated source, the format, and the variadic argument list. Install sscanf_empty_stream_read as the refill callback and pass the stream to __svfscanf.
 sscanf:
     push {r1,r2,r3}                          @ 0810efa4 0eb4
     push {r4,r5,lr}                          @ 0810efa6 30b5
@@ -16023,11 +16063,11 @@ sscanf:
     bl strlen                                @ 0810efb8 00f090f8
     str r0,[sp,#0x4]                         @ 0810efbc 0190
     str r0,[sp,#0x14]                        @ 0810efbe 0590
-    ldr r0, DAT_0810efe4                     @ 0810efc0 0848
+    ldr r0, lit_sscanf_empty_stream_read_plus_1_efe4 @ 0810efc0 0848
     str r0,[sp,#0x20]                        @ 0810efc2 0890
     str r4,[sp,#0x30]                        @ 0810efc4 0c94
     str r4,[sp,#0x44]                        @ 0810efc6 1194
-    ldr r0, DAT_0810efe8                     @ 0810efc8 0748
+    ldr r0, lit_newlib_impure_ptr_efe8       @ 0810efc8 0748
     ldr r0,[r0,#0x0]                         @ 0810efca 0068
     str r0,[sp,#0x54]                        @ 0810efcc 1590
     add r2,sp,#0x68                          @ 0810efce 1aaa
@@ -16040,10 +16080,12 @@ sscanf:
     add sp,#0xc                              @ 0810efde 03b0
     bx r3                                    @ 0810efe0 1847
     .zero  0x2
-DAT_0810efe4:
-    .word  0x0810efa1                     @ 0810efe4 a1ef1008
-DAT_0810efe8:
-    .word  0x09ed4d94                     @ 0810efe8 944ded09
+lit_sscanf_empty_stream_read_plus_1_efe4:
+    .word  sscanf_empty_stream_read + 1                     @ 0810efe4 a1ef1008  Thumb callback installed at +0x20 of the string-backed FILE. It returns zero bytes.
+lit_newlib_impure_ptr_efe8:
+    .word  newlib_impure_ptr              @ 0810efe8 944ded09  Read-only location holding the default newlib reentrancy record pointer.
+
+@ Find the NUL terminator of r0, append the NUL-terminated string from r1 including its terminator, and return the original destination.
 strcat:
     push {r4,r5,r6,lr}                       @ 0810efec 70b5
     adds r2,r0,#0x0    @ 0810efee 021c
@@ -16054,15 +16096,15 @@ strcat:
     cmp r0,#0x0                              @ 0810eff8 0028
     bne LAB_0810f022                         @ 0810effa 12d1
     ldr r1,[r4,#0x0]                         @ 0810effc 2168
-    ldr r5, DAT_0810f008                     @ 0810effe 024d
+    ldr r5, lit_word_zero_byte_bias_f008     @ 0810effe 024d
     adds r0,r1,r5    @ 0810f000 4819
     bics r0,r1    @ 0810f002 8843
-    ldr r3, DAT_0810f00c                     @ 0810f004 014b
+    ldr r3, lit_word_byte_high_bits_f00c     @ 0810f004 014b
     b LAB_0810f018                           @ 0810f006 07e0
-DAT_0810f008:
-    .word  0xfefefeff                     @ 0810f008 fffefefe
-DAT_0810f00c:
-    .word  0x80808080                     @ 0810f00c 80808080
+lit_word_zero_byte_bias_f008:
+    .word  WORD_ZERO_BYTE_BIAS            @ 0810f008 fffefefe  Bias for the aligned word test: (word + bias) & ~word & WORD_BYTE_HIGH_BITS.
+lit_word_byte_high_bits_f00c:
+    .word  WORD_BYTE_HIGH_BITS            @ 0810f00c 80808080  High bit in each byte lane for the zero-byte test.
 LAB_0810f010:
     adds r2,#0x4    @ 0810f010 0432
     ldr r1,[r2,#0x0]                         @ 0810f012 1168
@@ -16084,6 +16126,8 @@ LAB_0810f022:
     bl strcpy                                @ 0810f02c 00f030f8
     adds r0,r4,#0x0    @ 0810f030 201c
     pop {r4,r5,r6,pc}                        @ 0810f032 70bd
+
+@ Compare two NUL-terminated strings as unsigned bytes. Return zero at a shared terminator or the difference between the first differing bytes.
 strcmp:
     push {r4,r5,lr}                          @ 0810f034 30b5
     adds r2,r0,#0x0    @ 0810f036 021c
@@ -16097,8 +16141,8 @@ strcmp:
     ldr r0,[r3,#0x0]                         @ 0810f046 1868
     cmp r1,r0                                @ 0810f048 8142
     bne LAB_0810f07a                         @ 0810f04a 16d1
-    ldr r5, DAT_0810f060                     @ 0810f04c 044d
-    ldr r4, DAT_0810f064                     @ 0810f04e 054c
+    ldr r5, lit_word_zero_byte_bias_f060     @ 0810f04c 044d
+    ldr r4, lit_word_byte_high_bits_f064     @ 0810f04e 054c
 LAB_0810f050:
     ldr r1,[r2,#0x0]                         @ 0810f050 1168
     adds r0,r1,r5    @ 0810f052 4819
@@ -16108,10 +16152,10 @@ LAB_0810f050:
     beq LAB_0810f068                         @ 0810f05a 05d0
     movs r0,#0x0    @ 0810f05c 0020
     b LAB_0810f08c                           @ 0810f05e 15e0
-DAT_0810f060:
-    .word  0xfefefeff                     @ 0810f060 fffefefe
-DAT_0810f064:
-    .word  0x80808080                     @ 0810f064 80808080
+lit_word_zero_byte_bias_f060:
+    .word  WORD_ZERO_BYTE_BIAS            @ 0810f060 fffefefe  Bias for the aligned word test: (word + bias) & ~word & WORD_BYTE_HIGH_BITS.
+lit_word_byte_high_bits_f064:
+    .word  WORD_BYTE_HIGH_BITS            @ 0810f064 80808080  High bit in each byte lane for the zero-byte test.
 LAB_0810f068:
     adds r2,#0x4    @ 0810f068 0432
     adds r3,#0x4    @ 0810f06a 0433
@@ -16137,6 +16181,8 @@ LAB_0810f086:
 LAB_0810f08c:
     pop {r4,r5,pc}                           @ 0810f08c 30bd
     .zero  0x2
+
+@ Copy the NUL-terminated string from r1 into r0, including the terminator, and return the original destination.
 strcpy:
     push {r4,r5,r6,lr}                       @ 0810f090 70b5
     adds r6,r0,#0x0    @ 0810f092 061c
@@ -16149,15 +16195,15 @@ strcpy:
     cmp r0,#0x0                              @ 0810f0a0 0028
     bne LAB_0810f0c8                         @ 0810f0a2 11d1
     ldr r1,[r2,#0x0]                         @ 0810f0a4 1168
-    ldr r5, DAT_0810f0b0                     @ 0810f0a6 024d
+    ldr r5, lit_word_zero_byte_bias_f0b0     @ 0810f0a6 024d
     adds r0,r1,r5    @ 0810f0a8 4819
     bics r0,r1    @ 0810f0aa 8843
-    ldr r4, DAT_0810f0b4                     @ 0810f0ac 014c
+    ldr r4, lit_word_byte_high_bits_f0b4     @ 0810f0ac 014c
     b LAB_0810f0c2                           @ 0810f0ae 08e0
-DAT_0810f0b0:
-    .word  0xfefefeff                     @ 0810f0b0 fffefefe
-DAT_0810f0b4:
-    .word  0x80808080                     @ 0810f0b4 80808080
+lit_word_zero_byte_bias_f0b0:
+    .word  WORD_ZERO_BYTE_BIAS            @ 0810f0b0 fffefefe  Bias for the aligned word test: (word + bias) & ~word & WORD_BYTE_HIGH_BITS.
+lit_word_byte_high_bits_f0b4:
+    .word  WORD_BYTE_HIGH_BITS            @ 0810f0b4 80808080  High bit in each byte lane for the zero-byte test.
 LAB_0810f0b8:
     ldmia r2!,{r0}                           @ 0810f0b8 01ca
     stmia r3!,{r0}                           @ 0810f0ba 01c3
@@ -16179,6 +16225,8 @@ LAB_0810f0c8:
     adds r0,r6,#0x0    @ 0810f0d6 301c
     pop {r4,r5,r6,pc}                        @ 0810f0d8 70bd
     .zero  0x2
+
+@ Return the bytes before the first NUL at r0. Use a zero-byte test on aligned words before checking the terminating bytes.
 strlen:
     push {r4,r5,lr}                          @ 0810f0dc 30b5
     adds r1,r0,#0x0    @ 0810f0de 011c
@@ -16189,15 +16237,15 @@ strlen:
     bne LAB_0810f114                         @ 0810f0e8 14d1
     adds r2,r1,#0x0    @ 0810f0ea 0a1c
     ldr r1,[r2,#0x0]                         @ 0810f0ec 1168
-    ldr r4, DAT_0810f0f8                     @ 0810f0ee 024c
+    ldr r4, lit_word_zero_byte_bias_f0f8     @ 0810f0ee 024c
     adds r0,r1,r4    @ 0810f0f0 0819
     bics r0,r1    @ 0810f0f2 8843
-    ldr r3, DAT_0810f0fc                     @ 0810f0f4 014b
+    ldr r3, lit_word_byte_high_bits_f0fc     @ 0810f0f4 014b
     b LAB_0810f108                           @ 0810f0f6 07e0
-DAT_0810f0f8:
-    .word  0xfefefeff                     @ 0810f0f8 fffefefe
-DAT_0810f0fc:
-    .word  0x80808080                     @ 0810f0fc 80808080
+lit_word_zero_byte_bias_f0f8:
+    .word  WORD_ZERO_BYTE_BIAS            @ 0810f0f8 fffefefe  Bias for the aligned word test: (word + bias) & ~word & WORD_BYTE_HIGH_BITS.
+lit_word_byte_high_bits_f0fc:
+    .word  WORD_BYTE_HIGH_BITS            @ 0810f0fc 80808080  High bit in each byte lane for the zero-byte test.
 LAB_0810f100:
     adds r2,#0x4    @ 0810f100 0432
     ldr r1,[r2,#0x0]                         @ 0810f102 1168
@@ -16218,6 +16266,8 @@ LAB_0810f114:
     subs r0,r1,r5    @ 0810f11a 481b
     pop {r4,r5,pc}                           @ 0810f11c 30bd
     .zero  0x2
+
+@ Compare up to r2 bytes of the two strings as unsigned bytes. Return zero on equality within the limit or the difference between the first differing bytes.
 strncmp:
     push {r4,r5,r6,lr}                       @ 0810f120 70b5
     adds r6,r0,#0x0    @ 0810f122 061c
@@ -16238,8 +16288,8 @@ strncmp:
     ldr r0,[r4,#0x0]                         @ 0810f140 2068
     cmp r1,r0                                @ 0810f142 8142
     bne LAB_0810f16c                         @ 0810f144 12d1
-    ldr r6, DAT_0810f17c                     @ 0810f146 0d4e
-    ldr r4, DAT_0810f180                     @ 0810f148 0d4c
+    ldr r6, lit_word_zero_byte_bias_f17c     @ 0810f146 0d4e
+    ldr r4, lit_word_byte_high_bits_f180     @ 0810f148 0d4c
 LAB_0810f14a:
     subs r2,#0x4    @ 0810f14a 043a
     cmp r2,#0x0                              @ 0810f14c 002a
@@ -16268,10 +16318,10 @@ LAB_0810f170:
     beq LAB_0810f19e                         @ 0810f176 12d0
     b LAB_0810f196                           @ 0810f178 0de0
     .zero  0x2
-DAT_0810f17c:
-    .word  0xfefefeff                     @ 0810f17c fffefefe
-DAT_0810f180:
-    .word  0x80808080                     @ 0810f180 80808080
+lit_word_zero_byte_bias_f17c:
+    .word  WORD_ZERO_BYTE_BIAS            @ 0810f17c fffefefe  Bias for the aligned word test: (word + bias) & ~word & WORD_BYTE_HIGH_BITS.
+lit_word_byte_high_bits_f180:
+    .word  WORD_BYTE_HIGH_BITS            @ 0810f180 80808080  High bit in each byte lane for the zero-byte test.
 LAB_0810f184:
     cmp r2,#0x0                              @ 0810f184 002a
     beq LAB_0810f18c                         @ 0810f186 01d0
@@ -16296,6 +16346,8 @@ LAB_0810f19e:
 LAB_0810f1a4:
     pop {r4,r5,r6,pc}                        @ 0810f1a4 70bd
     .zero  0x2
+
+@ Copy up to r2 bytes from r1 to r0, padding the remaining destination bytes with NUL if the source terminates early. Return the original destination.
 strncpy:
     push {r4,r5,r6,r7,lr}                    @ 0810f1a8 f0b5
     adds r7,r0,#0x0    @ 0810f1aa 071c
@@ -16310,15 +16362,15 @@ strncpy:
     cmp r2,#0x3                              @ 0810f1bc 032a
     bls LAB_0810f1ea                         @ 0810f1be 14d9
     ldr r1,[r3,#0x0]                         @ 0810f1c0 1968
-    ldr r6, DAT_0810f1cc                     @ 0810f1c2 024e
+    ldr r6, lit_word_zero_byte_bias_f1cc     @ 0810f1c2 024e
     adds r0,r1,r6    @ 0810f1c4 8819
     bics r0,r1    @ 0810f1c6 8843
-    ldr r5, DAT_0810f1d0                     @ 0810f1c8 014d
+    ldr r5, lit_word_byte_high_bits_f1d0     @ 0810f1c8 014d
     b LAB_0810f1e4                           @ 0810f1ca 0be0
-DAT_0810f1cc:
-    .word  0xfefefeff                     @ 0810f1cc fffefefe
-DAT_0810f1d0:
-    .word  0x80808080                     @ 0810f1d0 80808080
+lit_word_zero_byte_bias_f1cc:
+    .word  WORD_ZERO_BYTE_BIAS            @ 0810f1cc fffefefe  Bias for the aligned word test: (word + bias) & ~word & WORD_BYTE_HIGH_BITS.
+lit_word_byte_high_bits_f1d0:
+    .word  WORD_BYTE_HIGH_BITS            @ 0810f1d0 80808080  High bit in each byte lane for the zero-byte test.
 LAB_0810f1d4:
     subs r2,#0x4    @ 0810f1d4 043a
     ldmia r3!,{r0}                           @ 0810f1d6 01cb

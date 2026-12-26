@@ -4226,4 +4226,7 @@ card_list_main_page_step_fns:  @ 0x09e61168
 	.include "data/fs-payload.s"
 
 @ FS 后尾段：ROM 0x1ED4AA4 - 0x2000000（0x12B55C = 1,225,564 B，分析见 doc/dev/fs-tail-analysis.md）
-	.incbin "roms/2343.gba", 0x1ED4AA4, 0x12B55C
+    .incbin "roms/2343.gba", 0x1ED4AA4, 0x2F0
+newlib_impure_ptr:  @ 0x09ed4d94
+    .word 0x09ed4aa8
+    .incbin "roms/2343.gba", 0x1ED4D98, 0x12B268

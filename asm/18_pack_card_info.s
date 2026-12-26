@@ -2350,7 +2350,7 @@ LAB_080d70ec:
 LAB_080d70ee:
     bx lr                                    @ 080d70ee 7047
 
-@ Clear0x1000 bytes at0600d000. Select entry2 of the shared tile/map/palette pointer tables, LZ77-decompress tiles to0600d000 and map data to0600e800, and copy32 palette bytes to BG bank13. The historical bios_huff_uncomp symbol invokes SWI0x12; the input headers are0x10.
+@ Clear 0x1000 bytes at 0x0600d000 and select pack scene BG resource index 2. Decompress the LZ77 tiles to 0x0600d000 and map to 0x0600e800 via bios_lz77_uncomp_vram. Copy 32 palette bytes to BG palette bank 13.
 load_pack_card_info_tiles_and_palette:
     push {r4,lr}                             @ 080d70f0 10b5
     ldr r4, load_pack_card_info_tiles_and_palette_pack_scene_bg_tiles_7124 @ 080d70f2 0c4c
@@ -2361,11 +2361,11 @@ load_pack_card_info_tiles_and_palette:
     ldr r0, load_pack_card_info_tiles_and_palette_pack_scene_bg_tile_ptrs_7128 @ 080d70fe 0a48
     ldr r0,[r0,#0x8]                         @ 080d7100 8068
     adds r1,r4,#0x0    @ 080d7102 211c
-    bl bios_huff_uncomp                      @ 080d7104 37f088f9
+    bl bios_lz77_uncomp_vram                 @ 080d7104 37f088f9
     ldr r0, load_pack_card_info_tiles_and_palette_pack_scene_bg_map_ptrs_712c @ 080d7108 0848
     ldr r0,[r0,#0x8]                         @ 080d710a 8068
     ldr r1, load_pack_card_info_tiles_and_palette_bg_screenblock_29_base_7130 @ 080d710c 0849
-    bl bios_huff_uncomp                      @ 080d710e 37f083f9
+    bl bios_lz77_uncomp_vram                 @ 080d710e 37f083f9
     ldr r0, load_pack_card_info_tiles_and_palette_pack_scene_bg_palette_bank13_7134 @ 080d7112 0848
     ldr r1, load_pack_card_info_tiles_and_palette_pack_scene_bg_palette_ptrs_7138 @ 080d7114 0849
     ldr r1,[r1,#0x8]                         @ 080d7116 8968
@@ -6292,11 +6292,11 @@ pack_list_tilemap_load:
     ldr r0, pack_scene_bg_tile_ptrs_080d8f30 @ 080d8f0a 0948
     ldr r0,[r0,#0x4]                         @ 080d8f0c 4068
     ldr r1, pack_scene_bg_tiles_080d8f34     @ 080d8f0e 0949
-    bl bios_huff_uncomp                      @ 080d8f10 35f082fa
+    bl bios_lz77_uncomp_vram                 @ 080d8f10 35f082fa
     ldr r0, pack_scene_bg_map_ptrs_080d8f38  @ 080d8f14 0848
     ldr r0,[r0,#0x4]                         @ 080d8f16 4068
     ldr r1, card_display_frame_bg_map_080d8f3c @ 080d8f18 0849
-    bl bios_huff_uncomp                      @ 080d8f1a 35f07dfa
+    bl bios_lz77_uncomp_vram                 @ 080d8f1a 35f07dfa
     ldr r0, pack_scene_bg_palette_bank13_080d8f40 @ 080d8f1e 0848
     ldr r1, pack_scene_bg_palette_ptrs_080d8f44 @ 080d8f20 0849
     ldr r1,[r1,#0x4]                         @ 080d8f22 4968
@@ -11921,7 +11921,7 @@ LAB_080db9f0:
     bx r0                                    @ 080db9f8 0047
     .zero  0x2
 
-@ Set BG3CNT to0x1f0f. Clear the32-byte blank tile at0600c000, then decompress the first tile/map resources to0600c020 and0600f800 with BIOS SWI0x12(LZ77-to-VRAM; historical bios_huff_uncomp symbol). Copy32 palette bytes to050001c0. Resource tables are pack_scene_bg_tile_ptrs, pack_scene_bg_map_ptrs and pack_scene_bg_palette_ptrs; the map uses palette bank14.
+@ Set BG3CNT to 0x1f0f and clear the blank tile at 0x0600c000. Decompress the first pack scene BG tile and map resources to 0x0600c020 and 0x0600f800 via bios_lz77_uncomp_vram. Copy 32 palette bytes to 0x050001c0.
 load_pack_detail_bg3_tileset:
     push {lr}                                @ 080db9fc 00b5
     ldr r1, load_pack_detail_bg3_tileset_bg3cnt_ba30 @ 080db9fe 0c49
@@ -11933,11 +11933,11 @@ load_pack_detail_bg3_tileset:
     ldr r0, load_pack_detail_bg3_tileset_pack_scene_bg_tile_ptrs_ba3c @ 080dba0c 0b48
     ldr r0,[r0,#0x0]                         @ 080dba0e 0068
     ldr r1, load_pack_detail_bg3_tileset_vram_bg_charblock3_first_data_tile_ba40 @ 080dba10 0b49
-    bl bios_huff_uncomp                      @ 080dba12 32f001fd
+    bl bios_lz77_uncomp_vram                 @ 080dba12 32f001fd
     ldr r0, load_pack_detail_bg3_tileset_pack_scene_bg_map_ptrs_ba44 @ 080dba16 0b48
     ldr r0,[r0,#0x0]                         @ 080dba18 0068
     ldr r1, load_pack_detail_bg3_tileset_vram_bg_screenblock31_base_ba48 @ 080dba1a 0b49
-    bl bios_huff_uncomp                      @ 080dba1c 32f0fcfc
+    bl bios_lz77_uncomp_vram                 @ 080dba1c 32f0fcfc
     ldr r0, load_pack_detail_bg3_tileset_bg_palram_slot14_base_ba4c @ 080dba20 0a48
     ldr r1, load_pack_detail_bg3_tileset_pack_scene_bg_palette_ptrs_ba50 @ 080dba22 0b49
     ldr r1,[r1,#0x0]                         @ 080dba24 0968
@@ -17317,17 +17317,17 @@ init_pack_row_cursor_motion:
 pack_row_motion_ui_state_base_080de278:
     .word  pack_ui_state                  @ 080de278 50580003  Row motion state at UI+30; keep previous/new XY and initialize counters7.
 
-@ Load fixed pack-scene BG assets. Dereference the tile/map resource words and LZ77-decompress through the legacy bios_huff_uncomp symbol(actual SWI12) to BG VRAM06004020 and screenblock28 at0600E000. Dereference the palette word and copy64 bytes to BG palette rows14/15 at050001C0. The streams have10 LZ77 headers; neither destination is OBJ VRAM.
+@ Decompress the fixed pack scene BG tiles to 0x06004020 and the map to 0x0600e000 via bios_lz77_uncomp_vram. Copy 64 palette bytes to BG palette banks 14 and 15 at 0x050001c0.
 decompress_pack_scene_gfx:
     push {lr}                                @ 080de27c 00b5
     ldr r0, pack_scene_bg_tiles_resource_ptr_080de2a4 @ 080de27e 0948
     ldr r0,[r0,#0x0]                         @ 080de280 0068
     ldr r1, pack_scene_bg_tiles_destination_080de2a8 @ 080de282 0949
-    bl bios_huff_uncomp                      @ 080de284 30f0c8f8
+    bl bios_lz77_uncomp_vram                 @ 080de284 30f0c8f8
     ldr r0, pack_scene_bg_map_resource_ptr_080de2ac @ 080de288 0848
     ldr r0,[r0,#0x0]                         @ 080de28a 0068
     ldr r1, pack_scene_bg_map_destination_080de2b0 @ 080de28c 0849
-    bl bios_huff_uncomp                      @ 080de28e 30f0c3f8
+    bl bios_lz77_uncomp_vram                 @ 080de28e 30f0c3f8
     ldr r0, pack_scene_bg_palette_destination_080de2b4 @ 080de292 0848
     ldr r1, pack_scene_bg_palette_resource_ptr_080de2b8 @ 080de294 0849
     ldr r1,[r1,#0x0]                         @ 080de296 0968

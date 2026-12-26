@@ -1,0 +1,1 @@
+Return the signed quotient of r0 divided by r1 with truncation toward zero. Dispatch a zero divisor to ignore_div_by_zero and return zero.

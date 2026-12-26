@@ -154,3 +154,6 @@
 
 @ F23-Seg-7
 .equ SOUND_DMA3_CLEAR_1K_CONTROL, 0x81000200  @ DMA3 立即固定源填充 0x200 个半字。
+
+@ F23-Seg-8
+.equ WAITCNT_SRAM_WAIT_CLEAR_MASK, 0xfffc  @ WAITCNT 清 SRAM 等候字段位 0、1。
