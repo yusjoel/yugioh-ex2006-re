@@ -1,0 +1,1 @@
+Multiply the used Bigint limbs by the scalar in r2 and add the initial carry in r3. Append a nonzero final carry. If another limb is needed beyond capacity, move the value to the next size class and recycle the old Bigint.

@@ -1,0 +1,1 @@
+Accumulate the two Bigint limb arrays with 16-bit partial products and carries. Allocate a separate result, process the shorter operand in the outer loop, and trim zero words from the high end of the result.

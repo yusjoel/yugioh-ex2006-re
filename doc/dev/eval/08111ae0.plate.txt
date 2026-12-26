@@ -1,0 +1,1 @@
+Build a Bigint for parsed decimal digits using the caller's initial unsigned digit accumulator. Use the counts of integer and total digits to consume the remaining digits and skip the radix point. Append each digit through _multadd with multiplier 10.

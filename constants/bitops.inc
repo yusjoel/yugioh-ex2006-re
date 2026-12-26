@@ -69,3 +69,7 @@
 .equ NEWLIB_MALLOC_GROW_ROUNDING_BIAS, 0x100f  @ 已建立的堆将 16 B 最小余块及 4095 B 向上对齐偏置加到请求。
 .equ NEWLIB_MALLOC_PAGE_ALIGN_DOWN_MASK, 0xfffff000  @ 按 4 KiB 页对齐扩堆请求。
 .equ NEWLIB_MALLOC_SMALL_REQUEST_FAST_PATH_LIMIT, 0x1f7  @ 已对齐请求进入连续两个小 bin 快速查找的比较上限。
+
+@ F24-Seg-3
+.equ NEWLIB_WORD_LOW_HALF_MASK, 0xffff  @ newlib 的低位零计数使用的低半字掩码。
+.equ NEWLIB_WORD_HIGH_HALF_MASK, 0xffff0000  @ newlib 的高位零计数使用的高半字掩码。

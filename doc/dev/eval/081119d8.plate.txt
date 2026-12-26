@@ -1,0 +1,1 @@
+Get a Bigint of class k from the reentrancy record freelist, creating the freelist when needed. Reuse its first node or allocate zeroed storage for a header and 1 << k limbs. Reset the sign and used limb count. Return NULL if storage allocation fails.

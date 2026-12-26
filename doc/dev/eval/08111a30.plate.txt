@@ -1,0 +1,1 @@
+Return a non-null Bigint to the head of the reentrancy record freelist indexed by its size class.

@@ -1684,19 +1684,17 @@ LAB_081119c0:
 lit_newlib_malloc_bin_state_19cc:
     .word  newlib_malloc_bin_state        @ 081119cc 984ded09  Split the selected allocation from the top chunk and update its pointer.
 
-@ dlmalloc mutex stub (lock): function body is bx lr only, performs no operation.
-@ Called before _free_r / _malloc_r / _malloc_trim_r / _realloc_r enters critical section; replaces real mutex acquire in single-threaded embedded environment.
-@ GBA has no RTOS context so locking is a no-op; paired with stub_malloc_unlock (0x081119d4).
+@ Return immediately without altering memory or acquiring a lock. Called at entry to allocator operations.
 stub_malloc_lock:
     bx lr                                    @ 081119d0 7047
     .zero  0x2
 
-@ dlmalloc mutex stub (unlock): function body is bx lr only, performs no operation.
-@ Called after _free_r / _malloc_r / _malloc_trim_r / _realloc_r exits critical section; replaces real mutex release in single-threaded embedded environment.
-@ GBA has no RTOS context so unlocking is a no-op; paired with stub_malloc_lock (0x081119d0).
+@ Return immediately without altering memory or releasing a lock. Paired with stub_malloc_lock at allocator exits.
 stub_malloc_unlock:
     bx lr                                    @ 081119d4 7047
     .zero  0x2
+
+@ Get a Bigint of class k from the reentrancy record freelist, creating the freelist when needed. Reuse its first node or allocate zeroed storage for a header and 1 << k limbs. Reset the sign and used limb count. Return NULL if storage allocation fails.
 _Balloc:
     push {r4,r5,r6,lr}                       @ 081119d8 70b5
     adds r4,r0,#0x0    @ 081119da 041c
@@ -1746,6 +1744,8 @@ LAB_08111a24:
 LAB_08111a2c:
     pop {r4,r5,r6,pc}                        @ 08111a2c 70bd
     .zero  0x2
+
+@ Return a non-null Bigint to the head of the reentrancy record freelist indexed by its size class.
 _Bfree:
     adds r3,r0,#0x0    @ 08111a30 031c
     adds r2,r1,#0x0    @ 08111a32 0a1c
@@ -1760,6 +1760,8 @@ _Bfree:
     str r2,[r0,#0x0]                         @ 08111a44 0260
 LAB_08111a46:
     bx lr                                    @ 08111a46 7047
+
+@ Multiply the used Bigint limbs by the scalar in r2 and add the initial carry in r3. Append a nonzero final carry. If another limb is needed beyond capacity, move the value to the next size class and recycle the old Bigint.
 _multadd:
     push {r4,r5,r6,r7,lr}                    @ 08111a48 f0b5
     .hword 0x464f    @ 08111a4a 4f46
@@ -1773,7 +1775,7 @@ _multadd:
     adds r3,r5,#0x0    @ 08111a5a 2b1c
     adds r3,#0x14    @ 08111a5c 1433
     movs r7,#0x0    @ 08111a5e 0027
-    ldr r0, DAT_08111adc                     @ 08111a60 1e48
+    ldr r0, lit_newlib_multadd_low_half_mask_1adc @ 08111a60 1e48
     .hword 0x4684    @ 08111a62 8446
 LAB_08111a64:
     ldr r1,[r3,#0x0]                         @ 08111a64 1968
@@ -1835,8 +1837,10 @@ LAB_08111ad2:
     .hword 0x4698    @ 08111ad6 9846
     .hword 0x46a1    @ 08111ad8 a146
     pop {r4,r5,r6,r7,pc}                     @ 08111ada f0bd
-DAT_08111adc:
-    .word  0x0000ffff                     @ 08111adc ffff0000
+lit_newlib_multadd_low_half_mask_1adc:
+    .word  LIBGCC_MULTIPLY_LOW_HALF_MASK  @ 08111adc ffff0000  Extract a limb low halfword before the scalar product and before recombining the result.
+
+@ Build a Bigint for parsed decimal digits using the caller's initial unsigned digit accumulator. Use the counts of integer and total digits to consume the remaining digits and skip the radix point. Append each digit through _multadd with multiplier 10.
 _s2b:
     push {r4,r5,r6,r7,lr}                    @ 08111ae0 f0b5
     .hword 0x4647    @ 08111ae2 4746
@@ -1907,10 +1911,12 @@ LAB_08111b5a:
     .hword 0x4698    @ 08111b5e 9846
     pop {r4,r5,r6,r7,pc}                     @ 08111b60 f0bd
     .zero  0x2
+
+@ Return the leading zero count of the word in r0, including 32 for zero.
 _hi0bits:
     adds r1,r0,#0x0    @ 08111b64 011c
     movs r2,#0x0    @ 08111b66 0022
-    ldr r0, DAT_08111bb4                     @ 08111b68 1248
+    ldr r0, lit_newlib_hi0bits_high_half_mask_1bb4 @ 08111b68 1248
     ands r0,r1    @ 08111b6a 0840
     cmp r0,#0x0                              @ 08111b6c 0028
     bne LAB_08111b74                         @ 08111b6e 01d1
@@ -1952,12 +1958,14 @@ LAB_08111b9e:
     movs r0,#0x20    @ 08111bae 2020
     b LAB_08111bba                           @ 08111bb0 03e0
     .zero  0x2
-DAT_08111bb4:
-    .word  0xffff0000                     @ 08111bb4 0000ffff
+lit_newlib_hi0bits_high_half_mask_1bb4:
+    .word  NEWLIB_WORD_HIGH_HALF_MASK     @ 08111bb4 0000ffff  Test the upper 16 bits before counting a 16-bit leading zero group.
 LAB_08111bb8:
     adds r0,r2,#0x0    @ 08111bb8 101c
 LAB_08111bba:
     bx lr                                    @ 08111bba 7047
+
+@ Count trailing zero bits in the word addressed by r0 and shift the nonzero word right by that count. Return 32 for zero.
 _lo0bits:
     adds r3,r0,#0x0    @ 08111bbc 031c
     ldr r1,[r3,#0x0]                         @ 08111bbe 1968
@@ -1987,7 +1995,7 @@ LAB_08111be4:
     b LAB_08111c3c                           @ 08111bea 27e0
 LAB_08111bec:
     movs r2,#0x0    @ 08111bec 0022
-    ldr r0, DAT_08111c34                     @ 08111bee 1148
+    ldr r0, lit_newlib_lo0bits_low_half_mask_1c34 @ 08111bee 1148
     ands r0,r1    @ 08111bf0 0840
     cmp r0,#0x0                              @ 08111bf2 0028
     bne LAB_08111bfa                         @ 08111bf4 01d1
@@ -2026,14 +2034,16 @@ LAB_08111c1e:
     movs r0,#0x20    @ 08111c2e 2020
     b LAB_08111c3c                           @ 08111c30 04e0
     .zero  0x2
-DAT_08111c34:
-    .word  0x0000ffff                     @ 08111c34 ffff0000
+lit_newlib_lo0bits_low_half_mask_1c34:
+    .word  NEWLIB_WORD_LOW_HALF_MASK      @ 08111c34 ffff0000  Test the lower 16 bits before advancing the trailing zero count by 16.
 LAB_08111c38:
     str r1,[r3,#0x0]                         @ 08111c38 1960
     adds r0,r2,#0x0    @ 08111c3a 101c
 LAB_08111c3c:
     bx lr                                    @ 08111c3c 7047
     .zero  0x2
+
+@ Allocate a class-1 Bigint with capacity for two limbs, store the input word as its first limb, and set the used limb count to one.
 _i2b:
     push {r4,lr}                             @ 08111c40 10b5
     adds r4,r1,#0x0    @ 08111c42 0c1c
@@ -2044,6 +2054,8 @@ _i2b:
     str r1,[r0,#0x10]                        @ 08111c4e 0161
     pop {r4,pc}                              @ 08111c50 10bd
     .zero  0x2
+
+@ Accumulate the two Bigint limb arrays with 16-bit partial products and carries. Allocate a separate result, process the shorter operand in the outer loop, and trim zero words from the high end of the result.
 _multiply:
     push {r4,r5,r6,r7,lr}                    @ 08111c54 f0b5
     .hword 0x4657    @ 08111c56 5746
@@ -2118,7 +2130,7 @@ LAB_08111cd8:
     .hword 0x4642    @ 08111cd8 4246
     ldmia r2!,{r6}                           @ 08111cda 40ca
     str r2,[sp,#0x14]                        @ 08111cdc 0592
-    ldr r0, DAT_08111d94                     @ 08111cde 2d48
+    ldr r0, lit_newlib_multiply_low_half_mask_1d94 @ 08111cde 2d48
     ands r6,r0    @ 08111ce0 0640
     .hword 0x464c    @ 08111ce2 4c46
     adds r4,#0x4    @ 08111ce4 0434
@@ -2170,7 +2182,7 @@ LAB_08111d30:
     movs r4,#0x0    @ 08111d3c 0024
     .hword 0x46a4    @ 08111d3e a446
     ldr r2,[r5,#0x0]                         @ 08111d40 2a68
-    ldr r3, DAT_08111d94                     @ 08111d42 144b
+    ldr r3, lit_newlib_multiply_low_half_mask_1d94 @ 08111d42 144b
 LAB_08111d44:
     ldmia r7!,{r1}                           @ 08111d44 02cf
     adds r0,r1,#0x0    @ 08111d46 081c
@@ -2214,8 +2226,8 @@ LAB_08111d86:
     cmp r2,#0x0                              @ 08111d8e 002a
     ble LAB_08111daa                         @ 08111d90 0bdd
     b LAB_08111da2                           @ 08111d92 06e0
-DAT_08111d94:
-    .word  0x0000ffff                     @ 08111d94 ffff0000
+lit_newlib_multiply_low_half_mask_1d94:
+    .word  LIBGCC_MULTIPLY_LOW_HALF_MASK  @ 08111d94 ffff0000  Select the low halfword of a Bigint limb for partial products and accumulator reads.
 LAB_08111d98:
     ldr r4,[sp,#0x4]                         @ 08111d98 019c
     subs r4,#0x1    @ 08111d9a 013c

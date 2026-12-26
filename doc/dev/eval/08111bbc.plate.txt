@@ -1,0 +1,1 @@
+Count trailing zero bits in the word addressed by r0 and shift the nonzero word right by that count. Return 32 for zero.

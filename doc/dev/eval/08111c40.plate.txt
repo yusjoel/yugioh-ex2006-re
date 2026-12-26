@@ -1,0 +1,1 @@
+Allocate a class-1 Bigint with capacity for two limbs, store the input word as its first limb, and set the used limb count to one.

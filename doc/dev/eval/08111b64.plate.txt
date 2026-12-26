@@ -1,0 +1,1 @@
+Return the leading zero count of the word in r0, including 32 for zero.
