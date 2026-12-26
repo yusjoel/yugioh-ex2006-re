@@ -711,6 +711,8 @@ LAB_081112ce:
     .hword 0x46a1    @ 081112d2 a146
     pop {r4,r5,r6,r7,pc}                     @ 081112d4 f0bd
     .zero  0x2
+
+@ Compute a page-sized release from the top chunk after accounting for the caller's pad. Require the current break to equal the top chunk end before requesting a negative sbrk increment. On success update the top header and footprint and return 1. If the release fails, requery the break, update the tracking fields when the remaining top is large enough, and return 0.
 _malloc_trim_r:
     push {r4,r5,r6,r7,lr}                    @ 081112d8 f0b5
     .hword 0x4647    @ 081112da 4746
@@ -718,7 +720,7 @@ _malloc_trim_r:
     adds r7,r0,#0x0    @ 081112de 071c
     adds r4,r1,#0x0    @ 081112e0 0c1c
     bl stub_malloc_lock                      @ 081112e2 00f075fb
-    ldr r0, DAT_08111360                     @ 081112e6 1e48
+    ldr r0, lit_newlib_malloc_bin_state_1360 @ 081112e6 1e48
     .hword 0x4680    @ 081112e8 8046
     ldr r0,[r0,#0x8]                         @ 081112ea 8068
     ldr r6,[r0,#0x4]                         @ 081112ec 4668
@@ -728,7 +730,7 @@ _malloc_trim_r:
     subs r4,r6,r4    @ 081112f4 341b
     movs r5,#0x80    @ 081112f6 8025
     lsls r5,r5,#0x5    @ 081112f8 6d01
-    ldr r1, DAT_08111364                     @ 081112fa 1a49
+    ldr r1, lit_newlib_malloc_trim_rounding_bias_1364 @ 081112fa 1a49
     adds r4,r4,r1    @ 081112fc 6418
     adds r0,r4,#0x0    @ 081112fe 201c
     adds r1,r5,#0x0    @ 08111300 291c
@@ -762,8 +764,8 @@ _malloc_trim_r:
     subs r6,r2,r3    @ 08111340 d61a
     cmp r6,#0xf                              @ 08111342 0f2e
     ble LAB_08111356                         @ 08111344 07dd
-    ldr r1, DAT_08111368                     @ 08111346 0849
-    ldr r0, DAT_0811136c                     @ 08111348 0848
+    ldr r1, lit_newlib_malloc_sbrk_footprint_1368 @ 08111346 0849
+    ldr r0, lit_newlib_malloc_sbrk_base_136c @ 08111348 0848
     ldr r0,[r0,#0x0]                         @ 0811134a 0068
     subs r0,r2,r0    @ 0811134c 101a
     str r0,[r1,#0x0]                         @ 0811134e 0860
@@ -775,14 +777,14 @@ LAB_08111356:
     bl stub_malloc_unlock                    @ 08111358 00f03cfb
     movs r0,#0x0    @ 0811135c 0020
     b LAB_0811138c                           @ 0811135e 15e0
-DAT_08111360:
-    .word  0x09ed4d98                     @ 08111360 984ded09
-DAT_08111364:
-    .word  0x00000fef                     @ 08111364 ef0f0000
-DAT_08111368:
-    .word  0x09ed51b4                     @ 08111368 b451ed09
-DAT_0811136c:
-    .word  0x09ed51a8                     @ 0811136c a851ed09
+lit_newlib_malloc_bin_state_1360:
+    .word  newlib_malloc_bin_state        @ 08111360 984ded09  Read the top chunk pointer from allocator state offset 8.
+lit_newlib_malloc_trim_rounding_bias_1364:
+    .word  NEWLIB_MALLOC_TRIM_ROUNDING_BIAS @ 08111364 ef0f0000  Add 4096 minus 17 before computing page-sized trim bytes after subtracting top pad.
+lit_newlib_malloc_sbrk_footprint_1368:
+    .word  newlib_malloc_sbrk_footprint   @ 08111368 b451ed09  Recompute the tracked byte count from the current break after a failed trim.
+lit_newlib_malloc_sbrk_base_136c:
+    .word  newlib_malloc_sbrk_base        @ 0811136c a851ed09  Subtract the initial recorded break from the newly queried break after a failed trim.
 LAB_08111370:
     .hword 0x4641    @ 08111370 4146
     ldr r2,[r1,#0x8]                         @ 08111372 8a68
@@ -790,7 +792,7 @@ LAB_08111370:
     movs r1,#0x1    @ 08111376 0121
     orrs r0,r1    @ 08111378 0843
     str r0,[r2,#0x4]                         @ 0811137a 5060
-    ldr r1, DAT_08111394                     @ 0811137c 0549
+    ldr r1, lit_newlib_malloc_sbrk_footprint_1394 @ 0811137c 0549
     ldr r0,[r1,#0x0]                         @ 0811137e 0868
     subs r0,r0,r4    @ 08111380 001b
     str r0,[r1,#0x0]                         @ 08111382 0860
@@ -802,8 +804,10 @@ LAB_0811138c:
     .hword 0x4698    @ 0811138e 9846
     pop {r4,r5,r6,r7,pc}                     @ 08111390 f0bd
     .zero  0x2
-DAT_08111394:
-    .word  0x09ed51b4                     @ 08111394 b451ed09
+lit_newlib_malloc_sbrk_footprint_1394:
+    .word  newlib_malloc_sbrk_footprint   @ 08111394 b451ed09  Subtract the released bytes from the tracked footprint after a successful trim.
+
+@ Walk the stream-list chain at reentrancy record offset 0x1d8. Visit each 0x58-byte FILE entry whose flags are nonzero, pass its pointer to the callback, and return the bitwise OR of the callback results.
 _fwalk:
     push {r4,r5,r6,r7,lr}                    @ 08111398 f0b5
     .hword 0x4647    @ 0811139a 4746
@@ -841,6 +845,8 @@ LAB_081113d0:
     pop {r3}                                 @ 081113d2 08bc
     .hword 0x4698    @ 081113d4 9846
     pop {r4,r5,r6,r7,pc}                     @ 081113d6 f0bd
+
+@ Select and allocate a 1024-byte FILE buffer. Use the inline one-byte buffer when unbuffered mode is set or allocation fails. Query descriptor status for regular-file buffering with __sseek or terminal line buffering, and install _cleanup_r after a successful allocation.
 __smakebuf:
     push {r4,r5,r6,r7,lr}                    @ 081113d8 f0b5
     sub sp,#0x3c                             @ 081113da 8fb0
@@ -890,7 +896,7 @@ LAB_08111426:
     cmp r1,r0                                @ 0811142e 8142
     bne LAB_0811144c                         @ 08111430 0cd1
     ldr r1,[r4,#0x28]                        @ 08111432 a16a
-    ldr r0, DAT_08111448                     @ 08111434 0448
+    ldr r0, lit_newlib_file_default_seek_callback_1448 @ 08111434 0448
     cmp r1,r0                                @ 08111436 8142
     bne LAB_0811144c                         @ 08111438 08d1
     adds r0,r6,#0x0    @ 0811143a 301c
@@ -900,8 +906,8 @@ LAB_08111426:
     str r6,[r4,#0x4c]                        @ 08111442 e664
     b LAB_08111458                           @ 08111444 08e0
     .zero  0x2
-DAT_08111448:
-    .word  0x08112641                     @ 08111448 41261108
+lit_newlib_file_default_seek_callback_1448:
+    .word  __sseek + 1                    @ 08111448 41261108  Match the Thumb __sseek callback when configuring a regular file buffer.
 LAB_0811144c:
     movs r2,#0x80    @ 0811144c 8022
     lsls r2,r2,#0x4    @ 0811144e 1201
@@ -931,7 +937,7 @@ LAB_0811146e:
     b LAB_081114aa                           @ 0811147a 16e0
 LAB_0811147c:
     ldr r1,[r4,#0x54]                        @ 0811147c 616d
-    ldr r0, DAT_081114b0                     @ 0811147e 0c48
+    ldr r0, lit_newlib_reent_cleanup_callback_14b0 @ 0811147e 0c48
     str r0,[r1,#0x3c]                        @ 08111480 c863
     movs r0,#0x80    @ 08111482 8020
     movs r5,#0x0    @ 08111484 0025
@@ -956,24 +962,10 @@ LAB_081114aa:
     add sp,#0x3c                             @ 081114aa 0fb0
     pop {r4,r5,r6,r7,pc}                     @ 081114ac f0bd
     .zero  0x2
-DAT_081114b0:
-    .word  0x08111099                     @ 081114b0 99101108
+lit_newlib_reent_cleanup_callback_14b0:
+    .word  _cleanup_r + 1                 @ 081114b0 99101108  Install Thumb _cleanup_r in the stream reentrancy record after allocating a buffer.
 
-@ dlmalloc internal heap expansion function. Takes reent_ptr (r0) and size_request (r1), calls wrap_sbrk_r twice to request more memory from the OS, and updates heap footprint/size statistics fields in the newlib reent struct (0x09ed4d98 region): 0x09ed51b4=footprint, 0x09ed51ac=max_footprint_a, 0x09ed51b0=max_footprint_b.
-@ 
-@ First wrap_sbrk_r probes available contiguous address; returns if result is -1 (failure). After alignment adjustment, second wrap_sbrk_r obtains the aligned base. Updates footprint field and writes chunk header (prev_foot/size). If predecessor chunk exceeds threshold (r7>0xf), may call _free_r to release predecessor block.
-@ 
-@ Call context: _malloc_r (0x08111610) calls this function to expand the heap via the GBA semihosting environment when dlmalloc cannot find a sufficient free block internally.
-@ 
-@ Constants:
-@ REENT_BASE=0x09ed4d98 (newlib reent struct pointer)
-@ HEAP_SIZE_PTR=0x09ed51a4 (current heap size field pointer)
-@ HEAP_BASE_PTR=0x09ed51a8 (heap base pointer)
-@ FOOTPRINT=0x09ed51b4 (current footprint field)
-@ MAX_FOOTPRINT_A=0x09ed51ac (max footprint field A)
-@ MAX_FOOTPRINT_B=0x09ed51b0 (max footprint field B)
-@ ALIGN_MASK=0xfffff000 (4KB page alignment mask)
-@ ALIGN_BUMP=0x100f (pre-alignment addend, rounds up to 4KB page)
+@ Extend the allocator heap using the reentrancy record in r0 and internal chunk size in r1. Add configured padding and request more space via wrap_sbrk_r. Extend the old top in place when contiguous. Otherwise use a second break increment for alignment, install a new top, and fence off or free the old top. Maintain the recorded break base, sbrk footprint and two high-water counters.
 grow_heap_via_sbrk:
     push {r4,r5,r6,r7,lr}                    @ 081114b4 f0b5
     .hword 0x4657    @ 081114b6 5746
@@ -982,7 +974,7 @@ grow_heap_via_sbrk:
     push {r5,r6,r7}                          @ 081114bc e0b4
     sub sp,#0x4                              @ 081114be 81b0
     str r0,[sp,#0x0]                         @ 081114c0 0090
-    ldr r0, DAT_08111528                     @ 081114c2 1948
+    ldr r0, lit_newlib_malloc_bin_state_1528 @ 081114c2 1948
     ldr r0,[r0,#0x8]                         @ 081114c4 8068
     .hword 0x4680    @ 081114c6 8046
     ldr r7,[r0,#0x4]                         @ 081114c8 4768
@@ -991,12 +983,12 @@ grow_heap_via_sbrk:
     ands r7,r0    @ 081114ce 0740
     .hword 0x4642    @ 081114d0 4246
     adds r4,r2,r7    @ 081114d2 d419
-    ldr r0, DAT_0811152c                     @ 081114d4 1548
+    ldr r0, lit_newlib_malloc_top_pad_152c   @ 081114d4 1548
     ldr r0,[r0,#0x0]                         @ 081114d6 0068
     adds r1,r1,r0    @ 081114d8 0918
     adds r6,r1,#0x0    @ 081114da 0e1c
     adds r6,#0x10    @ 081114dc 1036
-    ldr r3, DAT_08111530                     @ 081114de 144b
+    ldr r3, lit_newlib_malloc_sbrk_base_1530 @ 081114de 144b
     .hword 0x469a    @ 081114e0 9a46
     ldr r0,[r3,#0x0]                         @ 081114e2 1868
     movs r2,#0x1    @ 081114e4 0122
@@ -1004,9 +996,9 @@ grow_heap_via_sbrk:
     .hword 0x4691    @ 081114e8 9146
     cmp r0,r9                                @ 081114ea 4845
     beq LAB_081114f6                         @ 081114ec 03d0
-    ldr r3, DAT_08111534                     @ 081114ee 114b
+    ldr r3, lit_newlib_malloc_grow_rounding_bias_1534 @ 081114ee 114b
     adds r6,r1,r3    @ 081114f0 ce18
-    ldr r0, DAT_08111538                     @ 081114f2 1148
+    ldr r0, lit_newlib_malloc_page_align_down_mask_1538 @ 081114f2 1148
     ands r6,r0    @ 081114f4 0640
 LAB_081114f6:
     ldr r0,[sp,#0x0]                         @ 081114f6 0098
@@ -1017,35 +1009,35 @@ LAB_081114f6:
     beq LAB_081115f8                         @ 08111502 79d0
     cmp r5,r4                                @ 08111504 a542
     bcs LAB_0811150e                         @ 08111506 02d2
-    ldr r0, DAT_08111528                     @ 08111508 0748
+    ldr r0, lit_newlib_malloc_bin_state_1528 @ 08111508 0748
     cmp r8,r0                                @ 0811150a 8045
     bne LAB_081115f8                         @ 0811150c 74d1
 LAB_0811150e:
-    ldr r1, DAT_0811153c                     @ 0811150e 0b49
+    ldr r1, lit_newlib_malloc_sbrk_footprint_153c @ 0811150e 0b49
     ldr r0,[r1,#0x0]                         @ 08111510 0868
     adds r2,r0,r6    @ 08111512 8219
     str r2,[r1,#0x0]                         @ 08111514 0a60
     cmp r5,r4                                @ 08111516 a542
     bne LAB_08111540                         @ 08111518 12d1
     adds r2,r6,r7    @ 0811151a f219
-    ldr r3, DAT_08111528                     @ 0811151c 024b
+    ldr r3, lit_newlib_malloc_bin_state_1528 @ 0811151c 024b
     ldr r1,[r3,#0x8]                         @ 0811151e 9968
     movs r0,#0x1    @ 08111520 0120
     orrs r2,r0    @ 08111522 0243
     str r2,[r1,#0x4]                         @ 08111524 4a60
     b LAB_081115e0                           @ 08111526 5be0
-DAT_08111528:
-    .word  0x09ed4d98                     @ 08111528 984ded09
-DAT_0811152c:
-    .word  0x09ed51a4                     @ 0811152c a451ed09
-DAT_08111530:
-    .word  0x09ed51a8                     @ 08111530 a851ed09
-DAT_08111534:
-    .word  0x0000100f                     @ 08111534 0f100000
-DAT_08111538:
-    .word  0xfffff000                     @ 08111538 00f0ffff
-DAT_0811153c:
-    .word  0x09ed51b4                     @ 0811153c b451ed09
+lit_newlib_malloc_bin_state_1528:
+    .word  newlib_malloc_bin_state        @ 08111528 984ded09  Read the old top chunk and recognize the initial top sentinel at this base.
+lit_newlib_malloc_top_pad_152c:
+    .word  newlib_malloc_top_pad          @ 0811152c a451ed09  Add the configured top padding to the internal chunk-size request.
+lit_newlib_malloc_sbrk_base_1530:
+    .word  newlib_malloc_sbrk_base        @ 08111530 a851ed09  Use the unset value -1 to detect first growth and record the first successful break address.
+lit_newlib_malloc_grow_rounding_bias_1534:
+    .word  NEWLIB_MALLOC_GROW_ROUNDING_BIAS @ 08111534 0f100000  Add the minimum 16-byte top remainder and a 4095-byte rounding bias to an established heap request.
+lit_newlib_malloc_page_align_down_mask_1538:
+    .word  NEWLIB_MALLOC_PAGE_ALIGN_DOWN_MASK @ 08111538 00f0ffff  Clear the low 12 bits after adding the heap growth rounding bias.
+lit_newlib_malloc_sbrk_footprint_153c:
+    .word  newlib_malloc_sbrk_footprint   @ 0811153c b451ed09  Add the accepted growth increment and account for a gap from the previous top when present.
 LAB_08111540:
     .hword 0x4653    @ 08111540 5346
     ldr r0,[r3,#0x0]                         @ 08111542 1868
@@ -1088,11 +1080,11 @@ LAB_08111568:
     rsbs r0,r0,#0    @ 08111586 4042
     cmp r2,r0                                @ 08111588 8242
     beq LAB_081115f8                         @ 0811158a 35d0
-    ldr r1, DAT_081115b0                     @ 0811158c 0849
+    ldr r1, lit_newlib_malloc_sbrk_footprint_15b0 @ 0811158c 0849
     ldr r0,[r1,#0x0]                         @ 0811158e 0868
     adds r0,r0,r4    @ 08111590 0019
     str r0,[r1,#0x0]                         @ 08111592 0860
-    ldr r1, DAT_081115b4                     @ 08111594 0749
+    ldr r1, lit_newlib_malloc_bin_state_15b4 @ 08111594 0749
     str r5,[r1,#0x8]                         @ 08111596 8d60
     subs r0,r2,r5    @ 08111598 501b
     adds r2,r0,r4    @ 0811159a 0219
@@ -1106,10 +1098,10 @@ LAB_08111568:
     str r3,[r5,#0x4]                         @ 081115aa 6b60
     b LAB_081115f8                           @ 081115ac 24e0
     .zero  0x2
-DAT_081115b0:
-    .word  0x09ed51b4                     @ 081115b0 b451ed09
-DAT_081115b4:
-    .word  0x09ed4d98                     @ 081115b4 984ded09
+lit_newlib_malloc_sbrk_footprint_15b0:
+    .word  newlib_malloc_sbrk_footprint   @ 081115b0 b451ed09  Add the second break increment used to align a noncontiguous extension.
+lit_newlib_malloc_bin_state_15b4:
+    .word  newlib_malloc_bin_state        @ 081115b4 984ded09  Store the new top chunk pointer at allocator state offset 8.
 LAB_081115b8:
     subs r7,#0xc    @ 081115b8 0c3f
     movs r0,#0x8    @ 081115ba 0820
@@ -1131,15 +1123,15 @@ LAB_081115b8:
     ldr r0,[sp,#0x0]                         @ 081115da 0098
     bl _free_r                               @ 081115dc fff79cfd
 LAB_081115e0:
-    ldr r0, DAT_08111604                     @ 081115e0 0848
-    ldr r2, DAT_08111608                     @ 081115e2 094a
+    ldr r0, lit_newlib_malloc_sbrk_footprint_1604 @ 081115e0 0848
+    ldr r2, lit_newlib_malloc_peak_footprint_a_1608 @ 081115e2 094a
     ldr r1,[r0,#0x0]                         @ 081115e4 0168
     ldr r0,[r2,#0x0]                         @ 081115e6 1068
     cmp r1,r0                                @ 081115e8 8142
     bls LAB_081115ee                         @ 081115ea 00d9
     str r1,[r2,#0x0]                         @ 081115ec 1160
 LAB_081115ee:
-    ldr r2, DAT_0811160c                     @ 081115ee 074a
+    ldr r2, lit_newlib_malloc_peak_footprint_b_160c @ 081115ee 074a
     ldr r0,[r2,#0x0]                         @ 081115f0 1068
     cmp r1,r0                                @ 081115f2 8142
     bls LAB_081115f8                         @ 081115f4 00d9
@@ -1151,12 +1143,14 @@ LAB_081115f8:
     .hword 0x46a1    @ 081115fe a146
     .hword 0x46aa    @ 08111600 aa46
     pop {r4,r5,r6,r7,pc}                     @ 08111602 f0bd
-DAT_08111604:
-    .word  0x09ed51b4                     @ 08111604 b451ed09
-DAT_08111608:
-    .word  0x09ed51ac                     @ 08111608 ac51ed09
-DAT_0811160c:
-    .word  0x09ed51b0                     @ 0811160c b051ed09
+lit_newlib_malloc_sbrk_footprint_1604:
+    .word  newlib_malloc_sbrk_footprint   @ 08111604 b451ed09  Read the current footprint for both high-water comparisons.
+lit_newlib_malloc_peak_footprint_a_1608:
+    .word  newlib_malloc_peak_footprint_a @ 08111608 ac51ed09  Update the first high-water counter when the current footprint exceeds it.
+lit_newlib_malloc_peak_footprint_b_160c:
+    .word  newlib_malloc_peak_footprint_b @ 0811160c b051ed09  Update the second high-water counter when the current footprint exceeds it.
+
+@ Round the request to an aligned internal chunk size with a 16-byte minimum. Search small or size-selected bins, the last remainder, and nonempty bin groups before splitting the top chunk. Grow the heap when needed. Return the payload address after the eight-byte header, or NULL if space is still insufficient.
 _malloc_r:
     push {r4,r5,r6,r7,lr}                    @ 08111610 f0b5
     .hword 0x4657    @ 08111612 5746
@@ -1181,13 +1175,13 @@ LAB_08111632:
 LAB_08111636:
     ldr r0,[sp,#0x0]                         @ 08111636 0098
     bl stub_malloc_lock                      @ 08111638 00f0caf9
-    ldr r0, DAT_0811167c                     @ 0811163c 0f48
+    ldr r0, lit_newlib_malloc_small_request_fast_path_limit_167c @ 0811163c 0f48
     cmp r8,r0                                @ 0811163e 8045
     bhi LAB_0811168a                         @ 08111640 23d8
     .hword 0x4644    @ 08111642 4446
     lsrs r4,r4,#0x3    @ 08111644 e408
     .hword 0x46a4    @ 08111646 a446
-    ldr r0, DAT_08111680                     @ 08111648 0d48
+    ldr r0, lit_newlib_malloc_bin_state_1680 @ 08111648 0d48
     .hword 0x4647    @ 0811164a 4746
     adds r2,r7,r0    @ 0811164c 3a18
     ldr r5,[r2,#0xc]                         @ 0811164e d568
@@ -1214,10 +1208,10 @@ LAB_0811165e:
     str r0,[r2,#0x4]                         @ 08111676 5060
     b LAB_081119b6                           @ 08111678 9de1
     .zero  0x2
-DAT_0811167c:
-    .word  0x000001f7                     @ 0811167c f7010000
-DAT_08111680:
-    .word  0x09ed4d98                     @ 08111680 984ded09
+lit_newlib_malloc_small_request_fast_path_limit_167c:
+    .word  NEWLIB_MALLOC_SMALL_REQUEST_FAST_PATH_LIMIT @ 0811167c f7010000  Use the two-bin fast path when the aligned internal request is at most 0x1f7.
+lit_newlib_malloc_bin_state_1680:
+    .word  newlib_malloc_bin_state        @ 08111680 984ded09  Find the exact and next small-bin sentinels from the allocator state.
 LAB_08111684:
     movs r0,#0x2    @ 08111684 0220
     add r12,r0                               @ 08111686 8444
@@ -1262,7 +1256,7 @@ LAB_081116bc:
     .hword 0x4684    @ 081116ca 8446
     b LAB_081116e8                           @ 081116cc 0ce0
 LAB_081116ce:
-    ldr r0, DAT_081116e0                     @ 081116ce 0448
+    ldr r0, lit_newlib_malloc_bin_high_bucket_limit_16e0 @ 081116ce 0448
     cmp r1,r0                                @ 081116d0 8142
     bhi LAB_081116e4                         @ 081116d2 07d8
     .hword 0x4641    @ 081116d4 4146
@@ -1271,8 +1265,8 @@ LAB_081116ce:
     .hword 0x4684    @ 081116da 8446
     b LAB_081116e8                           @ 081116dc 04e0
     .zero  0x2
-DAT_081116e0:
-    .word  0x00000554                     @ 081116e0 54050000
+lit_newlib_malloc_bin_high_bucket_limit_16e0:
+    .word  NEWLIB_MALLOC_BIN_HIGH_BUCKET_LIMIT @ 081116e0 54050000  Compare internal request size shifted right 9 before choosing the final size-derived bin.
 LAB_081116e4:
     movs r2,#0x7e    @ 081116e4 7e22
 LAB_081116e6:
@@ -1280,7 +1274,7 @@ LAB_081116e6:
 LAB_081116e8:
     .hword 0x4663    @ 081116e8 6346
     lsls r0,r3,#0x3    @ 081116ea d800
-    ldr r1, DAT_0811170c                     @ 081116ec 0749
+    ldr r1, lit_newlib_malloc_bin_state_170c @ 081116ec 0749
     adds r4,r0,r1    @ 081116ee 4418
     ldr r5,[r4,#0xc]                         @ 081116f0 e568
     cmp r5,r4                                @ 081116f2 a542
@@ -1296,8 +1290,8 @@ LAB_081116e8:
     adds r0,#0x3    @ 08111706 0330
     add r12,r0                               @ 08111708 8444
     b LAB_08111732                           @ 0811170a 12e0
-DAT_0811170c:
-    .word  0x09ed4d98                     @ 0811170c 984ded09
+lit_newlib_malloc_bin_state_170c:
+    .word  newlib_malloc_bin_state        @ 0811170c 984ded09  Find the requested size bin from the allocator base and inspect its backward links.
 LAB_08111710:
     cmp r3,#0x0                              @ 08111710 002b
     blt LAB_08111716                         @ 08111712 00db
@@ -1321,7 +1315,7 @@ LAB_08111732:
     movs r4,#0x1    @ 08111732 0124
     add r12,r4                               @ 08111734 a444
 LAB_08111736:
-    ldr r0, DAT_08111774                     @ 08111736 0f48
+    ldr r0, lit_newlib_malloc_remainder_bin_1774 @ 08111736 0f48
     ldr r5,[r0,#0x8]                         @ 08111738 8568
     .hword 0x4682    @ 0811173a 8246
     cmp r5,r10                               @ 0811173c 5545
@@ -1353,8 +1347,8 @@ LAB_08111742:
     str r3,[r0,#0x0]                         @ 0811176e 0360
     b LAB_081119b6                           @ 08111770 21e1
     .zero  0x2
-DAT_08111774:
-    .word  0x09ed4da0                     @ 08111774 a04ded09
+lit_newlib_malloc_remainder_bin_1774:
+    .word  newlib_malloc_bin_state + 8    @ 08111774 a04ded09  Access the last-remainder bin sentinel at allocator base plus 8.
 LAB_08111778:
     .hword 0x4657    @ 08111778 5746
     str r7,[r7,#0xc]                         @ 0811177a ff60
@@ -1368,7 +1362,7 @@ LAB_08111778:
     str r0,[r2,#0x4]                         @ 0811178a 5060
     b LAB_081119b6                           @ 0811178c 13e1
 LAB_0811178e:
-    ldr r0, DAT_081117b0                     @ 0811178e 0848
+    ldr r0, lit_newlib_malloc_small_bin_size_limit_17b0 @ 0811178e 0848
     cmp r1,r0                                @ 08111790 8142
     bhi LAB_081117b4                         @ 08111792 0fd8
     lsrs r2,r1,#0x3    @ 08111794 ca08
@@ -1385,8 +1379,8 @@ LAB_0811178e:
     adds r6,r0,r3    @ 081117aa c618
     ldr r4,[r6,#0x8]                         @ 081117ac b468
     b LAB_0811183c                           @ 081117ae 45e0
-DAT_081117b0:
-    .word  0x000001ff                     @ 081117b0 ff010000
+lit_newlib_malloc_small_bin_size_limit_17b0:
+    .word  NEWLIB_MALLOC_SMALL_BIN_SIZE_LIMIT @ 081117b0 ff010000  Choose small-bin insertion for a last remainder of size at most 0x1ff.
 LAB_081117b4:
     lsrs r2,r1,#0x9    @ 081117b4 4a0a
     cmp r2,#0x0                              @ 081117b6 002a
@@ -1422,20 +1416,20 @@ LAB_081117de:
     adds r2,#0x77    @ 081117ea 7732
     b LAB_08111802                           @ 081117ec 09e0
 LAB_081117ee:
-    ldr r0, DAT_081117fc                     @ 081117ee 0348
+    ldr r0, lit_newlib_malloc_bin_high_bucket_limit_17fc @ 081117ee 0348
     cmp r2,r0                                @ 081117f0 8242
     bhi LAB_08111800                         @ 081117f2 05d8
     lsrs r0,r1,#0x12    @ 081117f4 880c
     adds r2,r0,#0x0    @ 081117f6 021c
     adds r2,#0x7c    @ 081117f8 7c32
     b LAB_08111802                           @ 081117fa 02e0
-DAT_081117fc:
-    .word  0x00000554                     @ 081117fc 54050000
+lit_newlib_malloc_bin_high_bucket_limit_17fc:
+    .word  NEWLIB_MALLOC_BIN_HIGH_BUCKET_LIMIT @ 081117fc 54050000  Compare the last-remainder size shifted right 9 before choosing its final size-derived bin.
 LAB_08111800:
     movs r2,#0x7e    @ 08111800 7e22
 LAB_08111802:
     lsls r0,r2,#0x3    @ 08111802 d000
-    ldr r3, DAT_08111820                     @ 08111804 064b
+    ldr r3, lit_newlib_malloc_bin_state_1820 @ 08111804 064b
     adds r6,r0,r3    @ 08111806 c618
     ldr r4,[r6,#0x8]                         @ 08111808 b468
     cmp r4,r6                                @ 0811180a b442
@@ -1444,13 +1438,13 @@ LAB_08111802:
     asrs r0,r0,#0x2    @ 08111810 8010
     movs r1,#0x1    @ 08111812 0121
     lsls r1,r0    @ 08111814 8140
-    ldr r7, DAT_08111820                     @ 08111816 024f
+    ldr r7, lit_newlib_malloc_bin_state_1820 @ 08111816 024f
     ldr r0,[r7,#0x4]                         @ 08111818 7868
     orrs r0,r1    @ 0811181a 0843
     str r0,[r7,#0x4]                         @ 0811181c 7860
     b LAB_0811183c                           @ 0811181e 0de0
-DAT_08111820:
-    .word  0x09ed4d98                     @ 08111820 984ded09
+lit_newlib_malloc_bin_state_1820:
+    .word  newlib_malloc_bin_state        @ 08111820 984ded09  Find the large-bin insertion sentinel and mark its group if it was empty.
 LAB_08111824:
     ldr r0,[r4,#0x4]                         @ 08111824 6068
     movs r2,#0x4    @ 08111826 0422
@@ -1481,7 +1475,7 @@ LAB_0811184c:
     asrs r0,r0,#0x2    @ 0811184c 8010
     movs r6,#0x1    @ 0811184e 0126
     lsls r6,r0    @ 08111850 8640
-    ldr r0, DAT_08111870                     @ 08111852 0748
+    ldr r0, lit_newlib_malloc_bin_state_1870 @ 08111852 0748
     ldr r1,[r0,#0x4]                         @ 08111854 4168
     cmp r6,r1                                @ 08111856 8e42
     bhi LAB_0811190e                         @ 08111858 59d8
@@ -1496,8 +1490,8 @@ LAB_0811184c:
     adds r0,#0x4    @ 0811186a 0430
     .hword 0x4684    @ 0811186c 8446
     b LAB_08111878                           @ 0811186e 03e0
-DAT_08111870:
-    .word  0x09ed4d98                     @ 08111870 984ded09
+lit_newlib_malloc_bin_state_1870:
+    .word  newlib_malloc_bin_state        @ 08111870 984ded09  Read the bitmap of nonempty groups of four bins from allocator state offset 4.
 LAB_08111874:
     movs r3,#0x4    @ 08111874 0423
     add r12,r3                               @ 08111876 9c44
@@ -1508,7 +1502,7 @@ LAB_08111878:
     cmp r0,#0x0                              @ 0811187e 0028
     beq LAB_08111874                         @ 08111880 f8d0
 LAB_08111882:
-    ldr r4, DAT_08111900                     @ 08111882 1f4c
+    ldr r4, lit_newlib_malloc_bin_state_1900 @ 08111882 1f4c
     .hword 0x46a1    @ 08111884 a146
 LAB_08111886:
     .hword 0x4667    @ 08111886 6746
@@ -1578,8 +1572,8 @@ LAB_081118f0:
     cmp r0,#0x0                              @ 081118fa 0028
     beq LAB_081118f0                         @ 081118fc f8d0
     b LAB_08111886                           @ 081118fe c2e7
-DAT_08111900:
-    .word  0x09ed4d98                     @ 08111900 984ded09
+lit_newlib_malloc_bin_state_1900:
+    .word  newlib_malloc_bin_state        @ 08111900 984ded09  Walk bin groups from this base and clear stale bits for fully empty groups.
 LAB_08111904:
     .hword 0x4649    @ 08111904 4946
     ldr r0,[r1,#0x4]                         @ 08111906 4868
@@ -1587,7 +1581,7 @@ LAB_08111904:
     str r0,[r1,#0x4]                         @ 0811190a 4860
     b LAB_081118da                           @ 0811190c e5e7
 LAB_0811190e:
-    ldr r2, DAT_0811194c                     @ 0811190e 0f4a
+    ldr r2, lit_newlib_malloc_bin_state_194c @ 0811190e 0f4a
     ldr r0,[r2,#0x8]                         @ 08111910 9068
     ldr r0,[r0,#0x4]                         @ 08111912 4068
     movs r4,#0x4    @ 08111914 0424
@@ -1603,7 +1597,7 @@ LAB_08111926:
     ldr r0,[sp,#0x0]                         @ 08111926 0098
     .hword 0x4641    @ 08111928 4146
     bl grow_heap_via_sbrk                    @ 0811192a fff7c3fd
-    ldr r1, DAT_0811194c                     @ 0811192e 0749
+    ldr r1, lit_newlib_malloc_bin_state_194c @ 0811192e 0749
     ldr r0,[r1,#0x8]                         @ 08111930 8868
     ldr r0,[r0,#0x4]                         @ 08111932 4068
     ands r0,r4    @ 08111934 2040
@@ -1618,8 +1612,8 @@ LAB_08111942:
     bl stub_malloc_unlock                    @ 08111944 00f046f8
     movs r0,#0x0    @ 08111948 0020
     b LAB_081119c0                           @ 0811194a 39e0
-DAT_0811194c:
-    .word  0x09ed4d98                     @ 0811194c 984ded09
+lit_newlib_malloc_bin_state_194c:
+    .word  newlib_malloc_bin_state        @ 0811194c 984ded09  Read top chunk size before and after requesting more heap space.
 LAB_08111950:
     ldr r6,[r5,#0xc]                         @ 08111950 ee68
     ldr r4,[r5,#0x8]                         @ 08111952 ac68
@@ -1664,7 +1658,7 @@ LAB_0811198c:
     str r4,[r6,#0x8]                         @ 0811199c b460
     b LAB_081119b6                           @ 0811199e 0ae0
 LAB_081119a0:
-    ldr r2, DAT_081119cc                     @ 081119a0 0a4a
+    ldr r2, lit_newlib_malloc_bin_state_19cc @ 081119a0 0a4a
     ldr r5,[r2,#0x8]                         @ 081119a2 9568
     movs r1,#0x1    @ 081119a4 0121
     .hword 0x4640    @ 081119a6 4046
@@ -1687,8 +1681,8 @@ LAB_081119c0:
     .hword 0x46a1    @ 081119c6 a146
     .hword 0x46aa    @ 081119c8 aa46
     pop {r4,r5,r6,r7,pc}                     @ 081119ca f0bd
-DAT_081119cc:
-    .word  0x09ed4d98                     @ 081119cc 984ded09
+lit_newlib_malloc_bin_state_19cc:
+    .word  newlib_malloc_bin_state        @ 081119cc 984ded09  Split the selected allocation from the top chunk and update its pointer.
 
 @ dlmalloc mutex stub (lock): function body is bx lr only, performs no operation.
 @ Called before _free_r / _malloc_r / _malloc_trim_r / _realloc_r enters critical section; replaces real mutex acquire in single-threaded embedded environment.

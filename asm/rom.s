@@ -4443,4 +4443,12 @@ newlib_malloc_trim_threshold:  @ 0x09ed51a0
     .word 0x00020000
 newlib_malloc_top_pad:  @ 0x09ed51a4
     .word 0x00000000
-    .incbin "roms/2343.gba", 0x1ED51A8, 0x12AE58
+newlib_malloc_sbrk_base:  @ 0x09ed51a8
+    .word 0xffffffff
+newlib_malloc_peak_footprint_a:  @ 0x09ed51ac
+    .word 0x00000000
+newlib_malloc_peak_footprint_b:  @ 0x09ed51b0
+    .word 0x00000000
+newlib_malloc_sbrk_footprint:  @ 0x09ed51b4
+    .word 0x00000000
+    .incbin "roms/2343.gba", 0x1ED51B8, 0x12AE48

@@ -63,3 +63,9 @@
 .equ NEWLIB_FILE_UNASSIGNED_FD, 0xffff  @ 预留 FILE 条目时保存为半字的描述符 -1。
 .equ NEWLIB_MALLOC_SMALL_BIN_SIZE_LIMIT, 0x1ff  @ 小型内存块 bin 的大小比较上限。
 .equ NEWLIB_MALLOC_BIN_HIGH_BUCKET_LIMIT, 0x554  @ 大块大小右移 9 后选择最后一段大小相关 bin 公式的阈值。
+
+@ F24-Seg-2
+.equ NEWLIB_MALLOC_TRIM_ROUNDING_BIAS, 0xfef  @ 释放空闲顶块时加上 4096 减 17 的偏置，再按页计算。
+.equ NEWLIB_MALLOC_GROW_ROUNDING_BIAS, 0x100f  @ 已建立的堆将 16 B 最小余块及 4095 B 向上对齐偏置加到请求。
+.equ NEWLIB_MALLOC_PAGE_ALIGN_DOWN_MASK, 0xfffff000  @ 按 4 KiB 页对齐扩堆请求。
+.equ NEWLIB_MALLOC_SMALL_REQUEST_FAST_PATH_LIMIT, 0x1f7  @ 已对齐请求进入连续两个小 bin 快速查找的比较上限。

@@ -1,0 +1,1 @@
+Select and allocate a 1024-byte FILE buffer. Use the inline one-byte buffer when unbuffered mode is set or allocation fails. Query descriptor status for regular-file buffering with __sseek or terminal line buffering, and install _cleanup_r after a successful allocation.
