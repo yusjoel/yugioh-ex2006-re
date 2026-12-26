@@ -1,0 +1,1 @@
+Stage the secondary sound request ID r0 at gSoundEngineState + 0x368. If bit 15 is set and an active secondary channel already has the same signed ID, return before staging it. Initialize request gain to 0x10, reset allocation mode, base pitch, pitch target, pitch step and stream override, set the slot 2 note and level halfwords to -1, and set both stereo gains to 0x3f.

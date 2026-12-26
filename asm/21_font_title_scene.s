@@ -1221,7 +1221,7 @@ LAB_080f4a84:
     beq LAB_080f4aaa                         @ 080f4aa4 01d0
     bl invoke_r0                             @ 080f4aa6 19f08ffd
 LAB_080f4aaa:
-    bl tick_sound_engine_dma_volume          @ 080f4aaa 17f0c5ff
+    bl tick_sound_engine_and_update_dma_statistics @ 080f4aaa 17f0c5ff
     ldrh r0,[r4,#0x0]                        @ 080f4aae 2088
     ldr r1, lit_scene_frame_reentry_clear_mask_4ad4 @ 080f4ab0 0849
     ands r1,r0    @ 080f4ab2 0140
@@ -12299,7 +12299,7 @@ lit_ewram_base_9aac:
 lit_pack_unlock_flags_ewram_offset_9ab0:
     .word  PACK_UNLOCK_FLAGS_EWRAM_OFFSET @ 080f9ab0 406e0000  Offset of the saved u16 bitset indexed by pack ID.
 
-@ Compare the state halfword at gPrng+0x20c with the snapshot at gPrng+0x218. On change copy the current value to the snapshot and pass the original request ID in r0 to the engine entry at 0x0810d150. That entry stages the request in the sound engine structure used by allocate_sound_channel_slot. Equal values return immediately.
+@ Compare the state halfword at gPrng+0x20c with the snapshot at gPrng+0x218. On change copy the current value to the snapshot and pass the original request ID in r0 to the engine entry at 0x0810d150. That entry stages the request in the sound engine structure used by allocate_sound_request_channels. Equal values return immediately.
 request_sound_on_state_change:
     push {lr}                                @ 080f9ab4 00b5
     adds r1,r0,#0x0    @ 080f9ab6 011c
@@ -12315,7 +12315,7 @@ request_sound_on_state_change:
     beq LAB_080f9ad4                         @ 080f9aca 03d0
     strh r0,[r2,#0x0]                        @ 080f9acc 1080
     adds r0,r1,#0x0    @ 080f9ace 081c
-    bl init_sprite_entry_by_id               @ 080f9ad0 13f03efb
+    bl stage_sound_request                   @ 080f9ad0 13f03efb
 LAB_080f9ad4:
     pop {r0}                                 @ 080f9ad4 01bc
     bx r0                                    @ 080f9ad6 0047

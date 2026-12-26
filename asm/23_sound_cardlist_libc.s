@@ -10481,12 +10481,12 @@ LAB_0810c61a:
     movs r0,#0x1    @ 0810c622 0120
     strb r0,[r7,#0x4]                        @ 0810c624 3871
 LAB_0810c626:
-    ldr r4, DAT_0810c7a4                     @ 0810c626 5f4c
+    ldr r4, lit_sound_engine_primary_gain_offset_c7a4 @ 0810c626 5f4c
     add r4,r9                                @ 0810c628 4c44
     ldrb r0,[r4,#0x0]                        @ 0810c62a 2078
     muls r0,r2    @ 0810c62c 5043
     asrs r2,r0,#0x7    @ 0810c62e c211
-    ldr r3, DAT_0810c7a8                     @ 0810c630 5d4b
+    ldr r3, lit_sound_engine_fade_level_byte_offset_c7a8 @ 0810c630 5d4b
     add r3,r9                                @ 0810c632 4b44
     ldrb r0,[r3,#0x0]                        @ 0810c634 1878
     muls r0,r2    @ 0810c636 5043
@@ -10496,20 +10496,20 @@ LAB_0810c626:
     ldrb r0,[r1,#0x4]                        @ 0810c63e 0879
     cmp r0,#0x0                              @ 0810c640 0028
     bne LAB_0810c670                         @ 0810c642 15d1
-    ldr r1, DAT_0810c7ac                     @ 0810c644 5949
+    ldr r1, lit_sound_engine_prev_fade_level_offset_c7ac @ 0810c644 5949
     add r1,r9                                @ 0810c646 4944
     ldrb r0,[r3,#0x0]                        @ 0810c648 1878
     ldrb r2,[r4,#0x0]                        @ 0810c64a 2278
     ldrb r1,[r1,#0x0]                        @ 0810c64c 0978
     cmp r0,r1                                @ 0810c64e 8842
     bne LAB_0810c65c                         @ 0810c650 04d1
-    ldr r0, DAT_0810c7b0                     @ 0810c652 5748
+    ldr r0, lit_sound_engine_prev_primary_gain_offset_c7b0 @ 0810c652 5748
     add r0,r9                                @ 0810c654 4844
     ldrb r0,[r0,#0x0]                        @ 0810c656 0078
     cmp r2,r0                                @ 0810c658 8242
     beq LAB_0810c670                         @ 0810c65a 09d0
 LAB_0810c65c:
-    ldr r0, DAT_0810c7b0                     @ 0810c65c 5448
+    ldr r0, lit_sound_engine_prev_primary_gain_offset_c7b0 @ 0810c65c 5448
     add r0,r9                                @ 0810c65e 4844
     strb r2,[r0,#0x0]                        @ 0810c660 0270
     ldrh r0,[r6,#0x0]                        @ 0810c662 3088
@@ -10550,18 +10550,7 @@ LAB_0810c690:
     blt tick_sound_all_channels              @ 0810c6a2 00db
     b LAB_0810bfbe                           @ 0810c6a4 8be4
 
-@ Sound engine all-channel tick function (FUN_0810bc10 internal tick body). Uses parent frame r9 as sound engine IWRAM base 0x030050cc. Writes [r9+0xe1*4]=0x10 (writes OAM control byte); checks [r9+0xd9*4] bit6 (channel enable flag): if set calls tick_sound_channel_sequence for 8 channels (r1=0..7), then checks auxiliary flag to decide whether to clear [r9+0xd9*4] bit6. Then processes 4 sound hardware channels: SOUND1/2 (lookup pitch from ROM table 0x084c5928), SOUND3 (write_wave_pattern_to_ch3), SOUND4 (lookup noise params from ROM table 0x084bf110). Channel processing loop: from IWRAM table 0x030055a0 (stride 0x1c, 0xb entries) calls reinit_playback_slot_with_extra_params or scale_pitch_by_engine_rate for each entry. Writes result to SOUNDCNT_H (0x04000081). No independent push/pop - parent frame FUN_0810bc10 frame registers. Called by FUN_0810bc10 via bl (0x0810bd18/0x0810be9c).
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct base address)
-@ CH_ENABLE_OFF=0xd9*4 (channel enable halfword field offset = 0x364)
-@ CH_ENABLE_BIT6=0x40 (bit6: all-channel tick enable bit)
-@ OAM_CTRL_OFF=0xe1*4 (OAM control byte offset = 0x384, :=0x10)
-@ SOUNDCNT_H=0x04000081 (GBA sound DMA control register high byte)
-@ SOUND1_TABLE=0x084c5928 (SOUND1/2 pitch ROM lookup table base)
-@ SOUND4_TABLE=0x084bf110 (SOUND4 noise params ROM lookup table base)
-@ PLAYBACK_TABLE=0x030055a0 (IWRAM playback slot table base, stride=0x1c, 0xb entries)
-@ CHANNEL_COUNT=8 (tick_sound_channel_sequence loop count)
+@ Continue tick_sound_engine_main with its r9 engine base and stack frame. Clear the activity mask and initialize the minimum secondary sequence gain to 0x10. If engine control bit 6 is set, advance the eight secondary channels into the shared output records and clear bit 6 when none remain active. Store the minimum at +0x389. Use the first four output records to update PSG stereo routing and channels 1 through 4. Process twelve DMA source slots in descending order using the remaining output records, updating their sample settings, Q12 pitch, and left and right gains. Fall through to restore_sound_engine_high_regs.
 tick_sound_all_channels:
     movs r1,#0xe1    @ 0810c6a6 e121
     lsls r1,r1,#0x2    @ 0810c6a8 8900
@@ -10569,7 +10558,7 @@ tick_sound_all_channels:
     movs r2,#0x0    @ 0810c6ac 0022
     movs r0,#0x10    @ 0810c6ae 1020
     strb r0,[r1,#0x0]                        @ 0810c6b0 0870
-    ldr r5, DAT_0810c7b4                     @ 0810c6b2 404d
+    ldr r5, lit_sound_engine_channel_activity_offset_c7b4 @ 0810c6b2 404d
     add r5,r9                                @ 0810c6b4 4d44
     strh r2,[r5,#0x0]                        @ 0810c6b6 2a80
     movs r4,#0xd9    @ 0810c6b8 d924
@@ -10616,7 +10605,7 @@ tick_sound_all_channels:
     cmp r0,#0x0                              @ 0810c71a 0028
     bne LAB_0810c726                         @ 0810c71c 03d1
     ldrh r1,[r4,#0x0]                        @ 0810c71e 2188
-    ldr r0, DAT_0810c7b8                     @ 0810c720 2548
+    ldr r0, lit_sound_engine_secondary_active_clear_mask_c7b8 @ 0810c720 2548
     ands r0,r1    @ 0810c722 0840
     strh r0,[r4,#0x0]                        @ 0810c724 2080
 LAB_0810c726:
@@ -10624,12 +10613,12 @@ LAB_0810c726:
     lsls r0,r0,#0x2    @ 0810c728 8000
     add r0,r9                                @ 0810c72a 4844
     ldrb r1,[r0,#0x0]                        @ 0810c72c 0178
-    ldr r0, DAT_0810c7bc                     @ 0810c72e 2348
+    ldr r0, lit_sound_engine_sequence_gain_offset_c7bc @ 0810c72e 2348
     add r0,r9                                @ 0810c730 4844
     strb r1,[r0,#0x0]                        @ 0810c732 0170
     add r3,sp,#0x8                           @ 0810c734 02ab
     .hword 0x4698    @ 0810c736 9846
-    ldr r0, DAT_0810c7c0                     @ 0810c738 2148
+    ldr r0, lit_soundcnt_l_plus_1_c7c0       @ 0810c738 2148
     ldrb r0,[r0,#0x0]                        @ 0810c73a 0078
     lsls r1,r0,#0x4    @ 0810c73c 0101
     movs r4,#0x3    @ 0810c73e 0324
@@ -10686,28 +10675,28 @@ LAB_0810c76e:
     orrs r0,r2    @ 0810c79e 1043
     strh r0,[r3,#0x0]                        @ 0810c7a0 1880
     b LAB_0810c7ca                           @ 0810c7a2 12e0
-DAT_0810c7a4:
-    .word  0x0000039e                     @ 0810c7a4 9e030000
-DAT_0810c7a8:
-    .word  0x0000037f                     @ 0810c7a8 7f030000
-DAT_0810c7ac:
-    .word  0x00000385                     @ 0810c7ac 85030000
-DAT_0810c7b0:
-    .word  0x0000039f                     @ 0810c7b0 9f030000
-DAT_0810c7b4:
-    .word  0x00000382                     @ 0810c7b4 82030000
-DAT_0810c7b8:
-    .word  0x0000ffbf                     @ 0810c7b8 bfff0000
-DAT_0810c7bc:
-    .word  0x00000389                     @ 0810c7bc 89030000
-DAT_0810c7c0:
-    .word  0x04000081                     @ 0810c7c0 81000004
+lit_sound_engine_primary_gain_offset_c7a4:
+    .word  SOUND_ENGINE_PRIMARY_GAIN_OFFSET @ 0810c7a4 9e030000  Primary channel gain consumed by the parent tick frame.
+lit_sound_engine_fade_level_byte_offset_c7a8:
+    .word  SOUND_ENGINE_FADE_LEVEL_BYTE_OFFSET @ 0810c7a8 7f030000  Current integer fade level, high byte of the Q8 halfword.
+lit_sound_engine_prev_fade_level_offset_c7ac:
+    .word  SOUND_ENGINE_PREV_FADE_LEVEL_OFFSET @ 0810c7ac 85030000  Previous fade level snapshot used by the parent tick frame.
+lit_sound_engine_prev_primary_gain_offset_c7b0:
+    .word  SOUND_ENGINE_PREV_PRIMARY_GAIN_OFFSET @ 0810c7b0 9f030000  Previously applied primary channel gain byte.
+lit_sound_engine_channel_activity_offset_c7b4:
+    .word  SOUND_ENGINE_CHANNEL_ACTIVITY_OFFSET @ 0810c7b4 82030000  Packed secondary channel activity halfword.
+lit_sound_engine_secondary_active_clear_mask_c7b8:
+    .word  SOUND_ENGINE_SECONDARY_ACTIVE_CLEAR_MASK @ 0810c7b8 bfff0000  Clear engine control bit 6 when no secondary channels remain active.
+lit_sound_engine_sequence_gain_offset_c7bc:
+    .word  SOUND_ENGINE_SEQUENCE_GAIN_OFFSET @ 0810c7bc 89030000  Copy the minimum secondary sequence gain from engine +0x384.
+lit_soundcnt_l_plus_1_c7c0:
+    .word  SOUNDCNT_L + 1                     @ 0810c7c0 81000004  Upper byte of SOUNDCNT_L, the PSG stereo routing register.
 LAB_0810c7c4:
     movs r0,#0x45    @ 0810c7c4 4520
     rsbs r0,r0,#0    @ 0810c7c6 4042
     ands r1,r0    @ 0810c7c8 0140
 LAB_0810c7ca:
-    ldr r2, DAT_0810c804                     @ 0810c7ca 0e4a
+    ldr r2, lit_soundcnt_l_plus_1_c804       @ 0810c7ca 0e4a
     ldrb r0,[r2,#0x0]                        @ 0810c7cc 1078
     cmp r0,r1                                @ 0810c7ce 8842
     beq LAB_0810c7d4                         @ 0810c7d0 00d0
@@ -10718,7 +10707,7 @@ LAB_0810c7d4:
     ldrh r0,[r5,#0x4]                        @ 0810c7d8 a888
     cmp r0,#0x0                              @ 0810c7da 0028
     beq LAB_0810c81e                         @ 0810c7dc 1fd0
-    ldr r0, DAT_0810c808                     @ 0810c7de 0a48
+    ldr r0, lit_sound_psg_pitch_settings_c808 @ 0810c7de 0a48
     movs r7,#0x0    @ 0810c7e0 0027
     ldrsh r1,[r5,r7]                         @ 0810c7e2 e95f
     lsls r1,r1,#0x1    @ 0810c7e4 4900
@@ -10732,22 +10721,22 @@ LAB_0810c7d4:
     lsls r0,r0,#0xc    @ 0810c7f4 0003
     ldrb r1,[r1,#0x2]                        @ 0810c7f6 8978
     orrs r0,r1    @ 0810c7f8 0843
-    ldr r1, PTR_SOUND1CNT_H_0810c80c         @ 0810c7fa 0449
+    ldr r1, lit_sound1cnt_h_c80c             @ 0810c7fa 0449
     strh r0,[r1,#0x0]                        @ 0810c7fc 0880
-    ldr r0, PTR_SOUND1CNT_X_0810c810         @ 0810c7fe 0448
+    ldr r0, lit_sound1cnt_x_c810             @ 0810c7fe 0448
     strh r5,[r0,#0x0]                        @ 0810c800 0580
     b LAB_0810c81e                           @ 0810c802 0ce0
-DAT_0810c804:
-    .word  0x04000081                     @ 0810c804 81000004
-DAT_0810c808:
-    .word  0x084c5928                     @ 0810c808 28594c08
-PTR_SOUND1CNT_H_0810c80c:
-    .word  SOUND1CNT_H                    @ 0810c80c 62000004
-PTR_SOUND1CNT_X_0810c810:
-    .word  SOUND1CNT_X                    @ 0810c810 64000004
+lit_soundcnt_l_plus_1_c804:
+    .word  SOUNDCNT_L + 1                     @ 0810c804 81000004  Upper byte of SOUNDCNT_L, the PSG stereo routing register.
+lit_sound_psg_pitch_settings_c808:
+    .word  sound_psg_pitch_settings       @ 0810c808 28594c08  Convert a pitch index to a PSG frequency and control halfword.
+lit_sound1cnt_h_c80c:
+    .word  SOUND1CNT_H                    @ 0810c80c 62000004  PSG channel 1 duty and envelope register.
+lit_sound1cnt_x_c810:
+    .word  SOUND1CNT_X                    @ 0810c810 64000004  PSG channel 1 frequency and trigger register.
 LAB_0810c814:
-    ldr r1, PTR_SOUND1CNT_X_0810c844         @ 0810c814 0b49
-    ldr r2, DAT_0810c848                     @ 0810c816 0c4a
+    ldr r1, lit_sound1cnt_x_c844             @ 0810c814 0b49
+    ldr r2, lit_sound_psg_frequency_mask_c848 @ 0810c816 0c4a
     adds r0,r2,#0x0    @ 0810c818 101c
     ands r5,r0    @ 0810c81a 0540
     strh r5,[r1,#0x0]                        @ 0810c81c 0d80
@@ -10766,20 +10755,20 @@ LAB_0810c81e:
     cmp r0,#0x0                              @ 0810c834 0028
     bne LAB_0810c850                         @ 0810c836 0bd1
 LAB_0810c838:
-    ldr r1, DAT_0810c84c                     @ 0810c838 0449
+    ldr r1, lit_sound_psg_pitch_settings_c84c @ 0810c838 0449
     lsls r0,r5,#0x1    @ 0810c83a 6800
     adds r0,r0,r1    @ 0810c83c 4018
     ldrh r5,[r0,#0x0]                        @ 0810c83e 0588
     b LAB_0810c85a                           @ 0810c840 0be0
     .zero  0x2
-PTR_SOUND1CNT_X_0810c844:
-    .word  SOUND1CNT_X                    @ 0810c844 64000004
-DAT_0810c848:
-    .word  0x000007ff                     @ 0810c848 ff070000
-DAT_0810c84c:
-    .word  0x084c5928                     @ 0810c84c 28594c08
+lit_sound1cnt_x_c844:
+    .word  SOUND1CNT_X                    @ 0810c844 64000004  PSG channel 1 frequency and trigger register.
+lit_sound_psg_frequency_mask_c848:
+    .word  SOUND_PSG_FREQUENCY_MASK       @ 0810c848 ff070000  Retain the low eleven PSG frequency bits.
+lit_sound_psg_pitch_settings_c84c:
+    .word  sound_psg_pitch_settings       @ 0810c84c 28594c08  Convert a pitch index to a PSG frequency and control halfword.
 LAB_0810c850:
-    ldr r0, DAT_0810c874                     @ 0810c850 0848
+    ldr r0, lit_sound_sequence_pitch_bit14_clear_c874 @ 0810c850 0848
     ands r5,r0    @ 0810c852 0540
     movs r0,#0x80    @ 0810c854 8020
     lsls r0,r0,#0x8    @ 0810c856 0002
@@ -10793,20 +10782,20 @@ LAB_0810c85a:
     lsls r0,r0,#0xc    @ 0810c864 0003
     ldrb r1,[r7,#0xe]                        @ 0810c866 b97b
     orrs r0,r1    @ 0810c868 0843
-    ldr r1, PTR_SOUND2CNT_L_0810c878         @ 0810c86a 0349
+    ldr r1, lit_sound2cnt_l_c878             @ 0810c86a 0349
     strh r0,[r1,#0x0]                        @ 0810c86c 0880
-    ldr r0, PTR_SOUND2CNT_H_0810c87c         @ 0810c86e 0348
+    ldr r0, lit_sound2cnt_h_c87c             @ 0810c86e 0348
     strh r5,[r0,#0x0]                        @ 0810c870 0580
     b LAB_0810c88a                           @ 0810c872 0ae0
-DAT_0810c874:
-    .word  0xffffbfff                     @ 0810c874 ffbfffff
-PTR_SOUND2CNT_L_0810c878:
-    .word  SOUND2CNT_L                    @ 0810c878 68000004
-PTR_SOUND2CNT_H_0810c87c:
-    .word  SOUND2CNT_H                    @ 0810c87c 6c000004
+lit_sound_sequence_pitch_bit14_clear_c874:
+    .word  SOUND_SEQUENCE_PITCH_BIT14_CLEAR @ 0810c874 ffbfffff  Clear length-enable bit 14 of the channel 2 frequency halfword before setting trigger bit 15.
+lit_sound2cnt_l_c878:
+    .word  SOUND2CNT_L                    @ 0810c878 68000004  PSG channel 2 duty and envelope register.
+lit_sound2cnt_h_c87c:
+    .word  SOUND2CNT_H                    @ 0810c87c 6c000004  PSG channel 2 frequency and trigger register.
 LAB_0810c880:
-    ldr r1, PTR_SOUND2CNT_H_0810c8b0         @ 0810c880 0b49
-    ldr r2, DAT_0810c8b4                     @ 0810c882 0c4a
+    ldr r1, lit_sound2cnt_h_c8b0             @ 0810c880 0b49
+    ldr r2, lit_sound_psg_frequency_mask_c8b4 @ 0810c882 0c4a
     adds r0,r2,#0x0    @ 0810c884 101c
     ands r5,r0    @ 0810c886 0540
     strh r5,[r1,#0x0]                        @ 0810c888 0d80
@@ -10815,29 +10804,29 @@ LAB_0810c88a:
     ldrh r0,[r3,#0x1c]                       @ 0810c88c 988b
     cmp r0,#0x0                              @ 0810c88e 0028
     beq LAB_0810c8e0                         @ 0810c890 26d0
-    ldr r0, DAT_0810c8b8                     @ 0810c892 0948
+    ldr r0, lit_sound_psg_pitch_settings_c8b8 @ 0810c892 0948
     movs r4,#0x18    @ 0810c894 1824
     ldrsh r1,[r3,r4]                         @ 0810c896 195f
     lsls r1,r1,#0x1    @ 0810c898 4900
     adds r1,r1,r0    @ 0810c89a 0918
     ldrh r0,[r1,#0x0]                        @ 0810c89c 0888
-    ldr r5, DAT_0810c8b4                     @ 0810c89e 054d
+    ldr r5, lit_sound_psg_frequency_mask_c8b4 @ 0810c89e 054d
     ands r5,r0    @ 0810c8a0 0540
     ldrb r1,[r3,#0x1b]                       @ 0810c8a2 d97e
     cmp r1,#0x0                              @ 0810c8a4 0029
     bne LAB_0810c8c0                         @ 0810c8a6 0bd1
-    ldr r0, PTR_SOUND3CNT_H_0810c8bc         @ 0810c8a8 0448
+    ldr r0, lit_sound3cnt_h_c8bc             @ 0810c8a8 0448
     strh r1,[r0,#0x0]                        @ 0810c8aa 0180
     b LAB_0810c8dc                           @ 0810c8ac 16e0
     .zero  0x2
-PTR_SOUND2CNT_H_0810c8b0:
-    .word  SOUND2CNT_H                    @ 0810c8b0 6c000004
-DAT_0810c8b4:
-    .word  0x000007ff                     @ 0810c8b4 ff070000
-DAT_0810c8b8:
-    .word  0x084c5928                     @ 0810c8b8 28594c08
-PTR_SOUND3CNT_H_0810c8bc:
-    .word  SOUND3CNT_H                    @ 0810c8bc 72000004
+lit_sound2cnt_h_c8b0:
+    .word  SOUND2CNT_H                    @ 0810c8b0 6c000004  PSG channel 2 frequency and trigger register.
+lit_sound_psg_frequency_mask_c8b4:
+    .word  SOUND_PSG_FREQUENCY_MASK       @ 0810c8b4 ff070000  Retain the low eleven PSG frequency bits.
+lit_sound_psg_pitch_settings_c8b8:
+    .word  sound_psg_pitch_settings       @ 0810c8b8 28594c08  Convert a pitch index to a PSG frequency and control halfword.
+lit_sound3cnt_h_c8bc:
+    .word  SOUND3CNT_H                    @ 0810c8bc 72000004  PSG channel 3 length and output level register.
 LAB_0810c8c0:
     .hword 0x4647    @ 0810c8c0 4746
     ldrb r0,[r7,#0x1c]                       @ 0810c8c2 387f
@@ -10847,13 +10836,13 @@ LAB_0810c8c0:
     ldrb r2,[r7,#0x1b]                       @ 0810c8ca fa7e
     .hword 0x4648    @ 0810c8cc 4846
     bl write_wave_pattern_to_ch3             @ 0810c8ce fef781fb
-    ldr r1, PTR_SOUND3CNT_H_0810c910         @ 0810c8d2 0f49
+    ldr r1, lit_sound3cnt_h_c910             @ 0810c8d2 0f49
     movs r2,#0x80    @ 0810c8d4 8022
     lsls r2,r2,#0x6    @ 0810c8d6 9201
     adds r0,r2,#0x0    @ 0810c8d8 101c
     strh r0,[r1,#0x0]                        @ 0810c8da 0880
 LAB_0810c8dc:
-    ldr r0, PTR_SOUND3CNT_X_0810c914         @ 0810c8dc 0d48
+    ldr r0, lit_sound3cnt_x_c914             @ 0810c8dc 0d48
     strh r5,[r0,#0x0]                        @ 0810c8de 0580
 LAB_0810c8e0:
     .hword 0x4643    @ 0810c8e0 4346
@@ -10864,14 +10853,14 @@ LAB_0810c8e0:
     adds r0,#0x27    @ 0810c8ea 2730
     ldrb r0,[r0,#0x0]                        @ 0810c8ec 0078
     lsls r4,r0,#0xc    @ 0810c8ee 0403
-    ldr r0, DAT_0810c918                     @ 0810c8f0 0948
+    ldr r0, lit_sound_noise_direct_params_mask_c918 @ 0810c8f0 0948
     ands r5,r0    @ 0810c8f2 0540
     cmp r5,#0x0                              @ 0810c8f4 002d
     bne LAB_0810c928                         @ 0810c8f6 17d1
-    ldr r0, PTR_SOUND4CNT_L_0810c91c         @ 0810c8f8 0848
+    ldr r0, lit_sound4cnt_l_c91c             @ 0810c8f8 0848
     strh r4,[r0,#0x0]                        @ 0810c8fa 0480
-    ldr r2, PTR_SOUND4CNT_H_0810c920         @ 0810c8fc 084a
-    ldr r1, DAT_0810c924                     @ 0810c8fe 0949
+    ldr r2, lit_sound4cnt_h_c920             @ 0810c8fc 084a
+    ldr r1, lit_sound_psg_noise_parameters_c924 @ 0810c8fe 0949
     movs r4,#0x24    @ 0810c900 2424
     ldrsh r0,[r3,r4]                         @ 0810c902 185f
     lsls r0,r0,#0x1    @ 0810c904 4000
@@ -10880,32 +10869,32 @@ LAB_0810c8e0:
     strh r0,[r2,#0x0]                        @ 0810c90a 1080
     b LAB_0810c934                           @ 0810c90c 12e0
     .zero  0x2
-PTR_SOUND3CNT_H_0810c910:
-    .word  SOUND3CNT_H                    @ 0810c910 72000004
-PTR_SOUND3CNT_X_0810c914:
-    .word  SOUND3CNT_X                    @ 0810c914 74000004
-DAT_0810c918:
-    .word  0x00000202                     @ 0810c918 02020000
-PTR_SOUND4CNT_L_0810c91c:
-    .word  SOUND4CNT_L                    @ 0810c91c 78000004
-PTR_SOUND4CNT_H_0810c920:
-    .word  SOUND4CNT_H                    @ 0810c920 7c000004
-DAT_0810c924:
-    .word  0x084bf110                     @ 0810c924 10f14b08
+lit_sound3cnt_h_c910:
+    .word  SOUND3CNT_H                    @ 0810c910 72000004  PSG channel 3 length and output level register.
+lit_sound3cnt_x_c914:
+    .word  SOUND3CNT_X                    @ 0810c914 74000004  PSG channel 3 frequency and trigger register.
+lit_sound_noise_direct_params_mask_c918:
+    .word  SOUND_NOISE_DIRECT_PARAMS_MASK @ 0810c918 02020000  Use the output record's noise halfword directly when bit 1 of either update byte is set.
+lit_sound4cnt_l_c91c:
+    .word  SOUND4CNT_L                    @ 0810c91c 78000004  PSG channel 4 envelope register.
+lit_sound4cnt_h_c920:
+    .word  SOUND4CNT_H                    @ 0810c920 7c000004  PSG channel 4 noise frequency and trigger register.
+lit_sound_psg_noise_parameters_c924:
+    .word  sound_psg_noise_parameters     @ 0810c924 10f14b08  Halfword settings looked up by the channel 4 noise index.
 LAB_0810c928:
-    ldr r0, PTR_SOUND4CNT_L_0810c978         @ 0810c928 1348
+    ldr r0, lit_sound4cnt_l_c978             @ 0810c928 1348
     strh r4,[r0,#0x0]                        @ 0810c92a 0480
-    ldr r1, PTR_SOUND4CNT_H_0810c97c         @ 0810c92c 1349
+    ldr r1, lit_sound4cnt_h_c97c             @ 0810c92c 1349
     .hword 0x4645    @ 0810c92e 4546
     ldrh r0,[r5,#0x24]                       @ 0810c930 a88c
     strh r0,[r1,#0x0]                        @ 0810c932 0880
 LAB_0810c934:
-    ldr r4, DAT_0810c980                     @ 0810c934 124c
+    ldr r4, lit_sound_dma_source_slots_plus_0x134_c980 @ 0810c934 124c
     movs r7,#0xb    @ 0810c936 0b27
     .hword 0x46ba    @ 0810c938 ba46
     movs r0,#0xb4    @ 0810c93a b420
     add r8,r0                                @ 0810c93c 8044
-    ldr r1, DAT_0810c984                     @ 0810c93e 1149
+    ldr r1, lit_sound_sample_id_mask_c984    @ 0810c93e 1149
     .hword 0x4689    @ 0810c940 8946
 LAB_0810c942:
     .hword 0x4642    @ 0810c942 4246
@@ -10914,7 +10903,7 @@ LAB_0810c942:
     beq LAB_0810ca0c                         @ 0810c948 60d0
     ldrb r2,[r2,#0x3]                        @ 0810c94a d278
     lsls r1,r2,#0x6    @ 0810c94c 9101
-    ldr r0, DAT_0810c988                     @ 0810c94e 0e48
+    ldr r0, lit_sound_stereo_gain_by_level_c988 @ 0810c94e 0e48
     adds r1,r1,r0    @ 0810c950 0918
     .hword 0x4643    @ 0810c952 4346
     ldrb r0,[r3,#0x8]                        @ 0810c954 187a
@@ -10935,16 +10924,16 @@ LAB_0810c942:
     strb r0,[r4,#0xe]                        @ 0810c972 a073
     strb r0,[r4,#0xf]                        @ 0810c974 e073
     b LAB_0810c9ee                           @ 0810c976 3ae0
-PTR_SOUND4CNT_L_0810c978:
-    .word  SOUND4CNT_L                    @ 0810c978 78000004
-PTR_SOUND4CNT_H_0810c97c:
-    .word  SOUND4CNT_H                    @ 0810c97c 7c000004
-DAT_0810c980:
-    .word  0x030055a0                     @ 0810c980 a0550003
-DAT_0810c984:
-    .word  0x00000fff                     @ 0810c984 ff0f0000
-DAT_0810c988:
-    .word  0x084bf128                     @ 0810c988 28f14b08
+lit_sound4cnt_l_c978:
+    .word  SOUND4CNT_L                    @ 0810c978 78000004  PSG channel 4 envelope register.
+lit_sound4cnt_h_c97c:
+    .word  SOUND4CNT_H                    @ 0810c97c 7c000004  PSG channel 4 noise frequency and trigger register.
+lit_sound_dma_source_slots_plus_0x134_c980:
+    .word  gSoundDmaSourceSlots + 0x134                     @ 0810c980 a0550003  Last DMA source record before descending through 12 records at stride 0x1c.
+lit_sound_sample_id_mask_c984:
+    .word  SOUND_SAMPLE_ID_MASK           @ 0810c984 ff0f0000  Keep the low twelve ID bits of the sound sample index.
+lit_sound_stereo_gain_by_level_c988:
+    .word  sound_stereo_gain_by_level     @ 0810c988 28f14b08  Gain byte table indexed by 64 times the output level plus the side gain.
 LAB_0810c98c:
     movs r0,#0x80    @ 0810c98c 8020
     ands r0,r5    @ 0810c98e 2840
@@ -10972,12 +10961,12 @@ LAB_0810c9a8:
     ands r0,r2    @ 0810c9ba 1040
     cmp r0,#0x0                              @ 0810c9bc 0028
     beq LAB_0810c9c8                         @ 0810c9be 03d0
-    ldr r1, DAT_0810c9c4                     @ 0810c9c0 0049
+    ldr r1, lit_sound_sample_pointer_table_alt_c9c4 @ 0810c9c0 0049
     b LAB_0810c9ca                           @ 0810c9c2 02e0
-DAT_0810c9c4:
-    .word  0x08114a90                     @ 0810c9c4 904a1108
+lit_sound_sample_pointer_table_alt_c9c4:
+    .word  sound_sample_pointer_table_alt @ 0810c9c4 904a1108  Sample pointer table selected when the output sample halfword has bit 15 set.
 LAB_0810c9c8:
-    ldr r1, DAT_0810ca30                     @ 0810c9c8 1949
+    ldr r1, lit_sound_sample_pointer_table_ca30 @ 0810c9c8 1949
 LAB_0810c9ca:
     .hword 0x4648    @ 0810c9ca 4846
     ands r0,r2    @ 0810c9cc 1040
@@ -10990,7 +10979,7 @@ LAB_0810c9ca:
     movs r3,#0x0    @ 0810c9dc 0023
     ldrsh r1,[r2,r3]                         @ 0810c9de d15e
     lsls r1,r1,#0x1    @ 0810c9e0 4900
-    ldr r2, DAT_0810ca34                     @ 0810c9e2 144a
+    ldr r2, lit_sound_sample_pitch_q12_scales_ca34 @ 0810c9e2 144a
     adds r1,r1,r2    @ 0810c9e4 8918
     ldrh r1,[r1,#0x0]                        @ 0810c9e6 0988
     muls r0,r1    @ 0810c9e8 4843
@@ -11025,10 +11014,7 @@ LAB_0810ca0c:
     cmp r7,#0x0                              @ 0810ca1c 002f
     bge LAB_0810c942                         @ 0810ca1e 90da
 
-@ Shared exit fragment of FUN_0810bc10 (sound engine main tick). Restores high registers r8/r9/r10 from callee-save slots r3/r4/r5, then unwinds the main frame (add sp,#0xe0) and pops low callee-save registers plus return address. FUN_0810bc10 enters this fragment via bl at two early-exit points (0x0810be3e / 0x0810bebc) and via fall-through at the end (0x0810ca1e). No independent parameters. No external address writes. pop {r0}; bx r0 is Sub-case E exit: r0 carries saved lr for jump; void return to original caller.
-@ 
-@ Constants:
-@ FRAME_SIZE=0xe0 (FUN_0810bc10 local frame size, reclaimed by this fragment)
+@ Shared return path of tick_sound_engine_main and tick_sound_all_channels. Release the 0xe0-byte frame, restore r8 through r10 and r4 through r7, and return to the original caller using its saved link register.
 restore_sound_engine_high_regs:
     add sp,#0xe0                             @ 0810ca20 38b0
     pop {r3,r4,r5}                           @ 0810ca22 38bc
@@ -11038,17 +11024,17 @@ restore_sound_engine_high_regs:
     pop {r4,r5,r6,r7}                        @ 0810ca2a f0bc
     pop {r0}                                 @ 0810ca2c 01bc
     bx r0                                    @ 0810ca2e 0047
-DAT_0810ca30:
-    .word  0x081d7ea0                     @ 0810ca30 a07e1d08
-DAT_0810ca34:
-    .word  0x084c4d28                     @ 0810ca34 284d4c08
+lit_sound_sample_pointer_table_ca30:
+    .word  sound_sample_pointer_table     @ 0810ca30 a07e1d08  Sample pointer table selected when output sample bit 15 is clear.
+lit_sound_sample_pitch_q12_scales_ca34:
+    .word  sound_sample_pitch_q12_scales  @ 0810ca34 284d4c08  Q12 scale table indexed by the signed pitch halfword.
 
-@ Sound engine per-frame tick and DMA channel volume compute driver. Called every frame by FUN_080f4a18 (tags: [sound,frame_driver]). Checks 0x030050cc+0x364 bit13 (DMA pending 0x2000); if set early-returns void. Otherwise calls tick_sound_engine_main(engine_base) to advance one frame. Reads playback position from 0x030055c0+0x42, +0x40 reads loop count r6; if position nonzero calls bios_div(r6, position) to compute volume r2. Writes [+0x40] := 0, [+0x44+0x0] := 0 (played frames), [+0x44] := r6, [+0x46] := r2. Returns void (Pattern B: pop{r0};bx r0).
-tick_sound_engine_dma_volume:
+@ Return immediately if gSoundEngineState + 0x364 bit 13 is set. Otherwise advance tick_sound_engine_main. Read unsigned halfwords at gSoundFifoDmaBuffer + 0x40 and +0x42, clear both, and write the first value to +0x44. Write their quotient to +0x46, using zero when the divisor is zero.
+tick_sound_engine_and_update_dma_statistics:
     push {r4,r5,r6,r7,lr}                    @ 0810ca38 f0b5
     .hword 0x4647    @ 0810ca3a 4746
     push {r7}                                @ 0810ca3c 80b4
-    ldr r2, DAT_0810ca94                     @ 0810ca3e 154a
+    ldr r2, lit_sound_engine_state_ca94      @ 0810ca3e 154a
     movs r1,#0xd9    @ 0810ca40 d921
     lsls r1,r1,#0x2    @ 0810ca42 8900
     adds r0,r2,r1    @ 0810ca44 5018
@@ -11062,7 +11048,7 @@ tick_sound_engine_dma_volume:
     bne LAB_0810ca8a                         @ 0810ca54 19d1
     adds r0,r2,#0x0    @ 0810ca56 101c
     bl tick_sound_engine_main                @ 0810ca58 fff7daf8
-    ldr r4, DAT_0810ca98                     @ 0810ca5c 0e4c
+    ldr r4, lit_sound_fifo_dma_buffer_ca98   @ 0810ca5c 0e4c
     movs r0,#0x42    @ 0810ca5e 4220
     adds r0,r0,r4    @ 0810ca60 0019
     .hword 0x4680    @ 0810ca62 8046
@@ -11091,24 +11077,17 @@ LAB_0810ca8a:
     pop {r4,r5,r6,r7}                        @ 0810ca8e f0bc
     pop {r0}                                 @ 0810ca90 01bc
     bx r0                                    @ 0810ca92 0047
-DAT_0810ca94:
-    .word  0x030050cc                     @ 0810ca94 cc500003
-DAT_0810ca98:
-    .word  0x030055c0                     @ 0810ca98 c0550003
+lit_sound_engine_state_ca94:
+    .word  gSoundEngineState              @ 0810ca94 cc500003  Shared IWRAM sound engine state.
+lit_sound_fifo_dma_buffer_ca98:
+    .word  gSoundFifoDmaBuffer            @ 0810ca98 c0550003  FIFO DMA source buffer base; four halfwords at +0x40..0x46 hold tick statistics.
 
-@ Scans the 8 audio channel slots at IWRAM 0x03005408 (stride 0x28 bytes, 7+1 iterations). For each slot checks [+0x1f] bit7 (channel active flag); if active and [+0x24] byte < current minimum, updates the minimum. Initial minimum is 0x10. Returns the minimum [+0x24] priority value among all active channels. Called by FUN_0810cad0 (sound channel allocator) to determine the lowest-priority preemptable channel.
-@ 
-@ Constants:
-@ CHANNEL_BASE=0x03005408 (sound channel array IWRAM base)
-@ CHANNEL_STRIDE=0x28 (bytes per channel slot)
-@ CHANNEL_COUNT=8 (r3=7 down to 0)
-@ ACTIVE_BIT=0x80 (bit7 of [+0x1f])
-@ PRIORITY_INIT=0x10 (initial minimum upper bound)
-find_min_active_channel_priority:
+@ Scan eight secondary channels backwards from the last slot, selecting the minimum +0x24 sequence gain of slots with +0x1f bit 7 set. Return 0x10 when no smaller gain is present. The allocator uses this value to compute the staged sequence gain adjustment.
+find_min_active_sound_sequence_gain:
     push {r4,r5,lr}                          @ 0810ca9c 30b5
     movs r4,#0x10    @ 0810ca9e 1024
     movs r3,#0x7    @ 0810caa0 0723
-    ldr r2, DAT_0810cacc                     @ 0810caa2 0a4a
+    ldr r2, lit_sound_secondary_channel_slots_plus_0x118_cacc @ 0810caa2 0a4a
     movs r5,#0x80    @ 0810caa4 8025
 LAB_0810caa6:
     ldrb r1,[r2,#0x1f]                       @ 0810caa6 d17f
@@ -11131,28 +11110,18 @@ LAB_0810cabc:
     pop {r4,r5}                              @ 0810cac6 30bc
     pop {r1}                                 @ 0810cac8 02bc
     bx r1                                    @ 0810caca 0847
-DAT_0810cacc:
-    .word  0x03005408                     @ 0810cacc 08540003
+lit_sound_secondary_channel_slots_plus_0x118_cacc:
+    .word  gSoundSecondaryChannelSlots + 0x118                     @ 0810cacc 08540003  Last of eight 0x28-byte secondary channel state records.
 
-@ Called by FUN_0810cda0 / FUN_0810d23c / FUN_0810d318 / FUN_0810d460 when allocating audio requests. Reads IWRAM 0x030050cc audio engine struct; reads [+0xda*4=0x368] pending allocation request word r3; if r3<0, returns immediately. Checks r3 bit 0x2000 to decide base address source (0x030050cc local pool vs 0x081143a0 external pool). Iterates 8 frequency slots ([+0xcf*4] base, stride 0x28) to find the lowest-priority idle channel: compares [slot+0x1c] priority against candidate; if [slot+0xe]+2 equals request wave_id and [slot+0x23]!=0, reuses immediately. After finding: sets [+0xd9*4] bit11 (DMA request bit), calls find_min_active_channel_priority, computes priority increment and writes to channel control fields. Writes to channel: [slot+0x17]:=0x80 (activate), [slot+0x6]:=wave_id, [slot+0x14]:=reg_count, [slot+0x18]:=volume, [slot+0x1e]:=transpose, [slot+0x1a]:=pitch, [slot+0xe]:=note_id, [slot+0xc]:=seq_ptr, [slot+0x1b]:=sp_ref, [slot+0x1c]:=priority. Finally clears [+0xda*4] request word, writes 0xffff as nil. Exit: pop{r0}; bx r0 -> Sub-case E void.
-@ 
-@ Constants:
-@ - IWRAM 0x030050cc = audio engine control struct base
-@ - [+0x368=0xda*4] = pending allocation request halfword (cleared, then written 0xffff=nil)
-@ - [+0x364=0xd9*4] |= bit11 = DMA allocation request bit
-@ - 0x00000fff = wave_id mask (bits[11:0])
-@ - 0x081143a0 = external sound source pool base
-@ - 0x084c7657 / 0x084c7670 = internal wave table pointers
-@ - [slot+0x17] bit7 = channel active flag (0x80=active)
-@ - 0x0000effb = DMA control word mask
-allocate_sound_channel_slot:
+@ Consume the signed pending sound request at gSoundEngineState + 0x368 when nonnegative. Bit 13 chooses the descriptor base from +0x1c instead of sound_wave_pattern_bank_alt. Resolve the 0x24-byte descriptor using the request's low 12 bits, then map the requested channel mask and stream order through the selected allocation mode. Do not replace an active selected channel with a higher priority, or retrigger the same ID while its delay byte is nonzero. Mark conflicting channel groups for stop, compute sequence gain, and initialize each selected secondary channel with its stream pointer, state, priority and request pitch and gain settings. Set engine control bit 6 and clear bits 2 and 12 when allocation proceeds. Clear the pending request and optional stream override after processing.
+allocate_sound_request_channels:
     push {r4,r5,r6,r7,lr}                    @ 0810cad0 f0b5
     .hword 0x4657    @ 0810cad2 5746
     .hword 0x464e    @ 0810cad4 4e46
     .hword 0x4645    @ 0810cad6 4546
     push {r5,r6,r7}                          @ 0810cad8 e0b4
     sub sp,#0x20                             @ 0810cada 88b0
-    ldr r6, DAT_0810cb0c                     @ 0810cadc 0b4e
+    ldr r6, lit_sound_engine_state_cb0c      @ 0810cadc 0b4e
     movs r1,#0xda    @ 0810cade da21
     lsls r1,r1,#0x2    @ 0810cae0 8900
     adds r0,r6,r1    @ 0810cae2 7018
@@ -11167,7 +11136,7 @@ LAB_0810caee:
     ands r0,r3    @ 0810caf2 1840
     cmp r0,#0x0                              @ 0810caf4 0028
     beq LAB_0810cb14                         @ 0810caf6 0dd0
-    ldr r0, DAT_0810cb10                     @ 0810caf8 0548
+    ldr r0, lit_sound_request_id_mask_cb10   @ 0810caf8 0548
     ands r0,r3    @ 0810cafa 1840
     lsls r1,r0,#0x3    @ 0810cafc c100
     adds r1,r1,r0    @ 0810cafe 0918
@@ -11177,17 +11146,17 @@ LAB_0810caee:
     str r0,[sp,#0x0]                         @ 0810cb06 0090
     b LAB_0810cb24                           @ 0810cb08 0ce0
     .zero  0x2
-DAT_0810cb0c:
-    .word  0x030050cc                     @ 0810cb0c cc500003
-DAT_0810cb10:
-    .word  0x00000fff                     @ 0810cb10 ff0f0000
+lit_sound_engine_state_cb0c:
+    .word  gSoundEngineState              @ 0810cb0c cc500003  Shared IWRAM sound engine state.
+lit_sound_request_id_mask_cb10:
+    .word  SOUND_REQUEST_ID_MASK          @ 0810cb10 ff0f0000  Extract the low 12 bits from an encoded sound request ID.
 LAB_0810cb14:
-    ldr r0, DAT_0810cc64                     @ 0810cb14 5348
+    ldr r0, lit_sound_request_id_mask_cc64   @ 0810cb14 5348
     ands r0,r3    @ 0810cb16 1840
     lsls r1,r0,#0x3    @ 0810cb18 c100
     adds r1,r1,r0    @ 0810cb1a 0918
     lsls r1,r1,#0x2    @ 0810cb1c 8900
-    ldr r0, DAT_0810cc68                     @ 0810cb1e 5248
+    ldr r0, lit_sound_wave_pattern_bank_alt_cc68 @ 0810cb1e 5248
     adds r1,r1,r0    @ 0810cb20 0918
     str r1,[sp,#0x0]                         @ 0810cb22 0091
 LAB_0810cb24:
@@ -11207,14 +11176,14 @@ LAB_0810cb24:
     adds r0,r6,r7    @ 0810cb3e f019
     ldrb r5,[r0,#0x0]                        @ 0810cb40 0578
     lsls r1,r5,#0x3    @ 0810cb42 e900
-    ldr r0, DAT_0810cc6c                     @ 0810cb44 4948
+    ldr r0, lit_sound_channel_mode_slot_order_last_cc6c @ 0810cb44 4948
     adds r1,r1,r0    @ 0810cb46 0918
     .hword 0x468a    @ 0810cb48 8a46
     cmp r5,#0x0                              @ 0810cb4a 002d
     beq LAB_0810cb68                         @ 0810cb4c 0cd0
     movs r1,#0xf0    @ 0810cb4e f021
     ands r1,r3    @ 0810cb50 1940
-    ldr r2, DAT_0810cc70                     @ 0810cb52 474a
+    ldr r2, lit_sound_channel_mode_command_map_cc70 @ 0810cb52 474a
     movs r0,#0xf    @ 0810cb54 0f20
     ands r3,r0    @ 0810cb56 0340
     .hword 0x4698    @ 0810cb58 9846
@@ -11230,7 +11199,7 @@ LAB_0810cb68:
     lsls r1,r1,#0x2    @ 0810cb6a 8900
     adds r0,r6,r1    @ 0810cb6c 7018
     ldrh r0,[r0,#0x0]                        @ 0810cb6e 0088
-    ldr r4, DAT_0810cc64                     @ 0810cb70 3c4c
+    ldr r4, lit_sound_request_id_mask_cc64   @ 0810cb70 3c4c
     ands r4,r0    @ 0810cb72 0440
     movs r5,#0x0    @ 0810cb74 0025
     .hword 0x4643    @ 0810cb76 4346
@@ -11300,7 +11269,7 @@ LAB_0810cbb6:
     .hword 0x46b9    @ 0810cbee b946
     movs r3,#0x10    @ 0810cbf0 1023
     movs r2,#0x8    @ 0810cbf2 0822
-    ldr r7, DAT_0810cc74                     @ 0810cbf4 1f4f
+    ldr r7, lit_sound_engine_last_channel_flags_offset_cc74 @ 0810cbf4 1f4f
     adds r1,r6,r7    @ 0810cbf6 f119
 LAB_0810cbf8:
     adds r0,r5,#0x0    @ 0810cbf8 281c
@@ -11330,7 +11299,7 @@ LAB_0810cc16:
     movs r7,#0x1    @ 0810cc24 0127
     movs r5,#0x10    @ 0810cc26 1025
     movs r2,#0x8    @ 0810cc28 0822
-    ldr r0, DAT_0810cc74                     @ 0810cc2a 1248
+    ldr r0, lit_sound_engine_last_channel_flags_offset_cc74 @ 0810cc2a 1248
     adds r1,r6,r0    @ 0810cc2c 3118
 LAB_0810cc2e:
     adds r0,r3,#0x0    @ 0810cc2e 181c
@@ -11347,11 +11316,11 @@ LAB_0810cc3e:
     cmp r3,#0x0                              @ 0810cc42 002b
     bne LAB_0810cc2e                         @ 0810cc44 f3d1
 LAB_0810cc46:
-    bl find_min_active_channel_priority      @ 0810cc46 fff729ff
+    bl find_min_active_sound_sequence_gain   @ 0810cc46 fff729ff
     adds r3,r0,#0x0    @ 0810cc4a 031c
     movs r0,#0x1f    @ 0810cc4c 1f20
     ands r4,r0    @ 0810cc4e 0440
-    ldr r1, DAT_0810cc78                     @ 0810cc50 0949
+    ldr r1, lit_sound_request_gain_offset_cc78 @ 0810cc50 0949
     adds r0,r6,r1    @ 0810cc52 7018
     ldrb r0,[r0,#0x0]                        @ 0810cc54 0078
     muls r0,r4    @ 0810cc56 6043
@@ -11361,22 +11330,22 @@ LAB_0810cc46:
     bge LAB_0810cc92                         @ 0810cc5e 18da
     movs r4,#0x0    @ 0810cc60 0024
     b LAB_0810cc92                           @ 0810cc62 16e0
-DAT_0810cc64:
-    .word  0x00000fff                     @ 0810cc64 ff0f0000
-DAT_0810cc68:
-    .word  0x081143a0                     @ 0810cc68 a0431108
-DAT_0810cc6c:
-    .word  0x084c7657                     @ 0810cc6c 57764c08
-DAT_0810cc70:
-    .word  0x084c7670                     @ 0810cc70 70764c08
-DAT_0810cc74:
-    .word  0x0000035b                     @ 0810cc74 5b030000
-DAT_0810cc78:
-    .word  0x00000387                     @ 0810cc78 87030000
+lit_sound_request_id_mask_cc64:
+    .word  SOUND_REQUEST_ID_MASK          @ 0810cc64 ff0f0000  Extract the low 12 bits from an encoded sound request ID.
+lit_sound_wave_pattern_bank_alt_cc68:
+    .word  sound_wave_pattern_bank_alt    @ 0810cc68 a0431108  Also read here as 0x24-byte ROM sound effect descriptors indexed by request ID.
+lit_sound_channel_mode_slot_order_last_cc6c:
+    .word  sound_channel_mode_slot_order + 7 @ 0810cc6c 57764c08  Last entry of slot order row 0; add 8 times mode and consume descending.
+lit_sound_channel_mode_command_map_cc70:
+    .word  sound_channel_mode_command_map @ 0810cc70 70764c08  Four mode rows remap a request's low command nibble.
+lit_sound_engine_last_channel_flags_offset_cc74:
+    .word  SOUND_ENGINE_LAST_CHANNEL_FLAGS_OFFSET @ 0810cc74 5b030000  Secondary channel 7 flags at slot +0x1f, visited in descending slot order.
+lit_sound_request_gain_offset_cc78:
+    .word  SOUND_REQUEST_GAIN_OFFSET      @ 0810cc78 87030000  Q4 gain multiplier staged for the secondary channel request.
 LAB_0810cc7c:
     movs r2,#0x10    @ 0810cc7c 1022
     subs r1,r2,r4    @ 0810cc7e 111b
-    ldr r3, DAT_0810cd88                     @ 0810cc80 414b
+    ldr r3, lit_sound_request_gain_offset_cd88 @ 0810cc80 414b
     adds r0,r6,r3    @ 0810cc82 f018
     ldrb r0,[r0,#0x0]                        @ 0810cc84 0078
     muls r0,r1    @ 0810cc86 4843
@@ -11392,7 +11361,7 @@ LAB_0810cc92:
     adds r0,r6,r7    @ 0810cc96 f019
     movs r1,#0x0    @ 0810cc98 0021
     ldrsh r5,[r0,r1]                         @ 0810cc9a 455e
-    ldr r0, DAT_0810cd8c                     @ 0810cc9c 3b48
+    ldr r0, lit_sound_request_id_mask_cd8c   @ 0810cc9c 3b48
     ands r5,r0    @ 0810cc9e 0540
     .hword 0x4643    @ 0810cca0 4346
     movs r7,#0x7    @ 0810cca2 0727
@@ -11400,16 +11369,16 @@ LAB_0810cc92:
     movs r0,#0xcf    @ 0810cca6 cf20
     lsls r0,r0,#0x2    @ 0810cca8 8000
     adds r2,r6,r0    @ 0810ccaa 3218
-    ldr r1, DAT_0810cd90                     @ 0810ccac 3849
+    ldr r1, lit_sound_request_base_pitch_offset_cd90 @ 0810ccac 3849
     adds r1,r6,r1    @ 0810ccae 7118
     str r1,[sp,#0xc]                         @ 0810ccb0 0391
-    ldr r7, DAT_0810cd88                     @ 0810ccb2 354f
+    ldr r7, lit_sound_request_gain_offset_cd88 @ 0810ccb2 354f
     adds r7,r6,r7    @ 0810ccb4 f719
     str r7,[sp,#0x10]                        @ 0810ccb6 0497
     adds r0,#0x40    @ 0810ccb8 4030
     adds r0,r6,r0    @ 0810ccba 3018
     str r0,[sp,#0x14]                        @ 0810ccbc 0590
-    ldr r1, DAT_0810cd94                     @ 0810ccbe 3549
+    ldr r1, lit_sound_request_pitch_step_offset_cd94 @ 0810ccbe 3549
     adds r1,r6,r1    @ 0810ccc0 7118
     str r1,[sp,#0x18]                        @ 0810ccc2 0691
     movs r7,#0xdc    @ 0810ccc4 dc27
@@ -11494,7 +11463,7 @@ LAB_0810cd42:
     ldrh r1,[r2,#0x0]                        @ 0810cd5c 1188
     movs r0,#0x40    @ 0810cd5e 4020
     orrs r0,r1    @ 0810cd60 0843
-    ldr r1, DAT_0810cd98                     @ 0810cd62 0d49
+    ldr r1, lit_sound_engine_allocation_flags_clear_mask_cd98 @ 0810cd62 0d49
     ands r0,r1    @ 0810cd64 0840
     strh r0,[r2,#0x0]                        @ 0810cd66 1080
 LAB_0810cd68:
@@ -11503,7 +11472,7 @@ LAB_0810cd68:
     movs r3,#0xda    @ 0810cd6c da23
     lsls r3,r3,#0x2    @ 0810cd6e 9b00
     adds r1,r6,r3    @ 0810cd70 f118
-    ldr r0, DAT_0810cd9c                     @ 0810cd72 0a48
+    ldr r0, lit_sound_channel_invalid_id_cd9c @ 0810cd72 0a48
     strh r0,[r1,#0x0]                        @ 0810cd74 0880
 LAB_0810cd76:
     add sp,#0x20                             @ 0810cd76 08b0
@@ -11515,39 +11484,25 @@ LAB_0810cd76:
     pop {r0}                                 @ 0810cd82 01bc
     bx r0                                    @ 0810cd84 0047
     .zero  0x2
-DAT_0810cd88:
-    .word  0x00000387                     @ 0810cd88 87030000
-DAT_0810cd8c:
-    .word  0x00000fff                     @ 0810cd8c ff0f0000
-DAT_0810cd90:
-    .word  0x0000036e                     @ 0810cd90 6e030000
-DAT_0810cd94:
-    .word  0x00000372                     @ 0810cd94 72030000
-DAT_0810cd98:
-    .word  0x0000effb                     @ 0810cd98 fbef0000
-DAT_0810cd9c:
-    .word  0x0000ffff                     @ 0810cd9c ffff0000
+lit_sound_request_gain_offset_cd88:
+    .word  SOUND_REQUEST_GAIN_OFFSET      @ 0810cd88 87030000  Q4 gain multiplier staged for the secondary channel request.
+lit_sound_request_id_mask_cd8c:
+    .word  SOUND_REQUEST_ID_MASK          @ 0810cd8c ff0f0000  Extract the low 12 bits from an encoded sound request ID.
+lit_sound_request_base_pitch_offset_cd90:
+    .word  SOUND_REQUEST_BASE_PITCH_OFFSET @ 0810cd90 6e030000  Staged pitch base copied to a secondary slot at +0x1a.
+lit_sound_request_pitch_step_offset_cd94:
+    .word  SOUND_REQUEST_PITCH_STEP_OFFSET @ 0810cd94 72030000  Staged pitch step copied to a secondary slot at +0x16.
+lit_sound_engine_allocation_flags_clear_mask_cd98:
+    .word  SOUND_ENGINE_ALLOCATION_FLAGS_CLEAR_MASK @ 0810cd98 fbef0000  Clear engine control bits 2 and 12 when starting allocated secondary slots.
+lit_sound_channel_invalid_id_cd9c:
+    .word  SOUND_CHANNEL_INVALID_ID       @ 0810cd9c ffff0000  Set the signed request ID halfword to -1.
 
-@ Sound channel playback start function. Calls allocate_sound_channel_slot to allocate channel slot; reads [base+0x366] signed halfword (current channel ID): if <0 no valid slot, exits directly. If >=0: checks [base+0x364] bit7 (channel active flag); if active checks pending channel ID [base+0x36a] against current ID - if mismatch writes [base+0x380]=0x10, checks [base+0x37f]; if non-zero clears [base+0x381] and exits (aborts switch). Match/inactive path: initializes 0x10 loop control blocks (writes control byte 0xc0 + pitch halfword, stride 0x20); sets [base+0x364] |= 0x1000; loads note data from ROM table 0x08194180 (stride 0x24). Falls through to advance_sound_channel_loop_phase. Pattern B void.
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct base address)
-@ CH_ID_OFF=0x366 (current channel ID signed halfword, :=-1 means no valid slot)
-@ CH_STATUS_OFF=0x364 (0xd9*4, channel status halfword)
-@ CH_ACTIVE_BIT7=0x80 (bit7: channel active flag)
-@ CH_STATUS_PLAY_BIT=0x1000 (bit12: playback trigger bit)
-@ PENDING_CH_OFF=0x36a (pending channel ID halfword)
-@ LOOP_CTRL_BYTE=0xc0 (loop control block initial control byte)
-@ LOOP_BLOCK_COUNT=0x10 (loop control block count)
-@ NOTE_TABLE=0x08194180 (ROM note data lookup, stride 0x24)
-@ PREEMPT_CTRL_OFF=0x380 (preempt control byte, :=0x10)
-@ PREEMPT_FLAG_OFF=0x37f (preempt flag byte)
-@ ABORT_FLAG_OFF=0x381 (abort flag byte, :=0)
+@ Allocate the staged secondary sound request first. If the pending primary sequence ID at +0x366 is negative, return. If the active sequence differs and the fade level is nonzero, request a fade to zero and leave the pending ID for a later attempt. Otherwise apply the staged fade step, copy the pending ID to +0x36a, clear the pending ID, and load the shared stream pointer and sixteen channel offsets from sound_sequence_set_records. Continue in commit_sound_sequence_start.
 start_sound_channel_playback:
     push {r4,r5,r6,lr}                       @ 0810cda0 70b5
-    bl allocate_sound_channel_slot           @ 0810cda2 fff795fe
-    ldr r5, DAT_0810cdf4                     @ 0810cda6 134d
-    ldr r0, DAT_0810cdf8                     @ 0810cda8 1348
+    bl allocate_sound_request_channels       @ 0810cda2 fff795fe
+    ldr r5, lit_sound_engine_state_cdf4      @ 0810cda6 134d
+    ldr r0, lit_sound_engine_pending_sequence_id_offset_cdf8 @ 0810cda8 1348
     adds r2,r5,r0    @ 0810cdaa 2a18
     movs r1,#0x0    @ 0810cdac 0021
     ldrsh r4,[r2,r1]                         @ 0810cdae 545e
@@ -11563,7 +11518,7 @@ LAB_0810cdb6:
     ands r0,r1    @ 0810cdc0 0840
     cmp r0,#0x0                              @ 0810cdc2 0028
     beq LAB_0810ce08                         @ 0810cdc4 20d0
-    ldr r1, DAT_0810cdfc                     @ 0810cdc6 0d49
+    ldr r1, lit_sound_engine_active_sequence_id_offset_cdfc @ 0810cdc6 0d49
     adds r0,r5,r1    @ 0810cdc8 6818
     movs r3,#0x0    @ 0810cdca 0023
     ldrsh r1,[r0,r3]                         @ 0810cdcc c15e
@@ -11575,69 +11530,69 @@ LAB_0810cdb6:
     adds r1,r5,r0    @ 0810cdd8 2918
     movs r0,#0x10    @ 0810cdda 1020
     strb r0,[r1,#0x0]                        @ 0810cddc 0870
-    ldr r1, DAT_0810ce00                     @ 0810cdde 0849
+    ldr r1, lit_sound_engine_fade_level_byte_offset_ce00 @ 0810cdde 0849
     adds r0,r5,r1    @ 0810cde0 6818
     ldrb r0,[r0,#0x0]                        @ 0810cde2 0078
     cmp r0,#0x0                              @ 0810cde4 0028
     beq LAB_0810ce08                         @ 0810cde6 0fd0
-    ldr r2, DAT_0810ce04                     @ 0810cde8 064a
+    ldr r2, lit_sound_engine_fade_target_level_offset_ce04 @ 0810cde8 064a
     adds r1,r5,r2    @ 0810cdea a918
     movs r0,#0x0    @ 0810cdec 0020
     strb r0,[r1,#0x0]                        @ 0810cdee 0870
     b LAB_0810cee8                           @ 0810cdf0 7ae0
     .zero  0x2
-DAT_0810cdf4:
-    .word  0x030050cc                     @ 0810cdf4 cc500003
-DAT_0810cdf8:
-    .word  0x00000366                     @ 0810cdf8 66030000
-DAT_0810cdfc:
-    .word  0x0000036a                     @ 0810cdfc 6a030000
-DAT_0810ce00:
-    .word  0x0000037f                     @ 0810ce00 7f030000
-DAT_0810ce04:
-    .word  0x00000381                     @ 0810ce04 81030000
+lit_sound_engine_state_cdf4:
+    .word  gSoundEngineState              @ 0810cdf4 cc500003  Shared IWRAM sound engine state.
+lit_sound_engine_pending_sequence_id_offset_cdf8:
+    .word  SOUND_ENGINE_PENDING_SEQUENCE_ID_OFFSET @ 0810cdf8 66030000  Pending primary sequence ID halfword at +0x366.
+lit_sound_engine_active_sequence_id_offset_cdfc:
+    .word  SOUND_ENGINE_ACTIVE_SEQUENCE_ID_OFFSET @ 0810cdfc 6a030000  Signed active primary sequence ID halfword at +0x36a.
+lit_sound_engine_fade_level_byte_offset_ce00:
+    .word  SOUND_ENGINE_FADE_LEVEL_BYTE_OFFSET @ 0810ce00 7f030000  Current integer fade level, high byte of the Q8 halfword.
+lit_sound_engine_fade_target_level_offset_ce04:
+    .word  SOUND_ENGINE_FADE_TARGET_LEVEL_OFFSET @ 0810ce04 81030000  Target fade level byte at +0x381.
 LAB_0810ce08:
-    ldr r3, DAT_0810ce24                     @ 0810ce08 064b
+    ldr r3, lit_sound_sequence_initial_fade_step_offset_ce24 @ 0810ce08 064b
     adds r0,r5,r3    @ 0810ce0a e818
     ldrb r1,[r0,#0x0]                        @ 0810ce0c 0178
     cmp r1,#0x0                              @ 0810ce0e 0029
     bne LAB_0810ce30                         @ 0810ce10 0ed1
-    ldr r1, DAT_0810ce28                     @ 0810ce12 0549
+    ldr r1, lit_sound_engine_fade_level_byte_offset_ce28 @ 0810ce12 0549
     adds r0,r5,r1    @ 0810ce14 6818
     movs r1,#0x10    @ 0810ce16 1021
     strb r1,[r0,#0x0]                        @ 0810ce18 0170
-    ldr r2, DAT_0810ce2c                     @ 0810ce1a 044a
+    ldr r2, lit_sound_engine_fade_target_level_offset_ce2c @ 0810ce1a 044a
     adds r0,r5,r2    @ 0810ce1c a818
     strb r1,[r0,#0x0]                        @ 0810ce1e 0170
     b LAB_0810ce40                           @ 0810ce20 0ee0
     .zero  0x2
-DAT_0810ce24:
-    .word  0x00000386                     @ 0810ce24 86030000
-DAT_0810ce28:
-    .word  0x0000037f                     @ 0810ce28 7f030000
-DAT_0810ce2c:
-    .word  0x00000381                     @ 0810ce2c 81030000
+lit_sound_sequence_initial_fade_step_offset_ce24:
+    .word  SOUND_SEQUENCE_INITIAL_FADE_STEP_OFFSET @ 0810ce24 86030000  Staged initial fade step copied to engine +0x380 when nonzero.
+lit_sound_engine_fade_level_byte_offset_ce28:
+    .word  SOUND_ENGINE_FADE_LEVEL_BYTE_OFFSET @ 0810ce28 7f030000  Current integer fade level, high byte of the Q8 halfword.
+lit_sound_engine_fade_target_level_offset_ce2c:
+    .word  SOUND_ENGINE_FADE_TARGET_LEVEL_OFFSET @ 0810ce2c 81030000  Target fade level byte at +0x381.
 LAB_0810ce30:
     movs r3,#0xe0    @ 0810ce30 e023
     lsls r3,r3,#0x2    @ 0810ce32 9b00
     adds r0,r5,r3    @ 0810ce34 e818
     strb r1,[r0,#0x0]                        @ 0810ce36 0170
-    ldr r0, DAT_0810cef0                     @ 0810ce38 2d48
+    ldr r0, lit_sound_engine_fade_target_level_offset_cef0 @ 0810ce38 2d48
     adds r1,r5,r0    @ 0810ce3a 2918
     movs r0,#0x10    @ 0810ce3c 1020
     strb r0,[r1,#0x0]                        @ 0810ce3e 0870
 LAB_0810ce40:
-    ldr r2, DAT_0810cef4                     @ 0810ce40 2c4a
+    ldr r2, lit_sound_engine_fade_level_q8_offset_cef4 @ 0810ce40 2c4a
     adds r1,r5,r2    @ 0810ce42 a918
     movs r0,#0x0    @ 0810ce44 0020
     strb r0,[r1,#0x0]                        @ 0810ce46 0870
-    ldr r3, DAT_0810cef8                     @ 0810ce48 2b4b
+    ldr r3, lit_sound_engine_pending_sequence_id_offset_cef8 @ 0810ce48 2b4b
     adds r2,r5,r3    @ 0810ce4a ea18
     ldrh r1,[r2,#0x0]                        @ 0810ce4c 1188
     adds r3,#0x4    @ 0810ce4e 0433
     adds r0,r5,r3    @ 0810ce50 e818
     strh r1,[r0,#0x0]                        @ 0810ce52 0180
-    ldr r0, DAT_0810cefc                     @ 0810ce54 2948
+    ldr r0, lit_sound_channel_invalid_id_cefc @ 0810ce54 2948
     strh r0,[r2,#0x0]                        @ 0810ce56 1080
     movs r0,#0xd9    @ 0810ce58 d920
     lsls r0,r0,#0x2    @ 0810ce5a 8000
@@ -11653,7 +11608,7 @@ LAB_0810ce40:
     lsls r0,r4,#0x3    @ 0810ce6e e000
     adds r0,r0,r4    @ 0810ce70 0019
     lsls r0,r0,#0x2    @ 0810ce72 8000
-    ldr r1, DAT_0810cf00                     @ 0810ce74 2249
+    ldr r1, lit_sound_sequence_set_records_cf00 @ 0810ce74 2249
     adds r2,r0,r1    @ 0810ce76 4218
     ldrh r1,[r2,#0x0]                        @ 0810ce78 1188
     ldrh r0,[r2,#0x2]                        @ 0810ce7a 5088
@@ -11674,17 +11629,10 @@ LAB_0810ce8a:
     subs r4,#0x1    @ 0810ce96 013c
     cmp r4,#0x0                              @ 0810ce98 002c
     bge LAB_0810ce8a                         @ 0810ce9a f6da
-    ldr r1, DAT_0810cf04                     @ 0810ce9c 1949
+    ldr r1, lit_sound_sequence_source_channel_plus_one_offset_cf04 @ 0810ce9c 1949
 
-@ Internal continuation entry of FUN_0810cda0 (sound channel stop/switch function). r5=0x030050cc IWRAM engine base; r1=offset 0x38b. Reads [base+0x38b] byte (level counter): if >0 sets loop_active flag in the corresponding level's 0x20-byte control block ([r5+(level-1)*0x20+0x3e]:=1). Then advances playback pointers: next_ptr([+8]->[+4]), next_ptr2([+10]->[+0xc]) both advanced and original slots cleared; updates channel_id halfword and status halfword [+0x364] (or bit7, and ~0x5000). Entered via fall-through from FUN_0810cda0; callgraph indeg=0.
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct)
-@ LEVEL_OFFSET=0x38b (level counter byte offset)
-@ LOOP_CTRL_STRIDE=0x20 (loop control block size in bytes)
-@ LOOP_ACTIVE_OFF=0x3e (loop_active flag byte offset within control block)
-@ STATUS_OFF=0x364 (0xd9*4, channel status halfword offset)
-advance_sound_channel_loop_phase:
+@ Continue start_sound_channel_playback with its r5 and stack frame. If the optional source channel selector at +0x38b is positive, enable that primary channel's source data. Move the staged pointers +8 and +0x10 to +4 and +0xc, clear the staged fields, and copy the staged Q8 delay scale from +0x374 to +0x376. Clear the pending primary sequence ID, set engine control bit 7, clear bits 12 and 14, and return.
+commit_sound_sequence_start:
     adds r0,r5,r1    @ 0810ce9e 6818
     ldrb r0,[r0,#0x0]                        @ 0810cea0 0078
     subs r4,r0,#0x1    @ 0810cea2 441e
@@ -11707,12 +11655,12 @@ LAB_0810ceb2:
     lsls r2,r2,#0x2    @ 0810cec2 9200
     adds r0,r5,r2    @ 0810cec4 a818
     ldrh r1,[r0,#0x0]                        @ 0810cec6 0188
-    ldr r3, DAT_0810cf08                     @ 0810cec8 0f4b
+    ldr r3, lit_sound_engine_duration_scale_q8_offset_cf08 @ 0810cec8 0f4b
     adds r0,r5,r3    @ 0810ceca e818
     strh r1,[r0,#0x0]                        @ 0810cecc 0180
-    ldr r0, DAT_0810cef8                     @ 0810cece 0a48
+    ldr r0, lit_sound_engine_pending_sequence_id_offset_cef8 @ 0810cece 0a48
     adds r1,r5,r0    @ 0810ced0 2918
-    ldr r0, DAT_0810cefc                     @ 0810ced2 0a48
+    ldr r0, lit_sound_channel_invalid_id_cefc @ 0810ced2 0a48
     strh r0,[r1,#0x0]                        @ 0810ced4 0880
     movs r1,#0xd9    @ 0810ced6 d921
     lsls r1,r1,#0x2    @ 0810ced8 8900
@@ -11720,7 +11668,7 @@ LAB_0810ceb2:
     ldrh r1,[r2,#0x0]                        @ 0810cedc 1188
     movs r0,#0x80    @ 0810cede 8020
     orrs r0,r1    @ 0810cee0 0843
-    ldr r1, DAT_0810cf0c                     @ 0810cee2 0a49
+    ldr r1, lit_sound_engine_sequence_start_flags_clear_mask_cf0c @ 0810cee2 0a49
     ands r0,r1    @ 0810cee4 0840
     strh r0,[r2,#0x0]                        @ 0810cee6 1080
 LAB_0810cee8:
@@ -11728,36 +11676,36 @@ LAB_0810cee8:
     pop {r0}                                 @ 0810ceea 01bc
     bx r0                                    @ 0810ceec 0047
     .zero  0x2
-DAT_0810cef0:
-    .word  0x00000381                     @ 0810cef0 81030000
-DAT_0810cef4:
-    .word  0x0000037e                     @ 0810cef4 7e030000
-DAT_0810cef8:
-    .word  0x00000366                     @ 0810cef8 66030000
-DAT_0810cefc:
-    .word  0x0000ffff                     @ 0810cefc ffff0000
-DAT_0810cf00:
-    .word  0x08194180                     @ 0810cf00 80411908
-DAT_0810cf04:
-    .word  0x0000038b                     @ 0810cf04 8b030000
-DAT_0810cf08:
-    .word  0x00000376                     @ 0810cf08 76030000
-DAT_0810cf0c:
-    .word  0x0000afff                     @ 0810cf0c ffaf0000
+lit_sound_engine_fade_target_level_offset_cef0:
+    .word  SOUND_ENGINE_FADE_TARGET_LEVEL_OFFSET @ 0810cef0 81030000  Target fade level byte at +0x381.
+lit_sound_engine_fade_level_q8_offset_cef4:
+    .word  SOUND_ENGINE_FADE_LEVEL_Q8_OFFSET @ 0810cef4 7e030000  Current Q8 fade level halfword; clear the fractional low byte.
+lit_sound_engine_pending_sequence_id_offset_cef8:
+    .word  SOUND_ENGINE_PENDING_SEQUENCE_ID_OFFSET @ 0810cef8 66030000  Pending primary sequence ID halfword at +0x366.
+lit_sound_channel_invalid_id_cefc:
+    .word  SOUND_CHANNEL_INVALID_ID       @ 0810cefc ffff0000  Clear the pending primary sequence ID to signed -1.
+lit_sound_sequence_set_records_cf00:
+    .word  sound_sequence_set_records     @ 0810cf00 80411908  Primary sequence records, each with a stream pointer and sixteen halfword offsets.
+lit_sound_sequence_source_channel_plus_one_offset_cf04:
+    .word  SOUND_SEQUENCE_SOURCE_CHANNEL_PLUS_ONE_OFFSET @ 0810cf04 8b030000  Optional primary channel selection, stored as index plus one.
+lit_sound_engine_duration_scale_q8_offset_cf08:
+    .word  SOUND_ENGINE_DURATION_SCALE_Q8_OFFSET @ 0810cf08 76030000  Copy the staged Q8 delay scale to the active sequence.
+lit_sound_engine_sequence_start_flags_clear_mask_cf0c:
+    .word  SOUND_ENGINE_SEQUENCE_START_FLAGS_CLEAR_MASK @ 0810cf0c ffaf0000  Clear engine control bits 12 and 14 after setting active bit 7.
 
-@ init_sound_channel_entry: initializes key fields of a sound channel entry in IWRAM management struct at 0x030050cc. r0=channel_id (written to [base+0x366] halfword), r1=channel_flag (written to [base+0x386]). Also clears: [base+0x38b]=0 (status), [base+0x10]=0 (counter), [base+0x39c]=0xff (end_marker), [base+0x374]=r0+1 (next_id halfword). Called by reset_sound_channel_entry (r1=0) and FUN_0810cf60 (r1 from caller).
+@ Stage a primary sequence ID r0 at gSoundEngineState + 0x366 and an initial fade step r1 at +0x386. Clear the source channel selector and staged data pointer +0x10. Set +0x39c to 0xff and the staged Q8 delay scale at +0x374 to 0x100.
 init_sound_channel_entry:
     push {r4,r5,lr}                          @ 0810cf10 30b5
-    ldr r2, DAT_0810cf44                     @ 0810cf12 0c4a
-    ldr r4, DAT_0810cf48                     @ 0810cf14 0c4c
+    ldr r2, lit_sound_engine_state_cf44      @ 0810cf12 0c4a
+    ldr r4, lit_sound_engine_pending_sequence_id_offset_cf48 @ 0810cf14 0c4c
     adds r3,r2,r4    @ 0810cf16 1319
     movs r4,#0x0    @ 0810cf18 0024
     movs r5,#0x0    @ 0810cf1a 0025
     strh r0,[r3,#0x0]                        @ 0810cf1c 1880
-    ldr r3, DAT_0810cf4c                     @ 0810cf1e 0b4b
+    ldr r3, lit_sound_sequence_initial_fade_step_offset_cf4c @ 0810cf1e 0b4b
     adds r0,r2,r3    @ 0810cf20 d018
     strb r1,[r0,#0x0]                        @ 0810cf22 0170
-    ldr r1, DAT_0810cf50                     @ 0810cf24 0a49
+    ldr r1, lit_sound_sequence_source_channel_plus_one_offset_cf50 @ 0810cf24 0a49
     adds r0,r2,r1    @ 0810cf26 5018
     strb r4,[r0,#0x0]                        @ 0810cf28 0470
     str r5,[r2,#0x10]                        @ 0810cf2a 1561
@@ -11773,16 +11721,16 @@ init_sound_channel_entry:
     pop {r4,r5}                              @ 0810cf3e 30bc
     pop {r0}                                 @ 0810cf40 01bc
     bx r0                                    @ 0810cf42 0047
-DAT_0810cf44:
-    .word  0x030050cc                     @ 0810cf44 cc500003
-DAT_0810cf48:
-    .word  0x00000366                     @ 0810cf48 66030000
-DAT_0810cf4c:
-    .word  0x00000386                     @ 0810cf4c 86030000
-DAT_0810cf50:
-    .word  0x0000038b                     @ 0810cf50 8b030000
+lit_sound_engine_state_cf44:
+    .word  gSoundEngineState              @ 0810cf44 cc500003  Shared IWRAM sound engine state.
+lit_sound_engine_pending_sequence_id_offset_cf48:
+    .word  SOUND_ENGINE_PENDING_SEQUENCE_ID_OFFSET @ 0810cf48 66030000  Pending primary sequence ID halfword at +0x366.
+lit_sound_sequence_initial_fade_step_offset_cf4c:
+    .word  SOUND_SEQUENCE_INITIAL_FADE_STEP_OFFSET @ 0810cf4c 86030000  Staged initial fade step copied to engine +0x380 when nonzero.
+lit_sound_sequence_source_channel_plus_one_offset_cf50:
+    .word  SOUND_SEQUENCE_SOURCE_CHANNEL_PLUS_ONE_OFFSET @ 0810cf50 8b030000  Optional primary channel selection, stored as index plus one.
 
-@ reset_sound_channel_entry: calls init_sound_channel_entry (0x0810cf10) with r1=0, clearing channel_flag and resetting all other fields of the channel entry in IWRAM struct at 0x030050cc. 'Clear/reset' wrapper variant of init_sound_channel_entry. Called by set_channel_if_changed (FUN_080f9adc) and 5 other callers on scene exit or sound stop.
+@ Call init_sound_channel_entry with sequence ID r0 and an initial fade step of zero.
 reset_sound_channel_entry:
     push {lr}                                @ 0810cf54 00b5
     movs r1,#0x0    @ 0810cf56 0021
@@ -11790,7 +11738,7 @@ reset_sound_channel_entry:
     pop {r0}                                 @ 0810cf5c 01bc
     bx r0                                    @ 0810cf5e 0047
 
-@ indeg=0, Sub-type A (no function pointer references). Function body is only 4 bytes: push{lr}; bl init_sound_channel_entry; pop{r0}; bx r0. Is a direct trampoline wrapper for init_sound_channel_entry, transparently passing r0-r3 parameters then returning via pop{r0}/bx r0 (Pattern B: callee r0 discarded, no return value). Structurally symmetric with the adjacent function reset_sound_channel_entry (0x0810cf54): both are push{lr}; bl init_sound_channel_entry; pop{r0}; bx r0 trampolines; difference is that reset_sound_channel_entry inserts movs r1,#0 before bl to preset channel_flag=0, while this function transparently passes all r0-r3 parameters. Together they form the init_sound_channel_entry trampoline sibling cluster.
+@ Call init_sound_channel_entry with the caller's sequence ID and fade step.
 init_sound_channel_entry_trampoline:
     push {lr}                                @ 0810cf60 00b5
     bl init_sound_channel_entry              @ 0810cf62 fff7d5ff
@@ -11798,16 +11746,11 @@ init_sound_channel_entry_trampoline:
     bx r0                                    @ 0810cf68 0047
     .zero  0x2
 
-@ indeg=0, Sub-type A (no function pointer references). Checks whether the DMA state word [+0xd9*4=0x364] bit7 in audio engine IWRAM 0x030050cc is set (channel active); if not active, returns 0. If active, reads [base+0x36a] halfword (channel ID) and compares with input r0 (channel_id): if equal returns 1, if not equal returns 0. Exit: pop{r4}; pop{r1}; bx r1 (Sub-case E, preserves r0).
-@ 
-@ Constants:
-@ - IWRAM 0x030050cc = audio engine control struct base
-@ - [+0x364=0xd9*4] = DMA state word; bit7=0x80 = channel active flag
-@ - [+0x36a] = current channel ID halfword
+@ Return 1 when gSoundEngineState + 0x364 bit 7 is set and the signed active primary sequence ID at +0x36a equals r0. Return 0 otherwise.
 check_sound_channel_id_match:
     push {r4,lr}                             @ 0810cf6c 10b5
     adds r2,r0,#0x0    @ 0810cf6e 021c
-    ldr r3, DWORD_0810cf98                   @ 0810cf70 094b
+    ldr r3, lit_sound_engine_state_cf98      @ 0810cf70 094b
     movs r1,#0xd9    @ 0810cf72 d921
     lsls r1,r1,#0x2    @ 0810cf74 8900
     adds r0,r3,r1    @ 0810cf76 5818
@@ -11817,7 +11760,7 @@ check_sound_channel_id_match:
     cmp r0,#0x0                              @ 0810cf7e 0028
     beq LAB_0810cfa0                         @ 0810cf80 0ed0
     movs r1,#0x0    @ 0810cf82 0021
-    ldr r4, DWORD_0810cf9c                   @ 0810cf84 054c
+    ldr r4, lit_sound_engine_active_sequence_id_offset_cf9c @ 0810cf84 054c
     adds r0,r3,r4    @ 0810cf86 1819
     movs r3,#0x0    @ 0810cf88 0023
     ldrsh r0,[r0,r3]                         @ 0810cf8a c05e
@@ -11828,10 +11771,10 @@ LAB_0810cf92:
     adds r0,r1,#0x0    @ 0810cf92 081c
     b LAB_0810cfa2                           @ 0810cf94 05e0
     .zero  0x2
-DWORD_0810cf98:
-    .word  0x030050cc                     @ 0810cf98 cc500003
-DWORD_0810cf9c:
-    .word  0x0000036a                     @ 0810cf9c 6a030000
+lit_sound_engine_state_cf98:
+    .word  gSoundEngineState              @ 0810cf98 cc500003  Shared IWRAM sound engine state.
+lit_sound_engine_active_sequence_id_offset_cf9c:
+    .word  SOUND_ENGINE_ACTIVE_SEQUENCE_ID_OFFSET @ 0810cf9c 6a030000  Signed active primary sequence ID halfword at +0x36a.
 LAB_0810cfa0:
     movs r0,#0x0    @ 0810cfa0 0020
 LAB_0810cfa2:
@@ -11839,16 +11782,11 @@ LAB_0810cfa2:
     pop {r1}                                 @ 0810cfa4 02bc
     bx r1                                    @ 0810cfa6 0847
 
-@ indeg=0, Sub-type A (no function pointer references). Takes r0=channel_id as input, checks audio engine [+0xd9*4=0x364] bit7 (channel active) and [base+0x36a] current channel ID against r0. If active and ID matches, returns 0 (no operation). If not active or ID mismatches (either condition), calls reset_sound_channel_entry with r0 to reset the channel, then returns 1. Exit: pop{r1}; bx r1 (Sub-case E, preserves r0).
-@ 
-@ Constants:
-@ - IWRAM 0x030050cc = audio engine control struct base
-@ - [+0x364=0xd9*4] = DMA state word; bit7=0x80 = channel active flag
-@ - [+0x36a] = current channel ID halfword
+@ Return 0 when a primary sequence is active and its signed ID equals r0. Otherwise call reset_sound_channel_entry(r0) and return 1.
 reset_sound_channel_if_mismatch:
     push {lr}                                @ 0810cfa8 00b5
     adds r2,r0,#0x0    @ 0810cfaa 021c
-    ldr r3, DWORD_0810cfd0                   @ 0810cfac 084b
+    ldr r3, lit_sound_engine_state_cfd0      @ 0810cfac 084b
     movs r1,#0xd9    @ 0810cfae d921
     lsls r1,r1,#0x2    @ 0810cfb0 8900
     adds r0,r3,r1    @ 0810cfb2 5818
@@ -11857,7 +11795,7 @@ reset_sound_channel_if_mismatch:
     ands r0,r1    @ 0810cfb8 0840
     cmp r0,#0x0                              @ 0810cfba 0028
     beq LAB_0810cfd8                         @ 0810cfbc 0cd0
-    ldr r1, DWORD_0810cfd4                   @ 0810cfbe 0549
+    ldr r1, lit_sound_engine_active_sequence_id_offset_cfd4 @ 0810cfbe 0549
     adds r0,r3,r1    @ 0810cfc0 5818
     movs r1,#0x0    @ 0810cfc2 0021
     ldrsh r0,[r0,r1]                         @ 0810cfc4 405e
@@ -11866,10 +11804,10 @@ reset_sound_channel_if_mismatch:
     movs r0,#0x0    @ 0810cfca 0020
     b LAB_0810cfe0                           @ 0810cfcc 08e0
     .zero  0x2
-DWORD_0810cfd0:
-    .word  0x030050cc                     @ 0810cfd0 cc500003
-DWORD_0810cfd4:
-    .word  0x0000036a                     @ 0810cfd4 6a030000
+lit_sound_engine_state_cfd0:
+    .word  gSoundEngineState              @ 0810cfd0 cc500003  Shared IWRAM sound engine state.
+lit_sound_engine_active_sequence_id_offset_cfd4:
+    .word  SOUND_ENGINE_ACTIVE_SEQUENCE_ID_OFFSET @ 0810cfd4 6a030000  Signed active primary sequence ID halfword at +0x36a.
 LAB_0810cfd8:
     adds r0,r2,#0x0    @ 0810cfd8 101c
     bl reset_sound_channel_entry             @ 0810cfda fff7bbff
@@ -11878,68 +11816,52 @@ LAB_0810cfe0:
     pop {r1}                                 @ 0810cfe0 02bc
     bx r1                                    @ 0810cfe2 0847
 
-@ indeg=0, Sub-type A (no function pointer references). Takes r0=channel_id, r1=source_ptr, r2=type_code as input. First calls reset_sound_channel_entry(r0) to reset the channel. Then writes [base+0x38b] = r2+1 (type_code plus 1 written to channel type byte) and [base+0x8] = r1 (source_ptr written to channel source pointer field). Exit: pop{r4,r5}; pop{r0}; bx r0 (Sub-case E, preserves callee r0).
-@ 
-@ Constants:
-@ - IWRAM 0x030050cc = audio engine control struct base
-@ - [base+0x38b] = channel type byte (written as type_code+1)
-@ - [base+0x8] = channel source data pointer field
+@ Stage sequence ID r0 with reset_sound_channel_entry. Store the optional source pointer r1 at engine +8 and the source channel index r2 plus one at +0x38b.
 init_sound_channel_with_source:
     push {r4,r5,lr}                          @ 0810cfe4 30b5
     adds r5,r1,#0x0    @ 0810cfe6 0d1c
     adds r4,r2,#0x0    @ 0810cfe8 141c
     bl reset_sound_channel_entry             @ 0810cfea fff7b3ff
-    ldr r1, DWORD_0810d000                   @ 0810cfee 0449
+    ldr r1, lit_sound_engine_state_d000      @ 0810cfee 0449
     adds r4,#0x1    @ 0810cff0 0134
-    ldr r2, DWORD_0810d004                   @ 0810cff2 044a
+    ldr r2, lit_sound_sequence_source_channel_plus_one_offset_d004 @ 0810cff2 044a
     adds r0,r1,r2    @ 0810cff4 8818
     strb r4,[r0,#0x0]                        @ 0810cff6 0470
     str r5,[r1,#0x8]                         @ 0810cff8 8d60
     pop {r4,r5}                              @ 0810cffa 30bc
     pop {r0}                                 @ 0810cffc 01bc
     bx r0                                    @ 0810cffe 0047
-DWORD_0810d000:
-    .word  0x030050cc                     @ 0810d000 cc500003
-DWORD_0810d004:
-    .word  0x0000038b                     @ 0810d004 8b030000
+lit_sound_engine_state_d000:
+    .word  gSoundEngineState              @ 0810d000 cc500003  Shared IWRAM sound engine state.
+lit_sound_sequence_source_channel_plus_one_offset_d004:
+    .word  SOUND_SEQUENCE_SOURCE_CHANNEL_PLUS_ONE_OFFSET @ 0810d004 8b030000  Optional primary channel selection, stored as index plus one.
 
-@ indeg=0, Sub-type A (no function pointer references). Takes r0=channel_id, r1=data_ptr as input. First calls reset_sound_channel_entry(r0) to reset the channel. Then writes [0x030050cc+0x10] = r1 (data_ptr written to channel data pointer field). Exit: pop{r4}; pop{r0}; bx r0 (Sub-case E, preserves callee r0). Symmetric with init_sound_channel_with_source (0x0810cfe4): the latter writes [base+0x8]=source_ptr + [base+0x38b]=type+1; this function only writes [base+0x10]=data_ptr.
-@ 
-@ Constants:
-@ - IWRAM 0x030050cc = audio engine control struct base
-@ - [base+0x10] = channel data pointer field
+@ Stage sequence ID r0 with reset_sound_channel_entry and store data pointer r1 at engine +0x10.
 init_sound_channel_with_data:
     push {r4,lr}                             @ 0810d008 10b5
     adds r4,r1,#0x0    @ 0810d00a 0c1c
     bl reset_sound_channel_entry             @ 0810d00c fff7a2ff
-    ldr r0, DWORD_0810d01c                   @ 0810d010 0248
+    ldr r0, lit_sound_engine_state_d01c      @ 0810d010 0248
     str r4,[r0,#0x10]                        @ 0810d012 0461
     pop {r4}                                 @ 0810d014 10bc
     pop {r0}                                 @ 0810d016 01bc
     bx r0                                    @ 0810d018 0047
     .zero  0x2
-DWORD_0810d01c:
-    .word  0x030050cc                     @ 0810d01c cc500003
+lit_sound_engine_state_d01c:
+    .word  gSoundEngineState              @ 0810d01c cc500003  Shared IWRAM sound engine state.
 
-@ Called by FUN_0810d92c (audio channel full initialization caller). Takes r0=channel_id, r1=source_ptr, r2=type_code, r3=data_ptr as input. First calls reset_sound_channel_entry(r0) to reset the channel. Then: if r2>3, writes [base+0x38b]=r2+1 (channel type byte) and [base+0x8]=r1 (source pointer); regardless of r2, always writes [base+0x10]=r3 (data pointer). Combined version of init_sound_channel_with_source (0x0810cfe4, always writes [+0x38b]+[+0x8]) and init_sound_channel_with_data (0x0810d008, only writes [+0x10]): when type_code>3, writes all three fields; when type_code<=3, only writes data_ptr. Exit: pop{r4,r5,r6}; pop{r0}; bx r0 (Sub-case E).
-@ 
-@ Constants:
-@ - IWRAM 0x030050cc = audio engine control struct base
-@ - [base+0x38b] = channel type byte (written as type_code+1, condition: type_code>3)
-@ - [base+0x8] = channel source pointer field (condition: type_code>3)
-@ - [base+0x10] = channel data pointer field (unconditional)
-@ - 3 = type_code threshold (<=3 skips source pointer write)
+@ Stage sequence ID r0 with reset_sound_channel_entry and store data pointer r3 at engine +0x10. For a signed source channel index r2 greater than 3, store source pointer r1 at +8 and index plus one in +0x38b.
 init_sound_channel_full:
     push {r4,r5,r6,lr}                       @ 0810d020 70b5
     adds r6,r1,#0x0    @ 0810d022 0e1c
     adds r4,r2,#0x0    @ 0810d024 141c
     adds r5,r3,#0x0    @ 0810d026 1d1c
     bl reset_sound_channel_entry             @ 0810d028 fff794ff
-    ldr r2, DWORD_0810d044                   @ 0810d02c 054a
+    ldr r2, lit_sound_engine_state_d044      @ 0810d02c 054a
     cmp r4,#0x3                              @ 0810d02e 032c
     ble LAB_0810d03c                         @ 0810d030 04dd
     adds r1,r4,#0x1    @ 0810d032 611c
-    ldr r3, DWORD_0810d048                   @ 0810d034 044b
+    ldr r3, lit_sound_sequence_source_channel_plus_one_offset_d048 @ 0810d034 044b
     adds r0,r2,r3    @ 0810d036 d018
     strb r1,[r0,#0x0]                        @ 0810d038 0170
     str r6,[r2,#0x8]                         @ 0810d03a 9660
@@ -11948,32 +11870,16 @@ LAB_0810d03c:
     pop {r4,r5,r6}                           @ 0810d03e 70bc
     pop {r0}                                 @ 0810d040 01bc
     bx r0                                    @ 0810d042 0047
-DWORD_0810d044:
-    .word  0x030050cc                     @ 0810d044 cc500003
-DWORD_0810d048:
-    .word  0x0000038b                     @ 0810d048 8b030000
+lit_sound_engine_state_d044:
+    .word  gSoundEngineState              @ 0810d044 cc500003  Shared IWRAM sound engine state.
+lit_sound_sequence_source_channel_plus_one_offset_d048:
+    .word  SOUND_SEQUENCE_SOURCE_CHANNEL_PLUS_ONE_OFFSET @ 0810d048 8b030000  Optional primary channel selection, stored as index plus one.
 
-@ Sound engine IWRAM struct (base 0x030050cc) channel position read function. Checks [base+0x364] halfword bit7 (REQUEST_PENDING_BIT=0x80): if not set, returns -1. If set, checks [base+0x381] (status byte) against r0 (channel_id); if equal (already acked), returns -1. Otherwise sets halfword [base+0x364] bit10 (0x400 OR), writes 0x40 to [base+0x380] (command byte), reads [base+0x36a] signed halfword as channel position return value. Serves the sound engine request polling path; reads playback position only when request is not yet ACKed.
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct)
-@ STATUS_OFF=0x364 (0xd9*4, request halfword)
-@ REQUEST_BIT=0x80 (bit7 = request pending flag)
-@ CONFIRM_BITS=0x400 (offset_0x381+0x7f = 0x381+0x7f = 0x400, bit10 of request halfword)
-@ CMD_OFF=0x380 (0xe0*4, command byte)
-@ ACK_OFF=0x381 (status/ack byte)
-@ POS_OFF=0x36a (DAT literal pool direct value, channel position halfword)
-@ 
-@ Inputs: r0 = u8 channel_id [0..0xff] compared against [base+0x381] ACK byte
-@ Returns: r0 = s16 channel_position (Sub-case E: pop{r1};bx r1, r0 pass-through); -1 = engine inactive or already acked; >=0 = position value from [base+0x36a]
-@ 
-@ Side effects:
-@ [0x030050cc+0x364] halfword |= 0x400 (set bit10)
-@ [0x030050cc+0x380] := 0x40 (command byte)
-read_channel_position_if_active:
+@ Return -1 if no primary sequence is active or if r0 already equals the fade target at +0x381. Otherwise set engine control bit 10, write the low byte of r0 as the target, set fade step +0x380 to 0x40, and return the signed active primary sequence ID from +0x36a.
+set_sound_fade_target_and_get_active_id:
     push {r4,r5,r6,lr}                       @ 0810d04c 70b5
     adds r4,r0,#0x0    @ 0810d04e 041c
-    ldr r2, DWORD_0810d08c                   @ 0810d050 0e4a
+    ldr r2, lit_sound_engine_state_d08c      @ 0810d050 0e4a
     movs r0,#0xd9    @ 0810d052 d920
     lsls r0,r0,#0x2    @ 0810d054 8000
     adds r5,r2,r0    @ 0810d056 1518
@@ -11982,7 +11888,7 @@ read_channel_position_if_active:
     ands r0,r1    @ 0810d05c 0840
     cmp r0,#0x0                              @ 0810d05e 0028
     beq LAB_0810d098                         @ 0810d060 1ad0
-    ldr r6, DWORD_0810d090                   @ 0810d062 0b4e
+    ldr r6, lit_sound_engine_fade_target_level_offset_d090 @ 0810d062 0b4e
     adds r3,r2,r6    @ 0810d064 9319
     ldrb r0,[r3,#0x0]                        @ 0810d066 1878
     cmp r0,r4                                @ 0810d068 a042
@@ -11997,18 +11903,18 @@ read_channel_position_if_active:
     adds r1,r2,r0    @ 0810d07a 1118
     movs r0,#0x40    @ 0810d07c 4020
     strb r0,[r1,#0x0]                        @ 0810d07e 0870
-    ldr r1, DWORD_0810d094                   @ 0810d080 0449
+    ldr r1, lit_sound_engine_active_sequence_id_offset_d094 @ 0810d080 0449
     adds r0,r2,r1    @ 0810d082 5018
     movs r6,#0x0    @ 0810d084 0026
     ldrsh r0,[r0,r6]                         @ 0810d086 805f
     b LAB_0810d09c                           @ 0810d088 08e0
     .zero  0x2
-DWORD_0810d08c:
-    .word  0x030050cc                     @ 0810d08c cc500003
-DWORD_0810d090:
-    .word  0x00000381                     @ 0810d090 81030000
-DWORD_0810d094:
-    .word  0x0000036a                     @ 0810d094 6a030000
+lit_sound_engine_state_d08c:
+    .word  gSoundEngineState              @ 0810d08c cc500003  Shared IWRAM sound engine state.
+lit_sound_engine_fade_target_level_offset_d090:
+    .word  SOUND_ENGINE_FADE_TARGET_LEVEL_OFFSET @ 0810d090 81030000  Target fade level byte at +0x381.
+lit_sound_engine_active_sequence_id_offset_d094:
+    .word  SOUND_ENGINE_ACTIVE_SEQUENCE_ID_OFFSET @ 0810d094 6a030000  Signed active primary sequence ID halfword at +0x36a.
 LAB_0810d098:
     movs r0,#0x1    @ 0810d098 0120
     rsbs r0,r0,#0    @ 0810d09a 4042
@@ -12018,10 +11924,10 @@ LAB_0810d09c:
     bx r1                                    @ 0810d0a0 0847
     .zero  0x2
 
-@ Writes a request byte to the IWRAM sound engine management struct (base 0x030050cc) and clears the adjacent status byte: [0x030050cc+0x381] := 0 (status/ack byte cleared), [0x030050cc+0x380] := r0 (request_code). Called by request_sound_engine_code10 (FUN_080f9b40, r0=0x10) and FUN_080f9b4c (transparent r0). r0=u8 request_code [0..0xff]. Returns void. Constants: 0x030050cc=sound engine IWRAM struct base; 0x380=request code byte offset; 0x381=status/ack byte offset.
+@ Set the engine fade target at +0x381 to zero and write r0 to the fade step byte +0x380.
 write_sound_engine_request:
-    ldr r1, DAT_0810d0b8                     @ 0810d0a4 0449
-    ldr r2, DAT_0810d0bc                     @ 0810d0a6 054a
+    ldr r1, lit_sound_engine_state_d0b8      @ 0810d0a4 0449
+    ldr r2, lit_sound_engine_fade_target_level_offset_d0bc @ 0810d0a6 054a
     adds r3,r1,r2    @ 0810d0a8 8b18
     movs r2,#0x0    @ 0810d0aa 0022
     strb r2,[r3,#0x0]                        @ 0810d0ac 1a70
@@ -12030,22 +11936,15 @@ write_sound_engine_request:
     adds r1,r1,r2    @ 0810d0b2 8918
     strb r0,[r1,#0x0]                        @ 0810d0b4 0870
     bx lr                                    @ 0810d0b6 7047
-DAT_0810d0b8:
-    .word  0x030050cc                     @ 0810d0b8 cc500003
-DAT_0810d0bc:
-    .word  0x00000381                     @ 0810d0bc 81030000
+lit_sound_engine_state_d0b8:
+    .word  gSoundEngineState              @ 0810d0b8 cc500003  Shared IWRAM sound engine state.
+lit_sound_engine_fade_target_level_offset_d0bc:
+    .word  SOUND_ENGINE_FADE_TARGET_LEVEL_OFFSET @ 0810d0bc 81030000  Target fade level byte at +0x381.
 
-@ Writes an "enabled" request to the IWRAM sound engine struct (0x030050cc): ORs [base+0x364] (0xd9*4) halfword with 0x100 (sets bit8=request_pending flag), writes [base+0x381]:=0 (clears status byte), writes [base+0x380] (0xe0*4):=r0 (command byte). callgraph indeg=0. Symmetric counterpart to clear_sound_engine_request_flag (FUN_0810d0f4): d0f4 clears bit8 and writes 0x10 to status byte; d0c0 sets bit8 and clears status byte.
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct)
-@ STATUS_OFF=0x364 (0xd9*4, request halfword)
-@ REQUEST_PENDING_BIT=0x100 (bit8 of status halfword)
-@ STATE_OFF=0x381 (status byte, cleared to 0)
-@ CMD_OFF=0x380 (0xe0*4, command byte = r0)
+@ Set engine control bit 8, set fade target +0x381 to zero, and write r0 to fade step +0x380.
 set_sound_engine_request_with_flag:
     push {r4,r5,lr}                          @ 0810d0c0 30b5
-    ldr r2, DAT_0810d0ec                     @ 0810d0c2 0a4a
+    ldr r2, lit_sound_engine_state_d0ec      @ 0810d0c2 0a4a
     movs r1,#0xd9    @ 0810d0c4 d921
     lsls r1,r1,#0x2    @ 0810d0c6 8900
     adds r4,r2,r1    @ 0810d0c8 5418
@@ -12056,7 +11955,7 @@ set_sound_engine_request_with_flag:
     movs r5,#0x0    @ 0810d0d2 0025
     orrs r1,r3    @ 0810d0d4 1943
     strh r1,[r4,#0x0]                        @ 0810d0d6 2180
-    ldr r3, DAT_0810d0f0                     @ 0810d0d8 054b
+    ldr r3, lit_sound_engine_fade_target_level_offset_d0f0 @ 0810d0d8 054b
     adds r1,r2,r3    @ 0810d0da d118
     strb r5,[r1,#0x0]                        @ 0810d0dc 0d70
     movs r5,#0xe0    @ 0810d0de e025
@@ -12066,30 +11965,23 @@ set_sound_engine_request_with_flag:
     pop {r4,r5}                              @ 0810d0e6 30bc
     pop {r0}                                 @ 0810d0e8 01bc
     bx r0                                    @ 0810d0ea 0047
-DAT_0810d0ec:
-    .word  0x030050cc                     @ 0810d0ec cc500003
-DAT_0810d0f0:
-    .word  0x00000381                     @ 0810d0f0 81030000
+lit_sound_engine_state_d0ec:
+    .word  gSoundEngineState              @ 0810d0ec cc500003  Shared IWRAM sound engine state.
+lit_sound_engine_fade_target_level_offset_d0f0:
+    .word  SOUND_ENGINE_FADE_TARGET_LEVEL_OFFSET @ 0810d0f0 81030000  Target fade level byte at +0x381.
 
-@ Writes a "disabled" request to the IWRAM sound engine struct (0x030050cc): ANDs [base+0x364] with 0xfeff (clears bit8=request_pending flag), writes [base+0x381]:=0x10 (stop_pending status byte), writes [base+0x380] (0xe0*4):=r0 (command byte). callgraph indeg=0. Symmetric counterpart to set_sound_engine_request_with_flag (FUN_0810d0c0): d0c0 sets bit8 and clears status byte; d0f4 clears bit8 and writes 0x10.
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct)
-@ STATUS_OFF=0x364 (0xd9*4, request halfword)
-@ CLEAR_MASK=0xfeff (AND mask clears bit8=request_pending)
-@ STOP_STATE=0x10 (stop state value written to [+0x381])
-@ CMD_OFF=0x380 (0xe0*4, command byte = r0)
+@ Clear engine control bit 8, set fade target +0x381 to 0x10, and write r0 to fade step +0x380.
 clear_sound_engine_request_flag:
     push {r4,lr}                             @ 0810d0f4 10b5
-    ldr r2, DAT_0810d11c                     @ 0810d0f6 094a
+    ldr r2, lit_sound_engine_state_d11c      @ 0810d0f6 094a
     movs r1,#0xd9    @ 0810d0f8 d921
     lsls r1,r1,#0x2    @ 0810d0fa 8900
     adds r4,r2,r1    @ 0810d0fc 5418
     ldrh r3,[r4,#0x0]                        @ 0810d0fe 2388
-    ldr r1, DAT_0810d120                     @ 0810d100 0749
+    ldr r1, lit_sound_engine_control_bit8_clear_mask_d120 @ 0810d100 0749
     ands r1,r3    @ 0810d102 1940
     strh r1,[r4,#0x0]                        @ 0810d104 2180
-    ldr r1, DAT_0810d124                     @ 0810d106 0749
+    ldr r1, lit_sound_engine_fade_target_level_offset_d124 @ 0810d106 0749
     adds r3,r2,r1    @ 0810d108 5318
     movs r1,#0x10    @ 0810d10a 1021
     strb r1,[r3,#0x0]                        @ 0810d10c 1970
@@ -12100,24 +11992,19 @@ clear_sound_engine_request_flag:
     pop {r4}                                 @ 0810d116 10bc
     pop {r0}                                 @ 0810d118 01bc
     bx r0                                    @ 0810d11a 0047
-DAT_0810d11c:
-    .word  0x030050cc                     @ 0810d11c cc500003
-DAT_0810d120:
-    .word  0x0000feff                     @ 0810d120 fffe0000
-DAT_0810d124:
-    .word  0x00000381                     @ 0810d124 81030000
+lit_sound_engine_state_d11c:
+    .word  gSoundEngineState              @ 0810d11c cc500003  Shared IWRAM sound engine state.
+lit_sound_engine_control_bit8_clear_mask_d120:
+    .word  SOUND_ENGINE_CONTROL_BIT8_CLEAR_MASK @ 0810d120 fffe0000  Clear bit 8 of the sound engine control halfword.
+lit_sound_engine_fade_target_level_offset_d124:
+    .word  SOUND_ENGINE_FADE_TARGET_LEVEL_OFFSET @ 0810d124 81030000  Target fade level byte at +0x381.
 
-@ Compares two adjacent byte fields in the IWRAM sound engine struct (0x030050cc): [base+0x37f] (channel current playback position byte) vs [base+0x381] (request status byte). Returns 1 if equal, 0 otherwise. callgraph indeg=0; grep ".word 0x0810d129" asm/all.s no match; called at runtime via function pointer table (no static callgraph in-edges). Used to detect that channel state has synchronized with the request.
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct)
-@ FIELD_A=0x37f (byte A: channel playback position/flag)
-@ FIELD_B=0x381 (byte B: request status byte; same as DAT_0810d14c=0x37f+2=0x381)
-check_sound_channel_bytes_equal:
+@ Return whether the current fade level byte +0x37f equals the target fade level byte +0x381.
+check_sound_fade_target_reached:
     push {lr}                                @ 0810d128 00b5
-    ldr r0, DAT_0810d148                     @ 0810d12a 0748
+    ldr r0, lit_sound_engine_state_d148      @ 0810d12a 0748
     movs r2,#0x0    @ 0810d12c 0022
-    ldr r3, DAT_0810d14c                     @ 0810d12e 074b
+    ldr r3, lit_sound_engine_fade_level_byte_offset_d14c @ 0810d12e 074b
     adds r1,r0,r3    @ 0810d130 c118
     adds r3,#0x2    @ 0810d132 0233
     adds r0,r0,r3    @ 0810d134 c018
@@ -12131,16 +12018,16 @@ LAB_0810d140:
     pop {r1}                                 @ 0810d142 02bc
     bx r1                                    @ 0810d144 0847
     .zero  0x2
-DAT_0810d148:
-    .word  0x030050cc                     @ 0810d148 cc500003
-DAT_0810d14c:
-    .word  0x0000037f                     @ 0810d14c 7f030000
+lit_sound_engine_state_d148:
+    .word  gSoundEngineState              @ 0810d148 cc500003  Shared IWRAM sound engine state.
+lit_sound_engine_fade_level_byte_offset_d14c:
+    .word  SOUND_ENGINE_FADE_LEVEL_BYTE_OFFSET @ 0810d14c 7f030000  Current integer fade level, high byte of the Q8 halfword.
 
-@ Stage the sound request in r0 in the engine structure at 0x030050cc. When bit 15 is set, scan eight 0x28-byte entries starting at +0x224 and return early for an active entry with bit 7 set at +0x1f and a matching signed ID at +0x0e. Otherwise store r0 at +0x368, write 0x10 to +0x387 and clear the control fields at +0x36e, +0x370 and +0x372. Set +0x37a and +0x378 to 0xffff and +0x37c to 0x3f3f. Callers include request_sound_on_state_change. The allocator reads the pending ID from +0x368.
-init_sprite_entry_by_id:
+@ Stage the secondary sound request ID r0 at gSoundEngineState + 0x368. If bit 15 is set and an active secondary channel already has the same signed ID, return before staging it. Initialize request gain to 0x10, reset allocation mode, base pitch, pitch target, pitch step and stream override, set the slot 2 note and level halfwords to -1, and set both stereo gains to 0x3f.
+stage_sound_request:
     push {r4,r5,lr}                          @ 0810d150 30b5
     adds r4,r0,#0x0    @ 0810d152 041c
-    ldr r0, DAT_0810d1e0                     @ 0810d154 2248
+    ldr r0, lit_sound_engine_state_d1e0      @ 0810d154 2248
     .hword 0x4684    @ 0810d156 8446
     movs r0,#0x80    @ 0810d158 8020
     lsls r0,r0,#0x8    @ 0810d15a 0002
@@ -12174,18 +12061,18 @@ LAB_0810d186:
     movs r3,#0x0    @ 0810d18c 0023
     movs r2,#0x0    @ 0810d18e 0022
     strh r4,[r0,#0x0]                        @ 0810d190 0480
-    ldr r1, DAT_0810d1e4                     @ 0810d192 1449
+    ldr r1, lit_sound_request_gain_offset_d1e4 @ 0810d192 1449
     add r1,r12                               @ 0810d194 6144
     movs r0,#0x10    @ 0810d196 1020
     strb r0,[r1,#0x0]                        @ 0810d198 0870
-    ldr r0, DAT_0810d1e8                     @ 0810d19a 1348
+    ldr r0, lit_sound_request_base_pitch_offset_d1e8 @ 0810d19a 1348
     add r0,r12                               @ 0810d19c 6044
     strh r2,[r0,#0x0]                        @ 0810d19e 0280
     movs r0,#0xdc    @ 0810d1a0 dc20
     lsls r0,r0,#0x2    @ 0810d1a2 8000
     add r0,r12                               @ 0810d1a4 6044
     strh r2,[r0,#0x0]                        @ 0810d1a6 0280
-    ldr r0, DAT_0810d1ec                     @ 0810d1a8 1048
+    ldr r0, lit_sound_request_pitch_step_offset_d1ec @ 0810d1a8 1048
     add r0,r12                               @ 0810d1aa 6044
     strh r2,[r0,#0x0]                        @ 0810d1ac 0280
     movs r0,#0xe2    @ 0810d1ae e220
@@ -12194,9 +12081,9 @@ LAB_0810d186:
     strb r3,[r0,#0x0]                        @ 0810d1b4 0370
     .hword 0x4660    @ 0810d1b6 6046
     str r2,[r0,#0x0]                         @ 0810d1b8 0260
-    ldr r1, DAT_0810d1f0                     @ 0810d1ba 0d49
+    ldr r1, lit_sound_engine_slot2_note_offset_d1f0 @ 0810d1ba 0d49
     add r1,r12                               @ 0810d1bc 6144
-    ldr r0, DAT_0810d1f4                     @ 0810d1be 0d48
+    ldr r0, lit_sound_slot2_note_sentinel_d1f4 @ 0810d1be 0d48
     strh r0,[r1,#0x0]                        @ 0810d1c0 0880
     movs r1,#0xde    @ 0810d1c2 de21
     lsls r1,r1,#0x2    @ 0810d1c4 8900
@@ -12207,57 +12094,47 @@ LAB_0810d186:
     movs r1,#0xdf    @ 0810d1ce df21
     lsls r1,r1,#0x2    @ 0810d1d0 8900
     add r1,r12                               @ 0810d1d2 6144
-    ldr r2, DAT_0810d1f8                     @ 0810d1d4 084a
+    ldr r2, lit_sound_stereo_gains_full_d1f8 @ 0810d1d4 084a
     adds r0,r2,#0x0    @ 0810d1d6 101c
     strh r0,[r1,#0x0]                        @ 0810d1d8 0880
 LAB_0810d1da:
     pop {r4,r5}                              @ 0810d1da 30bc
     pop {r0}                                 @ 0810d1dc 01bc
     bx r0                                    @ 0810d1de 0047
-DAT_0810d1e0:
-    .word  0x030050cc                     @ 0810d1e0 cc500003
-DAT_0810d1e4:
-    .word  0x00000387                     @ 0810d1e4 87030000
-DAT_0810d1e8:
-    .word  0x0000036e                     @ 0810d1e8 6e030000
-DAT_0810d1ec:
-    .word  0x00000372                     @ 0810d1ec 72030000
-DAT_0810d1f0:
-    .word  0x0000037a                     @ 0810d1f0 7a030000
-DAT_0810d1f4:
-    .word  0x0000ffff                     @ 0810d1f4 ffff0000
-DAT_0810d1f8:
-    .word  0x00003f3f                     @ 0810d1f8 3f3f0000
+lit_sound_engine_state_d1e0:
+    .word  gSoundEngineState              @ 0810d1e0 cc500003  Shared IWRAM sound engine state.
+lit_sound_request_gain_offset_d1e4:
+    .word  SOUND_REQUEST_GAIN_OFFSET      @ 0810d1e4 87030000  Q4 gain multiplier staged for the secondary channel request.
+lit_sound_request_base_pitch_offset_d1e8:
+    .word  SOUND_REQUEST_BASE_PITCH_OFFSET @ 0810d1e8 6e030000  Staged pitch base copied to a secondary slot at +0x1a.
+lit_sound_request_pitch_step_offset_d1ec:
+    .word  SOUND_REQUEST_PITCH_STEP_OFFSET @ 0810d1ec 72030000  Staged pitch step copied to a secondary slot at +0x16.
+lit_sound_engine_slot2_note_offset_d1f0:
+    .word  SOUND_ENGINE_SLOT2_NOTE_OFFSET @ 0810d1f0 7a030000  Staged signed slot 2 note parameter at engine +0x37a.
+lit_sound_slot2_note_sentinel_d1f4:
+    .word  0x0000ffff                     @ 0810d1f4 ffff0000  Signed -1 sentinel for the unset slot 2 note, stored as a halfword.
+lit_sound_stereo_gains_full_d1f8:
+    .word  SOUND_STEREO_GAINS_FULL        @ 0810d1f8 3f3f0000  Default stereo gain bytes, both 0x3f.
 
-@ Calls FUN_0810d150 (r0=sprite_id) then writes r1 (engine_ptr) to [0x030050cc+0] (sound engine struct first word). Combines sprite initialization and engine pointer registration in one step. Triggered by sound engine internal allocation flow; callgraph has 1 callee (0x0810d150).
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct)
-@ ENGINE_PTR_OFF=0x0 (engine_ptr storage offset, first word)
-init_sprite_entry_with_engine_ptr:
+@ Call stage_sound_request(r0) and store the stream override pointer r1 at engine +0. Allocation uses it in place of descriptor streams and advances it by 0x800 per selected slot.
+stage_sound_request_with_stream_override:
     push {r4,lr}                             @ 0810d1fc 10b5
     adds r4,r1,#0x0    @ 0810d1fe 0c1c
-    bl init_sprite_entry_by_id               @ 0810d200 fff7a6ff
-    ldr r0, DAT_0810d210                     @ 0810d204 0248
+    bl stage_sound_request                   @ 0810d200 fff7a6ff
+    ldr r0, lit_sound_engine_state_d210      @ 0810d204 0248
     str r4,[r0,#0x0]                         @ 0810d206 0460
     pop {r4}                                 @ 0810d208 10bc
     pop {r0}                                 @ 0810d20a 01bc
     bx r0                                    @ 0810d20c 0047
     .zero  0x2
-DAT_0810d210:
-    .word  0x030050cc                     @ 0810d210 cc500003
+lit_sound_engine_state_d210:
+    .word  gSoundEngineState              @ 0810d210 cc500003  Shared IWRAM sound engine state.
 
-@ Writes both channel volume and channel ID to the IWRAM sound engine struct (0x030050cc). r1 (volume) is clamped to [0..0x7f] then written to halfword [base+0x378] (0xde*4); r0 (channel_id) is written to halfword [base+0x37a]. callgraph indeg=0. Called by the sound engine request-processing path to configure current channel playback parameters.
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct)
-@ VOL_OFF=0x378 (0xde*4, volume halfword)
-@ ID_OFF=0x37a (channel_id halfword)
-@ VOL_MAX=0x7f (volume clamp upper bound)
-set_sound_channel_vol_id:
+@ Store note parameter r0 at engine +0x37a and level r1 at +0x378. Clamp r1 to 0x7f when it exceeds that value in signed comparison.
+set_sound_slot2_note_and_level:
     push {r4,lr}                             @ 0810d214 10b5
     adds r2,r0,#0x0    @ 0810d216 021c
-    ldr r3, DAT_0810d234                     @ 0810d218 064b
+    ldr r3, lit_sound_engine_state_d234      @ 0810d218 064b
     cmp r1,#0x7f                             @ 0810d21a 7f29
     ble LAB_0810d220                         @ 0810d21c 00dd
     movs r1,#0x7f    @ 0810d21e 7f21
@@ -12266,47 +12143,31 @@ LAB_0810d220:
     lsls r4,r4,#0x2    @ 0810d222 a400
     adds r0,r3,r4    @ 0810d224 1819
     strh r1,[r0,#0x0]                        @ 0810d226 0180
-    ldr r1, DAT_0810d238                     @ 0810d228 0349
+    ldr r1, lit_sound_engine_slot2_note_offset_d238 @ 0810d228 0349
     adds r0,r3,r1    @ 0810d22a 5818
     strh r2,[r0,#0x0]                        @ 0810d22c 0280
     pop {r4}                                 @ 0810d22e 10bc
     pop {r0}                                 @ 0810d230 01bc
     bx r0                                    @ 0810d232 0047
-DAT_0810d234:
-    .word  0x030050cc                     @ 0810d234 cc500003
-DAT_0810d238:
-    .word  0x0000037a                     @ 0810d238 7a030000
+lit_sound_engine_state_d234:
+    .word  gSoundEngineState              @ 0810d234 cc500003  Shared IWRAM sound engine state.
+lit_sound_engine_slot2_note_offset_d238:
+    .word  SOUND_ENGINE_SLOT2_NOTE_OFFSET @ 0810d238 7a030000  Staged signed slot 2 note parameter at engine +0x37a.
 
-@ Combined sound sprite entry initialization and channel slot pre-allocation function. Sequentially calls init_sprite_entry_by_id(r0) to initialize IWRAM sound sprite entry, then calls allocate_sound_channel_slot to allocate sound channel slot. Pattern B void. indeg=0, no fn-ptr reference.
-@ 
-@ Constants:
-@ (no non-trivial literals; both callees handle all ENGINE_BASE accesses internally)
-init_sprite_channel_entry:
+@ Call stage_sound_request(r0), then allocate_sound_request_channels.
+stage_and_allocate_sound_request:
     push {lr}                                @ 0810d23c 00b5
-    bl init_sprite_entry_by_id               @ 0810d23e fff787ff
-    bl allocate_sound_channel_slot           @ 0810d242 fff745fc
+    bl stage_sound_request                   @ 0810d23e fff787ff
+    bl allocate_sound_request_channels       @ 0810d242 fff745fc
     pop {r0}                                 @ 0810d246 01bc
     bx r0                                    @ 0810d248 0047
     .zero  0x2
 
-@ Sound engine channel priority-gated sprite initialization function. Input r0 = entity_id. Reads [base+0x368] (0xda*4) signed halfword: if <0, calls init_sprite_entry_by_id(r0) directly (no priority record, allow init). If >=0, uses (r0 & 0xfff)*9*4 as offset into ROM table 0x081143a0 to look up current entity's priority_byte ([+0x20] & 0xff); simultaneously uses r5 (= [base+0x368] & 0xfff) as index to look up occupied slot's priority_byte. If current entity priority >= occupied entity priority, skips init; otherwise calls init_sprite_entry_by_id(r0). Prevents low-priority entity from displacing high-priority already-allocated channel slot.
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct)
-@ CHANNEL_ID_OFF=0x368 (0xda*4, current channel entity_id halfword)
-@ PRIORITY_TABLE=0x081143a0 (ROM entity priority table, entry stride = 9*4 = 0x24)
-@ PRIORITY_BYTE_OFF=0x20 (priority byte within table entry)
-@ CHANNEL_ID_MASK=0x0fff (low 12 bits = instrument/entity index)
-@ 
-@ Inputs: r0 = u16 entity_id [0..0x7fff]
-@ Returns: r0 = void (Pattern B: pop{r0};bx r0 overwrites r0; no independent return value)
-@ 
-@ Side effects:
-@ Conditionally triggers init_sprite_entry_by_id(r0) writing multiple fields to [0x030050cc+xxx]
-init_sprite_entry_if_lower_priority:
+@ If no secondary request is pending, call stage_sound_request(r0). Otherwise read the two ROM descriptor priorities at offset +0x20 and stage r0 only when its unsigned priority is at least the pending request's priority.
+stage_sound_request_if_priority_at_least_pending:
     push {r4,r5,r6,lr}                       @ 0810d24c 70b5
     adds r6,r0,#0x0    @ 0810d24e 061c
-    ldr r0, DWORD_0810d294                   @ 0810d250 1048
+    ldr r0, lit_sound_engine_state_d294      @ 0810d250 1048
     movs r1,#0xda    @ 0810d252 da21
     lsls r1,r1,#0x2    @ 0810d254 8900
     adds r0,r0,r1    @ 0810d256 4018
@@ -12314,13 +12175,13 @@ init_sprite_entry_if_lower_priority:
     ldrsh r5,[r0,r1]                         @ 0810d25a 455e
     cmp r5,#0x0                              @ 0810d25c 002d
     blt LAB_0810d288                         @ 0810d25e 13db
-    ldr r2, DWORD_0810d298                   @ 0810d260 0d4a
+    ldr r2, lit_sound_request_id_mask_d298   @ 0810d260 0d4a
     adds r0,r6,#0x0    @ 0810d262 301c
     ands r0,r2    @ 0810d264 1040
     lsls r1,r0,#0x3    @ 0810d266 c100
     adds r1,r1,r0    @ 0810d268 0918
     lsls r1,r1,#0x2    @ 0810d26a 8900
-    ldr r4, DWORD_0810d29c                   @ 0810d26c 0b4c
+    ldr r4, lit_sound_wave_pattern_bank_alt_d29c @ 0810d26c 0b4c
     adds r0,r1,r4    @ 0810d26e 0819
     ldr r1,[r0,#0x20]                        @ 0810d270 016a
     movs r3,#0xff    @ 0810d272 ff23
@@ -12336,100 +12197,64 @@ init_sprite_entry_if_lower_priority:
     blt LAB_0810d28e                         @ 0810d286 02db
 LAB_0810d288:
     adds r0,r6,#0x0    @ 0810d288 301c
-    bl init_sprite_entry_by_id               @ 0810d28a fff761ff
+    bl stage_sound_request                   @ 0810d28a fff761ff
 LAB_0810d28e:
     pop {r4,r5,r6}                           @ 0810d28e 70bc
     pop {r0}                                 @ 0810d290 01bc
     bx r0                                    @ 0810d292 0047
-DWORD_0810d294:
-    .word  0x030050cc                     @ 0810d294 cc500003
-DWORD_0810d298:
-    .word  0x00000fff                     @ 0810d298 ff0f0000
-DWORD_0810d29c:
-    .word  0x081143a0                     @ 0810d29c a0431108
+lit_sound_engine_state_d294:
+    .word  gSoundEngineState              @ 0810d294 cc500003  Shared IWRAM sound engine state.
+lit_sound_request_id_mask_d298:
+    .word  SOUND_REQUEST_ID_MASK          @ 0810d298 ff0f0000  Extract the low 12 bits from an encoded sound request ID.
+lit_sound_wave_pattern_bank_alt_d29c:
+    .word  sound_wave_pattern_bank_alt    @ 0810d29c a0431108  Also read here as 0x24-byte ROM sound effect descriptors indexed by request ID.
 
-@ Sprite init + type byte write combination function. Calls init_sprite_entry_by_id with r0 (entity_id) to complete channel slot init, then writes r1 (sprite_type) to IWRAM sound engine struct [base+0x387] (byte offset). Serves initialization scenarios that need to specify sprite type simultaneously; when init_sprite_entry_by_id is called alone [+0x387] is written with fixed value 0x10, this function allows caller to specify any type.
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct)
-@ SPRITE_TYPE_OFF=0x387 (type byte)
-@ 
-@ Inputs: r0 = u16 entity_id [0..0x7fff], r1 = u8 sprite_type [0..0xff] written to [base+0x387]
-@ Returns: r0 = void (Pattern B: pop{r0};bx r0 overwrites r0; no independent return value)
-@ 
-@ Side effects:
-@ [0x030050cc+0x387] := r1 (sprite_type byte overwriting init_sprite_entry_by_id's 0x10)
-@ Also triggers init_sprite_entry_by_id side effects (multiple field writes)
-init_sprite_entry_with_type:
+@ Call stage_sound_request(r0) and store the request gain r1 in engine byte +0x387.
+stage_sound_request_with_gain:
     push {r4,lr}                             @ 0810d2a0 10b5
     adds r4,r1,#0x0    @ 0810d2a2 0c1c
-    bl init_sprite_entry_by_id               @ 0810d2a4 fff754ff
-    ldr r0, DWORD_0810d2b8                   @ 0810d2a8 0348
-    ldr r1, DWORD_0810d2bc                   @ 0810d2aa 0449
+    bl stage_sound_request                   @ 0810d2a4 fff754ff
+    ldr r0, lit_sound_engine_state_d2b8      @ 0810d2a8 0348
+    ldr r1, lit_sound_request_gain_offset_d2bc @ 0810d2aa 0449
     adds r0,r0,r1    @ 0810d2ac 4018
     strb r4,[r0,#0x0]                        @ 0810d2ae 0470
     pop {r4}                                 @ 0810d2b0 10bc
     pop {r0}                                 @ 0810d2b2 01bc
     bx r0                                    @ 0810d2b4 0047
     .zero  0x2
-DWORD_0810d2b8:
-    .word  0x030050cc                     @ 0810d2b8 cc500003
-DWORD_0810d2bc:
-    .word  0x00000387                     @ 0810d2bc 87030000
+lit_sound_engine_state_d2b8:
+    .word  gSoundEngineState              @ 0810d2b8 cc500003  Shared IWRAM sound engine state.
+lit_sound_request_gain_offset_d2bc:
+    .word  SOUND_REQUEST_GAIN_OFFSET      @ 0810d2bc 87030000  Q4 gain multiplier staged for the secondary channel request.
 
-@ Sprite init with simultaneous type byte and channel offset write combination function. Calls init_sprite_entry_by_id with r0 to init slot; then writes r1 (sprite_type) to [base+0x387], writes r2 (channel_offset) to [base+0x36e] (halfword). Compared to init_sprite_entry_with_type, additionally configures the channel offset field, for initialization scenarios requiring precise playback offset.
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct)
-@ SPRITE_TYPE_OFF=0x387 (type byte)
-@ CHANNEL_OFFSET_OFF=0x36e (0xdc*4=0x370 - 2 = 0x36e, channel offset halfword)
-@ 
-@ Inputs: r0 = u16 entity_id [0..0x7fff], r1 = u8 sprite_type [0..0xff] written to [base+0x387], r2 = u16 channel_offset [0..0xffff] written to [base+0x36e] halfword
-@ Returns: r0 = void (Pattern B: pop{r0};bx r0 overwrites r0; no independent return value)
-@ 
-@ Side effects:
-@ [0x030050cc+0x387] := r1 (sprite_type byte)
-@ [0x030050cc+0x36e] := r2 (channel_offset halfword)
-@ Also triggers init_sprite_entry_by_id side effects
-init_sprite_entry_with_type_and_offset:
+@ Call stage_sound_request(r0), store request gain r1 at engine +0x387, and store base pitch r2 at +0x36e.
+stage_sound_request_with_gain_and_pitch:
     push {r4,r5,lr}                          @ 0810d2c0 30b5
     adds r4,r1,#0x0    @ 0810d2c2 0c1c
     adds r5,r2,#0x0    @ 0810d2c4 151c
-    bl init_sprite_entry_by_id               @ 0810d2c6 fff743ff
-    ldr r0, DWORD_0810d2e0                   @ 0810d2ca 0548
-    ldr r2, DWORD_0810d2e4                   @ 0810d2cc 054a
+    bl stage_sound_request                   @ 0810d2c6 fff743ff
+    ldr r0, lit_sound_engine_state_d2e0      @ 0810d2ca 0548
+    ldr r2, lit_sound_request_gain_offset_d2e4 @ 0810d2cc 054a
     adds r1,r0,r2    @ 0810d2ce 8118
     strb r4,[r1,#0x0]                        @ 0810d2d0 0c70
-    ldr r1, DWORD_0810d2e8                   @ 0810d2d2 0549
+    ldr r1, lit_sound_request_base_pitch_offset_d2e8 @ 0810d2d2 0549
     adds r0,r0,r1    @ 0810d2d4 4018
     strh r5,[r0,#0x0]                        @ 0810d2d6 0580
     pop {r4,r5}                              @ 0810d2d8 30bc
     pop {r0}                                 @ 0810d2da 01bc
     bx r0                                    @ 0810d2dc 0047
     .zero  0x2
-DWORD_0810d2e0:
-    .word  0x030050cc                     @ 0810d2e0 cc500003
-DWORD_0810d2e4:
-    .word  0x00000387                     @ 0810d2e4 87030000
-DWORD_0810d2e8:
-    .word  0x0000036e                     @ 0810d2e8 6e030000
+lit_sound_engine_state_d2e0:
+    .word  gSoundEngineState              @ 0810d2e0 cc500003  Shared IWRAM sound engine state.
+lit_sound_request_gain_offset_d2e4:
+    .word  SOUND_REQUEST_GAIN_OFFSET      @ 0810d2e4 87030000  Q4 gain multiplier staged for the secondary channel request.
+lit_sound_request_base_pitch_offset_d2e8:
+    .word  SOUND_REQUEST_BASE_PITCH_OFFSET @ 0810d2e8 6e030000  Staged pitch base copied to a secondary slot at +0x1a.
 
-@ Sound channel slide (glide) range setup function. Writes r1 (end_val) to [base+0x370] (0xdc*4) halfword as end value; then computes (r1-r0)/r2 (via bios_div), where r0=start_val, r2=step_count; writes quotient to [base+0x372] halfword as per-step increment. Serves sound engine pitch/volume slide effect: [+0x370] stores target value, [+0x372] stores step amount.
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct)
-@ SLIDE_END_OFF=0x370 (0xdc*4, slide end value halfword)
-@ SLIDE_STEP_OFF=0x372 (slide step increment halfword)
-@ 
-@ Inputs: r0 = s16 start_val (subtrahend, [end-start] = total span), r1 = s16 end_val [any] written to [base+0x370], r2 = u16 step_count [1..N] divisor for per-frame step (must not be 0, bios_div)
-@ Returns: r0 = void (Pattern B: pop{r0};bx r0 overwrites r0; no independent return value)
-@ 
-@ Side effects:
-@ [0x030050cc+0x370] := r1 (slide_end_val halfword)
-@ [0x030050cc+0x372] := (r1-r0)/r2 (slide_step halfword, via bios_div)
+@ Store target pitch r1 at engine +0x370 and the signed quotient (r1 - r0) / r2 at +0x372. The allocator copies both halfwords into selected secondary channel slots.
 set_channel_slide_range:
     push {r4,r5,lr}                          @ 0810d2ec 30b5
-    ldr r4, DWORD_0810d310                   @ 0810d2ee 084c
+    ldr r4, lit_sound_engine_state_d310      @ 0810d2ee 084c
     movs r5,#0xdc    @ 0810d2f0 dc25
     lsls r5,r5,#0x2    @ 0810d2f2 ad00
     adds r3,r4,r5    @ 0810d2f4 6319
@@ -12438,36 +12263,25 @@ set_channel_slide_range:
     adds r0,r1,#0x0    @ 0810d2fa 081c
     adds r1,r2,#0x0    @ 0810d2fc 111c
     bl bios_div                              @ 0810d2fe 01f07df8
-    ldr r1, DWORD_0810d314                   @ 0810d302 0449
+    ldr r1, lit_sound_request_pitch_step_offset_d314 @ 0810d302 0449
     adds r4,r4,r1    @ 0810d304 6418
     strh r0,[r4,#0x0]                        @ 0810d306 2080
     pop {r4,r5}                              @ 0810d308 30bc
     pop {r0}                                 @ 0810d30a 01bc
     bx r0                                    @ 0810d30c 0047
     .zero  0x2
-DWORD_0810d310:
-    .word  0x030050cc                     @ 0810d310 cc500003
-DWORD_0810d314:
-    .word  0x00000372                     @ 0810d314 72030000
+lit_sound_engine_state_d310:
+    .word  gSoundEngineState              @ 0810d310 cc500003  Shared IWRAM sound engine state.
+lit_sound_request_pitch_step_offset_d314:
+    .word  SOUND_REQUEST_PITCH_STEP_OFFSET @ 0810d314 72030000  Staged pitch step copied to a secondary slot at +0x16.
 
-@ Update sound channel frequency by entity ID function. Reads [base2+0xa2*2] (base2=0x030052f0) signed halfword: if equal to r0 (entity_id) calls allocate_sound_channel_slot. Then loops 8 channel slots (stride 0x28 bytes): checks [slot+0x1f] bit7 (active flag) and [slot+0xe] entity_id match against r0; if match: computes [+0x14] = [+0x8] + r1 (freq_base + freq_delta), computes per-step increment via bios_div(r1, r2) and writes to [+0x16], returns 1. If all 8 slots have no match returns 0. indeg=0.
-@ 
-@ Constants:
-@ BASE2=0x030052f0 (auxiliary IWRAM sound control struct base address)
-@ BASE2_ENTITY_OFF=0xa2*2 (entity_id halfword offset = 0x144)
-@ SLOT_STRIDE=0x28 (each channel slot size in bytes)
-@ SLOT_ACTIVE_OFF=0x1f (active flag byte offset, bit7=active)
-@ SLOT_ENTITY_OFF=0xe (entity_id halfword offset)
-@ SLOT_FREQ_BASE_OFF=0x8 (frequency base halfword offset)
-@ SLOT_FREQ_TARGET_OFF=0x14 (frequency target halfword offset)
-@ SLOT_FREQ_STEP_OFF=0x16 (frequency step halfword offset, computed by bios_div)
-@ SLOT_COUNT=8 (slots checked in loop [0..7])
-update_channel_freq_by_entity:
+@ Allocate the staged secondary sound request first if its ID at +0x368 equals r0. Scan for an active secondary channel with the same signed ID. On the first match, write current pitch +0x8 plus r1 as the target at +0x14 and write r1 / r2 as the signed pitch step at +0x16. Return 1 on a match and 0 otherwise.
+set_sound_channel_pitch_slide_by_id:
     push {r4,r5,r6,r7,lr}                    @ 0810d318 f0b5
     adds r6,r0,#0x0    @ 0810d31a 061c
     adds r5,r1,#0x0    @ 0810d31c 0d1c
     adds r7,r2,#0x0    @ 0810d31e 171c
-    ldr r4, DWORD_0810d35c                   @ 0810d320 0e4c
+    ldr r4, lit_sound_secondary_channel_slots_d35c @ 0810d320 0e4c
     movs r1,#0xa2    @ 0810d322 a221
     lsls r1,r1,#0x1    @ 0810d324 4900
     adds r0,r4,r1    @ 0810d326 6018
@@ -12475,7 +12289,7 @@ update_channel_freq_by_entity:
     ldrsh r0,[r0,r1]                         @ 0810d32a 405e
     cmp r0,r6                                @ 0810d32c b042
     bne LAB_0810d334                         @ 0810d32e 01d1
-    bl allocate_sound_channel_slot           @ 0810d330 fff7cefb
+    bl allocate_sound_request_channels       @ 0810d330 fff7cefb
 LAB_0810d334:
     movs r2,#0x8    @ 0810d334 0822
 LAB_0810d336:
@@ -12497,8 +12311,8 @@ LAB_0810d336:
     strh r0,[r4,#0x16]                       @ 0810d356 e082
     movs r0,#0x1    @ 0810d358 0120
     b LAB_0810d36a                           @ 0810d35a 06e0
-DWORD_0810d35c:
-    .word  0x030052f0                     @ 0810d35c f0520003
+lit_sound_secondary_channel_slots_d35c:
+    .word  gSoundSecondaryChannelSlots    @ 0810d35c f0520003  Eight secondary sound channel records at stride 0x28.
 LAB_0810d360:
     adds r4,#0x28    @ 0810d360 2834
     subs r2,#0x1    @ 0810d362 013a
@@ -12510,24 +12324,12 @@ LAB_0810d36a:
     pop {r1}                                 @ 0810d36c 02bc
     bx r1                                    @ 0810d36e 0847
 
-@ Sprite init and pan_mode byte write combination function. Calls init_sprite_entry_by_id with r0; then takes r1 & 0x3 (low 2 bits = pan_mode, range [0..3]) and writes to [base+0x388] (0xe2*4 byte offset). Used to simultaneously set sprite state and channel pan mode (left=0/center=1/right=2/stereo=3 enum).
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct)
-@ PAN_MODE_OFF=0x388 (0xe2*4, pan mode byte)
-@ PAN_MODE_MASK=0x3 (low 2 bits)
-@ 
-@ Inputs: r0 = u16 entity_id [0..0x7fff], r1 = u8 pan_flags [0..0xff] low 2 bits as pan_mode [0..3] written to [base+0x388]
-@ Returns: r0 = void (Pattern B: pop{r0};bx r0 overwrites r0; no independent return value)
-@ 
-@ Side effects:
-@ [0x030050cc+0x388] := r1 & 0x3 (pan_mode byte)
-@ Also triggers init_sprite_entry_by_id side effects
-init_sprite_entry_with_pan_mode:
+@ Call stage_sound_request(r0) and store r1 & 3 as the allocation mode at engine +0x388.
+stage_sound_request_with_mode:
     push {r4,lr}                             @ 0810d370 10b5
     adds r4,r1,#0x0    @ 0810d372 0c1c
-    bl init_sprite_entry_by_id               @ 0810d374 fff7ecfe
-    ldr r0, DWORD_0810d38c                   @ 0810d378 0448
+    bl stage_sound_request                   @ 0810d374 fff7ecfe
+    ldr r0, lit_sound_engine_state_d38c      @ 0810d378 0448
     movs r1,#0x3    @ 0810d37a 0321
     ands r4,r1    @ 0810d37c 0c40
     movs r1,#0xe2    @ 0810d37e e221
@@ -12537,30 +12339,17 @@ init_sprite_entry_with_pan_mode:
     pop {r4}                                 @ 0810d386 10bc
     pop {r0}                                 @ 0810d388 01bc
     bx r0                                    @ 0810d38a 0047
-DWORD_0810d38c:
-    .word  0x030050cc                     @ 0810d38c cc500003
+lit_sound_engine_state_d38c:
+    .word  gSoundEngineState              @ 0810d38c cc500003  Shared IWRAM sound engine state.
 
-@ Sprite init with simultaneous type byte and pan_mode write combination function. Calls init_sprite_entry_by_id with r0; writes r2 (sprite_type) to [base+0x387]; takes r1 & 0x3 (pan_mode) and writes to [base+0x388]. Compared to init_sprite_entry_with_type, additionally configures pan direction; compared to init_sprite_entry_with_pan_mode, additionally configures sprite type. Three-parameter full initialization path.
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct)
-@ SPRITE_TYPE_OFF=0x387 (type byte)
-@ PAN_MODE_OFF=0x388 (0xe2*4, pan mode byte, low 2 bits)
-@ 
-@ Inputs: r0 = u16 entity_id [0..0x7fff], r1 = u8 pan_flags [0..0xff] low 2 bits as pan_mode [0..3], r2 = u8 sprite_type [0..0xff] written to [base+0x387]
-@ Returns: r0 = void (Pattern B: pop{r0};bx r0 overwrites r0; no independent return value)
-@ 
-@ Side effects:
-@ [0x030050cc+0x387] := r2 (sprite_type byte)
-@ [0x030050cc+0x388] := r1 & 0x3 (pan_mode byte)
-@ Also triggers init_sprite_entry_by_id side effects
-init_sprite_entry_with_type_and_pan:
+@ Call stage_sound_request(r0), store r1 & 3 as the allocation mode at engine +0x388, and store request gain r2 at +0x387.
+stage_sound_request_with_mode_and_gain:
     push {r4,r5,lr}                          @ 0810d390 30b5
     adds r4,r1,#0x0    @ 0810d392 0c1c
     adds r5,r2,#0x0    @ 0810d394 151c
-    bl init_sprite_entry_by_id               @ 0810d396 fff7dbfe
-    ldr r1, DWORD_0810d3b4                   @ 0810d39a 0649
-    ldr r2, DWORD_0810d3b8                   @ 0810d39c 064a
+    bl stage_sound_request                   @ 0810d396 fff7dbfe
+    ldr r1, lit_sound_engine_state_d3b4      @ 0810d39a 0649
+    ldr r2, lit_sound_request_gain_offset_d3b8 @ 0810d39c 064a
     adds r0,r1,r2    @ 0810d39e 8818
     strb r5,[r0,#0x0]                        @ 0810d3a0 0570
     movs r0,#0x3    @ 0810d3a2 0320
@@ -12572,47 +12361,33 @@ init_sprite_entry_with_type_and_pan:
     pop {r4,r5}                              @ 0810d3ae 30bc
     pop {r0}                                 @ 0810d3b0 01bc
     bx r0                                    @ 0810d3b2 0047
-DWORD_0810d3b4:
-    .word  0x030050cc                     @ 0810d3b4 cc500003
-DWORD_0810d3b8:
-    .word  0x00000387                     @ 0810d3b8 87030000
+lit_sound_engine_state_d3b4:
+    .word  gSoundEngineState              @ 0810d3b4 cc500003  Shared IWRAM sound engine state.
+lit_sound_request_gain_offset_d3b8:
+    .word  SOUND_REQUEST_GAIN_OFFSET      @ 0810d3b8 87030000  Q4 gain multiplier staged for the secondary channel request.
 
-@ Sound channel volume/pan dual-byte write function. Input r0 = volume_raw [0..0x7f] (upper bound). If r0 <= 0x3f: writes r0 to [base+0x37c] (volume byte), writes 0x3f to [base+0x37d] (pan byte); if r0 > 0x3f: writes 0x3f to [base+0x37c], writes (0x7f-r0) to [base+0x37d]. Implements volume-pan coupling: small volume written directly, large volume uses complement as pan offset, creating panned stereo field effect.
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct)
-@ VOL_BYTE_OFF=0x37c (0xdf*4, volume byte)
-@ PAN_BYTE_OFF=0x37d (volume/pan secondary byte)
-@ VOL_THRESHOLD=0x3f (split point: below=direct, above=pan-complemented)
-@ PAN_MAX=0x7f (complement base: pan = 0x7f - r0)
-@ 
-@ Inputs: r0 = u8 volume_raw [0..0x7f]
-@ Returns: r0 = void (Pattern B: pop{r0};bx r0 overwrites r0; no independent return value)
-@ 
-@ Side effects:
-@ [0x030050cc+0x37c] := min(r0, 0x3f) (volume byte)
-@ [0x030050cc+0x37d] := 0x3f (if r0<=0x3f) or (0x7f-r0) (if r0>0x3f) (pan byte)
-set_channel_volume_and_pan_bytes:
+@ For signed input r0 <= 0x3f set the two request gain bytes +0x37c and +0x37d to r0 and 0x3f. For r0 > 0x3f write 0x3f and 0x7f - r0. Allocation copies the pair into a secondary channel slot.
+set_sound_request_stereo_gains:
     push {lr}                                @ 0810d3bc 00b5
     adds r3,r0,#0x0    @ 0810d3be 031c
     cmp r3,#0x3f                             @ 0810d3c0 3f2b
     bgt LAB_0810d3e0                         @ 0810d3c2 0ddc
-    ldr r0, DWORD_0810d3d8                   @ 0810d3c4 0448
+    ldr r0, lit_sound_engine_state_d3d8      @ 0810d3c4 0448
     movs r2,#0xdf    @ 0810d3c6 df22
     lsls r2,r2,#0x2    @ 0810d3c8 9200
     adds r1,r0,r2    @ 0810d3ca 8118
     strb r3,[r1,#0x0]                        @ 0810d3cc 0b70
-    ldr r1, DWORD_0810d3dc                   @ 0810d3ce 0349
+    ldr r1, lit_sound_request_stereo_gain_second_offset_d3dc @ 0810d3ce 0349
     adds r0,r0,r1    @ 0810d3d0 4018
     movs r1,#0x3f    @ 0810d3d2 3f21
     strb r1,[r0,#0x0]                        @ 0810d3d4 0170
     b LAB_0810d3f6                           @ 0810d3d6 0ee0
-DWORD_0810d3d8:
-    .word  0x030050cc                     @ 0810d3d8 cc500003
-DWORD_0810d3dc:
-    .word  0x0000037d                     @ 0810d3dc 7d030000
+lit_sound_engine_state_d3d8:
+    .word  gSoundEngineState              @ 0810d3d8 cc500003  Shared IWRAM sound engine state.
+lit_sound_request_stereo_gain_second_offset_d3dc:
+    .word  SOUND_REQUEST_STEREO_GAIN_SECOND_OFFSET @ 0810d3dc 7d030000  Second of the two stereo gain bytes copied to a secondary channel.
 LAB_0810d3e0:
-    ldr r1, DWORD_0810d3fc                   @ 0810d3e0 0649
+    ldr r1, lit_sound_engine_state_d3fc      @ 0810d3e0 0649
     movs r0,#0xdf    @ 0810d3e2 df20
     lsls r0,r0,#0x2    @ 0810d3e4 8000
     adds r2,r1,r0    @ 0810d3e6 0a18
@@ -12620,75 +12395,49 @@ LAB_0810d3e0:
     strb r0,[r2,#0x0]                        @ 0810d3ea 1070
     movs r0,#0x7f    @ 0810d3ec 7f20
     subs r0,r0,r3    @ 0810d3ee c01a
-    ldr r2, DWORD_0810d400                   @ 0810d3f0 034a
+    ldr r2, lit_sound_request_stereo_gain_second_offset_d400 @ 0810d3f0 034a
     adds r1,r1,r2    @ 0810d3f2 8918
     strb r0,[r1,#0x0]                        @ 0810d3f4 0870
 LAB_0810d3f6:
     pop {r0}                                 @ 0810d3f6 01bc
     bx r0                                    @ 0810d3f8 0047
     .zero  0x2
-DWORD_0810d3fc:
-    .word  0x030050cc                     @ 0810d3fc cc500003
-DWORD_0810d400:
-    .word  0x0000037d                     @ 0810d400 7d030000
+lit_sound_engine_state_d3fc:
+    .word  gSoundEngineState              @ 0810d3fc cc500003  Shared IWRAM sound engine state.
+lit_sound_request_stereo_gain_second_offset_d400:
+    .word  SOUND_REQUEST_STEREO_GAIN_SECOND_OFFSET @ 0810d400 7d030000  Second of the two stereo gain bytes copied to a secondary channel.
 
-@ Combined sound sprite entry initialization with volume/pan byte setting function. Calls init_sprite_entry_by_id(r0) to initialize IWRAM sprite entry; then calls set_channel_volume_and_pan_bytes with r1 (volume_raw), writing to [base+0x37c] (volume) and [base+0x37d] (pan). Compared to calling init_sprite_entry_by_id alone, additionally allows caller to specify volume/pan parameters. Pattern B void. indeg=0, no fn-ptr reference.
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct base address)
-@ VOL_BYTE_OFF=0x37c (volume byte offset, min(r1, 0x3f))
-@ PAN_BYTE_OFF=0x37d (pan byte offset, 0x3f or 0x7f-r1)
-@ VOL_THRESHOLD=0x3f (volume/pan boundary value)
-init_sprite_entry_with_volume:
+@ Call stage_sound_request(r0), then set_sound_request_stereo_gains(r1).
+stage_sound_request_with_balance:
     push {r4,lr}                             @ 0810d404 10b5
     adds r4,r1,#0x0    @ 0810d406 0c1c
-    bl init_sprite_entry_by_id               @ 0810d408 fff7a2fe
+    bl stage_sound_request                   @ 0810d408 fff7a2fe
     adds r0,r4,#0x0    @ 0810d40c 201c
-    bl set_channel_volume_and_pan_bytes      @ 0810d40e fff7d5ff
+    bl set_sound_request_stereo_gains        @ 0810d40e fff7d5ff
     pop {r4}                                 @ 0810d412 10bc
     pop {r0}                                 @ 0810d414 01bc
     bx r0                                    @ 0810d416 0047
 
-@ Sound sprite entry init with sprite_type and volume_raw. Calls init_sprite_entry_with_type(r0=entity_id, r1=sprite_type) to init IWRAM sprite entry and write [base+0x387] sprite_type byte; then passes r2 (volume_raw) to set_channel_volume_and_pan_bytes, writing [base+0x37c] (volume) and [base+0x37d] (pan). Pattern B void. indeg=0, no fn-ptr refs.
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct base)
-@ SPRITE_TYPE_OFF=0x387 (sprite type byte offset, written by init_sprite_entry_with_type)
-@ VOL_BYTE_OFF=0x37c (volume byte offset)
-@ PAN_BYTE_OFF=0x37d (pan byte offset)
-@ 
-@ Params: r0=entity_id [0..0x7fff], r1=sprite_type [0..0xff], r2=volume_raw [0..0x7f]
-@ Side effects: [0x030050cc+0x387]:=r1; [0x030050cc+0x37c]:=min(r2,0x3f); [0x030050cc+0x37d]:=pan_from_volume
-init_sprite_entry_with_type_and_volume:
+@ Call stage_sound_request_with_gain(r0, r1), then set_sound_request_stereo_gains(r2).
+stage_sound_request_with_gain_and_balance:
     push {r4,lr}                             @ 0810d418 10b5
     adds r4,r2,#0x0    @ 0810d41a 141c
-    bl init_sprite_entry_with_type           @ 0810d41c fff740ff
+    bl stage_sound_request_with_gain         @ 0810d41c fff740ff
     adds r0,r4,#0x0    @ 0810d420 201c
-    bl set_channel_volume_and_pan_bytes      @ 0810d422 fff7cbff
+    bl set_sound_request_stereo_gains        @ 0810d422 fff7cbff
     pop {r4}                                 @ 0810d426 10bc
     pop {r0}                                 @ 0810d428 01bc
     bx r0                                    @ 0810d42a 0047
 
-@ Sound sprite entry init with sprite_type, pan_mode, and volume_raw (full 4-param combo). Calls init_sprite_entry_by_id(r0) for base IWRAM init; writes r1 (sprite_type) to [base+0x387]; writes r3 & 0x3 (pan_mode, low 2 bits) to [base+0x388]; then calls set_channel_volume_and_pan_bytes(r2=volume_raw) to write volume/pan bytes. Full-param variant of init_sprite_entry_with_type_and_pan plus volume. Pattern B void. indeg=0, no fn-ptr refs.
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct base)
-@ SPRITE_TYPE_OFF=0x387 (0x030050cc+0x387, sprite type byte)
-@ PAN_MODE_OFF=0x388 (0xe2<<2=0x388, pan mode byte; 0=left/1=center/2=right/3=stereo)
-@ PAN_MODE_MASK=0x3 (r3 low 2 bits, pan_mode range [0..3])
-@ VOL_BYTE_OFF=0x37c (volume byte)
-@ PAN_BYTE_OFF=0x37d (pan byte)
-@ 
-@ Params: r0=entity_id [0..0x7fff], r1=sprite_type [0..0xff], r2=volume_raw [0..0x7f], r3=pan_mode [0..3]
-@ Side effects: [0x030050cc+0x387]:=r1; [0x030050cc+0x388]:=r3&0x3; [0x030050cc+0x37c]:=min(r2,0x3f); [0x030050cc+0x37d]:=pan
-init_sprite_entry_with_type_pan_and_volume:
+@ Call stage_sound_request(r0), store request gain r1 and allocation mode r3 & 3, then call set_sound_request_stereo_gains(r2).
+stage_sound_request_with_gain_mode_and_balance:
     push {r4,r5,r6,lr}                       @ 0810d42c 70b5
     adds r5,r1,#0x0    @ 0810d42e 0d1c
     adds r6,r2,#0x0    @ 0810d430 161c
     adds r4,r3,#0x0    @ 0810d432 1c1c
-    bl init_sprite_entry_by_id               @ 0810d434 fff78cfe
-    ldr r1, DWORD_0810d458                   @ 0810d438 0749
-    ldr r2, DWORD_0810d45c                   @ 0810d43a 084a
+    bl stage_sound_request                   @ 0810d434 fff78cfe
+    ldr r1, lit_sound_engine_state_d458      @ 0810d438 0749
+    ldr r2, lit_sound_request_gain_offset_d45c @ 0810d43a 084a
     adds r0,r1,r2    @ 0810d43c 8818
     strb r5,[r0,#0x0]                        @ 0810d43e 0570
     movs r0,#0x3    @ 0810d440 0320
@@ -12698,58 +12447,36 @@ init_sprite_entry_with_type_pan_and_volume:
     adds r1,r1,r0    @ 0810d448 0918
     strb r4,[r1,#0x0]                        @ 0810d44a 0c70
     adds r0,r6,#0x0    @ 0810d44c 301c
-    bl set_channel_volume_and_pan_bytes      @ 0810d44e fff7b5ff
+    bl set_sound_request_stereo_gains        @ 0810d44e fff7b5ff
     pop {r4,r5,r6}                           @ 0810d452 70bc
     pop {r0}                                 @ 0810d454 01bc
     bx r0                                    @ 0810d456 0047
-DWORD_0810d458:
-    .word  0x030050cc                     @ 0810d458 cc500003
-DWORD_0810d45c:
-    .word  0x00000387                     @ 0810d45c 87030000
+lit_sound_engine_state_d458:
+    .word  gSoundEngineState              @ 0810d458 cc500003  Shared IWRAM sound engine state.
+lit_sound_request_gain_offset_d45c:
+    .word  SOUND_REQUEST_GAIN_OFFSET      @ 0810d45c 87030000  Q4 gain multiplier staged for the secondary channel request.
 
-@ Write pan_mode byte then allocate sound channel slot. Takes r0 & 0x3 (low 2 bits = pan_mode) and writes to IWRAM sound engine struct [base+0x388] (PAN_MODE_OFF); then calls allocate_sound_channel_slot to allocate a channel slot. Pattern B void; allocate_sound_channel_slot returns via pop{r0};bx r0, result not propagated upward. indeg=0, no fn-ptr refs.
-@ 
-@ Constants:
-@ ENGINE_BASE=0x030050cc (IWRAM sound engine struct base)
-@ PAN_MODE_OFF=0x388 (0xe2<<2=0x388, pan mode byte offset; 0=left/1=center/2=right/3=stereo)
-@ PAN_MODE_MASK=0x3 (r0 low 2 bits, pan_mode range [0..3])
-@ 
-@ Params: r0=pan_mode [0..3] (low 2 bits; written to [base+0x388] then passed to allocate_sound_channel_slot)
-@ Side effects: [0x030050cc+0x388]:=r0&0x3; allocates sound channel slot via allocate_sound_channel_slot
-allocate_sound_channel_with_pan:
+@ Set the staged allocation mode to r0 & 3 and call allocate_sound_request_channels.
+allocate_sound_request_channels_with_mode:
     push {lr}                                @ 0810d460 00b5
-    ldr r1, DWORD_0810d478                   @ 0810d462 0549
+    ldr r1, lit_sound_engine_state_d478      @ 0810d462 0549
     movs r2,#0x3    @ 0810d464 0322
     ands r0,r2    @ 0810d466 1040
     movs r2,#0xe2    @ 0810d468 e222
     lsls r2,r2,#0x2    @ 0810d46a 9200
     adds r1,r1,r2    @ 0810d46c 8918
     strb r0,[r1,#0x0]                        @ 0810d46e 0870
-    bl allocate_sound_channel_slot           @ 0810d470 fff72efb
+    bl allocate_sound_request_channels       @ 0810d470 fff72efb
     pop {r0}                                 @ 0810d474 01bc
     bx r0                                    @ 0810d476 0047
-DWORD_0810d478:
-    .word  0x030050cc                     @ 0810d478 cc500003
+lit_sound_engine_state_d478:
+    .word  gSoundEngineState              @ 0810d478 cc500003  Shared IWRAM sound engine state.
 
-@ Scans IWRAM channel slot array (0x030052f0, 8 entries, stride 0x28); for each entry where [+0x1f] bit7=1 (active) and [+0xe] signed halfword == r0 (entity_id), ORs bit3 (0x08) into [+0x1f]. Used in the sound engine to mark all active channel slots belonging to the specified entity as triggered/marked, so subsequent stop or update operations can identify them.
-@ 
-@ Constants:
-@ CHANNEL_ARRAY_BASE=0x030052f0 (IWRAM channel slot array)
-@ ENTRY_STRIDE=0x28 (bytes per slot entry)
-@ ENTRY_COUNT=8 ([0..7])
-@ ACTIVE_FLAG=0x80 (bit7 of [+0x1f] = slot active)
-@ MARK_BIT=0x08 (bit3 of [+0x1f] = tagged/mark flag)
-@ ENTITY_ID_OFF=0xe (signed halfword, entity ID field)
-@ 
-@ Inputs: r0 = s16 entity_id [any] to match against [+0xe]
-@ Returns: r0 = void (Pattern B: pop{r0};bx r0 overwrites r0; no independent return value)
-@ 
-@ Side effects:
-@ [0x030052f0 + i*0x28 + 0x1f] |= 0x08 for each matching active entry
-mark_active_channel_entries_by_id:
+@ Scan all eight secondary channels and set state bit 3 in each active slot with signed ID equal to r0. The secondary sequencer consumes the stop request.
+request_sound_channels_stop_by_id:
     push {r4,r5,r6,r7,lr}                    @ 0810d47c f0b5
     adds r4,r0,#0x0    @ 0810d47e 041c
-    ldr r2, DWORD_0810d4b0                   @ 0810d480 0b4a
+    ldr r2, lit_sound_secondary_channel_slots_d4b0 @ 0810d480 0b4a
     movs r3,#0x8    @ 0810d482 0823
     movs r6,#0x80    @ 0810d484 8026
     movs r5,#0x8    @ 0810d486 0825
@@ -12775,25 +12502,11 @@ LAB_0810d4a0:
     pop {r0}                                 @ 0810d4aa 01bc
     bx r0                                    @ 0810d4ac 0047
     .zero  0x2
-DWORD_0810d4b0:
-    .word  0x030052f0                     @ 0810d4b0 f0520003
+lit_sound_secondary_channel_slots_d4b0:
+    .word  gSoundSecondaryChannelSlots    @ 0810d4b0 f0520003  Eight secondary sound channel records at stride 0x28.
 
-@ Computes index of a single channel slot from r1, checks if that slot is active and belongs to r0 (entity_id), and if so sets bit3 mark. When r1 bit7=1: takes low 4 bits minus 4 as offset index; otherwise uses r1 directly as index. Computes (idx*4+idx)*8 = idx*5*8 = idx*0x28 as byte offset, locates target entry in 0x03005390 array; checks [+0x1f] bit7=1 AND [+0xe]==r0; if matching ORs bit3 into [+0x1f]. Single-slot precise-index variant corresponding to mark_active_channel_entries_by_id full-scan version.
-@ 
-@ Constants:
-@ CHANNEL_ARRAY_BASE=0x03005390 (IWRAM DMA/frequency slot array)
-@ ENTRY_STRIDE=0x28 (lsls r1,#2; adds r1,r1; lsls r1,#3 = r1*5*8 = r1*0x28 per entry; python: 5*8=40=0x28)
-@ ACTIVE_FLAG=0x80 (bit7)
-@ MARK_BIT=0x08 (bit3)
-@ HIGH_NIBBLE_FLAG=0x80 (bit7 of r1)
-@ LOW_NIBBLE_MASK=0x0f
-@ 
-@ Inputs: r0 = s16 entity_id [any], r1 = u8 slot_index_encoded [0..0xff] (bit7=1: (r1&0x0f)-4 = real index; bit7=0: r1 direct index; real index = [0..11])
-@ Returns: r0 = void (Pattern B: pop{r0};bx r0 overwrites r0; no independent return value)
-@ 
-@ Side effects:
-@ [0x03005390 + computed_offset + 0x1f] |= 0x08 (if active and matching)
-mark_indexed_channel_entry_by_id:
+@ Select a secondary channel relative to slot 4. The relative index is r1 when bit 7 is clear or (r1 & 0xf) - 4 otherwise. If the selected slot is active and its signed ID equals r0, set state bit 3 to request a stop.
+request_indexed_sound_channel_stop_by_id:
     push {r4,lr}                             @ 0810d4b4 10b5
     adds r4,r0,#0x0    @ 0810d4b6 041c
     movs r3,#0x80    @ 0810d4b8 8023
@@ -12808,7 +12521,7 @@ LAB_0810d4c8:
     lsls r0,r1,#0x2    @ 0810d4c8 8800
     adds r0,r0,r1    @ 0810d4ca 4018
     lsls r0,r0,#0x3    @ 0810d4cc c000
-    ldr r1, DWORD_0810d4f0                   @ 0810d4ce 0849
+    ldr r1, lit_sound_secondary_channel_slots_plus_0xa0_d4f0 @ 0810d4ce 0849
     adds r1,r0,r1    @ 0810d4d0 4118
     ldrb r2,[r1,#0x1f]                       @ 0810d4d2 ca7f
     adds r0,r3,#0x0    @ 0810d4d4 181c
@@ -12826,25 +12539,13 @@ LAB_0810d4ea:
     pop {r4}                                 @ 0810d4ea 10bc
     pop {r0}                                 @ 0810d4ec 01bc
     bx r0                                    @ 0810d4ee 0047
-DWORD_0810d4f0:
-    .word  0x03005390                     @ 0810d4f0 90530003
+lit_sound_secondary_channel_slots_plus_0xa0_d4f0:
+    .word  gSoundSecondaryChannelSlots + 0xa0                     @ 0810d4f0 90530003  Secondary channel slot 4, the base for the indexed stop request.
 
-@ Searches IWRAM channel slot array (0x030052f0, 8 entries) for the first free slot (bit7=0). If found, returns that slot's [+0xe] signed halfword (entity_id / channel handle); if not found returns -1. Serves sound engine channel allocation path, queries available slot before allocating a new entity for playback.
-@ 
-@ Constants:
-@ CHANNEL_ARRAY_BASE=0x030052f0 (IWRAM channel slot array)
-@ ENTRY_COUNT=8 ([0..7])
-@ ENTRY_STRIDE=0x28
-@ ACTIVE_FLAG=0x80 (bit7 = active; 0 = free)
-@ ENTITY_ID_OFF=0xe (signed halfword)
-@ 
-@ Inputs: void (no APCS inputs; r0-r3 unused at entry)
-@ Returns: r0 = s16 entity_id (Sub-case E via pop{r1};bx r1); -1 if no free slot found; >=0 = [+0xe] halfword of first free slot
-@ 
-@ Side effects: none (read-only scan)
-find_free_channel_slot_id:
+@ Scan the eight secondary channel slots in ascending order and return the signed +0xe ID of the first with +0x1f bit 7 set. Return -1 when no slot is active.
+find_first_active_sound_channel_id:
     push {r4,lr}                             @ 0810d4f4 10b5
-    ldr r2, DWORD_0810d514                   @ 0810d4f6 074a
+    ldr r2, lit_sound_secondary_channel_slots_d514 @ 0810d4f6 074a
     movs r3,#0x8    @ 0810d4f8 0823
     movs r4,#0x80    @ 0810d4fa 8024
 LAB_0810d4fc:
@@ -12860,8 +12561,8 @@ LAB_0810d4fc:
     movs r0,#0x1    @ 0810d50e 0120
     rsbs r0,r0,#0    @ 0810d510 4042
     b LAB_0810d51c                           @ 0810d512 03e0
-DWORD_0810d514:
-    .word  0x030052f0                     @ 0810d514 f0520003
+lit_sound_secondary_channel_slots_d514:
+    .word  gSoundSecondaryChannelSlots    @ 0810d514 f0520003  Eight secondary sound channel records at stride 0x28.
 LAB_0810d518:
     movs r1,#0xe    @ 0810d518 0e21
     ldrsh r0,[r2,r1]                         @ 0810d51a 505e
@@ -13380,7 +13081,7 @@ DAT_0810d7ec:
     .word  0x0300546c                     @ 0810d7ec 6c540003
     .byte  0x01, 0x48, 0x80, 0x69, 0x70, 0x47, 0x00, 0x00, 0xcc, 0x50, 0x00, 0x03
 
-@ Checks sound engine IWRAM struct [base+0x364] halfword bit7 (REQUEST_PENDING_BIT=0x80): if not set returns -1 (engine inactive). If set, reads [base+0x36a] signed halfword (channel_id field) and returns it. Serves engine request handling path to query current active channel_id; is the simplified version of read_channel_position_if_active (0x0810d04c) -- no ACK comparison, no state writes.
+@ Checks sound engine IWRAM struct [base+0x364] halfword bit7 (REQUEST_PENDING_BIT=0x80): if not set returns -1 (engine inactive). If set, reads [base+0x36a] signed halfword (channel_id field) and returns it. Serves engine request handling path to query current active channel_id; is the simplified version of set_sound_fade_target_and_get_active_id (0x0810d04c) -- no ACK comparison, no state writes.
 @ 
 @ Constants:
 @ ENGINE_BASE=0x030050cc (IWRAM sound engine struct)

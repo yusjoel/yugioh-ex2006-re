@@ -1,4 +1,4 @@
-Checks sound engine IWRAM struct [base+0x364] halfword bit7 (REQUEST_PENDING_BIT=0x80): if not set returns -1 (engine inactive). If set, reads [base+0x36a] signed halfword (channel_id field) and returns it. Serves engine request handling path to query current active channel_id; is the simplified version of read_channel_position_if_active (0x0810d04c) -- no ACK comparison, no state writes.
+Checks sound engine IWRAM struct [base+0x364] halfword bit7 (REQUEST_PENDING_BIT=0x80): if not set returns -1 (engine inactive). If set, reads [base+0x36a] signed halfword (channel_id field) and returns it. Serves engine request handling path to query current active channel_id; is the simplified version of set_sound_fade_target_and_get_active_id (0x0810d04c) -- no ACK comparison, no state writes.
 
 Constants:
 ENGINE_BASE=0x030050cc (IWRAM sound engine struct)

@@ -5,9 +5,9 @@
 ## 一、当前状态与下一任务
 
 - **主序进度**：00–22 共 23/25 个模块已完成主序；F05 另有 1 项历史正引用补漏，尚未闭合。
-- **当前模块**：`asm/23_sound_cardlist_libc.s`，`[0x081078d4,0x08110dc8)`，已完成 **5/10 段**。
-- **最近完成**：[F23-Seg-5](refine/F23-Seg-5.review.md) 已验收。细化两处音序函数的通道状态和引擎参数，结构化声道到 DMA 源槽的映射。
-- **下一任务**：F23-Seg-6，`[0x0810c6a6,0x0810d524)`。
+- **当前模块**：`asm/23_sound_cardlist_libc.s`，`[0x081078d4,0x08110dc8)`，已完成 **6/10 段**。
+- **最近完成**：[F23-Seg-6](refine/F23-Seg-6.review.md) 已验收。细化声音引擎的通道输出、请求暂存和分配流程，结构化按模式排列的通道槽位顺序和命令索引表。
+- **下一任务**：F23-Seg-7，`[0x0810d524,0x0810e3f4)`。
 - **模块记录**：[F23 进度与路线图](refine/23_sound_cardlist_libc.md)。
 - **待办保留**：[历史补漏与语义待证](refine/backlog.md)。正引用补漏计数仍为 1；OAM、R5 命名及 F20 跟进独立登记。
 - **最近 ROM 验证**：逐字节一致；SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。
@@ -39,7 +39,7 @@
 | `20_anim_jp_tileblit.s` | 10/10 | [模块记录](refine/20_anim_jp_tileblit.md) |
 | `21_font_title_scene.s` | 10/10 | [模块记录](refine/21_font_title_scene.md) |
 | `22_cardlist_scene.s` | 10/10 | [模块记录](refine/22_cardlist_scene.md) |
-| `23_sound_cardlist_libc.s` | 5/10 | [模块记录](refine/23_sound_cardlist_libc.md) |
+| `23_sound_cardlist_libc.s` | 6/10 | [模块记录](refine/23_sound_cardlist_libc.md) |
 | `24_libc_runtime.s` | 未开始 | — |
 
 ## 三、推进顺序

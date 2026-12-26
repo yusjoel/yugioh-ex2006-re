@@ -143,7 +143,21 @@ Start:
     .incbin "roms/2343.gba", 0x4C7638, 0x10
 sound_channel_dma_slot_map:  @ 0x084c7648
     .byte 0, 0, 0, 0, 11, 10, 9, 8
-    .incbin "roms/2343.gba", 0x4C7650, 0x70
+sound_channel_mode_slot_order:  @ 0x084c7650
+    .byte 0, 1, 2, 3, 4, 5, 6, 7
+    .byte 0, 1, 2, 3, 7, 4, 5, 6
+    .byte 0, 1, 2, 3, 6, 7, 4, 5
+    .byte 0, 1, 2, 3, 5, 6, 7, 4
+sound_channel_mode_command_map:  @ 0x084c7670
+    .byte 0, 1, 2, 3, 4, 5, 6, 7
+    .byte 8, 9, 10, 11, 12, 13, 14, 15
+    .byte 0, 8, 1, 9, 2, 10, 3, 11
+    .byte 4, 12, 5, 13, 6, 14, 7, 15
+    .byte 0, 4, 8, 12, 1, 5, 9, 13
+    .byte 2, 6, 10, 14, 3, 7, 11, 15
+    .byte 0, 2, 4, 6, 8, 10, 12, 14
+    .byte 1, 3, 5, 7, 9, 11, 13, 15
+    .incbin "roms/2343.gba", 0x4C76B0, 0x10
 	.include "data/card-image-palettes.s"           @ 0x4C76C0..0x510440  2331 × 128 B 卡图调色板
 pack_banner_obj_palette:
 	.incbin "graphics/bin/pack-banners/palettes/pack_banner_palette.bin"  @ 0x510440..0x510640 pack banner OBJ 调色板 (256色, 512B)

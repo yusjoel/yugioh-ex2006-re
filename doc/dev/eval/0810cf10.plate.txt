@@ -1,0 +1,1 @@
+Stage a primary sequence ID r0 at gSoundEngineState + 0x366 and an initial fade step r1 at +0x386. Clear the source channel selector and staged data pointer +0x10. Set +0x39c to 0xff and the staged Q8 delay scale at +0x374 to 0x100.

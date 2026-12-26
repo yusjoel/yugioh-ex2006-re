@@ -147,3 +147,7 @@
 .equ SOUNDCNT_L_ENGINE_INIT, 0xbb77  @ 声音引擎初始化的 PSG 音量与输出路由。
 .equ SOUNDCNT_H_ENGINE_INIT, 0xa90e  @ 声音引擎初始化的 Direct Sound 配置与 PSG 混音比例。
 .equ SOUNDBIAS_PWM_CLEAR_MASK, 0x3fff  @ 保留 SOUNDBIAS 低 14 位，清 PWM 采样模式位。
+
+@ F23-Seg-6
+.equ SOUND_PSG_FREQUENCY_MASK, 0x7ff  @ PSG 频率寄存器只保留低 11 位。
+.equ SOUND_NOISE_DIRECT_PARAMS_MASK, 0x202  @ 噪声声道声音更新记录的 +4/+5 两字节位 1，任一置位走直接参数。

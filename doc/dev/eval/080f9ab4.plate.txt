@@ -1,0 +1,1 @@
+Compare the state halfword at gPrng+0x20c with the snapshot at gPrng+0x218. On change copy the current value to the snapshot and pass the original request ID in r0 to the engine entry at 0x0810d150. That entry stages the request in the sound engine structure used by allocate_sound_request_channels. Equal values return immediately.

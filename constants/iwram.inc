@@ -103,3 +103,20 @@
 .equ SOUND_SEQUENCE_PITCH_OFFSET_LIMIT, 0xfff  @ 主序列的音高偏移上限，超过则清零基值。
 .equ SOUND_ENGINE_ACTIVE_SEQUENCE_ID_OFFSET, 0x36a  @ 当前序列组编号，有符号半字，索引 0x24 B 记录。
 .equ SOUND_ENVELOPE_ATTACK_NUMERATOR_BASE, 0x10f  @ 起音包络乘法分子为此值减剩余计数。
+
+@ F23-Seg-6
+.equ SOUND_ENGINE_SECONDARY_ACTIVE_CLEAR_MASK, 0xffbf  @ 清引擎控制字位 6，次级活动声道为空时用。
+.equ SOUND_SAMPLE_ID_MASK, 0xfff  @ 样本半字低 12 位 ID。
+.equ SOUND_REQUEST_ID_MASK, 0xfff  @ 待分配音效请求低 12 位 ID，与样本 ID 域分开。
+.equ SOUND_ENGINE_LAST_CHANNEL_FLAGS_OFFSET, 0x35b  @ 次级声道末槽 +0x1f 标志的引擎内偏移。
+.equ SOUND_REQUEST_GAIN_OFFSET, 0x387  @ 待分配次级声道的 Q4 增益乘数。
+.equ SOUND_REQUEST_BASE_PITCH_OFFSET, 0x36e  @ 待分配音效基准音高，提交到次级槽 +0x1a。
+.equ SOUND_REQUEST_PITCH_STEP_OFFSET, 0x372  @ 待分配音效每步音高变化，提交到次级槽 +0x16。
+.equ SOUND_ENGINE_ALLOCATION_FLAGS_CLEAR_MASK, 0xeffb  @ 音效分配结束清引擎控制位 2、12。
+.equ SOUND_ENGINE_PENDING_SEQUENCE_ID_OFFSET, 0x366  @ 待开始的主音序 ID 半字，成功开始时清为 -1。
+.equ SOUND_SEQUENCE_INITIAL_FADE_STEP_OFFSET, 0x386  @ 主音序待开始的淡变步长，非零时复制到 +0x380。
+.equ SOUND_SEQUENCE_SOURCE_CHANNEL_PLUS_ONE_OFFSET, 0x38b  @ 主音序可选源声道编号加一，零禁用。
+.equ SOUND_ENGINE_SEQUENCE_START_FLAGS_CLEAR_MASK, 0xafff  @ 主音序切换置活动位之后清控制位 12、14。
+.equ SOUND_ENGINE_CONTROL_BIT8_CLEAR_MASK, 0xfeff  @ 引擎请求清除控制位 8。
+.equ gSoundSecondaryChannelSlots, 0x30052f0  @ 次级声音声道数组基址，8 槽，各 0x28 字节。
+.equ SOUND_REQUEST_STEREO_GAIN_SECOND_OFFSET, 0x37d  @ 待分配音效的第二侧增益字节。

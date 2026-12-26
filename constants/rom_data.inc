@@ -56,6 +56,8 @@
 .equ book_of_life_eligible_dispatch_state0,                  0x0808424c
 .equ duel_phase_flags_0808430c,                              0x0808430c
 .equ seg7_pool_cid_st_fcf4,                                  0x0808fcf4
+.equ sound_stereo_gain_by_level,                             0x084bf128
+.equ sound_channel_mode_slot_order_last,                     0x084c7657
 .equ shared_ui_palette_256,                                  0x08510460
 .equ card_mini_frame_second_half_tile_data,                  0x093264c0
 .equ file_card_names_start,                                  0x095bb5ac

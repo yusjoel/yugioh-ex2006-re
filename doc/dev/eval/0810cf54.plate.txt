@@ -1,0 +1,1 @@
+Call init_sound_channel_entry with sequence ID r0 and an initial fade step of zero.

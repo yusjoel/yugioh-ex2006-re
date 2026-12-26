@@ -7634,7 +7634,7 @@ DWORD_081143ac:
 DWORD_081143c0:
     .word  0x0b010808                     @ 081143c0 0808010b
     ROM_INCBIN 0x1143c4, 0x6cc
-PTR_DAT_08114a90:
+sound_sample_pointer_table_alt:
     .word  0x08114b20                     @ 08114a90 204b1108
     .word  0x081176bc                     @ 08114a94 bc761108
     .word  0x0811c8b8                     @ 08114a98 b8c81108
@@ -9596,7 +9596,7 @@ DWORD_08194184:
     .word  0x09a91ca8                     @ 081cf6f8 a81ca909
     .word  0x09aa1ca8                     @ 081cf6fc a81caa09
     ROM_INCBIN 0x1cf700, 0x87a0
-PTR_DAT_081d7ea0:
+sound_sample_pointer_table:
     .word  0x081d8244                     @ 081d7ea0 44821d08
     .word  0x081d8350                     @ 081d7ea4 50831d08
     .word  0x081d93d0                     @ 081d7ea8 d0931d08
@@ -10644,7 +10644,7 @@ DWORD_084be718:
 DWORD_084be71c:
     .word  0x00000000                     @ 084be71c 00000000
     ROM_INCBIN 0x4be720, 0x9f0
-DWORD_084bf110:
+sound_psg_noise_parameters:
     .word  0x80208010                     @ 084bf110 10802080
     ROM_INCBIN 0x4bf114, 0xfc
     .word  0x02020201                     @ 084bf210 01020202
@@ -10777,10 +10777,10 @@ DWORD_084bf110:
     .word  0x09f409ef                     @ 084c4b18 ef09f409
     .word  0x09fd09f9                     @ 084c4b1c f909fd09
     ROM_INCBIN 0x4c4b20, 0x208
-DWORD_084c4d28:
+sound_sample_pitch_q12_scales:
     .word  0x10071000                     @ 084c4d28 00100710
     ROM_INCBIN 0x4c4d2c, 0xbfc
-DWORD_084c5928:
+sound_psg_pitch_settings:
     .word  0x802f802c                     @ 084c5928 2c802f80
     ROM_INCBIN 0x4c592c, 0x1a3c
 sound_vibrato_sine_q12:
