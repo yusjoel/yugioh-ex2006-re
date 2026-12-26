@@ -18,11 +18,9 @@
 
 ### R5-F18-PASSWORD-ENTRY-DDDD4-01
 
-状态 OPEN。已记录调用链：Password 菜单 `0x0bcd` → `0x080dddd4` → `0x080ddd3c`（UI+2=2）→ `0x080ddd5c` → `0x09e495a8[2]=0x080e0fb9` → `0x09e495f4` 的 `0x080dfb51/0x080dfc19` → `0x080dfc18` → `0x080de3e8` 密码标题。
+状态 CLOSED。Get Cards 的 Password 菜单项经实际运行和原 ROM 表核对，已将 `0x080ddd3c` 的过渡初始化与 `0x080dddd4` 的逐帧入口分别命名为 `init_password_entry_transition` 和 `tick_password_entry_sequence`。五个 Ghidra 原符号记录、两个字槽引用、两张表的 Thumb 位和共用分派均核对通过。菜单表由原生成器更新，整 ROM 逐字节一致。见 [F18-Seg-9b 评审与验收](F18-Seg-9b.review.md)。
 
-分别复核 `tick_pack_shop_entry_sequence`（DDDD4）和 `enter_pack_scene_from_shop`（DDD3C），不能据此把整个函数族判错。若批准更名，须同步当前 Ghidra、源码、CSV/plate、调用和表项，以及真实生产者 `tools/rom-export/export_main_menu.py` 和派生 `data/main-menu.s`；不用兼容别名掩盖旧名，也不恢复已退役的 registry 脚本。
-
-正式记录见 [F18-Seg-10 proposal](F18-Seg-10.proposal.md) 与 [review](F18-Seg-10.review.md)。历史输出证据 `f18-seg10-historical-password-r5-followup-v1.json` 的 SHA256 为 `904541a14abfe8a6258ab0e38c17d6c9b9d68c129624269c22b683016398f2ab`；旧 output 已清理，该文件名只作追溯。本项不增减正引用补漏计数。
+历史分析见 [F18-Seg-10 proposal](F18-Seg-10.proposal.md) 与 [review](F18-Seg-10.review.md)。历史输出证据 `f18-seg10-historical-password-r5-followup-v1.json` 的 SHA256 为 `904541a14abfe8a6258ab0e38c17d6c9b9d68c129624269c22b683016398f2ab`；旧 output 已清理，该文件名只作追溯。本项不增减正引用补漏计数。
 
 ### F20：EE010 / EE15C 的旧名称
 

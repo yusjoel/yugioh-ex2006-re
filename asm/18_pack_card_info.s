@@ -16568,10 +16568,10 @@ enter_pack_scene_from_list:
 pack_list_entry_ui_state_base_080ddd38:
     .word  pack_ui_state                  @ 080ddd38 50580003  Entry callback writes UI+2=1 and sets UI+8 bit1.
 
-@ Call the full pack-scene initializer, then set u16 UI+2=2 and UI+8 bit1. Return1. This is the first callback of the entry sequence rooted at09E49598; the following callback dispatches the page selected by UI+2.
-enter_pack_scene_from_shop:
+@ First callback of password_entry_sequence_callbacks. Initialize the shared pack scene, set u16 pack_ui_state+0x02 to page 2, and set bit 1 at pack_ui_state+0x08. Return 1 to advance to the shared page dispatcher.
+init_password_entry_transition:
     push {r4,lr}                             @ 080ddd3c 10b5
-    ldr r4, pack_shop_entry_ui_state_base_080ddd58 @ 080ddd3e 064c
+    ldr r4, password_entry_transition_ui_state_base_080ddd58 @ 080ddd3e 064c
     bl init_pack_scene_full_state            @ 080ddd40 fff7c0ff
     movs r0,#0x2    @ 080ddd44 0220
     strh r0,[r4,#0x2]                        @ 080ddd46 6080
@@ -16583,8 +16583,8 @@ enter_pack_scene_from_shop:
     pop {r1}                                 @ 080ddd52 02bc
     bx r1                                    @ 080ddd54 0847
     .zero  0x2
-pack_shop_entry_ui_state_base_080ddd58:
-    .word  pack_ui_state                  @ 080ddd58 50580003  Entry callback writes UI+2=2 and sets UI+8 bit1.
+password_entry_transition_ui_state_base_080ddd58:
+    .word  pack_ui_state                  @ 080ddd58 50580003  Shared UI state for the Password transition. Select page 2 and set bit 1 of the flags byte.
 
 @ Dispatch the three-callback-plus-NULL page table using u16 UI+2, without clamping. NULL returns1. Only callback result exactly1 clears UI+4 and selects the next page: UI+8 bit1 chooses terminal3, otherwise restore UI+2 from UI+6; then store3 to UI+6. Return1 when the resulting UI+2 equals3, otherwise0.
 dispatch_pack_page_state:
@@ -16658,15 +16658,15 @@ tick_pack_list_entry_sequence:
     bx r1                                    @ 080dddce 0847
 pack_list_entry_callbacks_ptr_080dddd0:
     .word  pack_list_entry_page_callbacks @ 080dddd0 8895e409  Fixed page sequence: entry-state1 initializer, page dispatcher, constant1 leaf, NULL.
-@ Run the page-sequence driver with the fixed table at09E49598: initialize entry state2, dispatch the selected page, return a completed step, then NULL. Forward the driver result. This wrapper does not directly process password input.
-tick_pack_shop_entry_sequence:
+@ Run the Password submenu entry sequence from Get Cards. Pass password_entry_sequence_callbacks to tick_pack_page_step and return its result. The sequence initializes the transition, dispatches the selected page, then runs the completion callback before the NULL terminator.
+tick_password_entry_sequence:
     push {lr}                                @ 080dddd4 00b5
-    ldr r0, pack_shop_entry_callbacks_ptr_080ddde0 @ 080dddd6 0248
+    ldr r0, password_entry_sequence_callbacks_ptr_080ddde0 @ 080dddd6 0248
     bl tick_pack_page_step                   @ 080dddd8 fff70eff
     pop {r1}                                 @ 080ddddc 02bc
     bx r1                                    @ 080dddde 0847
-pack_shop_entry_callbacks_ptr_080ddde0:
-    .word  pack_shop_entry_page_callbacks @ 080ddde0 9895e409  Fixed page sequence: entry-state2 initializer, page dispatcher, constant1 leaf, NULL.
+password_entry_sequence_callbacks_ptr_080ddde0:
+    .word  password_entry_sequence_callbacks @ 080ddde0 9895e409  Fixed Password entry sequence with the transition, shared page dispatcher, completion callback, and NULL.
     .byte  0x01, 0x49, 0x01, 0x38, 0x88, 0x80, 0x70, 0x47, 0x50, 0x58, 0x00, 0x03
 
 @ Clear8 bytes at UI+0C and reset the pack-scene display/VRAM. Initialize the selection at UI+0E to0 and clear UI+10 status. Return1.

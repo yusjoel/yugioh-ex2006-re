@@ -4001,12 +4001,12 @@ address,name,proposed_name,score,tags
 0x080ddbf8,tick_pack_page_step,pack_080ddbf8,3,pack
 0x080ddcc4,init_pack_scene_full_state,pack_080ddcc4,3,scene_pack;pack
 0x080ddd1c,enter_pack_scene_from_list,,,scene_pack;pack
-0x080ddd3c,enter_pack_scene_from_shop,,,scene_pack;pack
+0x080ddd3c,init_password_entry_transition,,,scene_pack;pack
 0x080ddd5c,dispatch_pack_page_state,pack_080ddd5c,4,pack
 0x080dddb0,return_pack_page_step_complete,,,
 0x080dddb4,tick_pack_scene_entry_sequence,,,
 0x080dddc4,tick_pack_list_entry_sequence,,,
-0x080dddd4,tick_pack_shop_entry_sequence,,,
+0x080dddd4,tick_password_entry_sequence,,,
 0x080dddf0,init_pack_exchange_page_display,pack_080dddf0,3,pack
 0x080dde1c,render_pack_exchange_page_text,font_jp_080dde1c,3,vram;bg;palette;font_jp;frame_counter;pack
 0x080dded8,tick_pack_exchange_fadein_step,pack_080dded8,3,display;frame_counter;pack

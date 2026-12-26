@@ -1,0 +1,1 @@
+Run the Password submenu entry sequence from Get Cards. Pass password_entry_sequence_callbacks to tick_pack_page_step and return its result. The sequence initializes the transition, dispatches the selected page, then runs the completion callback before the NULL terminator.

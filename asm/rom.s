@@ -2161,9 +2161,9 @@ pack_list_entry_page_callbacks:
     .word dispatch_pack_page_state+1
     .word return_pack_page_step_complete+1
     .word 0
-.global pack_shop_entry_page_callbacks
-pack_shop_entry_page_callbacks:
-    .word enter_pack_scene_from_shop+1
+.global password_entry_sequence_callbacks
+password_entry_sequence_callbacks:
+    .word init_password_entry_transition+1
     .word dispatch_pack_page_state+1
     .word return_pack_page_step_complete+1
     .word 0

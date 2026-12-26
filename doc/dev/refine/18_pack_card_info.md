@@ -154,6 +154,10 @@ Source正逆/受保护路径、49/49资产及完整33554432B ROM逐字节相等:
 
 模块18完成10/10, 主序19/25, 历史positive-reference backlog仍1. 历史R5-F18-PASSWORD-ENTRY-DDDD4-01仍OPEN, 独立于历史正引用backlog1, 本段不回改Seg-9历史函数名. 后续仅交接module19 [0x080df368,0x080e90a0), 不在本验收段提前拆段/分析.
 
+### F18-Seg-9b · Password 入口历史复核（2026-12-26）
+
+确认 Get Cards 的 Password 主入口与一次性过渡回调。同步 Ghidra、原址表项、菜单表生成器和两个命名库存条目。正式与隔离 ROM 逐字节一致。[本段评审与验收](F18-Seg-9b.review.md)
+
 ## 五、地址路线图
 
 | 段 | 范围(末端不含) | 字节 | Function | word | 源码自动名 | raw块/字节 | 状态 |
