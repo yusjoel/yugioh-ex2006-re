@@ -2251,6 +2251,8 @@ LAB_08111daa:
     .hword 0x46aa    @ 08111dba aa46
     pop {r4,r5,r6,r7,pc}                     @ 08111dbc f0bd
     .zero  0x2
+
+@ Scale a Bigint by a nonnegative power of five. Select 5, 25 or 125 for the low two exponent bits, then use the cached chain starting at 5^4 in the reentrancy record. Create missing cache entries by squaring and recycle replaced input values.
 _pow5mult:
     push {r4,r5,r6,r7,lr}                    @ 08111dc0 f0b5
     .hword 0x4647    @ 08111dc2 4746
@@ -2262,7 +2264,7 @@ _pow5mult:
     ands r1,r6    @ 08111dce 3140
     cmp r1,#0x0                              @ 08111dd0 0029
     beq LAB_08111dea                         @ 08111dd2 0ad0
-    ldr r0, DAT_08111e0c                     @ 08111dd4 0d48
+    ldr r0, lit_newlib_small_powers_of_five_1e0c @ 08111dd4 0d48
     subs r1,#0x1    @ 08111dd6 0139
     lsls r1,r1,#0x2    @ 08111dd8 8900
     adds r1,r1,r0    @ 08111dda 0918
@@ -2281,7 +2283,7 @@ LAB_08111dea:
     adds r4,r5,#0x0    @ 08111df4 2c1c
     cmp r5,#0x0                              @ 08111df6 002d
     bne LAB_08111e2c                         @ 08111df8 18d1
-    ldr r1, DAT_08111e10                     @ 08111dfa 0549
+    ldr r1, lit_newlib_pow5_cache_seed_1e10  @ 08111dfa 0549
     bl _i2b                                  @ 08111dfc fff720ff
     .hword 0x4641    @ 08111e00 4146
     str r0,[r1,#0x48]                        @ 08111e02 8864
@@ -2289,10 +2291,10 @@ LAB_08111dea:
     str r4,[r5,#0x0]                         @ 08111e06 2c60
     b LAB_08111e2c                           @ 08111e08 10e0
     .zero  0x2
-DAT_08111e0c:
-    .word  0x09e58680                     @ 08111e0c 8086e509
-DAT_08111e10:
-    .word  0x00000271                     @ 08111e10 71020000
+lit_newlib_small_powers_of_five_1e0c:
+    .word  newlib_small_powers_of_five    @ 08111e0c 8086e509  Load 5, 25 or 125 from the nonzero low two exponent bits minus one.
+lit_newlib_pow5_cache_seed_1e10:
+    .word  NEWLIB_POW5_CACHE_SEED         @ 08111e10 71020000  Seed the cached power chain with 625, which is 5 raised to the fourth power.
 LAB_08111e14:
     ldr r0,[r5,#0x0]                         @ 08111e14 2868
     adds r4,r0,#0x0    @ 08111e16 041c
@@ -2329,6 +2331,8 @@ LAB_08111e50:
     pop {r3}                                 @ 08111e52 08bc
     .hword 0x4698    @ 08111e54 9846
     pop {r4,r5,r6,r7,pc}                     @ 08111e56 f0bd
+
+@ Left-shift a Bigint magnitude into a new allocation. Insert zero whole limbs, shift the remaining bits with carry, and append a nonzero final carry. Recycle the input and return the new value.
 _lshift:
     push {r4,r5,r6,r7,lr}                    @ 08111e58 f0b5
     .hword 0x4657    @ 08111e5a 5746
@@ -2415,6 +2419,8 @@ LAB_08111edc:
     .hword 0x46aa    @ 08111ef2 aa46
     pop {r4,r5,r6,r7,pc}                     @ 08111ef4 f0bd
     .zero  0x2
+
+@ Compare two Bigint magnitudes. Return their used-word-count difference if the counts differ. Otherwise compare unsigned words from most significant to least and return -1, 0 or 1.
 __mcmp:
     push {r4,r5,lr}                          @ 08111ef8 30b5
     adds r2,r0,#0x0    @ 08111efa 021c
@@ -2452,6 +2458,8 @@ LAB_08111f2e:
 LAB_08111f34:
     pop {r4,r5,pc}                           @ 08111f34 30bd
     .zero  0x2
+
+@ Compare the operand magnitudes, allocate a Bigint and subtract the smaller from the larger with halfword borrow propagation. Store the ordering sign and trim high zero words. Return a one-word zero when the inputs compare equal.
 __mdiff:
     push {r4,r5,r6,r7,lr}                    @ 08111f38 f0b5
     .hword 0x4657    @ 08111f3a 5746
@@ -2510,7 +2518,7 @@ LAB_08111f7a:
     adds r4,r7,#0x0    @ 08111fa4 3c1c
     adds r4,#0x14    @ 08111fa6 1434
     movs r5,#0x0    @ 08111fa8 0025
-    ldr r0, DAT_08112004                     @ 08111faa 1648
+    ldr r0, lit_newlib_mdiff_low_half_mask_2004 @ 08111faa 1648
     .hword 0x4680    @ 08111fac 8046
 LAB_08111fae:
     ldmia r6!,{r1}                           @ 08111fae 02ce
@@ -2541,7 +2549,7 @@ LAB_08111fae:
     bcc LAB_08111fae                         @ 08111fe0 e5d3
     cmp r6,r10                               @ 08111fe2 5645
     bcs LAB_0811200e                         @ 08111fe4 13d2
-    ldr r2, DAT_08112004                     @ 08111fe6 074a
+    ldr r2, lit_newlib_mdiff_low_half_mask_2004 @ 08111fe6 074a
 LAB_08111fe8:
     ldmia r6!,{r1}                           @ 08111fe8 02ce
     adds r0,r1,#0x0    @ 08111fea 081c
@@ -2557,8 +2565,8 @@ LAB_08111fe8:
     cmp r6,r10                               @ 08111ffe 5645
     bcc LAB_08111fe8                         @ 08112000 f2d3
     b LAB_0811200e                           @ 08112002 04e0
-DAT_08112004:
-    .word  0x0000ffff                     @ 08112004 ffff0000
+lit_newlib_mdiff_low_half_mask_2004:
+    .word  NEWLIB_WORD_LOW_HALF_MASK      @ 08112004 ffff0000  Extract low halfwords for subtracting limbs and propagating borrow.
 LAB_08112008:
     movs r0,#0x1    @ 08112008 0120
     rsbs r0,r0,#0    @ 0811200a 4042
@@ -2578,21 +2586,23 @@ LAB_0811201a:
     .hword 0x46a1    @ 08112022 a146
     .hword 0x46aa    @ 08112024 aa46
     pop {r4,r5,r6,r7,pc}                     @ 08112026 f0bd
+
+@ Build a positive binary64 spacing from the input exponent field. Subtract 52 exponent steps and encode the result as normal or subnormal, with a minimum of one least subnormal unit. Return the high word in r0 and low word in r1.
 _ulp:
     push {r4,lr}                             @ 08112028 10b5
-    ldr r2, DAT_0811203c                     @ 0811202a 044a
+    ldr r2, lit_binary64_high_exponent_mask_203c @ 0811202a 044a
     ands r2,r0    @ 0811202c 0240
-    ldr r0, DAT_08112040                     @ 0811202e 0448
+    ldr r0, lit_binary64_exponent_minus_52_delta_2040 @ 0811202e 0448
     adds r2,r2,r0    @ 08112030 1218
     cmp r2,#0x0                              @ 08112032 002a
     ble LAB_08112044                         @ 08112034 06dd
     adds r3,r2,#0x0    @ 08112036 131c
     movs r4,#0x0    @ 08112038 0024
     b LAB_0811206e                           @ 0811203a 18e0
-DAT_0811203c:
-    .word  0x7ff00000                     @ 0811203c 0000f07f
-DAT_08112040:
-    .word  0xfcc00000                     @ 08112040 0000c0fc
+lit_binary64_high_exponent_mask_203c:
+    .word  BINARY64_HIGH_EXPONENT_MASK    @ 0811203c 0000f07f  Extract the biased exponent field from the binary64 high word.
+lit_binary64_exponent_minus_52_delta_2040:
+    .word  BINARY64_EXPONENT_MINUS_52_DELTA @ 08112040 0000c0fc  Subtract 52 encoded exponent steps to compute the binary64 spacing.
 LAB_08112044:
     rsbs r0,r2,#0    @ 08112044 5042
     asrs r2,r0,#0x14    @ 08112046 0215
@@ -2622,6 +2632,8 @@ LAB_0811206e:
     adds r1,r4,#0x0    @ 0811206e 211c
     adds r0,r3,#0x0    @ 08112070 181c
     pop {r4,pc}                              @ 08112072 10bd
+
+@ Normalize the most significant words of a Bigint magnitude into the fraction of a binary64 result with exponent bias 1023. Store the significant-bit count of the highest limb through the output pointer. Return the high word in r0 and low word in r1.
 _b2d:
     push {r4,r5,r6,r7,lr}                    @ 08112074 f0b5
     .hword 0x4647    @ 08112076 4746
@@ -2650,7 +2662,7 @@ _b2d:
     subs r0,r0,r3    @ 081120a6 c01a
     adds r1,r2,#0x0    @ 081120a8 111c
     lsrs r1,r0    @ 081120aa c140
-    ldr r0, DAT_081120bc                     @ 081120ac 0348
+    ldr r0, lit_binary64_one_high_word_20bc  @ 081120ac 0348
     adds r6,r1,#0x0    @ 081120ae 0e1c
     orrs r6,r0    @ 081120b0 0643
     cmp r5,r8                                @ 081120b2 4545
@@ -2658,8 +2670,8 @@ _b2d:
     subs r5,#0x4    @ 081120b6 043d
     ldr r1,[r5,#0x0]                         @ 081120b8 2968
     b LAB_081120c2                           @ 081120ba 02e0
-DAT_081120bc:
-    .word  0x3ff00000                     @ 081120bc 0000f03f
+lit_binary64_one_high_word_20bc:
+    .word  BINARY64_ONE_HIGH_WORD         @ 081120bc 0000f03f  Set the exponent bias in the normalized double when right-shifting the high limb.
 LAB_081120c0:
     movs r1,#0x0    @ 081120c0 0021
 LAB_081120c2:
@@ -2689,7 +2701,7 @@ LAB_081120e0:
     subs r0,r0,r3    @ 081120ea c01a
     adds r1,r4,#0x0    @ 081120ec 211c
     lsrs r1,r0    @ 081120ee c140
-    ldr r0, DAT_08112104                     @ 081120f0 0448
+    ldr r0, lit_binary64_one_high_word_2104  @ 081120f0 0448
     orrs r1,r0    @ 081120f2 0143
     adds r6,r2,#0x0    @ 081120f4 161c
     orrs r6,r1    @ 081120f6 0e43
@@ -2699,8 +2711,8 @@ LAB_081120e0:
     ldr r2,[r5,#0x0]                         @ 081120fe 2a68
     b LAB_0811210a                           @ 08112100 03e0
     .zero  0x2
-DAT_08112104:
-    .word  0x3ff00000                     @ 08112104 0000f03f
+lit_binary64_one_high_word_2104:
+    .word  BINARY64_ONE_HIGH_WORD         @ 08112104 0000f03f  Set the exponent bias when the normalized fraction spans the two upper limbs.
 LAB_08112108:
     movs r2,#0x0    @ 08112108 0022
 LAB_0811210a:
@@ -2712,7 +2724,7 @@ LAB_0811210a:
     orrs r7,r2    @ 08112114 1743
     b LAB_08112120                           @ 08112116 03e0
 LAB_08112118:
-    ldr r0, DAT_0811212c                     @ 08112118 0448
+    ldr r0, lit_binary64_one_high_word_212c  @ 08112118 0448
     adds r6,r2,#0x0    @ 0811211a 161c
     orrs r6,r0    @ 0811211c 0643
     adds r7,r4,#0x0    @ 0811211e 271c
@@ -2723,8 +2735,10 @@ LAB_08112120:
     pop {r3}                                 @ 08112126 08bc
     .hword 0x4698    @ 08112128 9846
     pop {r4,r5,r6,r7,pc}                     @ 0811212a f0bd
-DAT_0811212c:
-    .word  0x3ff00000                     @ 0811212c 0000f03f
+lit_binary64_one_high_word_212c:
+    .word  BINARY64_ONE_HIGH_WORD         @ 0811212c 0000f03f  Set the exponent bias for the already aligned high limb.
+
+@ Convert a binary64 magnitude into a Bigint significand and output a binary exponent and bit count. Restore the implicit leading bit for a nonzero exponent field and remove trailing zero bits across the fraction words. The input high and low words are in r1 and r2.
 _d2b:
     push {r4,r5,r6,r7,lr}                    @ 08112130 f0b5
     .hword 0x4657    @ 08112132 5746
@@ -2743,11 +2757,11 @@ _d2b:
     movs r0,#0x14    @ 0811214e 1420
     adds r0,r0,r6    @ 08112150 8019
     .hword 0x4680    @ 08112152 8046
-    ldr r2, DAT_08112198                     @ 08112154 104a
+    ldr r2, lit_binary64_high_fraction_mask_2198 @ 08112154 104a
     adds r1,r4,#0x0    @ 08112156 211c
     ands r2,r1    @ 08112158 0a40
     str r2,[sp,#0x4]                         @ 0811215a 0192
-    ldr r0, DAT_0811219c                     @ 0811215c 0f48
+    ldr r0, lit_binary64_high_magnitude_mask_219c @ 0811215c 0f48
     ands r4,r0    @ 0811215e 0440
     lsrs r7,r4,#0x14    @ 08112160 270d
     cmp r7,#0x0                              @ 08112162 002f
@@ -2777,10 +2791,10 @@ LAB_0811216e:
     str r0,[sp,#0x4]                         @ 08112192 0190
     b LAB_081121a4                           @ 08112194 06e0
     .zero  0x2
-DAT_08112198:
-    .word  0x000fffff                     @ 08112198 ffff0f00
-DAT_0811219c:
-    .word  0x7fffffff                     @ 0811219c ffffff7f
+lit_binary64_high_fraction_mask_2198:
+    .word  BINARY64_HIGH_FRACTION_MASK    @ 08112198 ffff0f00  Extract the upper 20 fraction bits of the binary64 magnitude.
+lit_binary64_high_magnitude_mask_219c:
+    .word  BINARY64_HIGH_MAGNITUDE_MASK   @ 0811219c ffffff7f  Clear the sign in the high word before reading its encoded exponent.
 LAB_081121a0:
     ldr r0,[sp,#0x0]                         @ 081121a0 0098
     str r0,[r6,#0x14]                        @ 081121a2 7061
@@ -2809,7 +2823,7 @@ LAB_081121b8:
 LAB_081121cc:
     cmp r7,#0x0                              @ 081121cc 002f
     beq LAB_081121e8                         @ 081121ce 0bd0
-    ldr r3, DAT_081121e4                     @ 081121d0 044b
+    ldr r3, lit_binary64_normal_integer_exponent_delta_21e4 @ 081121d0 044b
     adds r0,r2,r3    @ 081121d2 d018
     adds r0,r7,r0    @ 081121d4 3818
     .hword 0x4649    @ 081121d6 4946
@@ -2819,10 +2833,10 @@ LAB_081121cc:
     .hword 0x4653    @ 081121de 5346
     str r0,[r3,#0x0]                         @ 081121e0 1860
     b LAB_08112204                           @ 081121e2 0fe0
-DAT_081121e4:
-    .word  0xfffffbcd                     @ 081121e4 cdfbffff
+lit_binary64_normal_integer_exponent_delta_21e4:
+    .word  BINARY64_NORMAL_INTEGER_EXPONENT_DELTA @ 081121e4 cdfbffff  Add encoded exponent and removed trailing-bit count to -1075 for a normal input.
 LAB_081121e8:
-    ldr r1, DAT_08112214                     @ 081121e8 0a49
+    ldr r1, lit_binary64_subnormal_integer_exponent_base_2214 @ 081121e8 0a49
     adds r0,r2,r1    @ 081121ea 5018
     .hword 0x464b    @ 081121ec 4b46
     str r0,[r3,#0x0]                         @ 081121ee 1860
@@ -2844,8 +2858,10 @@ LAB_08112204:
     .hword 0x46aa    @ 0811220e aa46
     pop {r4,r5,r6,r7,pc}                     @ 08112210 f0bd
     .zero  0x2
-DAT_08112214:
-    .word  0xfffffbce                     @ 08112214 cefbffff
+lit_binary64_subnormal_integer_exponent_base_2214:
+    .word  BINARY64_SUBNORMAL_INTEGER_EXPONENT_BASE @ 08112214 cefbffff  Add the removed trailing-bit count to -1074 for exponent-field-zero input.
+
+@ Approximate a ratio of two Bigint magnitudes. Convert both with _b2d, adjust for the difference in their top-limb bit counts and whole limb counts, then divide the normalized binary64 values. Return the high word in r0 and low word in r1.
 _ratio:
     push {r4,r5,r6,r7,lr}                    @ 08112218 f0b5
     sub sp,#0x10                             @ 0811221a 84b0
@@ -2886,41 +2902,43 @@ LAB_08112258:
     bl __divdf3                              @ 08112260 01f0d0f8
     add sp,#0x10                             @ 08112264 04b0
     pop {r4,r5,r6,r7,pc}                     @ 08112266 f0bd
+
+@ Return 10 raised to a nonnegative integer exponent as binary64. Read the shared table through exponent 23, or start at 1.0 and multiply repeatedly by 10.0. Return the high word in r0 and low word in r1.
 _mprec_log10:
     push {r4,lr}                             @ 08112268 10b5
     adds r4,r0,#0x0    @ 0811226a 041c
-    ldr r1, DAT_08112284                     @ 0811226c 0549
-    ldr r0, DAT_08112280                     @ 0811226e 0448
+    ldr r1, lit_binary64_zero_word_2284      @ 0811226c 0549
+    ldr r0, lit_binary64_one_high_word_2280  @ 0811226e 0448
     cmp r4,#0x17                             @ 08112270 172c
     bgt LAB_0811228c                         @ 08112272 0bdc
-    ldr r0, DAT_08112288                     @ 08112274 0448
+    ldr r0, lit_newlib_decimal_powers_of_ten_2288 @ 08112274 0448
     lsls r1,r4,#0x3    @ 08112276 e100
     adds r1,r1,r0    @ 08112278 0918
     ldr r0,[r1,#0x0]                         @ 0811227a 0868
     ldr r1,[r1,#0x4]                         @ 0811227c 4968
     b LAB_0811229e                           @ 0811227e 0ee0
-DAT_08112280:
-    .word  0x3ff00000                     @ 08112280 0000f03f
-DAT_08112284:
-    .word  0x00000000                     @ 08112284 00000000
-DAT_08112288:
-    .word  0x09e5868c                     @ 08112288 8c86e509
+lit_binary64_one_high_word_2280:
+    .word  BINARY64_ONE_HIGH_WORD         @ 08112280 0000f03f  High word of the initial 1.0 for repeated decimal scaling.
+lit_binary64_zero_word_2284:
+    .word  BINARY64_ZERO_WORD             @ 08112284 00000000  Low word of the initial 1.0 for repeated decimal scaling.
+lit_newlib_decimal_powers_of_ten_2288:
+    .word  newlib_decimal_powers_of_ten   @ 08112288 8c86e509  Use the shared decimal power table for nonnegative exponents through 23.
 LAB_0811228c:
     cmp r4,#0x0                              @ 0811228c 002c
     ble LAB_0811229e                         @ 0811228e 06dd
 LAB_08112290:
-    ldr r3, DAT_081122a4                     @ 08112290 044b
-    ldr r2, DAT_081122a0                     @ 08112292 034a
+    ldr r3, lit_binary64_zero_word_22a4      @ 08112290 044b
+    ldr r2, lit_binary64_ten_high_word_22a0  @ 08112292 034a
     bl __muldf3                              @ 08112294 00f062ff
     subs r4,#0x1    @ 08112298 013c
     cmp r4,#0x0                              @ 0811229a 002c
     bgt LAB_08112290                         @ 0811229c f8dc
 LAB_0811229e:
     pop {r4,pc}                              @ 0811229e 10bd
-DAT_081122a0:
-    .word  0x40240000                     @ 081122a0 00002440
-DAT_081122a4:
-    .word  0x00000000                     @ 081122a4 00000000
+lit_binary64_ten_high_word_22a0:
+    .word  BINARY64_TEN_HIGH_WORD         @ 081122a0 00002440  High word of the 10.0 multiplier for repeated decimal scaling.
+lit_binary64_zero_word_22a4:
+    .word  BINARY64_ZERO_WORD             @ 081122a4 00000000  Low word of the 10.0 multiplier for repeated decimal scaling.
 _realloc_r:
     push {r4,r5,r6,r7,lr}                    @ 081122a8 f0b5
     .hword 0x4657    @ 081122aa 5746

@@ -73,3 +73,11 @@
 @ F24-Seg-3
 .equ NEWLIB_WORD_LOW_HALF_MASK, 0xffff  @ newlib 的低位零计数使用的低半字掩码。
 .equ NEWLIB_WORD_HIGH_HALF_MASK, 0xffff0000  @ newlib 的高位零计数使用的高半字掩码。
+
+@ F24-Seg-4
+.equ NEWLIB_POW5_CACHE_SEED, 0x271  @ 按 5^4 起始建立 newlib 多精度 5 的幂缓存。
+.equ BINARY64_EXPONENT_MINUS_52_DELTA, 0xfcc00000  @ binary64 相邻值间距计算中，从编码指数减去 52 阶。
+.equ BINARY64_HIGH_MAGNITUDE_MASK, 0x7fffffff  @ 保留 binary64 高 word 的指数和小数位，清符号位。
+.equ BINARY64_NORMAL_INTEGER_EXPONENT_DELTA, 0xfffffbcd  @ 常规 binary64 格式拆为整数乘以 2 的幂时的指数增量 -1075。
+.equ BINARY64_SUBNORMAL_INTEGER_EXPONENT_BASE, 0xfffffbce  @ 非正规 binary64 格式拆为整数乘以 2 的幂时的指数基值 -1074。
+.equ BINARY64_TEN_HIGH_WORD, 0x40240000  @ binary64 10.0 的高 word。

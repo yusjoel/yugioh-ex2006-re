@@ -2902,7 +2902,9 @@ newlib_ctype_byte_flags:  @ 0x09e58579
     .byte 0, 0, 0, 0, 0, 0, 0, 0
     .byte 0, 0, 0, 0, 0, 0, 0, 0
     .byte 0, 0, 0, 0, 0, 0, 0, 0
-    .incbin "roms/2343.gba", 0x1E58679, 0x13
+    .incbin "roms/2343.gba", 0x1E58679, 0x7
+newlib_small_powers_of_five:  @ 0x09e58680
+    .word 5, 25, 125
 newlib_decimal_powers_of_ten:  @ 0x09e5868c
     .word 0x3ff00000, 0x00000000
     .word 0x40240000, 0x00000000
