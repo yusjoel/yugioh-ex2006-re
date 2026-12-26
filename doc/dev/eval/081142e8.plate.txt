@@ -1,0 +1,1 @@
+Negate the packed binary32 word in r0 by unpacking it, toggling the parts sign, and packing the result with __pack_f.

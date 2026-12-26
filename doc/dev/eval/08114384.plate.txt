@@ -1,0 +1,1 @@
+Negate the 64-bit integer in low/high word order in r0/r1. Negate both words and subtract one from the high word when the low word is nonzero. Return the low word in r0 and high word in r1.

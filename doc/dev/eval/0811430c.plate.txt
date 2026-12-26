@@ -1,0 +1,1 @@
+Build a binary32 parts record from kind in r0, sign in r1, exponent in r2, and significand in r3. Return the packed word from __pack_f in r0.

@@ -1,0 +1,2 @@
+Convert the packed binary32 word in r0 to a signed 32-bit integer in r0, truncating finite in-range values toward zero.
+Return zero for NaN, zero, or a finite exponent below zero. Select a signed bound for infinity or an exponent above 30. For the remaining exponents, right-shift the significand by 30 minus the exponent and apply the input sign.

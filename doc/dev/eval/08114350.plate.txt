@@ -1,0 +1,1 @@
+Logically shift the 64-bit integer in low/high word order in r0/r1 right by the count in r2. A zero count returns the pair as supplied. For counts 1 through 31, move the required bits across the word boundary. For counts 32 through 63, derive the low word from the former high word and clear the high word. Return the low word in r0 and high word in r1.

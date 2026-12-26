@@ -1,0 +1,1 @@
+Unpack the binary32 operands in r0 and r1 and return the ordering code from __fpcmp_parts_f in r0. The core returns +1 for NaN.

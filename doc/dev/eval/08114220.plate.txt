@@ -1,0 +1,1 @@
+Convert the signed 32-bit integer in r0 to packed binary32 in r0. Return the exact encoding of the signed minimum directly. For other inputs, mark zero or normalize the magnitude from exponent 30, then call __pack_f.

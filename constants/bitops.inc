@@ -111,3 +111,6 @@
 .equ BINARY32_MAGNITUDE_MASK, 0x7fffffff  @ 装入 binary32 符号前保留指数和小数字段。
 .equ BINARY32_INTERNAL_UNNORMALIZED_LIMIT, 0x3fffffff  @ binary32 内部有效数未达到隐含最高位 bit 30 时的最大值。
 .equ BINARY32_INTERNAL_DIFFERENCE_MINUS_ONE_LIMIT, 0x3ffffffe  @ binary32 异号加减比较有效数差的幅值减一时的左规限值。
+
+@ F24-Seg-10
+.equ BINARY32_INT32_MIN_WORD, 0xcf000000  @ 有符号 32 位最小值 -2147483648 的完整 binary32 编码。

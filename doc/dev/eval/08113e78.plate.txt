@@ -1,0 +1,2 @@
+Divide packed binary32 operands in r0 and r1 and return the packed result in r0.
+Unpack both operands and handle NaNs, zeros, and infinities. Use the shared invalid-result record for zero over zero or infinity over infinity. For finite nonzero operands, adjust the exponent and form quotient bits from bit 30 down, shifting the remainder left after each test. Adjust the halfway case using the remainder, then call __pack_f.

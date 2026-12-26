@@ -1,0 +1,1 @@
+Widen the packed binary32 operand in r0 to binary64. Unpack it and shift the internal significand left by 30 bits. Pass the resulting low word in r3 and high word on the stack to __make_dp with the kind, sign, and exponent. Return the packed high word in r0 and low word in r1.

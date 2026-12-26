@@ -1,0 +1,2 @@
+Compare the unpacked binary32 parts records at r0 and r1. Return -1, 0, or +1 for ordered operands. Return +1 when either operand is NaN.
+Handle infinities and signed zeros before comparing finite sign, exponent, and unsigned significand. Reverse magnitude ordering for two negative values.
