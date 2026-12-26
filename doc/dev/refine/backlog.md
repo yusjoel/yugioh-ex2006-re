@@ -40,7 +40,7 @@
 
 ### F23-Seg-2 跟进
 
-状态 OPEN。`gPrng+0x244` bit 2 的读取者仍待查。F23-Seg-3 已细化选项网格记录的 +2/+8/+9 字段及图标映射表。F23-Seg-4 将 `0x0810aeb4` 订正为 `finish_card_list_main_page_and_save_deck`。
+状态 CLOSED。确认 gPrng+0x244 bit 2 的主菜单读取点 0x080e81b2；置位跳过当帧菜单资源重载并重置显示与帧控制。见 [F23-Seg-2b 评审与验收](F23-Seg-2b.review.md)。
 
 ### F23-Seg-3 跟进
 

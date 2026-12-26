@@ -2128,7 +2128,7 @@ LAB_081088c0:
     orrs r0,r3    @ 081088cc 1843
     b LAB_081088e4                           @ 081088ce 09e0
 lit_gprng_88d0:
-    .word  gPrng                          @ 081088d0 40000003  Exit code 1: set byte +0x244 bit 2, then step 2.
+    .word  gPrng                          @ 081088d0 40000003  Exit code 1 sets bit 2 at gPrng+0x244 and selects step 2. The main menu then skips its resource reload.
 LAB_081088d4:
     ldr r2, lit_gprng_88fc                   @ 081088d4 094a
     movs r3,#0x91    @ 081088d6 9123
@@ -2154,7 +2154,7 @@ LAB_081088f8:
     movs r0,#0x1    @ 081088f8 0120
     b LAB_08108906                           @ 081088fa 04e0
 lit_gprng_88fc:
-    .word  gPrng                          @ 081088fc 40000003  Other exit codes: clear byte +0x244 bit 2, then step 2.
+    .word  gPrng                          @ 081088fc 40000003  The default exit path clears bit 2 at gPrng+0x244 and selects step 2. The main menu reloads its resources.
 lit_gprng_step_ctr_mask_8900:
     .word  GPRNG_STEP_CTR_MASK            @ 08108900 3fc0ffff  (old & 0xc03f) | 0x80 = step 2 (finish_card_list_page_and_save_options).
 LAB_08108904:

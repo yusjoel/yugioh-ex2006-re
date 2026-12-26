@@ -18673,7 +18673,7 @@ gmenustate_source_825c:
 forb_ltd_lists_page_callback_source_8260:
     .word  enter_forb_ltd_lists_page+1    @ 080e8260 59851008  Odd Thumb entry compared with the selected page callback before the card-list transition.
 gprng_source_8264:
-    .word  gPrng                          @ 080e8264 40000003  Test bit2 at +244 for the Forb/Ltd Lists path and reset the frame controls.
+    .word  gPrng                          @ 080e8264 40000003  After Forb/Ltd Lists, if bit 2 at gPrng+0x244 is set, skip this tick's menu resource reload and reset display and frame controls.
 challenge_page_step_clear_mask_source_8268:
     .word  CHALLENGE_PAGE_STEP_CLEAR_MASK @ 080e8268 ff3fc0ff  Clear bits21:14 of u32(gPrng+200) and u32(gPrng+204) before the card-list transition.
 gprng_step_ctr_mask_source_826c:
