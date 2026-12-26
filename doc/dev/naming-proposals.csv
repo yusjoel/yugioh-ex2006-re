@@ -1067,6 +1067,7 @@ address,name,proposed_name,score,tags
 0x0804bc90,get_card_equip_zone_rank,,,
 0x0804bd78,check_card_id_is_equip_set_a,,,
 0x0804be38,get_card_effect_category,,,
+0x0804becc,check_card_id_gains_spell_counter_on_spell_activation,,,
 0x0804bf20,check_card_id_is_equip_set_b,,,
 0x0804bf88,check_card_id_is_equip_set_d,,,
 0x0804c014,check_card_is_equip_set_c,,,

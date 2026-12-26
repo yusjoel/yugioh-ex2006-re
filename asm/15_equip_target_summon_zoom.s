@@ -10333,7 +10333,7 @@ LAB_080b9dce:
     lsls r0,r0,#0x13    @ 080b9e04 c004
     lsrs r0,r0,#0x13    @ 080b9e06 c00c
     str r3,[sp,#0x0]                         @ 080b9e08 0093
-    bl SUB_0804becc                          @ 080b9e0a 92f75ff8
+    bl check_card_id_gains_spell_counter_on_spell_activation @ 080b9e0a 92f75ff8
     ldr r3,[sp,#0x0]                         @ 080b9e0e 009b
     cmp r0,#0x0                              @ 080b9e10 0028
     bne LAB_080b9db8                         @ 080b9e12 d1d1

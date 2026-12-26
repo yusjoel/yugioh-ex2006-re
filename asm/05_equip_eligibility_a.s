@@ -6561,8 +6561,57 @@ LAB_0804bec8:
     movs r0,#0x0    @ 0804bec8 0020
 LAB_0804beca:
     bx lr                                    @ 0804beca 7047
-SUB_0804becc:
-    ROM_INCBIN 0x4becc, 0x54
+
+@ Check the card ID in r0 against the eight cards in the spell-activation Spell Counter group. Return 1 for a member and 0 otherwise. Leaf predicate.
+check_card_id_gains_spell_counter_on_spell_activation:
+    adds r1,r0,#0x0    @ 0804becc 011c
+    ldr r0, lit_spell_counter_royal_magical_library_cid @ 0804bece 0648
+    cmp r1,r0                                @ 0804bed0 8142
+    beq LAB_0804bf10                         @ 0804bed2 1dd0
+    cmp r1,r0                                @ 0804bed4 8142
+    bgt LAB_0804beec                         @ 0804bed6 09dc
+    subs r0,#0xa    @ 0804bed8 0a38
+    cmp r1,r0                                @ 0804beda 8142
+    blt LAB_0804bf1c                         @ 0804bedc 1edb
+    adds r0,#0x1    @ 0804bede 0130
+    cmp r1,r0                                @ 0804bee0 8142
+    ble LAB_0804bf10                         @ 0804bee2 15dd
+    adds r0,#0x4    @ 0804bee4 0430
+    b LAB_0804bef8                           @ 0804bee6 07e0
+lit_spell_counter_royal_magical_library_cid:
+    .word  ROYAL_MAGICAL_LIBRARY_CID      @ 0804bee8 1a160000  Compare Royal Magical Library directly and use its ID as the pivot for the lower comparisons.
+LAB_0804beec:
+    ldr r0, lit_spell_counter_tower_of_babel_cid @ 0804beec 0448
+    cmp r1,r0                                @ 0804beee 8142
+    beq LAB_0804bf10                         @ 0804bef0 0ed0
+    cmp r1,r0                                @ 0804bef2 8142
+    bgt LAB_0804bf04                         @ 0804bef4 06dc
+    subs r0,#0x49    @ 0804bef6 4938
+LAB_0804bef8:
+    cmp r1,r0                                @ 0804bef8 8142
+    beq LAB_0804bf10                         @ 0804befa 09d0
+    b LAB_0804bf1c                           @ 0804befc 0ee0
+    .zero  0x2
+lit_spell_counter_tower_of_babel_cid:
+    .word  TOWER_OF_BABEL_CID             @ 0804bf00 de160000  Compare Tower of Babel directly and subtract 0x49 for the Legendary Flame Lord comparison.
+LAB_0804bf04:
+    ldr r0, lit_spell_counter_blast_magician_cid @ 0804bf04 0348
+    cmp r1,r0                                @ 0804bf06 8142
+    beq LAB_0804bf10                         @ 0804bf08 02d0
+    ldr r0, lit_spell_counter_mythical_beast_cerberus_cid @ 0804bf0a 0348
+    cmp r1,r0                                @ 0804bf0c 8142
+    bne LAB_0804bf1c                         @ 0804bf0e 05d1
+LAB_0804bf10:
+    movs r0,#0x1    @ 0804bf10 0120
+    b LAB_0804bf1e                           @ 0804bf12 04e0
+lit_spell_counter_blast_magician_cid:
+    .word  BLAST_MAGICIAN_CID             @ 0804bf14 6a180000  Compare the Blast Magician card ID.
+lit_spell_counter_mythical_beast_cerberus_cid:
+    .word  MYTHICAL_BEAST_CERBERUS_CID    @ 0804bf18 83190000  Compare the Mythical Beast Cerberus card ID.
+LAB_0804bf1c:
+    movs r0,#0x0    @ 0804bf1c 0020
+LAB_0804bf1e:
+    bx lr                                    @ 0804bf1e 7047
 
 @ Check if card_id (r0) belongs to equip card set B (second hardcoded ID range/list). Pure BST leaf over card IDs in set B. Returns 1=member, 0=not member. Sibling: check_card_id_is_equip_set_a (set A range). r0: card_id [0..0x19b7]. Returns u32 bool.
 check_card_id_is_equip_set_b:
@@ -9394,7 +9443,7 @@ LAB_0804d368:
     cmp r0,#0x16                             @ 0804d36e 1628
     bne LAB_0804d3ce                         @ 0804d370 2dd1
     adds r0,r4,#0x0    @ 0804d372 201c
-    bl SUB_0804becc                          @ 0804d374 fef7aafd
+    bl check_card_id_gains_spell_counter_on_spell_activation @ 0804d374 fef7aafd
     cmp r0,#0x0                              @ 0804d378 0028
     beq LAB_0804d37e                         @ 0804d37a 00d0
     movs r7,#0x1    @ 0804d37c 0127

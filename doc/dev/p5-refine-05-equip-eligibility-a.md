@@ -705,7 +705,7 @@ check_equip_slot_eligible_by_setcode_and_prereqs_no_whitelist
 |---|---|---|---|---|
 | (各段 ref-scan 0 引用块由 executor/fixer 追加) | | | | |
 | 0x0804aa5e | 0xee (238B) | Seg-2 | 孤立 THUMB 代码块 (BST 比较器形态, 与 check_card_pair_allowed 结构相似但独立); 全 ROM raw=0 fn-ptr 及 THUMB+1=0 (2B step exhaustive scan, reviewer 独立确认) | defer |
-| 0x0804becc | 0x54 (84B) | Seg-4b | THUMB dead code orphan (01 1c...70 47 等 opcode); no named function; 全 ROM raw=0 / THUMB+1=0 (穷举 2B-step scan [4becc,4bf20), reviewer 独立确认) | defer |
+| 0x0804becc | 0x54 (84B) | Seg-4b | 后续复核证实 `0x0804d374` 与 `0x080b9e0a` 两处 BL 调用。已恢复 `check_card_id_gains_spell_counter_on_spell_activation` 的 Thumb 函数，保留原池与填充。 | 已补漏，见 [评审与验收](refine/F05-Seg-4b.review.md) |
 | 0x08051bfc | 0x40 (64B) | Seg-8 | inter-function data after check_equip_slot_eligible_by_card_id_score_2_cids; 0 external refs; content = inert CID pair data or pad; §5.1 登记留待 | defer |
 
 ---

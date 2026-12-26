@@ -1,14 +1,14 @@
 # 细化历史补漏与语义待证
 
-本表保存主序之外尚未关闭的事项。主序进度见 [总进度](../refine-progress.md)。主序全部完成后，先按地址闭合正引用补漏，再逐项复核语义跟进；不能因某模块已完成而自动关闭本表。
+本表保存主序之外的补漏结果和未决语义事项。主序进度见 [总进度](../refine-progress.md)。按地址复核正引用补漏后，逐项核对语义跟进。
 
-## 正引用补漏：1 项
+## 正引用补漏：0 项待办
 
 | 范围 | 状态 | 现有证据 | 后续处理 |
 |---|---|---|---|
-| `[0x0804becc, 0x0804bf20)`，84 B | OPEN | `asm/05_equip_eligibility_a.s` 中仍为 `SUB_0804becc` / ROM_INCBIN；调用源为 `0x0804d374` 与 `0x080b9e0a` | 重新分类 F05-Seg-4b 的旧 §5.1 登记，按被引用块执行 carve/disasm 评审与验证 |
+| `[0x0804becc, 0x0804bf20)`，84 B | CLOSED | `0x0804d374`、`0x080b9e0a` 的 BL 目标已恢复为 `check_card_id_gains_spell_counter_on_spell_activation`。 | 33 条 Thumb 指令、4 个 CID 池项及 2 B 零填充已逐字节验证。见 [F05-Seg-4b 评审与验收](F05-Seg-4b.review.md) |
 
-原始登记见 [F05 §5.1](../p5-refine-05-equip-eligibility-a.md)。该登记中的“零引用”是历史结论，已被后续实际调用推翻，不能继续按孤儿块处理。
+历史登记已在 [F05 §5.1](../p5-refine-05-equip-eligibility-a.md) 订正。该范围由两个实存调用者接通。
 
 ## 独立语义跟进
 

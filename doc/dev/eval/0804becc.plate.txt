@@ -1,0 +1,1 @@
+Check the card ID in r0 against the eight cards in the spell-activation Spell Counter group. Return 1 for a member and 0 otherwise. Leaf predicate.
