@@ -4,10 +4,10 @@
 
 ## 一、当前状态与下一任务
 
-- **主序进度**：00–23 共 24/25 个模块已完成主序；F05 另有 1 项历史正引用补漏，尚未闭合。
-- **当前模块**：`asm/24_libc_runtime.s`，`[0x08110dc8, 0x084c7638)`，已完成 **15/16 段**。
-- **最近完成**：[F24-Seg-11e](refine/F24-Seg-11e.review.md) 已验收。结构化 233 个主采样对象与 10 组主波形，并保留主目录原写法。
-- **下一任务**：F24-Seg-11f，`[0x084bf110, 0x084c7638)`。
+- **主序进度**：00–24 共 **25/25 个模块**已完成主序。F05 仍有 1 项历史正引用补漏。
+- **最近验收模块**：`asm/24_libc_runtime.s`，`[0x08110dc8, 0x084c7638)`，已完成 **16/16 段**。
+- **最近完成**：[F24-Seg-11f](refine/F24-Seg-11f.review.md) 已验收。定型声音查表、ADPCM 参数与 Timer0 续表。
+- **下一任务**：按 [历史正引用补漏](refine/backlog.md) 处理 F05-Seg-4b 的 `[0x0804becc, 0x0804bf20)`（84 B）。
 - **模块记录**：[F24 进度与路线图](refine/24_libc_runtime.md)。
 - **待办保留**：[历史补漏与语义待证](refine/backlog.md)。正引用补漏计数仍为 1；OAM、R5 命名及 F20 跟进独立登记。
 - **最近 ROM 验证**：逐字节一致；SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。
@@ -40,7 +40,7 @@
 | `21_font_title_scene.s` | 10/10 | [模块记录](refine/21_font_title_scene.md) |
 | `22_cardlist_scene.s` | 10/10 | [模块记录](refine/22_cardlist_scene.md) |
 | `23_sound_cardlist_libc.s` | 10/10 | [模块记录](refine/23_sound_cardlist_libc.md) |
-| `24_libc_runtime.s` | 15/16 | [模块记录](refine/24_libc_runtime.md) |
+| `24_libc_runtime.s` | 16/16 | [模块记录](refine/24_libc_runtime.md) |
 
 ## 三、推进顺序
 

@@ -140,7 +140,11 @@ Start:
 
 @ ── 大卡图数据段（原在 all.s 末尾，移出以保持 all.s 纯代码）───────────────
 @ ROM 偏移 0x4C7638 - 0x1000000，共约 11.5 MB
-    .incbin "roms/2343.gba", 0x4C7638, 0x10
+sound_timer0_reload_values_tail:  @ 0x084c7638
+    .word 0x0000fc64
+    .word 0x0000fbd8
+    .word 0x0000fb1a
+    .word 0x0000f9c4
 sound_channel_dma_slot_map:  @ 0x084c7648
     .byte 0, 0, 0, 0, 11, 10, 9, 8
 sound_channel_mode_slot_order:  @ 0x084c7650

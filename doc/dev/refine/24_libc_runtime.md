@@ -14,7 +14,7 @@
 
 ## 三、当前进度
 
-已完成 15/16 段。
+已完成 16/16 段。
 
 ## 四、验收记录
 
@@ -146,6 +146,20 @@
 
 隔离构建与正式构建均与原 ROM 的 33,554,432 B 逐字节一致，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。`ref_scan.py diff` 通过。[提案](F24-Seg-11e.proposal.md) · [评审与验收](F24-Seg-11e.review.md)
 
+### F24-Seg-11f · 已验收（2026-12-26）
+
+定型 6,794 个半字、16 个字节和 1 个 Timer0 重装 word。SFX 立体声增益表和 packed nibble 数值表保留为两个带 SHA256 校验的原 ROM 切片。
+
+在 `asm/rom.s` 原址结构化 Timer0 表的最后 4 个 word，与本段末项连续。保留 25 条现有入边，并清理已核实为数值位形误判的 65 条默认引用和 8 个误定型字符串。
+
+本段原 25 个未分化块均已按表边界定型，见 §5.2。
+
+隔离与正式构建均与原 ROM 的 33,554,432 B 逐字节一致，SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。`ref_scan.py diff` 通过。[提案](F24-Seg-11f.proposal.md) · [评审与验收](F24-Seg-11f.review.md)
+
+### F24 全模块验收
+
+源地址从 `0x08110dc8` 到 `0x084c7638` 连续覆盖 3,893,360 B。尾数据 209 个旧块均已记录归宿，代码区 §5.1 的四处原块共 108 B，逐块复扫依然为零引用。
+
 ## 五、地址序路线图
 
 | 段 | 范围（右端不含） | 字节 | 原生函数 | word | 数据自动名 | 原始块 / B | 状态 |
@@ -165,7 +179,7 @@
 | F24-Seg-11c | `0x08194180..0x081d7ea0` | 277,792 | 0 | 24 | 0 | 0 / 0 | ✅ 已验收 |
 | F24-Seg-11d | `0x081d7ea0..0x081d8244` | 932 | 0 | 233 | 0 | 0 / 0 | ✅ 已验收 |
 | F24-Seg-11e | `0x081d8244..0x084bf110` | 3,043,020 | 0 | 699 | 0 | 0 / 0 | ✅ 已验收 |
-| F24-Seg-11f | `0x084bf110..0x084c7638` | 34,088 | 0 | 71 | 0 | 25 / 33,800 | 待处理 |
+| F24-Seg-11f | `0x084bf110..0x084c7638` | 34,088 | 0 | 1 | 0 | 0 / 0 | ✅ 已验收 |
 
 ### 5.1 零引用块登记
 
@@ -370,9 +384,34 @@
 | F24-Seg-11e | `0x0848e7b0..0x084bb73c` | 184204 | 原 ROM 样本 `.incbin`、`.zero`、样本头 `.word` | 已按样本 231–232的原址对象边界覆盖。 |
 | F24-Seg-11e | `0x084bb750..0x084be710` | 12224 | 原 ROM 样本 `.incbin`、`.zero` | 已按样本 232的原址对象边界覆盖。 |
 | F24-Seg-11e | `0x084be720..0x084bf110` | 2544 | 原 ROM 波形组 `.incbin` | 已按主波形的原址对象边界覆盖。 |
+| F24-Seg-11f | `0x084bf114..0x084bf210` | 252 | `.hword`、`.incbin` | 已按`sound_psg_noise_parameters`、`sound_stereo_gain_by_level`的原址边界定型。 |
+| F24-Seg-11f | `0x084bf224..0x084c0601` | 5085 | `.incbin` | 已按`sound_stereo_gain_by_level`的原址边界定型。 |
+| F24-Seg-11f | `0x084c0601..0x084c0629` | 40 | `.incbin` | 已按`sound_stereo_gain_by_level`的原址边界定型。 |
+| F24-Seg-11f | `0x084c0629..0x084c084c` | 547 | `.incbin` | 已按`sound_stereo_gain_by_level`的原址边界定型。 |
+| F24-Seg-11f | `0x084c084c..0x084c0869` | 29 | `.incbin` | 已按`sound_stereo_gain_by_level`的原址边界定型。 |
+| F24-Seg-11f | `0x084c0869..0x084c0abd` | 596 | `.incbin` | 已按`sound_stereo_gain_by_level`的原址边界定型。 |
+| F24-Seg-11f | `0x084c0abd..0x084c0ae9` | 44 | `.incbin` | 已按`sound_stereo_gain_by_level`的原址边界定型。 |
+| F24-Seg-11f | `0x084c0ae9..0x084c0e3a` | 849 | `.incbin` | 已按`sound_stereo_gain_by_level`的原址边界定型。 |
+| F24-Seg-11f | `0x084c0e3a..0x084c0e69` | 47 | `.incbin` | 已按`sound_stereo_gain_by_level`的原址边界定型。 |
+| F24-Seg-11f | `0x084c0e69..0x084c35a8` | 10047 | `.incbin` | 已按`sound_stereo_gain_by_level`、`sound_packed_nibble_scale_table`的原址边界定型。 |
+| F24-Seg-11f | `0x084c35a8..0x084c3629` | 129 | `.incbin` | 已按`sound_packed_nibble_scale_table`的原址边界定型。 |
+| F24-Seg-11f | `0x084c3629..0x084c3688` | 95 | `.incbin` | 已按`sound_packed_nibble_scale_table`的原址边界定型。 |
+| F24-Seg-11f | `0x084c3688..0x084c3729` | 161 | `.incbin` | 已按`sound_packed_nibble_scale_table`的原址边界定型。 |
+| F24-Seg-11f | `0x084c3729..0x084c3778` | 79 | `.incbin` | 已按`sound_packed_nibble_scale_table`的原址边界定型。 |
+| F24-Seg-11f | `0x084c3778..0x084c3829` | 177 | `.incbin` | 已按`sound_packed_nibble_scale_table`的原址边界定型。 |
+| F24-Seg-11f | `0x084c3829..0x084c3878` | 79 | `.incbin` | 已按`sound_packed_nibble_scale_table`的原址边界定型。 |
+| F24-Seg-11f | `0x084c3878..0x084c3929` | 177 | `.incbin` | 已按`sound_packed_nibble_scale_table`的原址边界定型。 |
+| F24-Seg-11f | `0x084c3929..0x084c4a30` | 4359 | `.incbin`、`.hword` | 已按`sound_packed_nibble_scale_table`、`sound_sample_pitch_q12_scale_table`的原址边界定型。 |
+| F24-Seg-11f | `0x084c4b20..0x084c4d28` | 520 | `.hword` | 已按`sound_sample_pitch_q12_scale_table`的原址边界定型。 |
+| F24-Seg-11f | `0x084c4d2c..0x084c5928` | 3068 | `.hword` | 已按`sound_sample_pitch_q12_scales`的原址边界定型。 |
+| F24-Seg-11f | `0x084c592c..0x084c7368` | 6716 | `.hword` | 已按`sound_psg_pitch_settings`、`sound_psg_pitch_grouped_settings`的原址边界定型。 |
+| F24-Seg-11f | `0x084c736c..0x084c7568` | 508 | `.hword` | 已按`sound_vibrato_sine_q12`的原址边界定型。 |
+| F24-Seg-11f | `0x084c756a..0x084c7572` | 8 | `.hword` | 已按`sound_timer_rate_q12_scales`的原址边界定型。 |
+| F24-Seg-11f | `0x084c7574..0x084c7624` | 176 | `.hword` | 已按`sound_adpcm_step_size_table`的原址边界定型。 |
+| F24-Seg-11f | `0x084c7628..0x084c7634` | 12 | `.byte` | 已按`sound_dma_reset_data`的原址边界定型。 |
 
-Seg-11a 至 Seg-11f 的 209 个原始块按六个区间逐项分类，记录对象边界、消费者和查到的指针。其原址分别与备用波形及目录、备用采样数据、音序记录及数据、主采样目录、主采样数据和后续声音查表对应。`ref_scan.py` 的 ROM 指针索引止于 `0x08200000`，较高地址另做全 ROM 字扫描。
+Seg-11a 至 Seg-11f 的 209 个原始块已按六个区间逐项分类，记录对象边界、消费者和查到的指针。其原址分别与备用波形及目录、备用采样数据、音序记录及数据、主采样目录、主采样数据和后续声音查表对应。`ref_scan.py` 的 ROM 指针索引止于 `0x08200000`，较高地址另做全 ROM 字扫描。
 
 ## 六、续接
 
-下一段为 F24-Seg-11f，`[0x084bf110, 0x084c7638)`。[总进度](../refine-progress.md)
+F24 主序已完成，续接 [F05 历史正引用补漏](backlog.md) 的 `[0x0804becc, 0x0804bf20)`。[总进度](../refine-progress.md)
