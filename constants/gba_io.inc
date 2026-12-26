@@ -151,3 +151,6 @@
 @ F23-Seg-6
 .equ SOUND_PSG_FREQUENCY_MASK, 0x7ff  @ PSG 频率寄存器只保留低 11 位。
 .equ SOUND_NOISE_DIRECT_PARAMS_MASK, 0x202  @ 噪声声道声音更新记录的 +4/+5 两字节位 1，任一置位走直接参数。
+
+@ F23-Seg-7
+.equ SOUND_DMA3_CLEAR_1K_CONTROL, 0x81000200  @ DMA3 立即固定源填充 0x200 个半字。

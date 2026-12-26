@@ -120,3 +120,10 @@
 .equ SOUND_ENGINE_CONTROL_BIT8_CLEAR_MASK, 0xfeff  @ 引擎请求清除控制位 8。
 .equ gSoundSecondaryChannelSlots, 0x30052f0  @ 次级声音声道数组基址，8 槽，各 0x28 字节。
 .equ SOUND_REQUEST_STEREO_GAIN_SECOND_OFFSET, 0x37d  @ 待分配音效的第二侧增益字节。
+
+@ F23-Seg-7
+.equ SOUND_SAMPLE_LENGTH_MASK, 0xffffff  @ 压缩采样头的长度低 24 位。
+.equ SOUND_ENGINE_BLOCKING_FLAG_CLEAR, 0xdfff  @ 同步处理结束时清声音引擎控制位 13。
+.equ SOUND_DELAY_LARGE_BUFFER_LAST_BYTE, 0x3fff  @ 两个 0x2000 字节环形延迟缓冲的合计清零上界。
+.equ SOUND_DELAY_SMALL_BUFFER_LAST_BYTE, 0x1fff  @ 单个 0x2000 字节延迟缓冲的最后字节下标。
+.equ SOUND_ADPCM_SAMPLE_MAX, 0x7fff  @ IMA ADPCM 解码器有符号半字上饱和值。

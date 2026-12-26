@@ -10789,7 +10789,7 @@ sound_vibrato_sine_q12:
 sound_timer_rate_q12_scales:
     .hword 0x1000                         @ 084c7568 0010
     .byte  0xd1, 0x0d, 0x00, 0x0c, 0x2e, 0x0a, 0x00, 0x08
-DAT_084c7572:
+sound_adpcm_step_size_table:
     .hword 0x0007                         @ 084c7572 0700
     ROM_INCBIN 0x4c7574, 0xb0
 sound_dma_reset_data:

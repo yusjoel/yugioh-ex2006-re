@@ -1,1 +1,1 @@
-Call init_sound_engine_hardware with r0 as the optional output pointer for the IWRAM mixer. Then call init_freq_slot_buf_large with r2 as the buffer base for the 0x4000-byte clear.
+Call init_sound_engine_hardware with r0 as the optional output pointer for the IWRAM mixer. Then call init_sound_delay_buffers_large with r2 as the buffer base for the 0x4000-byte clear.

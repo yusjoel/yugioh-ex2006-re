@@ -157,7 +157,9 @@ sound_channel_mode_command_map:  @ 0x084c7670
     .byte 2, 6, 10, 14, 3, 7, 11, 15
     .byte 0, 2, 4, 6, 8, 10, 12, 14
     .byte 1, 3, 5, 7, 9, 11, 13, 15
-    .incbin "roms/2343.gba", 0x4C76B0, 0x10
+sound_sample_timer_rate_q12_scales:  @ 0x084c76b0
+    .hword 4096, 4742, 5461, 6436, 8192
+    .incbin "roms/2343.gba", 0x4C76BA, 0x6
 	.include "data/card-image-palettes.s"           @ 0x4C76C0..0x510440  2331 × 128 B 卡图调色板
 pack_banner_obj_palette:
 	.incbin "graphics/bin/pack-banners/palettes/pack_banner_palette.bin"  @ 0x510440..0x510640 pack banner OBJ 调色板 (256色, 512B)

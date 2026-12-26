@@ -1,0 +1,1 @@
+Return the sound engine sequence tick counter word at gSoundEngineState + 0x18.

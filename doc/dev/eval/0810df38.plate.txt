@@ -1,0 +1,1 @@
+ROM source of the ARM sound mixer loaded into gSoundMixerArmImage in IWRAM. Mix twelve sample playback slots with optional delay lines, write the two FIFO source buffers and prime DMA. Decode compressed samples using step-size and step-index delta tables with signed 16-bit saturation.
