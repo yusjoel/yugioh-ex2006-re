@@ -6,8 +6,8 @@
 
 - **主序进度**：00–24 共 **25/25 个模块**已完成主序，历史正引用补漏剩余 0 项。
 - **最近验收模块**：`asm/24_libc_runtime.s`，`[0x08110dc8, 0x084c7638)`，已完成 **16/16 段**。
-- **最近完成**：[F05-Seg-4b](refine/F05-Seg-4b.review.md) 历史补漏已验收，两处 BL 及 84 B 原布局逐值复核。
-- **下一任务**：复核 [SB-OAM](refine/backlog.md#sb-oam运行时-bit-13-语义) 的运行时 bit 13 行为，再按待办记录推进其余语义事项。
+- **最近完成**：[F19-Seg-8b](refine/F19-Seg-8b.review.md) 完成 SB-OAM 的实际帧复核。
+- **下一任务**：复核 [F18 Password 入口命名](refine/backlog.md#r5-f18-password-entry-dddd4-01)，再按待办记录推进其余语义事项。
 - **模块记录**：[F24 进度与路线图](refine/24_libc_runtime.md)。
 - **待办保留**：[独立语义跟进](refine/backlog.md#独立语义跟进) 继续记录 OAM、R5 命名与各模块后续事项。
 - **最近 ROM 验证**：逐字节一致；SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。

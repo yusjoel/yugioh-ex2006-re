@@ -14,7 +14,7 @@
 
 ### SB-OAM：运行时 bit 13 语义
 
-状态 OPEN。静态 PNG、tile 格式和消费者分析不能证明实际运行时 OAM 合成中的 bit 13 行为。保留 F19 原有运行时未证边界，不把诊断图描述为实际屏幕。需专项动态证据后才能关闭，参考 [F19 完成记录](19_pack_eligibility_anim.md)。本项不计入正引用补漏数。
+状态 CLOSED。实际跑通 Duel Puzzle、Limited Duel 和 Theme Duel 列表，在 OAM 提交前对首个 OBJ 做单变量对照，确认 attr0 bit 13 清零为 4bpp、置位为 8bpp。三个列表及决斗谜题预览的同帧像素复算均为 512/512。结论限于实测槽位与场景，历史静态诊断图的用途保留。见 [F19-Seg-8b 评审与验收](F19-Seg-8b.review.md)。
 
 ### R5-F18-PASSWORD-ENTRY-DDDD4-01
 
