@@ -1,1 +1,1 @@
-Read and return the default newlib reentrancy record via newlib_impure_ptr. The semihost error helper uses this record to store host errno.
+Read and return the default newlib reentrancy record via newlib_impure_ptr.

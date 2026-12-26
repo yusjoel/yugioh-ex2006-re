@@ -1,0 +1,1 @@
+Pack an internal floating-point record into binary64, handling NaN, infinity, zero, normal and subnormal cases. Round the normal significand from its guard bits and shift the subnormal path directly before field assembly. Return the high word in r0 and low word in r1.

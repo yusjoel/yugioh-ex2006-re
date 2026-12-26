@@ -1,0 +1,1 @@
+Initialize the IWRAM break on first use. If the candidate break exceeds the current stack pointer, write the 32-byte diagnostic to descriptor 1 and call abort. The update path stores the incremented break and returns its previous address.

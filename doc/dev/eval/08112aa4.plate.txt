@@ -1,0 +1,1 @@
+When a timeval pointer is present, store SYS_TIME seconds and zero microseconds. Clear the two output timezone words when their pointer is present and return zero.

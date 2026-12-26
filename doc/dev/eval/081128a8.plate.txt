@@ -1,0 +1,1 @@
+Map the target file descriptor to a host handle and pass it with the buffer and byte count in a SYS_WRITE argument block. Return the raw semihost result.

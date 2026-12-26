@@ -1,1 +1,1 @@
-Clear the staged syscall errno, pass descriptor, offset and whence to seek_with_semihost_errno, and propagate a nonzero staged errno to the supplied reentrancy record if the result is -1. Return the seek result.
+Clear staged syscall errno, call seek_with_semihost_errno with descriptor, offset and whence, and propagate a nonzero staged errno to the supplied record if the result is -1. Return the seek result.

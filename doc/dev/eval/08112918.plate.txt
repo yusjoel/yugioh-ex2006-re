@@ -1,0 +1,1 @@
+Find an unused handle slot, translate target open flags to a semihost mode, and call SYS_OPEN with the pathname and its length. Record the returned host handle and zero position. Return the handle plus 0x20 on success, or the failure value if the slot search or open fails.

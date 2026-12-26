@@ -1,0 +1,1 @@
+Map the target descriptor to a host handle, mark its tracked slot unused if present, and return the raw SYS_CLOSE result.

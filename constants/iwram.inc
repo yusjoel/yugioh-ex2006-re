@@ -137,3 +137,7 @@
 .equ gSemihostStdoutHandle, 0x3005780  @ 监视器终端标准输出的宿主句柄。
 .equ gSemihostStderrHandle, 0x3005784  @ 监视器终端标准错误的宿主句柄。
 .equ gSemihostHandleSlots, 0x3005788  @ 20 项宿主句柄追踪表，每项 8 B 依次为句柄和位置。
+
+@ F24-Seg-6
+.equ gNewlibHeapBreak, 0x3005778  @ _sbrk 管理的 IWRAM 当前 break 字槽。
+.equ gNewlibHeapStart, 0x3005f78  @ 当前 break 为零时写入的 IWRAM 初始 break 地址。

@@ -1,0 +1,1 @@
+Issue Arm semihosting SYS_EXIT with reason 0x20022 (ADP_Stopped_StepComplete). The epilogue restores r8 and returns to the caller if the trap returns.

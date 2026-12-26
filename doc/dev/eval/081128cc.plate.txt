@@ -1,0 +1,1 @@
+Write through _swiwrite and subtract the host unwritten count from the request. Advance the position for a tracked host handle. If the host returns -1 or leaves all requested bytes unwritten, record host errno in the default reentrancy record and return -1.

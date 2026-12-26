@@ -84,3 +84,12 @@
 
 @ F24-Seg-5
 .equ NEWLIB_FILE_CLEAR_OFFSET_VALID, 0xffffefff  @ 清除 FILE 标志 bit 12，使缓存文件位置失效。
+
+@ F24-Seg-6
+.equ SEMIHOST_EXIT_REASON_STEP_COMPLETE, 0x20022  @ abort 包装使用的 SYS_EXIT 原原因码，Arm 定义为 ADP_Stopped_StepComplete。
+.equ BINARY64_EXPONENT_FIELD_MASK, 0x7ff  @ binary64 的十一位未移位编码指数字段。
+.equ BINARY64_HIGH_QUIET_NAN_BIT, 0x80000  @ binary64 高 word 小数部分的 quiet NaN 位。
+.equ BINARY64_EXPONENT_BIAS, 0x3ff  @ binary64 指数偏置 1023，也等于最大有限无偏指数。
+.equ BINARY64_PACK_FRACTION_HIGH_LIMIT, 0x1fffffff  @ binary64 打包过程中，去除保护位前检查进位所用的内部高 word 上限。
+.equ BINARY64_HIGH_SIGN_EXPONENT_MASK, 0xfff00000  @ binary64 高 word 合并小数位时保留符号和指数。
+.equ BINARY64_HIGH_HALF_CLEAR_EXPONENT_MASK, 0xffff800f  @ 清 binary64 最高半字的指数字段，保留符号和小数余位。

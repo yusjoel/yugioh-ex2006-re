@@ -1,1 +1,1 @@
-Call _swiclose and pass the result through handle_semihost_io_result to record host errno on failure. The caller close_fd_reentrant supplies and manages its own reentrancy record.
+Pass the descriptor to _swiclose and return its result through handle_semihost_io_result, which stores the host errno in the default reentrancy record on failure.

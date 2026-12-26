@@ -846,7 +846,7 @@ LAB_081113d0:
     .hword 0x4698    @ 081113d4 9846
     pop {r4,r5,r6,r7,pc}                     @ 081113d6 f0bd
 
-@ Select and allocate a 1024-byte FILE buffer. Use the inline one-byte buffer when unbuffered mode is set or allocation fails. Query descriptor status for regular-file buffering with __sseek or terminal line buffering, and install _cleanup_r after a successful allocation.
+@ Set up a FILE buffer with a 1024-byte allocation or the inline one-byte buffer when unbuffered mode is set or allocation fails. Query descriptor status through fstat_fd_reentrant. Use the status mode to select regular-file buffering with __sseek or terminal line buffering. Install _cleanup_r after successful allocation.
 __smakebuf:
     push {r4,r5,r6,r7,lr}                    @ 081113d8 f0b5
     sub sp,#0x3c                             @ 081113da 8fb0
@@ -864,7 +864,7 @@ __smakebuf:
     movs r2,#0xe    @ 081113f2 0e22
     ldrsh r1,[r4,r2]                         @ 081113f4 a15e
     .hword 0x466a    @ 081113f6 6a46
-    bl wrap_sclose_r                         @ 081113f8 01f0dcfb
+    bl fstat_fd_reentrant                    @ 081113f8 01f0dcfb
     cmp r0,#0x0                              @ 081113fc 0028
     bge LAB_08111412                         @ 081113fe 08da
 LAB_08111400:
@@ -3778,6 +3778,8 @@ seek_with_semihost_errno:
     bl _swilseek                             @ 0811289e fff7bbff
     bl handle_semihost_io_result             @ 081128a2 fff777ff
     pop {pc}                                 @ 081128a6 00bd
+
+@ Map the target file descriptor to a host handle and pass it with the buffer and byte count in a SYS_WRITE argument block. Return the raw semihost result.
 _swiwrite:
     push {r4,r5,lr}                          @ 081128a8 30b5
     sub sp,#0xc                              @ 081128aa 83b0
@@ -3796,6 +3798,8 @@ _swiwrite:
     add sp,#0xc                              @ 081128c6 03b0
     pop {r4,r5,pc}                           @ 081128c8 30bd
     .zero  0x2
+
+@ Write through _swiwrite and subtract the host unwritten count from the request. Advance the position for a tracked host handle. If the host returns -1 or leaves all requested bytes unwritten, record host errno in the default reentrancy record and return -1.
 _write:
     push {r4,r5,r6,r7,lr}                    @ 081128cc f0b5
     adds r4,r0,#0x0    @ 081128ce 041c
@@ -3822,7 +3826,7 @@ LAB_081128fc:
     subs r2,r6,r0    @ 081128fc 321a
     cmp r7,#0x14                             @ 081128fe 142f
     beq LAB_08112910                         @ 08112900 06d0
-    ldr r0, DAT_08112914                     @ 08112902 0448
+    ldr r0, lit_semihost_handle_slots_2914   @ 08112902 0448
     lsls r1,r7,#0x3    @ 08112904 f900
     adds r0,#0x4    @ 08112906 0430
     adds r1,r1,r0    @ 08112908 0918
@@ -3833,8 +3837,10 @@ LAB_08112910:
     adds r0,r2,#0x0    @ 08112910 101c
 LAB_08112912:
     pop {r4,r5,r6,r7,pc}                     @ 08112912 f0bd
-DAT_08112914:
-    .word  0x03005788                     @ 08112914 88570003
+lit_semihost_handle_slots_2914:
+    .word  gSemihostHandleSlots           @ 08112914 88570003  Advance the position for a tracked handle by the byte count written.
+
+@ Find an unused handle slot, translate target open flags to a semihost mode, and call SYS_OPEN with the pathname and its length. Record the returned host handle and zero position. Return the handle plus 0x20 on success, or the failure value if the slot search or open fails.
 _swiopen:
     push {r4,r5,r6,r7,lr}                    @ 08112918 f0b5
     .hword 0x4647    @ 0811291a 4746
@@ -3896,7 +3902,7 @@ LAB_08112970:
     adds r3,r0,#0x0    @ 08112984 031c
     cmp r3,#0x0                              @ 08112986 002b
     blt LAB_081129a8                         @ 08112988 0edb
-    ldr r0, DAT_081129a4                     @ 0811298a 0648
+    ldr r0, lit_semihost_handle_slots_29a4   @ 0811298a 0648
     .hword 0x4641    @ 0811298c 4146
     lsls r2,r1,#0x3    @ 0811298e ca00
     adds r1,r2,r0    @ 08112990 1118
@@ -3909,8 +3915,8 @@ LAB_08112970:
     adds r0,#0x20    @ 0811299e 2030
     b LAB_081129ae                           @ 081129a0 05e0
     .zero  0x2
-DAT_081129a4:
-    .word  0x03005788                     @ 081129a4 88570003
+lit_semihost_handle_slots_29a4:
+    .word  gSemihostHandleSlots           @ 081129a4 88570003  Store the newly opened host handle and initialize its tracked position to zero.
 LAB_081129a8:
     adds r0,r3,#0x0    @ 081129a8 181c
     bl store_semihost_errno_in_default_reent @ 081129aa fff7e9fe
@@ -3920,6 +3926,8 @@ LAB_081129ae:
     .hword 0x4698    @ 081129b2 9846
     pop {r4,r5,r6,r7,pc}                     @ 081129b4 f0bd
     ROM_INCBIN 0x1129b6, 0x16
+
+@ Map the target descriptor to a host handle, mark its tracked slot unused if present, and return the raw SYS_CLOSE result.
 _swiclose:
     push {lr}                                @ 081129cc 00b5
     sub sp,#0x4                              @ 081129ce 81b0
@@ -3929,7 +3937,7 @@ _swiclose:
     adds r1,r0,#0x0    @ 081129da 011c
     cmp r1,#0x14                             @ 081129dc 1429
     beq LAB_081129ec                         @ 081129de 05d0
-    ldr r0, DAT_081129fc                     @ 081129e0 0648
+    ldr r0, lit_semihost_handle_slots_29fc   @ 081129e0 0648
     lsls r1,r1,#0x3    @ 081129e2 c900
     adds r1,r1,r0    @ 081129e4 0918
     movs r0,#0x1    @ 081129e6 0120
@@ -3944,31 +3952,33 @@ LAB_081129ec:
     adds r0,r2,#0x0    @ 081129f6 101c
     add sp,#0x4                              @ 081129f8 01b0
     pop {pc}                                 @ 081129fa 00bd
-DAT_081129fc:
-    .word  0x03005788                     @ 081129fc 88570003
+lit_semihost_handle_slots_29fc:
+    .word  gSemihostHandleSlots           @ 081129fc 88570003  Mark a matching host handle slot unused before calling SYS_CLOSE.
 
-@ Call _swiclose and pass the result through handle_semihost_io_result to record host errno on failure. The caller close_fd_reentrant supplies and manages its own reentrancy record.
-wrap_close_r:
+@ Pass the descriptor to _swiclose and return its result through handle_semihost_io_result, which stores the host errno in the default reentrancy record on failure.
+close_with_semihost_errno:
     push {lr}                                @ 08112a00 00b5
     bl _swiclose                             @ 08112a02 fff7e3ff
     bl handle_semihost_io_result             @ 08112a06 fff7c5fe
     pop {pc}                                 @ 08112a0a 00bd
     ROM_INCBIN 0x112a0c, 0x44
+
+@ Initialize the IWRAM break on first use. If the candidate break exceeds the current stack pointer, write the 32-byte diagnostic to descriptor 1 and call abort. The update path stores the incremented break and returns its previous address.
 _sbrk:
     push {r4,r5,r6,lr}                       @ 08112a50 70b5
     adds r6,r0,#0x0    @ 08112a52 061c
-    ldr r4, DAT_08112a80                     @ 08112a54 0a4c
+    ldr r4, lit_newlib_heap_break_2a80       @ 08112a54 0a4c
     ldr r0,[r4,#0x0]                         @ 08112a56 2068
     cmp r0,#0x0                              @ 08112a58 0028
     bne LAB_08112a60                         @ 08112a5a 01d1
-    ldr r0, DAT_08112a84                     @ 08112a5c 0948
+    ldr r0, lit_newlib_heap_start_2a84       @ 08112a5c 0948
     str r0,[r4,#0x0]                         @ 08112a5e 2060
 LAB_08112a60:
     ldr r5,[r4,#0x0]                         @ 08112a60 2568
     adds r0,r5,r6    @ 08112a62 a819
     cmp r0,sp                                @ 08112a64 6845
     bls LAB_08112a76                         @ 08112a66 06d9
-    ldr r1, DAT_08112a88                     @ 08112a68 0749
+    ldr r1, lit_newlib_sbrk_collision_message_2a88 @ 08112a68 0749
     movs r0,#0x1    @ 08112a6a 0120
     movs r2,#0x20    @ 08112a6c 2022
     bl _write                                @ 08112a6e fff72dff
@@ -3979,26 +3989,23 @@ LAB_08112a76:
     str r0,[r4,#0x0]                         @ 08112a7a 2060
     adds r0,r5,#0x0    @ 08112a7c 281c
     pop {r4,r5,r6,pc}                        @ 08112a7e 70bd
-DAT_08112a80:
-    .word  0x03005778                     @ 08112a80 78570003
-DAT_08112a84:
-    .word  0x03005f78                     @ 08112a84 785f0003
-DAT_08112a88:
-    .word  0x09e587b0                     @ 08112a88 b087e509
+lit_newlib_heap_break_2a80:
+    .word  gNewlibHeapBreak               @ 08112a80 78570003  Read, initialize and update the current break in IWRAM.
+lit_newlib_heap_start_2a84:
+    .word  gNewlibHeapStart               @ 08112a84 785f0003  Initialize the break to this IWRAM address when the stored break is zero.
+lit_newlib_sbrk_collision_message_2a88:
+    .word  newlib_sbrk_collision_message  @ 08112a88 b087e509  Pass the 32-byte diagnostic text to _write before calling abort.
 
-@ Semihosting close stub implementation: writes 0x2000 (signifying 0 bytes not transferred / close success) to [r1+4] of result struct, then returns 0 (success).
-@ In GBA semihosting environment, close has no real filesystem resources to release, so only writes sentinel value and returns success.
-@ Called by FUN_08112bb4 (_sclose wrapper path).
-@ 
-@ Constants:
-@ - CLOSE_SENTINEL=0x2000 (0x80<<6; semihosting result struct "bytes not transferred" field set to 0)
-stub_semihost_close:
+@ Accept a descriptor in r0 and a status buffer in r1. Write the character-device mode 0x2000 to the word at buffer offset 4 and return zero.
+stub_fstat_character_device:
     movs r0,#0x80    @ 08112a8c 8020
     lsls r0,r0,#0x6    @ 08112a8e 8001
     str r0,[r1,#0x4]                         @ 08112a90 4860
     movs r0,#0x0    @ 08112a92 0020
     bx lr                                    @ 08112a94 7047
     .byte  0x00, 0x00, 0x01, 0x20, 0x40, 0x42, 0x70, 0x47, 0x00, 0x00, 0x70, 0x47, 0x00, 0x00
+
+@ When a timeval pointer is present, store SYS_TIME seconds and zero microseconds. Clear the two output timezone words when their pointer is present and return zero.
 _gettimeofday:
     push {r4,r5,lr}                          @ 08112aa4 30b5
     adds r2,r0,#0x0    @ 08112aa6 021c
@@ -4024,6 +4031,8 @@ LAB_08112ac2:
 LAB_08112acc:
     movs r0,#0x0    @ 08112acc 0020
     pop {r4,r5,pc}                           @ 08112ace 30bd
+
+@ Return the SYS_CLOCK centisecond count. When an output pointer is present, put the count in its first word and clear the remaining three words.
 _times:
     push {r4,r5,lr}                          @ 08112ad0 30b5
     adds r2,r0,#0x0    @ 08112ad2 021c
@@ -4045,19 +4054,14 @@ LAB_08112aee:
     pop {r4,r5,pc}                           @ 08112af0 30bd
     .zero  0x2
 
-@ newlib _write_r reentrant wrapper: clears EWRAM errno cache, then forwards r1=fd / r2=buf / r3=len to _write.
-@ If _write returns -1 and errno is nonzero, writes errno back to caller-provided r0 pointer.
-@ Called by __swrite (0x08112600) on semihosting write path; symmetric with wrap_read_r (0x08112c38).
-@ 
-@ Constants:
-@ - ERRNO_CACHE=0x02029ea8 (newlib global errno staging address, EWRAM)
+@ Clear the staged syscall errno and call _write with descriptor, buffer and length. If it returns -1, copy a nonzero staged errno to the supplied reentrancy record. Return the original write result.
 wrap_write_r:
     push {r4,r5,lr}                          @ 08112af4 30b5
     adds r5,r0,#0x0    @ 08112af6 051c
     adds r0,r1,#0x0    @ 08112af8 081c
     adds r1,r2,#0x0    @ 08112afa 111c
     adds r2,r3,#0x0    @ 08112afc 1a1c
-    ldr r4, DAT_08112b20                     @ 08112afe 084c
+    ldr r4, lit_newlib_syscall_errno_2b20    @ 08112afe 084c
     movs r3,#0x0    @ 08112b00 0023
     str r3,[r4,#0x0]                         @ 08112b02 2360
     bl _write                                @ 08112b04 fff7e2fe
@@ -4074,8 +4078,10 @@ LAB_08112b1a:
     adds r0,r1,#0x0    @ 08112b1a 081c
     pop {r4,r5,pc}                           @ 08112b1c 30bd
     .zero  0x2
-DAT_08112b20:
-    .word  0x02029ea8                     @ 08112b20 a89e0202
+lit_newlib_syscall_errno_2b20:
+    .word  gNewlibSyscallErrno            @ 08112b20 a89e0202  Clear the staged errno before _write and conditionally copy it to the caller's record.
+
+@ Multiply the count and element size and request that many bytes from _malloc_r. On success clear the aligned chunk size minus four bytes, using inline word stores for small payloads or memset for larger ones. Return the allocated pointer or NULL.
 _calloc_r:
     push {r4,lr}                             @ 08112b24 10b5
     muls r1,r2    @ 08112b26 5143
@@ -4125,19 +4131,15 @@ LAB_08112b78:
 LAB_08112b7a:
     pop {r4,pc}                              @ 08112b7a 10bd
 
-@ newlib reentrant close 分派层. 接收 reent 指针(r0)和文件描述符 fd(r1), 先将 EWRAM errno 缓存(0x02029ea8)清零, 再调用 wrap_close_r(fd) 执行底层 _swiclose 关闭操作. 若 wrap_close_r 返回 -1(失败)且 errno 缓存非零, 则将 errno 回写至调用方提供的 reent 结构体(*r0 := errno), 最终透传 wrap_close_r 的原始返回值. 与 close_fd_reentrant(本函数)/lseek_fd_reentrant(0x08112c08)/wrap_write_r/wrap_read_r/wrap_sclose_r 构成对称 errno 传播五元组, 均实现"清零 errno 缓存 -> 调用底层 _swi 层 -> 条件回写 errno"的标准 newlib _r 接口语义. 由 __sclose(0x08112680) 唯一调用.
-@ 
-@ Constants:
-@ - ERRNO_CACHE=0x02029ea8 (newlib errno 暂存地址, EWRAM)
-@ - ERR_FLAG=-1 (rsbs r0,r0,#0 of movs r0,#1 构造 -1 用于比较)
+@ Clear the staged syscall errno, call close_with_semihost_errno for the descriptor, and copy a nonzero staged errno to the supplied reentrancy record if the result is -1. Return the close result.
 close_fd_reentrant:
     push {r4,r5,lr}                          @ 08112b7c 30b5
     adds r5,r0,#0x0    @ 08112b7e 051c
     adds r0,r1,#0x0    @ 08112b80 081c
-    ldr r4, DAT_08112ba4                     @ 08112b82 084c
+    ldr r4, lit_newlib_syscall_errno_2ba4    @ 08112b82 084c
     movs r1,#0x0    @ 08112b84 0021
     str r1,[r4,#0x0]                         @ 08112b86 2160
-    bl wrap_close_r                          @ 08112b88 fff73aff
+    bl close_with_semihost_errno             @ 08112b88 fff73aff
     adds r1,r0,#0x0    @ 08112b8c 011c
     movs r0,#0x1    @ 08112b8e 0120
     rsbs r0,r0,#0    @ 08112b90 4042
@@ -4151,33 +4153,28 @@ LAB_08112b9e:
     adds r0,r1,#0x0    @ 08112b9e 081c
     pop {r4,r5,pc}                           @ 08112ba0 30bd
     .zero  0x2
-DAT_08112ba4:
-    .word  0x02029ea8                     @ 08112ba4 a89e0202
+lit_newlib_syscall_errno_2ba4:
+    .word  gNewlibSyscallErrno            @ 08112ba4 a89e0202  Clear the staged errno before close and conditionally copy it to the caller's record.
 
-@ Read and return the default newlib reentrancy record via newlib_impure_ptr. The semihost error helper uses this record to store host errno.
+@ Read and return the default newlib reentrancy record via newlib_impure_ptr.
 get_global_reent:
-    ldr r0, DAT_08112bb0                     @ 08112ba8 0148
+    ldr r0, lit_newlib_impure_ptr_2bb0       @ 08112ba8 0148
     ldr r0,[r0,#0x0]                         @ 08112baa 0068
     bx lr                                    @ 08112bac 7047
     .zero  0x2
-DAT_08112bb0:
-    .word  0x09ed4d94                     @ 08112bb0 944ded09
+lit_newlib_impure_ptr_2bb0:
+    .word  newlib_impure_ptr              @ 08112bb0 944ded09  Read the default reentrancy record pointer.
 
-@ Reentrant newlib _sclose wrapper function, forming a symmetric triplet with wrap_write_r (0x08112af4) / wrap_read_r (0x08112c38). Clears EWRAM errno cache (0x02029ea8), calls stub_semihost_close (r1=fd, r2=flags) to perform the close operation. If stub_semihost_close returns -1 (failure) and errno cache is non-zero, writes errno to the pointer provided by r0 (*reent_errno := errno). Returns the raw result of stub_semihost_close.
-@ 
-@ Call context: __smakebuf (0x081113d8) calls this function to safely close a file descriptor while initializing stdio buffers; in the semihosting environment stub_semihost_close always succeeds (returns 0), so the errno write-back path is not triggered.
-@ 
-@ Constants:
-@ ERRNO_CACHE=0x02029ea8 (newlib global errno staging address, EWRAM)
-wrap_sclose_r:
+@ Call stub_fstat_character_device with the descriptor and stat output buffer after clearing staged syscall errno. If the result is -1, copy a nonzero staged errno to the supplied reentrancy record. The FILE buffer setup uses the returned character-device mode.
+fstat_fd_reentrant:
     push {r4,r5,lr}                          @ 08112bb4 30b5
     adds r5,r0,#0x0    @ 08112bb6 051c
     adds r0,r1,#0x0    @ 08112bb8 081c
     adds r1,r2,#0x0    @ 08112bba 111c
-    ldr r4, DAT_08112bdc                     @ 08112bbc 074c
+    ldr r4, lit_newlib_syscall_errno_2bdc    @ 08112bbc 074c
     movs r2,#0x0    @ 08112bbe 0022
     str r2,[r4,#0x0]                         @ 08112bc0 2260
-    bl stub_semihost_close                   @ 08112bc2 fff763ff
+    bl stub_fstat_character_device           @ 08112bc2 fff763ff
     adds r1,r0,#0x0    @ 08112bc6 011c
     movs r0,#0x1    @ 08112bc8 0120
     rsbs r0,r0,#0    @ 08112bca 4042
@@ -4190,15 +4187,17 @@ wrap_sclose_r:
 LAB_08112bd8:
     adds r0,r1,#0x0    @ 08112bd8 081c
     pop {r4,r5,pc}                           @ 08112bda 30bd
-DAT_08112bdc:
-    .word  0x02029ea8                     @ 08112bdc a89e0202
+lit_newlib_syscall_errno_2bdc:
+    .word  gNewlibSyscallErrno            @ 08112bdc a89e0202  Clear the staged errno before the descriptor status stub and conditionally copy it after failure.
+
+@ Issue Arm semihosting SYS_EXIT with reason 0x20022 (ADP_Stopped_StepComplete). The epilogue restores r8 and returns to the caller if the trap returns.
 abort:
     .hword 0x469c    @ 08112be0 9c46
     .hword 0x4643    @ 08112be2 4346
     push {r3}                                @ 08112be4 08b4
     .hword 0x4663    @ 08112be6 6346
     movs r2,#0x18    @ 08112be8 1822
-    ldr r3, DAT_08112bfc                     @ 08112bea 044b
+    ldr r3, lit_semihost_exit_reason_step_complete_2bfc @ 08112bea 044b
     adds r0,r2,#0x0    @ 08112bec 101c
     adds r1,r3,#0x0    @ 08112bee 191c
     svc 0xab                                 @ 08112bf0 abdf
@@ -4207,25 +4206,23 @@ abort:
     .hword 0x4698    @ 08112bf6 9846
     bx lr                                    @ 08112bf8 7047
     .zero  0x2
-DAT_08112bfc:
-    .word  0x00020022                     @ 08112bfc 22000200
+lit_semihost_exit_reason_step_complete_2bfc:
+    .word  SEMIHOST_EXIT_REASON_STEP_COMPLETE @ 08112bfc 22000200  Pass the raw SYS_EXIT reason 0x20022 from the abort entry.
 
-@ isatty stub that always returns 1: function body is only movs r0,#1; bx lr, declaring any fd as a terminal device.
-@ In GBA semihosting environment all fds are treated as interactive terminal; no actual device type detection needed.
-@ Called by __smakebuf (0x081113d8) to decide whether to enable line buffering.
+@ Return 1 for the descriptor passed by FILE buffer setup.
 stub_isatty_true:
     movs r0,#0x1    @ 08112c00 0120
     bx lr                                    @ 08112c02 7047
     .byte  0x70, 0x47, 0x00, 0x00
 
-@ Clear the staged syscall errno, pass descriptor, offset and whence to seek_with_semihost_errno, and propagate a nonzero staged errno to the supplied reentrancy record if the result is -1. Return the seek result.
+@ Clear staged syscall errno, call seek_with_semihost_errno with descriptor, offset and whence, and propagate a nonzero staged errno to the supplied record if the result is -1. Return the seek result.
 lseek_fd_reentrant:
     push {r4,r5,lr}                          @ 08112c08 30b5
     adds r5,r0,#0x0    @ 08112c0a 051c
     adds r0,r1,#0x0    @ 08112c0c 081c
     adds r1,r2,#0x0    @ 08112c0e 111c
     adds r2,r3,#0x0    @ 08112c10 1a1c
-    ldr r4, DAT_08112c34                     @ 08112c12 084c
+    ldr r4, lit_newlib_syscall_errno_2c34    @ 08112c12 084c
     movs r3,#0x0    @ 08112c14 0023
     str r3,[r4,#0x0]                         @ 08112c16 2360
     bl seek_with_semihost_errno              @ 08112c18 fff740fe
@@ -4242,22 +4239,17 @@ LAB_08112c2e:
     adds r0,r1,#0x0    @ 08112c2e 081c
     pop {r4,r5,pc}                           @ 08112c30 30bd
     .zero  0x2
-DAT_08112c34:
-    .word  0x02029ea8                     @ 08112c34 a89e0202
+lit_newlib_syscall_errno_2c34:
+    .word  gNewlibSyscallErrno            @ 08112c34 a89e0202  Clear the staged errno before seeking and conditionally copy it to the caller's record.
 
-@ newlib _read_r reentrant wrapper: clears EWRAM errno cache, then forwards r1=fd / r2=buf / r3=len to _read.
-@ If _read returns -1 and errno is nonzero, writes errno back to caller-provided r0 pointer.
-@ Called by __sread (0x081125cc) on semihosting read path; symmetric with wrap_write_r (0x08112af4).
-@ 
-@ Constants:
-@ - ERRNO_CACHE=0x02029ea8 (newlib global errno staging address, EWRAM)
+@ Clear staged syscall errno and call _read with descriptor, buffer and length. If it returns -1, copy a nonzero staged errno to the supplied reentrancy record. Return the original read result.
 wrap_read_r:
     push {r4,r5,lr}                          @ 08112c38 30b5
     adds r5,r0,#0x0    @ 08112c3a 051c
     adds r0,r1,#0x0    @ 08112c3c 081c
     adds r1,r2,#0x0    @ 08112c3e 111c
     adds r2,r3,#0x0    @ 08112c40 1a1c
-    ldr r4, DAT_08112c64                     @ 08112c42 084c
+    ldr r4, lit_newlib_syscall_errno_2c64    @ 08112c42 084c
     movs r3,#0x0    @ 08112c44 0023
     str r3,[r4,#0x0]                         @ 08112c46 2360
     bl _read                                 @ 08112c48 fff7c2fd
@@ -4274,8 +4266,10 @@ LAB_08112c5e:
     adds r0,r1,#0x0    @ 08112c5e 081c
     pop {r4,r5,pc}                           @ 08112c60 30bd
     .zero  0x2
-DAT_08112c64:
-    .word  0x02029ea8                     @ 08112c64 a89e0202
+lit_newlib_syscall_errno_2c64:
+    .word  gNewlibSyscallErrno            @ 08112c64 a89e0202  Clear the staged errno before _read and conditionally copy it to the caller's record.
+
+@ Pack an internal floating-point record into binary64, handling NaN, infinity, zero, normal and subnormal cases. Round the normal significand from its guard bits and shift the subnormal path directly before field assembly. Return the high word in r0 and low word in r1.
 __pack_d:
     push {r4,r5,r6,r7,lr}                    @ 08112c68 f0b5
     sub sp,#0x8                              @ 08112c6a 82b0
@@ -4292,20 +4286,20 @@ __pack_d:
 LAB_08112c80:
     cmp r2,#0x0                              @ 08112c80 002a
     beq LAB_08112ca0                         @ 08112c82 0dd0
-    ldr r6, DAT_08112c94                     @ 08112c84 034e
-    ldr r2, DAT_08112c98                     @ 08112c86 044a
-    ldr r3, DAT_08112c9c                     @ 08112c88 044b
+    ldr r6, lit_binary64_exponent_field_mask_2c94 @ 08112c84 034e
+    ldr r2, lit_binary64_zero_word_2c98      @ 08112c86 044a
+    ldr r3, lit_binary64_high_quiet_nan_bit_2c9c @ 08112c88 044b
     adds r0,r4,#0x0    @ 08112c8a 201c
     adds r1,r5,#0x0    @ 08112c8c 291c
     orrs r1,r3    @ 08112c8e 1943
     b LAB_08112d58                           @ 08112c90 62e0
     .zero  0x2
-DAT_08112c94:
-    .word  0x000007ff                     @ 08112c94 ff070000
-DAT_08112c98:
-    .word  0x00000000                     @ 08112c98 00000000
-DAT_08112c9c:
-    .word  0x00080000                     @ 08112c9c 00000800
+lit_binary64_exponent_field_mask_2c94:
+    .word  BINARY64_EXPONENT_FIELD_MASK   @ 08112c94 ff070000  Use an all-ones exponent field when packing a NaN.
+lit_binary64_zero_word_2c98:
+    .word  BINARY64_ZERO_WORD             @ 08112c98 00000000  Load a zero word in the NaN branch before assembling the result fields.
+lit_binary64_high_quiet_nan_bit_2c9c:
+    .word  BINARY64_HIGH_QUIET_NAN_BIT    @ 08112c9c 00000800  Set the quiet NaN bit in the high fraction word.
 LAB_08112ca0:
     movs r2,#0x0    @ 08112ca0 0022
     cmp r0,#0x4                              @ 08112ca2 0428
@@ -4330,7 +4324,7 @@ LAB_08112cbe:
     cmp r0,#0x0                              @ 08112cc2 0028
     beq LAB_08112d5c                         @ 08112cc4 4ad0
     ldr r2,[r1,#0x8]                         @ 08112cc6 8a68
-    ldr r0, DAT_08112cdc                     @ 08112cc8 0448
+    ldr r0, lit_binary64_min_normal_exponent_2cdc @ 08112cc8 0448
     cmp r2,r0                                @ 08112cca 8242
     bge LAB_08112cee                         @ 08112ccc 0fda
     subs r2,r0,r2    @ 08112cce 821a
@@ -4340,8 +4334,8 @@ LAB_08112cbe:
     movs r5,#0x0    @ 08112cd6 0025
     b LAB_08112d4e                           @ 08112cd8 39e0
     .zero  0x2
-DAT_08112cdc:
-    .word  0xfffffc02                     @ 08112cdc 02fcffff
+lit_binary64_min_normal_exponent_2cdc:
+    .word  BINARY64_MIN_NORMAL_EXPONENT   @ 08112cdc 02fcffff  Select the subnormal path below exponent -1022 and compute its right shift.
 LAB_08112ce0:
     adds r1,r5,#0x0    @ 08112ce0 291c
     adds r0,r4,#0x0    @ 08112ce2 201c
@@ -4350,20 +4344,20 @@ LAB_08112ce0:
     adds r4,r0,#0x0    @ 08112cea 041c
     b LAB_08112d4e                           @ 08112cec 2fe0
 LAB_08112cee:
-    ldr r0, DAT_08112cfc                     @ 08112cee 0348
+    ldr r0, lit_binary64_exponent_bias_2cfc  @ 08112cee 0348
     cmp r2,r0                                @ 08112cf0 8242
     ble LAB_08112d04                         @ 08112cf2 07dd
 LAB_08112cf4:
-    ldr r6, DAT_08112d00                     @ 08112cf4 024e
+    ldr r6, lit_binary64_exponent_field_mask_2d00 @ 08112cf4 024e
     movs r4,#0x0    @ 08112cf6 0024
     movs r5,#0x0    @ 08112cf8 0025
     b LAB_08112d5c                           @ 08112cfa 2fe0
-DAT_08112cfc:
-    .word  0x000003ff                     @ 08112cfc ff030000
-DAT_08112d00:
-    .word  0x000007ff                     @ 08112d00 ff070000
+lit_binary64_exponent_bias_2cfc:
+    .word  BINARY64_EXPONENT_BIAS         @ 08112cfc ff030000  Compare against 1023, the largest finite unbiased binary64 exponent.
+lit_binary64_exponent_field_mask_2d00:
+    .word  BINARY64_EXPONENT_FIELD_MASK   @ 08112d00 ff070000  Use the all-ones biased exponent for infinity or exponent overflow.
 LAB_08112d04:
-    ldr r0, DAT_08112d2c                     @ 08112d04 0948
+    ldr r0, lit_binary64_exponent_bias_2d2c  @ 08112d04 0948
     adds r6,r2,r0    @ 08112d06 1618
     movs r0,#0xff    @ 08112d08 ff20
     adds r1,r4,#0x0    @ 08112d0a 211c
@@ -4383,8 +4377,8 @@ LAB_08112d04:
     movs r0,#0x80    @ 08112d26 8020
     movs r1,#0x0    @ 08112d28 0021
     b LAB_08112d34                           @ 08112d2a 03e0
-DAT_08112d2c:
-    .word  0x000003ff                     @ 08112d2c ff030000
+lit_binary64_exponent_bias_2d2c:
+    .word  BINARY64_EXPONENT_BIAS         @ 08112d2c ff030000  Add 1023 to bias the normal binary64 exponent.
 LAB_08112d30:
     movs r0,#0x7f    @ 08112d30 7f20
     movs r1,#0x0    @ 08112d32 0021
@@ -4392,7 +4386,7 @@ LAB_08112d34:
     adds r4,r4,r0    @ 08112d34 2418
     adcs r5,r1    @ 08112d36 4d41
 LAB_08112d38:
-    ldr r0, DAT_08112d9c                     @ 08112d38 1848
+    ldr r0, lit_binary64_pack_fraction_high_limit_2d9c @ 08112d38 1848
     cmp r5,r0                                @ 08112d3a 8542
     bls LAB_08112d4e                         @ 08112d3c 07d9
     lsls r3,r5,#0x1f    @ 08112d3e eb07
@@ -4414,19 +4408,19 @@ LAB_08112d58:
     adds r4,r0,#0x0    @ 08112d5a 041c
 LAB_08112d5c:
     str r4,[sp,#0x0]                         @ 08112d5c 0094
-    ldr r2, DAT_08112da0                     @ 08112d5e 104a
+    ldr r2, lit_binary64_high_fraction_mask_2da0 @ 08112d5e 104a
     ands r2,r5    @ 08112d60 2a40
     ldr r0,[sp,#0x4]                         @ 08112d62 0198
-    ldr r1, DAT_08112da4                     @ 08112d64 0f49
+    ldr r1, lit_binary64_high_sign_exponent_mask_2da4 @ 08112d64 0f49
     ands r0,r1    @ 08112d66 0840
     orrs r0,r2    @ 08112d68 1043
     str r0,[sp,#0x4]                         @ 08112d6a 0190
     .hword 0x466a    @ 08112d6c 6a46
-    ldr r1, DAT_08112da8                     @ 08112d6e 0e49
+    ldr r1, lit_binary64_exponent_field_mask_2da8 @ 08112d6e 0e49
     adds r0,r1,#0x0    @ 08112d70 081c
     ands r6,r0    @ 08112d72 0640
     lsls r1,r6,#0x4    @ 08112d74 3101
-    ldr r0, DAT_08112dac                     @ 08112d76 0d48
+    ldr r0, lit_binary64_high_half_clear_exponent_mask_2dac @ 08112d76 0d48
     ldrh r3,[r2,#0x6]                        @ 08112d78 d388
     ands r0,r3    @ 08112d7a 1840
     orrs r0,r1    @ 08112d7c 0843
@@ -4445,16 +4439,16 @@ LAB_08112d5c:
     ldr r1,[sp,#0x4]                         @ 08112d96 0199
     add sp,#0x8                              @ 08112d98 02b0
     pop {r4,r5,r6,r7,pc}                     @ 08112d9a f0bd
-DAT_08112d9c:
-    .word  0x1fffffff                     @ 08112d9c ffffff1f
-DAT_08112da0:
-    .word  0x000fffff                     @ 08112da0 ffff0f00
-DAT_08112da4:
-    .word  0xfff00000                     @ 08112da4 0000f0ff
-DAT_08112da8:
-    .word  0x000007ff                     @ 08112da8 ff070000
-DAT_08112dac:
-    .word  0xffff800f                     @ 08112dac 0f80ffff
+lit_binary64_pack_fraction_high_limit_2d9c:
+    .word  BINARY64_PACK_FRACTION_HIGH_LIMIT @ 08112d9c ffffff1f  Check for a carry past the internal fraction limit before discarding eight guard bits.
+lit_binary64_high_fraction_mask_2da0:
+    .word  BINARY64_HIGH_FRACTION_MASK    @ 08112da0 ffff0f00  Keep the low 20 fraction bits of the output high word.
+lit_binary64_high_sign_exponent_mask_2da4:
+    .word  BINARY64_HIGH_SIGN_EXPONENT_MASK @ 08112da4 0000f0ff  Preserve the sign and exponent fields in the temporary high word before inserting the fraction.
+lit_binary64_exponent_field_mask_2da8:
+    .word  BINARY64_EXPONENT_FIELD_MASK   @ 08112da8 ff070000  Keep the low 11 bits of the encoded exponent before inserting it.
+lit_binary64_high_half_clear_exponent_mask_2dac:
+    .word  BINARY64_HIGH_HALF_CLEAR_EXPONENT_MASK @ 08112dac 0f80ffff  Clear exponent bits 4 through 14 of the upper halfword before inserting the exponent.
 __unpack_d:
     push {r4,r5,r6,r7,lr}                    @ 08112db0 f0b5
     sub sp,#0x8                              @ 08112db2 82b0

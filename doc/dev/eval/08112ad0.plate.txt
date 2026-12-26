@@ -1,0 +1,1 @@
+Return the SYS_CLOCK centisecond count. When an output pointer is present, put the count in its first word and clear the remaining three words.
