@@ -1302,17 +1302,17 @@ card_list_option_grid_frame_tiles:  @ 0x09e26334
 @ 卡表图标 sheet 13 张（8bpp 16x16，每项 0x100 B = 4x2 tile）：get_card_list_icon_sheet_item_ptr(s, i) 返回
 @ 第 s 张基址 + i*0x100；选项格框记录 +0 与排序键浮窗选 sheet。sheet 2..9 的项数与
 @ map_value_to_card_list_icon_item 的 (值, 项) 对表条数一致；sheet 10..12（_alt）沿用 6..8 的对表
-card_list_icon_sheet_0:  @ 0x09e265b4 sheet 0，5 项；外观：箱/包状图标 3 个（下标 0、1、3）、S 形花纹图案 1 个（下标 2）与 1 个放大镜（下标 4）
+card_list_card_action_icon_sheet:  @ 0x09e265b4 sheet 0，5 项；外观：箱/包状图标 3 个（下标 0、1、3）、S 形花纹图案 1 个（下标 2）与 1 个放大镜（下标 4）
 	.incbin "graphics/bin/ui-misc/switch_sheets/case_0_0x01E265B4.bin"
-card_list_icon_sheet_1:  @ 0x09e26ab4 sheet 1，6 项；外观：带数字 1..5 的心形 5 个与 1 个放大镜
+card_list_category_action_icon_sheet:  @ 0x09e26ab4 sheet 1，6 项；外观：带数字 1..5 的心形 5 个与 1 个放大镜
 	.incbin "graphics/bin/ui-misc/switch_sheets/case_1_0x01E26AB4.bin"
 card_list_sort_key_icon_sheet:  @ 0x09e270b4 sheet 2，11 项
 	.incbin "graphics/bin/ui-misc/switch_sheets/case_2_0x01E270B4.bin"
-card_list_icon_sheet_3:  @ 0x09e27bb4 sheet 3，5 项；外观：带数字 1..5 的心形，前 4 个带上箭头
+card_list_category_threshold_icon_sheet:  @ 0x09e27bb4 sheet 3，5 项；外观：带数字 1..5 的心形，前 4 个带上箭头
 	.incbin "graphics/bin/ui-misc/switch_sheets/case_3_0x01E27BB4.bin"
-card_list_icon_sheet_4:  @ 0x09e280b4 sheet 4，9 项；外观：卡片图标 9 个：下标 0 为黑底上的 4 张小卡组合；下标 1..8 带暗红外框，卡面红/褐/黑/黄色不等，其中下标 3、6 为两张卡组合，其余为单张
+card_list_card_type_filter_icon_sheet:  @ 0x09e280b4 sheet 4，9 项；外观：卡片图标 9 个：下标 0 为黑底上的 4 张小卡组合；下标 1..8 带暗红外框，卡面红/褐/黑/黄色不等，其中下标 3、6 为两张卡组合，其余为单张
 	.incbin "graphics/bin/ui-misc/switch_sheets/case_4_0x01E280B4.bin"
-card_list_icon_sheet_5:  @ 0x09e289b4 sheet 5，4 项
+card_list_level_range_filter_icon_sheet:  @ 0x09e289b4 sheet 5，4 项
 	.incbin "graphics/bin/ui-misc/switch_sheets/case_5_0x01E289B4.bin"
 card_attribute_icon_sheet:  @ 0x09e28db4 属性图标 10 项，每项 0x100 B（4x2 tile），行号由 map_value_to_card_list_icon_item 给出
 	.incbin "graphics/bin/ui-misc/switch_sheets/case_6_0x01E28DB4.bin"
@@ -4264,12 +4264,12 @@ card_list_option_grid_frames_intl:  @ 0x09e60e44
 card_list_sort_key_icon_map:  @ 0x09e60fc0 sheet 2，11 对
     .hword 0, 0, 1, 1, 2, 2, 3, 3, 4, 4, 5, 5, 6, 6, 7, 7
     .hword 8, 8, 9, 9, 10, 10
-card_list_icon_map_3:  @ 0x09e60fec sheet 3，5 对
+card_list_category_threshold_icon_map:  @ 0x09e60fec sheet 3，5 对
     .hword 1, 0, 2, 1, 3, 2, 4, 3, 5, 4
-card_list_icon_map_4:  @ 0x09e61000 sheet 4，9 对
+card_list_card_type_filter_icon_map:  @ 0x09e61000 sheet 4，9 对
     .hword 0, 1, 1, 2, 2, 7, 3, 8, 7, 4, 8, 5, 240, 3, 241, 6
     .hword -1, 0
-card_list_icon_map_5:  @ 0x09e61024 sheet 5，4 对
+card_list_level_range_filter_icon_map:  @ 0x09e61024 sheet 5，4 对
     .hword -1, 0, 0, 1, 1, 2, 2, 3
 card_attribute_icon_map:  @ 0x09e61034 sheet 6/10，10 对
     .hword 1, 4, 2, 1, 3, 2, 4, 3, 5, 6, 6, 5, 7, 9, 8, 7

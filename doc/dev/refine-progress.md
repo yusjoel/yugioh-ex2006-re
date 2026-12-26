@@ -6,8 +6,8 @@
 
 - **主序进度**：00–24 共 **25/25 个模块**已完成主序，历史正引用补漏剩余 0 项。
 - **最近验收模块**：`asm/24_libc_runtime.s`，`[0x08110dc8, 0x084c7638)`，已完成 **16/16 段**。
-- **最近完成**：[F23-Seg-2b](refine/F23-Seg-2b.review.md) 已验收禁限卡表退出标志。
-- **下一任务**：复核 [卡表选项图标的消费者与命名](refine/backlog.md#f23-seg-3-跟进)。
+- **最近完成**：[F23-Seg-3b](refine/F23-Seg-3b.review.md) 已验收卡表选项图标和映射表命名。
+- **下一任务**：复核 [DMA1 混音中断入口](refine/backlog.md#f23-seg-4-跟进)。
 - **模块记录**：[F24 进度与路线图](refine/24_libc_runtime.md)。
 - **待办保留**：[独立语义跟进](refine/backlog.md#独立语义跟进) 继续记录 OAM、R5 命名与各模块后续事项。
 - **最近 ROM 验证**：逐字节一致；SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。

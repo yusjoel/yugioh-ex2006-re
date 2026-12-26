@@ -4107,7 +4107,7 @@ LAB_08109776:
 lit_card_list_option_grid_frames_intl_9784:
     .word  card_list_option_grid_frames_intl @ 08109784 440ee609  Other languages: record +0x38.
 
-@ Return the address of item i (r1) of icon sheet s (r0): sheet base + i * 0x100 (one 16x16 8bpp icon, 4x2 tiles). s 0..12 through a 13-entry jump table: card_list_icon_sheet_0, card_list_icon_sheet_1, card_list_sort_key_icon_sheet, card_list_icon_sheet_3, card_list_icon_sheet_4, card_list_icon_sheet_5, card_attribute_icon_sheet, card_race_icon_sheet, card_spell_trap_icon_sheet, card_status_sprite_sheet, card_attribute_icon_sheet_alt, card_race_icon_sheet_alt, card_spell_trap_icon_sheet_alt. s above 12 (unsigned compare) returns 0. Option grid record +0 and the sort key popup select the sheet.
+@ Return the address of item i (r1) of icon sheet s (r0): sheet base + i * 0x100 (one 16x16 8bpp icon, 4x2 tiles). s 0..12 through a 13-entry jump table: card_list_card_action_icon_sheet, card_list_category_action_icon_sheet, card_list_sort_key_icon_sheet, card_list_category_threshold_icon_sheet, card_list_card_type_filter_icon_sheet, card_list_level_range_filter_icon_sheet, card_attribute_icon_sheet, card_race_icon_sheet, card_spell_trap_icon_sheet, card_status_sprite_sheet, card_attribute_icon_sheet_alt, card_race_icon_sheet_alt, card_spell_trap_icon_sheet_alt. s above 12 (unsigned compare) returns 0. Option grid record +0 and the sort key popup select the sheet.
 get_card_list_icon_sheet_item_ptr:
     adds r3,r1,#0x0    @ 08109788 0b1c
     movs r2,#0x0    @ 0810978a 0022
@@ -4137,35 +4137,35 @@ switchD_08109798__switchdataD_081097a0:
     .word  switchD_08109798__caseD_b      @ 081097cc 1c981008
     .word  switchD_08109798__caseD_c      @ 081097d0 2c981008
 switchD_08109798__caseD_0:
-    ldr r2, lit_card_list_icon_sheet_0_97d8  @ 081097d4 004a
+    ldr r2, lit_card_list_card_action_icon_sheet_97d8 @ 081097d4 004a
     b switchD_08109798__default              @ 081097d6 2ee0
-lit_card_list_icon_sheet_0_97d8:
-    .word  card_list_icon_sheet_0         @ 081097d8 b465e209  Sheet 0: 5 items of 0x100 bytes (16x16 8bpp, 4x2 tiles).
+lit_card_list_card_action_icon_sheet_97d8:
+    .word  card_list_card_action_icon_sheet @ 081097d8 b465e209  Card action sheet 0. Five 0x100-byte icons for card details and deck section actions.
 switchD_08109798__caseD_1:
-    ldr r2, lit_card_list_icon_sheet_1_97e0  @ 081097dc 004a
+    ldr r2, lit_card_list_category_action_icon_sheet_97e0 @ 081097dc 004a
     b switchD_08109798__default              @ 081097de 2ae0
-lit_card_list_icon_sheet_1_97e0:
-    .word  card_list_icon_sheet_1         @ 081097e0 b46ae209  Sheet 1: 6 items of 0x100 bytes (16x16 8bpp, 4x2 tiles).
+lit_card_list_category_action_icon_sheet_97e0:
+    .word  card_list_category_action_icon_sheet @ 081097e0 b46ae209  Category action sheet 1. Six 0x100-byte icons for card details and category selection.
 switchD_08109798__caseD_2:
     ldr r2, lit_card_list_sort_key_icon_sheet_97e8 @ 081097e4 004a
     b switchD_08109798__default              @ 081097e6 26e0
 lit_card_list_sort_key_icon_sheet_97e8:
     .word  card_list_sort_key_icon_sheet  @ 081097e8 b470e209  Sheet 2: 11 items of 0x100 bytes (16x16 8bpp, 4x2 tiles).
 switchD_08109798__caseD_3:
-    ldr r2, lit_card_list_icon_sheet_3_97f0  @ 081097ec 004a
+    ldr r2, lit_card_list_category_threshold_icon_sheet_97f0 @ 081097ec 004a
     b switchD_08109798__default              @ 081097ee 22e0
-lit_card_list_icon_sheet_3_97f0:
-    .word  card_list_icon_sheet_3         @ 081097f0 b47be209  Sheet 3: 5 items of 0x100 bytes (16x16 8bpp, 4x2 tiles).
+lit_card_list_category_threshold_icon_sheet_97f0:
+    .word  card_list_category_threshold_icon_sheet @ 081097f0 b47be209  Category threshold sheet 3. Five 0x100-byte icons for the minimum category filter.
 switchD_08109798__caseD_4:
-    ldr r2, lit_card_list_icon_sheet_4_97f8  @ 081097f4 004a
+    ldr r2, lit_card_list_card_type_filter_icon_sheet_97f8 @ 081097f4 004a
     b switchD_08109798__default              @ 081097f6 1ee0
-lit_card_list_icon_sheet_4_97f8:
-    .word  card_list_icon_sheet_4         @ 081097f8 b480e209  Sheet 4: 9 items of 0x100 bytes (16x16 8bpp, 4x2 tiles).
+lit_card_list_card_type_filter_icon_sheet_97f8:
+    .word  card_list_card_type_filter_icon_sheet @ 081097f8 b480e209  Card type filter sheet 4. Nine 0x100-byte icons for type and combined type choices.
 switchD_08109798__caseD_5:
-    ldr r2, lit_card_list_icon_sheet_5_9800  @ 081097fc 004a
+    ldr r2, lit_card_list_level_range_filter_icon_sheet_9800 @ 081097fc 004a
     b switchD_08109798__default              @ 081097fe 1ae0
-lit_card_list_icon_sheet_5_9800:
-    .word  card_list_icon_sheet_5         @ 08109800 b489e209  Sheet 5: 4 items of 0x100 bytes (16x16 8bpp, 4x2 tiles).
+lit_card_list_level_range_filter_icon_sheet_9800:
+    .word  card_list_level_range_filter_icon_sheet @ 08109800 b489e209  Level range filter sheet 5. Four 0x100-byte icons for level range choices.
 switchD_08109798__caseD_6:
     ldr r2, lit_card_attribute_icon_sheet_9808 @ 08109804 004a
     b switchD_08109798__default              @ 08109806 16e0
@@ -4211,7 +4211,7 @@ LAB_08109844:
 LAB_08109846:
     bx lr                                    @ 08109846 7047
 
-@ Map value v (r1) to an item of icon sheet s (r0, 2..12). s - 2 through an 11-entry jump table selects a table of (value, item) s16 pairs and its count: 2 card_list_sort_key_icon_map (11), 3 card_list_icon_map_3 (5), 4 card_list_icon_map_4 (9), 5 card_list_icon_map_5 (4), 6 and 10 card_attribute_icon_map (10), 7 and 11 card_race_icon_map (22), 8 and 12 card_spell_trap_icon_map (8), 9 card_status_icon_map (33). Return the item of the first pair whose value equals v; return -1 when none matches or s - 2 is above 10 (unsigned). The counts equal the item counts of the sheets read by get_card_list_icon_sheet_item_ptr.
+@ Map value v (r1) to an item of icon sheet s (r0, 2..12). s - 2 through an 11-entry jump table selects a table of (value, item) s16 pairs and its count: 2 card_list_sort_key_icon_map (11), 3 card_list_category_threshold_icon_map (5), 4 card_list_card_type_filter_icon_map (9), 5 card_list_level_range_filter_icon_map (4), 6 and 10 card_attribute_icon_map (10), 7 and 11 card_race_icon_map (22), 8 and 12 card_spell_trap_icon_map (8), 9 card_status_icon_map (33). Return the item of the first pair whose value equals v; return -1 when none matches or s - 2 is above 10 (unsigned). The counts equal the item counts of the sheets read by get_card_list_icon_sheet_item_ptr.
 map_value_to_card_list_icon_item:
     push {r4,r5,lr}                          @ 08109848 30b5
     adds r4,r1,#0x0    @ 0810984a 0c1c
@@ -4248,26 +4248,26 @@ switchD_0810985c__caseD_2:
 lit_card_list_sort_key_icon_map_9898:
     .word  card_list_sort_key_icon_map    @ 08109898 c00fe609  Sheet 2: 11 (value, item) s16 pairs; the first pair whose value equals r1 gives the item.
 switchD_0810985c__caseD_3:
-    ldr r1, lit_card_list_icon_map_3_98a4    @ 0810989c 0149
+    ldr r1, lit_card_list_category_threshold_icon_map_98a4 @ 0810989c 0149
     movs r3,#0x5    @ 0810989e 0523
     b switchD_0810985c__default              @ 081098a0 22e0
     .zero  0x2
-lit_card_list_icon_map_3_98a4:
-    .word  card_list_icon_map_3           @ 081098a4 ec0fe609  Sheet 3: 5 (value, item) s16 pairs; the first pair whose value equals r1 gives the item.
+lit_card_list_category_threshold_icon_map_98a4:
+    .word  card_list_category_threshold_icon_map @ 081098a4 ec0fe609  Five category threshold pairs in value and item order. Return the item for the matching value.
 switchD_0810985c__caseD_4:
-    ldr r1, lit_card_list_icon_map_4_98b0    @ 081098a8 0149
+    ldr r1, lit_card_list_card_type_filter_icon_map_98b0 @ 081098a8 0149
     movs r3,#0x9    @ 081098aa 0923
     b switchD_0810985c__default              @ 081098ac 1ce0
     .zero  0x2
-lit_card_list_icon_map_4_98b0:
-    .word  card_list_icon_map_4           @ 081098b0 0010e609  Sheet 4: 9 (value, item) s16 pairs; the first pair whose value equals r1 gives the item.
+lit_card_list_card_type_filter_icon_map_98b0:
+    .word  card_list_card_type_filter_icon_map @ 081098b0 0010e609  Nine card type filter pairs in value and item order. Return the item for the matching value.
 switchD_0810985c__caseD_5:
-    ldr r1, lit_card_list_icon_map_5_98bc    @ 081098b4 0149
+    ldr r1, lit_card_list_level_range_filter_icon_map_98bc @ 081098b4 0149
     movs r3,#0x4    @ 081098b6 0423
     b switchD_0810985c__default              @ 081098b8 16e0
     .zero  0x2
-lit_card_list_icon_map_5_98bc:
-    .word  card_list_icon_map_5           @ 081098bc 2410e609  Sheet 5: 4 (value, item) s16 pairs; the first pair whose value equals r1 gives the item.
+lit_card_list_level_range_filter_icon_map_98bc:
+    .word  card_list_level_range_filter_icon_map @ 081098bc 2410e609  Four level range filter pairs in value and item order. Return the item for the matching value.
 switchD_0810985c__caseD_6:
     ldr r1, lit_card_attribute_icon_map_98c8 @ 081098c0 0149
     movs r3,#0xa    @ 081098c2 0a23
@@ -4362,26 +4362,26 @@ switchD_08109930__caseD_2:
 lit_card_list_sort_key_icon_map_996c:
     .word  card_list_sort_key_icon_map    @ 0810996c c00fe609  Sheet 2: 11 (value, item) s16 pairs; the first pair whose item equals r1 gives the value.
 switchD_08109930__caseD_3:
-    ldr r1, lit_card_list_icon_map_3_9978    @ 08109970 0149
+    ldr r1, lit_card_list_category_threshold_icon_map_9978 @ 08109970 0149
     movs r3,#0x5    @ 08109972 0523
     b switchD_08109930__default              @ 08109974 22e0
     .zero  0x2
-lit_card_list_icon_map_3_9978:
-    .word  card_list_icon_map_3           @ 08109978 ec0fe609  Sheet 3: 5 (value, item) s16 pairs; the first pair whose item equals r1 gives the value.
+lit_card_list_category_threshold_icon_map_9978:
+    .word  card_list_category_threshold_icon_map @ 08109978 ec0fe609  Five category threshold pairs in value and item order. Return the value for the matching item.
 switchD_08109930__caseD_4:
-    ldr r1, lit_card_list_icon_map_4_9984    @ 0810997c 0149
+    ldr r1, lit_card_list_card_type_filter_icon_map_9984 @ 0810997c 0149
     movs r3,#0x9    @ 0810997e 0923
     b switchD_08109930__default              @ 08109980 1ce0
     .zero  0x2
-lit_card_list_icon_map_4_9984:
-    .word  card_list_icon_map_4           @ 08109984 0010e609  Sheet 4: 9 (value, item) s16 pairs; the first pair whose item equals r1 gives the value.
+lit_card_list_card_type_filter_icon_map_9984:
+    .word  card_list_card_type_filter_icon_map @ 08109984 0010e609  Nine card type filter pairs in value and item order. Return the value for the matching item.
 switchD_08109930__caseD_5:
-    ldr r1, lit_card_list_icon_map_5_9990    @ 08109988 0149
+    ldr r1, lit_card_list_level_range_filter_icon_map_9990 @ 08109988 0149
     movs r3,#0x4    @ 0810998a 0423
     b switchD_08109930__default              @ 0810998c 16e0
     .zero  0x2
-lit_card_list_icon_map_5_9990:
-    .word  card_list_icon_map_5           @ 08109990 2410e609  Sheet 5: 4 (value, item) s16 pairs; the first pair whose item equals r1 gives the value.
+lit_card_list_level_range_filter_icon_map_9990:
+    .word  card_list_level_range_filter_icon_map @ 08109990 2410e609  Four level range filter pairs in value and item order. Return the value for the matching item.
 switchD_08109930__caseD_6:
     ldr r1, lit_card_attribute_icon_map_999c @ 08109994 0149
     movs r3,#0xa    @ 08109996 0a23
