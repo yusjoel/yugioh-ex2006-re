@@ -4419,7 +4419,7 @@ address,name,proposed_name,score,tags
 0x080f43c4,compute_card_type_highlight_color,,,
 0x080f4468,init_starter_deck_display_state,starter_deck_080f4468,4,banlist;card_ids;deck;game_str
 0x080f4564,rebuild_all_challenge_unlock_flags,card_ids_080f4564,2,card_ids;duel_puzzle;opp_wins
-0x080f469c,init_puzzle_cursor_state,,,
+0x080f469c,init_card_list_saved_options,,,
 0x080f46dc,init_puzzle_scene_state,,,
 0x080f473c,init_puzzle_scene_with_charset,,,
 0x080f4764,update_key_input_state,,,input;scene_duel_puzzle

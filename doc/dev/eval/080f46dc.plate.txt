@@ -1,1 +1,1 @@
-Clear the low EWRAM puzzle-state region and select the initial puzzle language flag from the ROM region byte. Initialize the starter-deck display, challenge unlocks and puzzle cursor state, then set the Duel Points counter to 3000 and the unlocked-duelist field to 7.
+Clear the low EWRAM puzzle-state region and select the initial puzzle language flag from the ROM region byte. Initialize the starter-deck display, challenge unlocks and saved card list options, then set the Duel Points counter to 3000 and the unlocked-duelist field to 7.

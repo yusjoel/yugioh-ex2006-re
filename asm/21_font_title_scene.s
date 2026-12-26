@@ -725,10 +725,10 @@ LAB_080f4694:
     bx r0                                    @ 080f4698 0047
     .zero  0x2
 
-@ Clear eight bytes at gPuzzleCursorState, set the initial mode byte to 4 and initialize offsets 4 through 7 to 3.
-init_puzzle_cursor_state:
+@ Initialize the saved card list options. Clear the eight-byte block at gCardListDisplayOptionsSave, set its display options byte to 4, then set the four section field 0 defaults at gCardListField0Save to 3.
+init_card_list_saved_options:
     push {r4,lr}                             @ 080f469c 10b5
-    ldr r4, lit_gpuzzlecursorstate_46d8      @ 080f469e 0e4c
+    ldr r4, lit_card_list_display_options_save_46d8 @ 080f469e 0e4c
     adds r0,r4,#0x0    @ 080f46a0 201c
     movs r1,#0x8    @ 080f46a2 0821
     bl zero_fill_by_halfword                 @ 080f46a4 00f0e6fb
@@ -757,10 +757,10 @@ LAB_080f46ca:
     pop {r4}                                 @ 080f46d2 10bc
     pop {r0}                                 @ 080f46d4 01bc
     bx r0                                    @ 080f46d6 0047
-lit_gpuzzlecursorstate_46d8:
-    .word  gPuzzleCursorState             @ 080f46d8 306c0002  Eight-byte cursor state reset before the initial mode and cursor bytes are written.
+lit_card_list_display_options_save_46d8:
+    .word  gCardListDisplayOptionsSave    @ 080f46d8 306c0002  Saved card list display options byte. Starts the eight-byte defaults block, with four section field 0 bytes at +4.
 
-@ Clear the low EWRAM puzzle-state region and select the initial puzzle language flag from the ROM region byte. Initialize the starter-deck display, challenge unlocks and puzzle cursor state, then set the Duel Points counter to 3000 and the unlocked-duelist field to 7.
+@ Clear the low EWRAM puzzle-state region and select the initial puzzle language flag from the ROM region byte. Initialize the starter-deck display, challenge unlocks and saved card list options, then set the Duel Points counter to 3000 and the unlocked-duelist field to 7.
 init_puzzle_scene_state:
     push {lr}                                @ 080f46dc 00b5
     ldr r0, lit_ewram_base_46f8              @ 080f46de 0648
@@ -786,7 +786,7 @@ LAB_080f4704:
 LAB_080f470a:
     bl init_starter_deck_display_state       @ 080f470a fff7adfe
     bl rebuild_all_challenge_unlock_flags    @ 080f470e fff729ff
-    bl init_puzzle_cursor_state              @ 080f4712 fff7c3ff
+    bl init_card_list_saved_options          @ 080f4712 fff7c3ff
     ldr r1, lit_ewram_base_472c              @ 080f4716 0549
     ldr r0, lit_money_dp_ewram_offset_4730   @ 080f4718 0548
     adds r2,r1,r0    @ 080f471a 0a18

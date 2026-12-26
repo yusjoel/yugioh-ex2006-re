@@ -36,7 +36,7 @@
 
 ### F23-Seg-1 跟进
 
-状态 OPEN。`gPuzzleCursorState`（`0x02006c30`，`constants/ewram.inc`）实为卡表选项保存字节（`finish_card_list_page_and_save_options` 写入 `EWRAM_BASE+0x6c30`），与 F21 用法冲突，改名须跨模块同步。F23-Seg-4 已订正浮窗框 tile 函数 `0x0810a8e4` 和统计面板坐标函数 `0x0810a8d4`。
+状态 CLOSED。确认 0x02006c30 的卡表显示选项与随后四个区段过滤默认值，已同步初始化函数、池和现行 plate。见 [F23-Seg-1b 评审与验收](F23-Seg-1b.review.md)。
 
 ### F23-Seg-2 跟进
 

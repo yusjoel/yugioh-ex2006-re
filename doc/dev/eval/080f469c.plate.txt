@@ -1,1 +1,1 @@
-Clear eight bytes at gPuzzleCursorState, set the initial mode byte to 4 and initialize offsets 4 through 7 to 3.
+Initialize the saved card list options. Clear the eight-byte block at gCardListDisplayOptionsSave, set its display options byte to 4, then set the four section field 0 defaults at gCardListField0Save to 3.
