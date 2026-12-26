@@ -8923,12 +8923,12 @@ lit_card_list_scrollbar_thumb_fill_oam_tile_202c:
 lit_gcardlistview_2030:
     .word  gCardListView                  @ 08102030 c0f30202  First fill sprite: thumb Y + h / 2 stored at +0x1c.
 
-@ Copy the 0x118-byte current deck record gCardListDisplayBuf to gCardListState+0x6c. Set the section field (write_card_list_field_by_index) of section 0 to 0 and of sections 1..3 to 1. For sections s = 0..3 take byte s of gCardListField0Save (gCardListDisplayBuf+CARD_LIST_FIELD0_SAVE_FROM_DECK_BUF), use 3 unless it is 1..5, write it to field (s, 0) and -1 to fields (s, 1..6) with write_card_list_field_by_row_col. Then call rebuild_sections_from_deck_record, which resets the sections to the owned cards, moves the record cards at +0x6c into sections 1..3 and rebuilds the four view lists. Return 1.
+@ Copy the 0x118-byte current deck record gCurrentDeckRecord to gCardListState+0x6c. Set the section field (write_card_list_field_by_index) of section 0 to 0 and of sections 1..3 to 1. For sections s = 0..3 take byte s of gCardListField0Save (gCurrentDeckRecord+CARD_LIST_FIELD0_SAVE_FROM_DECK_BUF), use 3 unless it is 1..5, write it to field (s, 0) and -1 to fields (s, 1..6) with write_card_list_field_by_row_col. Then call rebuild_sections_from_deck_record, which resets the sections to the owned cards, moves the record cards at +0x6c into sections 1..3 and rebuilds the four view lists. Return 1.
 load_card_list_from_current_deck:
     push {r4,r5,r6,lr}                       @ 08102034 70b5
     ldr r0, lit_gcardliststate_20d4          @ 08102036 2748
     adds r0,#0x6c    @ 08102038 6c30
-    ldr r4, lit_gcardlistdisplaybuf_20d8     @ 0810203a 274c
+    ldr r4, lit_gcurrentdeckrecord_20d8     @ 0810203a 274c
     movs r2,#0x8c    @ 0810203c 8c22
     lsls r2,r2,#0x1    @ 0810203e 5200
     adds r1,r4,#0x0    @ 08102040 211c
@@ -8996,12 +8996,12 @@ LAB_0810207c:
     .zero  0x2
 lit_gcardliststate_20d4:
     .word  gCardListState                 @ 081020d4 d0a40202  Deck record at +0x6c receives 0x118 bytes.
-lit_gcardlistdisplaybuf_20d8:
-    .word  gCardListDisplayBuf            @ 081020d8 38110002  Current deck record (0x118 bytes) copied to gCardListState+0x6c.
+lit_gcurrentdeckrecord_20d8:
+    .word  gCurrentDeckRecord             @ 081020d8 38110002  Current deck record (0x118 bytes) copied to gCardListState+0x6c.
 lit_card_list_field0_save_from_deck_buf_20dc:
-    .word  CARD_LIST_FIELD0_SAVE_FROM_DECK_BUF @ 081020dc fc5a0000  gCardListDisplayBuf+0x5afc = gCardListField0Save: byte s gives field (s, 0), 1..5 else 3.
+    .word  CARD_LIST_FIELD0_SAVE_FROM_DECK_BUF @ 081020dc fc5a0000  gCurrentDeckRecord+0x5afc = gCardListField0Save: byte s gives field (s, 0), 1..5 else 3.
 
-@ Store field (s, 0) of sections 0..3 (read_card_list_field_by_row_col) as bytes in gCardListField0Save, call build_deck_record_from_sections to build the deck record at gCardListState+0x184 from the header at +0x6c and sections 1..3, and copy those 0x118 bytes to gCardListDisplayBuf. Return 1.
+@ Store field (s, 0) of sections 0..3 (read_card_list_field_by_row_col) as bytes in gCardListField0Save, call build_deck_record_from_sections to build the deck record at gCardListState+0x184 from the header at +0x6c and sections 1..3, and copy those 0x118 bytes to gCurrentDeckRecord. Return 1.
 save_card_list_to_current_deck:
     push {r4,r5,r6,lr}                       @ 081020e0 70b5
     ldr r0, lit_gcardliststate_2118          @ 081020e2 0d48
@@ -9020,7 +9020,7 @@ LAB_081020ee:
     cmp r4,#0x3                              @ 081020fc 032c
     ble LAB_081020ee                         @ 081020fe f6dd
     bl build_deck_record_from_sections       @ 08102100 01f060f9
-    ldr r0, lit_gcardlistdisplaybuf_2120     @ 08102104 0648
+    ldr r0, lit_gcurrentdeckrecord_2120     @ 08102104 0648
     movs r2,#0x8c    @ 08102106 8c22
     lsls r2,r2,#0x1    @ 08102108 5200
     adds r1,r6,#0x0    @ 0810210a 311c
@@ -9033,16 +9033,16 @@ lit_gcardliststate_2118:
     .word  gCardListState                 @ 08102118 d0a40202  Record built at +0x184 (0xc2 * 2) is copied out.
 lit_gcardlistfield0save_211c:
     .word  gCardListField0Save            @ 0810211c 346c0002  Byte s receives field (s, 0) of sections 0..3.
-lit_gcardlistdisplaybuf_2120:
-    .word  gCardListDisplayBuf            @ 08102120 38110002  Receives the 0x118-byte record built at gCardListState+0x184.
+lit_gcurrentdeckrecord_2120:
+    .word  gCurrentDeckRecord             @ 08102120 38110002  Receives the 0x118-byte record built at gCardListState+0x184.
 
-@ Copy the 0x118-byte deck record at IWRAM_OBJ_SCRATCH_BUF to gCardListState+0x6c, then call reset_sections_to_owned_cards and move_deck_record_cards_into_sections. Copy the four section copy totals at +CARD_LIST_SECTION_COUNT_TABLE_OFFSET to +CARD_LIST_INITIAL_COUNT_TABLE_OFFSET. For sections 1 and 2 write section field 1, field (s, 0) = 1 and fields (s, 1..6) = -1, then call rebuild_section_view_list(s). Return 1.
+@ Copy the 0x118-byte deck record at gLinkDeckRecord to gCardListState+0x6c, then call reset_sections_to_owned_cards and move_deck_record_cards_into_sections. Copy the four section copy totals at +CARD_LIST_SECTION_COUNT_TABLE_OFFSET to +CARD_LIST_INITIAL_COUNT_TABLE_OFFSET. For sections 1 and 2 write section field 1, field (s, 0) = 1 and fields (s, 1..6) = -1, then call rebuild_section_view_list(s). Return 1.
 load_card_list_from_iwram_deck_record:
     push {r4,r5,r6,r7,lr}                    @ 08102124 f0b5
     ldr r7, lit_gcardliststate_219c          @ 08102126 1d4f
     adds r0,r7,#0x0    @ 08102128 381c
     adds r0,#0x6c    @ 0810212a 6c30
-    ldr r1, lit_iwram_obj_scratch_buf_21a0   @ 0810212c 1c49
+    ldr r1, lit_glinkdeckrecord_21a0   @ 0810212c 1c49
     movs r2,#0x8c    @ 0810212e 8c22
     lsls r2,r2,#0x1    @ 08102130 5200
     bl copy_bytes_by_halfword                @ 08102132 f2f7b7fe
@@ -9097,14 +9097,14 @@ LAB_0810218c:
     .zero  0x2
 lit_gcardliststate_219c:
     .word  gCardListState                 @ 0810219c d0a40202  Record at +0x6c, copy totals at +0x1a14 and +0x1a1c.
-lit_iwram_obj_scratch_buf_21a0:
-    .word  IWRAM_OBJ_SCRATCH_BUF          @ 081021a0 88020003  IWRAM 0x118-byte deck record copied to gCardListState+0x6c; 08027d9e copies it into an SIO payload.
+lit_glinkdeckrecord_21a0:
+    .word  gLinkDeckRecord                @ 081021a0 88020003  IWRAM 0x118-byte deck record copied to gCardListState+0x6c; 08027d9e copies it into an SIO payload.
 lit_card_list_initial_count_table_offset_21a4:
     .word  CARD_LIST_INITIAL_COUNT_TABLE_OFFSET @ 081021a4 1c1a0000  Receives the four section copy totals; entry 1 is CARD_LIST_COUNT_SLOT5_OFFSET.
 lit_card_list_section_count_table_offset_21a8:
     .word  CARD_LIST_SECTION_COUNT_TABLE_OFFSET @ 081021a8 141a0000  Section copy totals copied to +0x1a1c.
 
-@ When r0 is nonzero, call build_deck_record_from_sections and copy the 0x118-byte record at gCardListState+0x184 to IWRAM_OBJ_SCRATCH_BUF. Return 1.
+@ When r0 is nonzero, call build_deck_record_from_sections and copy the 0x118-byte record at gCardListState+0x184 to gLinkDeckRecord. Return 1.
 save_card_list_to_iwram_deck_record:
     push {r4,lr}                             @ 081021ac 10b5
     ldr r1, lit_gcardliststate_21d4          @ 081021ae 0949
@@ -9114,7 +9114,7 @@ save_card_list_to_iwram_deck_record:
     cmp r0,#0x0                              @ 081021b6 0028
     beq LAB_081021ca                         @ 081021b8 07d0
     bl build_deck_record_from_sections       @ 081021ba 01f003f9
-    ldr r0, lit_iwram_obj_scratch_buf_21d8   @ 081021be 0648
+    ldr r0, lit_glinkdeckrecord_21d8   @ 081021be 0648
     movs r2,#0x8c    @ 081021c0 8c22
     lsls r2,r2,#0x1    @ 081021c2 5200
     adds r1,r4,#0x0    @ 081021c4 211c
@@ -9127,10 +9127,10 @@ LAB_081021ca:
     .zero  0x2
 lit_gcardliststate_21d4:
     .word  gCardListState                 @ 081021d4 d0a40202  Record at +0x184 built by build_deck_record_from_sections.
-lit_iwram_obj_scratch_buf_21d8:
-    .word  IWRAM_OBJ_SCRATCH_BUF          @ 081021d8 88020003  Receives the 0x118-byte record when r0 is nonzero.
+lit_glinkdeckrecord_21d8:
+    .word  gLinkDeckRecord                @ 081021d8 88020003  Receives the 0x118-byte record when r0 is nonzero.
 
-@ Load deck record r1 of kind r0 into the card list. Kind 0 needs bit r1 of the u32 bitmap at EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET and kind 1 needs 0 <= r1 < get_card_data_format_id(); otherwise return 0. Call build_deck_record_from_sections (record of the current sections at gCardListState+0x184), then fill +0x6c with 0x118 bytes from gCampaignSpriteCtxBase + r1 * 0x118 (kind 0), with load_deck_record_from_fs_by_index(r1) (kind 1) or from gCardListDisplayBuf (other kinds). Call reset_sections_to_owned_cards and move_deck_record_cards_into_sections. For sections 1..3 save section field s and fields (s, 0..6), write 1, 1 and -1 to them, call rebuild_section_view_list(s) and write the saved values back. Return 1.
+@ Load deck record r1 of kind r0 into the card list. Kind 0 needs bit r1 of the u32 bitmap at EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET and kind 1 needs 0 <= r1 < get_card_data_format_id(); otherwise return 0. Call build_deck_record_from_sections (record of the current sections at gCardListState+0x184), then fill +0x6c with 0x118 bytes from gDeckRecipeRecords + r1 * 0x118 (kind 0), with load_deck_record_from_fs_by_index(r1) (kind 1) or from gCurrentDeckRecord (other kinds). Call reset_sections_to_owned_cards and move_deck_record_cards_into_sections. For sections 1..3 save section field s and fields (s, 0..6), write 1, 1 and -1 to them, call rebuild_section_view_list(s) and write the saved values back. Return 1.
 load_deck_record_into_card_list:
     push {r4,r5,r6,r7,lr}                    @ 081021dc f0b5
     .hword 0x4647    @ 081021de 4746
@@ -9189,7 +9189,7 @@ LAB_08102238:
     lsls r1,r1,#0x2    @ 08102244 8900
     subs r1,r1,r4    @ 08102246 091b
     lsls r1,r1,#0x3    @ 08102248 c900
-    ldr r0, lit_gcampaignspritectxbase_225c  @ 0810224a 0448
+    ldr r0, lit_gdeckreciperecords_225c  @ 0810224a 0448
     adds r1,r1,r0    @ 0810224c 0918
     movs r2,#0x8c    @ 0810224e 8c22
     lsls r2,r2,#0x1    @ 08102250 5200
@@ -9197,8 +9197,8 @@ LAB_08102238:
     bl copy_bytes_by_halfword                @ 08102254 f2f726fe
     b LAB_0810227a                           @ 08102258 0fe0
     .zero  0x2
-lit_gcampaignspritectxbase_225c:
-    .word  gCampaignSpriteCtxBase         @ 0810225c 50120002  Kind 0 record i at +i * 0x118.
+lit_gdeckreciperecords_225c:
+    .word  gDeckRecipeRecords             @ 0810225c 50120002  Kind 0 record i at +i * 0x118.
 LAB_08102260:
     cmp r5,#0x1                              @ 08102260 012d
     bne LAB_0810226e                         @ 08102262 04d1
@@ -9207,7 +9207,7 @@ LAB_08102260:
     bl load_deck_record_from_fs_by_index     @ 08102268 01f05cf9
     b LAB_0810227a                           @ 0810226c 05e0
 LAB_0810226e:
-    ldr r1, lit_gcardlistdisplaybuf_2308     @ 0810226e 2649
+    ldr r1, lit_gcurrentdeckrecord_2308     @ 0810226e 2649
     movs r2,#0x8c    @ 08102270 8c22
     lsls r2,r2,#0x1    @ 08102272 5200
     adds r0,r6,#0x0    @ 08102274 301c
@@ -9281,10 +9281,10 @@ LAB_081022fc:
     pop {r4,r5,r6,r7}                        @ 08102302 f0bc
     pop {r1}                                 @ 08102304 02bc
     bx r1                                    @ 08102306 0847
-lit_gcardlistdisplaybuf_2308:
-    .word  gCardListDisplayBuf            @ 08102308 38110002  Kind 2: the current deck record.
+lit_gcurrentdeckrecord_2308:
+    .word  gCurrentDeckRecord             @ 08102308 38110002  Kind 2: the current deck record.
 
-@ Copy the 0x118-byte record at gCardListState+0x184 to +0x6c, call reset_sections_to_owned_cards and move_deck_record_cards_into_sections, and call rebuild_section_view_list for sections 1..3. Then copy gCardListDisplayBuf to +0x6c and put back the first 0x17 bytes (name) and byte 0x17 from +0x184. Return 1.
+@ Copy the 0x118-byte record at gCardListState+0x184 to +0x6c, call reset_sections_to_owned_cards and move_deck_record_cards_into_sections, and call rebuild_section_view_list for sections 1..3. Then copy gCurrentDeckRecord to +0x6c and put back the first 0x17 bytes (name) and byte 0x17 from +0x184. Return 1.
 restore_card_list_from_deck_snapshot:
     push {r4,r5,r6,lr}                       @ 0810230c 70b5
     ldr r0, lit_gcardliststate_2364          @ 0810230e 1548
@@ -9310,7 +9310,7 @@ LAB_0810233a:
     adds r4,#0x1    @ 0810233a 0134
     cmp r4,#0x3                              @ 0810233c 032c
     ble LAB_08102330                         @ 0810233e f7dd
-    ldr r1, lit_gcardlistdisplaybuf_2368     @ 08102340 0949
+    ldr r1, lit_gcurrentdeckrecord_2368     @ 08102340 0949
     movs r2,#0x8c    @ 08102342 8c22
     lsls r2,r2,#0x1    @ 08102344 5200
     adds r0,r5,#0x0    @ 08102346 281c
@@ -9328,8 +9328,8 @@ LAB_0810233a:
     .zero  0x2
 lit_gcardliststate_2364:
     .word  gCardListState                 @ 08102364 d0a40202  Snapshot at +0x184 restored to +0x6c.
-lit_gcardlistdisplaybuf_2368:
-    .word  gCardListDisplayBuf            @ 08102368 38110002  Copied to +0x6c after the rebuild; name and byte 0x17 then come from +0x184.
+lit_gcurrentdeckrecord_2368:
+    .word  gCurrentDeckRecord             @ 08102368 38110002  Copied to +0x6c after the rebuild; name and byte 0x17 then come from +0x184.
 
 @ Clear sections 0..3 with clear_section_card_list(s, 0). For card numbers 1..card_catalog_last_id_u16 whose player_card_inventory_base halfword has byte 0 bits 7:4 nonzero and copy limit l = byte 1 bits 1:0 <= 2, append the card to section 0 with 2 copies. Store the entry count at +CARD_LIST_ENTRY_COUNT_TABLE_OFFSET and the copy total at +CARD_LIST_SECTION_COUNT_TABLE_OFFSET, then call move_card_copies_between_sections(l + 1, 0, card, 1) for each entry. For sections 0..3 write section field 8, field (s, 0) = 1 and fields (s, 1..6) = -1 and call rebuild_section_view_list(s). Return 1.
 populate_card_list_from_banlist:
@@ -9829,7 +9829,7 @@ LAB_081026e4:
     pop {r1}                                 @ 081026f0 02bc
     bx r1                                    @ 081026f2 0847
 
-@ Check deck record r1 of kind r0 against the copy limits. Return -1 when kind 0 lacks bit r1 of the bitmap at EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET or kind 1 has r1 outside 0..get_card_data_format_id() - 1. Load the record into gCardListState+0x184 from gCampaignSpriteCtxBase + r1 * 0x118 (kind 0), with load_deck_record_from_fs_by_index (kind 1) or from gCardListDisplayBuf. For each card of its three lists (counts at bytes 0x18..0x1a, halfwords from 0x1c, 0xbc and 0xda) return the card when collect_deck_record_copies_of_card(record, card, NULL) exceeds its copy limit (player_card_inventory_base byte 1 bits 1:0). Return 0 when no card does.
+@ Check deck record r1 of kind r0 against the copy limits. Return -1 when kind 0 lacks bit r1 of the bitmap at EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET or kind 1 has r1 outside 0..get_card_data_format_id() - 1. Load the record into gCardListState+0x184 from gDeckRecipeRecords + r1 * 0x118 (kind 0), with load_deck_record_from_fs_by_index (kind 1) or from gCurrentDeckRecord. For each card of its three lists (counts at bytes 0x18..0x1a, halfwords from 0x1c, 0xbc and 0xda) return the card when collect_deck_record_copies_of_card(record, card, NULL) exceeds its copy limit (player_card_inventory_base byte 1 bits 1:0). Return 0 when no card does.
 find_deck_record_card_over_limit:
     push {r4,r5,r6,r7,lr}                    @ 081026f4 f0b5
     .hword 0x4657    @ 081026f6 5746
@@ -9891,7 +9891,7 @@ LAB_08102758:
     lsls r1,r1,#0x2    @ 08102760 8900
     subs r1,r1,r4    @ 08102762 091b
     lsls r1,r1,#0x3    @ 08102764 c900
-    ldr r0, lit_gcampaignspritectxbase_2778  @ 08102766 0448
+    ldr r0, lit_gdeckreciperecords_2778  @ 08102766 0448
     adds r1,r1,r0    @ 08102768 0918
     movs r2,#0x8c    @ 0810276a 8c22
     lsls r2,r2,#0x1    @ 0810276c 5200
@@ -9899,8 +9899,8 @@ LAB_08102758:
     bl copy_bytes_by_halfword                @ 08102770 f2f798fb
     b LAB_0810279a                           @ 08102774 11e0
     .zero  0x2
-lit_gcampaignspritectxbase_2778:
-    .word  gCampaignSpriteCtxBase         @ 08102778 50120002  Kind 0 record i at +i * 0x118.
+lit_gdeckreciperecords_2778:
+    .word  gDeckRecipeRecords             @ 08102778 50120002  Kind 0 record i at +i * 0x118.
 LAB_0810277c:
     cmp r5,#0x1                              @ 0810277c 012d
     bne LAB_0810278e                         @ 0810277e 06d1
@@ -9912,7 +9912,7 @@ LAB_0810278a:
     adds r0,r4,#0x0    @ 0810278a 201c
     b LAB_08102816                           @ 0810278c 43e0
 LAB_0810278e:
-    ldr r1, lit_gcardlistdisplaybuf_27b0     @ 0810278e 0849
+    ldr r1, lit_gcurrentdeckrecord_27b0     @ 0810278e 0849
     movs r2,#0x8c    @ 08102790 8c22
     lsls r2,r2,#0x1    @ 08102792 5200
     .hword 0x4640    @ 08102794 4046
@@ -9930,8 +9930,8 @@ LAB_0810279c:
     beq LAB_081027ba                         @ 081027aa 06d0
     b LAB_081027e2                           @ 081027ac 19e0
     .zero  0x2
-lit_gcardlistdisplaybuf_27b0:
-    .word  gCardListDisplayBuf            @ 081027b0 38110002  Kind 2: the current deck record.
+lit_gcurrentdeckrecord_27b0:
+    .word  gCurrentDeckRecord             @ 081027b0 38110002  Kind 2: the current deck record.
 LAB_081027b4:
     cmp r7,#0x3                              @ 081027b4 032f
     beq LAB_081027d6                         @ 081027b6 0ed0
@@ -11064,7 +11064,7 @@ LAB_08102fb2:
     pop {r1}                                 @ 08102fc0 02bc
     bx r1                                    @ 08102fc2 0847
 
-@ Save the card list as deck recipe r0: build_deck_record_from_sections builds the 0x118-byte record at gCardListState+0x184, which is copied to gCampaignSpriteCtxBase + r0 * 0x118. Then set bit r0 of the u32 bitmap at gCampaignSpriteCtxBase+DECK_RECIPE_VALID_BITS_FROM_RECIPES (EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET). Return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 6 or 7 (BL at 0x08104ad6, reached through card_list_scene_action_case_table).
+@ Save the card list as deck recipe r0: build_deck_record_from_sections builds the 0x118-byte record at gCardListState+0x184, which is copied to gDeckRecipeRecords + r0 * 0x118. Then set bit r0 of the u32 bitmap at gDeckRecipeRecords+DECK_RECIPE_VALID_BITS_FROM_RECIPES (EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET). Return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 6 or 7 (BL at 0x08104ad6, reached through card_list_scene_action_case_table).
 save_card_list_to_deck_recipe:
     push {r4,r5,r6,lr}                       @ 08102fc4 70b5
     adds r5,r0,#0x0    @ 08102fc6 051c
@@ -11078,7 +11078,7 @@ save_card_list_to_deck_recipe:
     lsls r0,r0,#0x2    @ 08102fd8 8000
     subs r0,r0,r5    @ 08102fda 401b
     lsls r0,r0,#0x3    @ 08102fdc c000
-    ldr r6, lit_gcampaignspritectxbase_3018  @ 08102fde 0e4e
+    ldr r6, lit_gdeckreciperecords_3018  @ 08102fde 0e4e
     adds r0,r0,r6    @ 08102fe0 8019
     movs r2,#0x8c    @ 08102fe2 8c22
     lsls r2,r2,#0x1    @ 08102fe4 5200
@@ -11107,12 +11107,12 @@ LAB_08102ff4:
     bx r1                                    @ 08103012 0847
 lit_gcardliststate_3014:
     .word  gCardListState                 @ 08103014 d0a40202  Record built at +0x184 is the copy source.
-lit_gcampaignspritectxbase_3018:
-    .word  gCampaignSpriteCtxBase         @ 08103018 50120002  Recipe r0 at +r0 * 0x118 receives the record.
+lit_gdeckreciperecords_3018:
+    .word  gDeckRecipeRecords             @ 08103018 50120002  Recipe r0 at +r0 * 0x118 receives the record.
 lit_deck_recipe_valid_bits_from_recipes_301c:
-    .word  DECK_RECIPE_VALID_BITS_FROM_RECIPES @ 0810301c a0410000  gCampaignSpriteCtxBase+0x41a0 = EWRAM_BASE+0x53f0: bit r0 is set.
+    .word  DECK_RECIPE_VALID_BITS_FROM_RECIPES @ 0810301c a0410000  gDeckRecipeRecords+0x41a0 = EWRAM_BASE+0x53f0: bit r0 is set.
 
-@ Load deck record r1 of kind r0 into gCardListState+0x6c and rebuild the sections. Kind 0 needs bit r1 of the u32 bitmap at EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET and kind 1 needs 0 <= r1 < get_card_data_format_id(); otherwise return 0. The 0x118 bytes come from gCampaignSpriteCtxBase + r1 * 0x118 (kind 0), load_deck_record_from_fs_by_index(r1) (kind 1) or gCardListDisplayBuf (other kinds). Then call rebuild_sections_from_deck_record and return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 8 (BL at 0x08104b08, reached through card_list_scene_action_case_table).
+@ Load deck record r1 of kind r0 into gCardListState+0x6c and rebuild the sections. Kind 0 needs bit r1 of the u32 bitmap at EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET and kind 1 needs 0 <= r1 < get_card_data_format_id(); otherwise return 0. The 0x118 bytes come from gDeckRecipeRecords + r1 * 0x118 (kind 0), load_deck_record_from_fs_by_index(r1) (kind 1) or gCurrentDeckRecord (other kinds). Then call rebuild_sections_from_deck_record and return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 8 (BL at 0x08104b08, reached through card_list_scene_action_case_table).
 load_deck_record_and_rebuild_sections:
     push {r4,r5,r6,lr}                       @ 08103020 70b5
     adds r5,r0,#0x0    @ 08103022 051c
@@ -11166,7 +11166,7 @@ LAB_08103074:
     lsls r1,r1,#0x2    @ 0810307c 8900
     subs r1,r1,r4    @ 0810307e 091b
     lsls r1,r1,#0x3    @ 08103080 c900
-    ldr r0, lit_gcampaignspritectxbase_3094  @ 08103082 0448
+    ldr r0, lit_gdeckreciperecords_3094  @ 08103082 0448
     adds r1,r1,r0    @ 08103084 0918
     movs r2,#0x8c    @ 08103086 8c22
     lsls r2,r2,#0x1    @ 08103088 5200
@@ -11174,8 +11174,8 @@ LAB_08103074:
     bl copy_bytes_by_halfword                @ 0810308c f1f70aff
     b LAB_081030b2                           @ 08103090 0fe0
     .zero  0x2
-lit_gcampaignspritectxbase_3094:
-    .word  gCampaignSpriteCtxBase         @ 08103094 50120002  Kind 0 record r1 at +r1 * 0x118.
+lit_gdeckreciperecords_3094:
+    .word  gDeckRecipeRecords             @ 08103094 50120002  Kind 0 record r1 at +r1 * 0x118.
 LAB_08103098:
     cmp r5,#0x1                              @ 08103098 012d
     bne LAB_081030a6                         @ 0810309a 04d1
@@ -11184,7 +11184,7 @@ LAB_08103098:
     bl load_deck_record_from_fs_by_index     @ 081030a0 00f040fa
     b LAB_081030b2                           @ 081030a4 05e0
 LAB_081030a6:
-    ldr r1, lit_gcardlistdisplaybuf_30c0     @ 081030a6 0649
+    ldr r1, lit_gcurrentdeckrecord_30c0     @ 081030a6 0649
     movs r2,#0x8c    @ 081030a8 8c22
     lsls r2,r2,#0x1    @ 081030aa 5200
     adds r0,r6,#0x0    @ 081030ac 301c
@@ -11197,8 +11197,8 @@ LAB_081030b8:
     pop {r1}                                 @ 081030ba 02bc
     bx r1                                    @ 081030bc 0847
     .zero  0x2
-lit_gcardlistdisplaybuf_30c0:
-    .word  gCardListDisplayBuf            @ 081030c0 38110002  Kinds other than 0 and 1: the current deck record.
+lit_gcurrentdeckrecord_30c0:
+    .word  gCurrentDeckRecord             @ 081030c0 38110002  Kinds other than 0 and 1: the current deck record.
 
 @ Call reset_sections_to_owned_cards, then rebuild_section_view_list for sections 0..3. Return 1. Called by the dispatch_card_list_scene_state jump-table case for gCardListView+0x38 = 9 (BL at 0x08104b0e, reached through card_list_scene_action_case_table).
 reset_sections_and_rebuild_view_lists:
@@ -14596,12 +14596,12 @@ LAB_08104964:
     lsls r0,r0,#0x2    @ 08104966 8000
     subs r0,r0,r6    @ 08104968 801b
     lsls r0,r0,#0x3    @ 0810496a c000
-    ldr r1, lit_gcampaignspritectxbase_4974  @ 0810496c 0149
+    ldr r1, lit_gdeckreciperecords_4974  @ 0810496c 0149
     adds r2,r0,r1    @ 0810496e 4218
     b LAB_0810497a                           @ 08104970 03e0
     .zero  0x2
-lit_gcampaignspritectxbase_4974:
-    .word  gCampaignSpriteCtxBase         @ 08104974 50120002  Name of recipe i at +i * 0x118 is the initial input text.
+lit_gdeckreciperecords_4974:
+    .word  gDeckRecipeRecords             @ 08104974 50120002  Name of recipe i at +i * 0x118 is the initial input text.
 LAB_08104978:
     ldr r2, lit_card_list_empty_name_str_4a10 @ 08104978 254a
 LAB_0810497a:
@@ -14683,7 +14683,7 @@ lit_gprng_4a1c:
 lit_gprng_name_input_flags_off_4a20:
     .word  GPRNG_MAIN_MENU_LAYOUT_FLAGS_OFFSET @ 08104a20 3a020000  Bit 0 clear: strcpy recipe i name from gPrng+0x21a (+0x23a - 0x20).
 lit_deck_recipe_table_offset_4a24:
-    .word  DECK_RECIPE_TABLE_OFFSET       @ 08104a24 50120000  EWRAM_BASE+0x1250 + i * 0x118 = name of deck recipe i (gCampaignSpriteCtxBase).
+    .word  DECK_RECIPE_TABLE_OFFSET       @ 08104a24 50120000  EWRAM_BASE+0x1250 + i * 0x118 = name of deck recipe i (gDeckRecipeRecords).
 lit_deck_recipe_name_lang_offset_4a28:
     .word  DECK_RECIPE_NAME_LANG_OFFSET   @ 08104a28 67120000  Language bits 2:0 stored at byte +0x17 of recipe i.
 lit_gvijastate_4a2c:
@@ -14829,7 +14829,7 @@ card_list_action_case_save_custom_banlist:
     lsls r0,r0,#0x2    @ 08104b68 8000
     ldr r6, lit_grambanlisttable_4bf0        @ 08104b6a 214e
     adds r0,r0,r6    @ 08104b6c 8019
-    ldr r1, lit_gmenutexttilebuffer_4bf4     @ 08104b6e 2149
+    ldr r1, lit_gsharedmenuworkbuffer_4bf4     @ 08104b6e 2149
     movs r2,#0x81    @ 08104b70 8122
     lsls r2,r2,#0x2    @ 08104b72 9200
     bl copy_bytes_by_halfword                @ 08104b74 f0f796f9
@@ -14893,8 +14893,8 @@ LAB_08104bda:
     bl render_card_list_scene_frame_tail     @ 08104bec 00f098fc
 lit_grambanlisttable_4bf0:
     .word  gRamBanlistTable               @ 08104bf0 f8530002  Custom banlist j = i - gCardListState+0x24 at +j * 0x204 receives the copy.
-lit_gmenutexttilebuffer_4bf4:
-    .word  gMenuTextTileBuffer            @ 08104bf4 c0a20202  Source of the 0x204-byte banlist block (banlist password input buffer).
+lit_gsharedmenuworkbuffer_4bf4:
+    .word  gSharedMenuWorkBuffer          @ 08104bf4 c0a20202  Source of the 0x204-byte banlist block (banlist password input buffer).
 lit_custom_banlist_valid_bits_from_table_4bf8:
     .word  CUSTOM_BANLIST_VALID_BITS_FROM_TABLE @ 08104bf8 30180000  gRamBanlistTable+0x1830 = EWRAM_BASE+0x6c28: bit j = custom slot j saved.
 lit_gsettings_from_ram_banlist_table_4bfc:
@@ -19966,7 +19966,7 @@ LAB_08107184:
     bx r1                                    @ 08107190 0847
     .byte  0x00, 0x00, 0x01, 0x20, 0x70, 0x47
 
-@ Open message frame f (r0) for card c (r1); R = card_list_message_frames_ja (Japanese, gSettings bits 2:0 zero) or card_list_message_frames_intl entry f (16 bytes). Copy card_list_window_frame_tiles to CARD_LIST_BG1_PANEL_TILES_VRAM (tiles 0xa0..0xa8), fill the R+4 by R+5 interior tiles at CARD_LIST_MESSAGE_TEXT_TILES_VRAM with the center tile, clear BG_SCREENBLOCK_29_BASE and map the frame with the CARD_LIST_MSG_FRAME_TL_ENTRY .. CARD_LIST_MSG_FRAME_BR_ENTRY corners and edges and interior tiles 0xc0 + row * w + col (CARD_LIST_TILEMAP_PAL11). Palette 11 = card_mini_frame_pal_144 (mode gCardListState+0 = 0: colors 3..15 only). Text = game string R+0xe in the gSettings language, or get_localized_card_name(c) when R+0xe is 0 and c > 0; without text (R+0xe is 0 and c <= 0, or a null string) skip the text, options and commit and continue at load_card_list_count_glyph_obj_tiles_and_pal. setup_line_buf_font_with_char_index(w, h, R+6 + R+0xa, R+8 + R+0xc, 1, 0), then draw the text at (R+6, R+8) with draw_card_list_message_text_shadowed, its %s replaced by the name of card c > 0 or, for frame 0x18, by the banlist name resolve_prhlist_entry_name_ptr(gMenuTextTileBuffer); redraw the quoted card name, or the banlist name, with flag 1 at the language offset from card_list_message_card_name_offsets or card_list_message_banlist_name_offsets. Options by kind R+0, centered at calc_card_list_message_option_xy(f, 0, col, row): 1 card_list_message_yes_no_strs, 2 card_list_message_name_mode_strs, 3 card_list_message_row_label_strs rows with card_list_message_on_off_strs, 4 digits 0..9 (format_signed_decimal_fullwidth_sjis in Japanese, format_decimal_with_percent_d otherwise); commit_font_tiles_to_vram(CARD_LIST_MESSAGE_TEXT_TILES_VRAM, 0). Then load_card_list_count_glyph_obj_tiles_and_pal, gCardListView+0x38 = f, option +0x40, row +0x42 and timer +0x48 = 0, X +0x34 = 120 - 4 * w, Y +0x36 = 80 - 4 * h, set +0x1e bit 7, clear bits 4 and 5. Initial option: kind 1 0, kind 2 gCardListState+0x16 bit 1, kind 3 inverted bits 2..4 per row in +0x3a..+0x3e (cursor sprite 1); kind 4 low 4 bits of the word at player_card_inventory_base + c * 2 in +0x3a (cursor sprite 2); the cursor is shown and parked at Y 0xb0 with set_card_list_cursor_sprite_xy. Return 1.
+@ Open message frame f (r0) for card c (r1); R = card_list_message_frames_ja (Japanese, gSettings bits 2:0 zero) or card_list_message_frames_intl entry f (16 bytes). Copy card_list_window_frame_tiles to CARD_LIST_BG1_PANEL_TILES_VRAM (tiles 0xa0..0xa8), fill the R+4 by R+5 interior tiles at CARD_LIST_MESSAGE_TEXT_TILES_VRAM with the center tile, clear BG_SCREENBLOCK_29_BASE and map the frame with the CARD_LIST_MSG_FRAME_TL_ENTRY .. CARD_LIST_MSG_FRAME_BR_ENTRY corners and edges and interior tiles 0xc0 + row * w + col (CARD_LIST_TILEMAP_PAL11). Palette 11 = card_mini_frame_pal_144 (mode gCardListState+0 = 0: colors 3..15 only). Text = game string R+0xe in the gSettings language, or get_localized_card_name(c) when R+0xe is 0 and c > 0; without text (R+0xe is 0 and c <= 0, or a null string) skip the text, options and commit and continue at load_card_list_count_glyph_obj_tiles_and_pal. setup_line_buf_font_with_char_index(w, h, R+6 + R+0xa, R+8 + R+0xc, 1, 0), then draw the text at (R+6, R+8) with draw_card_list_message_text_shadowed, its %s replaced by the name of card c > 0 or, for frame 0x18, by the banlist name resolve_prhlist_entry_name_ptr(gSharedMenuWorkBuffer); redraw the quoted card name, or the banlist name, with flag 1 at the language offset from card_list_message_card_name_offsets or card_list_message_banlist_name_offsets. Options by kind R+0, centered at calc_card_list_message_option_xy(f, 0, col, row): 1 card_list_message_yes_no_strs, 2 card_list_message_name_mode_strs, 3 card_list_message_row_label_strs rows with card_list_message_on_off_strs, 4 digits 0..9 (format_signed_decimal_fullwidth_sjis in Japanese, format_decimal_with_percent_d otherwise); commit_font_tiles_to_vram(CARD_LIST_MESSAGE_TEXT_TILES_VRAM, 0). Then load_card_list_count_glyph_obj_tiles_and_pal, gCardListView+0x38 = f, option +0x40, row +0x42 and timer +0x48 = 0, X +0x34 = 120 - 4 * w, Y +0x36 = 80 - 4 * h, set +0x1e bit 7, clear bits 4 and 5. Initial option: kind 1 0, kind 2 gCardListState+0x16 bit 1, kind 3 inverted bits 2..4 per row in +0x3a..+0x3e (cursor sprite 1); kind 4 low 4 bits of the word at player_card_inventory_base + c * 2 in +0x3a (cursor sprite 2); the cursor is shown and parked at Y 0xb0 with set_card_list_cursor_sprite_xy. Return 1.
 draw_card_list_message_frame:
     push {r4,r5,r6,r7,lr}                    @ 08107198 f0b5
     .hword 0x4657    @ 0810719a 5746
@@ -20363,7 +20363,7 @@ LAB_08107488:
     ldr r2,[sp,#0x110]                       @ 08107488 449a
     cmp r2,#0x18                             @ 0810748a 182a
     bne LAB_081074a8                         @ 0810748c 0cd1
-    ldr r0, lit_gmenutexttilebuffer_74a4     @ 0810748e 0548
+    ldr r0, lit_gsharedmenuworkbuffer_74a4     @ 0810748e 0548
     bl resolve_prhlist_entry_name_ptr        @ 08107490 0ff734fb
 LAB_08107494:
     adds r7,r0,#0x0    @ 08107494 071c
@@ -20373,8 +20373,8 @@ LAB_08107494:
     bl expand_format_text_to_buf             @ 0810749c edf754fe
     b LAB_081074b0                           @ 081074a0 06e0
     .zero  0x2
-lit_gmenutexttilebuffer_74a4:
-    .word  gMenuTextTileBuffer            @ 081074a4 c0a20202  Frame 0x18 without a card: banlist buffer for resolve_prhlist_entry_name_ptr (%s).
+lit_gsharedmenuworkbuffer_74a4:
+    .word  gSharedMenuWorkBuffer          @ 081074a4 c0a20202  Frame 0x18 without a card: banlist buffer for resolve_prhlist_entry_name_ptr (%s).
 LAB_081074a8:
     add r0,sp,#0x8                           @ 081074a8 02a8
     .hword 0x4649    @ 081074aa 4946
@@ -20508,7 +20508,7 @@ LAB_081075a8:
     ldr r4,[sp,#0x110]                       @ 081075a8 449c
     cmp r4,#0x18                             @ 081075aa 182c
     bne LAB_081075ec                         @ 081075ac 1ed1
-    ldr r0, lit_gmenutexttilebuffer_7600     @ 081075ae 1448
+    ldr r0, lit_gsharedmenuworkbuffer_7600     @ 081075ae 1448
     bl resolve_prhlist_entry_name_ptr        @ 081075b0 0ff7a4fa
     adds r7,r0,#0x0    @ 081075b4 071c
     add r0,sp,#0x8                           @ 081075b6 02a8
@@ -20547,8 +20547,8 @@ LAB_081075ec:
     cmp r0,#0x1                              @ 081075fa 0128
     beq LAB_0810761c                         @ 081075fc 0ed0
     b LAB_081077ce                           @ 081075fe e6e0
-lit_gmenutexttilebuffer_7600:
-    .word  gMenuTextTileBuffer            @ 08107600 c0a20202  Frame 0x18: banlist name from resolve_prhlist_entry_name_ptr, drawn with flag 1.
+lit_gsharedmenuworkbuffer_7600:
+    .word  gSharedMenuWorkBuffer          @ 08107600 c0a20202  Frame 0x18: banlist name from resolve_prhlist_entry_name_ptr, drawn with flag 1.
 lit_ewram_base_7604:
     .word  EWRAM_BASE                     @ 08107604 00000002  Banlist name offset index: EWRAM base of gSettings.
 lit_gsettings_offset_7608:

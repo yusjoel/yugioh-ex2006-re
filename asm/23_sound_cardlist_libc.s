@@ -2239,10 +2239,10 @@ lit_gprng_8994:
 lit_gprng_step_ctr_mask_8998:
     .word  GPRNG_STEP_CTR_MASK            @ 08108998 3fc0ffff  old & 0xc03f = step 0 (init_card_list_scene_state rebuilds the banlist list display).
 
-@ Step 6 of forb_ltd_lists_page_step_fns: zero_fill_by_halfword(gMenuTextTileBuffer, 0x204) clears the banlist block filled by the password input, select step 7. Return 1.
+@ Step 6 of forb_ltd_lists_page_step_fns: zero_fill_by_halfword(gSharedMenuWorkBuffer, 0x204) clears the banlist block filled by the password input, select step 7. Return 1.
 clear_banlist_pass_input_buffer:
     push {r4,lr}                             @ 0810899c 10b5
-    ldr r0, lit_gmenutexttilebuffer_89c8     @ 0810899e 0a48
+    ldr r0, lit_gsharedmenuworkbuffer_89c8     @ 0810899e 0a48
     movs r4,#0x81    @ 081089a0 8124
     lsls r4,r4,#0x2    @ 081089a2 a400
     adds r1,r4,#0x0    @ 081089a4 211c
@@ -2262,8 +2262,8 @@ clear_banlist_pass_input_buffer:
     pop {r1}                                 @ 081089c2 02bc
     bx r1                                    @ 081089c4 0847
     .zero  0x2
-lit_gmenutexttilebuffer_89c8:
-    .word  gMenuTextTileBuffer            @ 081089c8 c0a20202  0x204 bytes cleared: banlist block filled by the password input (dispatch_banlist_pass_input_frame).
+lit_gsharedmenuworkbuffer_89c8:
+    .word  gSharedMenuWorkBuffer          @ 081089c8 c0a20202  0x204 bytes cleared: banlist block filled by the password input (dispatch_banlist_pass_input_frame).
 lit_gprng_89cc:
     .word  gPrng                          @ 081089cc 40000003  Step field halfword at +0x204.
 lit_gprng_step_ctr_mask_89d0:
@@ -2274,10 +2274,10 @@ return_one_forb_ltd_lists_step8_stub:
     movs r0,#0x1    @ 081089d4 0120
     bx lr                                    @ 081089d6 7047
 
-@ Step 7 of forb_ltd_lists_page_step_fns: banlist password input frame. Return 0 while dispatch_banlist_pass_input_frame(gMenuTextTileBuffer) returns 0. Then reset_obj_palette_vram_and_list(gVijaState) and store_ewram_ctx_ptr_and_clear_mode_flags(gCardListFontBuf). gPrng+0x23a bit 0 clear: open the Save banlist picker: kind gCardListState+0x18 = 5, +0x1a = CARD_LIST_PREV_KIND_NONE, +0x1c = section +4; cursor row gCardListView+0x24 = first i from gCardListState+0x24 below get_card_list_kind_entry_count() with check_card_list_entry_valid(i) == 0 (first unsaved custom slot), else +0x24; top row +0x26 = 0; step 3. Bit 0 set (input not committed): section +4 = +0x1c, set gPrng+0x244 bit 0, step 0. Return 1.
+@ Step 7 of forb_ltd_lists_page_step_fns: banlist password input frame. Return 0 while dispatch_banlist_pass_input_frame(gSharedMenuWorkBuffer) returns 0. Then reset_obj_palette_vram_and_list(gVijaState) and store_ewram_ctx_ptr_and_clear_mode_flags(gCardListFontBuf). gPrng+0x23a bit 0 clear: open the Save banlist picker: kind gCardListState+0x18 = 5, +0x1a = CARD_LIST_PREV_KIND_NONE, +0x1c = section +4; cursor row gCardListView+0x24 = first i from gCardListState+0x24 below get_card_list_kind_entry_count() with check_card_list_entry_valid(i) == 0 (first unsaved custom slot), else +0x24; top row +0x26 = 0; step 3. Bit 0 set (input not committed): section +4 = +0x1c, set gPrng+0x244 bit 0, step 0. Return 1.
 tick_banlist_pass_input_frame:
     push {r4,r5,r6,lr}                       @ 081089d8 70b5
-    ldr r0, lit_gmenutexttilebuffer_8a1c     @ 081089da 1048
+    ldr r0, lit_gsharedmenuworkbuffer_8a1c     @ 081089da 1048
     bl dispatch_banlist_pass_input_frame     @ 081089dc 12f760fe
     cmp r0,#0x0                              @ 081089e0 0028
     beq LAB_08108ab8                         @ 081089e2 69d0
@@ -2306,8 +2306,8 @@ tick_banlist_pass_input_frame:
     movs r1,#0x24    @ 08108a16 2421
     ldrsh r4,[r4,r1]                         @ 08108a18 645e
     b LAB_08108a3a                           @ 08108a1a 0ee0
-lit_gmenutexttilebuffer_8a1c:
-    .word  gMenuTextTileBuffer            @ 08108a1c c0a20202  Argument of dispatch_banlist_pass_input_frame: the 0x204-byte banlist block being entered.
+lit_gsharedmenuworkbuffer_8a1c:
+    .word  gSharedMenuWorkBuffer          @ 08108a1c c0a20202  Argument of dispatch_banlist_pass_input_frame: the 0x204-byte banlist block being entered.
 lit_gvijastate_8a20:
     .word  gVijaState                     @ 08108a20 b09e0202  OBJ shadow pointer argument of reset_obj_palette_vram_and_list.
 lit_gcardlistfontbuf_8a24:

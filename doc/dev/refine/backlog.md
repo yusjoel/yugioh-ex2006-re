@@ -28,7 +28,7 @@
 
 ### R5-F22-CROSS-MODULE-GLOBALS
 
-状态 OPEN。F22 消费者证明下列现有全局名与用途不符，因定义或主要用户在已完成模块，F22 只在 EOL/plate 写明用途，未改名：`run_campaign_card_select_handler_10_proto_row`（`0x02001138`，`gCardListDisplayBuf` 的别名，F22 用作 0x118 B 当前卡组记录）、`gCampaignSpriteCtxBase`（`0x02001250`，卡组配方数组，每条 0x118 B）、`IWRAM_OBJ_SCRATCH_BUF`（`0x03000288`，IWRAM 卡组记录）、`gMenuTextTileBuffer`（`0x0202a2c0`，F22 用作禁卡表密码输入缓冲）。改名须同步 Ghidra、源码钉住、常量与所有模块。证据见 [F22-Seg-5](F22-Seg-5.proposal.md)、[F22-Seg-8](F22-Seg-8.proposal.md)。本项不计入正引用补漏数。
+状态 CLOSED。四个 RAM 对象已定名为 `gCurrentDeckRecord`、`gDeckRecipeRecords`、`gLinkDeckRecord` 和 `gSharedMenuWorkBuffer`。同步六个模块的原址用址和实际 Ghidra 引用，修复 F01 两个误定型 u32。正式与隔离 ROM 逐字节一致。见 [F22-Seg-5b 评审与验收](F22-Seg-5b.review.md)。
 
 ### F22→F23 跟进
 

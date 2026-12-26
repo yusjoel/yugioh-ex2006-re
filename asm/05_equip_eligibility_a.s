@@ -19267,7 +19267,7 @@ check_equip_slot_eligible_by_card_id_score_stride:
 check_equip_slot_eligible_by_card_id_score_gdfs:
     .word  gDuelFieldSlots                @ 08051844 10c50102
 check_equip_slot_eligible_by_card_id_score_cid_1250:
-    .word  0x00001250                     @ 08051848 50120000  card_id=0x1250 (not in card-stats.s; equip BST leaf; distinct from GSETTINGS_TEXT_FIELD_A_OFF=0x1250)
+    .word  0x00001250                     @ 08051848 50120000  Card ID 0x1250 for this equip BST comparison.
 LAB_0805184c:
     ldr r0, check_equip_slot_eligible_by_card_id_score_cid_12e4 @ 0805184c 0548
     cmp r1,r0                                @ 0805184e 8142

@@ -465,7 +465,7 @@ LAB_080f447c:
 LAB_080f4496:
     movs r0,#0x9    @ 080f4496 0920
     bl write_banlist_limits_to_ewram         @ 080f4498 faf758fe
-    ldr r5, lit_gcardlistdisplaybuf_4544     @ 080f449c 294d
+    ldr r5, lit_gcurrentdeckrecord_4544     @ 080f449c 294d
     movs r4,#0x8c    @ 080f449e 8c24
     lsls r4,r4,#0x1    @ 080f44a0 6400
     adds r0,r5,#0x0    @ 080f44a2 281c
@@ -544,8 +544,8 @@ lit_card_catalog_last_id_u16_453c:
     .word  card_catalog_last_id_u16       @ 080f453c ca7c5b09  Last card-catalog ID, used as the inventory initialization bound.
 lit_player_card_inventory_base_4540:
     .word  player_card_inventory_base     @ 080f4540 06000002  Base of per-card inventory records indexed by ID times two.
-lit_gcardlistdisplaybuf_4544:
-    .word  gCardListDisplayBuf            @ 080f4544 38110002  Start of the two adjacent starter-deck display rows cleared here.
+lit_gcurrentdeckrecord_4544:
+    .word  gCurrentDeckRecord             @ 080f4544 38110002  Start of the two adjacent starter-deck display rows cleared here.
 lit_starter_deck_row_to_settings_offset_4548:
     .word  STARTER_DECK_ROW_TO_SETTINGS_OFFSET @ 080f4548 dc590000  Offset from the second display row at 0x02001250 to gSettings.
 lit_starter_deck_name_string_id_454c:
@@ -14927,13 +14927,13 @@ LAB_080fae94:
     lsls r0,r0,#0x2    @ 080fae98 8000
     subs r0,r0,r1    @ 080fae9a 401a
     lsls r0,r0,#0x3    @ 080fae9c c000
-    ldr r1, lit_gcampaignspritectxbase_aea4  @ 080fae9e 0149
+    ldr r1, lit_gdeckreciperecords_aea4  @ 080fae9e 0149
     adds r0,r0,r1    @ 080faea0 4018
     b LAB_080faeaa                           @ 080faea2 02e0
-lit_gcampaignspritectxbase_aea4:
-    .word  gCampaignSpriteCtxBase         @ 080faea4 50120002  First saved deck recipe. Add 0x118 times the received index in 0..59.
+lit_gdeckreciperecords_aea4:
+    .word  gDeckRecipeRecords             @ 080faea4 50120002  First saved deck recipe. Add 0x118 times the received index in 0..59.
 LAB_080faea8:
-    ldr r0, lit_gcardlistdisplaybuf_aeb8     @ 080faea8 0348
+    ldr r0, lit_gcurrentdeckrecord_aeb8     @ 080faea8 0348
 LAB_080faeaa:
     movs r2,#0x8c    @ 080faeaa 8c22
     lsls r2,r2,#0x1    @ 080faeac 5200
@@ -14941,8 +14941,8 @@ LAB_080faeaa:
     bl copy_bytes_by_halfword                @ 080faeb0 f9f7f8ff
     b LAB_080faeca                           @ 080faeb4 09e0
     .zero  0x2
-lit_gcardlistdisplaybuf_aeb8:
-    .word  gCardListDisplayBuf            @ 080faeb8 38110002  Current-deck destination for the special reply index 0xffff.
+lit_gcurrentdeckrecord_aeb8:
+    .word  gCurrentDeckRecord             @ 080faeb8 38110002  Current-deck destination for the special reply index 0xffff.
 LAB_080faebc:
     ldrb r1,[r3,#0xe]                        @ 080faebc 997b
     lsls r0,r1,#0xe    @ 080faebe 8803
@@ -16617,7 +16617,7 @@ LAB_080fbb5a:
     pop {r1}                                 @ 080fbb5c 02bc
     bx r1                                    @ 080fbb5e 0847
 
-@ Build the starter deck row for preset r0 using the pointer and count in struct_deck_table. The table has six records. Clear 0x118 bytes at gCardListDisplayBuf, store the saved language at offset 0x17 and copy up to 0x16 bytes of the localized name for ID 0x5e7 plus the preset. Terminate the name at offset 0x16. Convert each packed internal card ID, add its two-bit quantity to the inventory and append one halfword ID per copy from offset 0x1c. Store the total at offset 0x18, copy the row to gStarterDeckSavedRow and set bit 1 of the word at destination plus 0x4088.
+@ Build the starter deck row for preset r0 using the pointer and count in struct_deck_table. The table has six records. Clear 0x118 bytes at gCurrentDeckRecord, store the saved language at offset 0x17 and copy up to 0x16 bytes of the localized name for ID 0x5e7 plus the preset. Terminate the name at offset 0x16. Convert each packed internal card ID, add its two-bit quantity to the inventory and append one halfword ID per copy from offset 0x1c. Store the total at offset 0x18, copy the row to gStarterDeckSavedRow and set bit 1 of the word at destination plus 0x4088.
 build_starter_deck_display_entry:
     push {r4,r5,r6,r7,lr}                    @ 080fbb60 f0b5
     .hword 0x4657    @ 080fbb62 5746
@@ -16626,7 +16626,7 @@ build_starter_deck_display_entry:
     push {r5,r6,r7}                          @ 080fbb68 e0b4
     sub sp,#0x4                              @ 080fbb6a 81b0
     adds r4,r0,#0x0    @ 080fbb6c 041c
-    ldr r0, lit_gcardlistdisplaybuf_bc5c     @ 080fbb6e 3b48
+    ldr r0, lit_gcurrentdeckrecord_bc5c     @ 080fbb6e 3b48
     .hword 0x4681    @ 080fbb70 8146
     ldr r0, lit_struct_deck_table_bc60       @ 080fbb72 3b48
     lsls r1,r4,#0x3    @ 080fbb74 e100
@@ -16743,8 +16743,8 @@ LAB_080fbc26:
     pop {r0}                                 @ 080fbc56 01bc
     bx r0                                    @ 080fbc58 0047
     .zero  0x2
-lit_gcardlistdisplaybuf_bc5c:
-    .word  gCardListDisplayBuf                           @ 080fbc5c 38110002  Build the current 0x118-byte starter deck row in this buffer.
+lit_gcurrentdeckrecord_bc5c:
+    .word  gCurrentDeckRecord             @ 080fbc5c 38110002  Build the current 0x118-byte starter deck row in this buffer.
 lit_struct_deck_table_bc60:
     .word  struct_deck_table              @ 080fbc60 54fde509  Six preset rows, each containing a deck pointer and a u32 entry count.
 lit_current_deck_to_settings_offset_bc64:

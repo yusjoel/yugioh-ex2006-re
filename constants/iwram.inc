@@ -23,8 +23,8 @@
 .equ gIg2dNceBuffBase, 0x03000c08  @ NceBuff 缓冲池基址 (slot = base + count*0x1000)
 .equ gIg2dCharPoolBase,0x03002c08  @ char-data 缓冲池基址 (slot = base + count*0x1000)
 
-@ Seg-8 addition: IWRAM OBJ attribute scratch buffer
-.equ IWRAM_OBJ_SCRATCH_BUF,       0x03000288  @ IWRAM OBJ attribute scratch buffer (0x118 bytes); 4 ROM refs
+@ 链路传输与卡表载入保存共用
+.equ gLinkDeckRecord,            0x03000288  @ 0x118 B 链路卡组记录
 @ Seg-9 addition: campaign OAM attribute buffer mid-point (gPrng+0x20c absolute)
 .equ tick_campaign_card_selector_oam_attr_buf, 0x0300024c  @ gPrng+0x20c; OAM attr buf accessed as table base; 1 ROM ref
 .equ gKeyInputHeld, 0x03000186

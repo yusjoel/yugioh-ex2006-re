@@ -3902,7 +3902,7 @@ LAB_0801e844:
 load_card_fs_entry_to_struct_card_fs_data_block:
     .word  gCardFsDataBlock               @ 0801e84c b4e20102  gCardFsDataBlock base; card FS slot data block (stride=0x108); 4 raw refs
 
-@ Reads card FS data block (base 0x0201e2b4, stride=0x108, indexed by r0=slot_index) and fills up to three sub-arrays of display entries (halfword) into the target buffer at r1. Sub-array counts stored at [r1+0x18], [r1+0x19], [r1+0x1a]; entries sourced from card_stats_table and mapping table at 0x0201ff60. Callers: fill_card_fs_display_entries_for_card_list (fixed r1=0x02001138), FUN_0802752c, FUN_0802803c. Clears three word fields at r1 before filling (init write cursors). No return value (void). r0=u8 slot_index [0..1], r1=ptr display_buffer. Constants: 0x108=card FS data block stride (slot*0x108=slot*33*8).
+@ Build the card FS lists for slot r0 from the deck record in r1. Read three counts at record offsets 0x18 through 0x1a and halfword card IDs at 0x1c, 0xbc and 0xda. Clear the destination slot counts, look up card statistics, and write the resulting entries and counts to gCardFsDataBlock plus r0 times 0x108. Some list paths also store card IDs in gCardIdCache.
 fill_card_fs_display_entries:
     push {r4,r5,r6,r7,lr}                    @ 0801e850 f0b5
     .hword 0x4657    @ 0801e852 5746
@@ -4057,15 +4057,15 @@ PTR_card_stats_table_0801e96c:
 fill_card_fs_display_entries_card_id_cache:
     .word  gCardIdCache                   @ 0801e970 60ff0102  gCardIdCache base; EWRAM card id lookup/mapping cache; 5 raw refs
 
-@ Specialized wrapper for fill_card_fs_display_entries (FUN_0801e850) that fixes the second argument to 0x02001138 (card_list slot display buffer EWRAM address) and forwards r0 (slot_index) unchanged. Called by FUN_0802752c to write card FS data into the card_list slot display buffer. No computation logic; single ldr overwrites r1 then jumps to core function. r0=u8 slot_index [0..1]. Returns void.
+@ Build the card FS lists for slot r0 using gCurrentDeckRecord as the input record. Forward r0 to fill_card_fs_display_entries and supply the fixed record address in r1.
 fill_card_fs_display_entries_for_card_list:
     push {lr}                                @ 0801e974 00b5
-    ldr r1, fill_card_fs_display_entries_for_card_list_display_buf @ 0801e976 0249
+    ldr r1, fill_card_fs_display_entries_current_deck_record @ 0801e976 0249
     bl fill_card_fs_display_entries          @ 0801e978 fff76aff
     pop {r0}                                 @ 0801e97c 01bc
     bx r0                                    @ 0801e97e 0047
-fill_card_fs_display_entries_for_card_list_display_buf:
-    .word  gCardListDisplayBuf            @ 0801e980 38110002  gCardListDisplayBuf; card list slot display buffer; 12 raw refs
+fill_card_fs_display_entries_current_deck_record:
+    .word  gCurrentDeckRecord             @ 0801e980 38110002  Input deck record for the fixed-source wrapper.
 
 @ Called by FUN_0801fec0 (large duel scene switch dispatcher) and FUN_08027714 (duel field prng). Main frame driver for the duel field, dispatches on global state flags via multiple paths: (1) checks [0x02023130+0x88*4] bit-mask 0xff<<10 - if 0 enters prng anim path: checks [BASE+0x21e] bit0 and [BASE+0x226] bit0, if met calls request_sound_engine_code10 + tick_duel_field_fadein_step; (2) checks multiple flags then calls advance_duel_turn_by_prng_anim; (3) conditionally calls enqueue_duel_phase_sprite_by_side; (4) conditionally calls init_duel_phase_display_flag_with_sprite; (5) unconditionally calls render_duel_field_oam_all; (6) multi-branch calls tick_card_list_scene_frame / tick_zone_display_frame / advance_duel_turn_by_prng_anim; (7) clears prng+0x213/0x217 bit7. Exit: LAB_0801ec84=movs r0,#1; LAB_0801eb70=movs r0,#0; via pop {r3}; restore r8-r10; pop {r4-r7}; pop {r1}; bx r1.
 @ 
@@ -5601,7 +5601,7 @@ DWORD_0801f5c4:
 DWORD_0801f5c8:
     .word  0x00006e48                     @ 0801f5c8 486e0000
 DWORD_0801f5cc:
-    .word  0x0000114f                     @ 0801f5cc 4f110000
+    .word  CURRENT_DECK_RECORD_NAME_LANG_OFFSET @ 0801f5cc 4f110000
 DWORD_0801f5d0:
     .word  0x09e58d0c                     @ 0801f5d0 0c8de509
 DWORD_0801f5d4:
@@ -7484,9 +7484,9 @@ DWORD_08020438:
 DWORD_0802043c:
     .word  0x00006e57                     @ 0802043c 576e0000
 DWORD_08020440:
-    .word  0x0000114f                     @ 08020440 4f110000
+    .word  CURRENT_DECK_RECORD_NAME_LANG_OFFSET @ 08020440 4f110000
 DWORD_08020444:
-    .word  0x00001138                     @ 08020444 38110000
+    .word  CURRENT_DECK_RECORD_OFFSET     @ 08020444 38110000
 DWORD_08020448:
     .word  0x02006e48                     @ 08020448 486e0002
 DWORD_0802044c:
@@ -7587,9 +7587,9 @@ DWORD_08020508:
 DWORD_0802050c:
     .word  0x00006c2c                     @ 0802050c 2c6c0000
 DWORD_08020510:
-    .word  0x00001267                     @ 08020510 67120000
+    .word  DECK_RECIPE_NAME_LANG_OFFSET   @ 08020510 67120000
 DWORD_08020514:
-    .word  0x00001250                     @ 08020514 50120000
+    .word  DECK_RECIPE_TABLE_OFFSET       @ 08020514 50120000
 DWORD_08020518:
     .word  0x02023360                     @ 08020518 60330202
 DWORD_0802051c:
@@ -12737,9 +12737,9 @@ DWORD_08022fb0:
 DWORD_08022fb4:
     .word  0x00006e48                     @ 08022fb4 486e0000
 DWORD_08022fb8:
-    .word  0x0000114f                     @ 08022fb8 4f110000
+    .word  CURRENT_DECK_RECORD_NAME_LANG_OFFSET @ 08022fb8 4f110000
 DWORD_08022fbc:
-    .word  0x00001138                     @ 08022fbc 38110000
+    .word  CURRENT_DECK_RECORD_OFFSET     @ 08022fbc 38110000
 DWORD_08022fc0:
     .word  0x09e58d0c                     @ 08022fc0 0c8de509
 DWORD_08022fc4:
@@ -16330,12 +16330,12 @@ LAB_08024b88:
     lsls r0,r0,#0x2    @ 08024ba8 8000
     subs r0,r0,r7    @ 08024baa c01b
     lsls r0,r0,#0x3    @ 08024bac c000
-    ldr r2, rtfts_gsettings_text_field_a_off @ 08024bae 324a
+    ldr r2, rtfts_deck_recipe_table_offset @ 08024bae 324a
     adds r1,r3,r2    @ 08024bb0 9918
     adds r1,r1,r0    @ 08024bb2 0918
     .hword 0x4689    @ 08024bb4 8946
     adds r0,r0,r3    @ 08024bb6 c018
-    ldr r3, rtfts_gsettings_text_field_b_off @ 08024bb8 304b
+    ldr r3, rtfts_deck_recipe_name_lang_offset @ 08024bb8 304b
     adds r0,r0,r3    @ 08024bba c018
     ldrb r0,[r0,#0x0]                        @ 08024bbc 0078
     rsbs r1,r0,#0    @ 08024bbe 4142
@@ -16430,10 +16430,10 @@ render_text_font_select_jp_base_tbl:
     .word  font_jp_base_table             @ 08024c70 54f8e509  0x09e5f854: JP font base table ptr
 rtfts_gsettings_font_table_off:
     .word  GSETTINGS_FONT_TABLE_OFF       @ 08024c74 f0530000
-rtfts_gsettings_text_field_a_off:
-    .word  GSETTINGS_TEXT_FIELD_A_OFF     @ 08024c78 50120000
-rtfts_gsettings_text_field_b_off:
-    .word  GSETTINGS_TEXT_FIELD_B_OFF     @ 08024c7c 67120000
+rtfts_deck_recipe_table_offset:
+    .word  DECK_RECIPE_TABLE_OFFSET       @ 08024c78 50120000
+rtfts_deck_recipe_name_lang_offset:
+    .word  DECK_RECIPE_NAME_LANG_OFFSET   @ 08024c7c 67120000
 rtfts_bg_char_vram_cb2:
     .word  BG_CHAR_VRAM_CB2               @ 08024c80 00400006
 rtfts_card_desc_bg_vram_a:
@@ -20828,12 +20828,12 @@ run_campaign_step20_card_display_init:
     lsrs r1,r1,#0x1c    @ 08026cd0 090f
     lsls r2,r2,#0x1d    @ 08026cd2 5207
     lsrs r2,r2,#0x1d    @ 08026cd4 520f
-    ldr r3, step20_campaign_duelist_name_row_a @ 08026cd6 234b
+    ldr r3, step20_current_deck_record_name_lang_offset @ 08026cd6 234b
     adds r3,r3,r6    @ 08026cd8 9b19
     .hword 0x4698    @ 08026cda 9846
     ldrb r0,[r3,#0x0]                        @ 08026cdc 1878
     str r0,[sp,#0x0]                         @ 08026cde 0090
-    ldr r0, step20_campaign_duelist_name_row_b @ 08026ce0 2148
+    ldr r0, step20_current_deck_record_offset @ 08026ce0 2148
     adds r5,r6,r0    @ 08026ce2 3518
     str r5,[sp,#0x4]                         @ 08026ce4 0195
     movs r0,#0x0    @ 08026ce6 0020
@@ -20896,10 +20896,10 @@ step20_ewram_base:
     .word  EWRAM_BASE                     @ 08026d5c 00000002
 step20_duel_scene_field_off_6e57:
     .word  DUEL_SCENE_FIELD_OFF_6E57      @ 08026d60 576e0000
-step20_campaign_duelist_name_row_a:
-    .word  CAMPAIGN_DUELIST_NAME_ROW_A    @ 08026d64 4f110000
-step20_campaign_duelist_name_row_b:
-    .word  CAMPAIGN_DUELIST_NAME_ROW_B    @ 08026d68 38110000
+step20_current_deck_record_name_lang_offset:
+    .word  CURRENT_DECK_RECORD_NAME_LANG_OFFSET @ 08026d64 4f110000
+step20_current_deck_record_offset:
+    .word  CURRENT_DECK_RECORD_OFFSET     @ 08026d68 38110000
 step20_gplayername:
     .word  gPlayerName                    @ 08026d6c 486e0002
 step20_deck_rec_tbl_ptr:
@@ -20952,7 +20952,7 @@ LAB_08026da4:
     subs r0,r0,r4    @ 08026dce 001b
     lsls r0,r0,#0x3    @ 08026dd0 c000
     adds r0,r0,r6    @ 08026dd2 8019
-    ldr r4, step20_gsettings_text_field_b_off @ 08026dd4 1d4c
+    ldr r4, step20_deck_recipe_name_lang_offset @ 08026dd4 1d4c
     adds r0,r0,r4    @ 08026dd6 0019
     ldrb r0,[r0,#0x0]                        @ 08026dd8 0078
     str r0,[sp,#0x0]                         @ 08026dda 0090
@@ -20962,7 +20962,7 @@ LAB_08026da4:
     lsls r0,r0,#0x2    @ 08026de2 8000
     subs r0,r0,r5    @ 08026de4 401b
     lsls r0,r0,#0x3    @ 08026de6 c000
-    ldr r5, step20_gsettings_text_field_a_off @ 08026de8 194d
+    ldr r5, step20_deck_recipe_table_offset @ 08026de8 194d
     adds r4,r6,r5    @ 08026dea 7419
     adds r0,r0,r4    @ 08026dec 0019
     str r0,[sp,#0x4]                         @ 08026dee 0190
@@ -21011,10 +21011,10 @@ step20_deck_rec_tbl_ptr_b:
     .word  deck_record_table              @ 08026e44 0c8de509  0x09e58d0c: deck_record_table ptr 2nd ref
 step20_gsettings_offset_1:
     .word  GSETTINGS_OFFSET               @ 08026e48 2c6c0000
-step20_gsettings_text_field_b_off:
-    .word  GSETTINGS_TEXT_FIELD_B_OFF     @ 08026e4c 67120000
-step20_gsettings_text_field_a_off:
-    .word  GSETTINGS_TEXT_FIELD_A_OFF     @ 08026e50 50120000
+step20_deck_recipe_name_lang_offset:
+    .word  DECK_RECIPE_NAME_LANG_OFFSET   @ 08026e4c 67120000
+step20_deck_recipe_table_offset:
+    .word  DECK_RECIPE_TABLE_OFFSET       @ 08026e50 50120000
 step20_ptr_gduelscenebase_1:
     .word  gDuelSceneBase                 @ 08026e54 60330202
 step20_ptr_gprng_1:
@@ -22125,7 +22125,7 @@ LAB_08027658:
     lsls r1,r1,#0x2    @ 08027662 8900
     subs r1,r1,r0    @ 08027664 091a
     lsls r1,r1,#0x3    @ 08027666 c900
-    ldr r0, step26_gcampaignspritectxbase    @ 08027668 1548
+    ldr r0, step26_gdeckreciperecords    @ 08027668 1548
     adds r1,r1,r0    @ 0802766a 0918
     movs r0,#0x1    @ 0802766c 0120
     bl fill_card_fs_display_entries          @ 0802766e f7f7eff8
@@ -22165,8 +22165,8 @@ LAB_08027672:
     orrs r1,r0    @ 080276b8 0143
     strh r1,[r2,#0x0]                        @ 080276ba 1180
     bl SUB_08026714                          @ 080276bc fff72af8
-step26_gcampaignspritectxbase:
-    .word  gCampaignSpriteCtxBase         @ 080276c0 50120002
+step26_gdeckreciperecords:
+    .word  gDeckRecipeRecords             @ 080276c0 50120002  Deck recipe array. The caller adds the selected record index times 0x118.
 step26_gduelfieldstate_1:
     .word  gDuelFieldState                @ 080276c4 30310202
 step26_ptr_gduelscenebase_1:
@@ -23122,7 +23122,7 @@ switchD_08027caa__caseD_4:
     strh r0,[r4,#0x0]                        @ 08027d98 2080
     .hword 0x4668    @ 08027d9a 6846
     adds r0,#0x22    @ 08027d9c 2230
-    ldr r1, swD_case4_iwram_obj_scratch_buf  @ 08027d9e 0549
+    ldr r1, lit_link_deck_record_08027db4  @ 08027d9e 0549
     movs r2,#0x8c    @ 08027da0 8c22
     lsls r2,r2,#0x1    @ 08027da2 5200
     bl copy_bytes_by_halfword                @ 08027da4 cdf07ef8
@@ -23131,8 +23131,8 @@ switchD_08027caa__caseD_4:
     adds r0,r4,#0x0    @ 08027dac 201c
     bl queue_sio_send_payload                @ 08027dae c5f053fd
     b switchD_08027caa__default              @ 08027db2 3de0
-swD_case4_iwram_obj_scratch_buf:
-    .word  IWRAM_OBJ_SCRATCH_BUF          @ 08027db4 88020003
+lit_link_deck_record_08027db4:
+    .word  gLinkDeckRecord                @ 08027db4 88020003  Source of the 0x118-byte deck record copied into the link payload.
 switchD_08027caa__caseD_3:
     add r0,sp,#0x13c                         @ 08027db8 4fa8
     movs r1,#0x3    @ 08027dba 0321
@@ -23787,7 +23787,7 @@ LAB_080281e8:
     lsls r1,r1,#0x2    @ 08028236 8900
     subs r1,r1,r2    @ 08028238 891a
     lsls r1,r1,#0x3    @ 0802823a c900
-    ldr r3, run_campaign_card_select_handler_9_sprite_ctx_off @ 0802823c 084b
+    ldr r3, run_campaign_card_select_handler_9_deck_recipe_offset @ 0802823c 084b
     adds r2,r7,r3    @ 0802823e fa18
     adds r1,r1,r2    @ 08028240 8918
     movs r2,#0x8c    @ 08028242 8c22
@@ -23803,8 +23803,8 @@ run_campaign_card_select_handler_9_ewram_base:
     .word  EWRAM_BASE                     @ 08028258 00000002
 run_campaign_card_select_handler_9_chall_bits_off:
     .word  GSETTINGS_FONT_TABLE_OFF       @ 0802825c f0530000
-run_campaign_card_select_handler_9_sprite_ctx_off:
-    .word  GSETTINGS_TEXT_FIELD_A_OFF     @ 08028260 50120000
+run_campaign_card_select_handler_9_deck_recipe_offset:
+    .word  DECK_RECIPE_TABLE_OFFSET       @ 08028260 50120000
 LAB_08028264:
     adds r0,r6,#0x0    @ 08028264 301c
     movs r1,#0x6    @ 08028266 0621
@@ -23823,7 +23823,7 @@ run_campaign_card_select_handler_10:
     movs r0,#0x91    @ 0802827c 9120
     lsls r0,r0,#0x1    @ 0802827e 4000
     add r0,sp                                @ 08028280 6844
-    ldr r1, run_campaign_card_select_handler_10_proto_row_slot @ 08028282 0649
+    ldr r1, run_campaign_card_select_handler_10_current_deck_record_slot @ 08028282 0649
     movs r2,#0x8c    @ 08028284 8c22
     lsls r2,r2,#0x1    @ 08028286 5200
     bl copy_bytes_by_halfword                @ 08028288 ccf00cfe
@@ -23834,8 +23834,8 @@ run_campaign_card_select_handler_10:
     b finalize_campaign_card_select_frame    @ 08028296 b4e0
 run_campaign_card_select_handler_10_oam_hidden:
     .word  OAM_ATTR0_HIDDEN               @ 08028298 ffff0000
-run_campaign_card_select_handler_10_proto_row_slot:
-    .word  run_campaign_card_select_handler_10_proto_row @ 0802829c 38110002
+run_campaign_card_select_handler_10_current_deck_record_slot:
+    .word  gCurrentDeckRecord             @ 0802829c 38110002  Current 0x118-byte deck record copied into the link reply payload.
 
 @ Campaign card-select dispatch case 11. Read the parent frame halfword at sp+2 as the catalog card ID and call add_player_card_quantity with an increment of 1. Continue to the shared tail at 080282b6 for write_save_image_to_sram, sprite row type 8 and frame finalization.
 run_campaign_card_select_handler_11:
@@ -25717,8 +25717,8 @@ LAB_0802923a:
     ldrb r7,[r5,#0x0]                        @ 08029256 2f78
     ands r0,r7    @ 08029258 3840
     strb r0,[r5,#0x0]                        @ 0802925a 2870
-    ldr r4, LAB_080292a4                     @ 0802925c 114c
-    ldr r1, LAB_080292a8                     @ 0802925e 1249
+    ldr r4, lit_link_deck_record_080292a4                     @ 0802925c 114c
+    ldr r1, lit_current_deck_record_080292a8                     @ 0802925e 1249
     movs r2,#0x8c    @ 08029260 8c22
     lsls r2,r2,#0x1    @ 08029262 5200
     adds r0,r4,#0x0    @ 08029264 201c
@@ -25753,12 +25753,10 @@ LAB_0802929c:
 LAB_080292a0:
     adds r3,#0x60    @ 080292a0 6033
     lsls r2,r0,#0x8    @ 080292a2 0202
-LAB_080292a4:
-    lsls r0,r1,#0xa    @ 080292a4 8802
-    lsls r0,r0,#0xc    @ 080292a6 0003
-LAB_080292a8:
-    asrs r0,r7,#0x4    @ 080292a8 3811
-    lsls r0,r0,#0x8    @ 080292aa 0002
+lit_link_deck_record_080292a4:
+    .word  gLinkDeckRecord               @ 080292a4 88020003  Link deck record destination for the 0x118-byte copy.
+lit_current_deck_record_080292a8:
+    .word  gCurrentDeckRecord            @ 080292a8 38110002  Current deck record source for the 0x118-byte copy.
 LAB_080292ac:
     .hword 0xeb00    @ 080292ac 00eb
     lsls r1,r0,#0x8    @ 080292ae 0102

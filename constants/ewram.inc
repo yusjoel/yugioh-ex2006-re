@@ -220,9 +220,7 @@
                                              @ confirmed from eval/080566f4.proposal.md: ACTIVATION_STATE_BASE
 .equ gCardFsDataBlock,           0x0201e2b4  @ card FS slot data block base (4 raw refs; stride=0x108 per slot)
 .equ gCardIdCache,               0x0201ff60  @ EWRAM card id lookup/mapping cache (5 raw refs)
-.equ gCardListDisplayBuf,        0x02001138  @ card list slot display buffer (12 raw refs)
-@ Seg-9 alias: same address used as campaign handler_10 sprite row prototype source
-.equ run_campaign_card_select_handler_10_proto_row, 0x02001138  @ alias for gCardListDisplayBuf (Seg-9 REF slot gas_label)
+.equ gCurrentDeckRecord,         0x02001138  @ 当前 0x118 B 卡组记录
 .equ gZoneActivTable,            0x020230f0  @ zone activation player table (1 ref; 2-word array [player0,player1])
                                              @ med-conf (single ref; semantics from indexing by player 0/1 context)
 .equ gDuelSceneBase,             0x02023360  @ duel scene / campaign card-select scene base (192 raw refs)
@@ -269,8 +267,6 @@
 
 @ gSettings sub-struct offsets (render_text_with_font_type_select)
 .equ GSETTINGS_FONT_TABLE_OFF,    0x000053f0  @ gSettings+0x53f0 = JP font pointer table; 10 ROM refs
-.equ GSETTINGS_TEXT_FIELD_A_OFF,  0x00001250  @ gSettings+0x1250 = text render field A; med-conf; 3 ROM refs
-.equ GSETTINGS_TEXT_FIELD_B_OFF,  0x00001267  @ gSettings+0x1267 = text render field B; med-conf; 3 ROM refs
 
 @ P1 LP display block field
 .equ P1LP_BLOCK2_OFF_1CE8,           0x1ce8  @ [gP1LifePoints+0x1ce8] LP display block2 field; 184 ROM refs
@@ -278,13 +274,13 @@
 
 @ Campaign scene globals
 .equ gCampaignDisplayState,       0x02029e90  @ campaign display state buffer (0x20 bytes); med-conf; 6 ROM refs
-.equ gCampaignSpriteCtxBase,      0x02001250  @ campaign sprite context base; med-conf; 7 ROM refs
+.equ gDeckRecipeRecords,         0x02001250  @ 60 个 0x118 B 卡组配方记录
 
 .equ gDemoState,                 0x02029EC0  @ demo 过场动画状态结构
 .equ gCardListState,             0x0202A4D0  @ 卡表状态 (0x4ee4 B)：+0 模式、+2 退出码、+4 区段、+6 页、+0x1a14 计数表
 .equ gCardListView,              0x0202F3C0  @ 卡表显示上下文 (0x80 B)：+0x1e/+0x1f 显示标志、+0x38 槽类型
 .equ gCardListFontBuf,           0x0202F440  @ 卡表字体缓冲；init_card_list_scene_state 经 store_ewram_ctx_ptr_and_clear_mode_flags 装入 gFontJpCtx+0
-.equ gCardListField0Save,       0x02006C34  @ 4 B，区段 0..3 的字段 (s,0) 存档（1..5，载入时越界取 3）；= gCardListDisplayBuf+0x5afc
+.equ gCardListField0Save,       0x02006C34  @ 4 B，区段 0..3 的字段 (s,0) 存档（1..5，载入时越界取 3）；= gCurrentDeckRecord+0x5afc
                                              @ +0x88 = u32 fs_load 返回的解压数据指针
                                              @ +0x8c = u32 packed bitfield
                                              @         bit 0      = done flag
@@ -765,8 +761,8 @@ gDuelPhaseFlags_criteria_arr_base = 0x0201b850  @ gDuelPhaseFlags+0x5c0: base ad
 @ 挑战规则检查与提示共用的消息缓冲区
 .equ gChallengeRuleMessage, 0x0203a2c0
 
-@ F20-Seg-3 供字体上下文使用的菜单图块缓冲区及语言选择状态
-.equ gMenuTextTileBuffer, 0x0202a2c0
+@ 字体上下文和禁限卡表流程共用的菜单工作区
+.equ gSharedMenuWorkBuffer, 0x0202a2c0
 .equ gLangSelectState, 0x020297e0
 
 @ F20-Seg-4 两个 Options 子页共享的状态字

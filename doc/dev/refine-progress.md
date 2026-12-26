@@ -6,8 +6,8 @@
 
 - **主序进度**：00–24 共 **25/25 个模块**已完成主序，历史正引用补漏剩余 0 项。
 - **最近验收模块**：`asm/24_libc_runtime.s`，`[0x08110dc8, 0x084c7638)`，已完成 **16/16 段**。
-- **最近完成**：[F18-Seg-9b](refine/F18-Seg-9b.review.md) 已验收 Password 入口命名及菜单表生成。
-- **下一任务**：复核 [F22 跨模块全局命名](refine/backlog.md#r5-f22-cross-module-globals)，按消费者和所有引用同步定名。
+- **最近完成**：[F22-Seg-5b](refine/F22-Seg-5b.review.md) 已验收四个跨模块 RAM 对象及 44 个原址用址。
+- **下一任务**：处理 [F23-Seg-1 跟进](refine/backlog.md#f23-seg-1-跟进)，复核 `0x02006c30` 的卡表选项保存字节及跨模块用法。
 - **模块记录**：[F24 进度与路线图](refine/24_libc_runtime.md)。
 - **待办保留**：[独立语义跟进](refine/backlog.md#独立语义跟进) 继续记录 OAM、R5 命名与各模块后续事项。
 - **最近 ROM 验证**：逐字节一致；SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。

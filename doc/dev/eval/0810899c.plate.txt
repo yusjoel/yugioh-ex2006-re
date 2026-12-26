@@ -1,1 +1,1 @@
-Step 6 of forb_ltd_lists_page_step_fns: zero_fill_by_halfword(gMenuTextTileBuffer, 0x204) clears the banlist block filled by the password input, select step 7. Return 1.
+Step 6 of forb_ltd_lists_page_step_fns: zero_fill_by_halfword(gSharedMenuWorkBuffer, 0x204) clears the banlist block filled by the password input, select step 7. Return 1.

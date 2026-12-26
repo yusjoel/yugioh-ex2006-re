@@ -97,9 +97,9 @@
 .equ CARD_LIST_SCROLLBAR_THUMB_TILE_BASE,   0x000003e1  @ 滑块高 h=4..7 时用单个 8x8 tile 0x3e1+h（X 0xed）
 .equ CARD_LIST_OAM_PAL9_PRIO2,              0xffff9800  @ OBJ attr2 调色板 9、优先级 2（符号扩展，低半 0x9800）
 .equ CARD_LIST_SCROLLBAR_THUMB_FILL_OAM_TILE, 0x00009be9  @ 滑块高 h>7 时的填充 tile 0x3e9（(h+7)/8 个，间距 8）
-.equ CARD_LIST_FIELD0_SAVE_FROM_DECK_BUF,   0x00005afc  @ gCardListField0Save 相对 gCardListDisplayBuf 的偏移 0x5afc
+.equ CARD_LIST_FIELD0_SAVE_FROM_DECK_BUF,   0x00005afc  @ gCardListField0Save 相对 gCurrentDeckRecord 的偏移 0x5afc
 .equ CARD_LIST_INITIAL_COUNT_TABLE_OFFSET,  0x00001a1c  @ gCardListState+0x1a1c 每区段张数快照（载入 IWRAM 卡组时从 +0x1a14 复制；第 1 项即 CARD_LIST_COUNT_SLOT5_OFFSET）
-.equ DECK_RECIPE_VALID_BITS_OFFSET,         0x000053f0  @ EWRAM_BASE+0x53f0 u32 位图：位 i 置位时种类 0 卡组记录 i（gCampaignSpriteCtxBase+i*0x118）可载入
+.equ DECK_RECIPE_VALID_BITS_OFFSET,         0x000053f0  @ EWRAM_BASE+0x53f0 u32 位图：位 i 置位时种类 0 卡组记录 i（gDeckRecipeRecords+i*0x118）可载入
 .equ CARD_LIST_ENTRY_CARD_MASK,             0x00000fff  @ 区段条目半字 bits 11:0 卡号
 .equ CARD_LIST_ENTRY_CARD_CLEAR_MASK,       0xfffff000  @ 清条目卡号 bits 11:0、保留 bits 15:12 张数（符号扩展）
 .equ CARD_LIST_ENTRY_COUNT_TABLE_OFFSET,    0x00001a0c  @ gCardListState+0x1a0c 每区段条目数半字表（区段 0..3）
@@ -116,7 +116,7 @@
 .equ CARD_LIST_SECTION2_ENTRY_COUNT_OFFSET, 0x00001a10  @ gCardListState+0x1a10 区段 2 条目数（CARD_LIST_ENTRY_COUNT_TABLE_OFFSET 第 2 项）
 .equ CARD_LIST_SECTION3_ENTRY_COUNT_OFFSET, 0x00001a12  @ gCardListState+0x1a12 区段 3 条目数（CARD_LIST_ENTRY_COUNT_TABLE_OFFSET 第 3 项）
 .equ CARD_LIST_OWNED_CARD_LAST_ID,          0x00000897  @ reset_sections_to_owned_cards 扫描的最大卡号 0x897（卡号 1..0x897）
-.equ DECK_RECIPE_VALID_BITS_FROM_RECIPES,   0x000041a0  @ 卡组配方有效位图相对 gCampaignSpriteCtxBase 的偏移 0x41a0（= EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET）
+.equ DECK_RECIPE_VALID_BITS_FROM_RECIPES,   0x000041a0  @ 卡组配方有效位图相对 gDeckRecipeRecords 的偏移 0x41a0（= EWRAM_BASE+DECK_RECIPE_VALID_BITS_OFFSET）
 .equ CARD_LIST_CATEGORY_COUNT_ROW_LAST_OFFSET, 0x00001a34  @ gCardListState+0x1a34 = CARD_LIST_CATEGORY_COUNT_TABLE_OFFSET+8*2，区段 s 第 9 个分类计数（+s*18），清零循环起点
 .equ CARD_LIST_FILTER_FIELD1_OFFSET,        0x000002a6  @ gCardListState+0x2a6 区段 s 过滤字段 1（分类；0xf0 = 分类 0..1，0xf1 = 分类 7..8），+s*14
 .equ CARD_LIST_FILTER_FIELD3_OFFSET,        0x000002aa  @ gCardListState+0x2aa 区段 s 过滤字段 3（属性 card_stats_table 字段 7），+s*14
@@ -126,7 +126,7 @@
 .equ CARD_LIST_SCENE_INIT_BG0CNT,           0x00001c02  @ init_card_list_scene_display_and_cursor 的 BG0CNT：优先级 2、字符块 0、屏幕块 28
 .equ CARD_LIST_SCENE_INIT_BG2CNT,           0x00001e8f  @ init_card_list_scene_display_and_cursor 的 BG2CNT：优先级 3、字符块 3、256 色、屏幕块 30
 .equ CARD_LIST_SCENE_INIT_BG3CNT,           0x00001f0f  @ init_card_list_scene_display_and_cursor 的 BG3CNT：优先级 3、字符块 3、屏幕块 31
-.equ DECK_RECIPE_TABLE_OFFSET,              0x00001250  @ EWRAM_BASE+0x1250 = gCampaignSpriteCtxBase：卡组配方数组（0x118 B/项，名称在 +0）
+.equ DECK_RECIPE_TABLE_OFFSET,              0x00001250  @ EWRAM_BASE+0x1250 = gDeckRecipeRecords：卡组配方数组（0x118 B/项，名称在 +0）
 .equ DECK_RECIPE_NAME_LANG_OFFSET,          0x00001267  @ EWRAM_BASE+0x1267 + i*0x118：配方 i 名称的语言字节（+0x17，存 gSettings 位 2:0）
 .equ CUSTOM_BANLIST_VALID_BITS_OFFSET,      0x00006c28  @ EWRAM_BASE+0x6c28 u32 位图：位 j 置位时自定义禁卡表槽 j（gRamBanlistTable+j*0x204）已保存
 .equ CUSTOM_BANLIST_VALID_BITS_FROM_TABLE,  0x00001830  @ 自定义禁卡表有效位图相对 gRamBanlistTable 的偏移 0x1830（12 槽 x 0x204 之后，= EWRAM_BASE+0x6c28）

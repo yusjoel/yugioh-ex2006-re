@@ -60,8 +60,8 @@
 .equ SCENE_SLOT_CTR_CLEAR,        0xffc00fff  @ clears bits[21:12] of slot word; 3 ROM refs
 
 @ Campaign duelist name display row parameters (step21)
-.equ CAMPAIGN_DUELIST_NAME_ROW_A, 0x0000114f  @ duelist name display row param A (step21); 1 ROM ref
-.equ CAMPAIGN_DUELIST_NAME_ROW_B, 0x00001138  @ duelist name display row param B (step21); 1 ROM ref
+.equ CURRENT_DECK_RECORD_NAME_LANG_OFFSET,  gCurrentDeckRecord-EWRAM_BASE+0x17  @ 记录名称的语言字节相对 EWRAM 基址
+.equ CURRENT_DECK_RECORD_OFFSET,           gCurrentDeckRecord-EWRAM_BASE       @ 当前卡组记录相对 EWRAM 基址
 
 @ render_centered_text_to_bg_vram args
 .equ DUEL_FIELD_TEXT_TILE_POS_A,  0x00000507  @ render_centered_text_to_bg_vram r0 arg: col=7 row=5; 34 refs

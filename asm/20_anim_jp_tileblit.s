@@ -5521,7 +5521,7 @@ lang_select_scroll_frame_counter_off_bb30:
 lang_select_scroll_bg3_hofs_reg_bb34:
     .word  BG3HOFS                        @ 080ebb34 1c000004  Horizontal BG3 scroll receives the frame counter divided by two.
 
-@ Initialize the Language Selection display in stage 0. Set the display-mode halfword at gPrng+0x174 to 1, clear DISPCNT, reset the display and register gMenuTextTileBuffer with the font context. Copy the active language from gSettings into bits 5..8 of gLangSelectState. Set BG0CNT through BG3CNT to 0x4, 0x105, 0x206 and 0x307. Reset BG scroll and upload the common pack display resources. Clear 0x8000 bytes at 0x06004000, 0x2000 bytes at 0x06000000, and 0x8000 bytes at OBJ_TILE_VRAM_BASE.
+@ Initialize the Language Selection display in stage 0. Set the display-mode halfword at gPrng+0x174 to 1, clear DISPCNT, reset the display and register gSharedMenuWorkBuffer with the font context. Copy the active language from gSettings into bits 5..8 of gLangSelectState. Set BG0CNT through BG3CNT to 0x4, 0x105, 0x206 and 0x307. Reset BG scroll and upload the common pack display resources. Clear 0x8000 bytes at 0x06004000, 0x2000 bytes at 0x06000000, and 0x8000 bytes at OBJ_TILE_VRAM_BASE.
 init_lang_select_vram_and_regs:
     push {r4,lr}                             @ 080ebb38 10b5
     ldr r0, display_init_frame_state_ptr_bbc0 @ 080ebb3a 2148
@@ -5589,7 +5589,7 @@ display_init_frame_state_ptr_bbc0:
 display_init_vija_state_ptr_bbc4:
     .word  gVijaState                     @ 080ebbc4 b09e0202  State argument to reset_obj_palette_vram_and_list.
 display_init_text_tile_buffer_ptr_bbc8:
-    .word  gMenuTextTileBuffer            @ 080ebbc8 c0a20202  Menu tile-buffer pointer installed in gFontJpCtx by the display initializer.
+    .word  gSharedMenuWorkBuffer          @ 080ebbc8 c0a20202  Menu tile-buffer pointer installed in gFontJpCtx by the display initializer.
 lang_select_page_state_ptr_bbcc:
     .word  gLangSelectState               @ 080ebbcc e0970202  Language choice in bits 5..8 and cursor visibility in bit 14.
 lang_select_settings_ewram_base_bbd0:
@@ -6389,7 +6389,7 @@ LAB_080ec1f8:
     bx r1                                    @ 080ec1fc 0847
     .zero  0x2
 
-@ Initialize display VRAM and registers for mode value 0x11. Set the mode at gPrng+0x174, clear DISPCNT, reset display and register gMenuTextTileBuffer with the font context. Program the four BG control values, reset BG scroll, and upload common pack display resources. Clear 0x8000 bytes at 0x06004000, 0x2000 bytes at 0x06000000, and 0x8000 bytes at OBJ_TILE_VRAM_BASE.
+@ Initialize display VRAM and registers for mode value 0x11. Set the mode at gPrng+0x174, clear DISPCNT, reset display and register gSharedMenuWorkBuffer with the font context. Program the four BG control values, reset BG scroll, and upload common pack display resources. Clear 0x8000 bytes at 0x06004000, 0x2000 bytes at 0x06000000, and 0x8000 bytes at OBJ_TILE_VRAM_BASE.
 init_display_vram_for_mode_11:
     push {r4,lr}                             @ 080ec200 10b5
     ldr r0, display_init_frame_state_ptr_c270 @ 080ec202 1b48
@@ -6445,7 +6445,7 @@ display_init_frame_state_ptr_c270:
 display_init_vija_state_ptr_c274:
     .word  gVijaState                     @ 080ec274 b09e0202  State argument to reset_obj_palette_vram_and_list.
 display_init_text_tile_buffer_ptr_c278:
-    .word  gMenuTextTileBuffer            @ 080ec278 c0a20202  Menu tile-buffer pointer installed in gFontJpCtx by the display initializer.
+    .word  gSharedMenuWorkBuffer          @ 080ec278 c0a20202  Menu tile-buffer pointer installed in gFontJpCtx by the display initializer.
 display_init_bg_control_regs_c27c:
     .word  BG0CNT                         @ 080ec27c 08000004  BG0CNT base of the four consecutive BG control registers.
 display_init_bg1_control_c280:

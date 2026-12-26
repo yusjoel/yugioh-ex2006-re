@@ -3989,7 +3989,7 @@ forb_ltd_lists_page_step_fns:  @ 0x09e60a64
     .word init_banlist_picker_display+1  @ 步骤 3：禁卡表选择列表显示初始化（种类 6 或 5）
     .word tick_banlist_picker_frame+1  @ 步骤 4：禁卡表选择列表逐帧；关闭后回步骤 0
     .word return_one_forb_ltd_lists_step5_stub+1  @ 步骤 5：返回 1 桩（无步骤选中 5）
-    .word clear_banlist_pass_input_buffer+1  @ 步骤 6：清密码输入禁卡表块（gMenuTextTileBuffer 0x204 B）
+    .word clear_banlist_pass_input_buffer+1  @ 步骤 6：清密码输入禁卡表块（gSharedMenuWorkBuffer 0x204 B）
     .word tick_banlist_pass_input_frame+1  @ 步骤 7：密码输入逐帧；确认后开保存选择列表（种类 5）
     .word return_one_forb_ltd_lists_step8_stub+1  @ 步骤 8：返回 1 桩（无步骤选中 8）
     .word 0  @ 步骤 9：页面结束（空项，返回 1）
