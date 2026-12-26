@@ -5,9 +5,9 @@
 ## 一、当前状态与下一任务
 
 - **主序进度**：00–23 共 24/25 个模块已完成主序；F05 另有 1 项历史正引用补漏，尚未闭合。
-- **当前模块**：`asm/24_libc_runtime.s`，`[0x08110dc8, 0x084c7638)`，已完成 **10/11 段**。
-- **最近完成**：[F24-Seg-10](refine/F24-Seg-10.review.md) 已验收。已完成 F24 的代码区，验收 binary32 除法、比较和转换及末尾整数辅助函数。
-- **下一任务**：F24-Seg-11，`[0x081143a0, 0x084c7638)`。
+- **当前模块**：`asm/24_libc_runtime.s`，`[0x08110dc8, 0x084c7638)`，已完成 **11/16 段**。
+- **最近完成**：[F24-Seg-11a](refine/F24-Seg-11a.review.md) 已验收。完成备用音频描述符、命令流与采样目录细化。
+- **下一任务**：F24-Seg-11b，`[0x08114b20, 0x08194180)`。
 - **模块记录**：[F24 进度与路线图](refine/24_libc_runtime.md)。
 - **待办保留**：[历史补漏与语义待证](refine/backlog.md)。正引用补漏计数仍为 1；OAM、R5 命名及 F20 跟进独立登记。
 - **最近 ROM 验证**：逐字节一致；SHA1 `9689337d6aac1ce9699ab60aac73fc2cfdccad9b`。
@@ -40,7 +40,7 @@
 | `21_font_title_scene.s` | 10/10 | [模块记录](refine/21_font_title_scene.md) |
 | `22_cardlist_scene.s` | 10/10 | [模块记录](refine/22_cardlist_scene.md) |
 | `23_sound_cardlist_libc.s` | 10/10 | [模块记录](refine/23_sound_cardlist_libc.md) |
-| `24_libc_runtime.s` | 10/11 | [模块记录](refine/24_libc_runtime.md) |
+| `24_libc_runtime.s` | 11/16 | [模块记录](refine/24_libc_runtime.md) |
 
 ## 三、推进顺序
 

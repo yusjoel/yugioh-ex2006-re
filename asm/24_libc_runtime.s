@@ -7644,55 +7644,519 @@ LAB_08114392:
     pop {r4,pc}                              @ 08114398 10bd
     .zero  0x6
 sound_wave_pattern_bank_alt:
+    @ Alternate channel-3 wave-data base and 39 sound-effect descriptors of 0x24 bytes. Each descriptor has eight stream pointer slots and one packed settings word.
     .word  0x00000000                     @ 081143a0 00000000
-DWORD_081143a4:
-    .word  0x00000000                     @ 081143a4 00000000
-DWORD_081143a8:
-    .word  0x00000000                     @ 081143a8 00000000
-DWORD_081143ac:
-    .word  0x00000000                     @ 081143ac 00000000
-    .byte  0xa0, 0x49, 0x11, 0x08, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00, 0x00
-DWORD_081143c0:
-    .word  0x0b010808                     @ 081143c0 0808010b
-    ROM_INCBIN 0x1143c4, 0x6cc
+sound_effect_alt_record_00_stream_slot_1:
+    .word  0x00000000                     @ 081143a4 00000000  Null byte-stream pointer for descriptor 00 slot 1.
+sound_effect_alt_record_00_stream_slot_2:
+    .word  0x00000000                     @ 081143a8 00000000  Null byte-stream pointer for descriptor 00 slot 2.
+sound_effect_alt_record_00_stream_slot_3:
+    .word  0x00000000                     @ 081143ac 00000000  Null byte-stream pointer for descriptor 00 slot 3.
+    .word  sound_effect_alt_stream_00     @ 081143b0 a0491108
+    .word  0x00000000                     @ 081143b4 00000000
+    .word  0x00000000                     @ 081143b8 00000000
+    .word  0x00000000                     @ 081143bc 00000000
+sound_effect_alt_record_00_settings:
+    .word  0x0b010808                     @ 081143c0 0808010b  Packed descriptor settings. The low byte is used for channel priority.
+sound_effect_alt_record_01:
+    .word  0x00000000                     @ 081143c4 00000000
+    .word  0x00000000                     @ 081143c8 00000000
+    .word  0x00000000                     @ 081143cc 00000000
+    .word  0x00000000                     @ 081143d0 00000000
+    .word  sound_effect_alt_stream_01     @ 081143d4 a7491108
+    .word  0x00000000                     @ 081143d8 00000000
+    .word  0x00000000                     @ 081143dc 00000000
+    .word  0x00000000                     @ 081143e0 00000000
+    .word  0x0b010808                     @ 081143e4 0808010b
+sound_effect_alt_record_02:
+    .word  0x00000000                     @ 081143e8 00000000
+    .word  0x00000000                     @ 081143ec 00000000
+    .word  0x00000000                     @ 081143f0 00000000
+    .word  0x00000000                     @ 081143f4 00000000
+    .word  sound_effect_alt_stream_02     @ 081143f8 ae491108
+    .word  0x00000000                     @ 081143fc 00000000
+    .word  0x00000000                     @ 08114400 00000000
+    .word  0x00000000                     @ 08114404 00000000
+    .word  0x0b010808                     @ 08114408 0808010b
+sound_effect_alt_record_03:
+    .word  0x00000000                     @ 0811440c 00000000
+    .word  0x00000000                     @ 08114410 00000000
+    .word  0x00000000                     @ 08114414 00000000
+    .word  0x00000000                     @ 08114418 00000000
+    .word  sound_effect_alt_stream_03     @ 0811441c b5491108
+    .word  0x00000000                     @ 08114420 00000000
+    .word  0x00000000                     @ 08114424 00000000
+    .word  0x00000000                     @ 08114428 00000000
+    .word  0x0b010808                     @ 0811442c 0808010b
+sound_effect_alt_record_04:
+    .word  0x00000000                     @ 08114430 00000000
+    .word  0x00000000                     @ 08114434 00000000
+    .word  0x00000000                     @ 08114438 00000000
+    .word  0x00000000                     @ 0811443c 00000000
+    .word  sound_effect_alt_stream_04     @ 08114440 bc491108
+    .word  0x00000000                     @ 08114444 00000000
+    .word  0x00000000                     @ 08114448 00000000
+    .word  0x00000000                     @ 0811444c 00000000
+    .word  0x0b010808                     @ 08114450 0808010b
+sound_effect_alt_record_05:
+    .word  0x00000000                     @ 08114454 00000000
+    .word  0x00000000                     @ 08114458 00000000
+    .word  0x00000000                     @ 0811445c 00000000
+    .word  0x00000000                     @ 08114460 00000000
+    .word  sound_effect_alt_stream_05     @ 08114464 c3491108
+    .word  0x00000000                     @ 08114468 00000000
+    .word  0x00000000                     @ 0811446c 00000000
+    .word  0x00000000                     @ 08114470 00000000
+    .word  0x0b010808                     @ 08114474 0808010b
+sound_effect_alt_record_06:
+    .word  0x00000000                     @ 08114478 00000000
+    .word  0x00000000                     @ 0811447c 00000000
+    .word  0x00000000                     @ 08114480 00000000
+    .word  0x00000000                     @ 08114484 00000000
+    .word  sound_effect_alt_stream_06     @ 08114488 ca491108
+    .word  0x00000000                     @ 0811448c 00000000
+    .word  0x00000000                     @ 08114490 00000000
+    .word  0x00000000                     @ 08114494 00000000
+    .word  0x0b010808                     @ 08114498 0808010b
+sound_effect_alt_record_07:
+    .word  0x00000000                     @ 0811449c 00000000
+    .word  0x00000000                     @ 081144a0 00000000
+    .word  0x00000000                     @ 081144a4 00000000
+    .word  0x00000000                     @ 081144a8 00000000
+    .word  sound_effect_alt_stream_07     @ 081144ac d1491108
+    .word  0x00000000                     @ 081144b0 00000000
+    .word  0x00000000                     @ 081144b4 00000000
+    .word  0x00000000                     @ 081144b8 00000000
+    .word  0x0b010808                     @ 081144bc 0808010b
+sound_effect_alt_record_08:
+    .word  0x00000000                     @ 081144c0 00000000
+    .word  0x00000000                     @ 081144c4 00000000
+    .word  0x00000000                     @ 081144c8 00000000
+    .word  0x00000000                     @ 081144cc 00000000
+    .word  sound_effect_alt_stream_08     @ 081144d0 d8491108
+    .word  0x00000000                     @ 081144d4 00000000
+    .word  0x00000000                     @ 081144d8 00000000
+    .word  0x00000000                     @ 081144dc 00000000
+    .word  0x0b010808                     @ 081144e0 0808010b
+sound_effect_alt_record_09:
+    .word  0x00000000                     @ 081144e4 00000000
+    .word  0x00000000                     @ 081144e8 00000000
+    .word  0x00000000                     @ 081144ec 00000000
+    .word  0x00000000                     @ 081144f0 00000000
+    .word  sound_effect_alt_stream_09     @ 081144f4 df491108
+    .word  0x00000000                     @ 081144f8 00000000
+    .word  0x00000000                     @ 081144fc 00000000
+    .word  0x00000000                     @ 08114500 00000000
+    .word  0x0b010808                     @ 08114504 0808010b
+sound_effect_alt_record_10:
+    .word  0x00000000                     @ 08114508 00000000
+    .word  0x00000000                     @ 0811450c 00000000
+    .word  0x00000000                     @ 08114510 00000000
+    .word  0x00000000                     @ 08114514 00000000
+    .word  sound_effect_alt_stream_10     @ 08114518 e6491108
+    .word  0x00000000                     @ 0811451c 00000000
+    .word  0x00000000                     @ 08114520 00000000
+    .word  0x00000000                     @ 08114524 00000000
+    .word  0x0b010808                     @ 08114528 0808010b
+sound_effect_alt_record_11:
+    .word  0x00000000                     @ 0811452c 00000000
+    .word  0x00000000                     @ 08114530 00000000
+    .word  0x00000000                     @ 08114534 00000000
+    .word  0x00000000                     @ 08114538 00000000
+    .word  sound_effect_alt_stream_11     @ 0811453c ed491108
+    .word  0x00000000                     @ 08114540 00000000
+    .word  0x00000000                     @ 08114544 00000000
+    .word  0x00000000                     @ 08114548 00000000
+    .word  0x0b010808                     @ 0811454c 0808010b
+sound_effect_alt_record_12:
+    .word  0x00000000                     @ 08114550 00000000
+    .word  0x00000000                     @ 08114554 00000000
+    .word  0x00000000                     @ 08114558 00000000
+    .word  0x00000000                     @ 0811455c 00000000
+    .word  sound_effect_alt_stream_12     @ 08114560 f4491108
+    .word  0x00000000                     @ 08114564 00000000
+    .word  0x00000000                     @ 08114568 00000000
+    .word  0x00000000                     @ 0811456c 00000000
+    .word  0x0b010808                     @ 08114570 0808010b
+sound_effect_alt_record_13:
+    .word  0x00000000                     @ 08114574 00000000
+    .word  0x00000000                     @ 08114578 00000000
+    .word  0x00000000                     @ 0811457c 00000000
+    .word  0x00000000                     @ 08114580 00000000
+    .word  sound_effect_alt_stream_13     @ 08114584 fb491108
+    .word  0x00000000                     @ 08114588 00000000
+    .word  0x00000000                     @ 0811458c 00000000
+    .word  0x00000000                     @ 08114590 00000000
+    .word  0x0b010808                     @ 08114594 0808010b
+sound_effect_alt_record_14:
+    .word  0x00000000                     @ 08114598 00000000
+    .word  0x00000000                     @ 0811459c 00000000
+    .word  0x00000000                     @ 081145a0 00000000
+    .word  0x00000000                     @ 081145a4 00000000
+    .word  sound_effect_alt_stream_14     @ 081145a8 024a1108
+    .word  0x00000000                     @ 081145ac 00000000
+    .word  0x00000000                     @ 081145b0 00000000
+    .word  0x00000000                     @ 081145b4 00000000
+    .word  0x0b010808                     @ 081145b8 0808010b
+sound_effect_alt_record_15:
+    .word  0x00000000                     @ 081145bc 00000000
+    .word  0x00000000                     @ 081145c0 00000000
+    .word  0x00000000                     @ 081145c4 00000000
+    .word  0x00000000                     @ 081145c8 00000000
+    .word  sound_effect_alt_stream_15     @ 081145cc 094a1108
+    .word  0x00000000                     @ 081145d0 00000000
+    .word  0x00000000                     @ 081145d4 00000000
+    .word  0x00000000                     @ 081145d8 00000000
+    .word  0x0b010808                     @ 081145dc 0808010b
+sound_effect_alt_record_16:
+    .word  0x00000000                     @ 081145e0 00000000
+    .word  0x00000000                     @ 081145e4 00000000
+    .word  0x00000000                     @ 081145e8 00000000
+    .word  0x00000000                     @ 081145ec 00000000
+    .word  sound_effect_alt_stream_16     @ 081145f0 104a1108
+    .word  0x00000000                     @ 081145f4 00000000
+    .word  0x00000000                     @ 081145f8 00000000
+    .word  0x00000000                     @ 081145fc 00000000
+    .word  0x0b010808                     @ 08114600 0808010b
+sound_effect_alt_record_17:
+    .word  0x00000000                     @ 08114604 00000000
+    .word  0x00000000                     @ 08114608 00000000
+    .word  0x00000000                     @ 0811460c 00000000
+    .word  0x00000000                     @ 08114610 00000000
+    .word  sound_effect_alt_stream_17     @ 08114614 174a1108
+    .word  0x00000000                     @ 08114618 00000000
+    .word  0x00000000                     @ 0811461c 00000000
+    .word  0x00000000                     @ 08114620 00000000
+    .word  0x0b010808                     @ 08114624 0808010b
+sound_effect_alt_record_18:
+    .word  0x00000000                     @ 08114628 00000000
+    .word  0x00000000                     @ 0811462c 00000000
+    .word  0x00000000                     @ 08114630 00000000
+    .word  0x00000000                     @ 08114634 00000000
+    .word  sound_effect_alt_stream_18     @ 08114638 1e4a1108
+    .word  0x00000000                     @ 0811463c 00000000
+    .word  0x00000000                     @ 08114640 00000000
+    .word  0x00000000                     @ 08114644 00000000
+    .word  0x0b010808                     @ 08114648 0808010b
+sound_effect_alt_record_19:
+    .word  0x00000000                     @ 0811464c 00000000
+    .word  0x00000000                     @ 08114650 00000000
+    .word  0x00000000                     @ 08114654 00000000
+    .word  0x00000000                     @ 08114658 00000000
+    .word  sound_effect_alt_stream_19     @ 0811465c 254a1108
+    .word  0x00000000                     @ 08114660 00000000
+    .word  0x00000000                     @ 08114664 00000000
+    .word  0x00000000                     @ 08114668 00000000
+    .word  0x0b010808                     @ 0811466c 0808010b
+sound_effect_alt_record_20:
+    .word  0x00000000                     @ 08114670 00000000
+    .word  0x00000000                     @ 08114674 00000000
+    .word  0x00000000                     @ 08114678 00000000
+    .word  0x00000000                     @ 0811467c 00000000
+    .word  sound_effect_alt_stream_20     @ 08114680 2c4a1108
+    .word  0x00000000                     @ 08114684 00000000
+    .word  0x00000000                     @ 08114688 00000000
+    .word  0x00000000                     @ 0811468c 00000000
+    .word  0x0b010808                     @ 08114690 0808010b
+sound_effect_alt_record_21:
+    .word  0x00000000                     @ 08114694 00000000
+    .word  0x00000000                     @ 08114698 00000000
+    .word  0x00000000                     @ 0811469c 00000000
+    .word  0x00000000                     @ 081146a0 00000000
+    .word  sound_effect_alt_stream_21     @ 081146a4 334a1108
+    .word  0x00000000                     @ 081146a8 00000000
+    .word  0x00000000                     @ 081146ac 00000000
+    .word  0x00000000                     @ 081146b0 00000000
+    .word  0x0b010808                     @ 081146b4 0808010b
+sound_effect_alt_record_22:
+    .word  0x00000000                     @ 081146b8 00000000
+    .word  0x00000000                     @ 081146bc 00000000
+    .word  0x00000000                     @ 081146c0 00000000
+    .word  0x00000000                     @ 081146c4 00000000
+    .word  sound_effect_alt_stream_22     @ 081146c8 3a4a1108
+    .word  0x00000000                     @ 081146cc 00000000
+    .word  0x00000000                     @ 081146d0 00000000
+    .word  0x00000000                     @ 081146d4 00000000
+    .word  0x0b010808                     @ 081146d8 0808010b
+sound_effect_alt_record_23:
+    .word  0x00000000                     @ 081146dc 00000000
+    .word  0x00000000                     @ 081146e0 00000000
+    .word  0x00000000                     @ 081146e4 00000000
+    .word  0x00000000                     @ 081146e8 00000000
+    .word  sound_effect_alt_stream_23     @ 081146ec 414a1108
+    .word  0x00000000                     @ 081146f0 00000000
+    .word  0x00000000                     @ 081146f4 00000000
+    .word  0x00000000                     @ 081146f8 00000000
+    .word  0x0b010808                     @ 081146fc 0808010b
+sound_effect_alt_record_24:
+    .word  0x00000000                     @ 08114700 00000000
+    .word  0x00000000                     @ 08114704 00000000
+    .word  0x00000000                     @ 08114708 00000000
+    .word  0x00000000                     @ 0811470c 00000000
+    .word  sound_effect_alt_stream_24     @ 08114710 484a1108
+    .word  0x00000000                     @ 08114714 00000000
+    .word  0x00000000                     @ 08114718 00000000
+    .word  0x00000000                     @ 0811471c 00000000
+    .word  0x0b010808                     @ 08114720 0808010b
+sound_effect_alt_record_25:
+    .word  0x00000000                     @ 08114724 00000000
+    .word  0x00000000                     @ 08114728 00000000
+    .word  0x00000000                     @ 0811472c 00000000
+    .word  0x00000000                     @ 08114730 00000000
+    .word  sound_effect_alt_stream_25     @ 08114734 4f4a1108
+    .word  0x00000000                     @ 08114738 00000000
+    .word  0x00000000                     @ 0811473c 00000000
+    .word  0x00000000                     @ 08114740 00000000
+    .word  0x0b010808                     @ 08114744 0808010b
+sound_effect_alt_record_26:
+    .word  0x00000000                     @ 08114748 00000000
+    .word  0x00000000                     @ 0811474c 00000000
+    .word  0x00000000                     @ 08114750 00000000
+    .word  0x00000000                     @ 08114754 00000000
+    .word  sound_effect_alt_stream_26     @ 08114758 564a1108
+    .word  0x00000000                     @ 0811475c 00000000
+    .word  0x00000000                     @ 08114760 00000000
+    .word  0x00000000                     @ 08114764 00000000
+    .word  0x0b010808                     @ 08114768 0808010b
+sound_effect_alt_record_27:
+    .word  0x00000000                     @ 0811476c 00000000
+    .word  0x00000000                     @ 08114770 00000000
+    .word  0x00000000                     @ 08114774 00000000
+    .word  0x00000000                     @ 08114778 00000000
+    .word  sound_effect_alt_stream_27     @ 0811477c 5d4a1108
+    .word  0x00000000                     @ 08114780 00000000
+    .word  0x00000000                     @ 08114784 00000000
+    .word  0x00000000                     @ 08114788 00000000
+    .word  0x0b020808                     @ 0811478c 0808020b
+sound_effect_alt_record_28:
+    .word  0x00000000                     @ 08114790 00000000
+    .word  0x00000000                     @ 08114794 00000000
+    .word  0x00000000                     @ 08114798 00000000
+    .word  0x00000000                     @ 0811479c 00000000
+    .word  sound_effect_alt_stream_28     @ 081147a0 644a1108
+    .word  0x00000000                     @ 081147a4 00000000
+    .word  0x00000000                     @ 081147a8 00000000
+    .word  0x00000000                     @ 081147ac 00000000
+    .word  0x0b010808                     @ 081147b0 0808010b
+sound_effect_alt_record_29:
+    .word  0x00000000                     @ 081147b4 00000000
+    .word  0x00000000                     @ 081147b8 00000000
+    .word  0x00000000                     @ 081147bc 00000000
+    .word  0x00000000                     @ 081147c0 00000000
+    .word  sound_effect_alt_stream_29     @ 081147c4 6b4a1108
+    .word  0x00000000                     @ 081147c8 00000000
+    .word  0x00000000                     @ 081147cc 00000000
+    .word  0x00000000                     @ 081147d0 00000000
+    .word  0x0b020808                     @ 081147d4 0808020b
+sound_effect_alt_record_30:
+    .word  0x00000000                     @ 081147d8 00000000
+    .word  0x00000000                     @ 081147dc 00000000
+    .word  0x00000000                     @ 081147e0 00000000
+    .word  0x00000000                     @ 081147e4 00000000
+    .word  sound_effect_alt_stream_30     @ 081147e8 724a1108
+    .word  0x00000000                     @ 081147ec 00000000
+    .word  0x00000000                     @ 081147f0 00000000
+    .word  0x00000000                     @ 081147f4 00000000
+    .word  0x0b010808                     @ 081147f8 0808010b
+sound_effect_alt_record_31:
+    .word  0x00000000                     @ 081147fc 00000000
+    .word  0x00000000                     @ 08114800 00000000
+    .word  0x00000000                     @ 08114804 00000000
+    .word  0x00000000                     @ 08114808 00000000
+    .word  sound_effect_alt_stream_31     @ 0811480c 794a1108
+    .word  0x00000000                     @ 08114810 00000000
+    .word  0x00000000                     @ 08114814 00000000
+    .word  0x00000000                     @ 08114818 00000000
+    .word  0x0b010808                     @ 0811481c 0808010b
+sound_effect_alt_record_32:
+    .word  0x00000000                     @ 08114820 00000000
+    .word  0x00000000                     @ 08114824 00000000
+    .word  0x00000000                     @ 08114828 00000000
+    .word  0x00000000                     @ 0811482c 00000000
+    .word  sound_effect_alt_stream_32     @ 08114830 804a1108
+    .word  0x00000000                     @ 08114834 00000000
+    .word  0x00000000                     @ 08114838 00000000
+    .word  0x00000000                     @ 0811483c 00000000
+    .word  0x0b010808                     @ 08114840 0808010b
+sound_effect_alt_record_33:
+    .word  0x00000000                     @ 08114844 00000000
+    .word  0x00000000                     @ 08114848 00000000
+    .word  0x00000000                     @ 0811484c 00000000
+    .word  0x00000000                     @ 08114850 00000000
+    .word  0x00000000                     @ 08114854 00000000
+    .word  sound_effect_alt_stream_33     @ 08114858 23491108
+    .word  0x00000000                     @ 0811485c 00000000
+    .word  0x00000000                     @ 08114860 00000000
+    .word  0x0b010408                     @ 08114864 0804010b
+sound_effect_alt_record_34:
+    .word  0x00000000                     @ 08114868 00000000
+    .word  0x00000000                     @ 0811486c 00000000
+    .word  0x00000000                     @ 08114870 00000000
+    .word  0x00000000                     @ 08114874 00000000
+    .word  sound_effect_alt_stream_34     @ 08114878 2a491108
+    .word  0x00000000                     @ 0811487c 00000000
+    .word  0x00000000                     @ 08114880 00000000
+    .word  0x00000000                     @ 08114884 00000000
+    .word  0x0b010808                     @ 08114888 0808010b
+sound_effect_alt_record_35:
+    .word  0x00000000                     @ 0811488c 00000000
+    .word  0x00000000                     @ 08114890 00000000
+    .word  0x00000000                     @ 08114894 00000000
+    .word  0x00000000                     @ 08114898 00000000
+    .word  sound_effect_alt_stream_35     @ 0811489c 31491108
+    .word  0x00000000                     @ 081148a0 00000000
+    .word  0x00000000                     @ 081148a4 00000000
+    .word  0x00000000                     @ 081148a8 00000000
+    .word  0x0b010808                     @ 081148ac 0808010b
+sound_effect_alt_record_36:
+    .word  0x00000000                     @ 081148b0 00000000
+    .word  0x00000000                     @ 081148b4 00000000
+    .word  0x00000000                     @ 081148b8 00000000
+    .word  0x00000000                     @ 081148bc 00000000
+    .word  0x00000000                     @ 081148c0 00000000
+    .word  sound_effect_alt_stream_36     @ 081148c4 1c491108
+    .word  0x00000000                     @ 081148c8 00000000
+    .word  0x00000000                     @ 081148cc 00000000
+    .word  0x0b010408                     @ 081148d0 0804010b
+sound_effect_alt_record_37:
+    .word  0x00000000                     @ 081148d4 00000000
+    .word  0x00000000                     @ 081148d8 00000000
+    .word  0x00000000                     @ 081148dc 00000000
+    .word  sound_effect_alt_stream_37     @ 081148e0 3a491108
+    .word  0x00000000                     @ 081148e4 00000000
+    .word  0x00000000                     @ 081148e8 00000000
+    .word  0x00000000                     @ 081148ec 00000000
+    .word  0x00000000                     @ 081148f0 00000000
+    .word  0x10011008                     @ 081148f4 08100110
+sound_effect_alt_record_38:
+    .word  0x00000000                     @ 081148f8 00000000
+    .word  sound_effect_alt_stream_38     @ 081148fc 66491108
+    .word  0x00000000                     @ 08114900 00000000
+    .word  0x00000000                     @ 08114904 00000000
+    .word  0x00000000                     @ 08114908 00000000
+    .word  0x00000000                     @ 0811490c 00000000
+    .word  0x00000000                     @ 08114910 00000000
+    .word  0x00000000                     @ 08114914 00000000
+    .word  0x10014008                     @ 08114918 08400110
+sound_effect_alt_stream_36:
+    @ Start of the alternate sound-effect byte streams. Pointer values address individual bytes.
+    .incbin "roms/2343.gba", 0x11491c, 0x7  @ 0811491c
+sound_effect_alt_stream_33:
+    .incbin "roms/2343.gba", 0x114923, 0x7  @ 08114923
+sound_effect_alt_stream_34:
+    .incbin "roms/2343.gba", 0x11492a, 0x7  @ 0811492a
+sound_effect_alt_stream_35:
+    .incbin "roms/2343.gba", 0x114931, 0x9  @ 08114931
+sound_effect_alt_stream_37:
+    .incbin "roms/2343.gba", 0x11493a, 0x2c  @ 0811493a
+sound_effect_alt_stream_38:
+    .incbin "roms/2343.gba", 0x114966, 0x3a  @ 08114966
+sound_effect_alt_stream_00:
+    .incbin "roms/2343.gba", 0x1149a0, 0x7  @ 081149a0
+sound_effect_alt_stream_01:
+    .incbin "roms/2343.gba", 0x1149a7, 0x7  @ 081149a7
+sound_effect_alt_stream_02:
+    .incbin "roms/2343.gba", 0x1149ae, 0x7  @ 081149ae
+sound_effect_alt_stream_03:
+    .incbin "roms/2343.gba", 0x1149b5, 0x7  @ 081149b5
+sound_effect_alt_stream_04:
+    .incbin "roms/2343.gba", 0x1149bc, 0x7  @ 081149bc
+sound_effect_alt_stream_05:
+    .incbin "roms/2343.gba", 0x1149c3, 0x7  @ 081149c3
+sound_effect_alt_stream_06:
+    .incbin "roms/2343.gba", 0x1149ca, 0x7  @ 081149ca
+sound_effect_alt_stream_07:
+    .incbin "roms/2343.gba", 0x1149d1, 0x7  @ 081149d1
+sound_effect_alt_stream_08:
+    .incbin "roms/2343.gba", 0x1149d8, 0x7  @ 081149d8
+sound_effect_alt_stream_09:
+    .incbin "roms/2343.gba", 0x1149df, 0x7  @ 081149df
+sound_effect_alt_stream_10:
+    .incbin "roms/2343.gba", 0x1149e6, 0x7  @ 081149e6
+sound_effect_alt_stream_11:
+    .incbin "roms/2343.gba", 0x1149ed, 0x7  @ 081149ed
+sound_effect_alt_stream_12:
+    .incbin "roms/2343.gba", 0x1149f4, 0x7  @ 081149f4
+sound_effect_alt_stream_13:
+    .incbin "roms/2343.gba", 0x1149fb, 0x7  @ 081149fb
+sound_effect_alt_stream_14:
+    .incbin "roms/2343.gba", 0x114a02, 0x7  @ 08114a02
+sound_effect_alt_stream_15:
+    .incbin "roms/2343.gba", 0x114a09, 0x7  @ 08114a09
+sound_effect_alt_stream_16:
+    .incbin "roms/2343.gba", 0x114a10, 0x7  @ 08114a10
+sound_effect_alt_stream_17:
+    .incbin "roms/2343.gba", 0x114a17, 0x7  @ 08114a17
+sound_effect_alt_stream_18:
+    .incbin "roms/2343.gba", 0x114a1e, 0x7  @ 08114a1e
+sound_effect_alt_stream_19:
+    .incbin "roms/2343.gba", 0x114a25, 0x7  @ 08114a25
+sound_effect_alt_stream_20:
+    .incbin "roms/2343.gba", 0x114a2c, 0x7  @ 08114a2c
+sound_effect_alt_stream_21:
+    .incbin "roms/2343.gba", 0x114a33, 0x7  @ 08114a33
+sound_effect_alt_stream_22:
+    .incbin "roms/2343.gba", 0x114a3a, 0x7  @ 08114a3a
+sound_effect_alt_stream_23:
+    .incbin "roms/2343.gba", 0x114a41, 0x7  @ 08114a41
+sound_effect_alt_stream_24:
+    .incbin "roms/2343.gba", 0x114a48, 0x7  @ 08114a48
+sound_effect_alt_stream_25:
+    .incbin "roms/2343.gba", 0x114a4f, 0x7  @ 08114a4f
+sound_effect_alt_stream_26:
+    .incbin "roms/2343.gba", 0x114a56, 0x7  @ 08114a56
+sound_effect_alt_stream_27:
+    .incbin "roms/2343.gba", 0x114a5d, 0x7  @ 08114a5d
+sound_effect_alt_stream_28:
+    .incbin "roms/2343.gba", 0x114a64, 0x7  @ 08114a64
+sound_effect_alt_stream_29:
+    .incbin "roms/2343.gba", 0x114a6b, 0x7  @ 08114a6b
+sound_effect_alt_stream_30:
+    .incbin "roms/2343.gba", 0x114a72, 0x7  @ 08114a72
+sound_effect_alt_stream_31:
+    .incbin "roms/2343.gba", 0x114a79, 0x7  @ 08114a79
+sound_effect_alt_stream_32:
+    .incbin "roms/2343.gba", 0x114a80, 0x7  @ 08114a80
+    .zero  0x9
 sound_sample_pointer_table_alt:
-    .word  0x08114b20                     @ 08114a90 204b1108
-    .word  0x081176bc                     @ 08114a94 bc761108
-    .word  0x0811c8b8                     @ 08114a98 b8c81108
-    .word  0x08120774                     @ 08114a9c 74071208
-    .word  0x08122dc4                     @ 08114aa0 c42d1208
-    .word  0x081266d8                     @ 08114aa4 d8661208
-    .word  0x08129360                     @ 08114aa8 60931208
-    .word  0x0812b14c                     @ 08114aac 4cb11208
-    .word  0x0812bdec                     @ 08114ab0 ecbd1208
-    .word  0x0812ebd0                     @ 08114ab4 d0eb1208
-    .word  0x08130d84                     @ 08114ab8 840d1308
-    .word  0x081341a8                     @ 08114abc a8411308
-    .word  0x08137924                     @ 08114ac0 24791308
-    .word  0x0813abf0                     @ 08114ac4 f0ab1308
-    .word  0x0813e98c                     @ 08114ac8 8ce91308
-    .word  0x081407c8                     @ 08114acc c8071408
-    .word  0x08146a90                     @ 08114ad0 906a1408
-    .word  0x0814bbb0                     @ 08114ad4 b0bb1408
-    .word  0x0814d340                     @ 08114ad8 40d31408
-    .word  0x08150524                     @ 08114adc 24051508
-    .word  0x081547d4                     @ 08114ae0 d4471508
-    .word  0x08155ad0                     @ 08114ae4 d05a1508
-    .word  0x08157c0c                     @ 08114ae8 0c7c1508
-    .word  0x08161a8c                     @ 08114aec 8c1a1608
-    .word  0x0816a21c                     @ 08114af0 1ca21608
-    .word  0x0816a720                     @ 08114af4 20a71608
-    .word  0x0816be64                     @ 08114af8 64be1608
-    .word  0x0816ef20                     @ 08114afc 20ef1608
-    .word  0x081771a0                     @ 08114b00 a0711708
-    .word  0x0817ea50                     @ 08114b04 50ea1708
-    .word  0x08180604                     @ 08114b08 04061808
-    .word  0x081849c4                     @ 08114b0c c4491808
-    .word  0x0818bb70                     @ 08114b10 70bb1808
-    .word  0x0818e9a8                     @ 08114b14 a8e91808
-    .word  0x0818ecec                     @ 08114b18 ecec1808
-    .word  0x08190f24                     @ 08114b1c 240f1908
-DAT_08114b20:
+    @ Thirty-six alternate ROM sample header pointers. Entries address the sample header ahead of its local ROM payload.
+    .word  sound_sample_bank_alt          @ 08114a90 204b1108
+    .word  sound_sample_bank_alt + 0x2b9c @ 08114a94 bc761108
+    .word  sound_sample_bank_alt + 0x7d98 @ 08114a98 b8c81108
+    .word  sound_sample_bank_alt + 0xbc54 @ 08114a9c 74071208
+    .word  sound_sample_bank_alt + 0xe2a4 @ 08114aa0 c42d1208
+    .word  sound_sample_bank_alt + 0x11bb8 @ 08114aa4 d8661208
+    .word  sound_sample_bank_alt + 0x14840 @ 08114aa8 60931208
+    .word  sound_sample_bank_alt + 0x1662c @ 08114aac 4cb11208
+    .word  sound_sample_bank_alt + 0x172cc @ 08114ab0 ecbd1208
+    .word  sound_sample_bank_alt + 0x1a0b0 @ 08114ab4 d0eb1208
+    .word  sound_sample_bank_alt + 0x1c264 @ 08114ab8 840d1308
+    .word  sound_sample_bank_alt + 0x1f688 @ 08114abc a8411308
+    .word  sound_sample_bank_alt + 0x22e04 @ 08114ac0 24791308
+    .word  sound_sample_bank_alt + 0x260d0 @ 08114ac4 f0ab1308
+    .word  sound_sample_bank_alt + 0x29e6c @ 08114ac8 8ce91308
+    .word  sound_sample_bank_alt + 0x2bca8 @ 08114acc c8071408
+    .word  sound_sample_bank_alt + 0x31f70 @ 08114ad0 906a1408
+    .word  sound_sample_bank_alt + 0x37090 @ 08114ad4 b0bb1408
+    .word  sound_sample_bank_alt + 0x38820 @ 08114ad8 40d31408
+    .word  sound_sample_bank_alt + 0x3ba04 @ 08114adc 24051508
+    .word  sound_sample_bank_alt + 0x3fcb4 @ 08114ae0 d4471508
+    .word  sound_sample_bank_alt + 0x40fb0 @ 08114ae4 d05a1508
+    .word  sound_sample_bank_alt + 0x430ec @ 08114ae8 0c7c1508
+    .word  sound_sample_bank_alt + 0x4cf6c @ 08114aec 8c1a1608
+    .word  sound_sample_bank_alt + 0x556fc @ 08114af0 1ca21608
+    .word  sound_sample_bank_alt + 0x55c00 @ 08114af4 20a71608
+    .word  sound_sample_bank_alt + 0x57344 @ 08114af8 64be1608
+    .word  sound_sample_bank_alt + 0x5a400 @ 08114afc 20ef1608
+    .word  sound_sample_bank_alt + 0x62680 @ 08114b00 a0711708
+    .word  sound_sample_bank_alt + 0x69f30 @ 08114b04 50ea1708
+    .word  sound_sample_bank_alt + 0x6bae4 @ 08114b08 04061808
+    .word  sound_sample_bank_alt + 0x6fea4 @ 08114b0c c4491808
+    .word  sound_sample_bank_alt + 0x77050 @ 08114b10 70bb1808
+    .word  sound_sample_bank_alt + 0x79e88 @ 08114b14 a8e91808
+    .word  sound_sample_bank_alt + 0x7a1cc @ 08114b18 ecec1808
+    .word  sound_sample_bank_alt + 0x7c404 @ 08114b1c 240f1908
+sound_sample_bank_alt:
     ROM_INCBIN 0x114b20, 0x14870
     .word  0x02020202                     @ 08129390 02020202
     .word  0x02020202                     @ 08129394 02020202
