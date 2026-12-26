@@ -8891,7 +8891,7 @@ DAT_08114b20:
     .word  0x02020202                     @ 0818e99c 02020202
     .word  0x02020202                     @ 0818e9a0 02020202
     ROM_INCBIN 0x18e9a4, 0x57dc
-DWORD_08194180:
+sound_sequence_set_records:
     .word  0x081944e0                     @ 08194180 e0441908
 DWORD_08194184:
     .word  0x000e0000                     @ 08194184 00000e00
@@ -10783,7 +10783,7 @@ DWORD_084c4d28:
 DWORD_084c5928:
     .word  0x802f802c                     @ 084c5928 2c802f80
     ROM_INCBIN 0x4c592c, 0x1a3c
-DWORD_084c7368:
+sound_vibrato_sine_q12:
     .word  0x00640000                     @ 084c7368 00006400
     ROM_INCBIN 0x4c736c, 0x1fc
 sound_timer_rate_q12_scales:

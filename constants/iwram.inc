@@ -74,3 +74,32 @@
 .equ gSoundFreqSlots, 0x3005608  @ 三个频率槽，步长 0x14。
 .equ gSoundDmaPrimeSink, 0x30055bc  @ 声音 DMA1/2 启动前的固定写入目标。
 .equ gSoundMixerControl, 0x3005644  @ 声音混音控制字，初始化频率槽前清零。
+
+@ F23-Seg-5
+.equ SOUND_CHANNEL_LOOP_COUNTERS_OFFSET, 0x242  @ 次级声道 0 的 +0x1e 循环计数，后续记录步长 0x28。
+.equ SOUND_CHANNEL_FLAGS_OFFSET, 0x243  @ 次级声道 0 的 +0x1f 标志，后续记录步长 0x28。
+.equ SOUND_ENGINE_DURATION_SCALE_Q8_OFFSET, 0x376  @ 把主声道延时命令转换为 tick 的 Q8 乘数。
+.equ SOUND_ENGINE_FADE_TARGET_LEVEL_OFFSET, 0x381  @ 乘有符号序列增益前的淡变目标电平。
+.equ SOUND_ENGINE_CHANNEL_ACTIVITY_OFFSET, 0x382  @ 活动次级声道掩码半字，每声道间隔两位。
+.equ SOUND_ENGINE_PREV_FADE_LEVEL_OFFSET, 0x385  @ 主 tick 入口保存的淡变电平高字节。
+.equ SOUND_ENGINE_SEQUENCE_GAIN_OFFSET, 0x389  @ 次级序列的增益值，汇合点从 +0x384 复制。
+.equ SOUND_ENGINE_SLOT2_NOTE_OFFSET, 0x37a  @ 引擎中的 slot 2 音符参数，次级声道起步时按有符号半字读取。
+.equ SOUND_STEREO_GAINS_FULL, 0x3f3f  @ 左右输出增益字节均为 0x3f。
+.equ SOUND_SEQUENCE_PITCH_DELTA_BIAS, 0xfffffc00  @ 从编码的相对音高减去 0x400。
+.equ SOUND_SEQUENCE_PITCH_BIT14_CLEAR, 0xffffbfff  @ 从已保存音高半字清位 14。
+.equ SOUND_SEQUENCE_PITCH_BIT15_MARKER, 0xffff8000  @ 将输入字节写成带位 15 标记的输出半字。
+.equ SOUND_ENGINE_FADE_LEVEL_BYTE_OFFSET, 0x37f  @ 当前 Q8 淡变电平半字的整数高字节。
+.equ SOUND_ENGINE_TICK_FLAGS_CLEAR_MASK, 0xf7f7  @ 主 tick 开始时清控制半字位 3、11。
+.equ SOUND_ENGINE_FADE_LEVEL_Q8_OFFSET, 0x37e  @ 当前 Q8 淡变电平半字。
+.equ SOUND_ENGINE_FADE_ZERO_FLAGS_CLEAR_MASK, 0xf3f7  @ 淡变差值和低电平半字节为零时清控制位 3、10、11。
+.equ SOUND_MIXER_ACTIVE_MASK_LOW24, 0xffffff  @ 混音控制字只接收剔除另一槽掩码后的低 24 位。
+.equ SOUND_ENGINE_STOP_FLAGS_CLEAR_MASK, 0xffffbf7e  @ 停止序列的输出路径清控制半字位 0、7、14。
+.equ SOUND_ENGINE_PREV_PRIMARY_GAIN_OFFSET, 0x39f  @ 上一次主声道增益，重置为 0x80。
+.equ SOUND_ENGINE_PRIMARY_GAIN_OFFSET, 0x39e  @ 主声道增益，0xfb 命令写入。
+.equ SOUND_ENGINE_DURATION_FRACTION_OFFSET, 0x39d  @ Q8 延时累加器的小数余量字节。
+.equ SOUND_SEQUENCE_SAMPLE_ENTRY_MASK, 0x83ff  @ 样本表半字保留位 0..9 和位 15。
+.equ SOUND_SEQUENCE_SAMPLE_FLAGS_CLEAR_MASK, 0xffffafff  @ 样本表半字清位 12、14。
+.equ SOUND_SEQUENCE_SAMPLE_BIT12_CLEAR, 0xffffefff  @ 选中的样本半字先置位 15，再清位 12。
+.equ SOUND_SEQUENCE_PITCH_OFFSET_LIMIT, 0xfff  @ 主序列的音高偏移上限，超过则清零基值。
+.equ SOUND_ENGINE_ACTIVE_SEQUENCE_ID_OFFSET, 0x36a  @ 当前序列组编号，有符号半字，索引 0x24 B 记录。
+.equ SOUND_ENVELOPE_ATTACK_NUMERATOR_BASE, 0x10f  @ 起音包络乘法分子为此值减剩余计数。

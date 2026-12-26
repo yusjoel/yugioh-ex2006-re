@@ -140,7 +140,10 @@ Start:
 
 @ ── 大卡图数据段（原在 all.s 末尾，移出以保持 all.s 纯代码）───────────────
 @ ROM 偏移 0x4C7638 - 0x1000000，共约 11.5 MB
-	.incbin "roms/2343.gba", 0x4C7638, 0x88         @ 0x4C7638..0x4C76C0 未知小段
+    .incbin "roms/2343.gba", 0x4C7638, 0x10
+sound_channel_dma_slot_map:  @ 0x084c7648
+    .byte 0, 0, 0, 0, 11, 10, 9, 8
+    .incbin "roms/2343.gba", 0x4C7650, 0x70
 	.include "data/card-image-palettes.s"           @ 0x4C76C0..0x510440  2331 × 128 B 卡图调色板
 pack_banner_obj_palette:
 	.incbin "graphics/bin/pack-banners/palettes/pack_banner_palette.bin"  @ 0x510440..0x510640 pack banner OBJ 调色板 (256色, 512B)

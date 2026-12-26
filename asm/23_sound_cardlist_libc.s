@@ -8043,16 +8043,7 @@ lit_soundcnt_h_b4a0:
 lit_soundcnt_l_b4a4:
     .word  SOUNDCNT_L                     @ 0810b4a4 80000004  PSG master volume and stereo routing.
 
-@ Called by FUN_0810c6a6 (audio engine main tick outer loop) with r1=0..7; processes sequence data for a single audio channel. Reads channel control block at IWRAM 0x030050cc + r1 offset ([+0x89*4+r1*0x28*4]): current sequence pointer r6 ([+0x0]) and OBJ output slot pointer r7 (r2). If channel not active ([+0x1f] bit7=0), returns immediately. Active path: decrements pending-play count ([+0xc] strh); checks bit0 (loop restart), bit1 (pending stop), bit4 (trigger note) flags; reads opcodes byte-by-byte from sequence r6 and dispatches via large switch: 0xef=stop/rest, 0xf9=loop_restart, 0xf8=set_volume, 0xf7=set_pitch_flag, 0xf6=sequence_jump, 0xf5=set_soundcnt, 0xf4=set_transpose, 0xf3=set_freq, 0xf2=set_note_and_pitch, 0xfc=loop_control, 0xfd=end_sequence; non-control bytes (<=0xef) dispatch by pitch range to set_freq_slot_note_byte / set_freq_slot_volume_pitch / set_freq_slot_note_mask_bit. Exit: pop{r2..r7}; pop{r1}; bx r1 -> Sub-case E void.
-@ 
-@ Constants:
-@ - IWRAM 0x030050cc = audio engine control struct base
-@ - [+0x89*4=0x224] = channel block base offset (8 channels, stride per channel_slot)
-@ - [slot+0x1f] bit7 = channel active flag
-@ - [slot+0xc] = pending-play frame count halfword
-@ - [slot+0x1f] bit4 = trigger_note flag, bit1 = stop_pending, bit0 = loop_restart
-@ - 0x03005408 + slot*0x28 = DMA channel dispatch slot
-@ - SOUNDCNT_H (0x04000082) = 0x8800 (ch3+ch4 enable)
+@ Advance secondary sequencer channel r1 (0..7) in the sound engine at r0. Its state starts at r0 + 0x224 + 0x28 * r1. Write a 12-byte channel output update record at r2. Skip a channel with state byte +0x1f bit 7 clear. Handle channel initialization, stop requests and the per-channel wait counter at +0xc. During a DMA wait, use sound_channel_dma_slot_map and gSoundDmaSourceSlots + 0xe bit 7. When the delay reaches zero, interpret commands for pitch, gain, waits, loops and branches and save the stream cursor. A still-active channel sets bit 2 * r1 in the engine activity mask at +0x382 and contributes its +0x24 byte to the minimum at engine +0x384.
 tick_sound_channel_sequence:
     push {r4,r5,r6,r7,lr}                    @ 0810b4a8 f0b5
     .hword 0x464f    @ 0810b4aa 4f46
@@ -8118,7 +8109,7 @@ LAB_0810b510:
     movs r0,#0x40    @ 0810b51e 4020
     orrs r0,r1    @ 0810b520 0843
     strb r0,[r5,#0x1f]                       @ 0810b522 e877
-    ldr r2, DAT_0810b540                     @ 0810b524 064a
+    ldr r2, lit_sound_engine_slot2_note_offset_b540 @ 0810b524 064a
     add r2,r9                                @ 0810b526 4a44
     movs r1,#0x0    @ 0810b528 0021
     ldrsh r0,[r2,r1]                         @ 0810b52a 505e
@@ -8131,8 +8122,8 @@ LAB_0810b510:
     movs r2,#0x0    @ 0810b538 0022
     bl set_freq_slot_note_mask_bit           @ 0810b53a 02f04bfc
     b LAB_0810b578                           @ 0810b53e 1be0
-DAT_0810b540:
-    .word  0x0000037a                     @ 0810b540 7a030000
+lit_sound_engine_slot2_note_offset_b540:
+    .word  SOUND_ENGINE_SLOT2_NOTE_OFFSET @ 0810b540 7a030000  Signed note parameter for slot 2, used on sequencer channel startup.
 LAB_0810b544:
     adds r1,r5,#0x0    @ 0810b544 291c
     adds r1,#0x21    @ 0810b546 2131
@@ -8287,12 +8278,12 @@ LAB_0810b652:
     ands r0,r3    @ 0810b658 1840
     cmp r0,#0x0                              @ 0810b65a 0028
     beq LAB_0810b68a                         @ 0810b65c 15d0
-    ldr r0, DAT_0810b6bc                     @ 0810b65e 1748
+    ldr r0, lit_sound_channel_dma_slot_map_b6bc @ 0810b65e 1748
     add r0,r8                                @ 0810b660 4044
     ldrb r2,[r0,#0x0]                        @ 0810b662 0278
     cmp r2,#0x0                              @ 0810b664 002a
     beq LAB_0810b67e                         @ 0810b666 0ad0
-    ldr r1, DAT_0810b6c0                     @ 0810b668 1549
+    ldr r1, lit_sound_dma_source_slots_b6c0  @ 0810b668 1549
     lsls r0,r2,#0x3    @ 0810b66a d000
     subs r0,r0,r2    @ 0810b66c 801a
     lsls r0,r0,#0x2    @ 0810b66e 8000
@@ -8338,10 +8329,10 @@ LAB_0810b6ac:
     movs r0,#0x1    @ 0810b6b6 0120
     strh r0,[r5,#0xc]                        @ 0810b6b8 a881
     b LAB_0810bbbe                           @ 0810b6ba 80e2
-DAT_0810b6bc:
-    .word  0x084c7648                     @ 0810b6bc 48764c08
-DAT_0810b6c0:
-    .word  0x0300546c                     @ 0810b6c0 6c540003
+lit_sound_channel_dma_slot_map_b6bc:
+    .word  sound_channel_dma_slot_map     @ 0810b6bc 48764c08  Eight channel indices mapped to DMA source slots; zero skips the wait.
+lit_sound_dma_source_slots_b6c0:
+    .word  gSoundDmaSourceSlots           @ 0810b6c0 6c540003  DMA source slots at stride 0x1c; +0xe bit 7 controls the sequencer wait.
 LAB_0810b6c4:
     ldrb r1,[r5,#0x1f]                       @ 0810b6c4 e97f
     movs r0,#0x1    @ 0810b6c6 0120
@@ -8367,7 +8358,7 @@ LAB_0810b6e2:
     adds r6,#0x1    @ 0810b6ea 0136
     b LAB_0810bbb6                           @ 0810b6ec 63e2
 LAB_0810b6ee:
-    ldr r0, PTR_SOUNDCNT_H_0810b700          @ 0810b6ee 0448
+    ldr r0, lit_soundcnt_h_b700              @ 0810b6ee 0448
     ldrh r1,[r0,#0x0]                        @ 0810b6f0 0188
     movs r3,#0x88    @ 0810b6f2 8823
     lsls r3,r3,#0x8    @ 0810b6f4 1b02
@@ -8376,8 +8367,8 @@ LAB_0810b6ee:
     strh r1,[r0,#0x0]                        @ 0810b6fa 0180
     b LAB_0810bbb6                           @ 0810b6fc 5be2
     .zero  0x2
-PTR_SOUNDCNT_H_0810b700:
-    .word  SOUNDCNT_H                     @ 0810b700 82000004
+lit_soundcnt_h_b700:
+    .word  SOUNDCNT_H                     @ 0810b700 82000004  Set bits 11 and 15 to request a reset of Direct Sound FIFOs A and B.
 LAB_0810b704:
     ldrb r2,[r6,#0x0]                        @ 0810b704 3278
     ldrb r0,[r6,#0x1]                        @ 0810b706 7078
@@ -8406,15 +8397,15 @@ LAB_0810b72e:
     adds r0,r0,r3    @ 0810b734 c018
     lsls r0,r0,#0x3    @ 0810b736 c000
     add r0,r9                                @ 0810b738 4844
-    ldr r1, DAT_0810b748                     @ 0810b73a 0349
+    ldr r1, lit_sound_channel_loop_counters_offset_b748 @ 0810b73a 0349
     adds r0,r0,r1    @ 0810b73c 4018
     movs r1,#0x1    @ 0810b73e 0121
     strb r1,[r0,#0x0]                        @ 0810b740 0170
     str r6,[r5,#0x0]                         @ 0810b742 2e60
     b LAB_0810bbb6                           @ 0810b744 37e2
     .zero  0x2
-DAT_0810b748:
-    .word  0x00000242                     @ 0810b748 42020000
+lit_sound_channel_loop_counters_offset_b748:
+    .word  SOUND_CHANNEL_LOOP_COUNTERS_OFFSET @ 0810b748 42020000  Engine offset of channel 0 +0x1e, addressed with channel stride 0x28.
 LAB_0810b74c:
     ldrb r0,[r5,#0x1f]                       @ 0810b74c e87f
     movs r1,#0x1    @ 0810b74e 0121
@@ -8453,7 +8444,7 @@ LAB_0810b788:
     cmp r3,#0xfd                             @ 0810b788 fd2b
     bne LAB_0810b7a0                         @ 0810b78a 09d1
 LAB_0810b78c:
-    ldr r2, DAT_0810b79c                     @ 0810b78c 034a
+    ldr r2, lit_sound_stereo_gains_full_b79c @ 0810b78c 034a
     adds r0,r2,#0x0    @ 0810b78e 101c
     strh r0,[r7,#0x8]                        @ 0810b790 3881
 LAB_0810b792:
@@ -8462,8 +8453,8 @@ LAB_0810b792:
     strh r0,[r7,#0x2]                        @ 0810b796 7880
     movs r0,#0x40    @ 0810b798 4020
     b LAB_0810ba58                           @ 0810b79a 5de1
-DAT_0810b79c:
-    .word  0x00003f3f                     @ 0810b79c 3f3f0000
+lit_sound_stereo_gains_full_b79c:
+    .word  SOUND_STEREO_GAINS_FULL        @ 0810b79c 3f3f0000  Put both output gain bytes at 0x3f when closing the secondary channel.
 LAB_0810b7a0:
     cmp r3,#0xfc                             @ 0810b7a0 fc2b
     bne LAB_0810b7e6                         @ 0810b7a2 20d1
@@ -8695,7 +8686,7 @@ LAB_0810b93a:
     ldrb r0,[r6,#0x1]                        @ 0810b93c 7078
     lsls r0,r0,#0x8    @ 0810b93e 0002
     orrs r3,r0    @ 0810b940 0343
-    ldr r1, DAT_0810b95c                     @ 0810b942 0649
+    ldr r1, lit_sound_sequence_pitch_delta_bias_b95c @ 0810b942 0649
     adds r0,r1,#0x0    @ 0810b944 081c
     ldrh r2,[r5,#0x8]                        @ 0810b946 2a89
     adds r0,r0,r2    @ 0810b948 8018
@@ -8709,8 +8700,8 @@ LAB_0810b950:
     adds r0,r3,r1    @ 0810b956 5818
     b LAB_0810b9aa                           @ 0810b958 27e0
     .zero  0x2
-DAT_0810b95c:
-    .word  0xfffffc00                     @ 0810b95c 00fcffff
+lit_sound_sequence_pitch_delta_bias_b95c:
+    .word  SOUND_SEQUENCE_PITCH_DELTA_BIAS @ 0810b95c 00fcffff  Subtract 0x400 when decoding a packed pitch delta.
 LAB_0810b960:
     cmp r3,#0xaf                             @ 0810b960 af2b
     ble LAB_0810b97e                         @ 0810b962 0cdd
@@ -8734,10 +8725,10 @@ LAB_0810b97e:
     lsls r0,r0,#0x8    @ 0810b982 0002
     orrs r2,r0    @ 0810b984 0243
     asrs r0,r2,#0x5    @ 0810b986 5011
-    ldr r1, DAT_0810ba2c                     @ 0810b988 2849
+    ldr r1, lit_sound_sequence_pitch_delta_bias_ba2c @ 0810b988 2849
     adds r3,r0,r1    @ 0810b98a 4318
     ldrh r1,[r5,#0x8]                        @ 0810b98c 2989
-    ldr r0, DAT_0810ba30                     @ 0810b98e 2848
+    ldr r0, lit_sound_sequence_pitch_bit14_clear_ba30 @ 0810b98e 2848
     ands r0,r1    @ 0810b990 0840
     lsls r0,r0,#0x10    @ 0810b992 0004
     asrs r0,r0,#0x10    @ 0810b994 0014
@@ -8825,10 +8816,10 @@ LAB_0810ba12:
 LAB_0810ba28:
     strh r2,[r5,#0xa]                        @ 0810ba28 6a81
     b LAB_0810bbb6                           @ 0810ba2a c4e0
-DAT_0810ba2c:
-    .word  0xfffffc00                     @ 0810ba2c 00fcffff
-DAT_0810ba30:
-    .word  0xffffbfff                     @ 0810ba30 ffbfffff
+lit_sound_sequence_pitch_delta_bias_ba2c:
+    .word  SOUND_SEQUENCE_PITCH_DELTA_BIAS @ 0810ba2c 00fcffff  Subtract 0x400 when decoding a packed pitch delta.
+lit_sound_sequence_pitch_bit14_clear_ba30:
+    .word  SOUND_SEQUENCE_PITCH_BIT14_CLEAR @ 0810ba30 ffbfffff  Clear bit 14 of the stored pitch halfword before adding the delta.
 LAB_0810ba34:
     cmp r3,#0x7f                             @ 0810ba34 7f2b
     ble LAB_0810ba64                         @ 0810ba36 15dd
@@ -8844,7 +8835,7 @@ LAB_0810ba34:
     bgt LAB_0810ba4e                         @ 0810ba4a 00dc
     b LAB_0810bbb6                           @ 0810ba4c b3e0
 LAB_0810ba4e:
-    ldr r3, DAT_0810ba60                     @ 0810ba4e 044b
+    ldr r3, lit_sound_sequence_pitch_bit15_marker_ba60 @ 0810ba4e 044b
     adds r0,r3,#0x0    @ 0810ba50 181c
     orrs r2,r0    @ 0810ba52 0243
     strh r2,[r7,#0x0]                        @ 0810ba54 3a80
@@ -8854,8 +8845,8 @@ LAB_0810ba58:
     strb r0,[r7,#0x4]                        @ 0810ba5a 3871
     b LAB_0810bbb6                           @ 0810ba5c abe0
     .zero  0x2
-DAT_0810ba60:
-    .word  0xffff8000                     @ 0810ba60 0080ffff
+lit_sound_sequence_pitch_bit15_marker_ba60:
+    .word  SOUND_SEQUENCE_PITCH_BIT15_MARKER @ 0810ba60 0080ffff  Set bit 15 of the output halfword when copying the one-byte extended value.
 LAB_0810ba64:
     cmp r3,#0x6f                             @ 0810ba64 6f2b
     ble LAB_0810ba6a                         @ 0810ba66 00dd
@@ -8957,7 +8948,7 @@ LAB_0810bb06:
     lsls r0,r0,#0x8    @ 0810bb0e 0002
     ldrb r1,[r6,#0x0]                        @ 0810bb10 3178
     orrs r0,r1    @ 0810bb12 0843
-    ldr r1, DAT_0810bb34                     @ 0810bb14 0749
+    ldr r1, lit_sound_sequence_pitch_delta_bias_bb34 @ 0810bb14 0749
     adds r2,r0,r1    @ 0810bb16 4218
     movs r0,#0x8    @ 0810bb18 0820
     ands r3,r0    @ 0810bb1a 0340
@@ -8974,8 +8965,8 @@ LAB_0810bb28:
     movs r0,#0x2    @ 0810bb2e 0220
     b LAB_0810bbb4                           @ 0810bb30 40e0
     .zero  0x2
-DAT_0810bb34:
-    .word  0xfffffc00                     @ 0810bb34 00fcffff
+lit_sound_sequence_pitch_delta_bias_bb34:
+    .word  SOUND_SEQUENCE_PITCH_DELTA_BIAS @ 0810bb34 00fcffff  Subtract 0x400 when decoding a packed pitch delta.
 LAB_0810bb38:
     cmp r3,#0xf                              @ 0810bb38 0f2b
     ble LAB_0810bb6c                         @ 0810bb3a 17dd
@@ -8985,7 +8976,7 @@ LAB_0810bb38:
     adds r0,r0,r2    @ 0810bb42 8018
     lsls r0,r0,#0x3    @ 0810bb44 c000
     add r0,r9                                @ 0810bb46 4844
-    ldr r1, DAT_0810bb68                     @ 0810bb48 0749
+    ldr r1, lit_sound_channel_flags_offset_bb68 @ 0810bb48 0749
     adds r2,r0,r1    @ 0810bb4a 4218
     ldrb r0,[r2,#0x0]                        @ 0810bb4c 1078
     movs r4,#0xef    @ 0810bb4e ef24
@@ -9001,8 +8992,8 @@ LAB_0810bb38:
     orrs r0,r1    @ 0810bb62 0843
     strb r0,[r2,#0x0]                        @ 0810bb64 1070
     b LAB_0810bbbe                           @ 0810bb66 2ae0
-DAT_0810bb68:
-    .word  0x00000243                     @ 0810bb68 43020000
+lit_sound_channel_flags_offset_bb68:
+    .word  SOUND_CHANNEL_FLAGS_OFFSET     @ 0810bb68 43020000  Engine offset of channel 0 +0x1f; 0x1x updates flag bit 4 of the indexed channel.
 LAB_0810bb6c:
     cmp r3,#0xef                             @ 0810bb6c ef2b
     bgt LAB_0810bb72                         @ 0810bb6e 00dc
@@ -9021,7 +9012,7 @@ LAB_0810bb7e:
     cmp r0,#0x0                              @ 0810bb84 0028
     beq LAB_0810bb9e                         @ 0810bb86 0ad0
     strb r1,[r2,#0x0]                        @ 0810bb88 1170
-    ldr r0, DAT_0810bba8                     @ 0810bb8a 0748
+    ldr r0, lit_sound_freq_slots_bba8        @ 0810bb8a 0748
     adds r0,#0x38    @ 0810bb8c 3830
     ldrb r1,[r0,#0x0]                        @ 0810bb8e 0178
     movs r0,#0x46    @ 0810bb90 4620
@@ -9037,8 +9028,8 @@ LAB_0810bb9e:
     orrs r0,r1    @ 0810bba2 0843
     strb r0,[r5,#0x1f]                       @ 0810bba4 e877
     b LAB_0810b4f4                           @ 0810bba6 a5e4
-DAT_0810bba8:
-    .word  0x03005608                     @ 0810bba8 08560003
+lit_sound_freq_slots_bba8:
+    .word  gSoundFreqSlots                @ 0810bba8 08560003  Slot 2 +0x10 supplies the final delay for a channel that set +0x21.
 LAB_0810bbac:
     cmp r3,#0xfe                             @ 0810bbac fe2b
     beq LAB_0810bbb2                         @ 0810bbae 00d0
@@ -9068,7 +9059,7 @@ LAB_0810bbce:
     ands r0,r1    @ 0810bbd2 0840
     cmp r0,#0x0                              @ 0810bbd4 0028
     beq LAB_0810bbfe                         @ 0810bbd6 12d0
-    ldr r2, DAT_0810bc0c                     @ 0810bbd8 0c4a
+    ldr r2, lit_sound_engine_channel_activity_offset_bc0c @ 0810bbd8 0c4a
     add r2,r9                                @ 0810bbda 4a44
     .hword 0x4643    @ 0810bbdc 4346
     lsls r1,r3,#0x1    @ 0810bbde 5900
@@ -9095,12 +9086,10 @@ LAB_0810bbfe:
     pop {r0}                                 @ 0810bc06 01bc
     bx r0                                    @ 0810bc08 0047
     .zero  0x2
-DAT_0810bc0c:
-    .word  0x00000382                     @ 0810bc0c 82030000
+lit_sound_engine_channel_activity_offset_bc0c:
+    .word  SOUND_ENGINE_CHANNEL_ACTIVITY_OFFSET @ 0810bc0c 82030000  Set bit 2 times the channel index when the channel remains active.
 
-@ 声音引擎每帧主循环入口, 由各播放控制 hub 在需要更新声道状态时调用. r0 = IWRAM 声音引擎基址(0x030050cc 区域), 保存至 r9 供全函数使用.
-@ 操作: 读取并更新音量/音调包络差值, 更新声道控制字 [r9+0xd9*4], 若通道激活则依次为 0xf 个音序条目调用 tick_sound_all_channels, 处理 freq_slot 数组(0x03005608, 步长 0x14)的音符字节与掩码, 写混音结果至 [0x03005644](SOUNDCNT_H 控制槽), 激活 SOUND3 时调用 write_wave_pattern_to_ch3, 最终通过 restore_sound_engine_high_regs 返回.
-@ 函数体横跨 0x0810bc10..0x0810ca1e, 共约 1952 行; 通过 bl restore_sound_engine_high_regs 在两处早退出点(0x0810be3e/0x0810bebc)提前返回.
+@ Advance one sound engine tick with r0 as the engine state. Save the current fade level byte, smooth the Q8 level toward the scaled target, and update the engine control halfword at +0x364. Reconcile the first two gSoundFreqSlots records with channel activity and store the packed gSoundMixerControl word. Handle stop and initialization paths, then step the 16 primary sequence records with their delay counters, command streams, sample settings, vibrato, and gain envelopes. Build per-channel 12-byte output updates on the stack. Paths that proceed to output continue in tick_sound_all_channels with this frame, which also advances the eight secondary channels when enabled. Early exit paths use restore_sound_engine_high_regs.
 tick_sound_engine_main:
     push {r4,r5,r6,r7,lr}                    @ 0810bc10 f0b5
     .hword 0x4657    @ 0810bc12 5746
@@ -9109,16 +9098,16 @@ tick_sound_engine_main:
     push {r5,r6,r7}                          @ 0810bc18 e0b4
     sub sp,#0xe0                             @ 0810bc1a b8b0
     .hword 0x4681    @ 0810bc1c 8146
-    ldr r2, DAT_0810bc74                     @ 0810bc1e 154a
+    ldr r2, lit_sound_engine_fade_level_byte_offset_bc74 @ 0810bc1e 154a
     add r2,r9                                @ 0810bc20 4a44
     ldrb r1,[r2,#0x0]                        @ 0810bc22 1178
-    ldr r0, DAT_0810bc78                     @ 0810bc24 1448
+    ldr r0, lit_sound_engine_prev_fade_level_offset_bc78 @ 0810bc24 1448
     add r0,r9                                @ 0810bc26 4844
     strb r1,[r0,#0x0]                        @ 0810bc28 0170
-    ldr r0, DAT_0810bc7c                     @ 0810bc2a 1448
+    ldr r0, lit_sound_engine_fade_target_level_offset_bc7c @ 0810bc2a 1448
     add r0,r9                                @ 0810bc2c 4844
     ldrb r1,[r0,#0x0]                        @ 0810bc2e 0178
-    ldr r0, DAT_0810bc80                     @ 0810bc30 1348
+    ldr r0, lit_sound_engine_sequence_gain_offset_bc80 @ 0810bc30 1348
     add r0,r9                                @ 0810bc32 4844
     ldrb r0,[r0,#0x0]                        @ 0810bc34 0078
     lsls r0,r0,#0x18    @ 0810bc36 0006
@@ -9130,10 +9119,10 @@ tick_sound_engine_main:
     lsls r3,r3,#0x2    @ 0810bc42 9b00
     add r3,r9                                @ 0810bc44 4b44
     ldrh r0,[r3,#0x0]                        @ 0810bc46 1888
-    ldr r6, DAT_0810bc84                     @ 0810bc48 0e4e
+    ldr r6, lit_sound_engine_tick_flags_clear_mask_bc84 @ 0810bc48 0e4e
     ands r6,r0    @ 0810bc4a 0640
     strh r6,[r3,#0x0]                        @ 0810bc4c 1e80
-    ldr r0, DAT_0810bc88                     @ 0810bc4e 0e48
+    ldr r0, lit_sound_engine_fade_level_q8_offset_bc88 @ 0810bc4e 0e48
     add r0,r9                                @ 0810bc50 4844
     ldrh r0,[r0,#0x0]                        @ 0810bc52 0088
     subs r5,r4,r0    @ 0810bc54 251a
@@ -9152,25 +9141,25 @@ tick_sound_engine_main:
     strh r0,[r3,#0x0]                        @ 0810bc6e 1880
     b LAB_0810bce0                           @ 0810bc70 36e0
     .zero  0x2
-DAT_0810bc74:
-    .word  0x0000037f                     @ 0810bc74 7f030000
-DAT_0810bc78:
-    .word  0x00000385                     @ 0810bc78 85030000
-DAT_0810bc7c:
-    .word  0x00000381                     @ 0810bc7c 81030000
-DAT_0810bc80:
-    .word  0x00000389                     @ 0810bc80 89030000
-DAT_0810bc84:
-    .word  0x0000f7f7                     @ 0810bc84 f7f70000
-DAT_0810bc88:
-    .word  0x0000037e                     @ 0810bc88 7e030000
+lit_sound_engine_fade_level_byte_offset_bc74:
+    .word  SOUND_ENGINE_FADE_LEVEL_BYTE_OFFSET @ 0810bc74 7f030000  Read the current fade level byte to snapshot it at +0x385.
+lit_sound_engine_prev_fade_level_offset_bc78:
+    .word  SOUND_ENGINE_PREV_FADE_LEVEL_OFFSET @ 0810bc78 85030000  Snapshot of the current fade level byte taken at tick entry.
+lit_sound_engine_fade_target_level_offset_bc7c:
+    .word  SOUND_ENGINE_FADE_TARGET_LEVEL_OFFSET @ 0810bc7c 81030000  Fade target level before scaling by the signed sequence gain.
+lit_sound_engine_sequence_gain_offset_bc80:
+    .word  SOUND_ENGINE_SEQUENCE_GAIN_OFFSET @ 0810bc80 89030000  Signed sequence gain copied from the minimum selected among active secondary channels.
+lit_sound_engine_tick_flags_clear_mask_bc84:
+    .word  SOUND_ENGINE_TICK_FLAGS_CLEAR_MASK @ 0810bc84 f7f70000  Clear engine control bits 3 and 11 at tick entry.
+lit_sound_engine_fade_level_q8_offset_bc88:
+    .word  SOUND_ENGINE_FADE_LEVEL_Q8_OFFSET @ 0810bc88 7e030000  Read the current Q8 fade level before computing and limiting the step.
 LAB_0810bc8c:
-    ldr r0, DAT_0810bc94                     @ 0810bc8c 0148
+    ldr r0, lit_sound_engine_fade_zero_flags_clear_mask_bc94 @ 0810bc8c 0148
     ands r0,r6    @ 0810bc8e 3040
     strh r0,[r3,#0x0]                        @ 0810bc90 1880
     b LAB_0810bce0                           @ 0810bc92 25e0
-DAT_0810bc94:
-    .word  0x0000f3f7                     @ 0810bc94 f7f30000
+lit_sound_engine_fade_zero_flags_clear_mask_bc94:
+    .word  SOUND_ENGINE_FADE_ZERO_FLAGS_CLEAR_MASK @ 0810bc94 f7f30000  Clear engine control bits 3, 10 and 11 when the fade difference and low level nibble are zero.
 LAB_0810bc98:
     cmp r5,#0x0                              @ 0810bc98 002d
     ble LAB_0810bcae                         @ 0810bc9a 08dd
@@ -9195,11 +9184,11 @@ LAB_0810bcae:
 LAB_0810bcbe:
     movs r5,#0x0    @ 0810bcbe 0025
 LAB_0810bcc0:
-    ldr r0, DWORD_0810bd1c                   @ 0810bcc0 1648
+    ldr r0, lit_sound_engine_fade_level_q8_offset_bd1c @ 0810bcc0 1648
     add r0,r9                                @ 0810bcc2 4844
     subs r1,r4,r5    @ 0810bcc4 611b
     strh r1,[r0,#0x0]                        @ 0810bcc6 0180
-    ldr r0, DWORD_0810bd20                   @ 0810bcc8 1548
+    ldr r0, lit_sound_engine_fade_level_byte_offset_bd20 @ 0810bcc8 1548
     add r0,r9                                @ 0810bcca 4844
     ldrb r0,[r0,#0x0]                        @ 0810bccc 0078
     cmp r7,r0                                @ 0810bcce 8742
@@ -9242,13 +9231,13 @@ LAB_0810bd00:
     cmp r7,#0x0                              @ 0810bd14 002f
     bge LAB_0810bd00                         @ 0810bd16 f3da
     bl tick_sound_all_channels               @ 0810bd18 00f0c5fc
-DWORD_0810bd1c:
-    .word  0x0000037e                     @ 0810bd1c 7e030000
-DWORD_0810bd20:
-    .word  0x0000037f                     @ 0810bd20 7f030000
+lit_sound_engine_fade_level_q8_offset_bd1c:
+    .word  SOUND_ENGINE_FADE_LEVEL_Q8_OFFSET @ 0810bd1c 7e030000  Write the updated Q8 fade level halfword after limiting the step.
+lit_sound_engine_fade_level_byte_offset_bd20:
+    .word  SOUND_ENGINE_FADE_LEVEL_BYTE_OFFSET @ 0810bd20 7f030000  Read the updated fade level byte and signal a change when it differs from the snapshot.
 LAB_0810bd24:
-    ldr r3, DAT_0810bd80                     @ 0810bd24 164b
-    ldr r0, DAT_0810bd84                     @ 0810bd26 1748
+    ldr r3, lit_sound_freq_slots_bd80        @ 0810bd24 164b
+    ldr r0, lit_sound_engine_channel_activity_offset_bd84 @ 0810bd26 1748
     add r0,r9                                @ 0810bd28 4844
     ldrh r0,[r0,#0x0]                        @ 0810bd2a 0088
     lsrs r0,r0,#0x8    @ 0810bd2c 000a
@@ -9296,10 +9285,10 @@ LAB_0810bd6a:
     bge LAB_0810bd90                         @ 0810bd7a 09da
     b LAB_0810bd8e                           @ 0810bd7c 07e0
     .zero  0x2
-DAT_0810bd80:
-    .word  0x03005608                     @ 0810bd80 08560003
-DAT_0810bd84:
-    .word  0x00000382                     @ 0810bd84 82030000
+lit_sound_freq_slots_bd80:
+    .word  gSoundFreqSlots                @ 0810bd80 08560003  Iterate the first two frequency slots and reconcile their masks and gain values.
+lit_sound_engine_channel_activity_offset_bd84:
+    .word  SOUND_ENGINE_CHANNEL_ACTIVITY_OFFSET @ 0810bd84 82030000  Use the inverted upper byte of the channel activity halfword for slot mask selection.
 LAB_0810bd88:
     adds r4,#0x8    @ 0810bd88 0834
     cmp r4,r5                                @ 0810bd8a ac42
@@ -9365,11 +9354,11 @@ LAB_0810bdf0:
     .hword 0x4651    @ 0810bdf8 5146
     cmp r1,#0x1                              @ 0810bdfa 0129
     ble LAB_0810bd40                         @ 0810bdfc a0dd
-    ldr r3, DWORD_0810bea0                   @ 0810bdfe 284b
+    ldr r3, lit_sound_freq_slots_bea0        @ 0810bdfe 284b
     ldr r2,[r3,#0x4]                         @ 0810be00 5a68
     ldr r1,[r3,#0x18]                        @ 0810be02 9969
     bics r2,r1    @ 0810be04 8a43
-    ldr r0, DWORD_0810bea4                   @ 0810be06 2748
+    ldr r0, lit_sound_mixer_active_mask_low24_bea4 @ 0810be06 2748
     ands r2,r0    @ 0810be08 0240
     cmp r2,#0x0                              @ 0810be0a 002a
     bne LAB_0810be16                         @ 0810be0c 03d1
@@ -9382,7 +9371,7 @@ LAB_0810be16:
     lsls r0,r0,#0x17    @ 0810be18 c005
     orrs r2,r0    @ 0810be1a 0243
 LAB_0810be1c:
-    ldr r0, DWORD_0810bea8                   @ 0810be1c 2248
+    ldr r0, lit_sound_mixer_control_bea8     @ 0810be1c 2248
     lsls r1,r1,#0x1    @ 0810be1e 4900
     orrs r1,r2    @ 0810be20 1143
     str r1,[r0,#0x0]                         @ 0810be22 0160
@@ -9412,7 +9401,7 @@ LAB_0810be42:
     movs r0,#0x0    @ 0810be52 0020
     movs r3,#0x1    @ 0810be54 0123
     movs r2,#0x40    @ 0810be56 4022
-    ldr r7, DWORD_0810beac                   @ 0810be58 144f
+    ldr r7, lit_sound_stereo_gains_full_beac @ 0810be58 144f
     adds r1,r7,#0x0    @ 0810be5a 391c
 LAB_0810be5c:
     strb r0,[r6,#0x14]                       @ 0810be5c 3075
@@ -9438,7 +9427,7 @@ LAB_0810be5c:
     movs r1,#0x0    @ 0810be86 0021
     movs r2,#0x0    @ 0810be88 0022
     bl set_freq_slot_note_byte               @ 0810be8a 01f083ff
-    ldr r1, DAT_0810beb0                     @ 0810be8e 0849
+    ldr r1, lit_sound_engine_stop_flags_clear_mask_beb0 @ 0810be8e 0849
     adds r0,r1,#0x0    @ 0810be90 081c
     ands r4,r0    @ 0810be92 0440
     movs r0,#0xd9    @ 0810be94 d920
@@ -9446,16 +9435,16 @@ LAB_0810be5c:
     add r0,r9                                @ 0810be98 4844
     strh r4,[r0,#0x0]                        @ 0810be9a 0480
     bl tick_sound_all_channels               @ 0810be9c 00f003fc
-DWORD_0810bea0:
-    .word  0x03005608                     @ 0810bea0 08560003
-DWORD_0810bea4:
-    .word  0x00ffffff                     @ 0810bea4 ffffff00
-DWORD_0810bea8:
-    .word  0x03005644                     @ 0810bea8 44560003
-DWORD_0810beac:
-    .word  0x00003f3f                     @ 0810beac 3f3f0000
-DAT_0810beb0:
-    .word  0xffffbf7e                     @ 0810beb0 7ebfffff
+lit_sound_freq_slots_bea0:
+    .word  gSoundFreqSlots                @ 0810bea0 08560003  Read slot masks before storing the packed mixer control word.
+lit_sound_mixer_active_mask_low24_bea4:
+    .word  SOUND_MIXER_ACTIVE_MASK_LOW24  @ 0810bea4 ffffff00  Keep the low 24 bits of the mixer mask after excluding the other slot mask.
+lit_sound_mixer_control_bea8:
+    .word  gSoundMixerControl             @ 0810bea8 44560003  Store the packed mixer control word derived from frequency slot masks.
+lit_sound_stereo_gains_full_beac:
+    .word  SOUND_STEREO_GAINS_FULL        @ 0810beac 3f3f0000  Set both gain bytes to 0x3f in each stop output record.
+lit_sound_engine_stop_flags_clear_mask_beb0:
+    .word  SOUND_ENGINE_STOP_FLAGS_CLEAR_MASK @ 0810beb0 7ebfffff  Clear engine control bits 0, 7 and 14 before the shared channel output stage.
 LAB_0810beb4:
     movs r0,#0xc0    @ 0810beb4 c020
     ands r0,r4    @ 0810beb6 2040
@@ -9475,7 +9464,7 @@ LAB_0810bec0:
     orrs r4,r1    @ 0810bed2 0c43
     strh r4,[r2,#0x0]                        @ 0810bed4 1480
     movs r1,#0x0    @ 0810bed6 0021
-    ldr r4, DAT_0810bff4                     @ 0810bed8 464c
+    ldr r4, lit_sound_stereo_gains_full_bff4 @ 0810bed8 464c
     adds r0,r4,#0x0    @ 0810beda 201c
     movs r5,#0xf    @ 0810bedc 0f25
     .hword 0x46aa    @ 0810bede aa46
@@ -9507,17 +9496,17 @@ LAB_0810bee0:
     movs r2,#0x0    @ 0810bf16 0022
     bl set_freq_slot_note_byte               @ 0810bf18 01f03cff
 LAB_0810bf1c:
-    ldr r0, DAT_0810bff8                     @ 0810bf1c 3648
+    ldr r0, lit_sound_engine_prev_primary_gain_offset_bff8 @ 0810bf1c 3648
     add r0,r9                                @ 0810bf1e 4844
     movs r2,#0x0    @ 0810bf20 0022
     movs r1,#0x80    @ 0810bf22 8021
     strb r1,[r0,#0x0]                        @ 0810bf24 0170
-    ldr r0, DAT_0810bffc                     @ 0810bf26 3548
+    ldr r0, lit_sound_engine_primary_gain_offset_bffc @ 0810bf26 3548
     add r0,r9                                @ 0810bf28 4844
     strb r1,[r0,#0x0]                        @ 0810bf2a 0170
     .hword 0x464b    @ 0810bf2c 4b46
     str r2,[r3,#0x18]                        @ 0810bf2e 9a61
-    ldr r0, DAT_0810c000                     @ 0810bf30 3348
+    ldr r0, lit_sound_engine_duration_fraction_offset_c000 @ 0810bf30 3348
     add r0,r9                                @ 0810bf32 4844
     strb r2,[r0,#0x0]                        @ 0810bf34 0270
     ldr r6,[sp,#0xd0]                        @ 0810bf36 349e
@@ -9574,7 +9563,7 @@ LAB_0810bf72:
     strb r0,[r5,#0x0]                        @ 0810bf96 2870
     ldr r2,[sp,#0xd0]                        @ 0810bf98 349a
     strb r0,[r2,#0x2]                        @ 0810bf9a 9070
-    ldr r0, PTR_SOUND3CNT_H_0810c004         @ 0810bf9c 1948
+    ldr r0, lit_sound3cnt_h_c004             @ 0810bf9c 1948
     strh r1,[r0,#0x0]                        @ 0810bf9e 0180
     .hword 0x4648    @ 0810bfa0 4846
     movs r2,#0x0    @ 0810bfa2 0022
@@ -9620,16 +9609,16 @@ LAB_0810bfda:
     strb r0,[r6,#0x14]                       @ 0810bfee 3075
     movs r3,#0x0    @ 0810bff0 0023
     b LAB_0810c26a                           @ 0810bff2 3ae1
-DAT_0810bff4:
-    .word  0x00003f3f                     @ 0810bff4 3f3f0000
-DAT_0810bff8:
-    .word  0x0000039f                     @ 0810bff8 9f030000
-DAT_0810bffc:
-    .word  0x0000039e                     @ 0810bffc 9e030000
-DAT_0810c000:
-    .word  0x0000039d                     @ 0810c000 9d030000
-PTR_SOUND3CNT_H_0810c004:
-    .word  SOUND3CNT_H                    @ 0810c004 72000004
+lit_sound_stereo_gains_full_bff4:
+    .word  SOUND_STEREO_GAINS_FULL        @ 0810bff4 3f3f0000  Set both gain bytes to 0x3f in each primary channel state record.
+lit_sound_engine_prev_primary_gain_offset_bff8:
+    .word  SOUND_ENGINE_PREV_PRIMARY_GAIN_OFFSET @ 0810bff8 9f030000  Previous primary channel gain byte; reset to 0x80.
+lit_sound_engine_primary_gain_offset_bffc:
+    .word  SOUND_ENGINE_PRIMARY_GAIN_OFFSET @ 0810bffc 9e030000  Primary channel gain byte set by command 0xfb, reset to 0x80.
+lit_sound_engine_duration_fraction_offset_c000:
+    .word  SOUND_ENGINE_DURATION_FRACTION_OFFSET @ 0810c000 9d030000  Reset the primary sequence delay fraction to zero.
+lit_sound3cnt_h_c004:
+    .word  SOUND3CNT_H                    @ 0810c004 72000004  Clear the channel 3 length and volume register on primary sequence restart.
 LAB_0810c008:
     ldrh r0,[r6,#0xc]                        @ 0810c008 b089
     subs r0,#0x1    @ 0810c00a 0138
@@ -9698,14 +9687,14 @@ LAB_0810c078:
     cmp r4,#0xfb                             @ 0810c078 fb2c
     bne LAB_0810c08c                         @ 0810c07a 07d1
     ldrb r1,[r7,#0x1]                        @ 0810c07c 7978
-    ldr r0, DAT_0810c088                     @ 0810c07e 0248
+    ldr r0, lit_sound_engine_primary_gain_offset_c088 @ 0810c07e 0248
     add r0,r9                                @ 0810c080 4844
     strb r1,[r0,#0x0]                        @ 0810c082 0170
 LAB_0810c084:
     adds r3,#0x1    @ 0810c084 0133
     b LAB_0810c494                           @ 0810c086 05e2
-DAT_0810c088:
-    .word  0x0000039e                     @ 0810c088 9e030000
+lit_sound_engine_primary_gain_offset_c088:
+    .word  SOUND_ENGINE_PRIMARY_GAIN_OFFSET @ 0810c088 9e030000  Command 0xfb copies a byte into the primary channel gain.
 LAB_0810c08c:
     cmp r4,#0xfa                             @ 0810c08c fa2c
     bne LAB_0810c0bc                         @ 0810c08e 15d1
@@ -9831,7 +9820,7 @@ LAB_0810c166:
     bgt LAB_0810c172                         @ 0810c16e 00dc
     b LAB_0810c494                           @ 0810c170 90e1
 LAB_0810c172:
-    ldr r0, DAT_0810c19c                     @ 0810c172 0a48
+    ldr r0, lit_sound_sequence_sample_entry_mask_c19c @ 0810c172 0a48
     ands r5,r0    @ 0810c174 0540
     ldrb r0,[r6,#0x2]                        @ 0810c176 b078
     cmp r0,r5                                @ 0810c178 a842
@@ -9853,8 +9842,8 @@ LAB_0810c17e:
     strh r0,[r1,#0x2]                        @ 0810c196 4880
     b LAB_0810c494                           @ 0810c198 7ce1
     .zero  0x2
-DAT_0810c19c:
-    .word  0x000083ff                     @ 0810c19c ff830000
+lit_sound_sequence_sample_entry_mask_c19c:
+    .word  SOUND_SEQUENCE_SAMPLE_ENTRY_MASK @ 0810c19c ff830000  Keep bits 0..9 and bit 15 of the sample table halfword used by command 0xf6.
 LAB_0810c1a0:
     strb r5,[r6,#0x1b]                       @ 0810c1a0 f576
     b LAB_0810c494                           @ 0810c1a2 77e1
@@ -9896,11 +9885,11 @@ LAB_0810c1ce:
     lsls r4,r0,#0x8    @ 0810c1e0 0402
     ldrb r0,[r7,#0x2]                        @ 0810c1e2 b878
     orrs r4,r0    @ 0810c1e4 0443
-    ldr r5, DAT_0810c1ec                     @ 0810c1e6 014d
+    ldr r5, lit_sound_sequence_pitch_delta_bias_c1ec @ 0810c1e6 014d
     adds r4,r4,r5    @ 0810c1e8 6419
     b LAB_0810c1f2                           @ 0810c1ea 02e0
-DAT_0810c1ec:
-    .word  0xfffffc00                     @ 0810c1ec 00fcffff
+lit_sound_sequence_pitch_delta_bias_c1ec:
+    .word  SOUND_SEQUENCE_PITCH_DELTA_BIAS @ 0810c1ec 00fcffff  Subtract 0x400 when decoding a packed pitch delta.
 LAB_0810c1f0:
     subs r4,#0x40    @ 0810c1f0 403c
 LAB_0810c1f2:
@@ -10122,7 +10111,7 @@ LAB_0810c36a:
     movs r0,#0x7f    @ 0810c374 7f20
     strb r0,[r6,#0x3]                        @ 0810c376 f070
 LAB_0810c378:
-    ldr r0, DAT_0810c3b0                     @ 0810c378 0d48
+    ldr r0, lit_sound_sequence_sample_flags_clear_mask_c3b0 @ 0810c378 0d48
     ands r2,r0    @ 0810c37a 0240
 LAB_0810c37c:
     ldrb r5,[r6,#0x1a]                       @ 0810c37c b57e
@@ -10147,14 +10136,14 @@ LAB_0810c37c:
     movs r2,#0x80    @ 0810c3a2 8022
     lsls r2,r2,#0x8    @ 0810c3a4 1202
     orrs r2,r1    @ 0810c3a6 0a43
-    ldr r0, DAT_0810c3b4                     @ 0810c3a8 0248
+    ldr r0, lit_sound_sequence_sample_bit12_clear_c3b4 @ 0810c3a8 0248
     ands r2,r0    @ 0810c3aa 0240
     b LAB_0810c3d0                           @ 0810c3ac 10e0
     .zero  0x2
-DAT_0810c3b0:
-    .word  0xffffafff                     @ 0810c3b0 ffafffff
-DAT_0810c3b4:
-    .word  0xffffefff                     @ 0810c3b4 ffefffff
+lit_sound_sequence_sample_flags_clear_mask_c3b0:
+    .word  SOUND_SEQUENCE_SAMPLE_FLAGS_CLEAR_MASK @ 0810c3b0 ffafffff  Clear bits 12 and 14 of the selected sample table halfword.
+lit_sound_sequence_sample_bit12_clear_c3b4:
+    .word  SOUND_SEQUENCE_SAMPLE_BIT12_CLEAR @ 0810c3b4 ffefffff  Clear bit 12 after setting bit 15 of the selected sample halfword.
 LAB_0810c3b8:
     movs r2,#0x80    @ 0810c3b8 8022
     lsls r2,r2,#0x8    @ 0810c3ba 1202
@@ -10173,7 +10162,7 @@ LAB_0810c3d0:
     .hword 0x4684    @ 0810c3d2 8446
     .hword 0x4641    @ 0810c3d4 4146
     strh r2,[r1,#0x6]                        @ 0810c3d6 ca80
-    ldr r5, DAT_0810c410                     @ 0810c3d8 0d4d
+    ldr r5, lit_sound_sequence_sample_halfword_mask_c410 @ 0810c3d8 0d4d
     adds r0,r5,#0x0    @ 0810c3da 281c
     adds r1,r2,#0x0    @ 0810c3dc 111c
     ands r1,r0    @ 0810c3de 0140
@@ -10192,7 +10181,7 @@ LAB_0810c3d0:
     lsls r5,r0,#0x5    @ 0810c3f8 4501
     adds r3,#0x1    @ 0810c3fa 0133
 LAB_0810c3fc:
-    ldr r0, DAT_0810c414                     @ 0810c3fc 0548
+    ldr r0, lit_sound_sequence_pitch_offset_limit_c414 @ 0810c3fc 0548
     ldr r2,[sp,#0xcc]                        @ 0810c3fe 339a
     cmp r2,r0                                @ 0810c400 8242
     ble LAB_0810c418                         @ 0810c402 09dd
@@ -10202,10 +10191,10 @@ LAB_0810c3fc:
     strh r4,[r5,#0x0]                        @ 0810c40a 2c80
     b LAB_0810c422                           @ 0810c40c 09e0
     .zero  0x2
-DAT_0810c410:
-    .word  0x0000ffff                     @ 0810c410 ffff0000
-DAT_0810c414:
-    .word  0x00000fff                     @ 0810c414 ff0f0000
+lit_sound_sequence_sample_halfword_mask_c410:
+    .word  0x0000ffff                     @ 0810c410 ffff0000  Retain the low halfword of the selected sample entry before storing it.
+lit_sound_sequence_pitch_offset_limit_c414:
+    .word  SOUND_SEQUENCE_PITCH_OFFSET_LIMIT @ 0810c414 ff0f0000  Limit for a carried pitch offset; a higher value selects a zero base.
 LAB_0810c418:
     ldr r7,[sp,#0xcc]                        @ 0810c418 339f
     adds r0,r5,r7    @ 0810c41a e819
@@ -10228,7 +10217,7 @@ LAB_0810c434:
     strh r2,[r6,#0xa]                        @ 0810c438 7281
     adds r0,r3,#0x3    @ 0810c43a d81c
     strh r0,[r6,#0x8]                        @ 0810c43c 3081
-    ldr r0, DAT_0810c484                     @ 0810c43e 1148
+    ldr r0, lit_sound_engine_active_sequence_id_offset_c484 @ 0810c43e 1148
     add r0,r9                                @ 0810c440 4844
     movs r5,#0x0    @ 0810c442 0025
     ldrsh r1,[r0,r5]                         @ 0810c444 415f
@@ -10237,7 +10226,7 @@ LAB_0810c434:
     lsls r0,r0,#0x1    @ 0810c44a 4000
     add r0,r10                               @ 0810c44c 5044
     adds r5,r0,#0x2    @ 0810c44e 851c
-    ldr r1, DAT_0810c488                     @ 0810c450 0d49
+    ldr r1, lit_sound_sequence_set_records_c488 @ 0810c450 0d49
     lsls r0,r5,#0x1    @ 0810c452 6800
     adds r0,r0,r1    @ 0810c454 4018
     ldrh r0,[r0,#0x0]                        @ 0810c456 0088
@@ -10264,10 +10253,10 @@ LAB_0810c472:
     lsls r4,r0,#0x6    @ 0810c47e 8401
     b LAB_0810c48e                           @ 0810c480 05e0
     .zero  0x2
-DAT_0810c484:
-    .word  0x0000036a                     @ 0810c484 6a030000
-DAT_0810c488:
-    .word  0x08194180                     @ 0810c488 80411908
+lit_sound_engine_active_sequence_id_offset_c484:
+    .word  SOUND_ENGINE_ACTIVE_SEQUENCE_ID_OFFSET @ 0810c484 6a030000  Signed active sequence set index for the 0x24-byte descriptor table.
+lit_sound_sequence_set_records_c488:
+    .word  sound_sequence_set_records     @ 0810c488 80411908  Sequence set descriptors at stride 0x24: stream pointer and 16 channel offsets.
 LAB_0810c48c:
     subs r4,#0x4    @ 0810c48c 043c
 LAB_0810c48e:
@@ -10322,10 +10311,10 @@ LAB_0810c4e0:
     strh r4,[r6,#0xc]                        @ 0810c4e6 b481
     b LAB_0810c01a                           @ 0810c4e8 97e5
 LAB_0810c4ea:
-    ldr r0, DAT_0810c558                     @ 0810c4ea 1b48
+    ldr r0, lit_sound_engine_duration_scale_q8_offset_c558 @ 0810c4ea 1b48
     add r0,r9                                @ 0810c4ec 4844
     ldrh r0,[r0,#0x0]                        @ 0810c4ee 0088
-    ldr r1, DAT_0810c55c                     @ 0810c4f0 1a49
+    ldr r1, lit_sound_engine_duration_fraction_offset_c55c @ 0810c4f0 1a49
     add r1,r9                                @ 0810c4f2 4944
     muls r0,r4    @ 0810c4f4 6043
     ldrb r3,[r1,#0x0]                        @ 0810c4f6 0b78
@@ -10380,15 +10369,15 @@ LAB_0810c53a:
     movs r4,#0x0    @ 0810c552 0024
     b LAB_0810c578                           @ 0810c554 10e0
     .zero  0x2
-DAT_0810c558:
-    .word  0x00000376                     @ 0810c558 76030000
-DAT_0810c55c:
-    .word  0x0000039d                     @ 0810c55c 9d030000
+lit_sound_engine_duration_scale_q8_offset_c558:
+    .word  SOUND_ENGINE_DURATION_SCALE_Q8_OFFSET @ 0810c558 76030000  Q8 multiplier applied to decoded delays before storing the integer tick count.
+lit_sound_engine_duration_fraction_offset_c55c:
+    .word  SOUND_ENGINE_DURATION_FRACTION_OFFSET @ 0810c55c 9d030000  Carry the low eight bits of the scaled delay into the next primary delay.
 LAB_0810c560:
     ldrb r0,[r6,#0xe]                        @ 0810c560 b07b
     adds r0,#0x18    @ 0810c562 1830
     strb r0,[r6,#0xe]                        @ 0810c564 b073
-    ldr r1, DAT_0810c5e0                     @ 0810c566 1e49
+    ldr r1, lit_sound_vibrato_sine_q12_c5e0  @ 0810c566 1e49
     ldrb r0,[r6,#0xe]                        @ 0810c568 b07b
     lsls r0,r0,#0x1    @ 0810c56a 4000
     adds r0,r0,r1    @ 0810c56c 4018
@@ -10428,7 +10417,7 @@ LAB_0810c594:
     movs r5,#0x0    @ 0810c5ac 0025
 LAB_0810c5ae:
     strb r5,[r6,#0x12]                       @ 0810c5ae b574
-    ldr r1, DAT_0810c5e4                     @ 0810c5b0 0c49
+    ldr r1, lit_sound_envelope_attack_numerator_base_c5e4 @ 0810c5b0 0c49
     subs r0,r1,r4    @ 0810c5b2 081b
     muls r0,r2    @ 0810c5b4 5043
     asrs r4,r0,#0x8    @ 0810c5b6 0412
@@ -10453,10 +10442,10 @@ LAB_0810c5d0:
     strb r4,[r3,#0x4]                        @ 0810c5da 1c71
     b LAB_0810c626                           @ 0810c5dc 23e0
     .zero  0x2
-DAT_0810c5e0:
-    .word  0x084c7368                     @ 0810c5e0 68734c08
-DAT_0810c5e4:
-    .word  0x0000010f                     @ 0810c5e4 0f010000
+lit_sound_vibrato_sine_q12_c5e0:
+    .word  sound_vibrato_sine_q12         @ 0810c5e0 68734c08  256 signed Q12 sine values indexed by the channel vibrato phase byte.
+lit_sound_envelope_attack_numerator_base_c5e4:
+    .word  SOUND_ENVELOPE_ATTACK_NUMERATOR_BASE @ 0810c5e4 0f010000  Envelope attack gain numerator is 0x10f minus the remaining attack counter.
 LAB_0810c5e8:
     ldrb r4,[r6,#0x13]                       @ 0810c5e8 f47c
     cmp r4,#0x0                              @ 0810c5ea 002c
