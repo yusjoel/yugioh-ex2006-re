@@ -1,1 +1,1 @@
-Call _strtol_r with the default reentrancy record and the public strtol arguments in r0 through r2. The format scanner uses this Thumb entry for signed decimal and radix-detecting integer conversion.
+Call _strtol_r with the default reentrancy record from newlib_impure_ptr and the public input string, endptr and radix arguments. Return the signed long result.

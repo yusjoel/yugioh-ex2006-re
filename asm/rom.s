@@ -2902,7 +2902,48 @@ newlib_ctype_byte_flags:  @ 0x09e58579
     .byte 0, 0, 0, 0, 0, 0, 0, 0
     .byte 0, 0, 0, 0, 0, 0, 0, 0
     .byte 0, 0, 0, 0, 0, 0, 0, 0
-    .incbin "roms/2343.gba", 0x1E58679, 0x15B
+    .incbin "roms/2343.gba", 0x1E58679, 0x13
+newlib_decimal_powers_of_ten:  @ 0x09e5868c
+    .word 0x3ff00000, 0x00000000
+    .word 0x40240000, 0x00000000
+    .word 0x40590000, 0x00000000
+    .word 0x408f4000, 0x00000000
+    .word 0x40c38800, 0x00000000
+    .word 0x40f86a00, 0x00000000
+    .word 0x412e8480, 0x00000000
+    .word 0x416312d0, 0x00000000
+    .word 0x4197d784, 0x00000000
+    .word 0x41cdcd65, 0x00000000
+    .word 0x4202a05f, 0x20000000
+    .word 0x42374876, 0xe8000000
+    .word 0x426d1a94, 0xa2000000
+    .word 0x42a2309c, 0xe5400000
+    .word 0x42d6bcc4, 0x1e900000
+    .word 0x430c6bf5, 0x26340000
+    .word 0x4341c379, 0x37e08000
+    .word 0x43763457, 0x85d8a000
+    .word 0x43abc16d, 0x674ec800
+    .word 0x43e158e4, 0x60913d00
+    .word 0x4415af1d, 0x78b58c40
+    .word 0x444b1ae4, 0xd6e2ef50
+    .word 0x4480f0cf, 0x064dd592
+    .word 0x44b52d02, 0xc7e14af6
+    .word 0x44ea7843, 0x79d99db4
+newlib_decimal_large_powers_of_ten:  @ 0x09e58754
+    .word 0x4341c379, 0x37e08000
+    .word 0x4693b8b5, 0xb5056e17
+    .word 0x4d384f03, 0xe93ff9f5
+    .word 0x5a827748, 0xf9301d32
+    .word 0x75154fdd, 0x7f73bf3c
+newlib_decimal_tiny_powers_of_ten:  @ 0x09e5877c
+    .word 0x3c9cd2b2, 0x97d889bc
+    .word 0x3949f623, 0xd5a8a733
+    .word 0x32a50ffd, 0x44f4a73d
+    .word 0x255bba08, 0xcf8c979d
+    .word 0x0ac80628, 0x64ac6f43
+newlib_double_positive_infinity:  @ 0x09e587a4
+    .word 0x7ff00000, 0x00000000
+    .incbin "roms/2343.gba", 0x1E587AC, 0x28
 demo_scene_phase_table:                           @ 0x09e587d4 demo 场景阶段分派表 (THUMB fn ptr, addr|1)
 	.word reset_display_and_gl_state + 1          @ phase 0: 复位显示/GL 状态
 	.word load_demo_obj_resource_slot0 + 1        @ phase 1: 加载 demo OBJ 资源 slot0

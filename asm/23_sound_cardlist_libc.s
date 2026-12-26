@@ -18081,6 +18081,8 @@ LAB_0810fff0:
     movs r0,#0x0    @ 0810fff0 0020
 LAB_0810fff2:
     pop {r4,r5,pc}                           @ 0810fff2 30bd
+
+@ Parse a decimal string with optional leading whitespace, sign, fractional digits and exponent. Use binary64 powers of ten for initial scaling and big-integer comparisons for rounding correction. Store the ending input pointer when requested and report range failures through the supplied reentrancy record. Return the high word in r0 and the low word in r1.
 _strtod_r:
     push {r4,r5,r6,r7,lr}                    @ 0810fff4 f0b5
     .hword 0x4657    @ 0810fff6 5746
@@ -18104,61 +18106,61 @@ LAB_08110014:
     cmp r0,#0x2d                             @ 08110018 2d28
     bhi switchD_08110024__caseD_1            @ 0811001a 70d8
     lsls r0,r0,#0x2    @ 0811001c 8000
-    ldr r1, DAT_08110028                     @ 0811001e 0249
+    ldr r1, lit_strtod_leading_byte_jump_table_0028 @ 0811001e 0249
     adds r0,r0,r1    @ 08110020 4018
     ldr r0,[r0,#0x0]                         @ 08110022 0068
 switchD_08110024__switchD:
     .hword 0x4687    @ 08110024 8746
     .zero  0x2
-DAT_08110028:
-    .word  0x0811002c                     @ 08110028 2c001108
-switchD_08110024__switchdataD_0811002c:
-    .word  0x081102f0                     @ 0811002c f0021108
-    .word  0x081100fe                     @ 08110030 fe001108
-    .word  0x081100fe                     @ 08110034 fe001108
-    .word  0x081100fe                     @ 08110038 fe001108
-    .word  0x081100fe                     @ 0811003c fe001108
-    .word  0x081100fe                     @ 08110040 fe001108
-    .word  0x081100fe                     @ 08110044 fe001108
-    .word  0x081100fe                     @ 08110048 fe001108
-    .word  0x081100fe                     @ 0811004c fe001108
-    .word  0x081100f6                     @ 08110050 f6001108
-    .word  0x081100f6                     @ 08110054 f6001108
-    .word  0x081100f6                     @ 08110058 f6001108
-    .word  0x081100f6                     @ 0811005c f6001108
-    .word  0x081100f6                     @ 08110060 f6001108
-    .word  0x081100fe                     @ 08110064 fe001108
-    .word  0x081100fe                     @ 08110068 fe001108
-    .word  0x081100fe                     @ 0811006c fe001108
-    .word  0x081100fe                     @ 08110070 fe001108
-    .word  0x081100fe                     @ 08110074 fe001108
-    .word  0x081100fe                     @ 08110078 fe001108
-    .word  0x081100fe                     @ 0811007c fe001108
-    .word  0x081100fe                     @ 08110080 fe001108
-    .word  0x081100fe                     @ 08110084 fe001108
-    .word  0x081100fe                     @ 08110088 fe001108
-    .word  0x081100fe                     @ 0811008c fe001108
-    .word  0x081100fe                     @ 08110090 fe001108
-    .word  0x081100fe                     @ 08110094 fe001108
-    .word  0x081100fe                     @ 08110098 fe001108
-    .word  0x081100fe                     @ 0811009c fe001108
-    .word  0x081100fe                     @ 081100a0 fe001108
-    .word  0x081100fe                     @ 081100a4 fe001108
-    .word  0x081100fe                     @ 081100a8 fe001108
-    .word  0x081100f6                     @ 081100ac f6001108
-    .word  0x081100fe                     @ 081100b0 fe001108
-    .word  0x081100fe                     @ 081100b4 fe001108
-    .word  0x081100fe                     @ 081100b8 fe001108
-    .word  0x081100fe                     @ 081100bc fe001108
-    .word  0x081100fe                     @ 081100c0 fe001108
-    .word  0x081100fe                     @ 081100c4 fe001108
-    .word  0x081100fe                     @ 081100c8 fe001108
-    .word  0x081100fe                     @ 081100cc fe001108
-    .word  0x081100fe                     @ 081100d0 fe001108
-    .word  0x081100fe                     @ 081100d4 fe001108
-    .word  0x081100e8                     @ 081100d8 e8001108
-    .word  0x081100fe                     @ 081100dc fe001108
-    .word  0x081100e4                     @ 081100e0 e4001108
+lit_strtod_leading_byte_jump_table_0028:
+    .word  strtod_leading_byte_jump_table @ 08110028 2c001108  Load the 46-entry table indexed by an initial input byte from 0 through 0x2d.
+strtod_leading_byte_jump_table:
+    .word  switchD_08110024__caseD_0      @ 0811002c f0021108
+    .word  switchD_08110024__caseD_1      @ 08110030 fe001108
+    .word  switchD_08110024__caseD_1      @ 08110034 fe001108
+    .word  switchD_08110024__caseD_1      @ 08110038 fe001108
+    .word  switchD_08110024__caseD_1      @ 0811003c fe001108
+    .word  switchD_08110024__caseD_1      @ 08110040 fe001108
+    .word  switchD_08110024__caseD_1      @ 08110044 fe001108
+    .word  switchD_08110024__caseD_1      @ 08110048 fe001108
+    .word  switchD_08110024__caseD_1      @ 0811004c fe001108
+    .word  switchD_08110024__caseD_9      @ 08110050 f6001108
+    .word  switchD_08110024__caseD_9      @ 08110054 f6001108
+    .word  switchD_08110024__caseD_9      @ 08110058 f6001108
+    .word  switchD_08110024__caseD_9      @ 0811005c f6001108
+    .word  switchD_08110024__caseD_9      @ 08110060 f6001108
+    .word  switchD_08110024__caseD_1      @ 08110064 fe001108
+    .word  switchD_08110024__caseD_1      @ 08110068 fe001108
+    .word  switchD_08110024__caseD_1      @ 0811006c fe001108
+    .word  switchD_08110024__caseD_1      @ 08110070 fe001108
+    .word  switchD_08110024__caseD_1      @ 08110074 fe001108
+    .word  switchD_08110024__caseD_1      @ 08110078 fe001108
+    .word  switchD_08110024__caseD_1      @ 0811007c fe001108
+    .word  switchD_08110024__caseD_1      @ 08110080 fe001108
+    .word  switchD_08110024__caseD_1      @ 08110084 fe001108
+    .word  switchD_08110024__caseD_1      @ 08110088 fe001108
+    .word  switchD_08110024__caseD_1      @ 0811008c fe001108
+    .word  switchD_08110024__caseD_1      @ 08110090 fe001108
+    .word  switchD_08110024__caseD_1      @ 08110094 fe001108
+    .word  switchD_08110024__caseD_1      @ 08110098 fe001108
+    .word  switchD_08110024__caseD_1      @ 0811009c fe001108
+    .word  switchD_08110024__caseD_1      @ 081100a0 fe001108
+    .word  switchD_08110024__caseD_1      @ 081100a4 fe001108
+    .word  switchD_08110024__caseD_1      @ 081100a8 fe001108
+    .word  switchD_08110024__caseD_9      @ 081100ac f6001108
+    .word  switchD_08110024__caseD_1      @ 081100b0 fe001108
+    .word  switchD_08110024__caseD_1      @ 081100b4 fe001108
+    .word  switchD_08110024__caseD_1      @ 081100b8 fe001108
+    .word  switchD_08110024__caseD_1      @ 081100bc fe001108
+    .word  switchD_08110024__caseD_1      @ 081100c0 fe001108
+    .word  switchD_08110024__caseD_1      @ 081100c4 fe001108
+    .word  switchD_08110024__caseD_1      @ 081100c8 fe001108
+    .word  switchD_08110024__caseD_1      @ 081100cc fe001108
+    .word  switchD_08110024__caseD_1      @ 081100d0 fe001108
+    .word  switchD_08110024__caseD_1      @ 081100d4 fe001108
+    .word  switchD_08110024__caseD_2b     @ 081100d8 e8001108
+    .word  switchD_08110024__caseD_1      @ 081100dc fe001108
+    .word  switchD_08110024__caseD_2d     @ 081100e0 e4001108
 switchD_08110024__caseD_2d:
     movs r3,#0x1    @ 081100e4 0123
     str r3,[sp,#0x20]                        @ 081100e6 0893
@@ -18427,7 +18429,7 @@ LAB_081102b2:
     subs r0,r1,r3    @ 081102b6 c81a
     cmp r0,#0x8                              @ 081102b8 0828
     ble LAB_081102c0                         @ 081102ba 01dd
-    ldr r0, DAT_081102cc                     @ 081102bc 0348
+    ldr r0, lit_strtod_exponent_max_magnitude_02cc @ 081102bc 0348
     str r0,[sp,#0x24]                        @ 081102be 0990
 LAB_081102c0:
     cmp r4,#0x0                              @ 081102c0 002c
@@ -18436,8 +18438,8 @@ LAB_081102c0:
     rsbs r1,r1,#0    @ 081102c6 4942
     str r1,[sp,#0x24]                        @ 081102c8 0991
     b LAB_081102d8                           @ 081102ca 05e0
-DAT_081102cc:
-    .word  0x0098967f                     @ 081102cc 7f969800
+lit_strtod_exponent_max_magnitude_02cc:
+    .word  STRTOD_EXPONENT_MAX_MAGNITUDE  @ 081102cc 7f969800  Clamp the accumulated exponent magnitude to 9999999 on the long exponent path.
 LAB_081102d0:
     movs r3,#0x0    @ 081102d0 0023
     str r3,[sp,#0x24]                        @ 081102d2 0993
@@ -18485,8 +18487,8 @@ LAB_08110316:
     ldr r0,[sp,#0x38]                        @ 08110320 0e98
     cmp r0,#0x0                              @ 08110322 0028
     bge LAB_08110336                         @ 08110324 07da
-    ldr r3, DAT_081103b4                     @ 08110326 234b
-    ldr r2, DAT_081103b0                     @ 08110328 214a
+    ldr r3, lit_binary64_zero_word_03b4      @ 08110326 234b
+    ldr r2, lit_binary64_two_pow_32_high_word_03b0 @ 08110328 214a
     adds r1,r5,#0x0    @ 0811032a 291c
     adds r0,r4,#0x0    @ 0811032c 201c
     bl __adddf3                              @ 0811032e 02f0e1fe
@@ -18498,7 +18500,7 @@ LAB_08110336:
     ldr r1,[sp,#0x18]                        @ 0811033a 0699
     cmp r1,#0x9                              @ 0811033c 0929
     ble LAB_08110384                         @ 0811033e 21dd
-    ldr r0, DAT_081103b8                     @ 08110340 1d48
+    ldr r0, lit_newlib_decimal_powers_of_ten_03b8 @ 08110340 1d48
     subs r1,#0x9    @ 08110342 0939
     lsls r1,r1,#0x3    @ 08110344 c900
     adds r1,r1,r0    @ 08110346 0918
@@ -18516,8 +18518,8 @@ LAB_08110336:
     .hword 0x464a    @ 08110362 4a46
     cmp r2,#0x0                              @ 08110364 002a
     bge LAB_08110374                         @ 08110366 05da
-    ldr r3, DAT_081103b4                     @ 08110368 124b
-    ldr r2, DAT_081103b0                     @ 0811036a 114a
+    ldr r3, lit_binary64_zero_word_03b4      @ 08110368 124b
+    ldr r2, lit_binary64_two_pow_32_high_word_03b0 @ 0811036a 114a
     bl __adddf3                              @ 0811036c 02f0c2fe
     adds r5,r1,#0x0    @ 08110370 0d1c
     adds r4,r0,#0x0    @ 08110372 041c
@@ -18544,7 +18546,7 @@ LAB_08110396:
     ble LAB_08110400                         @ 08110398 32dd
     cmp r1,#0x16                             @ 0811039a 1629
     bgt LAB_081103bc                         @ 0811039c 0edc
-    ldr r1, DAT_081103b8                     @ 0811039e 0649
+    ldr r1, lit_newlib_decimal_powers_of_ten_03b8 @ 0811039e 0649
     ldr r2,[sp,#0x24]                        @ 081103a0 099a
     lsls r0,r2,#0x3    @ 081103a2 d000
     adds r0,r0,r1    @ 081103a4 4018
@@ -18553,12 +18555,12 @@ LAB_08110396:
     adds r3,r7,#0x0    @ 081103aa 3b1c
     adds r2,r6,#0x0    @ 081103ac 321c
     b LAB_081103f0                           @ 081103ae 1fe0
-DAT_081103b0:
-    .word  0x41f00000                     @ 081103b0 0000f041
-DAT_081103b4:
-    .word  0x00000000                     @ 081103b4 00000000
-DAT_081103b8:
-    .word  0x09e5868c                     @ 081103b8 8c86e509
+lit_binary64_two_pow_32_high_word_03b0:
+    .word  BINARY64_TWO_POW_32_HIGH_WORD  @ 081103b0 0000f041  High word of 2^32 added after signed conversion of an unsigned digit accumulator.
+lit_binary64_zero_word_03b4:
+    .word  BINARY64_ZERO_WORD             @ 081103b4 00000000  Low word of 2^32 added after signed conversion of an unsigned digit accumulator.
+lit_newlib_decimal_powers_of_ten_03b8:
+    .word  newlib_decimal_powers_of_ten   @ 081103b8 8c86e509  Use pairs of high and low words to combine digit groups or scale a short decimal exponent.
 LAB_081103bc:
     movs r0,#0xf    @ 081103bc 0f20
     .hword 0x4651    @ 081103be 5146
@@ -18570,7 +18572,7 @@ LAB_081103bc:
     bgt LAB_08110428                         @ 081103ca 2ddc
     subs r2,r2,r3    @ 081103cc d21a
     str r2,[sp,#0x24]                        @ 081103ce 0992
-    ldr r4, DAT_081103fc                     @ 081103d0 0a4c
+    ldr r4, lit_newlib_decimal_powers_of_ten_03fc @ 081103d0 0a4c
     lsls r0,r3,#0x3    @ 081103d2 d800
     adds r0,r0,r4    @ 081103d4 0019
     ldr r1,[r0,#0x4]                         @ 081103d6 4168
@@ -18591,15 +18593,15 @@ LAB_081103f0:
     adds r6,r0,#0x0    @ 081103f6 061c
     b restore_strtod_r_frame                 @ 081103f8 81e3
     .zero  0x2
-DAT_081103fc:
-    .word  0x09e5868c                     @ 081103fc 8c86e509
+lit_newlib_decimal_powers_of_ten_03fc:
+    .word  newlib_decimal_powers_of_ten   @ 081103fc 8c86e509  Apply two small powers of ten to scale the value on the short positive exponent path.
 LAB_08110400:
     movs r0,#0x16    @ 08110400 1620
     rsbs r0,r0,#0    @ 08110402 4042
     ldr r2,[sp,#0x24]                        @ 08110404 099a
     cmp r2,r0                                @ 08110406 8242
     blt LAB_08110428                         @ 08110408 0edb
-    ldr r0, DAT_08110424                     @ 0811040a 0648
+    ldr r0, lit_newlib_decimal_powers_of_ten_0424 @ 0811040a 0648
     lsls r1,r2,#0x3    @ 0811040c d100
     subs r0,r0,r1    @ 0811040e 401a
     ldr r2,[r0,#0x0]                         @ 08110410 0268
@@ -18611,8 +18613,8 @@ LAB_08110400:
     adds r6,r0,#0x0    @ 0811041e 061c
     b restore_strtod_r_frame                 @ 08110420 6de3
     .zero  0x2
-DAT_08110424:
-    .word  0x09e5868c                     @ 08110424 8c86e509
+lit_newlib_decimal_powers_of_ten_0424:
+    .word  newlib_decimal_powers_of_ten   @ 08110424 8c86e509  Divide by the power of ten selected by a negative decimal exponent through -22.
 LAB_08110428:
     .hword 0x4653    @ 08110428 5346
     ldr r1,[sp,#0x18]                        @ 0811042a 0699
@@ -18625,7 +18627,7 @@ LAB_08110428:
     ands r3,r2    @ 08110438 1340
     cmp r3,#0x0                              @ 0811043a 002b
     beq LAB_08110454                         @ 0811043c 0ad0
-    ldr r1, DAT_08110484                     @ 0811043e 1149
+    ldr r1, lit_newlib_decimal_powers_of_ten_0484 @ 0811043e 1149
     lsls r0,r3,#0x3    @ 08110440 d800
     adds r0,r0,r1    @ 08110442 4018
     ldr r1,[r0,#0x4]                         @ 08110444 4168
@@ -18653,7 +18655,7 @@ LAB_0811046c:
     movs r0,#0x22    @ 0811046c 2220
     ldr r1,[sp,#0xc]                         @ 0811046e 0399
     str r0,[r1,#0x0]                         @ 08110470 0860
-    ldr r0, DAT_08110488                     @ 08110472 0548
+    ldr r0, lit_newlib_double_positive_infinity_0488 @ 08110472 0548
     ldr r6,[r0,#0x0]                         @ 08110474 0668
     ldr r7,[r0,#0x4]                         @ 08110476 4768
     ldr r2,[sp,#0x4c]                        @ 08110478 139a
@@ -18663,10 +18665,10 @@ LAB_0811046c:
 LAB_08110480:
     b restore_strtod_r_frame                 @ 08110480 3de3
     .zero  0x2
-DAT_08110484:
-    .word  0x09e5868c                     @ 08110484 8c86e509
-DAT_08110488:
-    .word  0x09e587a4                     @ 08110488 a487e509
+lit_newlib_decimal_powers_of_ten_0484:
+    .word  newlib_decimal_powers_of_ten   @ 08110484 8c86e509  Multiply by the power of ten indexed by the low four positive exponent bits.
+lit_newlib_double_positive_infinity_0488:
+    .word  newlib_double_positive_infinity @ 08110488 a487e509  Load positive infinity for the floating-point overflow path before applying the sign.
 LAB_0811048c:
     .hword 0x4643    @ 0811048c 4346
     asrs r3,r3,#0x4    @ 0811048e 1b11
@@ -18677,7 +18679,7 @@ LAB_0811048c:
 LAB_08110498:
     movs r0,#0x0    @ 08110498 0020
     .hword 0x4681    @ 0811049a 8146
-    ldr r5, DAT_08110508                     @ 0811049c 1a4d
+    ldr r5, lit_newlib_decimal_large_powers_of_ten_0508 @ 0811049c 1a4d
     cmp r3,#0x1                              @ 0811049e 012b
     ble LAB_081104ce                         @ 081104a0 15dd
     adds r4,r5,#0x0    @ 081104a2 2c1c
@@ -18704,7 +18706,7 @@ LAB_081104be:
     cmp r3,#0x1                              @ 081104ca 012b
     bgt LAB_081104a4                         @ 081104cc eadc
 LAB_081104ce:
-    ldr r0, DAT_0811050c                     @ 081104ce 0f48
+    ldr r0, lit_binary64_exponent_minus_53_delta_050c @ 081104ce 0f48
     adds r6,r6,r0    @ 081104d0 3618
     .hword 0x4649    @ 081104d2 4946
     lsls r0,r1,#0x3    @ 081104d4 c800
@@ -18716,34 +18718,34 @@ LAB_081104ce:
     bl __muldf3                              @ 081104e0 02f03cfe
     adds r7,r1,#0x0    @ 081104e4 0f1c
     adds r6,r0,#0x0    @ 081104e6 061c
-    ldr r2, DAT_08110510                     @ 081104e8 094a
+    ldr r2, lit_binary64_high_exponent_mask_0510 @ 081104e8 094a
     .hword 0x4691    @ 081104ea 9146
     .hword 0x464b    @ 081104ec 4b46
     ands r3,r6    @ 081104ee 3340
     .hword 0x4699    @ 081104f0 9946
-    ldr r0, DAT_08110514                     @ 081104f2 0848
+    ldr r0, lit_strtod_scaled_upper_exponent_limit_0514 @ 081104f2 0848
     cmp r9,r0                                @ 081104f4 8145
     bhi LAB_0811046c                         @ 081104f6 b9d8
-    ldr r0, DAT_08110518                     @ 081104f8 0748
+    ldr r0, lit_strtod_scaled_max_finite_exponent_0518 @ 081104f8 0748
     cmp r9,r0                                @ 081104fa 8145
     bls LAB_08110520                         @ 081104fc 10d9
-    ldr r6, DAT_0811051c                     @ 081104fe 074e
+    ldr r6, lit_binary64_max_finite_high_word_051c @ 081104fe 074e
     movs r7,#0x1    @ 08110500 0127
     rsbs r7,r7,#0    @ 08110502 7f42
     b LAB_08110632                           @ 08110504 95e0
     .zero  0x2
-DAT_08110508:
-    .word  0x09e58754                     @ 08110508 5487e509
-DAT_0811050c:
-    .word  0xfcb00000                     @ 0811050c 0000b0fc
-DAT_08110510:
-    .word  0x7ff00000                     @ 08110510 0000f07f
-DAT_08110514:
-    .word  0x7ca00000                     @ 08110514 0000a07c
-DAT_08110518:
-    .word  0x7c900000                     @ 08110518 0000907c
-DAT_0811051c:
-    .word  0x7fefffff                     @ 0811051c ffffef7f
+lit_newlib_decimal_large_powers_of_ten_0508:
+    .word  newlib_decimal_large_powers_of_ten @ 08110508 5487e509  Use powers 10^16 through 10^256 selected by the high bits of the positive decimal exponent.
+lit_binary64_exponent_minus_53_delta_050c:
+    .word  BINARY64_EXPONENT_MINUS_53_DELTA @ 0811050c 0000b0fc  Subtract 53 from the binary exponent before the final large decimal multiplication.
+lit_binary64_high_exponent_mask_0510:
+    .word  BINARY64_HIGH_EXPONENT_MASK    @ 08110510 0000f07f  Extract the high word exponent field to check the scaled product for overflow.
+lit_strtod_scaled_upper_exponent_limit_0514:
+    .word  STRTOD_SCALED_UPPER_EXPONENT_LIMIT @ 08110514 0000a07c  Check whether the scaled exponent is strictly greater than the upper overflow boundary.
+lit_strtod_scaled_max_finite_exponent_0518:
+    .word  STRTOD_SCALED_MAX_FINITE_EXPONENT @ 08110518 0000907c  Rescale directly if the reduced exponent is at or below the highest finite exponent minus 53.
+lit_binary64_max_finite_high_word_051c:
+    .word  BINARY64_MAX_FINITE_HIGH_WORD  @ 0811051c ffffef7f  High word of the maximum finite candidate. The code supplies its all-ones low word.
 LAB_08110520:
     movs r0,#0xd4    @ 08110520 d420
     lsls r0,r0,#0x12    @ 08110522 8004
@@ -18761,7 +18763,7 @@ LAB_08110530:
     ands r3,r1    @ 08110536 0b40
     cmp r3,#0x0                              @ 08110538 002b
     beq LAB_08110552                         @ 0811053a 0ad0
-    ldr r1, DAT_08110608                     @ 0811053c 3249
+    ldr r1, lit_newlib_decimal_powers_of_ten_0608 @ 0811053c 3249
     lsls r0,r3,#0x3    @ 0811053e d800
     adds r0,r0,r1    @ 08110540 4018
     ldr r2,[r0,#0x0]                         @ 08110542 0268
@@ -18786,7 +18788,7 @@ LAB_08110552:
     .hword 0x4699    @ 08110568 9946
     cmp r2,#0x1                              @ 0811056a 012a
     ble LAB_0811059a                         @ 0811056c 15dd
-    ldr r4, DAT_0811060c                     @ 0811056e 274c
+    ldr r4, lit_newlib_decimal_tiny_powers_of_ten_060c @ 0811056e 274c
 LAB_08110570:
     movs r0,#0x1    @ 08110570 0120
     .hword 0x4641    @ 08110572 4146
@@ -18814,7 +18816,7 @@ LAB_0811059a:
     adds r4,r6,#0x0    @ 0811059c 341c
     .hword 0x4649    @ 0811059e 4946
     lsls r0,r1,#0x3    @ 081105a0 c800
-    ldr r2, DAT_0811060c                     @ 081105a2 1a4a
+    ldr r2, lit_newlib_decimal_tiny_powers_of_ten_060c @ 081105a2 1a4a
     adds r0,r0,r2    @ 081105a4 8018
     ldr r1,[r0,#0x0]                         @ 081105a6 0168
     ldr r2,[r0,#0x4]                         @ 081105a8 4268
@@ -18827,8 +18829,8 @@ LAB_0811059a:
     bl __muldf3                              @ 081105b6 02f0d1fd
     adds r7,r1,#0x0    @ 081105ba 0f1c
     adds r6,r0,#0x0    @ 081105bc 061c
-    ldr r2, DAT_08110610                     @ 081105be 144a
-    ldr r3, DAT_08110614                     @ 081105c0 144b
+    ldr r2, lit_binary64_zero_word_0610      @ 081105be 144a
+    ldr r3, lit_binary64_zero_word_0614      @ 081105c0 144b
     bl compare_double_eq                     @ 081105c2 03f079f8
     cmp r0,#0x0                              @ 081105c6 0028
     bne LAB_08110632                         @ 081105c8 33d1
@@ -18844,8 +18846,8 @@ LAB_0811059a:
     bl __muldf3                              @ 081105de 02f0bdfd
     adds r7,r1,#0x0    @ 081105e2 0f1c
     adds r6,r0,#0x0    @ 081105e4 061c
-    ldr r2, DAT_08110610                     @ 081105e6 0a4a
-    ldr r3, DAT_08110614                     @ 081105e8 0a4b
+    ldr r2, lit_binary64_zero_word_0610      @ 081105e6 0a4a
+    ldr r3, lit_binary64_zero_word_0614      @ 081105e8 0a4b
     bl compare_double_eq                     @ 081105ea 03f065f8
     cmp r0,#0x0                              @ 081105ee 0028
     bne LAB_0811062e                         @ 081105f0 1dd1
@@ -18862,14 +18864,14 @@ LAB_081105f2:
 LAB_08110604:
     b restore_strtod_r_frame                 @ 08110604 7be2
     .zero  0x2
-DAT_08110608:
-    .word  0x09e5868c                     @ 08110608 8c86e509
-DAT_0811060c:
-    .word  0x09e5877c                     @ 0811060c 7c87e509
-DAT_08110610:
-    .word  0x00000000                     @ 08110610 00000000
-DAT_08110614:
-    .word  0x00000000                     @ 08110614 00000000
+lit_newlib_decimal_powers_of_ten_0608:
+    .word  newlib_decimal_powers_of_ten   @ 08110608 8c86e509  Divide by the power of ten indexed by the low four bits of the negated decimal exponent.
+lit_newlib_decimal_tiny_powers_of_ten_060c:
+    .word  newlib_decimal_tiny_powers_of_ten @ 0811060c 7c87e509  Use powers 10^-16 through 10^-256 selected by the remaining negative decimal exponent.
+lit_binary64_zero_word_0610:
+    .word  BINARY64_ZERO_WORD             @ 08110610 00000000  High word for the zero comparison on the underflow path.
+lit_binary64_zero_word_0614:
+    .word  BINARY64_ZERO_WORD             @ 08110614 00000000  Low word for the zero comparison on the underflow path.
 LAB_08110618:
     adds r1,r7,#0x0    @ 08110618 391c
     adds r0,r6,#0x0    @ 0811061a 301c
@@ -18913,7 +18915,7 @@ LAB_08110664:
     .hword 0x464a    @ 08110668 4a46
     cmp r2,#0x0                              @ 0811066a 002a
     beq LAB_08110698                         @ 0811066c 14d0
-    ldr r1, DAT_08110690                     @ 0811066e 0849
+    ldr r1, lit_binary64_high_fraction_mask_0690 @ 0811066e 0849
     adds r2,r6,#0x0    @ 08110670 321c
     adds r0,r2,#0x0    @ 08110672 101c
     ands r0,r1    @ 08110674 0840
@@ -18923,41 +18925,41 @@ LAB_08110664:
     rsbs r0,r0,#0    @ 0811067c 4042
     cmp r7,r0                                @ 0811067e 8742
     bne LAB_081106c4                         @ 08110680 20d1
-    ldr r0, DAT_08110694                     @ 08110682 0448
+    ldr r0, lit_binary64_high_exponent_mask_0694 @ 08110682 0448
     ands r2,r0    @ 08110684 0240
     movs r3,#0x80    @ 08110686 8023
     lsls r3,r3,#0xd    @ 08110688 5b03
     adds r6,r2,r3    @ 0811068a d618
     movs r7,#0x0    @ 0811068c 0027
     b LAB_08110ad6                           @ 0811068e 22e2
-DAT_08110690:
-    .word  0x000fffff                     @ 08110690 ffff0f00
-DAT_08110694:
-    .word  0x7ff00000                     @ 08110694 0000f07f
+lit_binary64_high_fraction_mask_0690:
+    .word  BINARY64_HIGH_FRACTION_MASK    @ 08110690 ffff0f00  Test whether all high fraction bits are set in the candidate.
+lit_binary64_high_exponent_mask_0694:
+    .word  BINARY64_HIGH_EXPONENT_MASK    @ 08110694 0000f07f  Extract the exponent field before incrementing it for a rounding carry.
 LAB_08110698:
-    ldr r0, DAT_081106b8                     @ 08110698 0748
+    ldr r0, lit_binary64_high_fraction_mask_06b8 @ 08110698 0748
     ands r0,r6    @ 0811069a 3040
     cmp r0,#0x0                              @ 0811069c 0028
     bne LAB_081106c4                         @ 0811069e 11d1
     cmp r7,#0x0                              @ 081106a0 002f
     bne LAB_081106c4                         @ 081106a2 0fd1
 LAB_081106a4:
-    ldr r0, DAT_081106bc                     @ 081106a4 0548
+    ldr r0, lit_binary64_high_exponent_mask_06bc @ 081106a4 0548
     ands r0,r6    @ 081106a6 3040
-    ldr r2, DAT_081106c0                     @ 081106a8 054a
+    ldr r2, lit_binary64_exponent_minus_one_delta_06c0 @ 081106a8 054a
     adds r1,r0,r2    @ 081106aa 8118
-    ldr r0, DAT_081106b8                     @ 081106ac 0248
+    ldr r0, lit_binary64_high_fraction_mask_06b8 @ 081106ac 0248
     adds r6,r1,#0x0    @ 081106ae 0e1c
     orrs r6,r0    @ 081106b0 0643
     movs r7,#0x1    @ 081106b2 0127
     rsbs r7,r7,#0    @ 081106b4 7f42
     b LAB_08110ad6                           @ 081106b6 0ee2
-DAT_081106b8:
-    .word  0x000fffff                     @ 081106b8 ffff0f00
-DAT_081106bc:
-    .word  0x7ff00000                     @ 081106bc 0000f07f
-DAT_081106c0:
-    .word  0xfff00000                     @ 081106c0 0000f0ff
+lit_binary64_high_fraction_mask_06b8:
+    .word  BINARY64_HIGH_FRACTION_MASK    @ 081106b8 ffff0f00  Test or restore the high fraction bits when stepping down across a power of two.
+lit_binary64_high_exponent_mask_06bc:
+    .word  BINARY64_HIGH_EXPONENT_MASK    @ 081106bc 0000f07f  Extract the exponent field before decrementing it for the lower neighbor.
+lit_binary64_exponent_minus_one_delta_06c0:
+    .word  BINARY64_EXPONENT_MINUS_ONE_DELTA @ 081106c0 0000f0ff  Subtract one encoded exponent step before filling the fraction bits.
 LAB_081106c4:
     movs r0,#0x1    @ 081106c4 0120
     ands r0,r7    @ 081106c6 3840
@@ -18978,49 +18980,49 @@ LAB_081106ce:
     bl __subdf3                              @ 081106e4 02f01efd
     adds r7,r1,#0x0    @ 081106e8 0f1c
     adds r6,r0,#0x0    @ 081106ea 061c
-    ldr r3, DAT_08110700                     @ 081106ec 044b
-    ldr r2, DAT_081106fc                     @ 081106ee 034a
+    ldr r3, lit_binary64_zero_word_0700      @ 081106ec 044b
+    ldr r2, lit_binary64_zero_word_06fc      @ 081106ee 034a
     bl compare_double_eq                     @ 081106f0 02f0e2ff
     cmp r0,#0x0                              @ 081106f4 0028
     bne LAB_081106fa                         @ 081106f6 00d1
     b LAB_081105f2                           @ 081106f8 7be7
 LAB_081106fa:
     b LAB_08110ad6                           @ 081106fa ece1
-DAT_081106fc:
-    .word  0x00000000                     @ 081106fc 00000000
-DAT_08110700:
-    .word  0x00000000                     @ 08110700 00000000
+lit_binary64_zero_word_06fc:
+    .word  BINARY64_ZERO_WORD             @ 081106fc 00000000  High word for the zero comparison after subtracting one ULP.
+lit_binary64_zero_word_0700:
+    .word  BINARY64_ZERO_WORD             @ 08110700 00000000  Low word for the zero comparison after subtracting one ULP.
 LAB_08110704:
     ldr r0,[sp,#0x54]                        @ 08110704 1598
     ldr r1,[sp,#0x50]                        @ 08110706 1499
     bl _ratio                                @ 08110708 01f086fd
     adds r5,r1,#0x0    @ 0811070c 0d1c
     adds r4,r0,#0x0    @ 0811070e 041c
-    ldr r3, DAT_08110730                     @ 08110710 074b
-    ldr r2, DAT_0811072c                     @ 08110712 064a
+    ldr r3, lit_binary64_zero_word_0730      @ 08110710 074b
+    ldr r2, lit_binary64_two_high_word_072c  @ 08110712 064a
     bl compare_double_le                     @ 08110714 03f08ef8
     cmp r0,#0x0                              @ 08110718 0028
     bgt LAB_081107bc                         @ 0811071a 4fdc
     .hword 0x4648    @ 0811071c 4846
     cmp r0,#0x0                              @ 0811071e 0028
     beq LAB_0811073c                         @ 08110720 0cd0
-    ldr r4, DAT_08110734                     @ 08110722 044c
-    ldr r5, DAT_08110738                     @ 08110724 044d
+    ldr r4, lit_binary64_one_high_word_0734  @ 08110722 044c
+    ldr r5, lit_binary64_zero_word_0738      @ 08110724 044d
     str r4,[sp,#0x30]                        @ 08110726 0c94
     str r5,[sp,#0x34]                        @ 08110728 0d95
     b LAB_081107de                           @ 0811072a 58e0
-DAT_0811072c:
-    .word  0x40000000                     @ 0811072c 00000040
-DAT_08110730:
-    .word  0x00000000                     @ 08110730 00000000
-DAT_08110734:
-    .word  0x3ff00000                     @ 08110734 0000f03f
-DAT_08110738:
-    .word  0x00000000                     @ 08110738 00000000
+lit_binary64_two_high_word_072c:
+    .word  BINARY64_TWO_HIGH_WORD         @ 0811072c 00000040  High word of 2.0 for the ratio comparison.
+lit_binary64_zero_word_0730:
+    .word  BINARY64_ZERO_WORD             @ 08110730 00000000  Low word of 2.0 for the ratio comparison.
+lit_binary64_one_high_word_0734:
+    .word  BINARY64_ONE_HIGH_WORD         @ 08110734 0000f03f  High word of +1.0 for the correction multiplier.
+lit_binary64_zero_word_0738:
+    .word  BINARY64_ZERO_WORD             @ 08110738 00000000  Low word of +1.0 for the correction multiplier.
 LAB_0811073c:
     cmp r7,#0x0                              @ 0811073c 002f
     bne LAB_08110748                         @ 0811073e 03d1
-    ldr r0, DAT_08110760                     @ 08110740 0748
+    ldr r0, lit_binary64_high_fraction_mask_0760 @ 08110740 0748
     ands r0,r6    @ 08110742 3040
     cmp r0,#0x0                              @ 08110744 0028
     beq LAB_08110774                         @ 08110746 15d0
@@ -19031,46 +19033,46 @@ LAB_08110748:
     bne LAB_08110752                         @ 0811074e 00d1
     b LAB_081105f2                           @ 08110750 4fe7
 LAB_08110752:
-    ldr r4, DAT_08110764                     @ 08110752 044c
-    ldr r5, DAT_08110768                     @ 08110754 044d
-    ldr r1, DAT_0811076c                     @ 08110756 0549
-    ldr r2, DAT_08110770                     @ 08110758 054a
+    ldr r4, lit_binary64_one_high_word_0764  @ 08110752 044c
+    ldr r5, lit_binary64_zero_word_0768      @ 08110754 044d
+    ldr r1, lit_binary64_neg_one_high_word_076c @ 08110756 0549
+    ldr r2, lit_binary64_zero_word_0770      @ 08110758 054a
     str r1,[sp,#0x30]                        @ 0811075a 0c91
     str r2,[sp,#0x34]                        @ 0811075c 0d92
     b LAB_081107de                           @ 0811075e 3ee0
-DAT_08110760:
-    .word  0x000fffff                     @ 08110760 ffff0f00
-DAT_08110764:
-    .word  0x3ff00000                     @ 08110764 0000f03f
-DAT_08110768:
-    .word  0x00000000                     @ 08110768 00000000
-DAT_0811076c:
-    .word  0xbff00000                     @ 0811076c 0000f0bf
-DAT_08110770:
-    .word  0x00000000                     @ 08110770 00000000
+lit_binary64_high_fraction_mask_0760:
+    .word  BINARY64_HIGH_FRACTION_MASK    @ 08110760 ffff0f00  Check for an exact power of two using the fraction bits in both words.
+lit_binary64_one_high_word_0764:
+    .word  BINARY64_ONE_HIGH_WORD         @ 08110764 0000f03f  High word of +1.0 retained for the rounding correction.
+lit_binary64_zero_word_0768:
+    .word  BINARY64_ZERO_WORD             @ 08110768 00000000  Low word of +1.0 retained for the rounding correction.
+lit_binary64_neg_one_high_word_076c:
+    .word  BINARY64_NEG_ONE_HIGH_WORD     @ 0811076c 0000f0bf  High word of -1.0 for the downward rounding correction.
+lit_binary64_zero_word_0770:
+    .word  BINARY64_ZERO_WORD             @ 08110770 00000000  Low word of -1.0 for the downward rounding correction.
 LAB_08110774:
-    ldr r3, DAT_08110790                     @ 08110774 064b
-    ldr r2, DAT_0811078c                     @ 08110776 054a
+    ldr r3, lit_binary64_zero_word_0790      @ 08110774 064b
+    ldr r2, lit_binary64_one_high_word_078c  @ 08110776 054a
     adds r1,r5,#0x0    @ 08110778 291c
     adds r0,r4,#0x0    @ 0811077a 201c
     bl compare_double_lt                     @ 0811077c 03f034f8
     cmp r0,#0x0                              @ 08110780 0028
     bge LAB_0811079c                         @ 08110782 0bda
-    ldr r4, DAT_08110794                     @ 08110784 034c
-    ldr r5, DAT_08110798                     @ 08110786 044d
+    ldr r4, lit_binary64_half_high_word_0794 @ 08110784 034c
+    ldr r5, lit_binary64_zero_word_0798      @ 08110786 044d
     b LAB_081107ac                           @ 08110788 10e0
     .zero  0x2
-DAT_0811078c:
-    .word  0x3ff00000                     @ 0811078c 0000f03f
-DAT_08110790:
-    .word  0x00000000                     @ 08110790 00000000
-DAT_08110794:
-    .word  0x3fe00000                     @ 08110794 0000e03f
-DAT_08110798:
-    .word  0x00000000                     @ 08110798 00000000
+lit_binary64_one_high_word_078c:
+    .word  BINARY64_ONE_HIGH_WORD         @ 0811078c 0000f03f  High word of 1.0 for the rounding ratio comparison.
+lit_binary64_zero_word_0790:
+    .word  BINARY64_ZERO_WORD             @ 08110790 00000000  Low word of 1.0 for the rounding ratio comparison.
+lit_binary64_half_high_word_0794:
+    .word  BINARY64_HALF_HIGH_WORD        @ 08110794 0000e03f  High word of 0.5 selected for the rounding correction.
+lit_binary64_zero_word_0798:
+    .word  BINARY64_ZERO_WORD             @ 08110798 00000000  Low word of 0.5 selected for the rounding correction.
 LAB_0811079c:
-    ldr r3, DAT_081107b8                     @ 0811079c 064b
-    ldr r2, DAT_081107b4                     @ 0811079e 054a
+    ldr r3, lit_binary64_zero_word_07b8      @ 0811079c 064b
+    ldr r2, lit_binary64_half_high_word_07b4 @ 0811079e 054a
     adds r1,r5,#0x0    @ 081107a0 291c
     adds r0,r4,#0x0    @ 081107a2 201c
     bl __muldf3                              @ 081107a4 02f0dafc
@@ -19081,13 +19083,13 @@ LAB_081107ac:
     adds r0,r4,#0x0    @ 081107ae 201c
     b LAB_081107d6                           @ 081107b0 11e0
     .zero  0x2
-DAT_081107b4:
-    .word  0x3fe00000                     @ 081107b4 0000e03f
-DAT_081107b8:
-    .word  0x00000000                     @ 081107b8 00000000
+lit_binary64_half_high_word_07b4:
+    .word  BINARY64_HALF_HIGH_WORD        @ 081107b4 0000e03f  High word of 0.5 used to scale the correction ratio.
+lit_binary64_zero_word_07b8:
+    .word  BINARY64_ZERO_WORD             @ 081107b8 00000000  Low word of 0.5 used to scale the correction ratio.
 LAB_081107bc:
-    ldr r3, DAT_08110844                     @ 081107bc 214b
-    ldr r2, DAT_08110840                     @ 081107be 204a
+    ldr r3, lit_binary64_zero_word_0844      @ 081107bc 214b
+    ldr r2, lit_binary64_half_high_word_0840 @ 081107be 204a
     adds r1,r5,#0x0    @ 081107c0 291c
     adds r0,r4,#0x0    @ 081107c2 201c
     bl __muldf3                              @ 081107c4 02f0cafc
@@ -19103,18 +19105,18 @@ LAB_081107d6:
     str r0,[sp,#0x30]                        @ 081107da 0c90
     str r1,[sp,#0x34]                        @ 081107dc 0d91
 LAB_081107de:
-    ldr r3, DAT_08110848                     @ 081107de 1a4b
+    ldr r3, lit_binary64_high_exponent_mask_0848 @ 081107de 1a4b
     .hword 0x4698    @ 081107e0 9846
     .hword 0x4640    @ 081107e2 4046
     ands r0,r6    @ 081107e4 3040
     str r0,[sp,#0x38]                        @ 081107e6 0e90
-    ldr r0, DAT_0811084c                     @ 081107e8 1848
+    ldr r0, lit_binary64_max_finite_exponent_084c @ 081107e8 1848
     ldr r1,[sp,#0x38]                        @ 081107ea 0e99
     cmp r1,r0                                @ 081107ec 8142
     bne LAB_08110864                         @ 081107ee 39d1
     str r6,[sp,#0x3c]                        @ 081107f0 0f96
     str r7,[sp,#0x40]                        @ 081107f2 1097
-    ldr r2, DAT_08110850                     @ 081107f4 164a
+    ldr r2, lit_binary64_exponent_minus_53_delta_0850 @ 081107f4 164a
     adds r6,r6,r2    @ 081107f6 b618
     adds r1,r7,#0x0    @ 081107f8 391c
     adds r0,r6,#0x0    @ 081107fa 301c
@@ -19131,10 +19133,10 @@ LAB_081107de:
     adds r6,r0,#0x0    @ 08110816 061c
     .hword 0x4640    @ 08110818 4046
     ands r0,r6    @ 0811081a 3040
-    ldr r1, DAT_08110854                     @ 0811081c 0d49
+    ldr r1, lit_strtod_scaled_max_finite_high_word_0854 @ 0811081c 0d49
     cmp r0,r1                                @ 0811081e 8842
     bls LAB_0811085c                         @ 08110820 1cd9
-    ldr r1, DAT_08110858                     @ 08110822 0d49
+    ldr r1, lit_binary64_max_finite_high_word_0858 @ 08110822 0d49
     ldr r3,[sp,#0x3c]                        @ 08110824 0f9b
     cmp r3,r1                                @ 08110826 8b42
     bne LAB_08110836                         @ 08110828 05d1
@@ -19150,20 +19152,20 @@ LAB_08110836:
     rsbs r7,r7,#0    @ 0811083a 7f42
     b LAB_08110962                           @ 0811083c 91e0
     .zero  0x2
-DAT_08110840:
-    .word  0x3fe00000                     @ 08110840 0000e03f
-DAT_08110844:
-    .word  0x00000000                     @ 08110844 00000000
-DAT_08110848:
-    .word  0x7ff00000                     @ 08110848 0000f07f
-DAT_0811084c:
-    .word  0x7fe00000                     @ 0811084c 0000e07f
-DAT_08110850:
-    .word  0xfcb00000                     @ 08110850 0000b0fc
-DAT_08110854:
-    .word  0x7c9fffff                     @ 08110854 ffff9f7c
-DAT_08110858:
-    .word  0x7fefffff                     @ 08110858 ffffef7f
+lit_binary64_half_high_word_0840:
+    .word  BINARY64_HALF_HIGH_WORD        @ 08110840 0000e03f  High word of 0.5 used to scale the correction ratio.
+lit_binary64_zero_word_0844:
+    .word  BINARY64_ZERO_WORD             @ 08110844 00000000  Low word of 0.5 used to scale the correction ratio.
+lit_binary64_high_exponent_mask_0848:
+    .word  BINARY64_HIGH_EXPONENT_MASK    @ 08110848 0000f07f  Extract the candidate exponent before and after the scaled correction.
+lit_binary64_max_finite_exponent_084c:
+    .word  BINARY64_MAX_FINITE_EXPONENT   @ 0811084c 0000e07f  Detect a candidate in the highest finite exponent range.
+lit_binary64_exponent_minus_53_delta_0850:
+    .word  BINARY64_EXPONENT_MINUS_53_DELTA @ 08110850 0000b0fc  Subtract 53 from the candidate exponent before a near-overflow correction.
+lit_strtod_scaled_max_finite_high_word_0854:
+    .word  STRTOD_SCALED_MAX_FINITE_HIGH_WORD @ 08110854 ffff9f7c  Upper high-word bound for a finite binary64 value scaled down by 2^53.
+lit_binary64_max_finite_high_word_0858:
+    .word  BINARY64_MAX_FINITE_HIGH_WORD  @ 08110858 ffffef7f  High word of the maximum finite candidate checked before final rounding.
 LAB_0811085c:
     movs r3,#0xd4    @ 0811085c d423
     lsls r3,r3,#0x12    @ 0811085e 9b04
@@ -19175,15 +19177,15 @@ LAB_08110864:
     ldr r1,[sp,#0x38]                        @ 08110868 0e99
     cmp r1,r0                                @ 0811086a 8142
     bhi LAB_081108a4                         @ 0811086c 1ad8
-    ldr r3, DAT_0811092c                     @ 0811086e 2f4b
-    ldr r2, DAT_08110928                     @ 08110870 2d4a
+    ldr r3, lit_binary64_zero_word_092c      @ 0811086e 2f4b
+    ldr r2, lit_binary64_one_high_word_0928  @ 08110870 2d4a
     adds r1,r5,#0x0    @ 08110872 291c
     adds r0,r4,#0x0    @ 08110874 201c
     bl compare_double_ge                     @ 08110876 02f091ff
     cmp r0,#0x0                              @ 0811087a 0028
     blt LAB_081108a4                         @ 0811087c 12db
-    ldr r2, DAT_08110930                     @ 0811087e 2c4a
-    ldr r3, DAT_08110934                     @ 08110880 2c4b
+    ldr r2, lit_binary64_half_high_word_0930 @ 0811087e 2c4a
+    ldr r3, lit_binary64_zero_word_0934      @ 08110880 2c4b
     adds r1,r5,#0x0    @ 08110882 291c
     adds r0,r4,#0x0    @ 08110884 201c
     bl __adddf3                              @ 08110886 02f035fc
@@ -19212,7 +19214,7 @@ LAB_081108a4:
     adds r7,r1,#0x0    @ 081108c0 0f1c
     adds r6,r0,#0x0    @ 081108c2 061c
 LAB_081108c4:
-    ldr r0, DAT_08110938                     @ 081108c4 1c48
+    ldr r0, lit_binary64_high_exponent_mask_0938 @ 081108c4 1c48
     .hword 0x46b0    @ 081108c6 b046
     ands r0,r6    @ 081108c8 3040
     ldr r3,[sp,#0x38]                        @ 081108ca 0e9b
@@ -19235,14 +19237,14 @@ LAB_081108c4:
     bne LAB_08110902                         @ 081108f2 06d1
     cmp r7,#0x0                              @ 081108f4 002f
     bne LAB_08110902                         @ 081108f6 04d1
-    ldr r0, DAT_0811093c                     @ 081108f8 1048
+    ldr r0, lit_binary64_high_fraction_mask_093c @ 081108f8 1048
     .hword 0x4641    @ 081108fa 4146
     ands r1,r0    @ 081108fc 0140
     cmp r1,#0x0                              @ 081108fe 0029
     beq LAB_08110950                         @ 08110900 26d0
 LAB_08110902:
-    ldr r2, DAT_08110940                     @ 08110902 0f4a
-    ldr r3, DAT_08110944                     @ 08110904 0f4b
+    ldr r2, lit_strtod_half_ulp_lower_bound_high_word_0940 @ 08110902 0f4a
+    ldr r3, lit_strtod_rounding_bound_shared_low_word_0944 @ 08110904 0f4b
     adds r1,r5,#0x0    @ 08110906 291c
     adds r0,r4,#0x0    @ 08110908 201c
     bl compare_double_lt                     @ 0811090a 02f06dff
@@ -19250,8 +19252,8 @@ LAB_08110902:
     bge LAB_08110914                         @ 08110910 00da
     b LAB_08110ad6                           @ 08110912 e0e0
 LAB_08110914:
-    ldr r2, DAT_08110948                     @ 08110914 0c4a
-    ldr r3, DAT_0811094c                     @ 08110916 0d4b
+    ldr r2, lit_binary64_half_high_word_0948 @ 08110914 0c4a
+    ldr r3, lit_strtod_half_ulp_upper_bound_low_word_094c @ 08110916 0d4b
     adds r1,r5,#0x0    @ 08110918 291c
     adds r0,r4,#0x0    @ 0811091a 201c
     bl compare_double_gt                     @ 0811091c 02f018ff
@@ -19260,29 +19262,29 @@ LAB_08110914:
     b LAB_08110ad6                           @ 08110924 d7e0
 LAB_08110926:
     b LAB_08110962                           @ 08110926 1ce0
-DAT_08110928:
-    .word  0x3ff00000                     @ 08110928 0000f03f
-DAT_0811092c:
-    .word  0x00000000                     @ 0811092c 00000000
-DAT_08110930:
-    .word  0x3fe00000                     @ 08110930 0000e03f
-DAT_08110934:
-    .word  0x00000000                     @ 08110934 00000000
-DAT_08110938:
-    .word  0x7ff00000                     @ 08110938 0000f07f
-DAT_0811093c:
-    .word  0x000fffff                     @ 0811093c ffff0f00
-DAT_08110940:
-    .word  0x3fdfffff                     @ 08110940 ffffdf3f
-DAT_08110944:
-    .word  0x94a03595                     @ 08110944 9535a094
-DAT_08110948:
-    .word  0x3fe00000                     @ 08110948 0000e03f
-DAT_0811094c:
-    .word  0x35afe535                     @ 0811094c 35e5af35
+lit_binary64_one_high_word_0928:
+    .word  BINARY64_ONE_HIGH_WORD         @ 08110928 0000f03f  High word of 1.0 for deciding whether to round the correction to an integer.
+lit_binary64_zero_word_092c:
+    .word  BINARY64_ZERO_WORD             @ 0811092c 00000000  Low word of 1.0 for deciding whether to round the correction to an integer.
+lit_binary64_half_high_word_0930:
+    .word  BINARY64_HALF_HIGH_WORD        @ 08110930 0000e03f  High word of 0.5 added to the correction before integer conversion.
+lit_binary64_zero_word_0934:
+    .word  BINARY64_ZERO_WORD             @ 08110934 00000000  Low word of 0.5 added to the correction before integer conversion.
+lit_binary64_high_exponent_mask_0938:
+    .word  BINARY64_HIGH_EXPONENT_MASK    @ 08110938 0000f07f  Compare the corrected and original candidate exponents.
+lit_binary64_high_fraction_mask_093c:
+    .word  BINARY64_HIGH_FRACTION_MASK    @ 0811093c ffff0f00  Check the original candidate high fraction when considering the smaller neighbor gap.
+lit_strtod_half_ulp_lower_bound_high_word_0940:
+    .word  STRTOD_HALF_ULP_LOWER_BOUND_HIGH_WORD @ 08110940 ffffdf3f  High word of the 0.4999999 correction comparison threshold.
+lit_strtod_rounding_bound_shared_low_word_0944:
+    .word  STRTOD_ROUNDING_BOUND_SHARED_LOW_WORD @ 08110944 9535a094  Low word of the 0.4999999 correction comparison threshold.
+lit_binary64_half_high_word_0948:
+    .word  BINARY64_HALF_HIGH_WORD        @ 08110948 0000e03f  High word of the 0.5000001 correction comparison threshold, shared with exact 0.5.
+lit_strtod_half_ulp_upper_bound_low_word_094c:
+    .word  STRTOD_HALF_ULP_UPPER_BOUND_LOW_WORD @ 0811094c 35e5af35  Low word of the 0.5000001 correction comparison threshold.
 LAB_08110950:
-    ldr r3, DAT_081109d0                     @ 08110950 1f4b
-    ldr r2, DAT_081109cc                     @ 08110952 1e4a
+    ldr r3, lit_strtod_rounding_bound_shared_low_word_09d0 @ 08110950 1f4b
+    ldr r2, lit_strtod_quarter_ulp_lower_bound_high_word_09cc @ 08110952 1e4a
     adds r1,r5,#0x0    @ 08110954 291c
     adds r0,r4,#0x0    @ 08110956 201c
     bl compare_double_lt                     @ 08110958 02f046ff
@@ -19336,10 +19338,10 @@ LAB_08110982:
     adds r5,r1,#0x0    @ 081109c6 0d1c
     str r5,[sp,#0x14]                        @ 081109c8 0595
     b LAB_081109e0                           @ 081109ca 09e0
-DAT_081109cc:
-    .word  0x3fcfffff                     @ 081109cc ffffcf3f
-DAT_081109d0:
-    .word  0x94a03595                     @ 081109d0 9535a094
+lit_strtod_quarter_ulp_lower_bound_high_word_09cc:
+    .word  STRTOD_QUARTER_ULP_LOWER_BOUND_HIGH_WORD @ 081109cc ffffcf3f  High word of the 0.24999995 threshold for the smaller neighbor gap.
+lit_strtod_rounding_bound_shared_low_word_09d0:
+    .word  STRTOD_ROUNDING_BOUND_SHARED_LOW_WORD @ 081109d0 9535a094  Low word of 0.24999995, shared with the 0.4999999 threshold.
 LAB_081109d4:
     ldr r2,[sp,#0x24]                        @ 081109d4 099a
     rsbs r2,r2,#0    @ 081109d6 5242
@@ -19360,16 +19362,16 @@ LAB_081109ec:
     ldr r4,[sp,#0x8]                         @ 081109ee 029c
     adds r0,r1,r4    @ 081109f0 0819
     subs r3,r0,#0x1    @ 081109f2 431e
-    ldr r0, DAT_08110a00                     @ 081109f4 0248
+    ldr r0, lit_binary64_min_normal_exponent_0a00 @ 081109f4 0248
     cmp r3,r0                                @ 081109f6 8342
     bge LAB_08110a08                         @ 081109f8 06da
-    ldr r0, DAT_08110a04                     @ 081109fa 0248
+    ldr r0, lit_strtod_subnormal_scale_bias_0a04 @ 081109fa 0248
     adds r0,r0,r1    @ 081109fc 4018
     b LAB_08110a0c                           @ 081109fe 05e0
-DAT_08110a00:
-    .word  0xfffffc02                     @ 08110a00 02fcffff
-DAT_08110a04:
-    .word  0x00000433                     @ 08110a04 33040000
+lit_binary64_min_normal_exponent_0a00:
+    .word  BINARY64_MIN_NORMAL_EXPONENT   @ 08110a00 02fcffff  Lowest unbiased normal exponent, -1022, for the underflow-scale test.
+lit_strtod_subnormal_scale_bias_0a04:
+    .word  STRTOD_SUBNORMAL_SCALE_BIAS    @ 08110a04 33040000  Add 1075 to the decoded candidate exponent when selecting the subnormal shift.
 LAB_08110a08:
     movs r0,#0x36    @ 08110a08 3620
     subs r0,r0,r4    @ 08110a0a 001b
@@ -19470,7 +19472,7 @@ LAB_08110ac2:
     bne LAB_08110ad6                         @ 08110ac6 06d1
     cmp r7,#0x0                              @ 08110ac8 002f
     bne LAB_08110ad6                         @ 08110aca 04d1
-    ldr r0, DAT_08110b24                     @ 08110acc 1548
+    ldr r0, lit_binary64_high_fraction_mask_0b24 @ 08110acc 1548
     ands r0,r6    @ 08110ace 3040
     cmp r0,#0x0                              @ 08110ad0 0028
     bne LAB_08110ad6                         @ 08110ad2 00d1
@@ -19492,13 +19494,7 @@ LAB_08110ad6:
     ldr r1,[sp,#0x54]                        @ 08110af8 1599
     bl _Bfree                                @ 08110afa 00f099ff
 
-@ Shared return path of _strtod_r (0x0810fff4): handles optional endptr write-back, assembles the double result into r0:r1, conditionally negates it, then cleans up the stack frame and returns. Steps: (1) if [sp+0x10] (endptr out-param) is non-null, stores [sp+0x28] (parsed-end address) into *endptr; (2) r0=r6 (double low word), r1=r7 (double high word); (3) if [sp+0x20] (negate_flag) is non-zero, bl __negdf2 to negate the double; (4) releases local frame 0x68 bytes and restores all callee-save registers. Reached from multiple "b FUN_08110afe" branches inside _strtod_r.
-@ 
-@ Constants:
-@ - ENDPTR_SP_OFFSET=0x10 (endptr out-param frame offset)
-@ - PARSED_END_SP_OFFSET=0x28 (parsed-end address frame offset)
-@ - NEGATE_FLAG_SP_OFFSET=0x20 (sign flag frame offset)
-@ - STRTOD_R_LOCAL_SIZE=0x68 (local frame size)
+@ Write the current input pointer through endptr when present. Return the binary64 high word from r6 in r0 and the low word from r7 in r1, applying the parsed sign first. Release the 0x68-byte frame and restore the saved registers.
 restore_strtod_r_frame:
     ldr r0,[sp,#0x10]                        @ 08110afe 0498
     cmp r0,#0x0                              @ 08110b00 0028
@@ -19520,26 +19516,25 @@ LAB_08110b16:
     .hword 0x46aa    @ 08110b1e aa46
     pop {r4,r5,r6,r7,pc}                     @ 08110b20 f0bd
     .zero  0x2
-DAT_08110b24:
-    .word  0x000fffff                     @ 08110b24 ffff0f00
+lit_binary64_high_fraction_mask_0b24:
+    .word  BINARY64_HIGH_FRACTION_MASK    @ 08110b24 ffff0f00  Check the high fraction bits of the rounded result before the final boundary adjustment.
 
-@ C standard library strtod(3) public entry point: passes r0 (nptr) and r1 (endptr) to _strtod_r (0x0810fff4), automatically binding the global reentrancy pointer (read from DAT_08110b3c=0x09ed4d94, _impure_ptr). Returns double as r0:r1 (lo:hi). Called by FUN_0810fe6c (single-argument form with endptr=NULL) and other string-to-float conversion paths. Shares the same reent-binding pattern with strtol (0x08110c78) and strtoul (0x08110dac).
-@ 
-@ Constants:
-@ - IMPURE_PTR=0x09ed4d94 (_impure_ptr global reentrancy structure pointer)
+@ Call _strtod_r with the default reentrancy record from newlib_impure_ptr and the public string and endptr arguments. Return the binary64 high word in r0 and the low word in r1.
 strtod:
     push {lr}                                @ 08110b28 00b5
     adds r3,r0,#0x0    @ 08110b2a 031c
     adds r2,r1,#0x0    @ 08110b2c 0a1c
-    ldr r0, DAT_08110b3c                     @ 08110b2e 0348
+    ldr r0, lit_newlib_impure_ptr_0b3c       @ 08110b2e 0348
     ldr r0,[r0,#0x0]                         @ 08110b30 0068
     adds r1,r3,#0x0    @ 08110b32 191c
     bl _strtod_r                             @ 08110b34 fff75efa
     pop {pc}                                 @ 08110b38 00bd
     .zero  0x2
-DAT_08110b3c:
-    .word  0x09ed4d94                     @ 08110b3c 944ded09
+lit_newlib_impure_ptr_0b3c:
+    .word  newlib_impure_ptr              @ 08110b3c 944ded09  Read the default reentrancy record for the public strtod wrapper.
     .byte  0x00, 0xb5, 0xff, 0xf7, 0xf1, 0xff, 0x02, 0xf0, 0x3b, 0xff, 0x00, 0xbd
+
+@ Parse a signed long with an optional sign and explicit or automatic radix. Use cutoff and remainder checks before accumulating each digit. On overflow set the reentrancy record error to 34 and saturate to the signed limit. Store the input endpoint through endptr when supplied.
 _strtol_r:
     push {r4,r5,r6,r7,lr}                    @ 08110b4c f0b5
     .hword 0x4657    @ 08110b4e 5746
@@ -19554,7 +19549,7 @@ _strtol_r:
     adds r5,r1,#0x0    @ 08110b60 0d1c
     movs r0,#0x0    @ 08110b62 0020
     .hword 0x4681    @ 08110b64 8146
-    ldr r1, DAT_08110b88                     @ 08110b66 0849
+    ldr r1, lit_newlib_ctype_byte_flags_0b88 @ 08110b66 0849
     .hword 0x468a    @ 08110b68 8a46
     .hword 0x4652    @ 08110b6a 5246
     movs r3,#0x8    @ 08110b6c 0823
@@ -19572,8 +19567,8 @@ LAB_08110b6e:
     movs r0,#0x1    @ 08110b82 0120
     .hword 0x4681    @ 08110b84 8146
     b LAB_08110b90                           @ 08110b86 03e0
-DAT_08110b88:
-    .word  0x09e58579                     @ 08110b88 7985e509
+lit_newlib_ctype_byte_flags_0b88:
+    .word  newlib_ctype_byte_flags        @ 08110b88 7985e509  Classify leading whitespace and digit-letter classes for signed conversion.
 LAB_08110b8c:
     cmp r4,#0x2b                             @ 08110b8c 2b2c
     bne LAB_08110b94                         @ 08110b8e 01d1
@@ -19605,7 +19600,7 @@ LAB_08110bb0:
     bne LAB_08110bbc                         @ 08110bb8 00d1
     movs r6,#0x8    @ 08110bba 0826
 LAB_08110bbc:
-    ldr r7, DAT_08110be0                     @ 08110bbc 084f
+    ldr r7, lit_newlib_signed_long_max_0be0  @ 08110bbc 084f
     .hword 0x4649    @ 08110bbe 4946
     cmp r1,#0x0                              @ 08110bc0 0029
     beq LAB_08110bc6                         @ 08110bc2 00d0
@@ -19622,8 +19617,8 @@ LAB_08110bc6:
     movs r2,#0x0    @ 08110bda 0022
     movs r3,#0x0    @ 08110bdc 0023
     b LAB_08110c08                           @ 08110bde 13e0
-DAT_08110be0:
-    .word  0x7fffffff                     @ 08110be0 ffffff7f
+lit_newlib_signed_long_max_0be0:
+    .word  NEWLIB_SIGNED_LONG_MAX         @ 08110be0 ffffff7f  Base magnitude bound for computing the signed conversion cutoff and remainder.
 LAB_08110be4:
     cmp r4,r6                                @ 08110be4 b442
     bge LAB_08110c34                         @ 08110be6 25da
@@ -19674,7 +19669,7 @@ LAB_08110c30:
 LAB_08110c34:
     cmp r3,#0x0                              @ 08110c34 002b
     bge LAB_08110c50                         @ 08110c36 0bda
-    ldr r2, DAT_08110c4c                     @ 08110c38 044a
+    ldr r2, lit_newlib_signed_long_max_0c4c  @ 08110c38 044a
     .hword 0x4648    @ 08110c3a 4846
     cmp r0,#0x0                              @ 08110c3c 0028
     beq LAB_08110c42                         @ 08110c3e 00d0
@@ -19685,8 +19680,8 @@ LAB_08110c42:
     str r0,[r1,#0x0]                         @ 08110c46 0860
     b LAB_08110c58                           @ 08110c48 06e0
     .zero  0x2
-DAT_08110c4c:
-    .word  0x7fffffff                     @ 08110c4c ffffff7f
+lit_newlib_signed_long_max_0c4c:
+    .word  NEWLIB_SIGNED_LONG_MAX         @ 08110c4c ffffff7f  Saturate to LONG_MAX or derive LONG_MIN according to the input sign.
 LAB_08110c50:
     .hword 0x4648    @ 08110c50 4846
     cmp r0,#0x0                              @ 08110c52 0028
@@ -19712,21 +19707,23 @@ LAB_08110c6a:
     .hword 0x46aa    @ 08110c74 aa46
     pop {r4,r5,r6,r7,pc}                     @ 08110c76 f0bd
 
-@ Call _strtol_r with the default reentrancy record and the public strtol arguments in r0 through r2. The format scanner uses this Thumb entry for signed decimal and radix-detecting integer conversion.
+@ Call _strtol_r with the default reentrancy record from newlib_impure_ptr and the public input string, endptr and radix arguments. Return the signed long result.
 strtol:
     push {r4,r5,lr}                          @ 08110c78 30b5
     adds r4,r0,#0x0    @ 08110c7a 041c
     adds r5,r1,#0x0    @ 08110c7c 0d1c
     adds r3,r2,#0x0    @ 08110c7e 131c
-    ldr r0, DAT_08110c90                     @ 08110c80 0348
+    ldr r0, lit_newlib_impure_ptr_0c90       @ 08110c80 0348
     ldr r0,[r0,#0x0]                         @ 08110c82 0068
     adds r1,r4,#0x0    @ 08110c84 211c
     adds r2,r5,#0x0    @ 08110c86 2a1c
     bl _strtol_r                             @ 08110c88 fff760ff
     pop {r4,r5,pc}                           @ 08110c8c 30bd
     .zero  0x2
-DAT_08110c90:
-    .word  0x09ed4d94                     @ 08110c90 944ded09
+lit_newlib_impure_ptr_0c90:
+    .word  newlib_impure_ptr              @ 08110c90 944ded09  Read the default reentrancy record for the public strtol wrapper.
+
+@ Parse an unsigned long with an optional sign and explicit or automatic radix. Use cutoff and remainder checks before accumulating each digit. On overflow set the reentrancy record error to 34 and return all ones. Apply a leading minus sign to a non-overflowing magnitude and store the input endpoint through endptr when supplied.
 _strtoul_r:
     push {r4,r5,r6,r7,lr}                    @ 08110c94 f0b5
     .hword 0x4657    @ 08110c96 5746
@@ -19741,7 +19738,7 @@ _strtoul_r:
     .hword 0x4656    @ 08110ca8 5646
     movs r0,#0x0    @ 08110caa 0020
     str r0,[sp,#0x8]                         @ 08110cac 0290
-    ldr r1, DAT_08110cd0                     @ 08110cae 0849
+    ldr r1, lit_newlib_ctype_byte_flags_0cd0 @ 08110cae 0849
     .hword 0x4689    @ 08110cb0 8946
     .hword 0x464a    @ 08110cb2 4a46
     movs r3,#0x8    @ 08110cb4 0823
@@ -19759,8 +19756,8 @@ LAB_08110cb6:
     movs r0,#0x1    @ 08110cca 0120
     str r0,[sp,#0x8]                         @ 08110ccc 0290
     b LAB_08110cd8                           @ 08110cce 03e0
-DAT_08110cd0:
-    .word  0x09e58579                     @ 08110cd0 7985e509
+lit_newlib_ctype_byte_flags_0cd0:
+    .word  newlib_ctype_byte_flags        @ 08110cd0 7985e509  Classify leading whitespace and digit-letter classes for unsigned conversion.
 LAB_08110cd4:
     cmp r5,#0x2b                             @ 08110cd4 2b2d
     bne LAB_08110cdc                         @ 08110cd6 01d1
@@ -19887,18 +19884,18 @@ LAB_08110d9c:
     pop {r4,r5,r6,r7,pc}                     @ 08110da8 f0bd
     .zero  0x2
 
-@ Call _strtoul_r with the default reentrancy record and the public strtoul arguments in r0 through r2. The format scanner uses this Thumb entry for unsigned integer and hexadecimal pointer conversion.
+@ Call _strtoul_r with the default reentrancy record from newlib_impure_ptr and the public input string, endptr and radix arguments. Return the unsigned long result.
 strtoul:
     push {r4,r5,lr}                          @ 08110dac 30b5
     adds r4,r0,#0x0    @ 08110dae 041c
     adds r5,r1,#0x0    @ 08110db0 0d1c
     adds r3,r2,#0x0    @ 08110db2 131c
-    ldr r0, DAT_08110dc4                     @ 08110db4 0348
+    ldr r0, lit_newlib_impure_ptr_0dc4       @ 08110db4 0348
     ldr r0,[r0,#0x0]                         @ 08110db6 0068
     adds r1,r4,#0x0    @ 08110db8 211c
     adds r2,r5,#0x0    @ 08110dba 2a1c
     bl _strtoul_r                            @ 08110dbc fff76aff
     pop {r4,r5,pc}                           @ 08110dc0 30bd
     .zero  0x2
-DAT_08110dc4:
-    .word  0x09ed4d94                     @ 08110dc4 944ded09
+lit_newlib_impure_ptr_0dc4:
+    .word  newlib_impure_ptr              @ 08110dc4 944ded09  Read the default reentrancy record for the public strtoul wrapper.

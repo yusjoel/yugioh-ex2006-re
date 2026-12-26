@@ -1,0 +1,1 @@
+Parse a decimal string with optional leading whitespace, sign, fractional digits and exponent. Use binary64 powers of ten for initial scaling and big-integer comparisons for rounding correction. Store the ending input pointer when requested and report range failures through the supplied reentrancy record. Return the high word in r0 and the low word in r1.

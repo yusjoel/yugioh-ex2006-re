@@ -1,1 +1,1 @@
-Call _strtoul_r with the default reentrancy record and the public strtoul arguments in r0 through r2. The format scanner uses this Thumb entry for unsigned integer and hexadecimal pointer conversion.
+Call _strtoul_r with the default reentrancy record from newlib_impure_ptr and the public input string, endptr and radix arguments. Return the unsigned long result.

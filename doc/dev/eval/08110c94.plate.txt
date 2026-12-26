@@ -1,0 +1,1 @@
+Parse an unsigned long with an optional sign and explicit or automatic radix. Use cutoff and remainder checks before accumulating each digit. On overflow set the reentrancy record error to 34 and return all ones. Apply a leading minus sign to a non-overflowing magnitude and store the input endpoint through endptr when supplied.
