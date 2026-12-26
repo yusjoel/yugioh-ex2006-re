@@ -1,0 +1,1 @@
+Seek through the reentrant wrapper using this FILE descriptor and record. Store the returned position and set the offset-valid flag on success. Clear the flag when the result is -1.

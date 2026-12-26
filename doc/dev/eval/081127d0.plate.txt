@@ -1,0 +1,1 @@
+Read through _swiread and convert the host unread count to bytes transferred. Advance the tracked host-handle position for a known slot. If the host read result is negative, record host errno and return -1.

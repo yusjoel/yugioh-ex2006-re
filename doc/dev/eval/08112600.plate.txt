@@ -1,0 +1,1 @@
+Seek to end of file when the append flag is set, clear the cached offset-valid flag, then write through the reentrant wrapper using this FILE descriptor and record.

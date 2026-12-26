@@ -2939,6 +2939,8 @@ lit_binary64_ten_high_word_22a0:
     .word  BINARY64_TEN_HIGH_WORD         @ 081122a0 00002440  High word of the 10.0 multiplier for repeated decimal scaling.
 lit_binary64_zero_word_22a4:
     .word  BINARY64_ZERO_WORD             @ 081122a4 00000000  Low word of the 10.0 multiplier for repeated decimal scaling.
+
+@ Resize an allocation using the supplied reentrancy record. Try the top chunk and adjacent free chunks before allocating a replacement. When moving data, copy the old chunk size minus four bytes. Free a usable split remainder or the old allocation as appropriate. A null input delegates to _malloc_r, and allocation failure returns NULL.
 _realloc_r:
     push {r4,r5,r6,r7,lr}                    @ 081122a8 f0b5
     .hword 0x4657    @ 081122aa 5746
@@ -2989,7 +2991,7 @@ LAB_081122fc:
 LAB_08112302:
     .hword 0x4640    @ 08112302 4046
     adds r6,r7,r0    @ 08112304 3e18
-    ldr r0, DAT_08112360                     @ 08112306 1648
+    ldr r0, lit_newlib_malloc_bin_state_2360 @ 08112306 1648
     ldr r2,[r0,#0x8]                         @ 08112308 8268
     .hword 0x4684    @ 0811230a 8446
     cmp r6,r2                                @ 0811230c 9642
@@ -3034,8 +3036,8 @@ LAB_08112324:
     adds r0,r7,#0x0    @ 0811235a 381c
     b LAB_08112590                           @ 0811235c 18e1
     .zero  0x2
-DAT_08112360:
-    .word  0x09ed4d98                     @ 08112360 984ded09
+lit_newlib_malloc_bin_state_2360:
+    .word  newlib_malloc_bin_state        @ 08112360 984ded09  Read the top chunk at state offset 8 before checking forward growth.
 LAB_08112364:
     .hword 0x4649    @ 08112364 4946
     adds r2,r3,r1    @ 08112366 5a18
@@ -3127,7 +3129,7 @@ LAB_08112406:
     adds r1,r5,#0x0    @ 08112408 291c
     bl memcpy                                @ 0811240a fcf7a7fa
 LAB_0811240e:
-    ldr r0, DAT_0811242c                     @ 0811240e 0748
+    ldr r0, lit_newlib_malloc_bin_state_242c @ 0811240e 0748
     .hword 0x4655    @ 08112410 5546
     adds r2,r4,r5    @ 08112412 6219
     str r2,[r0,#0x8]                         @ 08112414 8260
@@ -3142,8 +3144,8 @@ LAB_0811240e:
     str r0,[r4,#0x4]                         @ 08112426 6060
     b LAB_0811253a                           @ 08112428 87e0
     .zero  0x2
-DAT_0811242c:
-    .word  0x09ed4d98                     @ 0811242c 984ded09
+lit_newlib_malloc_bin_state_242c:
+    .word  newlib_malloc_bin_state        @ 0811242c 984ded09  Replace the top chunk at state offset 8 after relocating into the preceding free chunk.
 LAB_08112430:
     adds r0,r3,r1    @ 08112430 5818
     .hword 0x464c    @ 08112432 4c46
@@ -3338,18 +3340,12 @@ LAB_08112592:
     pop {r4,r5,r6,r7,pc}                     @ 0811259c f0bd
     .zero  0x2
 
-@ newlib _sbrk_r reentrant wrapper: clears global errno cache (EWRAM 0x02029ea8), then calls _sbrk(nbytes) to expand heap.
-@ If _sbrk returns -1 (failure) and errno is nonzero, writes errno back to caller-provided error-code pointer.
-@ Called by dlmalloc internals (0x081112d8 _malloc_trim_r / 0x081114b4 / 0x081113d8 __smakebuf) to request more memory from OS.
-@ 
-@ Constants:
-@ - ERRNO_CACHE=0x02029ea8 (newlib global errno staging address, EWRAM)
-@ - SBRK_FAIL=-1 (0xFFFFFFFF, _sbrk failure return value)
+@ Clear the staged syscall errno, call _sbrk with the signed increment, and copy a nonzero staged errno to the supplied reentrancy record if _sbrk returns -1. Return the original _sbrk result.
 wrap_sbrk_r:
     push {r4,r5,lr}                          @ 081125a0 30b5
     adds r5,r0,#0x0    @ 081125a2 051c
     adds r0,r1,#0x0    @ 081125a4 081c
-    ldr r4, DAT_081125c8                     @ 081125a6 084c
+    ldr r4, lit_newlib_syscall_errno_25c8    @ 081125a6 084c
     movs r1,#0x0    @ 081125a8 0021
     str r1,[r4,#0x0]                         @ 081125aa 2160
     bl _sbrk                                 @ 081125ac 00f050fa
@@ -3366,8 +3362,10 @@ LAB_081125c2:
     adds r0,r1,#0x0    @ 081125c2 081c
     pop {r4,r5,pc}                           @ 081125c4 30bd
     .zero  0x2
-DAT_081125c8:
-    .word  0x02029ea8                     @ 081125c8 a89e0202
+lit_newlib_syscall_errno_25c8:
+    .word  gNewlibSyscallErrno            @ 081125c8 a89e0202  Clear the staged errno before calling _sbrk and read it back after a failure.
+
+@ Read from the FILE descriptor using its reentrancy record. Add the nonnegative byte count to the cached offset, or clear the offset-valid flag after a read failure. Return the underlying read result.
 __sread:
     push {r4,r5,lr}                          @ 081125cc 30b5
     adds r5,r0,#0x0    @ 081125ce 051c
@@ -3386,7 +3384,7 @@ __sread:
     str r0,[r5,#0x50]                        @ 081125ea 2865
     b LAB_081125f6                           @ 081125ec 03e0
 LAB_081125ee:
-    ldr r0, DAT_081125fc                     @ 081125ee 0348
+    ldr r0, lit_newlib_file_clear_offset_valid_25fc @ 081125ee 0348
     ldrh r2,[r5,#0xc]                        @ 081125f0 aa89
     ands r0,r2    @ 081125f2 1040
     strh r0,[r5,#0xc]                        @ 081125f4 a881
@@ -3394,8 +3392,10 @@ LAB_081125f6:
     adds r0,r1,#0x0    @ 081125f6 081c
     pop {r4,r5,pc}                           @ 081125f8 30bd
     .zero  0x2
-DAT_081125fc:
-    .word  0xffffefff                     @ 081125fc ffefffff
+lit_newlib_file_clear_offset_valid_25fc:
+    .word  NEWLIB_FILE_CLEAR_OFFSET_VALID @ 081125fc ffefffff  Clear FILE flag bit 12 when the read callback fails.
+
+@ Seek to end of file when the append flag is set, clear the cached offset-valid flag, then write through the reentrant wrapper using this FILE descriptor and record.
 __swrite:
     push {r4,r5,r6,lr}                       @ 08112600 70b5
     adds r4,r0,#0x0    @ 08112602 041c
@@ -3414,7 +3414,7 @@ __swrite:
     movs r3,#0x2    @ 0811261c 0223
     bl lseek_fd_reentrant                    @ 0811261e 00f0f3fa
 LAB_08112622:
-    ldr r0, DAT_0811263c                     @ 08112622 0648
+    ldr r0, lit_newlib_file_clear_offset_valid_263c @ 08112622 0648
     ldrh r1,[r4,#0xc]                        @ 08112624 a189
     ands r0,r1    @ 08112626 0840
     strh r0,[r4,#0xc]                        @ 08112628 a081
@@ -3426,8 +3426,10 @@ LAB_08112622:
     bl wrap_write_r                          @ 08112634 00f05efa
     pop {r4,r5,r6,pc}                        @ 08112638 70bd
     .zero  0x2
-DAT_0811263c:
-    .word  0xffffefff                     @ 0811263c ffefffff
+lit_newlib_file_clear_offset_valid_263c:
+    .word  NEWLIB_FILE_CLEAR_OFFSET_VALID @ 0811263c ffefffff  Invalidate the FILE cached offset before writing.
+
+@ Seek through the reentrant wrapper using this FILE descriptor and record. Store the returned position and set the offset-valid flag on success. Clear the flag when the result is -1.
 __sseek:
     push {r4,r5,lr}                          @ 08112640 30b5
     adds r5,r0,#0x0    @ 08112642 051c
@@ -3443,13 +3445,13 @@ __sseek:
     rsbs r0,r0,#0    @ 08112658 4042
     cmp r1,r0                                @ 0811265a 8142
     bne LAB_0811266c                         @ 0811265c 06d1
-    ldr r0, DAT_08112668                     @ 0811265e 0248
+    ldr r0, lit_newlib_file_clear_offset_valid_2668 @ 0811265e 0248
     ldrh r2,[r5,#0xc]                        @ 08112660 aa89
     ands r0,r2    @ 08112662 1040
     strh r0,[r5,#0xc]                        @ 08112664 a881
     b LAB_0811267a                           @ 08112666 08e0
-DAT_08112668:
-    .word  0xffffefff                     @ 08112668 ffefffff
+lit_newlib_file_clear_offset_valid_2668:
+    .word  NEWLIB_FILE_CLEAR_OFFSET_VALID @ 08112668 ffefffff  Invalidate the FILE cached offset when seek returns -1.
 LAB_0811266c:
     movs r2,#0x80    @ 0811266c 8022
     lsls r2,r2,#0x5    @ 0811266e 5201
@@ -3462,6 +3464,8 @@ LAB_0811267a:
     adds r0,r1,#0x0    @ 0811267a 081c
     pop {r4,r5,pc}                           @ 0811267c 30bd
     .zero  0x2
+
+@ Close the FILE descriptor through the reentrant close wrapper using the FILE reentrancy record.
 __sclose:
     push {lr}                                @ 08112680 00b5
     ldr r2,[r0,#0x54]                        @ 08112682 426d
@@ -3471,21 +3475,14 @@ __sclose:
     bl close_fd_reentrant                    @ 0811268a 00f077fa
     pop {pc}                                 @ 0811268e 00bd
 
-@ Linear search in semihosting file handle table (IWRAM 0x03005788, 20 entries, 8 bytes each) for entry matching specified fd.
-@ Iterates index 0..19; returns matching index [0..19] if found, or 20 if not found.
-@ Called by _read / _write / _lseek / _close and similar semihosting I/O functions to map file descriptor to IWRAM handle slot.
-@ 
-@ Constants:
-@ - HANDLE_TABLE=0x03005788 (semihosting handle table base, IWRAM)
-@ - MAX_HANDLES=20 (maximum handle count, 0x13+1)
-@ - ENTRY_STRIDE=8 (bytes per entry)
+@ Return the first index of a matching host handle in the 20-entry tracking table, or 20 when no entry matches.
 find_semihost_handle_slot:
     adds r3,r0,#0x0    @ 08112690 031c
     movs r1,#0x0    @ 08112692 0021
-    ldr r2, DAT_08112698                     @ 08112694 004a
+    ldr r2, lit_semihost_handle_slots_2698   @ 08112694 004a
     b LAB_081126a4                           @ 08112696 05e0
-DAT_08112698:
-    .word  0x03005788                     @ 08112698 88570003
+lit_semihost_handle_slots_2698:
+    .word  gSemihostHandleSlots           @ 08112698 88570003  Scan 20 eight-byte entries by their host-handle word at offset 0.
 LAB_0811269c:
     adds r2,#0x8    @ 0811269c 0832
     adds r1,#0x1    @ 0811269e 0131
@@ -3500,43 +3497,33 @@ LAB_081126aa:
     bx lr                                    @ 081126ac 7047
     .zero  0x2
 
-@ Resolves file descriptor fd to corresponding standard stream FILE pointer or computed offset.
-@ Compares fd field (FILE+0xe, ldrsh 16-bit signed) of stdin/stdout/stderr in sequence; on match returns pointer stored at corresponding buffer address (stdin=0x0300577c / stdout=0x03005780 / stderr=0x03005784).
-@ If no match and fd differs from third entry by 0x20, returns adjusted value; unknown fd takes r0=r2-0x20 path.
-@ Called by _swiread / _read / _swiwrite / _write / _swilseek as fd-to-FILE mapping.
-@ 
-@ Constants:
-@ - STDIN_PTR_LOC=0x0300577c (stdin FILE* storage address, IWRAM)
-@ - STDOUT_PTR_LOC=0x03005780 (stdout FILE* storage address, IWRAM)
-@ - STDERR_PTR_LOC=0x03005784 (stderr FILE* storage address, IWRAM)
-@ - IMPURE_PTR=0x09ed4d94 (_impure_ptr)
-@ - FD_FIELD_OFFSET=0xe (fd field offset within FILE struct)
-resolve_stdio_file_by_fd:
+@ Map a target-side file descriptor to a host handle. Compare it with the three FILE descriptors in the default reentrancy record and return their stored handles on a match. Return the descriptor minus 0x20 for other descriptors.
+map_fd_to_semihost_handle:
     adds r2,r0,#0x0    @ 081126b0 021c
-    ldr r0, DAT_081126c4                     @ 081126b2 0448
+    ldr r0, lit_newlib_impure_ptr_26c4       @ 081126b2 0448
     ldr r1,[r0,#0x0]                         @ 081126b4 0168
     ldr r0,[r1,#0x4]                         @ 081126b6 4868
     movs r3,#0xe    @ 081126b8 0e23
     ldrsh r0,[r0,r3]                         @ 081126ba c05e
     cmp r2,r0                                @ 081126bc 8242
     bne LAB_081126cc                         @ 081126be 05d1
-    ldr r0, DAT_081126c8                     @ 081126c0 0148
+    ldr r0, lit_semihost_stdin_handle_26c8   @ 081126c0 0148
     b LAB_081126f2                           @ 081126c2 16e0
-DAT_081126c4:
-    .word  0x09ed4d94                     @ 081126c4 944ded09
-DAT_081126c8:
-    .word  0x0300577c                     @ 081126c8 7c570003
+lit_newlib_impure_ptr_26c4:
+    .word  newlib_impure_ptr              @ 081126c4 944ded09  Read the default reentrancy record to compare its standard stream descriptors.
+lit_semihost_stdin_handle_26c8:
+    .word  gSemihostStdinHandle           @ 081126c8 7c570003  Read the host handle for the standard input descriptor.
 LAB_081126cc:
     ldr r0,[r1,#0x8]                         @ 081126cc 8868
     movs r3,#0xe    @ 081126ce 0e23
     ldrsh r0,[r0,r3]                         @ 081126d0 c05e
     cmp r2,r0                                @ 081126d2 8242
     bne LAB_081126e0                         @ 081126d4 04d1
-    ldr r0, DAT_081126dc                     @ 081126d6 0148
+    ldr r0, lit_semihost_stdout_handle_26dc  @ 081126d6 0148
     b LAB_081126f2                           @ 081126d8 0be0
     .zero  0x2
-DAT_081126dc:
-    .word  0x03005780                     @ 081126dc 80570003
+lit_semihost_stdout_handle_26dc:
+    .word  gSemihostStdoutHandle          @ 081126dc 80570003  Read the host handle for the standard output descriptor.
 LAB_081126e0:
     ldr r0,[r1,#0xc]                         @ 081126e0 c868
     movs r1,#0xe    @ 081126e2 0e21
@@ -3547,18 +3534,20 @@ LAB_081126e0:
     subs r0,#0x20    @ 081126ec 2038
     b LAB_081126f4                           @ 081126ee 01e0
 LAB_081126f0:
-    ldr r0, DAT_081126f8                     @ 081126f0 0148
+    ldr r0, lit_semihost_stderr_handle_26f8  @ 081126f0 0148
 LAB_081126f2:
     ldr r0,[r0,#0x0]                         @ 081126f2 0068
 LAB_081126f4:
     bx lr                                    @ 081126f4 7047
     .zero  0x2
-DAT_081126f8:
-    .word  0x03005784                     @ 081126f8 84570003
+lit_semihost_stderr_handle_26f8:
+    .word  gSemihostStderrHandle          @ 081126f8 84570003  Read the host handle for the standard error descriptor.
+
+@ Open the semihost terminal :tt with SYS_OPEN in modes 0 and 4. Record the input handle and share the output handle between stdout and stderr. Set the 20 tracking entries' handle words to -1, then seed the first two handles and their zero positions.
 initialise_monitor_handles:
     push {r4,r5,lr}                          @ 081126fc 30b5
     sub sp,#0xc                              @ 081126fe 83b0
-    ldr r4, DAT_08112758                     @ 08112700 154c
+    ldr r4, lit_newlib_semihost_terminal_path_2758 @ 08112700 154c
     str r4,[sp,#0x0]                         @ 08112702 0094
     movs r3,#0x3    @ 08112704 0323
     str r3,[sp,#0x8]                         @ 08112706 0293
@@ -3569,22 +3558,22 @@ initialise_monitor_handles:
     .hword 0x4669    @ 08112710 6946
     svc 0xab                                 @ 08112712 abdf
     adds r2,r0,#0x0    @ 08112714 021c
-    ldr r5, DAT_0811275c                     @ 08112716 114d
+    ldr r5, lit_semihost_stdin_handle_275c   @ 08112716 114d
     str r2,[r5,#0x0]                         @ 08112718 2a60
     str r4,[sp,#0x0]                         @ 0811271a 0094
     str r3,[sp,#0x8]                         @ 0811271c 0293
     movs r0,#0x4    @ 0811271e 0420
     str r0,[sp,#0x4]                         @ 08112720 0190
-    ldr r3, DAT_08112760                     @ 08112722 0f4b
+    ldr r3, lit_semihost_stdout_handle_2760  @ 08112722 0f4b
     movs r4,#0x1    @ 08112724 0124
     adds r0,r4,#0x0    @ 08112726 201c
     .hword 0x4669    @ 08112728 6946
     svc 0xab                                 @ 0811272a abdf
     adds r2,r0,#0x0    @ 0811272c 021c
-    ldr r0, DAT_08112764                     @ 0811272e 0d48
+    ldr r0, lit_semihost_stderr_handle_2764  @ 0811272e 0d48
     str r2,[r0,#0x0]                         @ 08112730 0260
     str r2,[r3,#0x0]                         @ 08112732 1a60
-    ldr r2, DAT_08112768                     @ 08112734 0c4a
+    ldr r2, lit_semihost_handle_slots_2768   @ 08112734 0c4a
     adds r1,r2,#0x0    @ 08112736 111c
     subs r4,#0x2    @ 08112738 023c
     adds r0,r2,#0x0    @ 0811273a 101c
@@ -3603,24 +3592,19 @@ LAB_0811273e:
     str r0,[r2,#0xc]                         @ 08112752 d060
     add sp,#0xc                              @ 08112754 03b0
     pop {r4,r5,pc}                           @ 08112756 30bd
-DAT_08112758:
-    .word  0x09e587ac                     @ 08112758 ac87e509
-DAT_0811275c:
-    .word  0x0300577c                     @ 0811275c 7c570003
-DAT_08112760:
-    .word  0x03005780                     @ 08112760 80570003
-DAT_08112764:
-    .word  0x03005784                     @ 08112764 84570003
-DAT_08112768:
-    .word  0x03005788                     @ 08112768 88570003
+lit_newlib_semihost_terminal_path_2758:
+    .word  newlib_semihost_terminal_path  @ 08112758 ac87e509  Pass the three-byte :tt pathname to SYS_OPEN for the monitor terminal.
+lit_semihost_stdin_handle_275c:
+    .word  gSemihostStdinHandle           @ 0811275c 7c570003  Store the mode-0 SYS_OPEN result and use it for handle table entry 0.
+lit_semihost_stdout_handle_2760:
+    .word  gSemihostStdoutHandle          @ 08112760 80570003  Store the mode-4 SYS_OPEN result and use it for handle table entry 1.
+lit_semihost_stderr_handle_2764:
+    .word  gSemihostStderrHandle          @ 08112764 84570003  Store the same output host handle for standard error.
+lit_semihost_handle_slots_2768:
+    .word  gSemihostHandleSlots           @ 08112768 88570003  Initialize all handle words to -1 and seed the first two handles and their zero positions.
 
-@ Issues ARM semihosting SVC 0xAB call for SYS_HEAPINFO (opcode 0x13) to query heap/stack layout reported by debug host.
-@ r0=0x13, r1=0 (no parameter block); after svc 0xab returns host-reported heap info pointer.
-@ Called by FUN_08112780 to initialize semihosting heap tracking structure.
-@ 
-@ Constants:
-@ - SYS_HEAPINFO=0x13 (ARM semihosting opcode: query heap info)
-query_semihost_heap_info:
+@ Return the host errno from Arm semihosting SYS_ERRNO (operation 0x13, parameter r1 equal to zero).
+read_semihost_errno:
     push {r4,lr}                             @ 0811276c 10b5
     movs r3,#0x13    @ 0811276e 1323
     movs r4,#0x0    @ 08112770 0024
@@ -3632,27 +3616,18 @@ query_semihost_heap_info:
     pop {r4,pc}                              @ 0811277c 10bd
     .zero  0x2
 
-@ Initializes the heap pointer field in the newlib reent struct via the semihosting interface. Calls get_global_reent to get the global reent pointer (r4), then calls query_semihost_heap_info to query heap layout information from the host (SYS_HEAPINFO, opcode 0x13), and stores the query result into reent[+0x0] (heap info pointer field). Returns the input r0 (original passed-in value, transparently passed through to the caller for error path use).
-@ 
-@ Call context: semihosting I/O functions such as _read / _write / _swiopen call this function (directly or via FUN_08112794) to re-synchronize the newlib reent heap tracking state when a bottom-level operation returns -1 error, then exit along the error path.
-init_reent_heap_ptr_via_semihost:
+@ Read the host errno and write it to offset 0 of the default newlib reentrancy record. Preserve the incoming return value in r0 across this update.
+store_semihost_errno_in_default_reent:
     push {r4,r5,lr}                          @ 08112780 30b5
     adds r5,r0,#0x0    @ 08112782 051c
     bl get_global_reent                      @ 08112784 00f010fa
     adds r4,r0,#0x0    @ 08112788 041c
-    bl query_semihost_heap_info              @ 0811278a fff7efff
+    bl read_semihost_errno                   @ 0811278a fff7efff
     str r0,[r4,#0x0]                         @ 0811278e 2060
     adds r0,r5,#0x0    @ 08112790 281c
     pop {r4,r5,pc}                           @ 08112792 30bd
 
-@ newlib semihosting I/O layer error-path forwarding function. Receives semihosting bottom-level operation return value (r0); if -1 (error flag), calls init_reent_heap_ptr_via_semihost to re-synchronize newlib reent heap pointer state, then returns -1; if non-(-1), passes value through directly. Called by _swilseek wrapper (0x0811289c) and _swiclose wrapper (0x08112a00) as the unified error-handling exit after semihosting syscall return.
-@ 
-@ Constants:
-@ ERROR_SENTINEL=-1 (0xffffffff, semihosting operation failure flag)
-@ 
-@ Params: r0=semihost_result [any] (-1=error, >=0=success)
-@ Returns: r0=semihost_result (passthrough; -1 path also triggers init_reent_heap_ptr_via_semihost side effect)
-@ Side effects: if r0==-1: calls init_reent_heap_ptr_via_semihost(-1), re-syncing newlib reent heap pointer [reent_struct+0x0]
+@ Return the original semihost I/O result. When the result is -1, fetch the host errno and store it in the default newlib reentrancy record.
 handle_semihost_io_result:
     push {lr}                                @ 08112794 00b5
     adds r1,r0,#0x0    @ 08112796 011c
@@ -3664,15 +3639,17 @@ handle_semihost_io_result:
     b LAB_081127aa                           @ 081127a2 02e0
 LAB_081127a4:
     adds r0,r1,#0x0    @ 081127a4 081c
-    bl init_reent_heap_ptr_via_semihost      @ 081127a6 fff7ebff
+    bl store_semihost_errno_in_default_reent @ 081127a6 fff7ebff
 LAB_081127aa:
     pop {pc}                                 @ 081127aa 00bd
+
+@ Map the target descriptor to a host handle and pass the handle, buffer and byte count in a three-word SYS_READ argument block. Return the host result, which gives the unread byte count on success.
 _swiread:
     push {r4,r5,lr}                          @ 081127ac 30b5
     sub sp,#0xc                              @ 081127ae 83b0
     adds r4,r1,#0x0    @ 081127b0 0c1c
     adds r5,r2,#0x0    @ 081127b2 151c
-    bl resolve_stdio_file_by_fd              @ 081127b4 fff77cff
+    bl map_fd_to_semihost_handle             @ 081127b4 fff77cff
     str r0,[sp,#0x0]                         @ 081127b8 0090
     str r4,[sp,#0x4]                         @ 081127ba 0194
     str r5,[sp,#0x8]                         @ 081127bc 0295
@@ -3685,12 +3662,14 @@ _swiread:
     add sp,#0xc                              @ 081127ca 03b0
     pop {r4,r5,pc}                           @ 081127cc 30bd
     .zero  0x2
+
+@ Read through _swiread and convert the host unread count to bytes transferred. Advance the tracked host-handle position for a known slot. If the host read result is negative, record host errno and return -1.
 _read:
     push {r4,r5,r6,r7,lr}                    @ 081127d0 f0b5
     adds r4,r0,#0x0    @ 081127d2 041c
     adds r5,r1,#0x0    @ 081127d4 0d1c
     adds r7,r2,#0x0    @ 081127d6 171c
-    bl resolve_stdio_file_by_fd              @ 081127d8 fff76aff
+    bl map_fd_to_semihost_handle             @ 081127d8 fff76aff
     bl find_semihost_handle_slot             @ 081127dc fff758ff
     adds r6,r0,#0x0    @ 081127e0 061c
     adds r0,r4,#0x0    @ 081127e2 201c
@@ -3701,13 +3680,13 @@ _read:
     bge LAB_081127fa                         @ 081127ee 04da
     movs r0,#0x1    @ 081127f0 0120
     rsbs r0,r0,#0    @ 081127f2 4042
-    bl init_reent_heap_ptr_via_semihost      @ 081127f4 fff7c4ff
+    bl store_semihost_errno_in_default_reent @ 081127f4 fff7c4ff
     b LAB_08112810                           @ 081127f8 0ae0
 LAB_081127fa:
     subs r2,r7,r0    @ 081127fa 3a1a
     cmp r6,#0x14                             @ 081127fc 142e
     beq LAB_0811280e                         @ 081127fe 06d0
-    ldr r0, DAT_08112814                     @ 08112800 0448
+    ldr r0, lit_semihost_handle_slots_2814   @ 08112800 0448
     lsls r1,r6,#0x3    @ 08112802 f100
     adds r0,#0x4    @ 08112804 0430
     adds r1,r1,r0    @ 08112806 0918
@@ -3719,8 +3698,10 @@ LAB_0811280e:
 LAB_08112810:
     pop {r4,r5,r6,r7,pc}                     @ 08112810 f0bd
     .zero  0x2
-DAT_08112814:
-    .word  0x03005788                     @ 08112814 88570003
+lit_semihost_handle_slots_2814:
+    .word  gSemihostHandleSlots           @ 08112814 88570003  Advance the entry position at offset 4 by the byte count read.
+
+@ Translate a target descriptor and seek position for SYS_SEEK. Add the tracked offset for SEEK_CUR, or the SYS_FLEN result for SEEK_END. Update the tracked slot position after a successful seek and return that absolute position. Return -1 when SEEK_CUR lacks a tracked slot or SYS_SEEK fails.
 _swilseek:
     push {r4,r5,r6,r7,lr}                    @ 08112818 f0b5
     .hword 0x4647    @ 0811281a 4746
@@ -3729,7 +3710,7 @@ _swilseek:
     .hword 0x4680    @ 08112820 8046
     adds r5,r1,#0x0    @ 08112822 0d1c
     adds r4,r2,#0x0    @ 08112824 141c
-    bl resolve_stdio_file_by_fd              @ 08112826 fff743ff
+    bl map_fd_to_semihost_handle             @ 08112826 fff743ff
     adds r7,r0,#0x0    @ 0811282a 071c
     bl find_semihost_handle_slot             @ 0811282c fff730ff
     adds r6,r0,#0x0    @ 08112830 061c
@@ -3741,7 +3722,7 @@ _swilseek:
     rsbs r0,r0,#0    @ 0811283c 4042
     b LAB_08112890                           @ 0811283e 27e0
 LAB_08112840:
-    ldr r0, DAT_08112898                     @ 08112840 1548
+    ldr r0, lit_semihost_handle_slots_2898   @ 08112840 1548
     lsls r1,r6,#0x3    @ 08112842 f100
     adds r0,#0x4    @ 08112844 0430
     adds r1,r1,r0    @ 08112846 0918
@@ -3760,7 +3741,7 @@ LAB_0811284e:
     adds r5,r5,r2    @ 0811285e ad18
 LAB_08112860:
     .hword 0x4640    @ 08112860 4046
-    bl resolve_stdio_file_by_fd              @ 08112862 fff725ff
+    bl map_fd_to_semihost_handle             @ 08112862 fff725ff
     str r0,[sp,#0x0]                         @ 08112866 0090
     str r5,[sp,#0x4]                         @ 08112868 0195
     movs r3,#0xa    @ 0811286a 0a23
@@ -3772,7 +3753,7 @@ LAB_08112860:
     beq LAB_08112886                         @ 08112876 06d0
     cmp r2,#0x0                              @ 08112878 002a
     bne LAB_08112886                         @ 0811287a 04d1
-    ldr r0, DAT_08112898                     @ 0811287c 0648
+    ldr r0, lit_semihost_handle_slots_2898   @ 0811287c 0648
     lsls r1,r6,#0x3    @ 0811287e f100
     adds r0,#0x4    @ 08112880 0430
     adds r1,r1,r0    @ 08112882 0918
@@ -3788,13 +3769,11 @@ LAB_08112890:
     pop {r3}                                 @ 08112892 08bc
     .hword 0x4698    @ 08112894 9846
     pop {r4,r5,r6,r7,pc}                     @ 08112896 f0bd
-DAT_08112898:
-    .word  0x03005788                     @ 08112898 88570003
+lit_semihost_handle_slots_2898:
+    .word  gSemihostHandleSlots           @ 08112898 88570003  Read the tracked position for SEEK_CUR and replace it after a successful SYS_SEEK.
 
-@ newlib semihosting lseek 重入包装器, 与 wrap_write_r(0x08112af4)/wrap_read_r(0x08112c38)/wrap_sclose_r(0x08112bb4) 构成对称四元组.
-@ 调用链: _swilseek (svc 0xab SYS_SEEK) -> handle_semihost_io_result (错误路径调用 init_reent_heap_ptr_via_semihost, 同步 reent 堆指针; 非错误路径透传结果).
-@ 调用方 FUN_08112c08(0x08112c08) 在调用前清零 EWRAM errno 缓存(0x02029ea8), 调用后若返回 -1 且 errno 非零则写回 errno 至调用方 reent 结构体; 本函数自身不持有 errno 逻辑, 仅封装 lseek + 统一错误处理.
-wrap_lseek_r:
+@ Pass the descriptor, offset and whence to _swilseek. Return its result through handle_semihost_io_result, which records host errno in the default reentrancy record on failure.
+seek_with_semihost_errno:
     push {lr}                                @ 0811289c 00b5
     bl _swilseek                             @ 0811289e fff7bbff
     bl handle_semihost_io_result             @ 081128a2 fff777ff
@@ -3804,7 +3783,7 @@ _swiwrite:
     sub sp,#0xc                              @ 081128aa 83b0
     adds r4,r1,#0x0    @ 081128ac 0c1c
     adds r5,r2,#0x0    @ 081128ae 151c
-    bl resolve_stdio_file_by_fd              @ 081128b0 fff7fefe
+    bl map_fd_to_semihost_handle             @ 081128b0 fff7fefe
     str r0,[sp,#0x0]                         @ 081128b4 0090
     str r4,[sp,#0x4]                         @ 081128b6 0194
     str r5,[sp,#0x8]                         @ 081128b8 0295
@@ -3822,7 +3801,7 @@ _write:
     adds r4,r0,#0x0    @ 081128ce 041c
     adds r5,r1,#0x0    @ 081128d0 0d1c
     adds r6,r2,#0x0    @ 081128d2 161c
-    bl resolve_stdio_file_by_fd              @ 081128d4 fff7ecfe
+    bl map_fd_to_semihost_handle             @ 081128d4 fff7ecfe
     bl find_semihost_handle_slot             @ 081128d8 fff7dafe
     adds r7,r0,#0x0    @ 081128dc 071c
     adds r0,r4,#0x0    @ 081128de 201c
@@ -3837,7 +3816,7 @@ _write:
     bne LAB_081128fc                         @ 081128f2 03d1
 LAB_081128f4:
     adds r0,r1,#0x0    @ 081128f4 081c
-    bl init_reent_heap_ptr_via_semihost      @ 081128f6 fff743ff
+    bl store_semihost_errno_in_default_reent @ 081128f6 fff743ff
     b LAB_08112912                           @ 081128fa 0ae0
 LAB_081128fc:
     subs r2,r6,r0    @ 081128fc 321a
@@ -3934,7 +3913,7 @@ DAT_081129a4:
     .word  0x03005788                     @ 081129a4 88570003
 LAB_081129a8:
     adds r0,r3,#0x0    @ 081129a8 181c
-    bl init_reent_heap_ptr_via_semihost      @ 081129aa fff7e9fe
+    bl store_semihost_errno_in_default_reent @ 081129aa fff7e9fe
 LAB_081129ae:
     add sp,#0xc                              @ 081129ae 03b0
     pop {r3}                                 @ 081129b0 08bc
@@ -3944,7 +3923,7 @@ LAB_081129ae:
 _swiclose:
     push {lr}                                @ 081129cc 00b5
     sub sp,#0x4                              @ 081129ce 81b0
-    bl resolve_stdio_file_by_fd              @ 081129d0 fff76efe
+    bl map_fd_to_semihost_handle             @ 081129d0 fff76efe
     str r0,[sp,#0x0]                         @ 081129d4 0090
     bl find_semihost_handle_slot             @ 081129d6 fff75bfe
     adds r1,r0,#0x0    @ 081129da 011c
@@ -3968,9 +3947,7 @@ LAB_081129ec:
 DAT_081129fc:
     .word  0x03005788                     @ 081129fc 88570003
 
-@ newlib semihosting close 重入包装器, 与 wrap_write_r(0x08112af4)/wrap_read_r(0x08112c38)/wrap_lseek_r(0x0811289c) 构成对称四元组.
-@ 调用链: _swiclose (解析 stdio fd -> semihosting handle slot, 清无效标记, svc 0xab SYS_CLOSE) -> handle_semihost_io_result (错误路径调用 init_reent_heap_ptr_via_semihost 同步 reent 堆指针; 非错误路径透传结果 0=成功).
-@ 调用方 FUN_08112b7c(0x08112b7c) 在调用前清零 EWRAM errno 缓存(0x02029ea8), 调用后若返回 -1 且 errno 非零则回写 errno 至调用方 reent 结构体; 本函数自身不持有 errno 逻辑, 仅封装 close + 统一错误处理.
+@ Call _swiclose and pass the result through handle_semihost_io_result to record host errno on failure. The caller close_fd_reentrant supplies and manages its own reentrancy record.
 wrap_close_r:
     push {lr}                                @ 08112a00 00b5
     bl _swiclose                             @ 08112a02 fff7e3ff
@@ -4177,12 +4154,7 @@ LAB_08112b9e:
 DAT_08112ba4:
     .word  0x02029ea8                     @ 08112ba4 a89e0202
 
-@ Retrieves newlib global reent structure pointer: double-dereferences _impure_ptr (0x09ed4d94) to obtain current thread's struct _reent*.
-@ Function body is only ldr/ldr/bx lr; helper for reading global _impure_ptr.
-@ Called by FUN_08112780 (semihosting heap init) to obtain reent structure.
-@ 
-@ Constants:
-@ - IMPURE_PTR=0x09ed4d94 (_impure_ptr, address of newlib global reent structure pointer variable)
+@ Read and return the default newlib reentrancy record via newlib_impure_ptr. The semihost error helper uses this record to store host errno.
 get_global_reent:
     ldr r0, DAT_08112bb0                     @ 08112ba8 0148
     ldr r0,[r0,#0x0]                         @ 08112baa 0068
@@ -4246,11 +4218,7 @@ stub_isatty_true:
     bx lr                                    @ 08112c02 7047
     .byte  0x70, 0x47, 0x00, 0x00
 
-@ newlib reentrant lseek 分派层. 接收 reent 指针(r0), 文件描述符 fd(r1), 偏移量 offset(r2), 定位模式 whence(r3), 先将 EWRAM errno 缓存(0x02029ea8)清零, 再调用 wrap_lseek_r(fd, offset, whence) 执行底层 _swilseek 定位操作. 若 wrap_lseek_r 返回 -1(失败)且 errno 缓存非零, 则将 errno 回写至 *reent_ptr, 最终透传 wrap_lseek_r 原始返回值. 与 close_fd_reentrant(0x08112b7c)/wrap_write_r(0x08112af4)/wrap_read_r(0x08112c38)/wrap_sclose_r(0x08112bb4) 构成对称 errno 传播五元组. 由 __swrite(0x08112600) 在追加模式下定位到文件末尾, 由 __sseek(0x08112640) 在通用定位场景中调用.
-@ 
-@ Constants:
-@ - ERRNO_CACHE=0x02029ea8 (newlib errno 暂存地址, EWRAM)
-@ - ERR_FLAG=-1 (rsbs r0,r0,#0 of movs r0,#1 构造 -1 用于比较)
+@ Clear the staged syscall errno, pass descriptor, offset and whence to seek_with_semihost_errno, and propagate a nonzero staged errno to the supplied reentrancy record if the result is -1. Return the seek result.
 lseek_fd_reentrant:
     push {r4,r5,lr}                          @ 08112c08 30b5
     adds r5,r0,#0x0    @ 08112c0a 051c
@@ -4260,7 +4228,7 @@ lseek_fd_reentrant:
     ldr r4, DAT_08112c34                     @ 08112c12 084c
     movs r3,#0x0    @ 08112c14 0023
     str r3,[r4,#0x0]                         @ 08112c16 2360
-    bl wrap_lseek_r                          @ 08112c18 fff740fe
+    bl seek_with_semihost_errno              @ 08112c18 fff740fe
     adds r1,r0,#0x0    @ 08112c1c 011c
     movs r0,#0x1    @ 08112c1e 0120
     rsbs r0,r0,#0    @ 08112c20 4042

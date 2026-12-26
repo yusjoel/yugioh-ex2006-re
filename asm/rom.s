@@ -2945,7 +2945,9 @@ newlib_decimal_tiny_powers_of_ten:  @ 0x09e5877c
     .word 0x0ac80628, 0x64ac6f43
 newlib_double_positive_infinity:  @ 0x09e587a4
     .word 0x7ff00000, 0x00000000
-    .incbin "roms/2343.gba", 0x1E587AC, 0x28
+newlib_semihost_terminal_path:  @ 0x09e587ac
+    .byte 0x3a, 0x74, 0x74, 0x00
+    .incbin "roms/2343.gba", 0x1E587B0, 0x24
 demo_scene_phase_table:                           @ 0x09e587d4 demo 场景阶段分派表 (THUMB fn ptr, addr|1)
 	.word reset_display_and_gl_state + 1          @ phase 0: 复位显示/GL 状态
 	.word load_demo_obj_resource_slot0 + 1        @ phase 1: 加载 demo OBJ 资源 slot0

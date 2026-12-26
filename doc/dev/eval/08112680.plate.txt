@@ -1,0 +1,1 @@
+Close the FILE descriptor through the reentrant close wrapper using the FILE reentrancy record.

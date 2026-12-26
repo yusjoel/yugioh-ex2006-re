@@ -81,3 +81,6 @@
 .equ BINARY64_NORMAL_INTEGER_EXPONENT_DELTA, 0xfffffbcd  @ 常规 binary64 格式拆为整数乘以 2 的幂时的指数增量 -1075。
 .equ BINARY64_SUBNORMAL_INTEGER_EXPONENT_BASE, 0xfffffbce  @ 非正规 binary64 格式拆为整数乘以 2 的幂时的指数基值 -1074。
 .equ BINARY64_TEN_HIGH_WORD, 0x40240000  @ binary64 10.0 的高 word。
+
+@ F24-Seg-5
+.equ NEWLIB_FILE_CLEAR_OFFSET_VALID, 0xffffefff  @ 清除 FILE 标志 bit 12，使缓存文件位置失效。

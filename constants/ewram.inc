@@ -795,3 +795,6 @@ gDuelPhaseFlags_criteria_arr_base = 0x0201b850  @ gDuelPhaseFlags+0x5c0: base ad
 
 @ F23-Seg-8
 .equ gSramVerifyRoutinePtr, 0x2029ea4  @ 指向已复制到 IWRAM 的 SRAM 验证例程。
+
+@ F24-Seg-5
+.equ gNewlibSyscallErrno, 0x2029ea8  @ newlib 重入 syscall 包装器的 EWRAM errno 暂存槽。

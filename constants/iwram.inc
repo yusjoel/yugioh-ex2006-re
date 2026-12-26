@@ -131,3 +131,9 @@
 @ F23-Seg-8
 .equ gIwramSramReadRoutine, 0x30056f8  @ 从 ROM 复制的 SRAM 读取 Thumb 存放地址，入口标记另加一。
 .equ gIwramSramVerifyRoutine, 0x3005658  @ 从 ROM 复制的 SRAM 验证 Thumb 存放地址，入口标记另加一。
+
+@ F24-Seg-5
+.equ gSemihostStdinHandle, 0x300577c  @ 监视器终端标准输入的宿主句柄。
+.equ gSemihostStdoutHandle, 0x3005780  @ 监视器终端标准输出的宿主句柄。
+.equ gSemihostStderrHandle, 0x3005784  @ 监视器终端标准错误的宿主句柄。
+.equ gSemihostHandleSlots, 0x3005788  @ 20 项宿主句柄追踪表，每项 8 B 依次为句柄和位置。
