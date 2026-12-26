@@ -16411,13 +16411,15 @@ LAB_0810f208:
 LAB_0810f214:
     adds r0,r7,#0x0    @ 0810f214 381c
     pop {r4,r5,r6,r7,pc}                     @ 0810f216 f0bd
+
+@ Scan a FILE input stream using the format and variadic argument list in r1 and r2. Track bytes consumed and assignments made. Dispatch format bytes and conversion classes, and use the integer and floating-point byte tables for numeric tokens. Return the assignment count or EOF on an input failure before any assignment.
 __svfscanf:
     push {r4,r5,r6,r7,lr}                    @ 0810f218 f0b5
     .hword 0x4657    @ 0810f21a 5746
     .hword 0x464e    @ 0810f21c 4e46
     .hword 0x4645    @ 0810f21e 4546
     push {r5,r6,r7}                          @ 0810f220 e0b4
-    ldr r4, DAT_0810f260                     @ 0810f222 0f4c
+    ldr r4, lit_svfscanf_frame_alloc_f260    @ 0810f222 0f4c
     add sp,r4                                @ 0810f224 a544
     adds r5,r0,#0x0    @ 0810f226 051c
     .hword 0x4690    @ 0810f228 9046
@@ -16429,7 +16431,9 @@ __svfscanf:
     movs r2,#0x0    @ 0810f234 0022
     str r2,[sp,#0x264]                       @ 0810f236 9992
     .hword 0x4691    @ 0810f238 9146
-switchD_0810f690__default:
+
+@ Resume the format loop in the established __svfscanf frame. Fetch the next format byte via sp + 0x260, dispatch whitespace, literal matching or percent conversion, and exit with the assignment count at the format terminator.
+resume_svfscanf_format_scan:
     ldr r3,[sp,#0x260]                       @ 0810f23a 989b
     ldrb r2,[r3,#0x0]                        @ 0810f23c 1a78
     adds r3,#0x1    @ 0810f23e 0133
@@ -16441,7 +16445,7 @@ LAB_0810f24a:
     movs r0,#0x1    @ 0810f24a 0120
     cmp r0,#0x1                              @ 0810f24c 0128
     bne LAB_0810f2a4                         @ 0810f24e 29d1
-    ldr r1, DAT_0810f264                     @ 0810f250 0449
+    ldr r1, lit_ctype_format_whitespace_f264 @ 0810f250 0449
     adds r1,r2,r1    @ 0810f252 5118
     movs r0,#0x8    @ 0810f254 0820
     ldrb r1,[r1,#0x0]                        @ 0810f256 0978
@@ -16449,10 +16453,10 @@ LAB_0810f24a:
     cmp r0,#0x0                              @ 0810f25a 0028
     beq LAB_0810f2a4                         @ 0810f25c 22d0
     b LAB_0810f276                           @ 0810f25e 0ae0
-DAT_0810f260:
-    .word  0xfffffd90                     @ 0810f260 90fdffff
-DAT_0810f264:
-    .word  0x09e58579                     @ 0810f264 7985e509
+lit_svfscanf_frame_alloc_f260:
+    .word  SVFSCANF_FRAME_ALLOC_NEG_0X270 @ 0810f260 90fdffff  Reserve 0x270 bytes for the scanner frame.
+lit_ctype_format_whitespace_f264:
+    .word  newlib_ctype_byte_flags        @ 0810f264 7985e509  Test bit 3 of the directive byte's classification.
 LAB_0810f268:
     movs r1,#0x1    @ 0810f268 0121
     add r9,r1                                @ 0810f26a 8944
@@ -16472,7 +16476,7 @@ LAB_0810f276:
     bl exit_svfscanf_with_count              @ 0810f286 00f0aafd
 LAB_0810f28a:
     ldr r2,[r5,#0x0]                         @ 0810f28a 2a68
-    ldr r1, DAT_0810f2a0                     @ 0810f28c 0449
+    ldr r1, lit_ctype_input_whitespace_f2a0  @ 0810f28c 0449
     ldrb r3,[r2,#0x0]                        @ 0810f28e 1378
     adds r1,r3,r1    @ 0810f290 5918
     movs r0,#0x8    @ 0810f292 0820
@@ -16480,10 +16484,10 @@ LAB_0810f28a:
     ands r0,r1    @ 0810f296 0840
     cmp r0,#0x0                              @ 0810f298 0028
     bne LAB_0810f268                         @ 0810f29a e5d1
-    b switchD_0810f690__default              @ 0810f29c cde7
+    b resume_svfscanf_format_scan            @ 0810f29c cde7
     .zero  0x2
-DAT_0810f2a0:
-    .word  0x09e58579                     @ 0810f2a0 7985e509
+lit_ctype_input_whitespace_f2a0:
+    .word  newlib_ctype_byte_flags        @ 0810f2a0 7985e509  Test bit 3 to consume preceding whitespace from the input.
 LAB_0810f2a4:
     cmp r2,#0x25                             @ 0810f2a4 252a
     beq LAB_0810f2aa                         @ 0810f2a6 00d0
@@ -16501,136 +16505,136 @@ LAB_0810f2ae:
     b switchD_0810f2c4__caseD_1              @ 0810f2ba a4e1
 LAB_0810f2bc:
     lsls r0,r4,#0x2    @ 0810f2bc a000
-    ldr r1, DAT_0810f2c8                     @ 0810f2be 0249
+    ldr r1, lit_svfscanf_format_jump_table_f2c8 @ 0810f2be 0249
     adds r0,r0,r1    @ 0810f2c0 4018
     ldr r0,[r0,#0x0]                         @ 0810f2c2 0068
 switchD_0810f2c4__switchD:
     .hword 0x4687    @ 0810f2c4 8746
     .zero  0x2
-DAT_0810f2c8:
-    .word  0x0810f2cc                     @ 0810f2c8 ccf21008
-switchD_0810f2c4__switchdataD_0810f2cc:
-    .word  0x0810f5fe                     @ 0810f2cc fef51008
-    .word  0x0810f606                     @ 0810f2d0 06f61008
-    .word  0x0810f606                     @ 0810f2d4 06f61008
-    .word  0x0810f606                     @ 0810f2d8 06f61008
-    .word  0x0810f606                     @ 0810f2dc 06f61008
-    .word  0x0810f606                     @ 0810f2e0 06f61008
-    .word  0x0810f606                     @ 0810f2e4 06f61008
-    .word  0x0810f606                     @ 0810f2e8 06f61008
-    .word  0x0810f606                     @ 0810f2ec 06f61008
-    .word  0x0810f606                     @ 0810f2f0 06f61008
-    .word  0x0810f606                     @ 0810f2f4 06f61008
-    .word  0x0810f606                     @ 0810f2f8 06f61008
-    .word  0x0810f606                     @ 0810f2fc 06f61008
-    .word  0x0810f606                     @ 0810f300 06f61008
-    .word  0x0810f606                     @ 0810f304 06f61008
-    .word  0x0810f606                     @ 0810f308 06f61008
-    .word  0x0810f606                     @ 0810f30c 06f61008
-    .word  0x0810f606                     @ 0810f310 06f61008
-    .word  0x0810f606                     @ 0810f314 06f61008
-    .word  0x0810f606                     @ 0810f318 06f61008
-    .word  0x0810f606                     @ 0810f31c 06f61008
-    .word  0x0810f606                     @ 0810f320 06f61008
-    .word  0x0810f606                     @ 0810f324 06f61008
-    .word  0x0810f606                     @ 0810f328 06f61008
-    .word  0x0810f606                     @ 0810f32c 06f61008
-    .word  0x0810f606                     @ 0810f330 06f61008
-    .word  0x0810f606                     @ 0810f334 06f61008
-    .word  0x0810f606                     @ 0810f338 06f61008
-    .word  0x0810f606                     @ 0810f33c 06f61008
-    .word  0x0810f606                     @ 0810f340 06f61008
-    .word  0x0810f606                     @ 0810f344 06f61008
-    .word  0x0810f606                     @ 0810f348 06f61008
-    .word  0x0810f606                     @ 0810f34c 06f61008
-    .word  0x0810f606                     @ 0810f350 06f61008
-    .word  0x0810f606                     @ 0810f354 06f61008
-    .word  0x0810f606                     @ 0810f358 06f61008
-    .word  0x0810f606                     @ 0810f35c 06f61008
-    .word  0x0810f4b0                     @ 0810f360 b0f41008
-    .word  0x0810f606                     @ 0810f364 06f61008
-    .word  0x0810f606                     @ 0810f368 06f61008
-    .word  0x0810f606                     @ 0810f36c 06f61008
-    .word  0x0810f606                     @ 0810f370 06f61008
-    .word  0x0810f4f8                     @ 0810f374 f8f41008
-    .word  0x0810f606                     @ 0810f378 06f61008
-    .word  0x0810f606                     @ 0810f37c 06f61008
-    .word  0x0810f606                     @ 0810f380 06f61008
-    .word  0x0810f606                     @ 0810f384 06f61008
-    .word  0x0810f606                     @ 0810f388 06f61008
-    .word  0x0810f510                     @ 0810f38c 10f51008
-    .word  0x0810f510                     @ 0810f390 10f51008
-    .word  0x0810f510                     @ 0810f394 10f51008
-    .word  0x0810f510                     @ 0810f398 10f51008
-    .word  0x0810f510                     @ 0810f39c 10f51008
-    .word  0x0810f510                     @ 0810f3a0 10f51008
-    .word  0x0810f510                     @ 0810f3a4 10f51008
-    .word  0x0810f510                     @ 0810f3a8 10f51008
-    .word  0x0810f510                     @ 0810f3ac 10f51008
-    .word  0x0810f510                     @ 0810f3b0 10f51008
-    .word  0x0810f606                     @ 0810f3b4 06f61008
-    .word  0x0810f606                     @ 0810f3b8 06f61008
-    .word  0x0810f606                     @ 0810f3bc 06f61008
-    .word  0x0810f606                     @ 0810f3c0 06f61008
-    .word  0x0810f606                     @ 0810f3c4 06f61008
-    .word  0x0810f606                     @ 0810f3c8 06f61008
-    .word  0x0810f606                     @ 0810f3cc 06f61008
-    .word  0x0810f606                     @ 0810f3d0 06f61008
-    .word  0x0810f606                     @ 0810f3d4 06f61008
-    .word  0x0810f606                     @ 0810f3d8 06f61008
-    .word  0x0810f51e                     @ 0810f3dc 1ef51008
-    .word  0x0810f578                     @ 0810f3e0 78f51008
-    .word  0x0810f606                     @ 0810f3e4 06f61008
-    .word  0x0810f578                     @ 0810f3e8 78f51008
-    .word  0x0810f606                     @ 0810f3ec 06f61008
-    .word  0x0810f606                     @ 0810f3f0 06f61008
-    .word  0x0810f606                     @ 0810f3f4 06f61008
-    .word  0x0810f606                     @ 0810f3f8 06f61008
-    .word  0x0810f504                     @ 0810f3fc 04f51008
-    .word  0x0810f606                     @ 0810f400 06f61008
-    .word  0x0810f606                     @ 0810f404 06f61008
-    .word  0x0810f53c                     @ 0810f408 3cf51008
-    .word  0x0810f606                     @ 0810f40c 06f61008
-    .word  0x0810f606                     @ 0810f410 06f61008
-    .word  0x0810f606                     @ 0810f414 06f61008
-    .word  0x0810f606                     @ 0810f418 06f61008
-    .word  0x0810f606                     @ 0810f41c 06f61008
-    .word  0x0810f606                     @ 0810f420 06f61008
-    .word  0x0810f606                     @ 0810f424 06f61008
-    .word  0x0810f606                     @ 0810f428 06f61008
-    .word  0x0810f560                     @ 0810f42c 60f51008
-    .word  0x0810f606                     @ 0810f430 06f61008
-    .word  0x0810f606                     @ 0810f434 06f61008
-    .word  0x0810f580                     @ 0810f438 80f51008
-    .word  0x0810f606                     @ 0810f43c 06f61008
-    .word  0x0810f606                     @ 0810f440 06f61008
-    .word  0x0810f606                     @ 0810f444 06f61008
-    .word  0x0810f606                     @ 0810f448 06f61008
-    .word  0x0810f606                     @ 0810f44c 06f61008
-    .word  0x0810f606                     @ 0810f450 06f61008
-    .word  0x0810f606                     @ 0810f454 06f61008
-    .word  0x0810f596                     @ 0810f458 96f51008
-    .word  0x0810f522                     @ 0810f45c 22f51008
-    .word  0x0810f578                     @ 0810f460 78f51008
-    .word  0x0810f578                     @ 0810f464 78f51008
-    .word  0x0810f578                     @ 0810f468 78f51008
-    .word  0x0810f50a                     @ 0810f46c 0af51008
-    .word  0x0810f52c                     @ 0810f470 2cf51008
-    .word  0x0810f606                     @ 0810f474 06f61008
-    .word  0x0810f606                     @ 0810f478 06f61008
-    .word  0x0810f4fe                     @ 0810f47c fef41008
-    .word  0x0810f606                     @ 0810f480 06f61008
-    .word  0x0810f5b4                     @ 0810f484 b4f51008
-    .word  0x0810f540                     @ 0810f488 40f51008
-    .word  0x0810f59e                     @ 0810f48c 9ef51008
-    .word  0x0810f606                     @ 0810f490 06f61008
-    .word  0x0810f606                     @ 0810f494 06f61008
-    .word  0x0810f57c                     @ 0810f498 7cf51008
-    .word  0x0810f606                     @ 0810f49c 06f61008
-    .word  0x0810f550                     @ 0810f4a0 50f51008
-    .word  0x0810f606                     @ 0810f4a4 06f61008
-    .word  0x0810f606                     @ 0810f4a8 06f61008
-    .word  0x0810f560                     @ 0810f4ac 60f51008
+lit_svfscanf_format_jump_table_f2c8:
+    .word  svfscanf_format_jump_table     @ 0810f2c8 ccf21008  Load the table base indexed by the format byte after the percent sign.
+svfscanf_format_jump_table:
+    .word  switchD_0810f2c4__caseD_0      @ 0810f2cc fef51008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f2d0 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f2d4 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f2d8 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f2dc 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f2e0 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f2e4 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f2e8 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f2ec 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f2f0 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f2f4 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f2f8 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f2fc 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f300 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f304 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f308 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f30c 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f310 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f314 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f318 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f31c 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f320 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f324 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f328 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f32c 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f330 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f334 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f338 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f33c 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f340 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f344 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f348 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f34c 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f350 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f354 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f358 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f35c 06f61008
+    .word  switchD_0810f2c4__caseD_25     @ 0810f360 b0f41008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f364 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f368 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f36c 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f370 06f61008
+    .word  switchD_0810f2c4__caseD_2a     @ 0810f374 f8f41008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f378 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f37c 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f380 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f384 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f388 06f61008
+    .word  switchD_0810f2c4__caseD_30     @ 0810f38c 10f51008
+    .word  switchD_0810f2c4__caseD_30     @ 0810f390 10f51008
+    .word  switchD_0810f2c4__caseD_30     @ 0810f394 10f51008
+    .word  switchD_0810f2c4__caseD_30     @ 0810f398 10f51008
+    .word  switchD_0810f2c4__caseD_30     @ 0810f39c 10f51008
+    .word  switchD_0810f2c4__caseD_30     @ 0810f3a0 10f51008
+    .word  switchD_0810f2c4__caseD_30     @ 0810f3a4 10f51008
+    .word  switchD_0810f2c4__caseD_30     @ 0810f3a8 10f51008
+    .word  switchD_0810f2c4__caseD_30     @ 0810f3ac 10f51008
+    .word  switchD_0810f2c4__caseD_30     @ 0810f3b0 10f51008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f3b4 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f3b8 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f3bc 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f3c0 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f3c4 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f3c8 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f3cc 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f3d0 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f3d4 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f3d8 06f61008
+    .word  switchD_0810f2c4__caseD_44     @ 0810f3dc 1ef51008
+    .word  switchD_0810f2c4__caseD_45     @ 0810f3e0 78f51008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f3e4 06f61008
+    .word  switchD_0810f2c4__caseD_45     @ 0810f3e8 78f51008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f3ec 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f3f0 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f3f4 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f3f8 06f61008
+    .word  switchD_0810f2c4__caseD_4c     @ 0810f3fc 04f51008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f400 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f404 06f61008
+    .word  switchD_0810f2c4__caseD_4f     @ 0810f408 3cf51008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f40c 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f410 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f414 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f418 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f41c 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f420 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f424 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f428 06f61008
+    .word  switchD_0810f2c4__caseD_58     @ 0810f42c 60f51008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f430 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f434 06f61008
+    .word  switchD_0810f2c4__caseD_5b     @ 0810f438 80f51008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f43c 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f440 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f444 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f448 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f44c 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f450 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f454 06f61008
+    .word  switchD_0810f2c4__caseD_63     @ 0810f458 96f51008
+    .word  switchD_0810f2c4__caseD_64     @ 0810f45c 22f51008
+    .word  switchD_0810f2c4__caseD_45     @ 0810f460 78f51008
+    .word  switchD_0810f2c4__caseD_45     @ 0810f464 78f51008
+    .word  switchD_0810f2c4__caseD_45     @ 0810f468 78f51008
+    .word  switchD_0810f2c4__caseD_68     @ 0810f46c 0af51008
+    .word  switchD_0810f2c4__caseD_69     @ 0810f470 2cf51008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f474 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f478 06f61008
+    .word  switchD_0810f2c4__caseD_6c     @ 0810f47c fef41008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f480 06f61008
+    .word  switchD_0810f2c4__caseD_6e     @ 0810f484 b4f51008
+    .word  switchD_0810f2c4__caseD_6f     @ 0810f488 40f51008
+    .word  switchD_0810f2c4__caseD_70     @ 0810f48c 9ef51008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f490 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f494 06f61008
+    .word  switchD_0810f2c4__caseD_73     @ 0810f498 7cf51008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f49c 06f61008
+    .word  switchD_0810f2c4__caseD_75     @ 0810f4a0 50f51008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f4a4 06f61008
+    .word  switchD_0810f2c4__caseD_1      @ 0810f4a8 06f61008
+    .word  switchD_0810f2c4__caseD_58     @ 0810f4ac 60f51008
 switchD_0810f2c4__caseD_25:
     ldr r1,[sp,#0x260]                       @ 0810f4b0 9899
     movs r2,#0x1    @ 0810f4b2 0122
@@ -16638,7 +16642,7 @@ switchD_0810f2c4__caseD_25:
     movs r7,#0x0    @ 0810f4b6 0027
     cmp r7,#0x1                              @ 0810f4b8 012f
     blt LAB_0810f4be                         @ 0810f4ba 00db
-    b switchD_0810f690__default              @ 0810f4bc bde6
+    b resume_svfscanf_format_scan            @ 0810f4bc bde6
 LAB_0810f4be:
     ldr r0,[r5,#0x4]                         @ 0810f4be 6868
     cmp r0,#0x0                              @ 0810f4c0 0028
@@ -16647,7 +16651,7 @@ LAB_0810f4be:
     bl __srefill                             @ 0810f4c6 00f01bfd
     cmp r0,#0x0                              @ 0810f4ca 0028
     beq LAB_0810f4d2                         @ 0810f4cc 01d0
-    bl exit_svfscanf_on_zero_match           @ 0810f4ce 00f080fc
+    bl exit_svfscanf_on_input_failure        @ 0810f4ce 00f080fc
 LAB_0810f4d2:
     ldr r1,[r5,#0x0]                         @ 0810f4d2 2968
     ldrb r3,[r1,#0x0]                        @ 0810f4d4 0b78
@@ -16667,7 +16671,7 @@ LAB_0810f4e0:
     adds r7,#0x1    @ 0810f4f0 0137
     cmp r7,#0x1                              @ 0810f4f2 012f
     blt LAB_0810f4be                         @ 0810f4f4 e3db
-    b switchD_0810f690__default              @ 0810f4f6 a0e6
+    b resume_svfscanf_format_scan            @ 0810f4f6 a0e6
 switchD_0810f2c4__caseD_2a:
     movs r0,#0x8    @ 0810f4f8 0820
     orrs r7,r0    @ 0810f4fa 0743
@@ -16697,54 +16701,54 @@ switchD_0810f2c4__caseD_44:
     orrs r7,r0    @ 0810f520 0743
 switchD_0810f2c4__caseD_64:
     movs r4,#0x3    @ 0810f522 0324
-    ldr r2, DAT_0810f528                     @ 0810f524 004a
+    ldr r2, lit_svfscanf_decimal_strtol_f528 @ 0810f524 004a
     b LAB_0810f554                           @ 0810f526 15e0
-DAT_0810f528:
-    .word  0x08110c79                     @ 0810f528 790c1108
+lit_svfscanf_decimal_strtol_f528:
+    .word  strtol + 1                     @ 0810f528 790c1108  Select the Thumb strtol entry for the decimal conversion.
 switchD_0810f2c4__caseD_69:
     movs r4,#0x3    @ 0810f52c 0324
-    ldr r1, DAT_0810f538                     @ 0810f52e 0249
+    ldr r1, lit_svfscanf_autobase_strtol_f538 @ 0810f52e 0249
     str r1,[sp,#0x268]                       @ 0810f530 9a91
     movs r2,#0x0    @ 0810f532 0022
     .hword 0x4692    @ 0810f534 9246
     b LAB_0810f622                           @ 0810f536 74e0
-DAT_0810f538:
-    .word  0x08110c79                     @ 0810f538 790c1108
+lit_svfscanf_autobase_strtol_f538:
+    .word  strtol + 1                     @ 0810f538 790c1108  Select the Thumb strtol entry with base 0 for the i conversion.
 switchD_0810f2c4__caseD_4f:
     movs r0,#0x1    @ 0810f53c 0120
     orrs r7,r0    @ 0810f53e 0743
 switchD_0810f2c4__caseD_6f:
     movs r4,#0x3    @ 0810f540 0324
-    ldr r0, DAT_0810f54c                     @ 0810f542 0248
+    ldr r0, lit_svfscanf_octal_strtoul_f54c  @ 0810f542 0248
     str r0,[sp,#0x268]                       @ 0810f544 9a90
     movs r1,#0x8    @ 0810f546 0821
     b LAB_0810f620                           @ 0810f548 6ae0
     .zero  0x2
-DAT_0810f54c:
-    .word  0x08110dad                     @ 0810f54c ad0d1108
+lit_svfscanf_octal_strtoul_f54c:
+    .word  strtoul + 1                    @ 0810f54c ad0d1108  Select the Thumb strtoul entry with base 8.
 switchD_0810f2c4__caseD_75:
     movs r4,#0x3    @ 0810f550 0324
-    ldr r2, DAT_0810f55c                     @ 0810f552 024a
+    ldr r2, lit_svfscanf_decimal_strtoul_f55c @ 0810f552 024a
 LAB_0810f554:
     str r2,[sp,#0x268]                       @ 0810f554 9a92
     movs r0,#0xa    @ 0810f556 0a20
     .hword 0x4682    @ 0810f558 8246
     b LAB_0810f622                           @ 0810f55a 62e0
-DAT_0810f55c:
-    .word  0x08110dad                     @ 0810f55c ad0d1108
+lit_svfscanf_decimal_strtoul_f55c:
+    .word  strtoul + 1                    @ 0810f55c ad0d1108  Select the Thumb strtoul entry with base 10.
 switchD_0810f2c4__caseD_58:
     movs r0,#0x80    @ 0810f560 8020
     lsls r0,r0,#0x1    @ 0810f562 4000
     orrs r7,r0    @ 0810f564 0743
     movs r4,#0x3    @ 0810f566 0324
-    ldr r1, DAT_0810f574                     @ 0810f568 0249
+    ldr r1, lit_svfscanf_hex_strtoul_f574    @ 0810f568 0249
     str r1,[sp,#0x268]                       @ 0810f56a 9a91
     movs r2,#0x10    @ 0810f56c 1022
     .hword 0x4692    @ 0810f56e 9246
     b LAB_0810f622                           @ 0810f570 57e0
     .zero  0x2
-DAT_0810f574:
-    .word  0x08110dad                     @ 0810f574 ad0d1108
+lit_svfscanf_hex_strtoul_f574:
+    .word  strtoul + 1                    @ 0810f574 ad0d1108  Select the Thumb strtoul entry with base 16.
 switchD_0810f2c4__caseD_45:
     movs r4,#0x4    @ 0810f578 0424
     b LAB_0810f622                           @ 0810f57a 52e0
@@ -16772,19 +16776,19 @@ switchD_0810f2c4__caseD_70:
     lsls r0,r0,#0x1    @ 0810f5a0 4000
     orrs r7,r0    @ 0810f5a2 0743
     movs r4,#0x3    @ 0810f5a4 0324
-    ldr r0, DAT_0810f5b0                     @ 0810f5a6 0248
+    ldr r0, lit_svfscanf_pointer_strtoul_f5b0 @ 0810f5a6 0248
     str r0,[sp,#0x268]                       @ 0810f5a8 9a90
     movs r1,#0x10    @ 0810f5aa 1021
     b LAB_0810f620                           @ 0810f5ac 38e0
     .zero  0x2
-DAT_0810f5b0:
-    .word  0x08110dad                     @ 0810f5b0 ad0d1108
+lit_svfscanf_pointer_strtoul_f5b0:
+    .word  strtoul + 1                    @ 0810f5b0 ad0d1108  Scan a hexadecimal address for the pointer conversion via strtoul.
 switchD_0810f2c4__caseD_6e:
     movs r0,#0x8    @ 0810f5b4 0820
     ands r0,r7    @ 0810f5b6 3840
     cmp r0,#0x0                              @ 0810f5b8 0028
     beq LAB_0810f5be                         @ 0810f5ba 00d0
-    b switchD_0810f690__default              @ 0810f5bc 3de6
+    b resume_svfscanf_format_scan            @ 0810f5bc 3de6
 LAB_0810f5be:
     movs r0,#0x4    @ 0810f5be 0420
     ands r0,r7    @ 0810f5c0 3840
@@ -16797,7 +16801,7 @@ LAB_0810f5be:
     ldr r0,[r0,#0x0]                         @ 0810f5ce 0068
     .hword 0x464b    @ 0810f5d0 4b46
     strh r3,[r0,#0x0]                        @ 0810f5d2 0380
-    b switchD_0810f690__default              @ 0810f5d4 31e6
+    b resume_svfscanf_format_scan            @ 0810f5d4 31e6
 LAB_0810f5d6:
     movs r0,#0x1    @ 0810f5d6 0120
     ands r7,r0    @ 0810f5d8 0740
@@ -16810,7 +16814,7 @@ LAB_0810f5d6:
     ldr r0,[r0,#0x0]                         @ 0810f5e6 0068
     .hword 0x4649    @ 0810f5e8 4946
     str r1,[r0,#0x0]                         @ 0810f5ea 0160
-    b switchD_0810f690__default              @ 0810f5ec 25e6
+    b resume_svfscanf_format_scan            @ 0810f5ec 25e6
 LAB_0810f5ee:
     movs r2,#0x4    @ 0810f5ee 0422
     add r8,r2                                @ 0810f5f0 9044
@@ -16819,13 +16823,13 @@ LAB_0810f5ee:
     ldr r0,[r0,#0x0]                         @ 0810f5f6 0068
     .hword 0x464b    @ 0810f5f8 4b46
     str r3,[r0,#0x0]                         @ 0810f5fa 0360
-    b switchD_0810f690__default              @ 0810f5fc 1de6
+    b resume_svfscanf_format_scan            @ 0810f5fc 1de6
 switchD_0810f2c4__caseD_0:
     movs r0,#0x1    @ 0810f5fe 0120
     rsbs r0,r0,#0    @ 0810f600 4042
     bl restore_svfscanf_frame                @ 0810f602 00f0edfb
 switchD_0810f2c4__caseD_1:
-    ldr r1, DAT_0810f644                     @ 0810f606 0f49
+    ldr r1, lit_ctype_default_case_f644      @ 0810f606 0f49
     adds r1,r4,r1    @ 0810f608 6118
     movs r2,#0x1    @ 0810f60a 0122
     adds r0,r2,#0x0    @ 0810f60c 101c
@@ -16836,7 +16840,7 @@ switchD_0810f2c4__caseD_1:
     orrs r7,r2    @ 0810f616 1743
 LAB_0810f618:
     movs r4,#0x3    @ 0810f618 0324
-    ldr r0, DAT_0810f648                     @ 0810f61a 0b48
+    ldr r0, lit_svfscanf_default_strtol_f648 @ 0810f61a 0b48
     str r0,[sp,#0x268]                       @ 0810f61c 9a90
     movs r1,#0xa    @ 0810f61e 0a21
 LAB_0810f620:
@@ -16851,7 +16855,7 @@ LAB_0810f622:
     ldr r3,[sp,#0x26c]                       @ 0810f630 9b9b
     cmp r0,#0x0                              @ 0810f632 0028
     beq LAB_0810f638                         @ 0810f634 00d0
-    b exit_svfscanf_on_zero_match            @ 0810f636 cce3
+    b exit_svfscanf_on_input_failure         @ 0810f636 cce3
 LAB_0810f638:
     movs r0,#0x20    @ 0810f638 2020
     ands r0,r7    @ 0810f63a 3840
@@ -16859,10 +16863,10 @@ LAB_0810f638:
     bne LAB_0810f682                         @ 0810f63e 20d1
     b LAB_0810f670                           @ 0810f640 16e0
     .zero  0x2
-DAT_0810f644:
-    .word  0x09e58579                     @ 0810f644 7985e509
-DAT_0810f648:
-    .word  0x08110c79                     @ 0810f648 790c1108
+lit_ctype_default_case_f644:
+    .word  newlib_ctype_byte_flags        @ 0810f644 7985e509  Test bit 0 to detect the uppercase class in the format fallback.
+lit_svfscanf_default_strtol_f648:
+    .word  strtol + 1                     @ 0810f648 790c1108  Select signed base-10 conversion in the format fallback.
 LAB_0810f64c:
     movs r1,#0x1    @ 0810f64c 0121
     add r9,r1                                @ 0810f64e 8944
@@ -16881,10 +16885,10 @@ LAB_0810f660:
     ldr r3,[sp,#0x26c]                       @ 0810f668 9b9b
     cmp r0,#0x0                              @ 0810f66a 0028
     beq LAB_0810f670                         @ 0810f66c 00d0
-    b exit_svfscanf_on_zero_match            @ 0810f66e b0e3
+    b exit_svfscanf_on_input_failure         @ 0810f66e b0e3
 LAB_0810f670:
     ldr r2,[r5,#0x0]                         @ 0810f670 2a68
-    ldr r1, DAT_0810f694                     @ 0810f672 0849
+    ldr r1, lit_ctype_conversion_whitespace_f694 @ 0810f672 0849
     ldrb r0,[r2,#0x0]                        @ 0810f674 1078
     adds r1,r0,r1    @ 0810f676 4118
     movs r0,#0x8    @ 0810f678 0820
@@ -16895,26 +16899,26 @@ LAB_0810f670:
 LAB_0810f682:
     cmp r4,#0x4                              @ 0810f682 042c
     bls LAB_0810f688                         @ 0810f684 00d9
-    b switchD_0810f690__default              @ 0810f686 d8e5
+    b resume_svfscanf_format_scan            @ 0810f686 d8e5
 LAB_0810f688:
     lsls r0,r4,#0x2    @ 0810f688 a000
-    ldr r1, DAT_0810f698                     @ 0810f68a 0349
+    ldr r1, lit_svfscanf_conversion_jump_table_f698 @ 0810f68a 0349
     adds r0,r0,r1    @ 0810f68c 4018
     ldr r0,[r0,#0x0]                         @ 0810f68e 0068
 switchD_0810f690__switchD:
     .hword 0x4687    @ 0810f690 8746
     .zero  0x2
-DAT_0810f694:
-    .word  0x09e58579                     @ 0810f694 7985e509
-DAT_0810f698:
-    .word  0x0810f69c                     @ 0810f698 9cf61008
-switchD_0810f690__switchdataD_0810f69c:
-    .word  0x0810f6b0                     @ 0810f69c b0f61008
-    .word  0x0810f71a                     @ 0810f6a0 1af71008
-    .word  0x0810f7de                     @ 0810f6a4 def71008
-PTR_caseD_3_0810f6a8:
-    .word  0x0810f8c0                     @ 0810f6a8 c0f81008
-    .word  0x0810fb92                     @ 0810f6ac 92fb1008
+lit_ctype_conversion_whitespace_f694:
+    .word  newlib_ctype_byte_flags        @ 0810f694 7985e509  Test bit 3 before skipping whitespace for a conversion.
+lit_svfscanf_conversion_jump_table_f698:
+    .word  svfscanf_conversion_jump_table @ 0810f698 9cf61008  Load the table base indexed by the conversion class from 0 through 4.
+svfscanf_conversion_jump_table:
+    .word  switchD_0810f690__caseD_0      @ 0810f69c b0f61008
+    .word  switchD_0810f690__caseD_1      @ 0810f6a0 1af71008
+    .word  switchD_0810f690__caseD_2      @ 0810f6a4 def71008
+lit_svfscanf_integer_conversion_target_f6a8:
+    .word  switchD_0810f690__caseD_3      @ 0810f6a8 c0f81008  Entry 3 branches to the integer scanner in Thumb state.
+    .word  switchD_0810f690__caseD_4      @ 0810f6ac 92fb1008
 switchD_0810f690__caseD_0:
     cmp r3,#0x0                              @ 0810f6b0 002b
     bne LAB_0810f6b6                         @ 0810f6b2 00d1
@@ -16942,7 +16946,7 @@ LAB_0810f6c0:
     beq LAB_0810f6c0                         @ 0810f6dc f0d0
     cmp r4,#0x0                              @ 0810f6de 002c
     bne LAB_0810f6e4                         @ 0810f6e0 00d1
-    b exit_svfscanf_on_zero_match            @ 0810f6e2 76e3
+    b exit_svfscanf_on_input_failure         @ 0810f6e2 76e3
 LAB_0810f6e4:
     b LAB_0810f6f2                           @ 0810f6e4 05e0
 LAB_0810f6e6:
@@ -16954,7 +16958,7 @@ LAB_0810f6e6:
     str r0,[r5,#0x0]                         @ 0810f6f0 2860
 LAB_0810f6f2:
     add r9,r4                                @ 0810f6f2 a144
-    b switchD_0810f690__default              @ 0810f6f4 a1e5
+    b resume_svfscanf_format_scan            @ 0810f6f4 a1e5
 LAB_0810f6f6:
     movs r1,#0x4    @ 0810f6f6 0421
     add r8,r1                                @ 0810f6f8 8844
@@ -16967,13 +16971,13 @@ LAB_0810f6f6:
     bl fread                                 @ 0810f706 00f0b7fb
     cmp r0,#0x0                              @ 0810f70a 0028
     bne LAB_0810f710                         @ 0810f70c 00d1
-    b exit_svfscanf_on_zero_match            @ 0810f70e 60e3
+    b exit_svfscanf_on_input_failure         @ 0810f70e 60e3
 LAB_0810f710:
     add r9,r0                                @ 0810f710 8144
     ldr r2,[sp,#0x264]                       @ 0810f712 999a
     adds r2,#0x1    @ 0810f714 0132
     str r2,[sp,#0x264]                       @ 0810f716 9992
-    b switchD_0810f690__default              @ 0810f718 8fe5
+    b resume_svfscanf_format_scan            @ 0810f718 8fe5
 switchD_0810f690__caseD_1:
     cmp r3,#0x0                              @ 0810f71a 002b
     bne LAB_0810f722                         @ 0810f71c 01d1
@@ -17005,7 +17009,7 @@ LAB_0810f73c:
     beq LAB_0810f758                         @ 0810f74e 03d0
     cmp r7,#0x0                              @ 0810f750 002f
     bne LAB_0810f756                         @ 0810f752 00d1
-    b exit_svfscanf_on_zero_match            @ 0810f754 3de3
+    b exit_svfscanf_on_input_failure         @ 0810f754 3de3
 LAB_0810f756:
     b LAB_0810f776                           @ 0810f756 0ee0
 LAB_0810f758:
@@ -17051,7 +17055,7 @@ LAB_0810f78c:
     beq LAB_0810f7a8                         @ 0810f79e 03d0
     cmp r6,r7                                @ 0810f7a0 be42
     bne LAB_0810f7a6                         @ 0810f7a2 00d1
-    b exit_svfscanf_on_zero_match            @ 0810f7a4 15e3
+    b exit_svfscanf_on_input_failure         @ 0810f7a4 15e3
 LAB_0810f7a6:
     b LAB_0810f7ca                           @ 0810f7a6 10e0
 LAB_0810f7a8:
@@ -17096,7 +17100,7 @@ LAB_0810f7e6:
     beq LAB_0810f84c                         @ 0810f7ec 2ed0
     movs r7,#0x0    @ 0810f7ee 0027
     ldr r2,[r5,#0x0]                         @ 0810f7f0 2a68
-    ldr r1, DAT_0810f808                     @ 0810f7f2 0549
+    ldr r1, lit_ctype_suppressed_string_first_f808 @ 0810f7f2 0549
     ldrb r0,[r2,#0x0]                        @ 0810f7f4 1078
     adds r1,r0,r1    @ 0810f7f6 4118
     adds r0,r4,#0x0    @ 0810f7f8 201c
@@ -17107,8 +17111,8 @@ LAB_0810f7e6:
     movs r7,#0x1    @ 0810f802 0127
     b LAB_0810f834                           @ 0810f804 16e0
     .zero  0x2
-DAT_0810f808:
-    .word  0x09e58579                     @ 0810f808 7985e509
+lit_ctype_suppressed_string_first_f808:
+    .word  newlib_ctype_byte_flags        @ 0810f808 7985e509  Test bit 3 before starting a suppressed string conversion.
 LAB_0810f80c:
     ldr r0,[r5,#0x4]                         @ 0810f80c 6868
     cmp r0,#0x0                              @ 0810f80e 0028
@@ -17121,7 +17125,7 @@ LAB_0810f80c:
     bne LAB_0810f844                         @ 0810f81e 11d1
 LAB_0810f820:
     ldr r2,[r5,#0x0]                         @ 0810f820 2a68
-    ldr r1, DAT_0810f848                     @ 0810f822 0949
+    ldr r1, lit_ctype_suppressed_string_next_f848 @ 0810f822 0949
     ldrb r0,[r2,#0x0]                        @ 0810f824 1078
     adds r1,r0,r1    @ 0810f826 4118
     movs r0,#0x8    @ 0810f828 0820
@@ -17141,9 +17145,9 @@ LAB_0810f834:
     bne LAB_0810f80c                         @ 0810f842 e3d1
 LAB_0810f844:
     add r9,r7                                @ 0810f844 b944
-    b switchD_0810f690__default              @ 0810f846 f8e4
-DAT_0810f848:
-    .word  0x09e58579                     @ 0810f848 7985e509
+    b resume_svfscanf_format_scan            @ 0810f846 f8e4
+lit_ctype_suppressed_string_next_f848:
+    .word  newlib_ctype_byte_flags        @ 0810f848 7985e509  Test bit 3 to stop scanning a suppressed string at whitespace.
 LAB_0810f84c:
     movs r1,#0x4    @ 0810f84c 0421
     add r8,r1                                @ 0810f84e 8844
@@ -17152,7 +17156,7 @@ LAB_0810f84c:
     ldr r6,[r0,#0x0]                         @ 0810f854 0668
     adds r7,r6,#0x0    @ 0810f856 371c
     ldr r2,[r5,#0x0]                         @ 0810f858 2a68
-    ldr r0, DAT_0810f870                     @ 0810f85a 0548
+    ldr r0, lit_ctype_string_first_f870      @ 0810f85a 0548
     ldrb r1,[r2,#0x0]                        @ 0810f85c 1178
     adds r0,r1,r0    @ 0810f85e 0818
     adds r1,r4,#0x0    @ 0810f860 211c
@@ -17163,8 +17167,8 @@ LAB_0810f84c:
     cmp r1,#0x0                              @ 0810f86a 0029
     bne LAB_0810f8b0                         @ 0810f86c 20d1
     b LAB_0810f89a                           @ 0810f86e 14e0
-DAT_0810f870:
-    .word  0x09e58579                     @ 0810f870 7985e509
+lit_ctype_string_first_f870:
+    .word  newlib_ctype_byte_flags        @ 0810f870 7985e509  Test bit 3 for the first byte of the string conversion.
 LAB_0810f874:
     ldr r0,[r5,#0x4]                         @ 0810f874 6868
     cmp r0,#0x0                              @ 0810f876 0028
@@ -17177,7 +17181,7 @@ LAB_0810f874:
     bne LAB_0810f8b0                         @ 0810f886 13d1
 LAB_0810f888:
     ldr r2,[r5,#0x0]                         @ 0810f888 2a68
-    ldr r1, DAT_0810f8bc                     @ 0810f88a 0c49
+    ldr r1, lit_ctype_string_next_f8bc       @ 0810f88a 0c49
     ldrb r0,[r2,#0x0]                        @ 0810f88c 1078
     adds r1,r0,r1    @ 0810f88e 4118
     movs r0,#0x8    @ 0810f890 0820
@@ -17203,9 +17207,9 @@ LAB_0810f8b0:
     subs r0,r6,r7    @ 0810f8b4 f01b
     add r9,r0                                @ 0810f8b6 8144
     str r4,[sp,#0x264]                       @ 0810f8b8 9994
-    b switchD_0810f690__default              @ 0810f8ba bee4
-DAT_0810f8bc:
-    .word  0x09e58579                     @ 0810f8bc 7985e509
+    b resume_svfscanf_format_scan            @ 0810f8ba bee4
+lit_ctype_string_next_f8bc:
+    .word  newlib_ctype_byte_flags        @ 0810f8bc 7985e509  Test bit 3 to stop copying a string at whitespace.
 switchD_0810f690__caseD_3:
     subs r3,#0x1    @ 0810f8c0 013b
     movs r0,#0xae    @ 0810f8c2 ae20
@@ -17232,92 +17236,92 @@ LAB_0810f8dc:
     b switchD_0810f8f2__caseD_2c             @ 0810f8e8 0de1
 LAB_0810f8ea:
     lsls r0,r0,#0x2    @ 0810f8ea 8000
-    ldr r1, DAT_0810f8f4                     @ 0810f8ec 0149
+    ldr r1, lit_svfscanf_integer_char_jump_table_f8f4 @ 0810f8ec 0149
     adds r0,r0,r1    @ 0810f8ee 4018
     ldr r0,[r0,#0x0]                         @ 0810f8f0 0068
 switchD_0810f8f2__switchD:
     .hword 0x4687    @ 0810f8f2 8746
-DAT_0810f8f4:
-    .word  0x0810f8f8                     @ 0810f8f4 f8f81008
-switchD_0810f8f2__switchdataD_0810f8f8:
-    .word  0x0810faa8                     @ 0810f8f8 a8fa1008
-    .word  0x0810fb06                     @ 0810f8fc 06fb1008
-    .word  0x0810faa8                     @ 0810f900 a8fa1008
-    .word  0x0810fb06                     @ 0810f904 06fb1008
-    .word  0x0810fb06                     @ 0810f908 06fb1008
-    .word  0x0810fa30                     @ 0810f90c 30fa1008
-    .word  0x0810fa5c                     @ 0810f910 5cfa1008
-    .word  0x0810fa5c                     @ 0810f914 5cfa1008
-    .word  0x0810fa5c                     @ 0810f918 5cfa1008
-    .word  0x0810fa5c                     @ 0810f91c 5cfa1008
-    .word  0x0810fa5c                     @ 0810f920 5cfa1008
-    .word  0x0810fa5c                     @ 0810f924 5cfa1008
-    .word  0x0810fa5c                     @ 0810f928 5cfa1008
-    .word  0x0810fa78                     @ 0810f92c 78fa1008
-    .word  0x0810fa78                     @ 0810f930 78fa1008
-    .word  0x0810fb06                     @ 0810f934 06fb1008
-    .word  0x0810fb06                     @ 0810f938 06fb1008
-    .word  0x0810fb06                     @ 0810f93c 06fb1008
-    .word  0x0810fb06                     @ 0810f940 06fb1008
-    .word  0x0810fb06                     @ 0810f944 06fb1008
-    .word  0x0810fb06                     @ 0810f948 06fb1008
-    .word  0x0810fb06                     @ 0810f94c 06fb1008
-    .word  0x0810fa98                     @ 0810f950 98fa1008
-    .word  0x0810fa98                     @ 0810f954 98fa1008
-    .word  0x0810fa98                     @ 0810f958 98fa1008
-    .word  0x0810fa98                     @ 0810f95c 98fa1008
-    .word  0x0810fa98                     @ 0810f960 98fa1008
-    .word  0x0810fa98                     @ 0810f964 98fa1008
-    .word  0x0810fb06                     @ 0810f968 06fb1008
-    .word  0x0810fb06                     @ 0810f96c 06fb1008
-    .word  0x0810fb06                     @ 0810f970 06fb1008
-    .word  0x0810fb06                     @ 0810f974 06fb1008
-    .word  0x0810fb06                     @ 0810f978 06fb1008
-    .word  0x0810fb06                     @ 0810f97c 06fb1008
-    .word  0x0810fb06                     @ 0810f980 06fb1008
-    .word  0x0810fb06                     @ 0810f984 06fb1008
-    .word  0x0810fb06                     @ 0810f988 06fb1008
-    .word  0x0810fb06                     @ 0810f98c 06fb1008
-    .word  0x0810fb06                     @ 0810f990 06fb1008
-    .word  0x0810fb06                     @ 0810f994 06fb1008
-    .word  0x0810fb06                     @ 0810f998 06fb1008
-    .word  0x0810fb06                     @ 0810f99c 06fb1008
-    .word  0x0810fb06                     @ 0810f9a0 06fb1008
-    .word  0x0810fb06                     @ 0810f9a4 06fb1008
-    .word  0x0810fb06                     @ 0810f9a8 06fb1008
-    .word  0x0810fab6                     @ 0810f9ac b6fa1008
-    .word  0x0810fb06                     @ 0810f9b0 06fb1008
-    .word  0x0810fb06                     @ 0810f9b4 06fb1008
-    .word  0x0810fb06                     @ 0810f9b8 06fb1008
-    .word  0x0810fb06                     @ 0810f9bc 06fb1008
-    .word  0x0810fb06                     @ 0810f9c0 06fb1008
-    .word  0x0810fb06                     @ 0810f9c4 06fb1008
-    .word  0x0810fb06                     @ 0810f9c8 06fb1008
-    .word  0x0810fb06                     @ 0810f9cc 06fb1008
-    .word  0x0810fa98                     @ 0810f9d0 98fa1008
-    .word  0x0810fa98                     @ 0810f9d4 98fa1008
-    .word  0x0810fa98                     @ 0810f9d8 98fa1008
-    .word  0x0810fa98                     @ 0810f9dc 98fa1008
-    .word  0x0810fa98                     @ 0810f9e0 98fa1008
-    .word  0x0810fa98                     @ 0810f9e4 98fa1008
-    .word  0x0810fb06                     @ 0810f9e8 06fb1008
-    .word  0x0810fb06                     @ 0810f9ec 06fb1008
-    .word  0x0810fb06                     @ 0810f9f0 06fb1008
-    .word  0x0810fb06                     @ 0810f9f4 06fb1008
-    .word  0x0810fb06                     @ 0810f9f8 06fb1008
-    .word  0x0810fb06                     @ 0810f9fc 06fb1008
-    .word  0x0810fb06                     @ 0810fa00 06fb1008
-    .word  0x0810fb06                     @ 0810fa04 06fb1008
-    .word  0x0810fb06                     @ 0810fa08 06fb1008
-    .word  0x0810fb06                     @ 0810fa0c 06fb1008
-    .word  0x0810fb06                     @ 0810fa10 06fb1008
-    .word  0x0810fb06                     @ 0810fa14 06fb1008
-    .word  0x0810fb06                     @ 0810fa18 06fb1008
-    .word  0x0810fb06                     @ 0810fa1c 06fb1008
-    .word  0x0810fb06                     @ 0810fa20 06fb1008
-    .word  0x0810fb06                     @ 0810fa24 06fb1008
-    .word  0x0810fb06                     @ 0810fa28 06fb1008
-    .word  0x0810fab6                     @ 0810fa2c b6fa1008
+lit_svfscanf_integer_char_jump_table_f8f4:
+    .word  svfscanf_integer_char_jump_table @ 0810f8f4 f8f81008  Load the integer byte dispatch base indexed by byte minus 0x2b.
+svfscanf_integer_char_jump_table:
+    .word  switchD_0810f8f2__caseD_2b     @ 0810f8f8 a8fa1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f8fc 06fb1008
+    .word  switchD_0810f8f2__caseD_2b     @ 0810f900 a8fa1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f904 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f908 06fb1008
+    .word  switchD_0810f8f2__caseD_30     @ 0810f90c 30fa1008
+    .word  switchD_0810f8f2__caseD_31     @ 0810f910 5cfa1008
+    .word  switchD_0810f8f2__caseD_31     @ 0810f914 5cfa1008
+    .word  switchD_0810f8f2__caseD_31     @ 0810f918 5cfa1008
+    .word  switchD_0810f8f2__caseD_31     @ 0810f91c 5cfa1008
+    .word  switchD_0810f8f2__caseD_31     @ 0810f920 5cfa1008
+    .word  switchD_0810f8f2__caseD_31     @ 0810f924 5cfa1008
+    .word  switchD_0810f8f2__caseD_31     @ 0810f928 5cfa1008
+    .word  switchD_0810f8f2__caseD_38     @ 0810f92c 78fa1008
+    .word  switchD_0810f8f2__caseD_38     @ 0810f930 78fa1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f934 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f938 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f93c 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f940 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f944 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f948 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f94c 06fb1008
+    .word  switchD_0810f8f2__caseD_41     @ 0810f950 98fa1008
+    .word  switchD_0810f8f2__caseD_41     @ 0810f954 98fa1008
+    .word  switchD_0810f8f2__caseD_41     @ 0810f958 98fa1008
+    .word  switchD_0810f8f2__caseD_41     @ 0810f95c 98fa1008
+    .word  switchD_0810f8f2__caseD_41     @ 0810f960 98fa1008
+    .word  switchD_0810f8f2__caseD_41     @ 0810f964 98fa1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f968 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f96c 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f970 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f974 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f978 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f97c 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f980 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f984 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f988 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f98c 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f990 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f994 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f998 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f99c 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f9a0 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f9a4 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f9a8 06fb1008
+    .word  switchD_0810f8f2__caseD_58     @ 0810f9ac b6fa1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f9b0 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f9b4 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f9b8 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f9bc 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f9c0 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f9c4 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f9c8 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f9cc 06fb1008
+    .word  switchD_0810f8f2__caseD_41     @ 0810f9d0 98fa1008
+    .word  switchD_0810f8f2__caseD_41     @ 0810f9d4 98fa1008
+    .word  switchD_0810f8f2__caseD_41     @ 0810f9d8 98fa1008
+    .word  switchD_0810f8f2__caseD_41     @ 0810f9dc 98fa1008
+    .word  switchD_0810f8f2__caseD_41     @ 0810f9e0 98fa1008
+    .word  switchD_0810f8f2__caseD_41     @ 0810f9e4 98fa1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f9e8 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f9ec 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f9f0 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f9f4 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f9f8 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810f9fc 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810fa00 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810fa04 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810fa08 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810fa0c 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810fa10 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810fa14 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810fa18 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810fa1c 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810fa20 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810fa24 06fb1008
+    .word  switchD_0810f8f2__caseD_2c     @ 0810fa28 06fb1008
+    .word  switchD_0810f8f2__caseD_58     @ 0810fa2c b6fa1008
 switchD_0810f8f2__caseD_30:
     .hword 0x4651    @ 0810fa30 5146
     cmp r1,#0x0                              @ 0810fa32 0029
@@ -17333,33 +17337,33 @@ LAB_0810fa40:
     ands r0,r7    @ 0810fa44 3840
     cmp r0,#0x0                              @ 0810fa46 0028
     beq LAB_0810fa54                         @ 0810fa48 04d0
-    ldr r0, DAT_0810fa50                     @ 0810fa4a 0148
+    ldr r0, lit_svfscanf_int_zero_clear_flags_fa50 @ 0810fa4a 0148
     b LAB_0810face                           @ 0810fa4c 3fe0
     .zero  0x2
-DAT_0810fa50:
-    .word  0xfffffd3f                     @ 0810fa50 3ffdffff
+lit_svfscanf_int_zero_clear_flags_fa50:
+    .word  SVFSCANF_INT_CLEAR_FLAGS_7_6_9 @ 0810fa50 3ffdffff  Clear integer scanner bits 7, 6 and 9 after processing the initial zero.
 LAB_0810fa54:
-    ldr r0, DAT_0810fa58                     @ 0810fa54 0048
+    ldr r0, lit_svfscanf_int_digit_clear_flags_fa58 @ 0810fa54 0048
     b LAB_0810face                           @ 0810fa56 3ae0
-DAT_0810fa58:
-    .word  0xfffffe3f                     @ 0810fa58 3ffeffff
+lit_svfscanf_int_digit_clear_flags_fa58:
+    .word  SVFSCANF_INT_CLEAR_FLAGS_8_6   @ 0810fa58 3ffeffff  Clear integer scanner bits 8 through 6 on the accepted zero path.
 switchD_0810f8f2__caseD_31:
-    ldr r0, DAT_0810fa70                     @ 0810fa5c 0448
+    ldr r0, lit_svfscanf_radix_first_digit_fa70 @ 0810fa5c 0448
     .hword 0x4652    @ 0810fa5e 5246
     lsls r1,r2,#0x1    @ 0810fa60 5100
     adds r1,r1,r0    @ 0810fa62 0918
     movs r2,#0x0    @ 0810fa64 0022
     ldrsh r0,[r1,r2]                         @ 0810fa66 885e
     .hword 0x4682    @ 0810fa68 8246
-    ldr r0, DAT_0810fa74                     @ 0810fa6a 0248
+    ldr r0, lit_svfscanf_int_digit_clear_flags_fa74 @ 0810fa6a 0248
     b LAB_0810face                           @ 0810fa6c 2fe0
     .zero  0x2
-DAT_0810fa70:
-    .word  0x09e58554                     @ 0810fa70 5485e509
-DAT_0810fa74:
-    .word  0xfffffe3f                     @ 0810fa74 3ffeffff
+lit_svfscanf_radix_first_digit_fa70:
+    .word  newlib_scanf_integer_radix     @ 0810fa70 5485e509  Map the radix selector to the effective base before accepting digits 1 through 7.
+lit_svfscanf_int_digit_clear_flags_fa74:
+    .word  SVFSCANF_INT_CLEAR_FLAGS_8_6   @ 0810fa74 3ffeffff  Clear integer scanner bits 8 through 6 after accepting digits 1 through 7.
 switchD_0810f8f2__caseD_38:
-    ldr r1, DAT_0810fa90                     @ 0810fa78 0549
+    ldr r1, lit_svfscanf_radix_high_digit_fa90 @ 0810fa78 0549
     .hword 0x4652    @ 0810fa7a 5246
     lsls r0,r2,#0x1    @ 0810fa7c 5000
     adds r0,r0,r1    @ 0810fa7e 4018
@@ -17368,22 +17372,22 @@ switchD_0810f8f2__caseD_38:
     .hword 0x468a    @ 0810fa84 8a46
     cmp r1,#0x8                              @ 0810fa86 0829
     ble switchD_0810f8f2__caseD_2c           @ 0810fa88 3ddd
-    ldr r0, DAT_0810fa94                     @ 0810fa8a 0248
+    ldr r0, lit_svfscanf_int_digit_clear_flags_fa94 @ 0810fa8a 0248
     b LAB_0810face                           @ 0810fa8c 1fe0
     .zero  0x2
-DAT_0810fa90:
-    .word  0x09e58554                     @ 0810fa90 5485e509
-DAT_0810fa94:
-    .word  0xfffffe3f                     @ 0810fa94 3ffeffff
+lit_svfscanf_radix_high_digit_fa90:
+    .word  newlib_scanf_integer_radix     @ 0810fa90 5485e509  Map the radix selector to the effective base before testing digits 8 and 9.
+lit_svfscanf_int_digit_clear_flags_fa94:
+    .word  SVFSCANF_INT_CLEAR_FLAGS_8_6   @ 0810fa94 3ffeffff  Clear integer scanner bits 8 through 6 after accepting digit 8 or 9.
 switchD_0810f8f2__caseD_41:
     .hword 0x4650    @ 0810fa98 5046
     cmp r0,#0xa                              @ 0810fa9a 0a28
     ble switchD_0810f8f2__caseD_2c           @ 0810fa9c 33dd
-    ldr r0, DAT_0810faa4                     @ 0810fa9e 0148
+    ldr r0, lit_svfscanf_int_digit_clear_flags_faa4 @ 0810fa9e 0148
     b LAB_0810face                           @ 0810faa0 15e0
     .zero  0x2
-DAT_0810faa4:
-    .word  0xfffffe3f                     @ 0810faa4 3ffeffff
+lit_svfscanf_int_digit_clear_flags_faa4:
+    .word  SVFSCANF_INT_CLEAR_FLAGS_8_6   @ 0810faa4 3ffeffff  Clear integer scanner bits 8 through 6 after accepting a hexadecimal letter.
 switchD_0810f8f2__caseD_2b:
     movs r0,#0x40    @ 0810faa8 4020
     ands r0,r7    @ 0810faaa 3840
@@ -17398,13 +17402,13 @@ switchD_0810f8f2__caseD_58:
     ands r0,r7    @ 0810faba 3840
     cmp r0,#0x0                              @ 0810fabc 0028
     beq switchD_0810f8f2__caseD_2c           @ 0810fabe 22d0
-    ldr r0, DAT_0810fae8                     @ 0810fac0 0948
+    ldr r0, lit_svfscanf_int_prefix_cursor_fae8 @ 0810fac0 0948
     add r0,sp                                @ 0810fac2 6844
     cmp r6,r0                                @ 0810fac4 8642
     bne switchD_0810f8f2__caseD_2c           @ 0810fac6 1ed1
     movs r1,#0x10    @ 0810fac8 1021
     .hword 0x468a    @ 0810faca 8a46
-    ldr r0, DAT_0810faec                     @ 0810facc 0748
+    ldr r0, lit_svfscanf_int_prefix_clear_flag_faec @ 0810facc 0748
 LAB_0810face:
     ands r7,r0    @ 0810face 0740
     strb r4,[r6,#0x0]                        @ 0810fad0 3470
@@ -17419,10 +17423,10 @@ LAB_0810face:
     str r0,[r5,#0x0]                         @ 0810fae2 2860
     b LAB_0810fafe                           @ 0810fae4 0be0
     .zero  0x2
-DAT_0810fae8:
-    .word  0x00000101                     @ 0810fae8 01010000
-DAT_0810faec:
-    .word  0xfffffeff                     @ 0810faec fffeffff
+lit_svfscanf_int_prefix_cursor_fae8:
+    .word  SVFSCANF_INTEGER_PREFIX_CURSOR_SP_OFFSET @ 0810fae8 01010000  Accept x or X when the numeric token cursor is at sp plus 0x101 and bit 8 is set.
+lit_svfscanf_int_prefix_clear_flag_faec:
+    .word  SVFSCANF_INT_CLEAR_FLAG_8      @ 0810faec fffeffff  Clear integer scanner bit 8 after accepting x or X and switching to base 16.
 LAB_0810faf0:
     adds r0,r5,#0x0    @ 0810faf0 281c
     str r3,[sp,#0x26c]                       @ 0810faf2 9b93
@@ -17538,74 +17542,74 @@ LAB_0810fbae:
     b switchD_0810fbc4__caseD_2c             @ 0810fbba b6e0
 LAB_0810fbbc:
     lsls r0,r0,#0x2    @ 0810fbbc 8000
-    ldr r1, DAT_0810fbc8                     @ 0810fbbe 0249
+    ldr r1, lit_svfscanf_float_char_jump_table_fbc8 @ 0810fbbe 0249
     adds r0,r0,r1    @ 0810fbc0 4018
     ldr r0,[r0,#0x0]                         @ 0810fbc2 0068
 switchD_0810fbc4__switchD:
     .hword 0x4687    @ 0810fbc4 8746
     .zero  0x2
-DAT_0810fbc8:
-    .word  0x0810fbcc                     @ 0810fbc8 ccfb1008
-switchD_0810fbc4__switchdataD_0810fbcc:
-    .word  0x0810fcc0                     @ 0810fbcc c0fc1008
-    .word  0x0810fd2a                     @ 0810fbd0 2afd1008
-    .word  0x0810fcc0                     @ 0810fbd4 c0fc1008
-    .word  0x0810fcd0                     @ 0810fbd8 d0fc1008
-    .word  0x0810fd2a                     @ 0810fbdc 2afd1008
-    .word  0x0810fcb8                     @ 0810fbe0 b8fc1008
-    .word  0x0810fcb8                     @ 0810fbe4 b8fc1008
-    .word  0x0810fcb8                     @ 0810fbe8 b8fc1008
-    .word  0x0810fcb8                     @ 0810fbec b8fc1008
-    .word  0x0810fcb8                     @ 0810fbf0 b8fc1008
-    .word  0x0810fcb8                     @ 0810fbf4 b8fc1008
-    .word  0x0810fcb8                     @ 0810fbf8 b8fc1008
-    .word  0x0810fcb8                     @ 0810fbfc b8fc1008
-    .word  0x0810fcb8                     @ 0810fc00 b8fc1008
-    .word  0x0810fcb8                     @ 0810fc04 b8fc1008
-    .word  0x0810fd2a                     @ 0810fc08 2afd1008
-    .word  0x0810fd2a                     @ 0810fc0c 2afd1008
-    .word  0x0810fd2a                     @ 0810fc10 2afd1008
-    .word  0x0810fd2a                     @ 0810fc14 2afd1008
-    .word  0x0810fd2a                     @ 0810fc18 2afd1008
-    .word  0x0810fd2a                     @ 0810fc1c 2afd1008
-    .word  0x0810fd2a                     @ 0810fc20 2afd1008
-    .word  0x0810fd2a                     @ 0810fc24 2afd1008
-    .word  0x0810fd2a                     @ 0810fc28 2afd1008
-    .word  0x0810fd2a                     @ 0810fc2c 2afd1008
-    .word  0x0810fd2a                     @ 0810fc30 2afd1008
-    .word  0x0810fce4                     @ 0810fc34 e4fc1008
-    .word  0x0810fd2a                     @ 0810fc38 2afd1008
-    .word  0x0810fd2a                     @ 0810fc3c 2afd1008
-    .word  0x0810fd2a                     @ 0810fc40 2afd1008
-    .word  0x0810fd2a                     @ 0810fc44 2afd1008
-    .word  0x0810fd2a                     @ 0810fc48 2afd1008
-    .word  0x0810fd2a                     @ 0810fc4c 2afd1008
-    .word  0x0810fd2a                     @ 0810fc50 2afd1008
-    .word  0x0810fd2a                     @ 0810fc54 2afd1008
-    .word  0x0810fd2a                     @ 0810fc58 2afd1008
-    .word  0x0810fd2a                     @ 0810fc5c 2afd1008
-    .word  0x0810fd2a                     @ 0810fc60 2afd1008
-    .word  0x0810fd2a                     @ 0810fc64 2afd1008
-    .word  0x0810fd2a                     @ 0810fc68 2afd1008
-    .word  0x0810fd2a                     @ 0810fc6c 2afd1008
-    .word  0x0810fd2a                     @ 0810fc70 2afd1008
-    .word  0x0810fd2a                     @ 0810fc74 2afd1008
-    .word  0x0810fd2a                     @ 0810fc78 2afd1008
-    .word  0x0810fd2a                     @ 0810fc7c 2afd1008
-    .word  0x0810fd2a                     @ 0810fc80 2afd1008
-    .word  0x0810fd2a                     @ 0810fc84 2afd1008
-    .word  0x0810fd2a                     @ 0810fc88 2afd1008
-    .word  0x0810fd2a                     @ 0810fc8c 2afd1008
-    .word  0x0810fd2a                     @ 0810fc90 2afd1008
-    .word  0x0810fd2a                     @ 0810fc94 2afd1008
-    .word  0x0810fd2a                     @ 0810fc98 2afd1008
-    .word  0x0810fd2a                     @ 0810fc9c 2afd1008
-    .word  0x0810fd2a                     @ 0810fca0 2afd1008
-    .word  0x0810fd2a                     @ 0810fca4 2afd1008
-    .word  0x0810fd2a                     @ 0810fca8 2afd1008
-    .word  0x0810fd2a                     @ 0810fcac 2afd1008
-    .word  0x0810fd2a                     @ 0810fcb0 2afd1008
-    .word  0x0810fce4                     @ 0810fcb4 e4fc1008
+lit_svfscanf_float_char_jump_table_fbc8:
+    .word  svfscanf_float_char_jump_table @ 0810fbc8 ccfb1008  Load the floating-point byte dispatch base indexed by byte minus 0x2b.
+svfscanf_float_char_jump_table:
+    .word  switchD_0810fbc4__caseD_2b     @ 0810fbcc c0fc1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fbd0 2afd1008
+    .word  switchD_0810fbc4__caseD_2b     @ 0810fbd4 c0fc1008
+    .word  switchD_0810fbc4__caseD_2e     @ 0810fbd8 d0fc1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fbdc 2afd1008
+    .word  switchD_0810fbc4__caseD_30     @ 0810fbe0 b8fc1008
+    .word  switchD_0810fbc4__caseD_30     @ 0810fbe4 b8fc1008
+    .word  switchD_0810fbc4__caseD_30     @ 0810fbe8 b8fc1008
+    .word  switchD_0810fbc4__caseD_30     @ 0810fbec b8fc1008
+    .word  switchD_0810fbc4__caseD_30     @ 0810fbf0 b8fc1008
+    .word  switchD_0810fbc4__caseD_30     @ 0810fbf4 b8fc1008
+    .word  switchD_0810fbc4__caseD_30     @ 0810fbf8 b8fc1008
+    .word  switchD_0810fbc4__caseD_30     @ 0810fbfc b8fc1008
+    .word  switchD_0810fbc4__caseD_30     @ 0810fc00 b8fc1008
+    .word  switchD_0810fbc4__caseD_30     @ 0810fc04 b8fc1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc08 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc0c 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc10 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc14 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc18 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc1c 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc20 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc24 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc28 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc2c 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc30 2afd1008
+    .word  switchD_0810fbc4__caseD_45     @ 0810fc34 e4fc1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc38 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc3c 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc40 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc44 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc48 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc4c 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc50 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc54 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc58 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc5c 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc60 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc64 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc68 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc6c 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc70 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc74 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc78 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc7c 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc80 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc84 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc88 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc8c 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc90 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc94 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc98 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fc9c 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fca0 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fca4 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fca8 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fcac 2afd1008
+    .word  switchD_0810fbc4__caseD_2c     @ 0810fcb0 2afd1008
+    .word  switchD_0810fbc4__caseD_45     @ 0810fcb4 e4fc1008
 switchD_0810fbc4__caseD_30:
     movs r0,#0xc1    @ 0810fcb8 c120
     rsbs r0,r0,#0    @ 0810fcba 4042
@@ -17626,11 +17630,11 @@ switchD_0810fbc4__caseD_2e:
     ands r0,r7    @ 0810fcd4 3840
     cmp r0,#0x0                              @ 0810fcd6 0028
     beq switchD_0810fbc4__caseD_2c           @ 0810fcd8 27d0
-    ldr r0, DAT_0810fce0                     @ 0810fcda 0148
+    ldr r0, lit_svfscanf_float_point_clear_flags_fce0 @ 0810fcda 0148
     ands r7,r0    @ 0810fcdc 0740
     b LAB_0810fcfa                           @ 0810fcde 0ce0
-DAT_0810fce0:
-    .word  0xfffffebf                     @ 0810fce0 bffeffff
+lit_svfscanf_float_point_clear_flags_fce0:
+    .word  SVFSCANF_FLOAT_CLEAR_FLAGS_8_6 @ 0810fce0 bffeffff  Clear floating-point scanner bits 8 and 6 when accepting a decimal point.
 switchD_0810fbc4__caseD_45:
     movs r0,#0xa0    @ 0810fce4 a020
     lsls r0,r0,#0x2    @ 0810fce6 8000
@@ -17639,7 +17643,7 @@ switchD_0810fbc4__caseD_45:
     lsls r1,r1,#0x2    @ 0810fcec 8900
     cmp r0,r1                                @ 0810fcee 8842
     bne switchD_0810fbc4__caseD_2c           @ 0810fcf0 1bd1
-    ldr r0, DAT_0810fd10                     @ 0810fcf2 0748
+    ldr r0, lit_svfscanf_float_exponent_clear_flags_fd10 @ 0810fcf2 0748
     ands r7,r0    @ 0810fcf4 0740
     movs r0,#0xc0    @ 0810fcf6 c020
     orrs r7,r0    @ 0810fcf8 0743
@@ -17655,8 +17659,8 @@ LAB_0810fcfa:
     adds r0,#0x1    @ 0810fd0a 0130
     str r0,[r5,#0x0]                         @ 0810fd0c 2860
     b LAB_0810fd22                           @ 0810fd0e 08e0
-DAT_0810fd10:
-    .word  0xfffffcff                     @ 0810fd10 fffcffff
+lit_svfscanf_float_exponent_clear_flags_fd10:
+    .word  SVFSCANF_FLOAT_CLEAR_FLAGS_9_8 @ 0810fd10 fffcffff  Clear floating-point scanner bits 9 and 8 when accepting an exponent marker.
 LAB_0810fd14:
     adds r0,r5,#0x0    @ 0810fd14 281c
     str r3,[sp,#0x26c]                       @ 0810fd16 9b93
@@ -17756,13 +17760,10 @@ LAB_0810fdc8:
     add r0,sp,#0x100                         @ 0810fdc8 40a8
     subs r0,r6,r0    @ 0810fdca 301a
     add r9,r0                                @ 0810fdcc 8144
-    bl switchD_0810f690__default             @ 0810fdce fff734fa
+    bl resume_svfscanf_format_scan           @ 0810fdce fff734fa
 
-@ Conditional exit path of __svfscanf (0x0810f218): reads match_count from stack [sp+0x264]. If match_count != 0, jumps to restore_svfscanf_frame (0x0810fde0) returning match_count. If match_count == 0 (EOF or format mismatch before any conversion), sets r0 := -1 then jumps to restore_svfscanf_frame. Conforms to C99 sscanf/fscanf spec: "EOF before any conversion -> return EOF (-1)". Reached from multiple branch sites inside __svfscanf after cmp r0,#0/bne checks.
-@ 
-@ Constants:
-@ - MATCH_COUNT_SP_OFFSET=0x264 (relative to __svfscanf frame)
-exit_svfscanf_on_zero_match:
+@ Handle an input failure in the active __svfscanf frame. Return its assignment count from sp + 0x264 if nonzero, or EOF (-1) if no assignment has been made.
+exit_svfscanf_on_input_failure:
     ldr r0,[sp,#0x264]                       @ 0810fdd2 9998
     cmp r0,#0x0                              @ 0810fdd4 0028
     bne restore_svfscanf_frame               @ 0810fdd6 03d1
@@ -17770,14 +17771,11 @@ exit_svfscanf_on_zero_match:
     rsbs r0,r0,#0    @ 0810fdda 4042
     b restore_svfscanf_frame                 @ 0810fddc 00e0
 
-@ Normal exit path of __svfscanf (0x0810f218): reads match_count from stack [sp+0x264] into r0, then falls through into restore_svfscanf_frame (0x0810fde0) for stack cleanup and return. Does not apply EOF-to--1 conversion; returns match_count as-is (0 or positive). Distinguishes from exit_svfscanf_on_zero_match (0x0810fdd2) in that it always returns the raw count. Part of the __svfscanf three-way exit cluster.
+@ Load the assignment count from sp + 0x264 and pass it to the shared __svfscanf frame cleanup.
 exit_svfscanf_with_count:
     ldr r0,[sp,#0x264]                       @ 0810fdde 9998
 
-@ Shared frame cleanup and return exit for __svfscanf (0x0810f218). On entry r0 already holds the return value (match_count or -1) set by callers. Steps: (1) movs r3,#0x9c; lsls r3,#2 -> r3=0x270; add sp,r3 releases 0x270-byte variable frame; (2) pop {r3,r4,r5} + .hword 0x4698/0x46a1/0x46aa = mov r8,r3; mov r9,r4; mov r10,r2 restores high callee-save registers; (3) pop {r4,r5,r6,r7,pc} restores remaining callee-saves and returns. r0 is not modified throughout, passing through as __svfscanf final return value.
-@ 
-@ Constants:
-@ - SVFSCANF_FRAME_SIZE=0x270 (0x9c<<2, variable frame size of __svfscanf)
+@ Release the 0x270-byte __svfscanf frame and restore r8, r9 and r10 from r3, r4 and r5 respectively. Restore the other saved registers and return the value already in r0.
 restore_svfscanf_frame:
     movs r3,#0x9c    @ 0810fde0 9c23
     lsls r3,r3,#0x2    @ 0810fde2 9b00
@@ -17787,6 +17785,8 @@ restore_svfscanf_frame:
     .hword 0x46a1    @ 0810fdea a146
     .hword 0x46aa    @ 0810fdec aa46
     pop {r4,r5,r6,r7,pc}                     @ 0810fdee f0bd
+
+@ Build a 256-byte membership table for the scanf scanset. Recognize a leading caret for inversion, ascending hyphen ranges and the closing bracket. Return the next format address, or the address of the NUL terminator on an incomplete scanset.
 __sccl:
     push {r4,r5,r6,lr}                       @ 0810fdf0 70b5
     adds r5,r0,#0x0    @ 0810fdf2 051c
@@ -17867,18 +17867,15 @@ LAB_0810fe68:
     pop {r4,r5,r6,pc}                        @ 0810fe68 70bd
     .zero  0x2
 
-@ Single-argument wrapper for strtod(3) that forces endptr=NULL: sets r1 to 0 then calls strtod(r0, NULL), parsing the string pointed to by r0 (nptr) as a floating-point number without returning an end pointer. The double-precision result is passed through as r0:r1 (low 32 bits : high 32 bits) to the caller.
-@ 
-@ Call context: __svfscanf (0x0810f23a) calls this function when handling '%f'/'%e'/'%g' format specifiers, after copying the input string to a stack buffer (sp+0x100), to convert the buffer content to a floating-point number; the conversion result is stored directly into the scanf output slot.
-@ 
-@ Constants:
-@ ENDPTR_NULL=0 (r1=0, strtod second argument set to NULL)
+@ Call strtod with the input string and a null end-pointer argument. Return both words of the double result to the scanner.
 invoke_strtod_no_endptr:
     push {lr}                                @ 0810fe6c 00b5
     movs r1,#0x0    @ 0810fe6e 0021
     bl strtod                                @ 0810fe70 00f05afe
     pop {pc}                                 @ 0810fe74 00bd
     .zero  0x2
+
+@ Copy up to size times count bytes from the FILE buffer, refilling it as needed. Return count on a full read or the number of complete elements copied if refill fails.
 fread:
     push {r4,r5,r6,r7,lr}                    @ 0810fe78 f0b5
     .hword 0x4657    @ 0810fe7a 5746
@@ -17947,18 +17944,20 @@ LAB_0810feee:
     .hword 0x46aa    @ 0810fef4 aa46
     pop {r4,r5,r6,r7,pc}                     @ 0810fef6 f0bd
 
-@ Thin fflush(3) wrapper used as a _fwalk callback. __srefill (0x0810ff00) stores this function's address (THUMB ptr 0x0810fef9) in DAT_0810ffd8 and passes it to _fwalk; _fwalk then calls callback(reent, fp) for each open FILE*. Body: push{lr}; bl fflush(r0); pop{pc}. No direct bl callers; referenced only as a function pointer via DAT_0810ffd8.
+@ Accept a FILE pointer in r0, call fflush and return its result. Used as a Thumb callback by _fwalk during input refill.
 flush_stream_callback:
     push {lr}                                @ 0810fef8 00b5
     bl fflush                                @ 0810fefa 01f015f8
     pop {pc}                                 @ 0810fefe 00bd
+
+@ Refill a FILE input stream. Supply a reentrancy record and initialize stdio as needed. Restore pending pushback bytes when available. Otherwise prepare the buffer, flush relevant streams via _fwalk, and call the FILE read callback. Return zero when bytes are available or -1 on EOF or error.
 __srefill:
     push {r4,r5,lr}                          @ 0810ff00 30b5
     adds r4,r0,#0x0    @ 0810ff02 041c
     ldr r0,[r4,#0x54]                        @ 0810ff04 606d
     cmp r0,#0x0                              @ 0810ff06 0028
     bne LAB_0810ff10                         @ 0810ff08 02d1
-    ldr r0, DAT_0810ff6c                     @ 0810ff0a 1848
+    ldr r0, lit_newlib_impure_ptr_ff6c       @ 0810ff0a 1848
     ldr r0,[r0,#0x0]                         @ 0810ff0c 0068
     str r0,[r4,#0x54]                        @ 0810ff0e 6065
 LAB_0810ff10:
@@ -18008,8 +18007,8 @@ LAB_0810ff60:
     strh r0,[r4,#0xc]                        @ 0810ff66 a081
     b LAB_0810ff94                           @ 0810ff68 14e0
     .zero  0x2
-DAT_0810ff6c:
-    .word  0x09ed4d94                     @ 0810ff6c 944ded09
+lit_newlib_impure_ptr_ff6c:
+    .word  newlib_impure_ptr              @ 0810ff6c 944ded09  Read the default reentrancy record pointer when FILE + 0x54 is empty.
 LAB_0810ff70:
     ldr r1,[r4,#0x30]                        @ 0810ff70 216b
     cmp r1,#0x0                              @ 0810ff72 0029
@@ -18042,7 +18041,7 @@ LAB_0810ffa0:
     cmp r0,#0x0                              @ 0810ffa6 0028
     beq LAB_0810ffb2                         @ 0810ffa8 03d0
     ldr r0,[r4,#0x54]                        @ 0810ffaa 606d
-    ldr r1, DAT_0810ffd8                     @ 0810ffac 0a49
+    ldr r1, lit_srefill_flush_callback_ffd8  @ 0810ffac 0a49
     bl _fwalk                                @ 0810ffae 01f0f3f9
 LAB_0810ffb2:
     ldr r1,[r4,#0x10]                        @ 0810ffb2 2169
@@ -18052,7 +18051,7 @@ LAB_0810ffb2:
     ldr r3,[r4,#0x20]                        @ 0810ffba 236a
     bl invoke_r3                             @ 0810ffbc fef70afb
     str r0,[r4,#0x4]                         @ 0810ffc0 6060
-    ldr r1, DAT_0810ffdc                     @ 0810ffc2 0649
+    ldr r1, lit_newlib_file_clear_flag_13_ffdc @ 0810ffc2 0649
     ldrh r2,[r4,#0xc]                        @ 0810ffc4 a289
     ands r1,r2    @ 0810ffc6 1140
     movs r2,#0x0    @ 0810ffc8 0022
@@ -18063,10 +18062,10 @@ LAB_0810ffb2:
     bne LAB_0810ffe0                         @ 0810ffd2 05d1
     movs r0,#0x20    @ 0810ffd4 2020
     b LAB_0810ffe6                           @ 0810ffd6 06e0
-DAT_0810ffd8:
-    .word  0x0810fef9                     @ 0810ffd8 f9fe1008
-DAT_0810ffdc:
-    .word  0xffffdfff                     @ 0810ffdc ffdfffff
+lit_srefill_flush_callback_ffd8:
+    .word  flush_stream_callback + 1      @ 0810ffd8 f9fe1008  Pass the Thumb FILE flush callback to _fwalk.
+lit_newlib_file_clear_flag_13_ffdc:
+    .word  NEWLIB_FILE_CLEAR_FLAG_13      @ 0810ffdc ffdfffff  Clear FILE flags bit 13 after invoking its read callback.
 LAB_0810ffe0:
     movs r0,#0x0    @ 0810ffe0 0020
     str r0,[r4,#0x4]                         @ 0810ffe2 6060
@@ -19713,10 +19712,7 @@ LAB_08110c6a:
     .hword 0x46aa    @ 08110c74 aa46
     pop {r4,r5,r6,r7,pc}                     @ 08110c76 f0bd
 
-@ C standard library strtol(3) public entry point: passes r0 (nptr), r1 (endptr), r2 (base) to _strtol_r (0x08110b4c), automatically binding the global reentrancy pointer (DAT_08110c90=0x09ed4d94). Returns long in r0. Used by __svfscanf (0x0810f218) as a format-specifier callback (function pointer stored at DAT_0810f528/f538/f648 for '%i'/'%d' etc.). Shares the same reent-binding pattern with strtod (0x08110b28) and strtoul (0x08110dac), all using the same _impure_ptr constant.
-@ 
-@ Constants:
-@ - IMPURE_PTR=0x09ed4d94 (_impure_ptr global reentrancy structure pointer)
+@ Call _strtol_r with the default reentrancy record and the public strtol arguments in r0 through r2. The format scanner uses this Thumb entry for signed decimal and radix-detecting integer conversion.
 strtol:
     push {r4,r5,lr}                          @ 08110c78 30b5
     adds r4,r0,#0x0    @ 08110c7a 041c
@@ -19891,10 +19887,7 @@ LAB_08110d9c:
     pop {r4,r5,r6,r7,pc}                     @ 08110da8 f0bd
     .zero  0x2
 
-@ C standard library strtoul(3) public entry point: passes r0 (nptr), r1 (endptr), r2 (base) to _strtoul_r (0x08110c94), automatically binding the global reentrancy pointer (DAT_08110dc4=0x09ed4d94). Returns unsigned long in r0. Structurally symmetric with strtol (0x08110c78); differs only in callee (_strtoul_r returns unsigned long). Used by __svfscanf (0x0810f218) as a format-specifier callback for '%u'/'%o'/'%x' etc. (4 DAT references).
-@ 
-@ Constants:
-@ - IMPURE_PTR=0x09ed4d94 (_impure_ptr global reentrancy structure pointer)
+@ Call _strtoul_r with the default reentrancy record and the public strtoul arguments in r0 through r2. The format scanner uses this Thumb entry for unsigned integer and hexadecimal pointer conversion.
 strtoul:
     push {r4,r5,lr}                          @ 08110dac 30b5
     adds r4,r0,#0x0    @ 08110dae 041c

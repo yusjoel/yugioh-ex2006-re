@@ -1,0 +1,1 @@
+Resume the format loop in the established __svfscanf frame. Fetch the next format byte via sp + 0x260, dispatch whitespace, literal matching or percent conversion, and exit with the assignment count at the format terminator.

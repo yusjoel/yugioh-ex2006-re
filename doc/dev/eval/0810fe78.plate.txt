@@ -1,0 +1,1 @@
+Copy up to size times count bytes from the FILE buffer, refilling it as needed. Return count on a full read or the number of complete elements copied if refill fails.

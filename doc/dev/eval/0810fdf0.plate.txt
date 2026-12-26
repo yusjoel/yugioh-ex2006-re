@@ -1,0 +1,1 @@
+Build a 256-byte membership table for the scanf scanset. Recognize a leading caret for inversion, ascending hyphen ranges and the closing bracket. Return the next format address, or the address of the NUL terminator on an incomplete scanset.

@@ -22,3 +22,13 @@
 .equ LIBGCC_MULTIPLY_LOW_HALF_MASK, 0xffff  @ 64 位乘法的 16 位分量掩码。
 .equ WORD_ZERO_BYTE_BIAS, 0xfefefeff  @ 按字检测零字节，先加此值再与原值反码和每字节高位相与。
 .equ WORD_BYTE_HIGH_BITS, 0x80808080  @ 每字节最高位，供按字检测零字节。
+
+@ F23-Seg-9
+.equ SVFSCANF_FRAME_ALLOC_NEG_0X270, 0xfffffd90  @ 格式化输入例程的 0x270 B 栈帧分配增量。
+.equ SVFSCANF_INT_CLEAR_FLAGS_7_6_9, 0xfffffd3f  @ 整数扫描接收前导零时清标志位 6、7、9。
+.equ SVFSCANF_INT_CLEAR_FLAGS_8_6, 0xfffffe3f  @ 整数扫描接收数位后清标志位 6 到 8。
+.equ SVFSCANF_INTEGER_PREFIX_CURSOR_SP_OFFSET, 0x101  @ 整数缓冲区起始后 1 B 的栈偏移，用于 x 或 X 前缀。
+.equ SVFSCANF_INT_CLEAR_FLAG_8, 0xfffffeff  @ 整数扫描接收 x 或 X 后清位 8。
+.equ SVFSCANF_FLOAT_CLEAR_FLAGS_8_6, 0xfffffebf  @ 浮点扫描接收小数点时清标志位 6、8。
+.equ SVFSCANF_FLOAT_CLEAR_FLAGS_9_8, 0xfffffcff  @ 浮点扫描接收指数标记时清标志位 8、9。
+.equ NEWLIB_FILE_CLEAR_FLAG_13, 0xffffdfff  @ 调用 FILE 读回调后清标志位 13。

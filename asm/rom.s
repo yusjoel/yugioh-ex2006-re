@@ -2863,7 +2863,46 @@ decimal_format_str:  @ 0x09e56cf4
 sjis_fullwidth_digits:  @ 0x09e56cf8
     .byte  0x82, 0x4f, 0x82, 0x50, 0x82, 0x51, 0x82, 0x52, 0x82, 0x53, 0x82, 0x54, 0x82, 0x55, 0x82, 0x56  @ ０１２３４５６７
     .byte  0x82, 0x57, 0x82, 0x58, 0x81, 0x7c  @ ８９－
-	.incbin "roms/2343.gba", 0x1E56D0E, 0x1AC6
+    .incbin "roms/2343.gba", 0x1E56D0E, 0x1846
+newlib_scanf_integer_radix:  @ 0x09e58554
+    .hword 10, 1, 2, 3, 4, 5, 6, 7
+    .hword 8, 9, 10, 11, 12, 13, 14, 15
+    .hword 16
+    .incbin "roms/2343.gba", 0x1E58576, 0x3
+newlib_ctype_byte_flags:  @ 0x09e58579
+    .byte 32, 32, 32, 32, 32, 32, 32, 32
+    .byte 32, 40, 40, 40, 40, 40, 32, 32
+    .byte 32, 32, 32, 32, 32, 32, 32, 32
+    .byte 32, 32, 32, 32, 32, 32, 32, 32
+    .byte 136, 16, 16, 16, 16, 16, 16, 16
+    .byte 16, 16, 16, 16, 16, 16, 16, 16
+    .byte 4, 4, 4, 4, 4, 4, 4, 4
+    .byte 4, 4, 16, 16, 16, 16, 16, 16
+    .byte 16, 65, 65, 65, 65, 65, 65, 1
+    .byte 1, 1, 1, 1, 1, 1, 1, 1
+    .byte 1, 1, 1, 1, 1, 1, 1, 1
+    .byte 1, 1, 1, 16, 16, 16, 16, 16
+    .byte 16, 66, 66, 66, 66, 66, 66, 2
+    .byte 2, 2, 2, 2, 2, 2, 2, 2
+    .byte 2, 2, 2, 2, 2, 2, 2, 2
+    .byte 2, 2, 2, 16, 16, 16, 16, 32
+    .byte 0, 0, 0, 0, 0, 0, 0, 0
+    .byte 0, 0, 0, 0, 0, 0, 0, 0
+    .byte 0, 0, 0, 0, 0, 0, 0, 0
+    .byte 0, 0, 0, 0, 0, 0, 0, 0
+    .byte 0, 0, 0, 0, 0, 0, 0, 0
+    .byte 0, 0, 0, 0, 0, 0, 0, 0
+    .byte 0, 0, 0, 0, 0, 0, 0, 0
+    .byte 0, 0, 0, 0, 0, 0, 0, 0
+    .byte 0, 0, 0, 0, 0, 0, 0, 0
+    .byte 0, 0, 0, 0, 0, 0, 0, 0
+    .byte 0, 0, 0, 0, 0, 0, 0, 0
+    .byte 0, 0, 0, 0, 0, 0, 0, 0
+    .byte 0, 0, 0, 0, 0, 0, 0, 0
+    .byte 0, 0, 0, 0, 0, 0, 0, 0
+    .byte 0, 0, 0, 0, 0, 0, 0, 0
+    .byte 0, 0, 0, 0, 0, 0, 0, 0
+    .incbin "roms/2343.gba", 0x1E58679, 0x15B
 demo_scene_phase_table:                           @ 0x09e587d4 demo 场景阶段分派表 (THUMB fn ptr, addr|1)
 	.word reset_display_and_gl_state + 1          @ phase 0: 复位显示/GL 状态
 	.word load_demo_obj_resource_slot0 + 1        @ phase 1: 加载 demo OBJ 资源 slot0

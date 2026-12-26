@@ -1,0 +1,1 @@
+Refill a FILE input stream. Supply a reentrancy record and initialize stdio as needed. Restore pending pushback bytes when available. Otherwise prepare the buffer, flush relevant streams via _fwalk, and call the FILE read callback. Return zero when bytes are available or -1 on EOF or error.

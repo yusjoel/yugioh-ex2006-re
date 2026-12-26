@@ -1,0 +1,1 @@
+Scan a FILE input stream using the format and variadic argument list in r1 and r2. Track bytes consumed and assignments made. Dispatch format bytes and conversion classes, and use the integer and floating-point byte tables for numeric tokens. Return the assignment count or EOF on an input failure before any assignment.
