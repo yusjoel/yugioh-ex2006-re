@@ -1,0 +1,3 @@
+Unpack a binary64 source at r0 into the parts record at r1.
+Copy the source high and low words from +0 and +4 to a low-first stack pair, then extract the exponent and sign from the stack high word.
+Parts fields are kind, sign, exponent, and the low and high significand words at +0, +4, +8, +0xc, and +0x10. Preserve the NaN payload. On nonzero finite paths, shift the fraction left by eight guard bits, then normalize subnormals or insert the implicit leading bit for normal inputs.

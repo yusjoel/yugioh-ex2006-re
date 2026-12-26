@@ -141,3 +141,6 @@
 @ F24-Seg-6
 .equ gNewlibHeapBreak, 0x3005778  @ _sbrk 管理的 IWRAM 当前 break 字槽。
 .equ gNewlibHeapStart, 0x3005f78  @ 当前 break 为零时写入的 IWRAM 初始 break 地址。
+
+@ F24-Seg-7
+.equ gLibgccInvalidDoubleParts, 0x3005828  @ libgcc binary64 无效运算路径交给 __pack_d 的共享 parts 记录。

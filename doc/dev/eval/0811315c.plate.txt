@@ -1,0 +1,2 @@
+Multiply binary64 operands passed as high/low word pairs in r0/r1 and r2/r3.
+Unpack both operands and select special-value results before finite multiplication. Use the shared invalid-result record for zero times infinity. Combine four integer partial products, propagate carries and sticky bits, normalize, and pack the result with its high word in r0 and low word in r1.

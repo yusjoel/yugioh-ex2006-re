@@ -93,3 +93,9 @@
 .equ BINARY64_PACK_FRACTION_HIGH_LIMIT, 0x1fffffff  @ binary64 打包过程中，去除保护位前检查进位所用的内部高 word 上限。
 .equ BINARY64_HIGH_SIGN_EXPONENT_MASK, 0xfff00000  @ binary64 高 word 合并小数位时保留符号和指数。
 .equ BINARY64_HIGH_HALF_CLEAR_EXPONENT_MASK, 0xffff800f  @ 清 binary64 最高半字的指数字段，保留符号和小数余位。
+
+@ F24-Seg-7
+.equ BINARY64_INTERNAL_HIGH_UNNORMALIZED_LIMIT, 0xfffffff  @ binary64 内部有效数未达到归一化最高位时的高 word 上限。
+.equ BINARY64_EXPONENT_UNBIAS_DELTA, 0xfffffc01  @ binary64 正常数的编码指数去偏置增量 -1023。
+.equ BINARY64_INTERNAL_NORMAL_HIGH_BIT, 0x10000000  @ binary64 内部有效数高 word 的隐含最高位，包含八位保护位的移位布局。
+.equ BINARY64_MUL_CROSS_CARRY_HIGH_WORD, 0x1  @ binary64 乘法的交叉乘积加法溢出时，64 位进位对的高 word。

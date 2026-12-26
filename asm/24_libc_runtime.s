@@ -4449,6 +4449,10 @@ lit_binary64_exponent_field_mask_2da8:
     .word  BINARY64_EXPONENT_FIELD_MASK   @ 08112da8 ff070000  Keep the low 11 bits of the encoded exponent before inserting it.
 lit_binary64_high_half_clear_exponent_mask_2dac:
     .word  BINARY64_HIGH_HALF_CLEAR_EXPONENT_MASK @ 08112dac 0f80ffff  Clear exponent bits 4 through 14 of the upper halfword before inserting the exponent.
+
+@ Unpack a binary64 source at r0 into the parts record at r1.
+@ Copy the source high and low words from +0 and +4 to a low-first stack pair, then extract the exponent and sign from the stack high word.
+@ Parts fields are kind, sign, exponent, and the low and high significand words at +0, +4, +8, +0xc, and +0x10. Preserve the NaN payload. On nonzero finite paths, shift the fraction left by eight guard bits, then normalize subnormals or insert the implicit leading bit for normal inputs.
 __unpack_d:
     push {r4,r5,r6,r7,lr}                    @ 08112db0 f0b5
     sub sp,#0x8                              @ 08112db2 82b0
@@ -4477,7 +4481,7 @@ __unpack_d:
     str r0,[r6,#0x0]                         @ 08112de0 3060
     b LAB_08112e78                           @ 08112de2 49e0
 LAB_08112de4:
-    ldr r0, DAT_08112e1c                     @ 08112de4 0d48
+    ldr r0, lit_binary64_min_normal_exponent_2e1c @ 08112de4 0d48
     str r0,[r6,#0x8]                         @ 08112de6 b060
     lsrs r3,r4,#0x18    @ 08112de8 230e
     lsls r2,r5,#0x8    @ 08112dea 2a02
@@ -4488,7 +4492,7 @@ LAB_08112de4:
     adds r4,r0,#0x0    @ 08112df4 041c
     movs r0,#0x3    @ 08112df6 0320
     str r0,[r6,#0x0]                         @ 08112df8 3060
-    ldr r0, DAT_08112e20                     @ 08112dfa 0948
+    ldr r0, lit_binary64_internal_high_unnormalized_limit_2e20 @ 08112dfa 0948
     cmp r5,r0                                @ 08112dfc 8542
     bhi LAB_08112e54                         @ 08112dfe 29d8
     adds r7,r0,#0x0    @ 08112e00 071c
@@ -4506,12 +4510,12 @@ LAB_08112e02:
     cmp r5,r7                                @ 08112e16 bd42
     bls LAB_08112e02                         @ 08112e18 f3d9
     b LAB_08112e54                           @ 08112e1a 1be0
-DAT_08112e1c:
-    .word  0xfffffc02                     @ 08112e1c 02fcffff
-DAT_08112e20:
-    .word  0x0fffffff                     @ 08112e20 ffffff0f
+lit_binary64_min_normal_exponent_2e1c:
+    .word  BINARY64_MIN_NORMAL_EXPONENT   @ 08112e1c 02fcffff  Start subnormal normalization at the minimum normal exponent.
+lit_binary64_internal_high_unnormalized_limit_2e20:
+    .word  BINARY64_INTERNAL_HIGH_UNNORMALIZED_LIMIT @ 08112e20 ffffff0f  Shift the subnormal significand left while its high word is at or below this limit.
 LAB_08112e24:
-    ldr r0, DAT_08112e38                     @ 08112e24 0448
+    ldr r0, lit_binary64_exponent_field_mask_2e38 @ 08112e24 0448
     cmp r3,r0                                @ 08112e26 8342
     bne LAB_08112e5a                         @ 08112e28 17d1
     orrs r1,r5    @ 08112e2a 2943
@@ -4521,8 +4525,8 @@ LAB_08112e24:
     str r0,[r6,#0x0]                         @ 08112e32 3060
     b LAB_08112e78                           @ 08112e34 20e0
     .zero  0x2
-DAT_08112e38:
-    .word  0x000007ff                     @ 08112e38 ff070000
+lit_binary64_exponent_field_mask_2e38:
+    .word  BINARY64_EXPONENT_FIELD_MASK   @ 08112e38 ff070000  Recognize the all-ones biased exponent for infinities and NaNs.
 LAB_08112e3c:
     movs r2,#0x80    @ 08112e3c 8022
     lsls r2,r2,#0xc    @ 08112e3e 1203
@@ -4542,7 +4546,7 @@ LAB_08112e54:
     str r5,[r6,#0x10]                        @ 08112e56 3561
     b LAB_08112e78                           @ 08112e58 0ee0
 LAB_08112e5a:
-    ldr r1, DAT_08112e7c                     @ 08112e5a 0849
+    ldr r1, lit_binary64_exponent_unbias_delta_2e7c @ 08112e5a 0849
     adds r0,r3,r1    @ 08112e5c 5818
     str r0,[r6,#0x8]                         @ 08112e5e b060
     movs r0,#0x3    @ 08112e60 0320
@@ -4552,28 +4556,23 @@ LAB_08112e5a:
     adds r1,r3,#0x0    @ 08112e68 191c
     orrs r1,r2    @ 08112e6a 1143
     lsls r0,r4,#0x8    @ 08112e6c 2002
-    ldr r2, DAT_08112e80                     @ 08112e6e 044a
-    ldr r3, DAT_08112e84                     @ 08112e70 044b
+    ldr r2, lit_binary64_zero_word_2e80      @ 08112e6e 044a
+    ldr r3, lit_binary64_internal_normal_high_bit_2e84 @ 08112e70 044b
     orrs r1,r3    @ 08112e72 1943
     str r0,[r6,#0xc]                         @ 08112e74 f060
     str r1,[r6,#0x10]                        @ 08112e76 3161
 LAB_08112e78:
     add sp,#0x8                              @ 08112e78 02b0
     pop {r4,r5,r6,r7,pc}                     @ 08112e7a f0bd
-DAT_08112e7c:
-    .word  0xfffffc01                     @ 08112e7c 01fcffff
-DAT_08112e80:
-    .word  0x00000000                     @ 08112e80 00000000
-DAT_08112e84:
-    .word  0x10000000                     @ 08112e84 00000010
+lit_binary64_exponent_unbias_delta_2e7c:
+    .word  BINARY64_EXPONENT_UNBIAS_DELTA @ 08112e7c 01fcffff  Add minus 1023 to convert the normal biased exponent.
+lit_binary64_zero_word_2e80:
+    .word  BINARY64_ZERO_WORD             @ 08112e80 00000000  Load a zero word into r2 on the normal unpack path.
+lit_binary64_internal_normal_high_bit_2e84:
+    .word  BINARY64_INTERNAL_NORMAL_HIGH_BIT @ 08112e84 00000010  Insert the implicit leading bit at bit 28 of the internal high word.
 
-@ newlib/libgcc double-precision floating-point add/subtract core: receives two unpacked double component structs (r0=operand A ptr, r1=operand B ptr, r2=result ptr), performs NaN/Inf/zero propagation checks, aligns mantissas by exponent difference (max 0x3f shift), executes 64-bit signed add/sub with carry and normalization, writes result components.
-@ Called by __adddf3 (0x081130f4) and __subdf3 (0x08113124); both share this core after unpacking.
-@ Exit LAB_081130e4 -> pop returns to caller.
-@ 
-@ Constants:
-@ - MAX_EXP_DIFF=0x3f (exponent difference threshold; operand with smaller exponent is zeroed if exceeded)
-@ - EXP_BOUND=0x0fffffff (exponent overflow detection upper limit)
+@ Combine two unpacked binary64 parts records at r0 and r1 with result storage at r2.
+@ Special-value paths can return an operand, the supplied result storage, or the shared invalid-result record. For finite operands, align the significands with sticky bits in the shift loops, add or subtract according to the signs, and normalize as needed. Return the selected result-parts pointer in r0.
 exec_addsubdf3_core:
     push {r4,r5,r6,r7,lr}                    @ 08112e88 f0b5
     .hword 0x4657    @ 08112e8a 5746
@@ -4622,11 +4621,11 @@ LAB_08112ece:
     ldr r0,[r4,#0x4]                         @ 08112ed4 6068
     cmp r1,r0                                @ 08112ed6 8142
     beq LAB_08112ea8                         @ 08112ed8 e6d0
-    ldr r0, DAT_08112ee0                     @ 08112eda 0148
+    ldr r0, lit_libgcc_invalid_double_parts_2ee0 @ 08112eda 0148
     b LAB_081130e4                           @ 08112edc 02e1
     .zero  0x2
-DAT_08112ee0:
-    .word  0x03005828                     @ 08112ee0 28580003
+lit_libgcc_invalid_double_parts_2ee0:
+    .word  gLibgccInvalidDoubleParts      @ 08112ee0 28580003  Return the shared result-parts record for opposite-signed infinities.
 LAB_08112ee4:
     movs r1,#0x0    @ 08112ee4 0021
     cmp r0,#0x4                              @ 08112ee6 0428
@@ -4832,7 +4831,7 @@ LAB_08113048:
 LAB_08113054:
     adds r2,r2,r0    @ 08113054 1218
     adcs r3,r1    @ 08113056 4b41
-    ldr r0, DAT_08113090                     @ 08113058 0d48
+    ldr r0, lit_binary64_internal_high_unnormalized_limit_3090 @ 08113058 0d48
     cmp r3,r0                                @ 0811305a 8342
     bhi LAB_081130ac                         @ 0811305c 26d8
     cmp r3,r0                                @ 0811305e 8342
@@ -4861,8 +4860,8 @@ LAB_0811306a:
     asrs r3,r2,#0x1f    @ 0811308a d317
     b LAB_08113054                           @ 0811308c e2e7
     .zero  0x2
-DAT_08113090:
-    .word  0x0fffffff                     @ 08113090 ffffff0f
+lit_binary64_internal_high_unnormalized_limit_3090:
+    .word  BINARY64_INTERNAL_HIGH_UNNORMALIZED_LIMIT @ 08113090 ffffff0f  Compare the high word of the difference significand minus one before a left shift.
 LAB_08113094:
     .hword 0x4660    @ 08113094 6046
     .hword 0x4651    @ 08113096 5146
@@ -4881,7 +4880,7 @@ LAB_081130ac:
     .hword 0x4655    @ 081130ae 5546
     str r0,[r5,#0x0]                         @ 081130b0 2860
     ldr r1,[r5,#0x10]                        @ 081130b2 2969
-    ldr r0, DAT_081130f0                     @ 081130b4 0e48
+    ldr r0, lit_binary64_pack_fraction_high_limit_30f0 @ 081130b4 0e48
     cmp r1,r0                                @ 081130b6 8142
     bls LAB_081130e2                         @ 081130b8 13d9
     ldr r4,[r5,#0xc]                         @ 081130ba ec68
@@ -4913,8 +4912,11 @@ LAB_081130e4:
     .hword 0x46a1    @ 081130ea a146
     .hword 0x46aa    @ 081130ec aa46
     pop {r4,r5,r6,r7,pc}                     @ 081130ee f0bd
-DAT_081130f0:
-    .word  0x1fffffff                     @ 081130f0 ffffff1f
+lit_binary64_pack_fraction_high_limit_30f0:
+    .word  BINARY64_PACK_FRACTION_HIGH_LIMIT @ 081130f0 ffffff1f  Check the internal sum high word for a carry requiring a right shift.
+
+@ Add two binary64 operands passed as high/low word pairs in r0/r1 and r2/r3.
+@ Unpack both operands, call exec_addsubdf3_core, and pass the selected result-parts pointer to __pack_d. Return the high word in r0 and low word in r1.
 __adddf3:
     push {r4,lr}                             @ 081130f4 10b5
     sub sp,#0x4c                             @ 081130f6 93b0
@@ -4936,6 +4938,9 @@ __adddf3:
     bl __pack_d                              @ 0811311c fff7a4fd
     add sp,#0x4c                             @ 08113120 13b0
     pop {r4,pc}                              @ 08113122 10bd
+
+@ Subtract the second binary64 operand from the first. The operands arrive as high/low word pairs in r0/r1 and r2/r3.
+@ Unpack both operands, toggle the second parts record's sign, and call exec_addsubdf3_core. Return the packed high word in r0 and low word in r1.
 __subdf3:
     push {r4,lr}                             @ 08113124 10b5
     sub sp,#0x4c                             @ 08113126 93b0
@@ -4961,6 +4966,9 @@ __subdf3:
     bl __pack_d                              @ 08113154 fff788fd
     add sp,#0x4c                             @ 08113158 13b0
     pop {r4,pc}                              @ 0811315a 10bd
+
+@ Multiply binary64 operands passed as high/low word pairs in r0/r1 and r2/r3.
+@ Unpack both operands and select special-value results before finite multiplication. Use the shared invalid-result record for zero times infinity. Combine four integer partial products, propagate carries and sticky bits, normalize, and pack the result with its high word in r0 and low word in r1.
 __muldf3:
     push {r4,r5,r6,r7,lr}                    @ 0811315c f0b5
     .hword 0x4657    @ 0811315e 5746
@@ -5032,11 +5040,11 @@ LAB_081131d6:
     cmp r0,#0x0                              @ 081131d6 0028
     beq LAB_081131e4                         @ 081131d8 04d0
 LAB_081131da:
-    ldr r0, DAT_081131e0                     @ 081131da 0148
+    ldr r0, lit_libgcc_invalid_double_parts_31e0 @ 081131da 0148
     b LAB_081133e2                           @ 081131dc 01e1
     .zero  0x2
-DAT_081131e0:
-    .word  0x03005828                     @ 081131e0 28580003
+lit_libgcc_invalid_double_parts_31e0:
+    .word  gLibgccInvalidDoubleParts      @ 081131e0 28580003  Select the same shared result-parts record for zero times infinity.
 LAB_081131e4:
     .hword 0x4641    @ 081131e4 4146
     ldr r0,[r1,#0x4]                         @ 081131e6 4868
@@ -5136,8 +5144,8 @@ LAB_08113228:
     cmp r6,r2                                @ 0811329c 9642
     bls LAB_081132a8                         @ 0811329e 03d9
 LAB_081132a0:
-    ldr r5, DAT_081133f8                     @ 081132a0 554d
-    ldr r4, DAT_081133f4                     @ 081132a2 544c
+    ldr r5, lit_binary64_mul_cross_carry_high_word_33f8 @ 081132a0 554d
+    ldr r4, lit_binary64_zero_word_33f4      @ 081132a2 544c
     str r4,[sp,#0x6c]                        @ 081132a4 1b94
     str r5,[sp,#0x70]                        @ 081132a6 1c95
 LAB_081132a8:
@@ -5193,7 +5201,7 @@ LAB_081132d4:
     str r0,[sp,#0x2c]                        @ 08113306 0b90
     adds r2,#0x4    @ 08113308 0432
     str r2,[sp,#0x30]                        @ 0811330a 0c92
-    ldr r0, DAT_081133fc                     @ 0811330c 3b48
+    ldr r0, lit_binary64_pack_fraction_high_limit_33fc @ 0811330c 3b48
     cmp r5,r0                                @ 0811330e 8542
     bls LAB_08113356                         @ 08113310 21d9
     movs r1,#0x1    @ 08113312 0121
@@ -5233,7 +5241,7 @@ LAB_08113340:
     .hword 0x4660    @ 08113352 6046
     str r0,[sp,#0x30]                        @ 08113354 0c90
 LAB_08113356:
-    ldr r0, DAT_08113400                     @ 08113356 2a48
+    ldr r0, lit_binary64_internal_high_unnormalized_limit_3400 @ 08113356 2a48
     cmp r5,r0                                @ 08113358 8542
     bhi LAB_081133a8                         @ 0811335a 25d8
     movs r1,#0x80    @ 0811335c 8021
@@ -5317,14 +5325,14 @@ LAB_081133e2:
     .hword 0x46aa    @ 081133ee aa46
     pop {r4,r5,r6,r7,pc}                     @ 081133f0 f0bd
     .zero  0x2
-DAT_081133f4:
-    .word  0x00000000                     @ 081133f4 00000000
-DAT_081133f8:
-    .word  0x00000001                     @ 081133f8 01000000
-DAT_081133fc:
-    .word  0x1fffffff                     @ 081133fc ffffff1f
-DAT_08113400:
-    .word  0x0fffffff                     @ 08113400 ffffff0f
+lit_binary64_zero_word_33f4:
+    .word  BINARY64_ZERO_WORD             @ 081133f4 00000000  Set the low word of the cross-product carry pair to zero.
+lit_binary64_mul_cross_carry_high_word_33f8:
+    .word  BINARY64_MUL_CROSS_CARRY_HIGH_WORD @ 081133f8 01000000  Set the high word of the cross-product carry pair to one.
+lit_binary64_pack_fraction_high_limit_33fc:
+    .word  BINARY64_PACK_FRACTION_HIGH_LIMIT @ 081133fc ffffff1f  Test the high product word for a carry requiring a right shift.
+lit_binary64_internal_high_unnormalized_limit_3400:
+    .word  BINARY64_INTERNAL_HIGH_UNNORMALIZED_LIMIT @ 08113400 ffffff0f  Shift the product significand left while its high word is at or below this limit.
 __divdf3:
     push {r4,r5,r6,r7,lr}                    @ 08113404 f0b5
     sub sp,#0x48                             @ 08113406 92b0

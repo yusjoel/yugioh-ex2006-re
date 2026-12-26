@@ -1,0 +1,2 @@
+Subtract the second binary64 operand from the first. The operands arrive as high/low word pairs in r0/r1 and r2/r3.
+Unpack both operands, toggle the second parts record's sign, and call exec_addsubdf3_core. Return the packed high word in r0 and low word in r1.
