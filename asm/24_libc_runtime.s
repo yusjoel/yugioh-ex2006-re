@@ -8887,240 +8887,241 @@ sound_sequence_set_23_stream:
     .incbin "roms/2343.gba", 0x1d7e60, 0x39  @ 081d7e60 sha256=6c748e8a88934cbed5d37b82ca2dad063fbe1e742e8abeeb8fee77f43344b4e5
     .zero  0x7
 sound_sample_pointer_table:
-    .word  0x081d8244                     @ 081d7ea0 44821d08
-    .word  0x081d8350                     @ 081d7ea4 50831d08
-    .word  0x081d93d0                     @ 081d7ea8 d0931d08
-    .word  0x081d9f80                     @ 081d7eac 809f1d08
-    .word  0x081dacd4                     @ 081d7eb0 d4ac1d08
-    .word  0x081dbb20                     @ 081d7eb4 20bb1d08
-    .word  0x081dcb9c                     @ 081d7eb8 9ccb1d08
-    .word  0x081dd844                     @ 081d7ebc 44d81d08
-    .word  0x081de5cc                     @ 081d7ec0 cce51d08
-    .word  0x081df238                     @ 081d7ec4 38f21d08
-    .word  0x081e02b4                     @ 081d7ec8 b4021e08
-    .word  0x081e0f84                     @ 081d7ecc 840f1e08
-    .word  0x081e1cdc                     @ 081d7ed0 dc1c1e08
-    .word  0x081e2b28                     @ 081d7ed4 282b1e08
-    .word  0x081e3ba4                     @ 081d7ed8 a43b1e08
-    .word  0x081e484c                     @ 081d7edc 4c481e08
-    .word  0x081e55d8                     @ 081d7ee0 d8551e08
-    .word  0x081e6424                     @ 081d7ee4 24641e08
-    .word  0x081e8754                     @ 081d7ee8 54871e08
-    .word  0x081e8c9c                     @ 081d7eec 9c8c1e08
-    .word  0x081ea604                     @ 081d7ef0 04a61e08
-    .word  0x081eb4b0                     @ 081d7ef4 b0b41e08
-    .word  0x081ef38c                     @ 081d7ef8 8cf31e08
-    .word  0x081f0560                     @ 081d7efc 60051f08
-    .word  0x081f17ac                     @ 081d7f00 ac171f08
-    .word  0x081f1e28                     @ 081d7f04 281e1f08
-    .word  0x081f3138                     @ 081d7f08 38311f08
-    .word  0x081f3e78                     @ 081d7f0c 783e1f08
-    .word  0x081f648c                     @ 081d7f10 8c641f08
-    .word  0x081f66c8                     @ 081d7f14 c8661f08
-    .word  0x081f8664                     @ 081d7f18 64861f08
-    .word  0x081f96b4                     @ 081d7f1c b4961f08
-    .word  0x081f9c58                     @ 081d7f20 589c1f08
-    .word  0x081faf8c                     @ 081d7f24 8caf1f08
-    .word  0x081fb4f8                     @ 081d7f28 f8b41f08
-    .word  0x081fb730                     @ 081d7f2c 30b71f08
-    .word  0x081fb7d8                     @ 081d7f30 d8b71f08
-    .word  0x081fb9d0                     @ 081d7f34 d0b91f08
-    .word  0x081ff400                     @ 081d7f38 00f41f08
-    .word  0x082022fc                     @ 081d7f3c fc222008
-    .word  0x08203f20                     @ 081d7f40 203f2008
-    .word  0x08205a8c                     @ 081d7f44 8c5a2008
-    .word  0x08206e14                     @ 081d7f48 146e2008
-    .word  0x08207760                     @ 081d7f4c 60772008
-    .word  0x082084d4                     @ 081d7f50 d4842008
-    .word  0x0820dd4c                     @ 081d7f54 4cdd2008
-    .word  0x082131a4                     @ 081d7f58 a4312108
-    .word  0x08215f0c                     @ 081d7f5c 0c5f2108
-    .word  0x08218cac                     @ 081d7f60 ac8c2108
-    .word  0x0821afe8                     @ 081d7f64 e8af2108
-    .word  0x0821f52c                     @ 081d7f68 2cf52108
-    .word  0x08220e6c                     @ 081d7f6c 6c0e2208
-    .word  0x082230f0                     @ 081d7f70 f0302208
-    .word  0x08223ad8                     @ 081d7f74 d83a2208
-    .word  0x08224bf0                     @ 081d7f78 f04b2208
-    .word  0x08227dc8                     @ 081d7f7c c87d2208
-    .word  0x0822b57c                     @ 081d7f80 7cb52208
-    .word  0x0822e464                     @ 081d7f84 64e42208
-    .word  0x0823135c                     @ 081d7f88 5c132308
-    .word  0x08234210                     @ 081d7f8c 10422308
-    .word  0x08237210                     @ 081d7f90 10722308
-    .word  0x082391e0                     @ 081d7f94 e0912308
-    .word  0x0823ade8                     @ 081d7f98 e8ad2308
-    .word  0x08241858                     @ 081d7f9c 58182408
-    .word  0x08248b44                     @ 081d7fa0 448b2408
-    .word  0x0824b52c                     @ 081d7fa4 2cb52408
-    .word  0x0824d1e4                     @ 081d7fa8 e4d12408
-    .word  0x0824ef38                     @ 081d7fac 38ef2408
-    .word  0x08251e18                     @ 081d7fb0 181e2508
-    .word  0x08253de0                     @ 081d7fb4 e03d2508
-    .word  0x08254364                     @ 081d7fb8 64432508
-    .word  0x082560e8                     @ 081d7fbc e8602508
-    .word  0x08256f74                     @ 081d7fc0 746f2508
-    .word  0x0825822c                     @ 081d7fc4 2c822508
-    .word  0x08259cec                     @ 081d7fc8 ec9c2508
-    .word  0x0825a9bc                     @ 081d7fcc bca92508
-    .word  0x0825c46c                     @ 081d7fd0 6cc42508
-    .word  0x0825ccb4                     @ 081d7fd4 b4cc2508
-    .word  0x0825d7fc                     @ 081d7fd8 fcd72508
-    .word  0x0825ebe0                     @ 081d7fdc e0eb2508
-    .word  0x0825f468                     @ 081d7fe0 68f42508
-    .word  0x0825fed0                     @ 081d7fe4 d0fe2508
-    .word  0x082605ec                     @ 081d7fe8 ec052608
-    .word  0x08260ce8                     @ 081d7fec e80c2608
-    .word  0x08262938                     @ 081d7ff0 38292608
-    .word  0x08264adc                     @ 081d7ff4 dc4a2608
-    .word  0x082678d4                     @ 081d7ff8 d4782608
-    .word  0x08269548                     @ 081d7ffc 48952608
-    .word  0x0826f334                     @ 081d8000 34f32608
-    .word  0x08274d24                     @ 081d8004 244d2708
-    .word  0x0827a954                     @ 081d8008 54a92708
-    .word  0x08280890                     @ 081d800c 90082808
-    .word  0x082865e8                     @ 081d8010 e8652808
-    .word  0x0828c544                     @ 081d8014 44c52808
-    .word  0x082922d8                     @ 081d8018 d8222908
-    .word  0x08297e34                     @ 081d801c 347e2908
-    .word  0x0829dd6c                     @ 081d8020 6cdd2908
-    .word  0x082a0870                     @ 081d8024 70082a08
-    .word  0x082a3460                     @ 081d8028 60342a08
-    .word  0x082a61a4                     @ 081d802c a4612a08
-    .word  0x082a8b78                     @ 081d8030 788b2a08
-    .word  0x082ab638                     @ 081d8034 38b62a08
-    .word  0x082ae258                     @ 081d8038 58e22a08
-    .word  0x082b0980                     @ 081d803c 80092b08
-    .word  0x082b31c8                     @ 081d8040 c8312b08
-    .word  0x082b55f8                     @ 081d8044 f8552b08
-    .word  0x082b8094                     @ 081d8048 94802b08
-    .word  0x082ba90c                     @ 081d804c 0ca92b08
-    .word  0x082bcdf0                     @ 081d8050 f0cd2b08
-    .word  0x082bf098                     @ 081d8054 98f02b08
-    .word  0x082c1898                     @ 081d8058 98182c08
-    .word  0x082c39b8                     @ 081d805c b8392c08
-    .word  0x082c5a6c                     @ 081d8060 6c5a2c08
-    .word  0x082c6424                     @ 081d8064 24642c08
-    .word  0x082c6bf4                     @ 081d8068 f46b2c08
-    .word  0x082c7f98                     @ 081d806c 987f2c08
-    .word  0x082c8350                     @ 081d8070 50832c08
-    .word  0x082c9c44                     @ 081d8074 449c2c08
-    .word  0x082cc26c                     @ 081d8078 6cc22c08
-    .word  0x082cd2f4                     @ 081d807c f4d22c08
-    .word  0x082cd9f8                     @ 081d8080 f8d92c08
-    .word  0x082cf4c8                     @ 081d8084 c8f42c08
-    .word  0x082cf95c                     @ 081d8088 5cf92c08
-    .word  0x082cffb0                     @ 081d808c b0ff2c08
-    .word  0x082d1004                     @ 081d8090 04102d08
-    .word  0x082d1214                     @ 081d8094 14122d08
-    .word  0x082d1ba0                     @ 081d8098 a01b2d08
-    .word  0x082d2bd8                     @ 081d809c d82b2d08
-    .word  0x082d311c                     @ 081d80a0 1c312d08
-    .word  0x082d3b30                     @ 081d80a4 303b2d08
-    .word  0x082d4ef8                     @ 081d80a8 f84e2d08
-    .word  0x082d55e8                     @ 081d80ac e8552d08
-    .word  0x082d6cac                     @ 081d80b0 ac6c2d08
-    .word  0x082d8c5c                     @ 081d80b4 5c8c2d08
-    .word  0x082da4a4                     @ 081d80b8 a4a42d08
-    .word  0x082dc48c                     @ 081d80bc 8cc42d08
-    .word  0x082df98c                     @ 081d80c0 8cf92d08
-    .word  0x082e3b8c                     @ 081d80c4 8c3b2e08
-    .word  0x082e5ed8                     @ 081d80c8 d85e2e08
-    .word  0x082e84a4                     @ 081d80cc a4842e08
-    .word  0x082eaa34                     @ 081d80d0 34aa2e08
-    .word  0x082edd30                     @ 081d80d4 30dd2e08
-    .word  0x082f345c                     @ 081d80d8 5c342f08
-    .word  0x082fbb94                     @ 081d80dc 94bb2f08
-    .word  0x082fdec4                     @ 081d80e0 c4de2f08
-    .word  0x08301cb4                     @ 081d80e4 b41c3008
-    .word  0x08305ae8                     @ 081d80e8 e85a3008
-    .word  0x0830990c                     @ 081d80ec 0c993008
-    .word  0x0830d6d0                     @ 081d80f0 d0d63008
-    .word  0x0830f19c                     @ 081d80f4 9cf13008
-    .word  0x08310408                     @ 081d80f8 08043108
-    .word  0x083107c0                     @ 081d80fc c0073108
-    .word  0x08311c04                     @ 081d8100 041c3108
-    .word  0x083125a0                     @ 081d8104 a0253108
-    .word  0x08313a34                     @ 081d8108 343a3108
-    .word  0x08313f28                     @ 081d810c 283f3108
-    .word  0x083150f8                     @ 081d8110 f8503108
-    .word  0x08315574                     @ 081d8114 74553108
-    .word  0x08316db4                     @ 081d8118 b46d3108
-    .word  0x08317cbc                     @ 081d811c bc7c3108
-    .word  0x0831916c                     @ 081d8120 6c913108
-    .word  0x08319f78                     @ 081d8124 789f3108
-    .word  0x0831af50                     @ 081d8128 50af3108
-    .word  0x0831be54                     @ 081d812c 54be3108
-    .word  0x0831cdec                     @ 081d8130 eccd3108
-    .word  0x0831d934                     @ 081d8134 34d93108
-    .word  0x0831eaf4                     @ 081d8138 f4ea3108
-    .word  0x0831f6e8                     @ 081d813c e8f63108
-    .word  0x083205a0                     @ 081d8140 a0053208
-    .word  0x0832165c                     @ 081d8144 5c163208
-    .word  0x08322660                     @ 081d8148 60263208
-    .word  0x0832351c                     @ 081d814c 1c353208
-    .word  0x08324574                     @ 081d8150 74453208
-    .word  0x083253c0                     @ 081d8154 c0533208
-    .word  0x08326190                     @ 081d8158 90613208
-    .word  0x08327020                     @ 081d815c 20703208
-    .word  0x08328148                     @ 081d8160 48813208
-    .word  0x08328e00                     @ 081d8164 008e3208
-    .word  0x0832a0b0                     @ 081d8168 b0a03208
-    .word  0x0832b090                     @ 081d816c 90b03208
-    .word  0x0832df70                     @ 081d8170 70df3208
-    .word  0x0832e208                     @ 081d8174 08e23208
-    .word  0x0832e63c                     @ 081d8178 3ce63208
-    .word  0x0832e974                     @ 081d817c 74e93208
-    .word  0x0832f828                     @ 081d8180 28f83208
-    .word  0x083302a8                     @ 081d8184 a8023308
-    .word  0x083306d8                     @ 081d8188 d8063308
-    .word  0x08333328                     @ 081d818c 28333308
-    .word  0x083335b8                     @ 081d8190 b8353308
-    .word  0x08334350                     @ 081d8194 50433308
-    .word  0x08336f98                     @ 081d8198 986f3308
-    .word  0x08337d58                     @ 081d819c 587d3308
-    .word  0x08338c00                     @ 081d81a0 008c3308
-    .word  0x0833b838                     @ 081d81a4 38b83308
-    .word  0x0833c648                     @ 081d81a8 48c63308
-    .word  0x0833ca18                     @ 081d81ac 18ca3308
-    .word  0x0833df48                     @ 081d81b0 48df3308
-    .word  0x0833e924                     @ 081d81b4 24e93308
-    .word  0x0833f2a4                     @ 081d81b8 a4f23308
-    .word  0x0833fd14                     @ 081d81bc 14fd3308
-    .word  0x08341240                     @ 081d81c0 40123408
-    .word  0x083419dc                     @ 081d81c4 dc193408
-    .word  0x08342474                     @ 081d81c8 74243408
-    .word  0x08342f80                     @ 081d81cc 802f3408
-    .word  0x083444b0                     @ 081d81d0 b0443408
-    .word  0x08344f1c                     @ 081d81d4 1c4f3408
-    .word  0x08345998                     @ 081d81d8 98593408
-    .word  0x08346180                     @ 081d81dc 80613408
-    .word  0x083476ac                     @ 081d81e0 ac763408
-    .word  0x08347fc0                     @ 081d81e4 c07f3408
-    .word  0x08348684                     @ 081d81e8 84863408
-    .word  0x08348e6c                     @ 081d81ec 6c8e3408
-    .word  0x0834b0ac                     @ 081d81f0 acb03408
-    .word  0x0834b480                     @ 081d81f4 80b43408
-    .word  0x08351704                     @ 081d81f8 04173508
-    .word  0x0835800c                     @ 081d81fc 0c803508
-    .word  0x0835fed8                     @ 081d8200 d8fe3508
-    .word  0x08365cbc                     @ 081d8204 bc5c3608
-    .word  0x0836bb40                     @ 081d8208 40bb3608
-    .word  0x08370b44                     @ 081d820c 440b3708
-    .word  0x08375c48                     @ 081d8210 485c3708
-    .word  0x0837a2cc                     @ 081d8214 cca23708
-    .word  0x0837c1e0                     @ 081d8218 e0c13708
-    .word  0x0837e9c4                     @ 081d821c c4e93708
-    .word  0x08381b98                     @ 081d8220 981b3808
-    .word  0x08387758                     @ 081d8224 58773808
-    .word  0x0838b658                     @ 081d8228 58b63808
-    .word  0x0838e4b8                     @ 081d822c b8e43808
-    .word  0x083c5180                     @ 081d8230 80513c08
-    .word  0x083fc334                     @ 081d8234 34c33f08
-    .word  0x0842fb54                     @ 081d8238 54fb4208
-    .word  0x08462c20                     @ 081d823c 202c4608
-    .word  0x08490a10                     @ 081d8240 100a4908
-DAT_081d8244:
+    @ Default sample directory. The 233 four-byte entries point to individual sample headers in sound_sample_bank.
+    .word  sound_sample_bank              @ 081d7ea0 44821d08
+    .word  sound_sample_bank + 0x10c      @ 081d7ea4 50831d08
+    .word  sound_sample_bank + 0x118c     @ 081d7ea8 d0931d08
+    .word  sound_sample_bank + 0x1d3c     @ 081d7eac 809f1d08
+    .word  sound_sample_bank + 0x2a90     @ 081d7eb0 d4ac1d08
+    .word  sound_sample_bank + 0x38dc     @ 081d7eb4 20bb1d08
+    .word  sound_sample_bank + 0x4958     @ 081d7eb8 9ccb1d08
+    .word  sound_sample_bank + 0x5600     @ 081d7ebc 44d81d08
+    .word  sound_sample_bank + 0x6388     @ 081d7ec0 cce51d08
+    .word  sound_sample_bank + 0x6ff4     @ 081d7ec4 38f21d08
+    .word  sound_sample_bank + 0x8070     @ 081d7ec8 b4021e08
+    .word  sound_sample_bank + 0x8d40     @ 081d7ecc 840f1e08
+    .word  sound_sample_bank + 0x9a98     @ 081d7ed0 dc1c1e08
+    .word  sound_sample_bank + 0xa8e4     @ 081d7ed4 282b1e08
+    .word  sound_sample_bank + 0xb960     @ 081d7ed8 a43b1e08
+    .word  sound_sample_bank + 0xc608     @ 081d7edc 4c481e08
+    .word  sound_sample_bank + 0xd394     @ 081d7ee0 d8551e08
+    .word  sound_sample_bank + 0xe1e0     @ 081d7ee4 24641e08
+    .word  sound_sample_bank + 0x10510    @ 081d7ee8 54871e08
+    .word  sound_sample_bank + 0x10a58    @ 081d7eec 9c8c1e08
+    .word  sound_sample_bank + 0x123c0    @ 081d7ef0 04a61e08
+    .word  sound_sample_bank + 0x1326c    @ 081d7ef4 b0b41e08
+    .word  sound_sample_bank + 0x17148    @ 081d7ef8 8cf31e08
+    .word  sound_sample_bank + 0x1831c    @ 081d7efc 60051f08
+    .word  sound_sample_bank + 0x19568    @ 081d7f00 ac171f08
+    .word  sound_sample_bank + 0x19be4    @ 081d7f04 281e1f08
+    .word  sound_sample_bank + 0x1aef4    @ 081d7f08 38311f08
+    .word  sound_sample_bank + 0x1bc34    @ 081d7f0c 783e1f08
+    .word  sound_sample_bank + 0x1e248    @ 081d7f10 8c641f08
+    .word  sound_sample_bank + 0x1e484    @ 081d7f14 c8661f08
+    .word  sound_sample_bank + 0x20420    @ 081d7f18 64861f08
+    .word  sound_sample_bank + 0x21470    @ 081d7f1c b4961f08
+    .word  sound_sample_bank + 0x21a14    @ 081d7f20 589c1f08
+    .word  sound_sample_bank + 0x22d48    @ 081d7f24 8caf1f08
+    .word  sound_sample_bank + 0x232b4    @ 081d7f28 f8b41f08
+    .word  sound_sample_bank + 0x234ec    @ 081d7f2c 30b71f08
+    .word  sound_sample_bank + 0x23594    @ 081d7f30 d8b71f08
+    .word  sound_sample_bank + 0x2378c    @ 081d7f34 d0b91f08
+    .word  sound_sample_bank + 0x271bc    @ 081d7f38 00f41f08
+    .word  sound_sample_bank + 0x2a0b8    @ 081d7f3c fc222008
+    .word  sound_sample_bank + 0x2bcdc    @ 081d7f40 203f2008
+    .word  sound_sample_bank + 0x2d848    @ 081d7f44 8c5a2008
+    .word  sound_sample_bank + 0x2ebd0    @ 081d7f48 146e2008
+    .word  sound_sample_bank + 0x2f51c    @ 081d7f4c 60772008
+    .word  sound_sample_bank + 0x30290    @ 081d7f50 d4842008
+    .word  sound_sample_bank + 0x35b08    @ 081d7f54 4cdd2008
+    .word  sound_sample_bank + 0x3af60    @ 081d7f58 a4312108
+    .word  sound_sample_bank + 0x3dcc8    @ 081d7f5c 0c5f2108
+    .word  sound_sample_bank + 0x40a68    @ 081d7f60 ac8c2108
+    .word  sound_sample_bank + 0x42da4    @ 081d7f64 e8af2108
+    .word  sound_sample_bank + 0x472e8    @ 081d7f68 2cf52108
+    .word  sound_sample_bank + 0x48c28    @ 081d7f6c 6c0e2208
+    .word  sound_sample_bank + 0x4aeac    @ 081d7f70 f0302208
+    .word  sound_sample_bank + 0x4b894    @ 081d7f74 d83a2208
+    .word  sound_sample_bank + 0x4c9ac    @ 081d7f78 f04b2208
+    .word  sound_sample_bank + 0x4fb84    @ 081d7f7c c87d2208
+    .word  sound_sample_bank + 0x53338    @ 081d7f80 7cb52208
+    .word  sound_sample_bank + 0x56220    @ 081d7f84 64e42208
+    .word  sound_sample_bank + 0x59118    @ 081d7f88 5c132308
+    .word  sound_sample_bank + 0x5bfcc    @ 081d7f8c 10422308
+    .word  sound_sample_bank + 0x5efcc    @ 081d7f90 10722308
+    .word  sound_sample_bank + 0x60f9c    @ 081d7f94 e0912308
+    .word  sound_sample_bank + 0x62ba4    @ 081d7f98 e8ad2308
+    .word  sound_sample_bank + 0x69614    @ 081d7f9c 58182408
+    .word  sound_sample_bank + 0x70900    @ 081d7fa0 448b2408
+    .word  sound_sample_bank + 0x732e8    @ 081d7fa4 2cb52408
+    .word  sound_sample_bank + 0x74fa0    @ 081d7fa8 e4d12408
+    .word  sound_sample_bank + 0x76cf4    @ 081d7fac 38ef2408
+    .word  sound_sample_bank + 0x79bd4    @ 081d7fb0 181e2508
+    .word  sound_sample_bank + 0x7bb9c    @ 081d7fb4 e03d2508
+    .word  sound_sample_bank + 0x7c120    @ 081d7fb8 64432508
+    .word  sound_sample_bank + 0x7dea4    @ 081d7fbc e8602508
+    .word  sound_sample_bank + 0x7ed30    @ 081d7fc0 746f2508
+    .word  sound_sample_bank + 0x7ffe8    @ 081d7fc4 2c822508
+    .word  sound_sample_bank + 0x81aa8    @ 081d7fc8 ec9c2508
+    .word  sound_sample_bank + 0x82778    @ 081d7fcc bca92508
+    .word  sound_sample_bank + 0x84228    @ 081d7fd0 6cc42508
+    .word  sound_sample_bank + 0x84a70    @ 081d7fd4 b4cc2508
+    .word  sound_sample_bank + 0x855b8    @ 081d7fd8 fcd72508
+    .word  sound_sample_bank + 0x8699c    @ 081d7fdc e0eb2508
+    .word  sound_sample_bank + 0x87224    @ 081d7fe0 68f42508
+    .word  sound_sample_bank + 0x87c8c    @ 081d7fe4 d0fe2508
+    .word  sound_sample_bank + 0x883a8    @ 081d7fe8 ec052608
+    .word  sound_sample_bank + 0x88aa4    @ 081d7fec e80c2608
+    .word  sound_sample_bank + 0x8a6f4    @ 081d7ff0 38292608
+    .word  sound_sample_bank + 0x8c898    @ 081d7ff4 dc4a2608
+    .word  sound_sample_bank + 0x8f690    @ 081d7ff8 d4782608
+    .word  sound_sample_bank + 0x91304    @ 081d7ffc 48952608
+    .word  sound_sample_bank + 0x970f0    @ 081d8000 34f32608
+    .word  sound_sample_bank + 0x9cae0    @ 081d8004 244d2708
+    .word  sound_sample_bank + 0xa2710    @ 081d8008 54a92708
+    .word  sound_sample_bank + 0xa864c    @ 081d800c 90082808
+    .word  sound_sample_bank + 0xae3a4    @ 081d8010 e8652808
+    .word  sound_sample_bank + 0xb4300    @ 081d8014 44c52808
+    .word  sound_sample_bank + 0xba094    @ 081d8018 d8222908
+    .word  sound_sample_bank + 0xbfbf0    @ 081d801c 347e2908
+    .word  sound_sample_bank + 0xc5b28    @ 081d8020 6cdd2908
+    .word  sound_sample_bank + 0xc862c    @ 081d8024 70082a08
+    .word  sound_sample_bank + 0xcb21c    @ 081d8028 60342a08
+    .word  sound_sample_bank + 0xcdf60    @ 081d802c a4612a08
+    .word  sound_sample_bank + 0xd0934    @ 081d8030 788b2a08
+    .word  sound_sample_bank + 0xd33f4    @ 081d8034 38b62a08
+    .word  sound_sample_bank + 0xd6014    @ 081d8038 58e22a08
+    .word  sound_sample_bank + 0xd873c    @ 081d803c 80092b08
+    .word  sound_sample_bank + 0xdaf84    @ 081d8040 c8312b08
+    .word  sound_sample_bank + 0xdd3b4    @ 081d8044 f8552b08
+    .word  sound_sample_bank + 0xdfe50    @ 081d8048 94802b08
+    .word  sound_sample_bank + 0xe26c8    @ 081d804c 0ca92b08
+    .word  sound_sample_bank + 0xe4bac    @ 081d8050 f0cd2b08
+    .word  sound_sample_bank + 0xe6e54    @ 081d8054 98f02b08
+    .word  sound_sample_bank + 0xe9654    @ 081d8058 98182c08
+    .word  sound_sample_bank + 0xeb774    @ 081d805c b8392c08
+    .word  sound_sample_bank + 0xed828    @ 081d8060 6c5a2c08
+    .word  sound_sample_bank + 0xee1e0    @ 081d8064 24642c08
+    .word  sound_sample_bank + 0xee9b0    @ 081d8068 f46b2c08
+    .word  sound_sample_bank + 0xefd54    @ 081d806c 987f2c08
+    .word  sound_sample_bank + 0xf010c    @ 081d8070 50832c08
+    .word  sound_sample_bank + 0xf1a00    @ 081d8074 449c2c08
+    .word  sound_sample_bank + 0xf4028    @ 081d8078 6cc22c08
+    .word  sound_sample_bank + 0xf50b0    @ 081d807c f4d22c08
+    .word  sound_sample_bank + 0xf57b4    @ 081d8080 f8d92c08
+    .word  sound_sample_bank + 0xf7284    @ 081d8084 c8f42c08
+    .word  sound_sample_bank + 0xf7718    @ 081d8088 5cf92c08
+    .word  sound_sample_bank + 0xf7d6c    @ 081d808c b0ff2c08
+    .word  sound_sample_bank + 0xf8dc0    @ 081d8090 04102d08
+    .word  sound_sample_bank + 0xf8fd0    @ 081d8094 14122d08
+    .word  sound_sample_bank + 0xf995c    @ 081d8098 a01b2d08
+    .word  sound_sample_bank + 0xfa994    @ 081d809c d82b2d08
+    .word  sound_sample_bank + 0xfaed8    @ 081d80a0 1c312d08
+    .word  sound_sample_bank + 0xfb8ec    @ 081d80a4 303b2d08
+    .word  sound_sample_bank + 0xfccb4    @ 081d80a8 f84e2d08
+    .word  sound_sample_bank + 0xfd3a4    @ 081d80ac e8552d08
+    .word  sound_sample_bank + 0xfea68    @ 081d80b0 ac6c2d08
+    .word  sound_sample_bank + 0x100a18   @ 081d80b4 5c8c2d08
+    .word  sound_sample_bank + 0x102260   @ 081d80b8 a4a42d08
+    .word  sound_sample_bank + 0x104248   @ 081d80bc 8cc42d08
+    .word  sound_sample_bank + 0x107748   @ 081d80c0 8cf92d08
+    .word  sound_sample_bank + 0x10b948   @ 081d80c4 8c3b2e08
+    .word  sound_sample_bank + 0x10dc94   @ 081d80c8 d85e2e08
+    .word  sound_sample_bank + 0x110260   @ 081d80cc a4842e08
+    .word  sound_sample_bank + 0x1127f0   @ 081d80d0 34aa2e08
+    .word  sound_sample_bank + 0x115aec   @ 081d80d4 30dd2e08
+    .word  sound_sample_bank + 0x11b218   @ 081d80d8 5c342f08
+    .word  sound_sample_bank + 0x123950   @ 081d80dc 94bb2f08
+    .word  sound_sample_bank + 0x125c80   @ 081d80e0 c4de2f08
+    .word  sound_sample_bank + 0x129a70   @ 081d80e4 b41c3008
+    .word  sound_sample_bank + 0x12d8a4   @ 081d80e8 e85a3008
+    .word  sound_sample_bank + 0x1316c8   @ 081d80ec 0c993008
+    .word  sound_sample_bank + 0x13548c   @ 081d80f0 d0d63008
+    .word  sound_sample_bank + 0x136f58   @ 081d80f4 9cf13008
+    .word  sound_sample_bank + 0x1381c4   @ 081d80f8 08043108
+    .word  sound_sample_bank + 0x13857c   @ 081d80fc c0073108
+    .word  sound_sample_bank + 0x1399c0   @ 081d8100 041c3108
+    .word  sound_sample_bank + 0x13a35c   @ 081d8104 a0253108
+    .word  sound_sample_bank + 0x13b7f0   @ 081d8108 343a3108
+    .word  sound_sample_bank + 0x13bce4   @ 081d810c 283f3108
+    .word  sound_sample_bank + 0x13ceb4   @ 081d8110 f8503108
+    .word  sound_sample_bank + 0x13d330   @ 081d8114 74553108
+    .word  sound_sample_bank + 0x13eb70   @ 081d8118 b46d3108
+    .word  sound_sample_bank + 0x13fa78   @ 081d811c bc7c3108
+    .word  sound_sample_bank + 0x140f28   @ 081d8120 6c913108
+    .word  sound_sample_bank + 0x141d34   @ 081d8124 789f3108
+    .word  sound_sample_bank + 0x142d0c   @ 081d8128 50af3108
+    .word  sound_sample_bank + 0x143c10   @ 081d812c 54be3108
+    .word  sound_sample_bank + 0x144ba8   @ 081d8130 eccd3108
+    .word  sound_sample_bank + 0x1456f0   @ 081d8134 34d93108
+    .word  sound_sample_bank + 0x1468b0   @ 081d8138 f4ea3108
+    .word  sound_sample_bank + 0x1474a4   @ 081d813c e8f63108
+    .word  sound_sample_bank + 0x14835c   @ 081d8140 a0053208
+    .word  sound_sample_bank + 0x149418   @ 081d8144 5c163208
+    .word  sound_sample_bank + 0x14a41c   @ 081d8148 60263208
+    .word  sound_sample_bank + 0x14b2d8   @ 081d814c 1c353208
+    .word  sound_sample_bank + 0x14c330   @ 081d8150 74453208
+    .word  sound_sample_bank + 0x14d17c   @ 081d8154 c0533208
+    .word  sound_sample_bank + 0x14df4c   @ 081d8158 90613208
+    .word  sound_sample_bank + 0x14eddc   @ 081d815c 20703208
+    .word  sound_sample_bank + 0x14ff04   @ 081d8160 48813208
+    .word  sound_sample_bank + 0x150bbc   @ 081d8164 008e3208
+    .word  sound_sample_bank + 0x151e6c   @ 081d8168 b0a03208
+    .word  sound_sample_bank + 0x152e4c   @ 081d816c 90b03208
+    .word  sound_sample_bank + 0x155d2c   @ 081d8170 70df3208
+    .word  sound_sample_bank + 0x155fc4   @ 081d8174 08e23208
+    .word  sound_sample_bank + 0x1563f8   @ 081d8178 3ce63208
+    .word  sound_sample_bank + 0x156730   @ 081d817c 74e93208
+    .word  sound_sample_bank + 0x1575e4   @ 081d8180 28f83208
+    .word  sound_sample_bank + 0x158064   @ 081d8184 a8023308
+    .word  sound_sample_bank + 0x158494   @ 081d8188 d8063308
+    .word  sound_sample_bank + 0x15b0e4   @ 081d818c 28333308
+    .word  sound_sample_bank + 0x15b374   @ 081d8190 b8353308
+    .word  sound_sample_bank + 0x15c10c   @ 081d8194 50433308
+    .word  sound_sample_bank + 0x15ed54   @ 081d8198 986f3308
+    .word  sound_sample_bank + 0x15fb14   @ 081d819c 587d3308
+    .word  sound_sample_bank + 0x1609bc   @ 081d81a0 008c3308
+    .word  sound_sample_bank + 0x1635f4   @ 081d81a4 38b83308
+    .word  sound_sample_bank + 0x164404   @ 081d81a8 48c63308
+    .word  sound_sample_bank + 0x1647d4   @ 081d81ac 18ca3308
+    .word  sound_sample_bank + 0x165d04   @ 081d81b0 48df3308
+    .word  sound_sample_bank + 0x1666e0   @ 081d81b4 24e93308
+    .word  sound_sample_bank + 0x167060   @ 081d81b8 a4f23308
+    .word  sound_sample_bank + 0x167ad0   @ 081d81bc 14fd3308
+    .word  sound_sample_bank + 0x168ffc   @ 081d81c0 40123408
+    .word  sound_sample_bank + 0x169798   @ 081d81c4 dc193408
+    .word  sound_sample_bank + 0x16a230   @ 081d81c8 74243408
+    .word  sound_sample_bank + 0x16ad3c   @ 081d81cc 802f3408
+    .word  sound_sample_bank + 0x16c26c   @ 081d81d0 b0443408
+    .word  sound_sample_bank + 0x16ccd8   @ 081d81d4 1c4f3408
+    .word  sound_sample_bank + 0x16d754   @ 081d81d8 98593408
+    .word  sound_sample_bank + 0x16df3c   @ 081d81dc 80613408
+    .word  sound_sample_bank + 0x16f468   @ 081d81e0 ac763408
+    .word  sound_sample_bank + 0x16fd7c   @ 081d81e4 c07f3408
+    .word  sound_sample_bank + 0x170440   @ 081d81e8 84863408
+    .word  sound_sample_bank + 0x170c28   @ 081d81ec 6c8e3408
+    .word  sound_sample_bank + 0x172e68   @ 081d81f0 acb03408
+    .word  sound_sample_bank + 0x17323c   @ 081d81f4 80b43408
+    .word  sound_sample_bank + 0x1794c0   @ 081d81f8 04173508
+    .word  sound_sample_bank + 0x17fdc8   @ 081d81fc 0c803508
+    .word  sound_sample_bank + 0x187c94   @ 081d8200 d8fe3508
+    .word  sound_sample_bank + 0x18da78   @ 081d8204 bc5c3608
+    .word  sound_sample_bank + 0x1938fc   @ 081d8208 40bb3608
+    .word  sound_sample_bank + 0x198900   @ 081d820c 440b3708
+    .word  sound_sample_bank + 0x19da04   @ 081d8210 485c3708
+    .word  sound_sample_bank + 0x1a2088   @ 081d8214 cca23708
+    .word  sound_sample_bank + 0x1a3f9c   @ 081d8218 e0c13708
+    .word  sound_sample_bank + 0x1a6780   @ 081d821c c4e93708
+    .word  sound_sample_bank + 0x1a9954   @ 081d8220 981b3808
+    .word  sound_sample_bank + 0x1af514   @ 081d8224 58773808
+    .word  sound_sample_bank + 0x1b3414   @ 081d8228 58b63808
+    .word  sound_sample_bank + 0x1b6274   @ 081d822c b8e43808
+    .word  sound_sample_bank + 0x1ecf3c   @ 081d8230 80513c08
+    .word  sound_sample_bank + 0x2240f0   @ 081d8234 34c33f08
+    .word  sound_sample_bank + 0x257910   @ 081d8238 54fb4208
+    .word  sound_sample_bank + 0x28a9dc   @ 081d823c 202c4608
+    .word  sound_sample_bank + 0x2b87cc   @ 081d8240 100a4908
+sound_sample_bank:
     ROM_INCBIN 0x1d8244, 0x1b0c
     .word  0x02010102                     @ 081d9d50 02010102
     .word  0x02020202                     @ 081d9d54 02020202
