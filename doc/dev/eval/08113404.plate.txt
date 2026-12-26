@@ -1,0 +1,2 @@
+Divide binary64 operands passed as high/low word pairs in r0/r1 and r2/r3.
+Unpack both operands and select the special-value paths. Use the shared invalid-result record for zero divided by zero or infinity divided by infinity. For two finite nonzero operands, adjust the exponent and build the quotient with a descending bit selector and a shifting remainder. Adjust the halfway guard-bit case using the remainder and pass the selected record to __pack_d. Return the high word in r0 and low word in r1.

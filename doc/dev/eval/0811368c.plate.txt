@@ -1,0 +1,1 @@
+Unpack the binary64 operands from high/low word pairs in r0/r1 and r2/r3. Return the signed ordering code from __fpcmp_parts_d, which returns +1 if either operand is NaN.

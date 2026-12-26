@@ -1,0 +1,2 @@
+Compare the two unpacked binary64 parts records at r0 and r1. Return -1, 0, or +1 for ordered operands and +1 when either operand is NaN.
+Resolve infinity and signed zero before comparing finite signs, exponents, and unsigned significand words. Reverse magnitude ordering for equal negative signs.

@@ -1,3 +1,1 @@
-GCC libgcc double-precision floating-point greater-or-equal comparison (__gedf2): unpacks two doubles, checks NaN (rsbs -> returns -1 = unordered, does not satisfy >=); normal path calls __fpcmp_parts_d.
-GCC convention: >=0 = A>=B, negative = A<B or contains NaN.
-Called by _strtod_r using "cmp r0,#0; blt label" pattern (result <0 = less than or unordered, branch taken).
+Unpack the binary64 operands from high/low word pairs in r0/r1 and r2/r3. Return -1 for NaN or the ordering code from __fpcmp_parts_d. A nonnegative result satisfies the greater-than-or-equal test.

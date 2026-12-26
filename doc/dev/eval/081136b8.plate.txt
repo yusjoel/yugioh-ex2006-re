@@ -1,3 +1,1 @@
-GCC libgcc double-precision floating-point equality comparison (__eqdf2): unpacks two doubles (r0:r1=A, r2:r3=B), checks for NaN/Inf; if either operand is NaN returns 1 (nonzero = not equal); otherwise calls __fpcmp_parts_d to compare mantissas, returns 0 for equal, nonzero for unequal.
-Called by _strtod_r three times; usage pattern: "bl compare_double_eq; cmp r0,#0; bne not_equal".
-GCC convention: 0 = equal, nonzero = not equal.
+Unpack the binary64 operands from high/low word pairs in r0/r1 and r2/r3. Return +1 for NaN or the ordering code from __fpcmp_parts_d. A zero result satisfies the equality test.

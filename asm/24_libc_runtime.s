@@ -5333,6 +5333,9 @@ lit_binary64_pack_fraction_high_limit_33fc:
     .word  BINARY64_PACK_FRACTION_HIGH_LIMIT @ 081133fc ffffff1f  Test the high product word for a carry requiring a right shift.
 lit_binary64_internal_high_unnormalized_limit_3400:
     .word  BINARY64_INTERNAL_HIGH_UNNORMALIZED_LIMIT @ 08113400 ffffff0f  Shift the product significand left while its high word is at or below this limit.
+
+@ Divide binary64 operands passed as high/low word pairs in r0/r1 and r2/r3.
+@ Unpack both operands and select the special-value paths. Use the shared invalid-result record for zero divided by zero or infinity divided by infinity. For two finite nonzero operands, adjust the exponent and build the quotient with a descending bit selector and a shifting remainder. Adjust the halfway guard-bit case using the remainder and pass the selected record to __pack_d. Return the high word in r0 and low word in r1.
 __divdf3:
     push {r4,r5,r6,r7,lr}                    @ 08113404 f0b5
     sub sp,#0x48                             @ 08113406 92b0
@@ -5396,10 +5399,10 @@ LAB_0811346a:
     beq LAB_08113474                         @ 08113470 00d0
     b LAB_08113578                           @ 08113472 81e0
 LAB_08113474:
-    ldr r1, DAT_08113478                     @ 08113474 0049
+    ldr r1, lit_libgcc_invalid_double_parts_3478 @ 08113474 0049
     b LAB_08113578                           @ 08113476 7fe0
-DAT_08113478:
-    .word  0x03005828                     @ 08113478 28580003
+lit_libgcc_invalid_double_parts_3478:
+    .word  gLibgccInvalidDoubleParts      @ 08113478 28580003  Select the shared result-parts record when both operands are zero or both are infinity.
 LAB_0811347c:
     movs r0,#0x0    @ 0811347c 0020
     cmp r2,#0x4                              @ 0811347e 042a
@@ -5458,8 +5461,8 @@ LAB_081134ce:
     .hword 0x4662    @ 081134de 6246
     str r0,[r2,#0x8]                         @ 081134e0 9060
 LAB_081134e2:
-    ldr r7, DAT_08113588                     @ 081134e2 294f
-    ldr r6, DAT_08113584                     @ 081134e4 274e
+    ldr r7, lit_binary64_internal_normal_high_bit_3588 @ 081134e2 294f
+    ldr r6, lit_binary64_zero_word_3584      @ 081134e4 274e
     movs r0,#0x0    @ 081134e6 0020
     movs r1,#0x0    @ 081134e8 0021
     str r0,[sp,#0x40]                        @ 081134ea 1090
@@ -5545,10 +5548,13 @@ LAB_08113578:
     add sp,#0x48                             @ 0811357e 12b0
     pop {r4,r5,r6,r7,pc}                     @ 08113580 f0bd
     .zero  0x2
-DAT_08113584:
-    .word  0x00000000                     @ 08113584 00000000
-DAT_08113588:
-    .word  0x10000000                     @ 08113588 00000010
+lit_binary64_zero_word_3584:
+    .word  BINARY64_ZERO_WORD             @ 08113584 00000000  Initialize the low word of the quotient bit selector to zero.
+lit_binary64_internal_normal_high_bit_3588:
+    .word  BINARY64_INTERNAL_NORMAL_HIGH_BIT @ 08113588 00000010  Start the quotient bit selector at bit 28 of the high word.
+
+@ Compare the two unpacked binary64 parts records at r0 and r1. Return -1, 0, or +1 for ordered operands and +1 when either operand is NaN.
+@ Resolve infinity and signed zero before comparing finite signs, exponents, and unsigned significand words. Reverse magnitude ordering for equal negative signs.
 __fpcmp_parts_d:
     push {r4,r5,r6,lr}                       @ 0811358c 70b5
     adds r5,r0,#0x0    @ 0811358e 051c
@@ -5704,6 +5710,8 @@ LAB_08113686:
 LAB_08113688:
     pop {r4,r5,r6,pc}                        @ 08113688 70bd
     .zero  0x2
+
+@ Unpack the binary64 operands from high/low word pairs in r0/r1 and r2/r3. Return the signed ordering code from __fpcmp_parts_d, which returns +1 if either operand is NaN.
 __cmpdf2:
     push {r4,lr}                             @ 0811368c 10b5
     sub sp,#0x38                             @ 0811368e 8eb0
@@ -5725,9 +5733,7 @@ __cmpdf2:
     pop {r4,pc}                              @ 081136b4 10bd
     .zero  0x2
 
-@ GCC libgcc double-precision floating-point equality comparison (__eqdf2): unpacks two doubles (r0:r1=A, r2:r3=B), checks for NaN/Inf; if either operand is NaN returns 1 (nonzero = not equal); otherwise calls __fpcmp_parts_d to compare mantissas, returns 0 for equal, nonzero for unequal.
-@ Called by _strtod_r three times; usage pattern: "bl compare_double_eq; cmp r0,#0; bne not_equal".
-@ GCC convention: 0 = equal, nonzero = not equal.
+@ Unpack the binary64 operands from high/low word pairs in r0/r1 and r2/r3. Return +1 for NaN or the ordering code from __fpcmp_parts_d. A zero result satisfies the equality test.
 compare_double_eq:
     push {r4,lr}                             @ 081136b8 10b5
     sub sp,#0x38                             @ 081136ba 8eb0
@@ -5770,9 +5776,7 @@ LAB_081136fe:
     pop {r4,pc}                              @ 08113700 10bd
     .zero  0x2
 
-@ GCC libgcc double-precision floating-point inequality comparison (__nedf2): structure identical to compare_double_eq (0x081136b8); unpacks two doubles, checks NaN (returns 1) or calls __fpcmp_parts_d.
-@ GCC __nedf2 convention: nonzero = not equal (same return value semantics as __eqdf2; caller uses beq/bne to distinguish purpose).
-@ This function has callgraph indeg=0 (not directly called by any function), no function pointer references; unused symbol (dead code) from compiler output.
+@ Unpack the binary64 operands from high/low word pairs in r0/r1 and r2/r3. Return +1 for NaN or the ordering code from __fpcmp_parts_d. A nonzero result satisfies the inequality test.
 compare_double_ne:
     push {r4,lr}                             @ 08113704 10b5
     sub sp,#0x38                             @ 08113706 8eb0
@@ -5815,9 +5819,7 @@ LAB_0811374a:
     pop {r4,pc}                              @ 0811374c 10bd
     .zero  0x2
 
-@ GCC libgcc double-precision floating-point greater-than comparison (__gtdf2): unpacks two doubles, checks NaN (executes rsbs -> returns -1 = unordered, not greater); normal path calls __fpcmp_parts_d.
-@ GCC convention: positive = A>B, zero or negative = A<=B or contains NaN.
-@ Called by _strtod_r using "cmp r0,#0; ble label" pattern (result <=0 = not greater, branch taken).
+@ Unpack the binary64 operands from high/low word pairs in r0/r1 and r2/r3. Return -1 for NaN or the ordering code from __fpcmp_parts_d. A positive result satisfies the greater-than test.
 compare_double_gt:
     push {r4,lr}                             @ 08113750 10b5
     sub sp,#0x38                             @ 08113752 8eb0
@@ -5860,9 +5862,7 @@ LAB_08113798:
     add sp,#0x38                             @ 08113798 0eb0
     pop {r4,pc}                              @ 0811379a 10bd
 
-@ GCC libgcc double-precision floating-point greater-or-equal comparison (__gedf2): unpacks two doubles, checks NaN (rsbs -> returns -1 = unordered, does not satisfy >=); normal path calls __fpcmp_parts_d.
-@ GCC convention: >=0 = A>=B, negative = A<B or contains NaN.
-@ Called by _strtod_r using "cmp r0,#0; blt label" pattern (result <0 = less than or unordered, branch taken).
+@ Unpack the binary64 operands from high/low word pairs in r0/r1 and r2/r3. Return -1 for NaN or the ordering code from __fpcmp_parts_d. A nonnegative result satisfies the greater-than-or-equal test.
 compare_double_ge:
     push {r4,lr}                             @ 0811379c 10b5
     sub sp,#0x38                             @ 0811379e 8eb0
@@ -5905,9 +5905,7 @@ LAB_081137e4:
     add sp,#0x38                             @ 081137e4 0eb0
     pop {r4,pc}                              @ 081137e6 10bd
 
-@ GCC libgcc double-precision floating-point less-than comparison (__ltdf2): unpacks two doubles, checks NaN (returns +1 = unordered, does not satisfy <); normal path calls __fpcmp_parts_d.
-@ GCC convention: negative = A<B, >=0 = A>=B or contains NaN.
-@ Called by _strtod_r three times using "cmp r0,#0; bge label" pattern (result >=0 = not less, branch taken).
+@ Unpack the binary64 operands from high/low word pairs in r0/r1 and r2/r3. Return +1 for NaN or the ordering code from __fpcmp_parts_d. A negative result satisfies the less-than test.
 compare_double_lt:
     push {r4,lr}                             @ 081137e8 10b5
     sub sp,#0x38                             @ 081137ea 8eb0
@@ -5950,9 +5948,7 @@ LAB_0811382e:
     pop {r4,pc}                              @ 08113830 10bd
     .zero  0x2
 
-@ GCC libgcc double-precision floating-point less-or-equal comparison (__ledf2): unpacks two doubles, checks NaN (returns +1 = unordered, does not satisfy <=); normal path calls __fpcmp_parts_d.
-@ GCC convention: <=0 = A<=B, positive = A>B or contains NaN.
-@ Called by _strtod_r using "cmp r0,#0; bgt label" pattern (result >0 = greater or unordered, branch taken).
+@ Unpack the binary64 operands from high/low word pairs in r0/r1 and r2/r3. Return +1 for NaN or the ordering code from __fpcmp_parts_d. A nonpositive result satisfies the less-than-or-equal test.
 compare_double_le:
     push {r4,lr}                             @ 08113834 10b5
     sub sp,#0x38                             @ 08113836 8eb0
@@ -5994,6 +5990,9 @@ LAB_0811387a:
     add sp,#0x38                             @ 0811387a 0eb0
     pop {r4,pc}                              @ 0811387c 10bd
     .zero  0x2
+
+@ Convert the signed 32-bit input in r0 to binary64, returning the high word in r0 and low word in r1.
+@ Return the exact word pair for the signed minimum directly. For other inputs, mark zero or normalize the absolute magnitude from exponent 60 and pass the parts record to __pack_d.
 __floatsidf:
     push {r4,r5,lr}                          @ 08113880 30b5
     sub sp,#0x14                             @ 08113882 85b0
@@ -6016,14 +6015,14 @@ LAB_08113898:
     lsls r0,r0,#0x18    @ 081138a2 0006
     cmp r2,r0                                @ 081138a4 8242
     bne LAB_081138b8                         @ 081138a6 07d1
-    ldr r1, DAT_081138b4                     @ 081138a8 0249
-    ldr r0, DAT_081138b0                     @ 081138aa 0148
+    ldr r1, lit_binary64_zero_word_38b4      @ 081138a8 0249
+    ldr r0, lit_binary64_int32_min_high_word_38b0 @ 081138aa 0148
     b LAB_081138f4                           @ 081138ac 22e0
     .zero  0x2
-DAT_081138b0:
-    .word  0xc1e00000                     @ 081138b0 0000e0c1
-DAT_081138b4:
-    .word  0x00000000                     @ 081138b4 00000000
+lit_binary64_int32_min_high_word_38b0:
+    .word  BINARY64_INT32_MIN_HIGH_WORD   @ 081138b0 0000e0c1  Return the binary64 high word for the exact signed 32-bit minimum.
+lit_binary64_zero_word_38b4:
+    .word  BINARY64_ZERO_WORD             @ 081138b4 00000000  Return the zero low word for the exact signed 32-bit minimum.
 LAB_081138b8:
     rsbs r0,r2,#0    @ 081138b8 5042
     asrs r1,r0,#0x1f    @ 081138ba c117
@@ -6035,7 +6034,7 @@ LAB_081138c2:
     str r0,[sp,#0xc]                         @ 081138c2 0390
     str r1,[sp,#0x10]                        @ 081138c4 0491
     ldr r0,[sp,#0x10]                        @ 081138c6 0498
-    ldr r1, DAT_081138f8                     @ 081138c8 0b49
+    ldr r1, lit_binary64_internal_high_unnormalized_limit_38f8 @ 081138c8 0b49
     cmp r0,r1                                @ 081138ca 8842
     bhi LAB_081138ee                         @ 081138cc 0fd8
     adds r5,r1,#0x0    @ 081138ce 0d1c
@@ -6061,8 +6060,8 @@ LAB_081138ee:
 LAB_081138f4:
     add sp,#0x14                             @ 081138f4 05b0
     pop {r4,r5,pc}                           @ 081138f6 30bd
-DAT_081138f8:
-    .word  0x0fffffff                     @ 081138f8 ffffff0f
+lit_binary64_internal_high_unnormalized_limit_38f8:
+    .word  BINARY64_INTERNAL_HIGH_UNNORMALIZED_LIMIT @ 081138f8 ffffff0f  Shift the integer magnitude left until its high word exceeds this limit.
 __fixdfsi:
     push {lr}                                @ 081138fc 00b5
     sub sp,#0x1c                             @ 081138fe 87b0

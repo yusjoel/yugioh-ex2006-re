@@ -1,3 +1,1 @@
-GCC libgcc double-precision floating-point greater-than comparison (__gtdf2): unpacks two doubles, checks NaN (executes rsbs -> returns -1 = unordered, not greater); normal path calls __fpcmp_parts_d.
-GCC convention: positive = A>B, zero or negative = A<=B or contains NaN.
-Called by _strtod_r using "cmp r0,#0; ble label" pattern (result <=0 = not greater, branch taken).
+Unpack the binary64 operands from high/low word pairs in r0/r1 and r2/r3. Return -1 for NaN or the ordering code from __fpcmp_parts_d. A positive result satisfies the greater-than test.

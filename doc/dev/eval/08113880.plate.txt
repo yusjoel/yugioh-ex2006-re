@@ -1,0 +1,2 @@
+Convert the signed 32-bit input in r0 to binary64, returning the high word in r0 and low word in r1.
+Return the exact word pair for the signed minimum directly. For other inputs, mark zero or normalize the absolute magnitude from exponent 60 and pass the parts record to __pack_d.

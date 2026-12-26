@@ -99,3 +99,6 @@
 .equ BINARY64_EXPONENT_UNBIAS_DELTA, 0xfffffc01  @ binary64 正常数的编码指数去偏置增量 -1023。
 .equ BINARY64_INTERNAL_NORMAL_HIGH_BIT, 0x10000000  @ binary64 内部有效数高 word 的隐含最高位，包含八位保护位的移位布局。
 .equ BINARY64_MUL_CROSS_CARRY_HIGH_WORD, 0x1  @ binary64 乘法的交叉乘积加法溢出时，64 位进位对的高 word。
+
+@ F24-Seg-8
+.equ BINARY64_INT32_MIN_HIGH_WORD, 0xc1e00000  @ 有符号 32 位最小值转换成 binary64 后的高 word，低 word 为零。
