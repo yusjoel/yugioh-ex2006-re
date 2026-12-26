@@ -1,0 +1,1 @@
+Find an unused FILE entry in the stream-list chain. Grow the chain by four entries if needed. Reserve the entry, clear its buffer fields and set its descriptor to -1. Set error 12 in the reentrancy record and return NULL if allocation fails.

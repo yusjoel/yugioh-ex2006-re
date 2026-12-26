@@ -1,0 +1,1 @@
+Push one input byte back onto a FILE stream and return the byte. Initialize stdio or switch an update stream to reading when needed. Rewind a matching previous byte or use the pushback buffer, expanding it if full. Return -1 for EOF or failure.

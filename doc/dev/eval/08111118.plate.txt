@@ -1,0 +1,1 @@
+Release a non-null allocation using the newlib allocator state. Coalesce adjacent free chunks, merge with the top chunk when adjacent and attempt to trim it at the configured threshold. Otherwise preserve the remainder-bin link or insert the merged chunk into its size bin.

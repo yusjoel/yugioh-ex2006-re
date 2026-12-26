@@ -3999,3 +3999,4 @@
 .equ deck_horus_the_black_flame_d,                           0x09e65806
 .equ deck_sacred_phoenix_of_n,                               0x09e658c6
 .equ deck_raviel_lord_of_phantasms,                          0x09e65986
+.equ newlib_malloc_remainder_bin,                            0x09ed4da0

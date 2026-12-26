@@ -1,0 +1,1 @@
+Allocate a 12-byte stream-list header followed by the requested number of 0x58-byte FILE entries. Set the next link, count and entries pointer, then zero the entries. Return the header or NULL on allocation failure.

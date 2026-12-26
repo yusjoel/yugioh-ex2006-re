@@ -57,3 +57,9 @@
 .equ BINARY64_MIN_NORMAL_EXPONENT, 0xfffffc02
 .equ STRTOD_SUBNORMAL_SCALE_BIAS, 0x433
 .equ NEWLIB_SIGNED_LONG_MAX, 0x7fffffff
+
+@ F24-Seg-1
+.equ NEWLIB_UNGETC_HEAP_TAIL_OFFSET, 0x3fd  @ 将内嵌的 3 B 推回数据放到 1024 B 分配区尾端。
+.equ NEWLIB_FILE_UNASSIGNED_FD, 0xffff  @ 预留 FILE 条目时保存为半字的描述符 -1。
+.equ NEWLIB_MALLOC_SMALL_BIN_SIZE_LIMIT, 0x1ff  @ 小型内存块 bin 的大小比较上限。
+.equ NEWLIB_MALLOC_BIN_HIGH_BUCKET_LIMIT, 0x554  @ 大块大小右移 9 后选择最后一段大小相关 bin 公式的阈值。

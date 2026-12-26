@@ -1,0 +1,1 @@
+Initialize stdin, stdout and stderr in the supplied reentrancy record. Install the _cleanup_r hook at offset 0x3c, mark stdio initialized at offset 0x38 and set up the first three-entry stream-list node.

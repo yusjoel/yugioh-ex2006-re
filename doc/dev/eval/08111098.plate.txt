@@ -1,0 +1,1 @@
+Walk the FILE entries in the supplied reentrancy record and call fflush for each active stream.

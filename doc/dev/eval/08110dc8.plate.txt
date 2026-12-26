@@ -1,0 +1,1 @@
+Grow the FILE pushback buffer. Move the inline three-byte buffer into the end of a new 1024-byte block, or double an existing heap buffer and move its saved bytes into the second half. Return zero on success or -1 on allocation failure.

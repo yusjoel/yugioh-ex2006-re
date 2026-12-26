@@ -1,6 +1,7 @@
 @ ==== 24_libc_runtime.s ====
 @ 编译器运行时 (__muldi3/__negdi2/_sbrk 等 newlib/libgcc)
 .thumb
+@ Grow the FILE pushback buffer. Move the inline three-byte buffer into the end of a new 1024-byte block, or double an existing heap buffer and move its saved bytes into the second half. Return zero on success or -1 on allocation failure.
 __submore:
     push {r4,r5,r6,r7,lr}                    @ 08110dc8 f0b5
     .hword 0x4647    @ 08110dca 4746
@@ -20,7 +21,7 @@ __submore:
     beq LAB_08110e3e                         @ 08110de8 29d0
     str r5,[r7,#0x30]                        @ 08110dea 3d63
     str r6,[r7,#0x34]                        @ 08110dec 7e63
-    ldr r0, DAT_08110e0c                     @ 08110dee 0748
+    ldr r0, lit_newlib_ungetc_heap_tail_offset_0e0c @ 08110dee 0748
     adds r5,r5,r0    @ 08110df0 2d18
     movs r6,#0x2    @ 08110df2 0226
     adds r2,r4,#0x0    @ 08110df4 221c
@@ -36,8 +37,8 @@ LAB_08110df6:
     movs r0,#0x0    @ 08110e06 0020
     b LAB_08110e42                           @ 08110e08 1be0
     .zero  0x2
-DAT_08110e0c:
-    .word  0x000003fd                     @ 08110e0c fd030000
+lit_newlib_ungetc_heap_tail_offset_0e0c:
+    .word  NEWLIB_UNGETC_HEAP_TAIL_OFFSET @ 08110e0c fd030000  Place the three local pushback bytes at offset 1024 minus 3 in the new heap buffer.
 LAB_08110e10:
     ldr r6,[r7,#0x34]                        @ 08110e10 7e6b
     ldr r0,[r7,#0x54]                        @ 08110e12 786d
@@ -67,6 +68,8 @@ LAB_08110e42:
     pop {r3}                                 @ 08110e42 08bc
     .hword 0x4698    @ 08110e44 9846
     pop {r4,r5,r6,r7,pc}                     @ 08110e46 f0bd
+
+@ Push one input byte back onto a FILE stream and return the byte. Initialize stdio or switch an update stream to reading when needed. Rewind a matching previous byte or use the pushback buffer, expanding it if full. Return -1 for EOF or failure.
 ungetc:
     push {r4,r5,r6,lr}                       @ 08110e48 70b5
     adds r5,r0,#0x0    @ 08110e4a 051c
@@ -78,7 +81,7 @@ ungetc:
     ldr r0,[r4,#0x54]                        @ 08110e56 606d
     cmp r0,#0x0                              @ 08110e58 0028
     bne LAB_08110e62                         @ 08110e5a 02d1
-    ldr r0, DAT_08110ed8                     @ 08110e5c 1e48
+    ldr r0, lit_newlib_impure_ptr_0ed8       @ 08110e5c 1e48
     ldr r0,[r0,#0x0]                         @ 08110e5e 0068
     str r0,[r4,#0x54]                        @ 08110e60 6065
 LAB_08110e62:
@@ -142,8 +145,8 @@ LAB_08110ed0:
     rsbs r0,r0,#0    @ 08110ed2 4042
     b LAB_08110f24                           @ 08110ed4 26e0
     .zero  0x2
-DAT_08110ed8:
-    .word  0x09ed4d94                     @ 08110ed8 944ded09
+lit_newlib_impure_ptr_0ed8:
+    .word  newlib_impure_ptr              @ 08110ed8 944ded09  Read the default reentrancy record if the input stream has no record.
 LAB_08110edc:
     ldr r0,[r4,#0x0]                         @ 08110edc 2068
     subs r0,#0x1    @ 08110ede 0138
@@ -187,25 +190,27 @@ LAB_08110f20:
 LAB_08110f24:
     pop {r4,r5,r6,pc}                        @ 08110f24 70bd
     .zero  0x2
+
+@ Flush buffered output via the FILE write callback, repeating partial writes until complete. For a null stream, walk streams in the default reentrancy record and flush each. Return -1 and set the stream error flag when a write makes no progress.
 fflush:
     push {r4,r5,r6,lr}                       @ 08110f28 70b5
     adds r4,r0,#0x0    @ 08110f2a 041c
     cmp r4,#0x0                              @ 08110f2c 002c
     bne LAB_08110f44                         @ 08110f2e 09d1
-    ldr r0, DAT_08110f3c                     @ 08110f30 0248
+    ldr r0, lit_newlib_impure_ptr_0f3c       @ 08110f30 0248
     ldr r0,[r0,#0x0]                         @ 08110f32 0068
-    ldr r1, DAT_08110f40                     @ 08110f34 0249
+    ldr r1, lit_newlib_flush_all_callback_0f40 @ 08110f34 0249
     bl _fwalk                                @ 08110f36 00f02ffa
     b LAB_08110fba                           @ 08110f3a 3ee0
-DAT_08110f3c:
-    .word  0x09ed4d94                     @ 08110f3c 944ded09
-DAT_08110f40:
-    .word  0x08110f29                     @ 08110f40 290f1108
+lit_newlib_impure_ptr_0f3c:
+    .word  newlib_impure_ptr              @ 08110f3c 944ded09  Read the default reentrancy record for the all-stream flush walk.
+lit_newlib_flush_all_callback_0f40:
+    .word  fflush + 1                     @ 08110f40 290f1108  Pass the Thumb fflush entry to _fwalk, which supplies each FILE pointer.
 LAB_08110f44:
     ldr r0,[r4,#0x54]                        @ 08110f44 606d
     cmp r0,#0x0                              @ 08110f46 0028
     bne LAB_08110f50                         @ 08110f48 02d1
-    ldr r0, DAT_08110f84                     @ 08110f4a 0e48
+    ldr r0, lit_newlib_impure_ptr_0f84       @ 08110f4a 0e48
     ldr r0,[r0,#0x0]                         @ 08110f4c 0068
     str r0,[r4,#0x54]                        @ 08110f4e 6065
 LAB_08110f50:
@@ -235,8 +240,8 @@ LAB_08110f5e:
     ldr r0,[r4,#0x14]                        @ 08110f7e 6069
     b LAB_08110f98                           @ 08110f80 0ae0
     .zero  0x2
-DAT_08110f84:
-    .word  0x09ed4d94                     @ 08110f84 944ded09
+lit_newlib_impure_ptr_0f84:
+    .word  newlib_impure_ptr              @ 08110f84 944ded09  Read the default reentrancy record if a stream to flush has no record.
 LAB_08110f88:
     movs r0,#0x40    @ 08110f88 4020
     ldrh r1,[r4,#0xc]                        @ 08110f8a a189
@@ -269,13 +274,7 @@ LAB_08110fb8:
 LAB_08110fba:
     pop {r4,r5,r6,pc}                        @ 08110fba 70bd
 
-@ Initializes a single stdio __sFILE (FILE) struct entry: zeroes [+0x0..+0x8] (data/read-ptr/count), writes flags to [+0xc], fd (file descriptor number) to [+0xe], zeroes [+0x10]/[+0x18], writes self-reference [+0x1c]=r0 (ungetc buffer base), sets 4 function pointers ([+0x20]=_sread / [+0x24]=_swrite / [+0x28]=_sseek / [+0x2c]=_sclose), and writes reent pointer to [+0x54]. Called 3 times by __sinit (0x081110b8) to initialize stdin (fd=0)/stdout (fd=1)/stderr (fd=2) standard stream entries.
-@ 
-@ Constants:
-@ - _SREAD=0x081125cd (_sread read method function pointer)
-@ - _SWRITE=0x08112601 (_swrite write method function pointer)
-@ - _SSEEK=0x08112641 (_sseek seek method function pointer)
-@ - _SCLOSE=0x08112681 (_sclose close method function pointer)
+@ Initialize a standard FILE entry with the supplied flags, descriptor and reentrancy record. Set its callback cookie to the FILE pointer itself and install __sread, __swrite, __sseek and __sclose.
 init_sfp_entry:
     push {r4,lr}                             @ 08110fbc 10b5
     movs r4,#0x0    @ 08110fbe 0024
@@ -287,24 +286,26 @@ init_sfp_entry:
     str r4,[r0,#0x10]                        @ 08110fca 0461
     str r4,[r0,#0x18]                        @ 08110fcc 8461
     str r0,[r0,#0x1c]                        @ 08110fce c061
-    ldr r1, DAT_08110fe4                     @ 08110fd0 0449
+    ldr r1, lit_newlib_file_read_callback_0fe4 @ 08110fd0 0449
     str r1,[r0,#0x20]                        @ 08110fd2 0162
-    ldr r1, DAT_08110fe8                     @ 08110fd4 0449
+    ldr r1, lit_newlib_file_write_callback_0fe8 @ 08110fd4 0449
     str r1,[r0,#0x24]                        @ 08110fd6 4162
-    ldr r1, DAT_08110fec                     @ 08110fd8 0449
+    ldr r1, lit_newlib_file_seek_callback_0fec @ 08110fd8 0449
     str r1,[r0,#0x28]                        @ 08110fda 8162
-    ldr r1, DAT_08110ff0                     @ 08110fdc 0449
+    ldr r1, lit_newlib_file_close_callback_0ff0 @ 08110fdc 0449
     str r1,[r0,#0x2c]                        @ 08110fde c162
     str r3,[r0,#0x54]                        @ 08110fe0 4365
     pop {r4,pc}                              @ 08110fe2 10bd
-DAT_08110fe4:
-    .word  0x081125cd                     @ 08110fe4 cd251108
-DAT_08110fe8:
-    .word  0x08112601                     @ 08110fe8 01261108
-DAT_08110fec:
-    .word  0x08112641                     @ 08110fec 41261108
-DAT_08110ff0:
-    .word  0x08112681                     @ 08110ff0 81261108
+lit_newlib_file_read_callback_0fe4:
+    .word  __sread + 1                    @ 08110fe4 cd251108  Install the Thumb read callback at FILE + 0x20.
+lit_newlib_file_write_callback_0fe8:
+    .word  __swrite + 1                   @ 08110fe8 01261108  Install the Thumb write callback at FILE + 0x24.
+lit_newlib_file_seek_callback_0fec:
+    .word  __sseek + 1                    @ 08110fec 41261108  Install the Thumb seek callback at FILE + 0x28.
+lit_newlib_file_close_callback_0ff0:
+    .word  __sclose + 1                   @ 08110ff0 81261108  Install the Thumb close callback at FILE + 0x2c.
+
+@ Allocate a 12-byte stream-list header followed by the requested number of 0x58-byte FILE entries. Set the next link, count and entries pointer, then zero the entries. Return the header or NULL on allocation failure.
 __sfmoreglue:
     push {r4,r5,r6,lr}                       @ 08110ff4 70b5
     adds r5,r1,#0x0    @ 08110ff6 0d1c
@@ -330,6 +331,8 @@ LAB_08111020:
     movs r0,#0x0    @ 08111020 0020
 LAB_08111022:
     pop {r4,r5,r6,pc}                        @ 08111022 70bd
+
+@ Find an unused FILE entry in the stream-list chain. Grow the chain by four entries if needed. Reserve the entry, clear its buffer fields and set its descriptor to -1. Set error 12 in the reentrancy record and return NULL if allocation fails.
 __sfp:
     push {r4,r5,lr}                          @ 08111024 30b5
     adds r5,r0,#0x0    @ 08111026 051c
@@ -381,7 +384,7 @@ LAB_08111070:
     str r1,[r2,#0x10]                        @ 0811107a 1161
     str r1,[r2,#0x14]                        @ 0811107c 5161
     str r1,[r2,#0x18]                        @ 0811107e 9161
-    ldr r0, DAT_08111094                     @ 08111080 0448
+    ldr r0, lit_newlib_file_unassigned_fd_1094 @ 08111080 0448
     strh r0,[r2,#0xe]                        @ 08111082 d081
     str r1,[r2,#0x30]                        @ 08111084 1163
     str r1,[r2,#0x34]                        @ 08111086 5163
@@ -392,35 +395,34 @@ LAB_08111070:
 LAB_08111090:
     pop {r4,r5,pc}                           @ 08111090 30bd
     .zero  0x2
-DAT_08111094:
-    .word  0x0000ffff                     @ 08111094 ffff0000
+lit_newlib_file_unassigned_fd_1094:
+    .word  NEWLIB_FILE_UNASSIGNED_FD      @ 08111094 ffff0000  Initialize the reserved FILE entry descriptor to signed halfword -1.
+
+@ Walk the FILE entries in the supplied reentrancy record and call fflush for each active stream.
 _cleanup_r:
     push {lr}                                @ 08111098 00b5
-    ldr r1, DAT_081110a4                     @ 0811109a 0249
+    ldr r1, lit_newlib_cleanup_flush_callback_10a4 @ 0811109a 0249
     bl _fwalk                                @ 0811109c 00f07cf9
     pop {pc}                                 @ 081110a0 00bd
     .zero  0x2
-DAT_081110a4:
-    .word  0x08110f29                     @ 081110a4 290f1108
+lit_newlib_cleanup_flush_callback_10a4:
+    .word  fflush + 1                     @ 081110a4 290f1108  Pass the Thumb fflush entry to _fwalk during reentrant cleanup.
 
-@ newlib stdio atexit cleanup entry: binds global reent ptr then calls _cleanup_r to flush and close all open stdio FILE buffers.
-@ Trigger: called back via atexit mechanism when process exits; registered as function pointer during __sinit (0x081110b8) stdio initialization.
-@ Side effects: forwarded to _cleanup_r -> flush all __sFILE write buffers, close non-standard streams.
-@ 
-@ Constants:
-@ - IMPURE_PTR=0x09ed4d94 (_impure_ptr, newlib global reent structure pointer)
+@ Load the default reentrancy record from newlib_impure_ptr and call _cleanup_r to flush its streams.
 invoke_cleanup_r:
     push {lr}                                @ 081110a8 00b5
-    ldr r0, DAT_081110b4                     @ 081110aa 0248
+    ldr r0, lit_newlib_impure_ptr_10b4       @ 081110aa 0248
     ldr r0,[r0,#0x0]                         @ 081110ac 0068
     bl _cleanup_r                            @ 081110ae fff7f3ff
     pop {pc}                                 @ 081110b2 00bd
-DAT_081110b4:
-    .word  0x09ed4d94                     @ 081110b4 944ded09
+lit_newlib_impure_ptr_10b4:
+    .word  newlib_impure_ptr              @ 081110b4 944ded09  Read the default reentrancy record before calling _cleanup_r.
+
+@ Initialize stdin, stdout and stderr in the supplied reentrancy record. Install the _cleanup_r hook at offset 0x3c, mark stdio initialized at offset 0x38 and set up the first three-entry stream-list node.
 __sinit:
     push {r4,r5,lr}                          @ 081110b8 30b5
     adds r5,r0,#0x0    @ 081110ba 051c
-    ldr r0, DAT_08111114                     @ 081110bc 1548
+    ldr r0, lit_newlib_reent_cleanup_callback_1114 @ 081110bc 1548
     str r0,[r5,#0x3c]                        @ 081110be e863
     movs r0,#0x1    @ 081110c0 0120
     str r0,[r5,#0x38]                        @ 081110c2 a863
@@ -461,8 +463,10 @@ __sinit:
     adds r0,r5,r1    @ 0811110e 6818
     str r4,[r0,#0x0]                         @ 08111110 0460
     pop {r4,r5,pc}                           @ 08111112 30bd
-DAT_08111114:
-    .word  0x08111099                     @ 08111114 99101108
+lit_newlib_reent_cleanup_callback_1114:
+    .word  _cleanup_r + 1                 @ 08111114 99101108  Set the reentrancy record cleanup hook at offset 0x3c to Thumb _cleanup_r.
+
+@ Release a non-null allocation using the newlib allocator state. Coalesce adjacent free chunks, merge with the top chunk when adjacent and attempt to trim it at the configured threshold. Otherwise preserve the remainder-bin link or insert the merged chunk into its size bin.
 _free_r:
     push {r4,r5,r6,r7,lr}                    @ 08111118 f0b5
     .hword 0x464f    @ 0811111a 4f46
@@ -486,7 +490,7 @@ LAB_0811112a:
     movs r0,#0x4    @ 0811113e 0420
     rsbs r0,r0,#0    @ 08111140 4042
     ands r4,r0    @ 08111142 0440
-    ldr r0, DAT_0811118c                     @ 08111144 1148
+    ldr r0, lit_newlib_malloc_bin_state_118c @ 08111144 1148
     .hword 0x4684    @ 08111146 8446
     ldr r0,[r0,#0x8]                         @ 08111148 8068
     cmp r7,r0                                @ 0811114a 8742
@@ -509,11 +513,11 @@ LAB_08111166:
     str r0,[r5,#0x4]                         @ 0811116a 6860
     .hword 0x4662    @ 0811116c 6246
     str r5,[r2,#0x8]                         @ 0811116e 9560
-    ldr r0, DAT_08111190                     @ 08111170 0748
+    ldr r0, lit_newlib_malloc_trim_threshold_1190 @ 08111170 0748
     ldr r0,[r0,#0x0]                         @ 08111172 0068
     cmp r6,r0                                @ 08111174 8642
     bcc LAB_08111182                         @ 08111176 04d3
-    ldr r0, DAT_08111194                     @ 08111178 0648
+    ldr r0, lit_newlib_malloc_top_pad_1194   @ 08111178 0648
     ldr r1,[r0,#0x0]                         @ 0811117a 0168
     .hword 0x4648    @ 0811117c 4846
     bl _malloc_trim_r                        @ 0811117e 00f0abf8
@@ -522,12 +526,12 @@ LAB_08111182:
     bl stub_malloc_unlock                    @ 08111184 00f026fc
     b LAB_081112ce                           @ 08111188 a1e0
     .zero  0x2
-DAT_0811118c:
-    .word  0x09ed4d98                     @ 0811118c 984ded09
-DAT_08111190:
-    .word  0x09ed51a0                     @ 08111190 a051ed09
-DAT_08111194:
-    .word  0x09ed51a4                     @ 08111194 a451ed09
+lit_newlib_malloc_bin_state_118c:
+    .word  newlib_malloc_bin_state        @ 0811118c 984ded09  Read the allocator top chunk pointer from the state at offset 8.
+lit_newlib_malloc_trim_threshold_1190:
+    .word  newlib_malloc_trim_threshold   @ 08111190 a051ed09  Read the size threshold for attempting to trim the merged top chunk.
+lit_newlib_malloc_top_pad_1194:
+    .word  newlib_malloc_top_pad          @ 08111194 a451ed09  Read the padding passed to _malloc_trim_r with the reentrancy record.
 LAB_08111198:
     str r4,[r7,#0x4]                         @ 08111198 7c60
     movs r0,#0x0    @ 0811119a 0020
@@ -564,7 +568,7 @@ LAB_081111c4:
     .hword 0x4640    @ 081111d4 4046
     cmp r0,#0x0                              @ 081111d6 0028
     bne LAB_081111f4                         @ 081111d8 0cd1
-    ldr r0, DAT_081111f0                     @ 081111da 0548
+    ldr r0, lit_newlib_malloc_remainder_bin_11f0 @ 081111da 0548
     cmp r1,r0                                @ 081111dc 8142
     bne LAB_081111f4                         @ 081111de 09d1
     movs r2,#0x1    @ 081111e0 0122
@@ -575,8 +579,8 @@ LAB_081111c4:
     str r1,[r5,#0x8]                         @ 081111ea a960
     b LAB_081111fc                           @ 081111ec 06e0
     .zero  0x2
-DAT_081111f0:
-    .word  0x09ed4da0                     @ 081111f0 a04ded09
+lit_newlib_malloc_remainder_bin_11f0:
+    .word  newlib_malloc_bin_state + 8    @ 081111f0 a04ded09  Compare the next free chunk link with the last-remainder bin sentinel.
 LAB_081111f4:
     ldr r3,[r7,#0xc]                         @ 081111f4 fb68
     adds r2,r1,#0x0    @ 081111f6 0a1c
@@ -592,11 +596,11 @@ LAB_081111fc:
     .hword 0x4640    @ 08111208 4046
     cmp r0,#0x0                              @ 0811120a 0028
     bne LAB_081112c8                         @ 0811120c 5cd1
-    ldr r0, DAT_0811122c                     @ 0811120e 0748
+    ldr r0, lit_newlib_malloc_small_bin_size_limit_122c @ 0811120e 0748
     cmp r6,r0                                @ 08111210 8642
     bhi LAB_08111234                         @ 08111212 0fd8
     lsrs r4,r6,#0x3    @ 08111214 f408
-    ldr r2, DAT_08111230                     @ 08111216 064a
+    ldr r2, lit_newlib_malloc_bin_state_1230 @ 08111216 064a
     adds r0,r4,#0x0    @ 08111218 201c
     asrs r0,r0,#0x2    @ 0811121a 8010
     lsls r1,r0    @ 0811121c 8140
@@ -607,10 +611,10 @@ LAB_081111fc:
     adds r3,r0,r2    @ 08111226 8318
     ldr r2,[r3,#0x8]                         @ 08111228 9a68
     b LAB_081112c0                           @ 0811122a 49e0
-DAT_0811122c:
-    .word  0x000001ff                     @ 0811122c ff010000
-DAT_08111230:
-    .word  0x09ed4d98                     @ 08111230 984ded09
+lit_newlib_malloc_small_bin_size_limit_122c:
+    .word  NEWLIB_MALLOC_SMALL_BIN_SIZE_LIMIT @ 0811122c ff010000  Select the small-bin size calculation for chunk sizes at most 0x1ff.
+lit_newlib_malloc_bin_state_1230:
+    .word  newlib_malloc_bin_state        @ 08111230 984ded09  Set the small-bin group bit and select the bin from the allocator state.
 LAB_08111234:
     lsrs r1,r6,#0x9    @ 08111234 710a
     cmp r1,#0x0                              @ 08111236 0029
@@ -647,7 +651,7 @@ LAB_08111260:
     adds r4,#0x77    @ 0811126c 7734
     b LAB_08111286                           @ 0811126e 0ae0
 LAB_08111270:
-    ldr r0, DAT_08111280                     @ 08111270 0348
+    ldr r0, lit_newlib_malloc_bin_high_bucket_limit_1280 @ 08111270 0348
     cmp r1,r0                                @ 08111272 8142
     bhi LAB_08111284                         @ 08111274 06d8
     lsrs r0,r6,#0x12    @ 08111276 b00c
@@ -655,13 +659,13 @@ LAB_08111270:
     adds r4,#0x7c    @ 0811127a 7c34
     b LAB_08111286                           @ 0811127c 03e0
     .zero  0x2
-DAT_08111280:
-    .word  0x00000554                     @ 08111280 54050000
+lit_newlib_malloc_bin_high_bucket_limit_1280:
+    .word  NEWLIB_MALLOC_BIN_HIGH_BUCKET_LIMIT @ 08111280 54050000  Compare chunk size shifted right by 9 with 0x554 before using the final size-dependent bin formula.
 LAB_08111284:
     movs r4,#0x7e    @ 08111284 7e24
 LAB_08111286:
     lsls r0,r4,#0x3    @ 08111286 e000
-    ldr r7, DAT_081112a4                     @ 08111288 064f
+    ldr r7, lit_newlib_malloc_bin_state_12a4 @ 08111288 064f
     adds r3,r0,r7    @ 0811128a c319
     ldr r2,[r3,#0x8]                         @ 0811128c 9a68
     cmp r2,r3                                @ 0811128e 9a42
@@ -675,8 +679,8 @@ LAB_08111286:
     str r0,[r7,#0x4]                         @ 0811129e 7860
     b LAB_081112c0                           @ 081112a0 0ee0
     .zero  0x2
-DAT_081112a4:
-    .word  0x09ed4d98                     @ 081112a4 984ded09
+lit_newlib_malloc_bin_state_12a4:
+    .word  newlib_malloc_bin_state        @ 081112a4 984ded09  Find the large-bin sentinel and update the bin group bitmap if the bin was empty.
 LAB_081112a8:
     ldr r0,[r2,#0x4]                         @ 081112a8 5068
     movs r1,#0x4    @ 081112aa 0421
